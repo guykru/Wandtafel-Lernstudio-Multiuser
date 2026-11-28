@@ -782,7 +782,7 @@ test("eigene Änderung gilt nicht als neue Fassung, auch wenn die Datenbank die 
 // ---------- Design ----------
 test("Design-Knopf wechselt zwischen Kreidetafel und dunklem Design und merkt es sich", async () => {
   const db = fakeDb();
-  const { $, win } = await boot({ caps: { db } });
+  const { $, win } = await boot({ caps: { db }, hash: "#profil" });
   const root = win.document.documentElement;
   assert.equal(root.getAttribute("data-theme"), "chalk");
   assert.equal($('[data-act="theme"]').textContent, "Dunkles Design");
@@ -802,7 +802,7 @@ test("gespeichertes dunkles Design gilt beim Start; Profil speichern lässt es s
   assert.equal(db.data.get("settings/main").theme, "modern");
 });
 test("Design-Wechsel ohne Speicher funktioniert für die Sitzung", async () => {
-  const { $, win } = await boot({});
+  const { $, win } = await boot({ hash: "#profil" });
   $('[data-act="theme"]').click(); await tick();
   assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
 });
@@ -905,7 +905,7 @@ test("schlägt das Laden der Einstellungen fehl, überschreibt der Design-Knopf 
   const db = fakeDb(); db.data.set("settings/main", { profile: "Mein Profil", voice: "system", lessonLength: "long" });
   const real = db.doc.bind(db); let failed = false;
   db.doc = (path) => { const d = real(path); if (path === "settings/main" && !failed) { failed = true; return { ...d, get: async () => { throw new Error("offline"); } }; } return d; };
-  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) }, hash: "#profil" });
   $('[data-act="theme"]').click(); await tick();
   assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
   assert.equal(db.data.get("settings/main").profile, "Mein Profil");
@@ -961,4 +961,33 @@ test("Klick auf einen Begriff im Text öffnet dieselbe Wahl; «Als Lektion verti
   assert.match($("#more-box").textContent, /Mehr zu «Host Pool»/);
   $('#more-box [data-act="deepen-term"]').click(); await tick(40);
   assert.match(sample.calls[0].input, /Thema: Host Pool/);
+});
+
+// ---------- Alles unter «Einstellungen», App aktualisieren ----------
+test("oben gibt es einen Knopf «Einstellungen»; das Design wechselt man dort, nicht mehr in der Leiste", async () => {
+  const { $, $$ } = await boot({ caps: { db: fakeDb() } });
+  assert.ok($$("nav.topbar a").some((a) => a.textContent === "Einstellungen" && a.getAttribute("href") === "#profil"));
+  assert.equal($$("nav.topbar a").some((a) => a.textContent === "Profil"), false);
+  assert.equal($('nav.topbar [data-act="theme"]'), null);
+});
+test("Einstellungen enthalten Design, Länge und Sprechtempo und speichern sie", async () => {
+  const db = fakeDb();
+  const { $, submit, win } = await boot({ caps: { db }, hash: "#profil" });
+  assert.match($("#view h2").textContent, /Einstellungen/);
+  assert.ok($('#view [data-act="theme"]'));
+  $("#set-length").value = "long"; $("#set-rate").value = "1.3";
+  submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").lessonLength, "long");
+  assert.equal(db.data.get("settings/main").rate, 1.3);
+  win.location.hash = "#karte"; await tick(30);
+  assert.equal($("#new-length").value, "long");
+});
+test("«App aktualisieren» lädt die App neu", async () => {
+  let reloads = 0;
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  win.location.hash = "#profil";
+  await startApp({ claude: { use: async () => null }, document: win.document, now: () => NOW, wait: noWait, reload: () => { reloads++; } });
+  await tick();
+  win.document.querySelector('[data-act="update"]').click();
+  assert.equal(reloads, 1);
 });

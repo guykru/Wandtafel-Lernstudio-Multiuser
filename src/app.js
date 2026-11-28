@@ -15,7 +15,7 @@ import { renderQuiz } from "./quiz.js";
 import { renderScene, revealAll } from "./scene.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Profil" };
+const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
 const SOURCE_LABEL = { claude: "Claude-Wissen", document: "eigene Unterlage", website: "Website", research: "Recherche" };
 const VOICE_LABEL = { claude: "Claude-Stimme", system: "Eingebaute Stimme", off: "Ohne Stimme" };
 const MESSAGES = {
@@ -31,7 +31,7 @@ const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upl
 const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
-export async function startApp({ claude, document: doc, now = () => new Date(), wait, shrink = shrinkImage } = {}) {
+export async function startApp({ claude, document: doc, now = () => new Date(), wait, shrink = shrinkImage, reload } = {}) {
   const win = doc.defaultView;
   const root = doc.getElementById("app");
   const h = (tag, props = {}, ...children) => {
@@ -65,7 +65,6 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   applyTheme(startTheme); // sofort, damit beim Laden nichts umspringt
   const navLinks = {};
   for (const [id, label] of Object.entries(VIEWS)) { navLinks[id] = h("a", { href: "#" + id, text: label }); nav.appendChild(navLinks[id]); }
-  nav.appendChild(themeBtn);
   const bands = h("div", { id: "bands" });
   const view = h("main", { id: "view" }, h("p", { text: "Lade …" }));
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
@@ -752,6 +751,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
     voiceSel.value = s.voice;
     const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
+    const lenSel = h("select", { id: "set-length" },
+      h("option", { value: "normal", text: "Normal (5–8 Schritte)" }), h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }), h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
+    lenSel.value = lessonLength();
+    const rateSet = h("select", { id: "set-rate" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
+    rateSet.value = String(speechRate());
+    const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
+      onclick: () => { if (reload) reload(); else win.location.reload(); } });
     // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
     const hasSystem = voice.available().includes("system");
     let sysSel = null, sysRow = null;
@@ -774,18 +780,24 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: lessonLength(), rate: speechRate() };
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value) };
       state.settings = next; voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Standardstimme", voiceSel), sysRow,
+      h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
+      h("label", {}, "Länge neuer Lektionen", lenSel),
       h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
     const extra = h("div", {});
-    view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Profil" }), form, extra));
+    view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
+      h("div", { class: "form" }, h("label", {}, "Design", h("span", { class: "controls" }, themeBtn))), form, extra));
     const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
+    extra.appendChild(h("h3", { class: "hand", text: "App aktualisieren" }));
+    extra.appendChild(h("p", { class: "meta", text: "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten." }));
+    extra.appendChild(h("p", {}, updateBtn));
     extra.appendChild(h("h3", { class: "hand", text: "In diesem Fenster" }));
     extra.appendChild(h("ul", { id: "status", class: "queue" },
       h("li", { text: `Claude-Stimme: ${yes(voice.available().includes("claude"))}` }),
