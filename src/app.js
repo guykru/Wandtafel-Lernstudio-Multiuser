@@ -667,7 +667,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win };
+  const lessonCtx = { again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win };
   function showLesson() { mapParts = null; showLessonView(lessonCtx); }
 
   // ---------- Karteikarten ----------

@@ -11,7 +11,7 @@ import { renderScene, revealAll } from "./scene.js";
 
 export function showLesson(ctx) {
   const { INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win } = ctx;
-  const again = () => showLesson(ctx);
+  const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
   const { lesson } = cur;
