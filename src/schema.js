@@ -285,6 +285,8 @@ export function validateLesson(raw) {
     topic: str(r.topic, str(r.title)),
     status: r.status === "researched" ? "researched" : "quick",
     asOf: /^\d{4}-\d{2}-\d{2}$/.test(str(r.asOf)) ? r.asOf : "",
+    // Wann «Aktuelle Probleme» und «In der Praxis» zuletzt für sich geprüft wurden (Teil-Aktualisierung)
+    checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(str(r.checkedAt)) ? r.checkedAt : "",
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     sources: arr(r.sources).filter(isObj).map((s) => ({
       title: str(s.title, str(s.url)), url: /^https:\/\//.test(str(s.url)) ? s.url : "",

@@ -323,6 +323,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   win.addEventListener("hashchange", route);
 
   // ---------- Daten ----------
+  await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
   state.lessons = await safe(() => store.listLessons(), []);
   await safe(() => store.pruneQueue(), null);
   state.queue = await safe(() => store.listQueue(), []);
@@ -361,6 +362,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     for (const l of list) {
       const sig = signature(l), old = state.signatures.get(l.id);
       state.signatures.set(l.id, sig);
+      // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
+      const open = state.current?.id === l.id ? state.current : null;
+      if (open && old === sig && !state.importing && String(l.checkedAt ?? "") !== String(open.lesson.checkedAt ?? "")) {
+        const at = open.player?.position?.().index ?? open.startAt;
+        stopCurrent();
+        state.current = { ...open, lesson: { ...validateLesson(l).lesson, id: l.id }, player: null, play: false, startAt: at, flash: "«Aktuelle Probleme» und «In der Praxis» wurden geprüft." };
+        if ((win.location.hash || "#karte") === "#lektion") showLesson();
+      }
       if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
       store.resetProgress(l.id).catch(() => {});
       if (state.current?.id === l.id) {
@@ -375,6 +384,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }, watchFailed);
   store.watchQueue((list) => {
     state.queue = list;
+    if (list.some((q) => q.type === "check" && q.status === "done")) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
     state.current?.updateResearch?.();
   }, watchFailed);

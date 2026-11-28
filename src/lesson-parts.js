@@ -8,6 +8,8 @@ import { cardKey } from "./review.js";
 
 // Hinweis zum Stand; ohne Datum ohne «unbekannt».
 const standNote = (lesson, quick, formatDate, hint) => {
+  // Eine Teil-Aktualisierung hat genau diese Kästen geprüft: ihr Datum gilt, wenn es neuer ist als der Stand der Lektion.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(lesson.checkedAt ?? "") && lesson.checkedAt >= (lesson.asOf ?? "")) return `Geprüft am ${formatDate(lesson.checkedAt)} anhand aktueller Quellen.`;
   const dated = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "");
   if (quick) return dated ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. ${hint}` : `Stand Claude-Wissen, evtl. veraltet. ${hint}`;
   return dated ? `Recherchiert am ${formatDate(lesson.asOf)}.` : "Recherchiert.";
@@ -105,4 +107,23 @@ export function selftestPart(ctx, cur, lesson) {
   const box = h("details", { id: "selftest", class: "selftest" }, h("summary", { text: cards.length >= 3 ? "Selbsttest: 3 Fragen zur Lektion" : cards.length === 1 ? "Selbsttest: 1 Frage zur Lektion" : `Selbsttest: ${cards.length} Fragen zur Lektion` }), body);
   box.addEventListener("toggle", () => { if (box.open && !body.firstChild) start(); });
   return box;
+}
+
+// Teil-Aktualisierung: nur «Aktuelle Probleme» und «In der Praxis» neu recherchieren. Schritte, Bilder und Fortschritt bleiben.
+export function checkPart(ctx, cur, lesson, say) {
+  const { h, store, state, pendingFor, languageOf, clearMode, now, messageOf } = ctx;
+  const b = h("button", { type: "button", "data-act": "check", text: "Nur Probleme und Praxis prüfen", onclick: async () => {
+    if (b.disabled) return;
+    if (pendingFor(cur.id)) { say("Für diese Lektion wartet schon ein Auftrag in der Warteschlange."); return; }
+    b.disabled = true;
+    try {
+      const item = { type: "check", lessonId: cur.id, topic: lesson.topic || lesson.title, language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
+      const id = await store.enqueue(item);
+      state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
+      cur.updateResearch?.();
+      say("Der Auftrag steht in der Warteschlange. Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben.");
+    } catch (e) { say(messageOf(e)); } finally { b.disabled = false; }
+  } });
+  b.hidden = !store.ready || lesson.sourceType === "document";
+  return b;
 }

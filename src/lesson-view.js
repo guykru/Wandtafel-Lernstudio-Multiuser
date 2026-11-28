@@ -6,7 +6,7 @@ import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askQuestion } from "./ask.js";
 import { queueLabel } from "./queue.js";
-import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart } from "./lesson-parts.js";
+import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js";
 import { notesPart } from "./notes-view.js";
 
@@ -417,7 +417,7 @@ export function showLesson(ctx) {
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
-            research, regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+            research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
       regenBox, sheetBox, nextUp, overviewBox,
       spoken, commandsBox, demo, moreBox, noteBox,
       h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),

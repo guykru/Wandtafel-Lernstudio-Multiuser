@@ -320,6 +320,31 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       if (!ready) return;
       for (const q of (await all("queue")).filter((x) => x.status === "done")) await db.doc(`queue/${q.id}`).delete();
     },
+    // Teil-Aktualisierung: Der Task legt sein Ergebnis im Warteschlangen-Eintrag ab; hier kommt es in die Lektion.
+    // Schritte, Stand und Karten der Lektion bleiben unberührt – so bleibt auch der Fortschritt.
+    applyChecks() {
+      return inTurn("checks", async () => {
+        if (!ready) return [];
+        const done = [];
+        for (const q of (await all("queue")).filter((x) => x.type === "check" && x.status === "done")) {
+          const r = q.result, fresh = typeof q.lessonId === "string" ? await one(`lessons/${q.lessonId}`) : null;
+          if (fresh && r && typeof r === "object" && !Array.isArray(r)) {
+            const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
+            const seen = new Set();
+            const v = validateLesson({ ...fresh, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
+              sources: [...(Array.isArray(fresh.sources) ? fresh.sources : []), ...(Array.isArray(r.sources) ? r.sources : [])] }).lesson;
+            const sources = v.sources.filter((x) => x.url && !seen.has(x.url) && seen.add(x.url)).slice(0, 12);
+            const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
+            const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
+            const local = now(), two = (n) => String(n).padStart(2, "0");
+            await db.doc(`lessons/${q.lessonId}`).set({ ...fresh, issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}` });
+            done.push(q.lessonId);
+          }
+          await db.doc(`queue/${q.id}`).delete();
+        }
+        return done;
+      });
+    },
     watchLessons: (cb, onError) => watch("lessons", cb, onError),
     watchQueue: (cb, onError) => watch("queue", cb, onError),
   };
