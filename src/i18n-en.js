@@ -1013,6 +1013,8 @@ export const EN = new Map([
 ["In diesem Fenster gibt es die Claude-Stimme nicht (nur im Hauptfenster der Claude-Desktop-App und in Chrome). Es spricht die eingebaute Stimme.", "This window does not have the Claude voice (only the main window of the Claude desktop app and Chrome do). The built-in voice is speaking."],
 ["Stimme: 1 Abbruch in dieser Sitzung", "Voice: 1 interruption in this session"],
 ["Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen.", "The Claude voice was not interrupted in this session."]
+,
+["Frag mich etwas schlaues", "Ask me something clever"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]

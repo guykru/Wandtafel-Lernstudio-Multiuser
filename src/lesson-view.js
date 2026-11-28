@@ -216,7 +216,7 @@ export function showLesson(ctx) {
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
   // Fragen
-  const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Was ist ein Host Pool?", "aria-label": "Frage zur Lektion" });
+  const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas schlaues", "aria-label": "Frage zur Lektion" });
   const noteBox = h("div", {});
   const notes = notesPart(ctx, cur, lesson, { goStep: (i) => { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); } });
   const selfBox = selftestPart(ctx, cur, lesson);
