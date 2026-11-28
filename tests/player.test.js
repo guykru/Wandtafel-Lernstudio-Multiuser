@@ -163,3 +163,21 @@ test("ein Schritt mit Ablauf spielt ihn nach dem Sprechen ab und lässt ihn wied
   player.show(1); await tick();
   assert.equal(player.hasFlow(), false);
 });
+test("Pause in der Lücke vor dem nächsten Schritt: Wiedergabe geht zum nächsten Schritt, nicht nochmals durch denselben", async () => {
+  let releaseGap; const voiceWait = noWait;
+  const raw = sampleLesson(); const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win);
+  const textEl = win.document.createElement("div"), demoEl = win.document.createElement("div"); const steps = [];
+  const voice = createVoice({ mode: "off", wait: voiceWait });
+  const player = createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay: true, wait: () => new Promise((r) => { releaseGap = r; }), onStep: (i) => steps.push(i) });
+  player.go(0); await tick();
+  player.pause(); releaseGap(); await tick();
+  assert.deepEqual(steps, [0]);
+  player.play(); await tick();
+  assert.deepEqual(steps, [0, 1]);
+});
+test("ein Bildschritt ohne Markierungen wartet bei Auto-Play ebenfalls", async () => {
+  const { player, steps } = setup({ autoPlay: true, mutate: (raw) => { raw.steps[1] = { title: "Bild", image: { assetId: "abc123", alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] }; } });
+  player.go(0); await tick(); await tick();
+  assert.deepEqual(steps, [0, 1]);
+});

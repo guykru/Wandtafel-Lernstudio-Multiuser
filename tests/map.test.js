@@ -45,3 +45,12 @@ test("renderMap: Klick und Enter öffnen, Titel wörtlich, Status als Klasse", (
   assert.deepEqual(opened, ["x", "x"]);
   assert.equal(node.getAttribute("role"), "button");
 });
+test("Knoten lassen sich mit Umschalt+Pfeiltasten verschieben; die neue Position wird gemeldet", () => {
+  const win = makeDom(); const svg = makeSvg(win); const moved = [];
+  renderMap(svg, layoutMap(lessons, edges, { a: { x: 100, y: 100 } }), { onMove: (id, pos) => moved.push([id, pos]) });
+  const node = svg.querySelector('[data-id="a"]');
+  node.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true }));
+  node.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowDown", shiftKey: true, bubbles: true }));
+  assert.deepEqual(moved.at(-1), ["a", { x: 120, y: 120 }]);
+  assert.equal(node.getAttribute("transform"), "translate(120 120)");
+});

@@ -18,5 +18,5 @@ export function queueLabel(item, now = new Date()) {
   if (s === "working") return "In Arbeit";
   if (s === "done") return "Fertig";
   if (s === "error") return "Fehler: " + (item.error ? String(item.error) : "unbekannt");
-  return "Wartet – nächster Lauf um " + formatRun(nextRun(now));
+  return "Wartet – nächster Lauf kurz nach " + formatRun(nextRun(now));
 }

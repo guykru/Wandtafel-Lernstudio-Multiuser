@@ -63,7 +63,7 @@ test("URL eingeben → Warteschlange mit nächster Laufzeit, kein sample-Aufruf"
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.type, "url"); assert.equal(item.url, "https://learn.microsoft.com/azure/virtual-desktop/");
   assert.equal(sample.calls.length, 0);
-  assert.match($(".queue").textContent, /nächster Lauf um 13:00/);
+  assert.match($(".queue").textContent, /nächster Lauf kurz nach 13:00/);
 });
 test("ungültige URL zeigt eine Meldung und legt nichts an", async () => {
   const db = fakeDb();
@@ -105,7 +105,7 @@ test("Gründlich recherchieren legt einen Eintrag an und zeigt den Status", asyn
   btn.click(); await tick(30);
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.type, "research"); assert.equal(item.lessonId, "l1"); assert.equal(item.profile, "Citrix-/FSLogix-Admin");
-  assert.match($('[data-act="research"]').textContent, /Wartet – nächster Lauf um 13:00/);
+  assert.match($('[data-act="research"]').textContent, /Wartet – nächster Lauf kurz nach 13:00/);
   $('[data-act="research"]').click(); await tick(30);
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "kein zweiter Eintrag");
 });
@@ -658,4 +658,123 @@ test("Karteikarten-Ansicht zeigt «Zeig mir, wo», wenn die Lektion Aufgaben her
   const b = await boot({ caps: { db, assets: fakeAssets() } });
   await openL1(b.$, b.win); b.win.location.hash = "#karten"; await tick(30);
   assert.match(b.$("#quiz .quiz-task").textContent, /Klick auf die Stelle: «Create»/);
+});
+
+// ---------- Kleinigkeiten ----------
+test("Warteschlange: Fehler-Eintrag lässt sich neu starten und entfernen; erledigte werden beim Start aufgeräumt", async () => {
+  const db = fakeDb();
+  db.data.set("queue/q1", { id: "q1", type: "url", url: "https://x.ch", topic: "x", status: "error", error: "Seite nicht erreichbar", createdAt: "2026-11-28T09:00:00.000Z" });
+  db.data.set("queue/q2", { id: "q2", type: "url", url: "https://y.ch", topic: "y", status: "error", error: "kaputt", createdAt: "2026-11-28T09:01:00.000Z" });
+  db.data.set("queue/q3", { id: "q3", type: "research", topic: "z", status: "done", createdAt: "2026-11-28T08:00:00.000Z" });
+  const { $, $$ } = await boot({ caps: { db } });
+  assert.equal(db.data.has("queue/q3"), false);
+  assert.match($(".queue").textContent, /Fehler: Seite nicht erreichbar/);
+  $$('.queue [data-act="queue-retry"]')[0].click(); await tick(30);
+  assert.equal(db.data.get("queue/q1").status, "open"); assert.equal("error" in db.data.get("queue/q1"), false);
+  $$('.queue [data-act="queue-remove"]').at(-1).click(); await tick(30);
+  assert.equal(db.data.has("queue/q2"), false);
+});
+test("Doppelklick auf «Gründlich recherchieren» legt nur einen Eintrag an", async () => {
+  const db = seeded();
+  const realDoc = db.doc.bind(db);
+  db.doc = (path) => { const d = realDoc(path); if (path.startsWith("queue/")) { const set = d.set; d.set = async (v) => { await new Promise((r) => setTimeout(r, 10)); return set(v); }; } return d; };
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  $('[data-act="research"]').click(); $('[data-act="research"]').click(); await tick(60);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1);
+});
+test("während eine Lektion entsteht, startet auch nach Verlassen und Rückkehr keine zweite", async () => {
+  const db = fakeDb(); let release; let calls = 0;
+  const sample = () => { calls++; return new Promise((r) => { release = () => r({ text: JSON.stringify(sampleLesson()), truncated: false }); }); };
+  const { $, submit, win } = await boot({ caps: { db, sample } });
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick();
+  win.location.hash = "#profil"; await tick(30); win.location.hash = "#karte"; await tick(30);
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick();
+  assert.equal(calls, 1);
+  assert.match($("#new-msg").textContent, /entsteht gerade/);
+  release(); await tick(40);
+});
+test("eine gleich lange Aktualisierung am selben Tag wird erkannt", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  const changed = { ...sampleLesson(), id: "l1" }; changed.steps[0].lines[0].text = "Der Benutzer meldet sich ab.";
+  assert.equal(JSON.stringify(changed.steps).length, JSON.stringify(sampleLesson().steps).length);
+  await db.doc("lessons/l1").set(changed); await tick(40);
+  assert.match($("#lesson-msg").textContent, /aktualisiert/);
+});
+test("Quellen-Links öffnen in einem neuen Fenster", async () => {
+  const db = seeded({ status: "researched", sourceType: "research", sources: [{ title: "Microsoft Learn", url: "https://learn.microsoft.com/x" }] });
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  assert.equal($(".meta a").getAttribute("target"), "_blank");
+  assert.match($(".meta a").getAttribute("rel"), /noopener/);
+});
+test("nach einem Ansichtswechsel liegt der Fokus auf der neuen Ansicht", async () => {
+  const { $, win } = await boot({ caps: { db: fakeDb() } });
+  win.location.hash = "#profil"; await tick(30);
+  assert.equal(win.document.activeElement, $("#view"));
+  assert.equal($("#view").getAttribute("tabindex"), "-1");
+});
+test("ohne Speicher wird ein zweimal angeklickter Begriff nur einmal erzeugt", async () => {
+  const one = JSON.stringify(sampleLesson());
+  const sample = fakeSample([one, JSON.stringify({ ...sampleLesson(), title: "x" }), JSON.stringify({ ...sampleLesson(), title: "y" })]);
+  const { $, submit, win } = await boot({ caps: { sample } });
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
+  $(".chips .chip").click(); await tick(40);
+  win.location.hash = "#karte"; await tick(30);
+  assert.equal(win.document.querySelectorAll("svg.map .node").length, 2);
+  [...win.document.querySelectorAll("svg.map .node")].find((n) => /Azure/.test(n.textContent)).dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  $(".chips .chip").click(); await tick(40);
+  assert.equal(sample.calls.length, 2);
+  assert.equal($(".frame h2").textContent, "Scaling Plan");
+});
+test("Fehler der Live-Aktualisierung zeigt einen Hinweis", async () => {
+  const db = fakeDb(); const real = db.collection.bind(db);
+  db.collection = (name) => { const c = real(name); if (name === "lessons") c.onSnapshot = (next, err) => { setTimeout(() => err({ code: "revoked" }), 0); return () => {}; }; return c; };
+  const { $$ } = await boot({ caps: { db } });
+  await tick(20);
+  assert.match($$(".band").map((b) => b.textContent).join(" "), /werden gerade nicht aktualisiert/);
+});
+test("Karteikarten-Ansicht übernimmt eine ersetzte Lektion", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win); win.location.hash = "#karten"; await tick(30);
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", status: "researched", cards: [{ front: { text: "Neu?", language: "de" }, back: { text: "Ja", language: "de" } }] });
+  await tick(40);
+  assert.equal($(".card").textContent, "Neu?");
+});
+test("Bilder und Website-Adresse zusammen: klare Meldung statt stillem Ignorieren", async () => {
+  const assets = fakeAssets();
+  const { $, submit, win } = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([])), assets } });
+  $("#new-url").value = "https://x.ch";
+  pick(win, $("#new-images"), [png(win)]); await tick();
+  submit($("#new-form")); await tick(30);
+  assert.match($("#new-msg").textContent, /nicht kombinieren/);
+  assert.equal(assets.uploads.length, 0);
+});
+test("im Bearbeiten-Modus verhindern Weiter und Zurück den stillen Verlust der Änderungen", async () => {
+  const db = seededImage();
+  const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
+  await openL1($, win);
+  $('[data-act="edit-spots"]').click(); await tick();
+  $('[data-act="next"]').click(); await tick();
+  assert.ok($("input.spot-label"), "der Editor ist noch offen");
+  assert.match($("#lesson-msg").textContent, /Speichere die Markierungen oder brich ab/);
+  assert.match($(".count").textContent, /Schritt 1 /);
+});
+test("eigene Änderung gilt nicht als neue Fassung, auch wenn die Datenbank die Felder umsortiert", async () => {
+  const db = seededImage(); db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
+  const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
+  const real = db.collection.bind(db);
+  db.collection = (name) => { const c = real(name); const snap = c.onSnapshot;
+    c.onSnapshot = (next, err) => snap((res) => next({ docs: res.docs.map((d) => ({ id: d.id, data: () => sortKeys(d.data()) })) }), err); return c; };
+  const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
+  await openL1($, win);
+  $('[data-act="prev"]').click(); await tick();
+  $('[data-act="edit-spots"]').click(); await tick();
+  const label = $("input.spot-label"); label.value = "Neu"; label.dispatchEvent(new win.Event("input", { bubbles: true }));
+  $('[data-act="spots-save"]').click(); await tick(60);
+  assert.doesNotMatch($("#lesson-msg").textContent, /aktualisiert|Fassung/);
+  assert.ok(db.data.get("progress/l1").seen.includes(0));
 });

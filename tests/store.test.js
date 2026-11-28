@@ -147,3 +147,16 @@ test("setSeen schreibt die gesehenen Schritte neu", async () => {
   await s.markSeen("l1", 0); await s.setSeen("l1", [2, 1, 1]);
   assert.deepEqual((await s.getProgress("l1")).seen, [1, 2]);
 });
+test("retryQueue öffnet einen Fehler-Eintrag wieder; removeQueue löscht ihn samt Text; pruneQueue räumt Erledigtes weg", async () => {
+  const db = fakeDb(); const s = createStore(db);
+  const id = await s.enqueue({ type: "pdf", topic: "t" }, "x".repeat(25000));
+  await db.doc("queue/" + id).update({ status: "error", error: "kaputt" });
+  await s.retryQueue(id);
+  assert.equal(db.data.get("queue/" + id).status, "open"); assert.equal("error" in db.data.get("queue/" + id), false);
+  await s.removeQueue(id);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue")).length, 0);
+  const d = await s.enqueue({ type: "research", topic: "a" }); await db.doc("queue/" + d).update({ status: "done" });
+  const o = await s.enqueue({ type: "research", topic: "b" });
+  await s.pruneQueue();
+  assert.deepEqual([...db.data.keys()].filter((k) => k.startsWith("queue/")), ["queue/" + o]);
+});

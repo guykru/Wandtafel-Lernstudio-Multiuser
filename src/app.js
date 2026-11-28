@@ -96,7 +96,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       return await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej({ code: "timeout" }), 10000); })]);
     } catch { return fallback; } finally { clearTimeout(timer); }
   }
-  const signature = (l) => `${l.status}|${l.asOf}|${JSON.stringify(l.steps ?? []).length}`;
+  // Fingerabdruck einer Lektion: Inhalt der Schritte, unabhängig von der Reihenfolge der Felder (die Datenbank sortiert sie um).
+  const canon = (v) => (Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
+    : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
+  const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
+  const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
   const allLessons = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
 
   // Ohne DB bleiben Lektionen nur im Speicher dieser Sitzung.
@@ -207,7 +211,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!mapParts) return;
     const items = state.queue.filter((q) => effectiveStatus(q, now()) !== "done")
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-    mapParts.queue.replaceChildren(...items.map((q) => h("li", { text: `${q.topic || q.url || "Eintrag"} – ${queueLabel(q, now())}` })));
+    const act = (label, name, fn) => h("button", { type: "button", "data-act": name, text: label, onclick: async () => {
+      try { await fn(); state.queue = await store.listQueue(); refreshQueue(); } catch (e) { if (mapParts) mapParts.msg.textContent = messageOf(e); }
+    } });
+    mapParts.queue.replaceChildren(...items.map((q) => {
+      const failed = effectiveStatus(q, now()) === "error";
+      return h("li", {}, h("span", { text: `${q.topic || q.url || "Eintrag"} – ${queueLabel(q, now())} ` }),
+        failed ? act("Nochmals versuchen", "queue-retry", () => store.retryQueue(q.id)) : null,
+        failed ? act("Entfernen", "queue-remove", () => store.removeQueue(q.id)) : null);
+    }));
     mapParts.queueTitle.hidden = items.length === 0;
   }
 
@@ -269,14 +281,17 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     refreshMap();
   }
 
+  let creating = false;
   async function createFromInput() {
     const p = mapParts;
-    if (!p || p.go.disabled) return;
+    if (!p) return;
+    if (creating) { p.msg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
     const say = (t) => { p.msg.textContent = t; };
-    p.go.disabled = true;
+    creating = true;
     try {
       const picked = Array.from(p.images?.files ?? []);
-      if (picked.length && !p.url.value.trim()) {
+      if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
+      if (picked.length) {
         if (picked.length > 1 && !p.topic.value.trim()) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
         // Zurückhalten wird pro Datei-Objekt gemerkt; fehlt der Eintrag, wird nicht gesendet.
         const boxes = [...p.imageList.querySelectorAll(".img-hold")];
@@ -319,7 +334,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const id = await keepLesson(lesson);
       say("");
       if (mapParts === p) await openLesson(id, { play: true }); else if (mapParts) refreshMap();
-    } catch (e) { say(messageOf(e)); } finally { if (mapParts === p) p.go.disabled = false; }
+    } catch (e) { say(messageOf(e)); } finally { creating = false; }
   }
 
   // ---------- Lektion ----------
@@ -349,7 +364,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const { lesson } = cur;
     const quick = lesson.status !== "researched";
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild");
-    const spoken = h("div", { class: "spoken", "aria-live": "polite" });
+    const spoken = h("div", { class: "spoken" });
     const demo = h("div", { class: "demo" });
     const count = h("span", { class: "count" });
     const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
@@ -359,7 +374,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const meta = h("p", { class: "meta" }, `Stand: ${formatDate(lesson.asOf)} · Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
     lesson.sources.forEach((s, i) => {
       meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
-      meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, rel: "noopener", text: s.title || s.url }) : h("span", { text: s.title }));
+      meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", text: s.title || s.url }) : h("span", { text: s.title }));
     });
     const own = lesson.sourceType === "document";
     if (!own && (quick || lesson.cloud)) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
@@ -374,14 +389,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       research.setAttribute("aria-disabled", pending ? "true" : "false");
     };
     cur.updateResearch = updateResearch;
+    let queuing = false;
     research.addEventListener("click", async () => {
-      if (pendingFor(cur.id)) return;
+      if (pendingFor(cur.id) || queuing) return;
+      queuing = true;
       try {
         const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile() };
         const id = await store.enqueue(item);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         updateResearch();
-      } catch (e) { say(messageOf(e)); }
+      } catch (e) { say(messageOf(e)); } finally { queuing = false; }
     });
 
     const voiceSel = h("select", { "aria-label": "Stimme" });
@@ -407,7 +424,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       onState: () => updatePlay() });
     cur.player = player;
     const stepTitle = h("h3", { class: "hand" });
-    playBtn.addEventListener("click", () => { if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
+    const editing = () => { if (!editBox.firstChild) return false; say("Speichere die Markierungen oder brich ab."); return true; };
+    playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
     // Fragen
     const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Was ist ein Host Pool?", "aria-label": "Frage zur Lektion" });
@@ -464,7 +482,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     // Markierungen bearbeiten
     editBtn.addEventListener("click", () => {
       const i = player.state().index, step = lesson.steps[i];
-      if (!step.image) return;
+      if (!step.image || editBox.firstChild) return;
       player.stop(); updatePlay();
       const holder = h("div", {});
       const ed = renderSpotEditor(holder, step.image, { url: imageUrl(step.image.assetId) });
@@ -540,7 +558,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         const make = async () => (await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today() })).lesson;
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
-        else targetId = await keepLesson(await make());
+        else {
+          const key = normalizeTitle(term);
+          const known = [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key);
+          targetId = known ? known.id : await keepLesson(await make());
+        }
         if (onLesson(cur)) await openLesson(targetId, { play: true });
       } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { branching = false; }
     }
@@ -552,8 +574,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
         meta, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
         h("div", { class: "controls" },
-          h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { player.prev(); updatePlay(); } }), playBtn,
-          h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { player.next(); updatePlay(); } }),
+          h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
+          h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
           count, h("span", { class: "grow" }), flowBtn, editBtn, voiceSel, research,
           h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
         spoken, demo, noteBox,
@@ -657,11 +679,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (id === "lektion") showLesson();
     else if (id === "karten") showCards();
     else showSettings();
+    if (routed) view.focus(); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht
+    routed = true;
   }
+  let routed = false;
+  view.setAttribute("tabindex", "-1");
   win.addEventListener("hashchange", route);
 
   // ---------- Daten ----------
   state.lessons = await safe(() => store.listLessons(), []);
+  await safe(() => store.pruneQueue(), null);
   state.queue = await safe(() => store.listQueue(), []);
   state.tips = await safe(() => store.getTips(), []);
   for (const l of state.lessons) state.signatures.set(l.id, signature(l));
@@ -672,6 +699,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
   route();
 
+  let watchWarned = false;
+  function watchFailed() {
+    if (watchWarned) return;
+    watchWarned = true;
+    bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." }));
+  }
   store.watchLessons((list) => {
     state.lessons = list;
     for (const l of list) {
@@ -684,15 +717,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         stopCurrent();
         state.current = { id: l.id, lesson: fresh, play: false, player: null, flash: fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert." };
         if ((win.location.hash || "#karte") === "#lektion") showLesson();
+        else if (win.location.hash === "#karten") showCards();
       }
     }
     if (mapParts) refreshMap();
-  });
+  }, watchFailed);
   store.watchQueue((list) => {
     state.queue = list;
     refreshQueue();
     state.current?.updateResearch?.();
-  });
+  }, watchFailed);
 
   // Eigenes Symbol im Fenster der installierten App
   try {

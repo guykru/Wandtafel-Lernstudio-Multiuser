@@ -55,3 +55,17 @@ test("getImage ändert das übergebene Bild nicht", () => {
   btn(el, "Neue Markierung").click();
   assert.equal(src.spots.length, 2); assert.equal(ed.getImage().spots.length, 3);
 });
+test("Alt+Pfeiltasten ändern die Grösse der gewählten Markierung", () => {
+  const w = makeDom(); const el = w.document.createElement("div");
+  const ed = renderSpotEditor(el, image(), { url: "" });
+  const box = el.querySelector(".spot-edit");
+  box.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", altKey: true, bubbles: true }));
+  box.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true }));
+  assert.deepEqual([ed.getImage().spots[0].w, ed.getImage().spots[0].h, ed.getImage().spots[0].x], [31, 9, 10]);
+});
+test("nach dem Löschen einer Markierung liegt der Fokus auf der nächsten gewählten", () => {
+  const w = makeDom(); const el = w.document.createElement("div"); w.document.body.appendChild(el);
+  renderSpotEditor(el, image(), { url: "" });
+  el.querySelectorAll("button.spot-delete")[0].click();
+  assert.equal(w.document.activeElement, el.querySelector(".spot-edit.selected"));
+});

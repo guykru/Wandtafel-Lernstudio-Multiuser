@@ -126,3 +126,5 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 .quiz-task { font-size: 28px; margin: 4px 0 8px; }
 .quiz-result { min-height: 1.6em; color: var(--accent); }
 #quiz { margin-bottom: 16px; }
+.queue li button { padding: 2px 8px; font-size: 13px; margin-left: 4px; }
+#view:focus { outline: none; }

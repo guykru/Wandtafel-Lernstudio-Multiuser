@@ -10,6 +10,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   const last = lesson.steps.length - 1;
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
+  let gap = false; // der Schritt ist fertig, der nächste steht an
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
   function showLines(step, current) {
@@ -35,9 +36,10 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     renderScene(svg, isImage ? { elements: [] } : step.scene);
     return isImage;
   }
-  const waitsForUser = (step) => !!step.demo || (!!step.image && step.image.spots.length > 0);
+  const waitsForUser = (step) => !!step.demo || !!step.image;
 
   function go(i) {
+    gap = false;
     index = Math.max(0, Math.min(last, i));
     const my = ++token;
     const step = lesson.steps[index];
@@ -64,6 +66,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       else if (step.flow) { await playFlow(svg, step.flow, { wait: () => wait(750) }); if (my !== token) return; }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
       if (auto && playing && !waitsForUser(step) && index < last) {
+        gap = true;
         await wait(800);
         if (my === token && playing) go(index + 1);
       } else setPlaying(false);
@@ -71,6 +74,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   }
 
   function show(i) {
+    gap = false;
     index = Math.max(0, Math.min(last, i));
     token++;
     voice.stop();
@@ -91,7 +95,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     prev() { if (index > 0) go(index - 1); },
     play() {
       if (speaking && !playing) { setPlaying(true); voice.resume(); }
-      else if (!playing) go(index);
+      else if (!playing) go(gap && index < last ? index + 1 : index);
     },
     pause() { if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },

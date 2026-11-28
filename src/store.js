@@ -125,6 +125,24 @@ export function createStore(db, { now = () => new Date() } = {}) {
       return id;
     },
     listQueue: () => all("queue"),
+    async removeQueue(id) {
+      if (!ready) NO_DB();
+      const q = await one(`queue/${id}`);
+      for (let i = 0; i < (q?.textParts ?? 0); i++) await db.doc(`queueText/${id}_${i}`).delete();
+      await db.doc(`queue/${id}`).delete();
+    },
+    async retryQueue(id) {
+      if (!ready) NO_DB();
+      const q = await one(`queue/${id}`);
+      if (!q) return;
+      const { error, startedAt, finishedAt, ...rest } = q;
+      await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
+    },
+    // Erledigte Einträge bleiben nicht liegen.
+    async pruneQueue() {
+      if (!ready) return;
+      for (const q of (await all("queue")).filter((x) => x.status === "done")) await db.doc(`queue/${q.id}`).delete();
+    },
     watchLessons: (cb, onError) => watch("lessons", cb, onError),
     watchQueue: (cb, onError) => watch("queue", cb, onError),
   };

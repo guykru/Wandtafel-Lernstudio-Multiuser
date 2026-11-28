@@ -81,7 +81,19 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
     });
     g.addEventListener("pointerup", () => { if (drag && moved) onMove(node.id, { x: node.x, y: node.y }); drag = null; });
     g.addEventListener("click", () => { if (moved) { moved = false; return; } onOpen(node.id); });
-    g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(node.id); } });
+    g.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(node.id); return; }
+      const d = ev.shiftKey ? { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[ev.key] : null;
+      if (!d) return; // Umschalt + Pfeiltasten verschieben den Knoten
+      ev.preventDefault();
+      node.x = clampX(node.x + d[0]); node.y = clampY(node.y + d[1]);
+      g.setAttribute("transform", `translate(${node.x} ${node.y})`);
+      for (const { n, l } of lineEls) {
+        if (l.from === node.id) { n.setAttribute("x1", node.x + MAP.nodeW / 2); n.setAttribute("y1", node.y + MAP.nodeH / 2); }
+        if (l.to === node.id) { n.setAttribute("x2", node.x + MAP.nodeW / 2); n.setAttribute("y2", node.y + MAP.nodeH / 2); }
+      }
+      onMove(node.id, { x: node.x, y: node.y });
+    });
     svg.appendChild(g);
   }
 }
