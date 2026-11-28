@@ -85,7 +85,7 @@ export function renderScene(svg, scene) {
     if (b.type === "label") {
       addText(doc, g, wrapText(b.text, maxChars), cx, cy + 6, "lbl", 24);
     } else {
-      const rect = el(doc, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, class: "stroke", pathLength: 100 });
+      const rect = el(doc, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, class: "stroke", ...(b.type === "group" ? {} : { pathLength: 100 }) });
       g.appendChild(rect);
       if (b.type === "group") {
         addText(doc, g, wrapText(b.label, maxChars).slice(0, 1), cx, b.y + 24, "lbl small", 22);

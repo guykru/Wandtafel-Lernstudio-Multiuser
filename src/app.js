@@ -250,7 +250,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (branching || !term) return;
       branching = true; say(`«${term}» wird vorbereitet …`);
       try {
-        const make = async () => (await generateQuick(sample, { topic: term, profile: profile(), parentTitle: lesson.title, today: today() })).lesson;
+        const make = async () => (await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today() })).lesson;
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
         else targetId = await keepLesson(await make());
@@ -263,12 +263,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     view.replaceChildren(
       h("div", { class: "frame" },
         h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: quick ? "Schnellversion" : "Recherchiert" })),
-        meta, stepTitle, svg, spoken, demo, noteBox,
+        meta, stepTitle, h("div", { class: "boardwrap" }, svg),
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { player.next(); updatePlay(); } }),
           count, h("span", { class: "grow" }), voiceSel, research,
           h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
+        spoken, demo, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
         msg),
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips);

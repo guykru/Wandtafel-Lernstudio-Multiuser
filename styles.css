@@ -25,7 +25,7 @@ a { color: var(--accent); }
 .meta { font-size: 13px; color: var(--chalk-dim); margin: 2px 0 6px; }
 svg.board { width: 100%; height: auto; display: block; }
 svg.board .stroke { fill: none; stroke: var(--chalk); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
-svg.board .el-group .stroke { stroke-dasharray: 3 2; stroke-width: 1.5; stroke: var(--chalk-dim); }
+svg.board .el-group .stroke { stroke-dasharray: 10 8; stroke-width: 1.5; stroke: var(--chalk-dim); }
 svg.board .arrowhead { fill: none; stroke: var(--chalk); stroke-width: 1.5; }
 svg.board text { fill: var(--chalk); font-family: "Caveat", "Bradley Hand", cursive; }
 svg.board text.lbl { font-size: 24px; }
@@ -44,7 +44,7 @@ svg.board .el-group.draw .stroke { animation: fade .6s ease-out; }
 .spoken .now { color: var(--chalk); }
 .note { border: 1px dashed var(--accent); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
 .note .hand { font-size: 22px; color: var(--accent); }
-.controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.controls { margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .controls .grow { flex: 1; }
 .count { font-size: 13px; color: var(--chalk-dim); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
@@ -79,3 +79,5 @@ svg.map .node { cursor: pointer; }
 .form .check input { width: auto; }
 .empty { text-align: center; padding: 30px 10px; }
 .empty .hand { font-size: 34px; }
+.boardwrap { overflow-x: auto; }
+@media (max-width: 600px) { svg.board { min-width: 640px; } .frame { padding: 10px; border-width: 6px; } }

@@ -106,7 +106,8 @@ export async function generateQuick(sample, args) {
     raw = { ...one, steps: [...stepsA, ...(Array.isArray(two.steps) ? two.steps : [])], terms: two.terms, cards: two.cards };
   }
   const { lesson, problems } = validateLesson({
-    ...raw, id: "", title: typeof raw.title === "string" && raw.title.trim() ? raw.title : topic, topic,
+    ...raw, id: "", topic,
+    title: String(a.title ?? "").trim() || (typeof raw.title === "string" && raw.title.trim() ? raw.title : topic),
     status: "quick", sourceType: a.sourceText ? "document" : "claude", sources: [], asOf: a.today,
     usedProfile: !!String(a.profile ?? "").trim(),
   });

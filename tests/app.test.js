@@ -127,7 +127,7 @@ test("Frage per Tastatur: Antwort erscheint als Notiz, Vertiefen legt Unterlekti
   $('[data-act="ask-send"]').click(); await tick(30);
   assert.equal($(".note .answer").textContent, "Ein Host Pool ist eine Gruppe von <Hosts>.");
   $('[data-act="deepen"]').click(); await tick(40);
-  assert.equal($(".frame h2").textContent, "Scaling Plan");
+  assert.equal($(".frame h2").textContent, "Was ist ein Host Pool?");
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("edges/")).length, 1);
 });
 test("leere Frage zeigt eine Meldung statt eines Aufrufs", async () => {
@@ -156,4 +156,21 @@ test("Profil-Ansicht speichert Einstellungen", async () => {
 test("Karteikarten-Ansicht ohne offene Lektion zeigt einen Hinweis", async () => {
   const { $ } = await boot({ caps: { db: fakeDb() }, hash: "#karten" });
   assert.match($("#view").textContent, /Öffne zuerst eine Lektion/);
+});
+test("Unterlektion heisst wie der Begriff; zweiter Klick erzeugt kein Duplikat", async () => {
+  const db = seeded(); const other = JSON.stringify({ ...sampleLesson(), title: "Skalierung in AVD verstehen" });
+  const sample = fakeSample([other, other]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  const open = async () => { win.location.hash = "#karte"; await tick(30); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+  await open(); $(".chips .chip").click(); await tick(40);
+  assert.equal($(".frame h2").textContent, "Scaling Plan");
+  await open(); $(".chips .chip").click(); await tick(40);
+  assert.equal(sample.calls.length, 1);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("lessons/")).length, 2);
+});
+test("Gruppenrahmen ist gestrichelt gezeichnet (kein pathLength)", async () => {
+  const { renderScene } = await import("../src/scene.js");
+  const win = makeDom(); const svg = win.document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  renderScene(svg, { elements: [{ type: "group", id: "g", col: 0, row: 0, colSpan: 2, rowSpan: 2, label: "G" }] });
+  assert.equal(svg.querySelector('[data-el="g"] rect').hasAttribute("pathLength"), false);
 });

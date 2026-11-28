@@ -75,3 +75,7 @@ test("Antwort-Prompt enthält Frage, Schritt und Begrenzung", () => {
   const p = buildAnswerPrompt({ lesson: sampleLesson(), stepIndex: 1, question: "Was ist ein Host Pool?", profile: "" });
   assert.ok(p.includes("Was ist ein Host Pool?")); assert.ok(p.includes("Schritt 2")); assert.match(p, /höchstens 4 Sätze/);
 });
+test("title-Vorgabe gewinnt gegen den Titel aus der Antwort", async () => {
+  const { lesson } = await generateQuick(fakeSample([good()]), { ...args, topic: "Scaling Plan", title: "Scaling Plan" });
+  assert.equal(lesson.title, "Scaling Plan");
+});
