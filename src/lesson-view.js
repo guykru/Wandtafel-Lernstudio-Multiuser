@@ -72,7 +72,11 @@ export function showLesson(ctx) {
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = voice.mode();
-  voiceSel.addEventListener("change", () => voice.setMode(voiceSel.value));
+  // Gewählt ist die Claude-Stimme, aber dieses Fenster hat sie nicht: sagen, warum die eingebaute spricht.
+  const voiceHint = h("p", { id: "voice-hint", class: "meta", text: "In diesem Fenster gibt es die Claude-Stimme nicht (nur im Hauptfenster der Claude-Desktop-App und in Chrome). Es spricht die eingebaute Stimme." });
+  const showVoiceHint = () => { voiceHint.hidden = !(voice.wanted() === "claude" && !voice.available().includes("claude") && voice.mode() === "system"); };
+  voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); });
+  showVoiceHint();
 
   const seenSet = cur.seen ?? (cur.seen = new Set());
   const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte", translate: "no" });
@@ -420,7 +424,7 @@ export function showLesson(ctx) {
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
             research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-      regenBox, sheetBox, nextUp, overviewBox,
+      voiceHint, regenBox, sheetBox, nextUp, overviewBox,
       spoken, commandsBox, demo, moreBox, noteBox,
       h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
       tutorRow, msg),

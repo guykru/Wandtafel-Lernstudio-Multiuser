@@ -2,6 +2,7 @@
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { collectImages, restoreImages } from "./backup.js";
 import { deleteImages } from "./images.js";
+import { voiceLogLines } from "./voice-log.js";
 
 let offVoices = null;
 
@@ -179,6 +180,10 @@ export async function showSettings(ctx) {
     h("li", { text: `Speichern: ${yes(store.ready)}` }),
     h("li", { text: `Bilder speichern: ${yes(!!assets)}` }),
     h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
+  // Warum hat die Claude-Stimme nicht gesprochen? Die letzten Abbrüche dieser Sitzung, neueste zuerst.
+  const voiceLog = voiceLogLines(voice.log());
+  extra.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Abbruch in dieser Sitzung" : `Stimme: ${voiceLog.length} Abbrüche in dieser Sitzung` }),
+    voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((t) => h("li", { text: t }))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
   if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
   if (hasSystem) extra.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
   try {

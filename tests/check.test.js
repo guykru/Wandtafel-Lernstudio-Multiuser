@@ -197,3 +197,23 @@ test("Ergebnis kommt an, während «Karteikarten» offen ist: die Ansicht bleibt
   $(".card-new").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
   assert.equal(win.document.querySelectorAll(".card-row").length, 2);
 });
+
+// ---------- Stimme in der App ----------
+test("Limit der Claude-Stimme: keine eingebaute Stimme, die Wiedergabe hält an und die Meldung nennt die Wartezeit", async () => {
+  const { fakeSynth, FakeUtterance } = await import("./fakes.js");
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  const synth = fakeSynth(); win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance;
+  const tts = { calls: 0, onLine() {}, onState() {}, async speak() { tts.calls++; throw { code: "rate_limited", retryAfterMs: 25 * 60000 }; }, stop() {}, pause() {}, resume() {} };
+  await startApp({ claude: { use: async (n) => ({ db, tts })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  const $ = (s) => win.document.querySelector(s);
+  await openL1($, win);
+  $('[data-act="play"]').click(); await tick(40);
+  assert.ok(tts.calls >= 1);
+  assert.equal(synth.spoken.length, 0, "die eingebaute Stimme springt nicht ein");
+  assert.match($("#lesson-msg").textContent, /Limit erreicht und ist in etwa 25 Minuten wieder frei\. Die Wiedergabe hält an/);
+  assert.equal($("#voice-mode").value, "claude");
+  win.location.hash = "#profil"; await tick(30);
+  assert.match($("#voice-log").textContent, /Limit der Claude-Stimme erreicht · Wiedergabe angehalten/);
+});

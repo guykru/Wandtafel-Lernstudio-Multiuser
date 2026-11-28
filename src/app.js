@@ -110,13 +110,26 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Fällt die Claude-Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
   let voiceNotice = null;
   const VOICE_NOTES = {
-    rate_limited: "Die Claude-Stimme hat ihr Limit erreicht. Bis sie wieder frei ist, spricht die eingebaute Stimme.",
     not_granted: "Vorlesen ist für diese App ausgeschaltet. Einschalten lässt es sich im Menü «Berechtigungen» des Artifacts; oder wähl im Menü «Mehr» die eingebaute Stimme.",
     busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».",
+    invalid_argument: "Diesen Abschnitt kann die Claude-Stimme nicht vorlesen. Er läuft ohne Ton weiter; der Text steht auf dem Bildschirm.",
+  };
+  // Die Claude-Stimme wird nie von selbst durch die eingebaute ersetzt: Bei Limit oder Ausfall hält die Wiedergabe an und der Grund steht da.
+  const voiceText = (code, info) => {
+    if (code === "rate_limited") {
+      const min = Math.ceil((info?.retryAfterMs ?? 0) / 60000);
+      return `Die Claude-Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}. Die Wiedergabe hält an. Drück später «Wiedergabe» oder wähl im Menü «Mehr» die eingebaute Stimme.`;
+    }
+    return VOICE_NOTES[code] ?? "Die Claude-Stimme ist gerade nicht erreichbar. Die Wiedergabe hält an. Drück «Wiedergabe» für einen neuen Versuch oder wähl im Menü «Mehr» die eingebaute Stimme.";
   };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait,
-    onNotice: (code, info) => voiceNotice?.(info?.silent && code !== "not_granted" && code !== "busy" ? "Die Claude-Stimme ist gerade nicht erreichbar und eine eingebaute Stimme gibt es hier nicht. Die Lektion läuft vorläufig ohne Ton weiter."
-      : VOICE_NOTES[code] ?? "Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig spricht die eingebaute Stimme.") });
+    onNotice: (code, info) => {
+      const t = voiceText(code, info);
+      if (voiceNotice) { voiceNotice(t); return; }
+      // Ausserhalb der Lektion (z. B. Karteikarten): als Zeile oben, damit der Grund nicht verloren geht
+      doc.getElementById("voice-band")?.remove();
+      bands.appendChild(h("div", { id: "voice-band", class: "band", role: "status" }, h("span", { text: t + " " }), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() })));
+    } });
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
   const dictation = createDictation(dictationCap, {

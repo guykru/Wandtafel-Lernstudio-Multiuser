@@ -28,12 +28,13 @@ test("system: eine Utterance pro Zeile, lang de-CH bei 'de', en-US bei 'en'", as
   assert.deepEqual(synth.spoken.map((u) => u.lang), ["de-CH", "en-US"]);
   assert.deepEqual(seen, [0, 1]);
 });
-test("rate_limited → einmal auf system ausweichen, kein Wiederholen", async () => {
+test("rate_limited → kein Ausweichen auf die eingebaute Stimme, kein Wiederholen: die Wiedergabe hält an", async () => {
   const tts = fakeTts({ fail: "rate_limited" }); const synth = fakeSynth();
   const v = mk({ tts, synth, mode: "claude" });
   const r = await v.speak(lines, { onLine() {} });
-  assert.equal(r, "done"); assert.equal(tts.calls.length, 1); assert.equal(synth.spoken.length, 2);
+  assert.equal(r, "halted"); assert.equal(tts.calls.length, 1); assert.equal(synth.spoken.length, 0);
   assert.deepEqual(v.available(), ["claude", "system", "off"]);
+  assert.equal(v.mode(), "claude");
 });
 test("über 2000 Zeichen wird in mehrere tts-Aufrufe geteilt, keiner über 2000", async () => {
   const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
@@ -73,9 +74,9 @@ test("neues speak() beendet das laufende mit 'stopped'", async () => {
 test("leere Zeilenliste → done", async () => {
   assert.equal(await mk({ tts: fakeTts(), synth: null, mode: "claude" }).speak([], { onLine() {} }), "done");
 });
-test("nach Ausweichen auf die Systemstimme stoppt stop() die Systemstimme", async () => {
+test("ausdrücklich gewählte Systemstimme: stop() stoppt sie", async () => {
   const synth = fakeSynth(); synth.auto = false;
-  const v = mk({ tts: fakeTts({ fail: "rate_limited" }), synth, mode: "claude" });
+  const v = mk({ tts: fakeTts({ fail: "rate_limited" }), synth, mode: "system" });
   const p = v.speak(lines, { onLine() {} });
   await new Promise((r) => setTimeout(r, 2));
   assert.equal(synth.spoken.length, 1);
@@ -164,7 +165,7 @@ test("zu lange pausiert (time_limit): nach «Weiter» spricht wieder die Claude-
   assert.equal(tts.calls.length, 2);
   assert.equal(synth.spoken.length, 0);
 });
-test("kurzer Fehler des Sprachdienstes: ein zweiter Versuch mit der Claude-Stimme, erst dann die eingebaute", async () => {
+test("kurzer Fehler des Sprachdienstes: ein zweiter Versuch mit der Claude-Stimme; scheitert auch er, hält die Wiedergabe an – ohne Ersatzstimme", async () => {
   const synth = fakeSynth(); const notes = [];
   const once = scriptedTts([{ throw: { code: "upstream_error" } }, "ok"]);
   const v = mk({ tts: once, synth, mode: "claude", onNotice: (c) => notes.push(c) });
@@ -172,24 +173,38 @@ test("kurzer Fehler des Sprachdienstes: ein zweiter Versuch mit der Claude-Stimm
   assert.equal(once.calls.length, 2); assert.equal(synth.spoken.length, 0); assert.deepEqual(notes, []);
   const twice = scriptedTts([{ throw: { code: "upstream_error" } }, { throw: { code: "upstream_error" } }]);
   const v2 = mk({ tts: twice, synth, mode: "claude", onNotice: (c) => notes.push(c) });
-  assert.equal(await v2.speak(lines, { onLine() {} }), "done");
-  assert.equal(synth.spoken.length, 2);
+  assert.equal(await v2.speak(lines, { onLine() {} }), "halted");
+  assert.equal(synth.spoken.length, 0);
   assert.deepEqual(notes, ["upstream_error"]);
 });
-test("Limit erreicht: die eingebaute Stimme übernimmt mit Hinweis und bleibt, bis das Limit vorbei ist – kein Hin und Her pro Schritt", async () => {
-  let t = 1000; const synth = fakeSynth(); const notes = [];
-  const tts = scriptedTts([{ throw: { code: "rate_limited", retryAfterMs: 30000 } }]);
-  const v = mk({ tts, synth, mode: "claude", onNotice: (c) => notes.push(c), clock: () => t });
-  await v.speak(lines, { onLine() {} });
-  assert.deepEqual(notes, ["rate_limited"]);
-  assert.equal(v.mode(), "system");
-  await v.speak(lines, { onLine() {} });       // nächster Schritt: gleich die eingebaute Stimme, kein neuer Versuch
-  assert.equal(tts.calls.length, 1);
-  assert.equal(synth.spoken.length, 4);
-  t += 31000;
+test("Limit erreicht: Hinweis mit Wartezeit, die Wiedergabe hält an; der nächste Versuch nimmt wieder die Claude-Stimme", async () => {
+  const synth = fakeSynth(); const notes = [];
+  const tts = scriptedTts([{ throw: { code: "rate_limited", retryAfterMs: 30000 } }, "ok"]);
+  const v = mk({ tts, synth, mode: "claude", onNotice: (c, info) => notes.push([c, info.retryAfterMs]) });
+  assert.equal(await v.speak(lines, { onLine() {} }), "halted");
+  assert.deepEqual(notes, [["rate_limited", 30000]]);
   assert.equal(v.mode(), "claude");
-  await v.speak(lines, { onLine() {} });
+  assert.equal(await v.speak(lines, { onLine() {} }), "done");
   assert.equal(tts.calls.length, 2);
+  assert.equal(synth.spoken.length, 0);
+});
+test("ein Text, den die Claude-Stimme ablehnt (invalid_argument): der Schritt läuft still mit Hinweis, keine andere Stimme", async () => {
+  const synth = fakeSynth(); const notes = []; const shown = [];
+  const v = mk({ tts: scriptedTts([{ throw: { code: "invalid_argument" } }]), synth, mode: "claude", onNotice: (c) => notes.push(c) });
+  assert.equal(await v.speak(lines, { onLine: (i) => shown.push(i) }), "done");
+  assert.deepEqual(notes, ["invalid_argument"]);
+  assert.equal(synth.spoken.length, 0);
+  assert.deepEqual(shown, [0, 1]);
+});
+test("Protokoll: jeder Abbruch der Claude-Stimme wird mit Zeit, Grund und Folge festgehalten, höchstens 30 Einträge", async () => {
+  let t = 5000;
+  const v = mk({ tts: scriptedTts([{ throw: { code: "stopped", reason: "hidden" } }, { throw: { code: "rate_limited", retryAfterMs: 1000 } }]), synth: fakeSynth(), mode: "claude", clock: () => t });
+  await v.speak(lines, { onLine() {} }); t = 6000;
+  await v.speak(lines, { onLine() {} });
+  assert.deepEqual(v.log(), [{ at: 5000, code: "stopped", reason: "hidden", outcome: "halted" }, { at: 6000, code: "rate_limited", reason: "", outcome: "halted" }]);
+  const many = mk({ tts: fakeTts({ fail: "unavailable" }), synth: null, mode: "claude" });
+  for (let i = 0; i < 35; i++) await many.speak(lines, { onLine() {} });
+  assert.equal(many.log().length, 30);
 });
 test("Vorlesen für die App ausgeschaltet (not_granted): es spricht keine andere Stimme an ihrer Stelle", async () => {
   const synth = fakeSynth(); const notes = [];
@@ -212,12 +227,12 @@ test("time_limit ohne Pause führt nicht in eine Endlosschleife: höchstens ein 
   assert.ok(tts.calls.length <= 2, "Aufrufe: " + tts.calls.length);
   assert.equal(synth.spoken.length, 0);
 });
-test("beendet mit Grund Limit oder Ausfall zählt wie der Fehler selbst: Hinweis und eingebaute Stimme", async () => {
+test("beendet mit Grund Limit oder Ausfall zählt wie der Fehler selbst: Hinweis, keine Ersatzstimme", async () => {
   const synth = fakeSynth(); const notes = [];
   const v = mk({ tts: scriptedTts([{ throw: { code: "stopped", reason: "rate_limited" } }]), synth, mode: "claude", onNotice: (c) => notes.push(c) });
-  assert.equal(await v.speak(lines, { onLine() {} }), "done");
+  assert.equal(await v.speak(lines, { onLine() {} }), "halted");
   assert.deepEqual(notes, ["rate_limited"]);
-  assert.equal(synth.spoken.length, 2);
+  assert.equal(synth.spoken.length, 0);
 });
 test("nach «ausgeschaltet» versucht eine ausdrückliche Wahl der Claude-Stimme es wieder", async () => {
   const tts = scriptedTts([{ throw: { code: "not_granted" } }, "ok"]);
@@ -228,9 +243,8 @@ test("nach «ausgeschaltet» versucht eine ausdrückliche Wahl der Claude-Stimme
   assert.equal(v.mode(), "claude");
   assert.equal(await v.speak(lines, { onLine() {} }), "done");
 });
-test("ohne eingebaute Stimme sagt der Hinweis, dass still weitergelesen wird", async () => {
-  const notes = [];
-  const v = mk({ tts: scriptedTts([{ throw: { code: "rate_limited" } }]), synth: null, mode: "claude", onNotice: (c, info) => notes.push([c, info?.silent]) });
-  await v.speak(lines, { onLine() {} });
-  assert.deepEqual(notes, [["rate_limited", true]]);
+test("Claude-Stimme in diesem Fenster nicht vorhanden: es spricht die eingebaute, und das lässt sich abfragen", async () => {
+  const v = mk({ tts: null, synth: fakeSynth(), mode: "claude" });
+  assert.equal(v.mode(), "system");
+  assert.equal(v.wanted(), "claude");
 });

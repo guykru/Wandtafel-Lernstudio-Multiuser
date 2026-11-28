@@ -1,0 +1,17 @@
+// Lesbare Zeilen aus dem Protokoll der Stimme (siehe voice.js): wann die Claude-Stimme abgebrochen hat, warum und was danach geschah.
+const WHY = {
+  viewer_stopped: "von dir beendet (Stopp oder Escape)", hidden: "Fenster oder Tab war verborgen", interrupted: "Mikrofon oder eine Rückfrage von Claude kam dazwischen",
+  time_limit: "zu lange pausiert", replaced: "durch eine neue Wiedergabe ersetzt", stopped: "von der App beendet", rate_limited: "Limit der Claude-Stimme erreicht",
+  unavailable: "Claude-Stimme nicht verfügbar", upstream_error: "Fehler des Sprachdienstes", not_granted: "Vorlesen ist für die App ausgeschaltet", busy: "Mikrofon war belegt",
+  no_gesture: "noch kein Klick in der Seite, oder kurz nach Stopp oder Escape", invalid_argument: "Text wurde abgelehnt",
+};
+const THEN = { halted: "Wiedergabe angehalten", retried: "neu versucht", silent: "ohne Ton weiter" };
+const two = (n) => String(n).padStart(2, "0");
+
+export function voiceLogLines(log) {
+  return (Array.isArray(log) ? log : []).slice().reverse().map((e) => {
+    const d = new Date(e.at);
+    const why = WHY[e.code === "stopped" ? (e.reason || "stopped") : e.code] ?? `unbekannter Grund (${String(e.code).slice(0, 30)}${e.reason ? `, ${String(e.reason).slice(0, 30)}` : ""})`;
+    return `${two(d.getHours())}:${two(d.getMinutes())} Uhr · ${why} · ${THEN[e.outcome] ?? "angehalten"}`;
+  });
+}

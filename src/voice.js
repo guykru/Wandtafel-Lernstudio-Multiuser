@@ -48,12 +48,13 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   if (tts?.onLine) tts.onLine(({ id }) => { if (lineCb) lineCb(id); });
 
   let denied = false;        // Vorlesen wurde für die App ausgeschaltet: dann spricht keine andere Stimme an ihrer Stelle
-  let blockedUntil = 0;      // Limit oder Ausfall: bis dahin bleibt es bei der eingebauten Stimme, statt pro Schritt zu wechseln
+  // Protokoll der Abbrüche der Claude-Stimme (für «In diesem Fenster»): so lässt sich nachsehen, warum sie nicht gesprochen hat.
+  const events = [];
+  const note = (r, code, outcome) => { events.push({ at: clock(), code: String(r.code), reason: String((r.code === "stopped" ? r.reason : "") ?? ""), outcome }); if (events.length > 30) events.shift(); return code; };
   const available = () => [...(claudeOk ? ["claude"] : []), ...(systemOk ? ["system"] : []), "off"];
   const effective = () => {
     const a = available();
     if (wanted === "claude" && denied) return "off";
-    if (wanted === "claude" && claudeOk && clock() < blockedUntil) return systemOk ? "system" : "off";
     if (a.includes(wanted)) return wanted;
     return wanted === "off" ? "off" : a[0];
   };
@@ -122,7 +123,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   return {
     available,
     mode: effective,
-    setMode(m) { wanted = m; if (m === "claude") { blockedUntil = 0; denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
+    setMode(m) { wanted = m; if (m === "claude") { denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
+    wanted: () => wanted,
+    log: () => events.map((e) => ({ ...e })),
     systemVoices,
     setSystemVoice(uri) { chosenUri = uri || ""; },
     speak(lines, { onLine = () => {}, rate, mode: once } = {}) {
@@ -149,16 +152,16 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               // Ein «beendet» mit Grund Limit, Ausfall oder ausgeschaltet zählt wie der Fehler selbst.
               const code = r.code === "stopped" && ["rate_limited", "unavailable", "upstream_error", "not_granted"].includes(r.reason) ? r.reason : r.code;
               // Vom Betrachter oder vom System beendet (Stopp, Escape, verborgener Tab, Mikrofon): nichts spricht an ihrer Stelle.
-              if (["stopped", "busy", "no_gesture"].includes(code)) { if (code === "busy") onNotice("busy", {}); return halt(); }
-              if (code === "not_granted") { claudeOk = false; denied = true; onNotice("not_granted", {}); return halt(); }
-              if (code === "upstream_error" && !retried) { retried = true; continue; } // kurzer Aussetzer: ein zweiter Versuch
-              if (code === "invalid_argument") { m = systemOk ? "system" : "off"; break; } // unser Text passt nicht: diese Zeilen anders lesen, ohne die Stimme zu sperren
-              // Limit oder Ausfall: die eingebaute Stimme übernimmt und bleibt eine Weile, damit es nicht pro Schritt wechselt.
-              blockedUntil = clock() + (Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 60000);
-              onNotice(code, { silent: !systemOk });
-              m = systemOk ? "system" : "off";
-              await whilePaused(); // in der Pause spricht auch die Ersatzstimme nicht los
-              break;
+              if (["stopped", "busy", "no_gesture"].includes(code)) { note(r, code, "halted"); if (code === "busy") onNotice("busy", {}); return halt(); }
+              if (code === "not_granted") { note(r, code, "halted"); claudeOk = false; denied = true; onNotice("not_granted", {}); return halt(); }
+              if (code === "upstream_error" && !retried) { retried = true; note(r, code, "retried"); continue; } // kurzer Aussetzer: ein zweiter Versuch
+              // Unser Text passt nicht: dieser Schritt läuft still weiter, der Text steht auf dem Bildschirm.
+              if (code === "invalid_argument") { note(r, code, "silent"); onNotice(code, {}); m = "off"; break; }
+              // Limit oder Ausfall: Die gewählte Stimme wird nie von selbst durch die eingebaute ersetzt. Die Wiedergabe hält an,
+              // der Hinweis nennt den Grund, und «Wiedergabe» versucht es wieder mit der Claude-Stimme.
+              note(r, code, "halted");
+              onNotice(code, { retryAfterMs: Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 0 });
+              return halt();
             }
           }
           if (!alive()) return;
