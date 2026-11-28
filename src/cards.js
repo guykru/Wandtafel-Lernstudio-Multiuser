@@ -1,6 +1,6 @@
 // Wiederholen nach Abstand (Modus «Lernen»): nur fällige Karten, nach dem Umdrehen «Gewusst» oder «Nochmals».
 // due: Indizes der fälligen Karten; onRate(index, known) speichert die Bewertung; after: Text für danach (z. B. nächster Termin).
-export function renderReview(el, cards, { due = [], onRate = () => {}, speak, after = "" } = {}) {
+export function renderReview(el, cards, { due = [], onRate = () => {}, speak, after = "", onDone = () => {} } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const list = Array.isArray(cards) ? cards : [];
@@ -9,14 +9,16 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   let started; // eslint: wird unten gesetzt
   const finish = () => {
     const done = mk("p", "empty", "Für heute ist alles wiederholt."); done.setAttribute("role", "status"); done.tabIndex = -1;
+    el.removeAttribute("data-review");
     el.replaceChildren(done);
     const more = typeof after === "function" ? after() : after;
     if (more) el.appendChild(mk("p", "meta", more));
-    if (started) done.focus?.();
+    if (started) { done.focus?.(); onDone(); }
   };
   started = false;
   if (!queue.length) { finish(); return; }
   started = true;
+  el.setAttribute("data-review", "running"); // eine Wiederholung läuft: ein Moduswechsel soll sie nicht abbrechen
   let back = false;
   const card = mk("button", "card"); card.type = "button"; card.setAttribute("translate", "no");
   const count = mk("span", "count");

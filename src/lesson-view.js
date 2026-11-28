@@ -29,7 +29,7 @@ export function showLesson(ctx) {
   const minutes = Math.max(1, Math.round(words / 2.3 / 60));
   const plan = h("p", { id: "lesson-plan", class: "meta", text: `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · etwa ${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · du bestimmst das Tempo` });
   plan.hidden = !clearMode();
-  const meta = h("p", { class: "meta" }, `Stand: ${formatDate(lesson.asOf)} · Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
+  const meta = h("p", { class: "meta" }, `${/^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? `Stand: ${formatDate(lesson.asOf)} · ` : ""}Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
   lesson.sources.forEach((s, i) => {
     meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
     meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", translate: "no", text: s.title || s.url }) : h("span", { translate: "no", text: s.title }));

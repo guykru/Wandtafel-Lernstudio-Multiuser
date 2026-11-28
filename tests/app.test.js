@@ -1936,3 +1936,44 @@ test("Lernbegleiter: die vorige Rückfrage geht nur mit, wenn sie vom Lernbeglei
   $("#ask-input").value = "Und der Broker?"; $('[data-act="ask-send"]').click(); await tick(60);
   assert.doesNotMatch(sample.calls[1].input, /Vorige Frage/);
 });
+
+// ---------- Nachträge ----------
+test("Lektion ohne Datum zeigt im Kopf kein «Stand: unbekannt»", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", asOf: "" }); db.data.set("settings/main", { autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  assert.doesNotMatch($(".frame .meta").textContent, /unbekannt|Stand:/);
+  assert.match($(".frame .meta").textContent, /^Quelle: Claude-Wissen/);
+  const dated = await lessonOpen();
+  assert.match(dated.$(".frame .meta").textContent, /^Stand: 28\.11\.2026 · Quelle/);
+});
+test("Moduswechsel mitten in einer Wiederholung unterbricht sie nicht; der neue Modus gilt danach", async () => {
+  const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
+  l.cards = [l.cards[0], { front: { text: "Drain Mode?", language: "de" }, back: { text: "Keine neuen Sitzungen", language: "de" } }];
+  db.data.set("lessons/l1", l); db.data.set("settings/main", { autoPlay: false, purpose: "learn" });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  win.location.hash = "#karten"; await tick(60);
+  const press = (t) => [...win.document.querySelectorAll("button")].find((b) => b.textContent === t).click();
+  $(".card").click(); press("Gewusst"); await tick(30);
+  assert.match($("#view").textContent, /Noch 1 fällig/);
+  $(".card").click(); // Rückseite offen
+  $('#purpose [data-purpose="explore"]').click(); await tick(40);
+  assert.match($("#view").textContent, /Noch 1 fällig/);
+  assert.equal($(".card").textContent, "Keine neuen Sitzungen");
+  assert.match($("#review-note").textContent, /Entdecken.*gilt/);
+  press("Gewusst"); await tick(40);
+  assert.equal([...win.document.querySelectorAll("button")].some((b) => b.textContent === "Gewusst"), false);
+  assert.match($(".count").textContent, /Karte 1 von 2/); // jetzt die Ansicht zum Durchblättern
+});
+test("Zurück zu «Lernen» während der Wiederholung nimmt nur den Hinweis weg", async () => {
+  const { $, win } = await learnSetup({ purpose: "learn" });
+  await openL1($, win);
+  win.location.hash = "#karten"; await tick(60);
+  $(".card").click();
+  $('#purpose [data-purpose="explore"]').click(); await tick(30);
+  assert.ok($("#review-note"));
+  $('#purpose [data-purpose="learn"]').click(); await tick(30);
+  assert.equal($("#review-note"), null);
+  assert.equal($(".card").getAttribute("aria-label").startsWith("Rückseite"), true); // nichts neu aufgebaut
+});

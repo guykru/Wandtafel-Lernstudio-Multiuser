@@ -150,7 +150,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     keepSetting({ purpose: id, tutor: null }); applyPurpose();
     const where = (win.location.hash || "#karte").slice(1);
     if (mapView?.active()) mapView.refresh();
-    else if (where === "karten") showCards();
+    else if (where === "karten") {
+      // Eine laufende Wiederholung läuft zu Ende; der neue Modus gilt danach.
+      const running = view.querySelector('[data-review="running"]');
+      if (!running) { showCards(); return; }
+      if (id === "learn") { doc.getElementById("review-note")?.remove(); return; }
+      if (!doc.getElementById("review-note")) running.after(h("p", { id: "review-note", class: "meta", role: "status", text: "Der Modus «Entdecken» gilt, sobald diese Wiederholung fertig ist." }));
+    }
     else if (where === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
     else if (where === "lektion") { const t = doc.getElementById("tutor"); if (t) t.checked = tutorOn(); }
   } });
@@ -284,6 +290,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const two = (n) => String(n).padStart(2, "0");
       const after = () => { const t = nextDue(lesson.cards, states, now()); if (!t) return ""; const d = new Date(t); return `Die nächste Karte dieser Lektion ist am ${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} fällig.`; };
       renderReview(box, lesson.cards, { speak, due: dueCards(lesson.cards, states, now()), after,
+        onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") showCards(); },
         onRate: (i, known) => { const key = cardKey(lesson.cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
     });
   }
