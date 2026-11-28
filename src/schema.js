@@ -1,0 +1,161 @@
+// Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
+export const GRID = { cols: 6, rows: 4 };
+export const MAX_STEPS = 8;
+export const MIN_STEPS = 5;
+
+const str = (v, fallback = "") => (typeof v === "string" ? v : fallback);
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const arr = (v) => (Array.isArray(v) ? v : []);
+const int = (v) => (Number.isInteger(v) ? v : null);
+
+export function normalizeTitle(s) {
+  return str(s).trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+// Nimmt das erste vollständige JSON-Objekt aus einem Text. null, wenn keines.
+export function parseLessonText(text) {
+  if (typeof text !== "string") return null;
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0, inString = false, escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (c === "\\") escaped = true;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === "{") depth++;
+    else if (c === "}") {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(text.slice(start, i + 1)); } catch { return null; }
+      }
+    }
+  }
+  return null;
+}
+
+function cleanElements(rawElements, problems, where) {
+  const out = [];
+  const ids = new Set();
+  const placed = [];
+  for (const e of arr(rawElements)) {
+    if (!isObj(e) || !str(e.id) || ids.has(e.id)) { problems.push(`${where}: Element ohne gültige id entfernt`); continue; }
+    if (e.type === "arrow") { placed.push(e); continue; }
+    if (!["box", "group", "label"].includes(e.type)) { problems.push(`${where}: unbekannter Elementtyp entfernt`); continue; }
+    const col = int(e.col), row = int(e.row);
+    const colSpan = int(e.colSpan) ?? 1, rowSpan = int(e.rowSpan) ?? 1;
+    const inside = col !== null && row !== null && col >= 0 && row >= 0 && colSpan >= 1 && rowSpan >= 1 &&
+      col + colSpan <= GRID.cols && row + rowSpan <= GRID.rows;
+    if (!inside) { problems.push(`${where}: Element «${e.id}» liegt ausserhalb des Rasters`); continue; }
+    ids.add(e.id);
+    const clean = { type: e.type, id: e.id, col, row, colSpan, rowSpan };
+    if (e.type === "label") clean.text = str(e.text, str(e.label));
+    else clean.label = str(e.label);
+    if (e.type === "box" && str(e.sub)) clean.sub = e.sub;
+    if (e.accent === true) clean.accent = true;
+    out.push(clean);
+  }
+  for (const e of placed) {
+    if (!ids.has(e.from) || !ids.has(e.to) || e.from === e.to || ids.has(e.id)) {
+      problems.push(`${where}: Pfeil «${e.id}» ohne gültiges Ziel entfernt`); continue;
+    }
+    const clean = { type: "arrow", id: e.id, from: e.from, to: e.to };
+    if (str(e.label)) clean.label = e.label;
+    out.push(clean);
+  }
+  // Pfeil-ids zählen auch als bekannte ids
+  return { elements: out, ids: new Set(out.map((e) => e.id)) };
+}
+
+function cleanDemo(raw, ids) {
+  if (!isObj(raw)) return null;
+  if (raw.type === "toggle") {
+    const switches = arr(raw.switches).filter((s) => isObj(s) && str(s.id))
+      .map((s) => ({ id: s.id, label: str(s.label, s.id), on: s.on === true }));
+    if (!switches.length) return null;
+    const known = new Set(switches.map((s) => s.id));
+    const outcomes = arr(raw.outcomes).filter((o) => isObj(o) && isObj(o.when) && str(o.text)).map((o) => ({
+      when: Object.fromEntries(Object.entries(o.when).filter(([k, v]) => known.has(k) && typeof v === "boolean")),
+      text: o.text,
+      highlight: arr(o.highlight).filter((id) => ids.has(id)),
+    }));
+    return { type: "toggle", prompt: str(raw.prompt), switches, outcomes, fallback: str(raw.fallback) };
+  }
+  if (raw.type === "window") {
+    const screens = arr(raw.screens).filter((s) => isObj(s) && str(s.id)).map((s) => ({
+      id: s.id, heading: str(s.heading),
+      fields: arr(s.fields).filter(isObj).map((f) => ({ label: str(f.label), value: str(f.value) })),
+      buttons: arr(s.buttons).filter((b) => isObj(b) && str(b.label)).map((b) => ({
+        label: b.label, goto: str(b.goto) || null, ...(str(b.note) ? { note: b.note } : {}),
+      })),
+    }));
+    if (!screens.length) return null;
+    const start = screens.some((s) => s.id === raw.start) ? raw.start : screens[0].id;
+    return { type: "window", title: str(raw.title), start, screens };
+  }
+  return null;
+}
+
+function cleanLines(rawLines, ids) {
+  return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => ({
+    text: l.text, language: str(l.language, "de") || "de",
+    reveal: arr(l.reveal).filter((id) => ids.has(id)),
+  }));
+}
+
+function cleanStep(raw, index, problems) {
+  const where = `Schritt ${index + 1}`;
+  if (!isObj(raw)) { problems.push(`${where}: unbrauchbar`); return null; }
+  let elements = [], ids = new Set();
+  if (isObj(raw.scene) && Array.isArray(raw.scene.elements)) {
+    ({ elements, ids } = cleanElements(raw.scene.elements, problems, where));
+  } else {
+    problems.push(`${where}: Szene fehlt, wird als Textschritt gezeigt`);
+  }
+  let lines = cleanLines(raw.lines, ids);
+  const title = str(raw.title, where);
+  if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
+  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, ids) };
+}
+
+function fallbackLesson(base = {}) {
+  return {
+    ...base,
+    steps: [{ title: "Hinweis", scene: { elements: [] }, demo: null,
+      lines: [{ text: "Diese Lektion konnte nicht dargestellt werden. Versuch es noch einmal.", language: "de", reveal: [] }] }],
+  };
+}
+
+const side = (v) => ({ text: str(isObj(v) ? v.text : v), language: (isObj(v) && str(v.language)) || "de" });
+
+export function validateLesson(raw) {
+  const problems = [];
+  const r = isObj(raw) ? raw : {};
+  const base = {
+    schemaVersion: 1,
+    id: str(r.id),
+    title: str(r.title, "Ohne Titel") || "Ohne Titel",
+    topic: str(r.topic, str(r.title)),
+    status: r.status === "researched" ? "researched" : "quick",
+    asOf: /^\d{4}-\d{2}-\d{2}$/.test(str(r.asOf)) ? r.asOf : "",
+    sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
+    sources: arr(r.sources).filter(isObj).map((s) => ({
+      title: str(s.title, str(s.url)), url: /^https:\/\//.test(str(s.url)) ? s.url : "",
+    })),
+    usedProfile: r.usedProfile === true,
+    cloud: r.cloud === true,
+    terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).map((t) => ({ term: t.term.trim(), hint: str(t.hint) })),
+    cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front), back: side(c.back) }))
+      .filter((c) => c.front.text && c.back.text),
+  };
+  if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
+  let steps = arr(r.steps).map((s, i) => cleanStep(s, i, problems)).filter(Boolean);
+  if (steps.length > MAX_STEPS) steps = steps.slice(0, MAX_STEPS);
+  if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson(base), problems }; }
+  if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
+  return { lesson: { ...base, steps }, problems };
+}
