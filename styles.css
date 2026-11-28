@@ -359,3 +359,19 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 .check.tutor { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 0.9rem; }
 .check.tutor input { flex: none; width: auto; margin: 0; }
 #all-cards { margin-top: 14px; }
+
+/* Notizen, Selbsttest, eigene Karten, Wochenrückblick */
+#notes, details.selftest, #card-edit, details.week { margin: 14px 0; }
+details.selftest, details.week, #card-edit { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+details.selftest > summary, details.week > summary, #card-edit > summary { cursor: pointer; font-weight: 600; list-style-position: inside; }
+details.selftest[open] > summary, details.week[open] > summary, #card-edit[open] > summary { margin-bottom: 8px; }
+.selftest-q { font-size: 24px; margin: 6px 0; }
+.selftest-a { border-left: 3px solid var(--accent); padding-left: 10px; }
+.selftest-done { font-weight: 600; }
+.card-row { border-top: 1px solid var(--line); padding: 8px 0; }
+.card-row p { margin: 0 0 6px; }
+.card-row input, .card-new input { display: block; width: 100%; margin: 4px 0; }
+.card-new { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+#notes .note .chip { margin-bottom: 4px; }
+.sheet-note { margin: 0 0 8px; }
+@media print { #notes, details.selftest, #card-edit, details.week { display: none; } }

@@ -91,3 +91,11 @@ test("neue Texte: Weiterlernen, Sicherungs-Erinnerung und Fortschritt auf der Ka
   assert.equal(root.querySelector("button").textContent, "Repeat step");
   assert.equal(root.querySelector("g").getAttribute("aria-label"), "Host Pool – quick version – 2 of 5 steps seen");
 });
+test("neue Texte: Notizen, Selbsttest, eigene Karten, Rückblick, Sicherung und Teil-Aktualisierung sind übersetzt", async () => {
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean) ?? null;
+  for (const t of ["Meine Notizen", "Als Notiz speichern", "Karten bearbeiten", "Karte hinzufügen", "Vorderseite (Frage)", "Selbsttest: 3 Fragen zur Lektion", "Selbsttest: 2 Fragen zur Lektion", "Frage 2 von 3", "Antwort zeigen",
+    "Selbsttest fertig: 2 von 3 gewusst.", "Rückblick: letzte 7 Tage", "3 Lektionen gelernt, davon 1 abgeschlossen.", "12 Karten wiederholt · 4 heute fällig · 6 in den nächsten 7 Tagen fällig.", "2 Lernpfade sind noch offen.",
+    "Sicherung mit 3 Lektionen und 2 Bildern übergeben.", "2 Bilder wiederhergestellt.", "3 Einträge der Warteschlange wieder offen.", "Nur Probleme und Praxis prüfen", "Geprüft am 28.11.2026 anhand aktueller Quellen.",
+    "4 ausgeblendete Karten wieder zeigen", "Es gibt schon eine Karte mit dieser Vorderseite.", "«Aktuelle Probleme» und «In der Praxis» wurden geprüft."]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
+});

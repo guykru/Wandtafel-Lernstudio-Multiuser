@@ -123,7 +123,7 @@ export function createMapView(ctx) {
     } });
     mapParts.queue.replaceChildren(...items.map((q) => {
       const failed = effectiveStatus(q, now()) === "error";
-      return h("li", {}, h("span", { text: `${q.type === "check" ? "Probleme und Praxis prüfen: " : ""}${q.topic || q.url || "Eintrag"} – ${queueLabel(q, now())} ` }),
+      return h("li", {}, q.type === "check" ? h("span", { text: "Probleme und Praxis prüfen: " }) : null, h("span", { text: `${q.topic || q.url || "Eintrag"} – ${queueLabel(q, now())} ` }),
         failed ? act("Nochmals versuchen", "queue-retry", () => store.retryQueue(q.id)) : null,
         failed ? act("Entfernen", "queue-remove", () => store.removeQueue(q.id)) : null);
     }));

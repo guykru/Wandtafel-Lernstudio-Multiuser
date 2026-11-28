@@ -110,6 +110,8 @@ export async function showSettings(ctx) {
     form, extra));
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
+  // Jeder Satz als eigenes Stück: so lässt sich jeder für sich übersetzen.
+  const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [doc.createTextNode(" ")] : []), h("span", { text: t })]));
   const backupFile = h("input", { id: "backup-file", type: "file", accept: "application/json,.json", "aria-label": "Sicherungsdatei auswählen" });
   backupFile.addEventListener("change", async () => {
     const file = backupFile.files?.[0];
@@ -137,9 +139,9 @@ export async function showSettings(ctx) {
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
       await again();
       const m = doc.getElementById("backup-msg");
-      if (m) m.textContent = `${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`
-        + (pics.restored ? ` ${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "") + (pics.failed ? ` ${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "")
-        + (res.queue ? ` ${res.queue === 1 ? "1 Eintrag" : `${res.queue} Einträge`} der Warteschlange wieder offen.` : "");
+      if (m) sentences(m, [`${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`,
+        pics.restored ? `${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "", pics.failed ? `${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "",
+        res.queue ? `${res.queue === 1 ? "1 Eintrag" : `${res.queue} Einträge`} der Warteschlange wieder offen.` : ""]);
       return;
     } catch (e) { backupMsg.textContent = e?.code === "bad_backup" ? e.message : messageOf(e); }
     try { backupFile.value = ""; } catch { /* egal */ }
@@ -153,8 +155,8 @@ export async function showSettings(ctx) {
       dump.images = pics.images;
       await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
       keepSetting({ lastBackup: now().toISOString() });
-      backupMsg.textContent = `Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"}${pics.images.length ? ` und ${pics.images.length === 1 ? "1 Bild" : `${pics.images.length} Bildern`}` : ""} übergeben.`
-        + (pics.missing ? ` ${pics.missing === 1 ? "1 Bild liess" : `${pics.missing} Bilder liessen`} sich nicht lesen und ${pics.missing === 1 ? "fehlt" : "fehlen"} in der Datei.` : "");
+      sentences(backupMsg, [`Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"}${pics.images.length ? ` und ${pics.images.length === 1 ? "1 Bild" : `${pics.images.length} Bildern`}` : ""} übergeben.`,
+        pics.missing ? `${pics.missing === 1 ? "1 Bild liess sich nicht lesen und fehlt" : `${pics.missing} Bilder liessen sich nicht lesen und fehlen`} in der Datei.` : ""]);
     } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
   } });
   if (store.ready) {
