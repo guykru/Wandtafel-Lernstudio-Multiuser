@@ -93,18 +93,25 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: await safe(() => store.getSettings(), { profile: "", profileOn: false, voice: "claude", autoPlay: true }), current: null, signatures: new Map(), local: new Map(), tips: [] };
+  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [] };
+  // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
+  const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
+  const settingsLoaded = !!loadedSettings;
+  state.settings = loadedSettings ?? { profile: "", profileOn: false, voice: "claude", autoPlay: true };
+  const keepSetting = (patch) => {
+    state.settings = { ...state.settings, ...patch };
+    if (store.ready && settingsLoaded) store.saveSettings(state.settings).catch(() => {});
+  };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait });
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
   const dictation = createDictation(dictationCap, {
     onPartial: (t) => dictTarget?.text(t), onFinal: (t) => dictTarget?.text(t),
     onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
-  applyTheme(store.ready ? state.settings.theme : startTheme);
+  applyTheme(settingsLoaded ? state.settings.theme : startTheme);
   themeBtn.addEventListener("click", () => {
     const theme = applyTheme(doc.documentElement.getAttribute("data-theme") === "modern" ? "chalk" : "modern");
-    state.settings = { ...state.settings, theme };
-    if (store.ready) store.saveSettings(state.settings).catch(() => {});
+    keepSetting({ theme });
   });
   const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
   const today = () => now().toISOString().slice(0, 10);
@@ -293,8 +300,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
     length.value = lessonLength();
     length.addEventListener("change", () => {
-      state.settings = { ...state.settings, lessonLength: cleanLength(length.value) };
-      if (store.ready) store.saveSettings(state.settings).catch(() => {});
+      keepSetting({ lessonLength: cleanLength(length.value) });
     });
     const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
       h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, length, go), more, msg);
@@ -378,11 +384,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         return;
       }
       say("Die Tafel wird vorbereitet …");
-      const { lesson } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(),
+      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(),
         onProgress: ({ part, of }) => say(`Die Tafel wird vorbereitet … Teil ${part}${of ? " von " + of : ""}`) });
       const id = await keepLesson(lesson);
       say("");
-      if (mapParts === p) await openLesson(id, { play: true }); else if (mapParts) refreshMap();
+      if (mapParts === p) {
+        await openLesson(id, { play: true });
+        if (incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
+      } else if (mapParts) refreshMap();
     } catch (e) { say(messageOf(e)); } finally { creating = false; }
   }
 
@@ -480,8 +489,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
     rateSel.value = String(speechRate());
     rateSel.addEventListener("change", () => {
-      state.settings = { ...state.settings, rate: Number(rateSel.value) };
-      if (store.ready) store.saveSettings(state.settings).catch(() => {});
+      keepSetting({ rate: Number(rateSel.value) });
     });
     focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
       onclick: () => setFocusMode(!doc.documentElement.classList.contains("focus-mode")) });

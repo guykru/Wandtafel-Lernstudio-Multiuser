@@ -899,3 +899,15 @@ test("Spul-Balken: zeigt die Sätze des Schritts, Ziehen springt zu diesem Satz"
   assert.match($("#seek-label").textContent, /Satz 2 \/ 2/);
   assert.match($(".count").textContent, /Schritt 1 \/ 5/);
 });
+
+// ---------- Review: Einstellungen ----------
+test("schlägt das Laden der Einstellungen fehl, überschreibt der Design-Knopf die gespeicherten nicht", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { profile: "Mein Profil", voice: "system", lessonLength: "long" });
+  const real = db.doc.bind(db); let failed = false;
+  db.doc = (path) => { const d = real(path); if (path === "settings/main" && !failed) { failed = true; return { ...d, get: async () => { throw new Error("offline"); } }; } return d; };
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  $('[data-act="theme"]').click(); await tick();
+  assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
+  assert.equal(db.data.get("settings/main").profile, "Mein Profil");
+  assert.equal(db.data.get("settings/main").theme, undefined);
+});

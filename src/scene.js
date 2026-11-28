@@ -144,7 +144,7 @@ export function pointAt(svg, id) {
   for (const n of svg.querySelectorAll(".focus")) n.classList.remove("focus");
   let ptr = svg.querySelector("g.pointer");
   const target = id ? byId(svg, id) : null;
-  if (!target) { if (ptr) ptr.classList.add("hidden"); return; }
+  if (!target || target.classList.contains("hidden")) { if (ptr) ptr.classList.add("hidden"); return; } // nie auf etwas zeigen, das noch nicht dasteht
   if (!ptr) {
     ptr = el(doc, "g", { class: "pointer hidden", "aria-hidden": "true" });
     ptr.appendChild(el(doc, "path", { d: "M0 0 L26 26 M0 0 L13 2 M0 0 L2 13" }));

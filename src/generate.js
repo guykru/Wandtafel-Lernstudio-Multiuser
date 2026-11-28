@@ -63,6 +63,7 @@ export function stepRule(length) {
   return STEP_RULE;
 }
 const PART = 4; // Schritte pro Teil-Aufruf
+const MAX_CALLS = 6; // Obergrenze der Aufrufe für eine Lektion in Teilen (Teile und Abschluss)
 
 function profileBlock(profile) {
   const p = String(profile ?? "").trim();
@@ -77,7 +78,9 @@ export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, tod
   const parent = parentTitle ? `\nDie Lektion vertieft einen Begriff aus der Lektion «${parentTitle}». Wiederhole deren Überblick nicht.\n` : "";
   let task = "Liefere die ganze Lektion.";
   if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms" und "cards" weg.`;
-  if (part && part !== 1) {
+  if (part && part !== 1 && part.tail) {
+    task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Alle Schritte gibt es schon. Liefere nur {"terms": [...], "cards": [...], "next": [...]}.`;
+  } else if (part && part !== 1) {
     const to = part.to ?? (part.outline.length || "Ende");
     const rest = part.last === false ? "" : ', "terms": [...], "cards": [...], "next": [...]';
     task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Die Schritte 1 bis ${part.done} gibt es schon. Liefere nur {"steps": [die Schritte ${part.done + 1} bis ${to}]${rest}}. Schritt ${part.done + 1} beginnt mit leerer Tafel (ohne "builds").`;
@@ -127,7 +130,7 @@ export async function generateQuick(sample, args) {
   const topic = String(args?.topic ?? "").trim();
   if (!topic) throw { code: "empty", message: "Gib zuerst ein Thema ein." };
   const a = { ...args, topic };
-  let raw = null;
+  let raw = null, incomplete = false;
   // Eine lange Lektion passt nicht in eine Antwort: sie entsteht von Anfang an in Teilen.
   if (cleanLength(a.length) !== "long") {
     const first = await ask(sample, buildLessonPrompt(a));
@@ -141,17 +144,25 @@ export async function generateQuick(sample, args) {
     const steps = Array.isArray(one.steps) ? one.steps.slice(0, MAX_STEPS) : [];
     const outline = (Array.isArray(one.outline) ? one.outline.filter((t) => typeof t === "string") : []).slice(0, MAX_STEPS);
     raw = { ...one, steps };
-    for (;;) {
+    let calls = 1, closed = false;
+    while (calls < MAX_CALLS) {
       const done = steps.length;
+      if (outline.length && done >= outline.length) break;
       const to = outline.length ? Math.min(done + PART, outline.length) : null;
       const last = to === null || to >= outline.length;
-      if (outline.length && done >= outline.length) break;
       progress({ part: ++partNo, of: outline.length ? 1 + Math.ceil(Math.max(0, outline.length - PART) / PART) : 2 });
+      calls++;
       const two = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last } }))).text) ?? {};
       const more = Array.isArray(two.steps) ? two.steps : [];
       steps.push(...more.slice(0, MAX_STEPS - done));
-      if (last) { raw.terms = two.terms; raw.cards = two.cards; raw.next = two.next; }
+      if (last && (more.length || two.terms || two.cards)) { raw.terms = two.terms; raw.cards = two.cards; raw.next = two.next; closed = true; }
       if (last || !more.length) break;
+    }
+    incomplete = outline.length > 0 && steps.length < outline.length;
+    // Kam kein Schlussteil an, holt ein eigener Aufruf Begriffe, Karten und Tipps nach.
+    if (!closed && steps.length && outline.length && calls < MAX_CALLS) {
+      const tail = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline: outline.slice(0, steps.length), tail: true } }))).text) ?? {};
+      raw.terms = tail.terms; raw.cards = tail.cards; raw.next = tail.next;
     }
   }
   if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
@@ -163,7 +174,7 @@ export async function generateQuick(sample, args) {
     status: "quick", sourceType: a.sourceText ? "document" : "claude", sources: [], asOf: a.today,
     usedProfile: !!String(a.profile ?? "").trim(),
   });
-  return { lesson, problems };
+  return { lesson, problems, incomplete };
 }
 
 export function buildTipsPrompt({ titles, profile }) {

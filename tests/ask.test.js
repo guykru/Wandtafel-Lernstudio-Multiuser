@@ -23,6 +23,9 @@ test("askQuestion: JSON ohne brauchbares Bild ergibt nur Text; JSON ohne Antwort
   const r = await askQuestion({ sample: fakeSample([JSON.stringify({ answer: "Nur Text.", scene: { elements: [] } })]), question: "x", ...base });
   assert.deepEqual(r, { text: "Nur Text.", scene: null });
   await assert.rejects(askQuestion({ sample: fakeSample([JSON.stringify({ scene: {} })]), question: "x", ...base }), { code: "failed" });
+  const withJson = 'Eine Policy sieht so aus: {"Enabled": true}. Das schaltet es ein.';
+  assert.deepEqual(await askQuestion({ sample: fakeSample([withJson]), question: "x", ...base }), { text: withJson, scene: null });
+  await assert.rejects(askQuestion({ sample: fakeSample(['{ "answer": "Abgeschn']), question: "x", ...base }), { code: "failed" });
 });
 test("askQuestion mit leerer Frage → Fehler 'empty', kein Aufruf", async () => {
   const sample = fakeSample(["x"]);

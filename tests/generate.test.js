@@ -246,9 +246,10 @@ test("lange Lektion: ein leerer Zwischenteil beendet die Erzeugung, das Bisherig
   const five = sampleLesson().steps;
   const outline = Array.from({ length: 12 }, (_, i) => "S" + i);
   const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: five.slice(0, 4) }), "Müll", "nie"]);
-  const { lesson } = await generateQuick(sample, { ...args, length: "long" });
-  assert.equal(sample.calls.length, 2);
-  assert.equal(lesson.steps.length, 4);
+  const r = await generateQuick(sample, { ...args, length: "long" });
+  assert.equal(sample.calls.length, 3, "ein Abschluss-Aufruf holt Begriffe und Karten");
+  assert.equal(r.lesson.steps.length, 4);
+  assert.equal(r.incomplete, true);
 });
 test("lange Lektion: eine Gliederung mit mehr als 16 Titeln wird auf 16 begrenzt", async () => {
   const five = sampleLesson().steps; const four = five.slice(0, 4);
@@ -277,4 +278,30 @@ test("onProgress bleibt still, wenn ein Aufruf reicht", async () => {
   const seen = [];
   await generateQuick(fakeSample([good()]), { ...args, onProgress: (p) => seen.push(p) });
   assert.deepEqual(seen, []);
+});
+
+// ---------- Review: Teile ----------
+test("liefert ein Zwischenteil schon alle restlichen Schritte, holt ein Abschluss-Aufruf Begriffe, Karten und Tipps", async () => {
+  const full = sampleLesson(); const five = full.steps;
+  const twelve = [...five, ...five, ...five.slice(0, 2)];
+  const outline = twelve.map((_, i) => "S" + i);
+  const sample = fakeSample([
+    JSON.stringify({ title: "T", outline, steps: twelve.slice(0, 4) }),
+    JSON.stringify({ steps: twelve.slice(4) }),
+    JSON.stringify({ terms: full.terms, cards: full.cards, next: [{ topic: "FSLogix", why: "Profile" }] }),
+  ]);
+  const r = await generateQuick(sample, { ...args, length: "long" });
+  assert.equal(sample.calls.length, 3);
+  assert.equal(r.lesson.steps.length, 12);
+  assert.equal(r.lesson.terms.length, 1); assert.equal(r.lesson.cards.length, 1); assert.equal(r.lesson.next.length, 1);
+  assert.equal(r.incomplete, false);
+  assert.match(sample.calls[2].input, /Liefere nur \{"terms"/);
+});
+test("höchstens 6 Aufrufe, auch wenn jeder Teil nur einen Schritt bringt", async () => {
+  const one = sampleLesson().steps.slice(0, 1);
+  const outline = Array.from({ length: 16 }, (_, i) => "S" + i);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: one }), ...Array.from({ length: 20 }, () => JSON.stringify({ steps: one }))]);
+  const r = await generateQuick(sample, { ...args, length: "long" });
+  assert.ok(sample.calls.length <= 6, String(sample.calls.length));
+  assert.equal(r.incomplete, true);
 });

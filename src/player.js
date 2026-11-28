@@ -71,11 +71,16 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (my !== token) return;
       speaking = false;
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
-      if (result !== "done") { setPlaying(false); return; }
+      if (result !== "done") { pointAt(svg, null); setPlaying(false); return; }
       revealAll(svg);
       pointAt(svg, null);
       if (isImage) pulseSpots(imageEl, []);
-      else if (step.flow) { await playFlow(svg, step.flow, { wait: () => wait(750) }); if (my !== token) return; }
+      else if (step.flow) {
+        const flowed = await playFlow(svg, step.flow, { wait: () => wait(750) });
+        if (my !== token) return;
+        // Der Ablauf wurde von Hand neu gestartet: nicht mitten hinein weiterblättern.
+        if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
+      }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
       if (auto && playing && !waitsForUser(step) && index < last) {
         gap = true;

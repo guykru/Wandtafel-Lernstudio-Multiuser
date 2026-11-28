@@ -156,3 +156,14 @@ test("playFlow bricht ab, wenn ein neuer Ablauf startet oder die Szene neu gezei
   release();
   assert.equal(await p, "stopped");
 });
+
+test("pointAt zeigt nicht auf ein Element, das noch nicht an der Tafel steht", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, { elements: [{ type: "box", id: "a", col: 0, row: 0, colSpan: 1, rowSpan: 1, label: "A" }, { type: "box", id: "b", col: 2, row: 0, colSpan: 1, rowSpan: 1, label: "B" }] });
+  reveal(svg, ["a"]);
+  pointAt(svg, "b");
+  const ptr = svg.querySelector("g.pointer");
+  assert.ok(!ptr || ptr.classList.contains("hidden"));
+  pointAt(svg, "a");
+  assert.equal(svg.querySelector("g.pointer").classList.contains("hidden"), false);
+});

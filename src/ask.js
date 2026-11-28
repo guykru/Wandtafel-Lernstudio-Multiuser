@@ -10,9 +10,11 @@ export async function askQuestion({ sample, question, lesson, stepIndex, profile
     const r = await sample(buildAnswerPrompt({ lesson, stepIndex, question: q, profile }), { modelTier: "default", cache: false });
     const raw = String(r?.text ?? "").trim();
     const parsed = parseLessonText(raw);
-    if (!parsed) return { text: raw, scene: null }; // reine Textantwort
-    const text = typeof parsed.answer === "string" ? parsed.answer.trim() : "";
-    if (!text) throw { code: "failed" };
+    const text = parsed && typeof parsed.answer === "string" ? parsed.answer.trim() : "";
+    if (!text) {
+      if (!raw || raw.startsWith("{")) throw { code: "failed" }; // leeres, abgeschnittenes oder unbrauchbares JSON
+      return { text: raw, scene: null }; // reine Textantwort, auch wenn darin ein JSON-Beispiel steht
+    }
     const scene = validateLesson({ steps: [{ title: "Antwort", scene: parsed.scene, lines: [{ text }] }] }).lesson.steps[0].scene;
     return { text, scene: scene.elements.some((e) => e.type !== "arrow") ? scene : null };
   } catch (e) {
