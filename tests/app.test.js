@@ -1822,3 +1822,10 @@ test("Neu erzeugen behält eine gespeicherte Anleitung", async () => {
   assert.equal(pr.guide.length, 1);
   assert.equal(pr.guideVia, "cli");
 });
+test("Themenfeld: der Beispieltext lautet «Wie man die Weltherrschaft an sich zieht», englisch übersetzt", async () => {
+  const de = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) } });
+  assert.equal(de.$("#new-topic").placeholder, "Wie man die Weltherrschaft an sich zieht");
+  const db = fakeDb(); db.data.set("settings/main", { uiLanguage: "en" });
+  const en = await boot({ caps: { db, sample: fakeSample([]) } }); await tick(20);
+  assert.equal(en.$("#new-topic").placeholder, "How to take over the world");
+});

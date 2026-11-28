@@ -342,7 +342,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
 
   function showMap() {
-    const topic = h("input", { id: "new-topic", type: "text", placeholder: "Azure Virtual Desktop", "aria-label": "Thema" });
+    const topic = h("input", { id: "new-topic", type: "text", placeholder: "Wie man die Weltherrschaft an sich zieht", "aria-label": "Thema" });
     const url = h("input", { id: "new-url", type: "url", placeholder: "https://learn.microsoft.com/…", "aria-label": "Adresse einer Website" });
     const text = h("textarea", { id: "new-text", rows: 3, placeholder: "Eigenen Text hier einfügen", "aria-label": "Eigener Text" });
     const pdf = h("input", { id: "new-pdf", type: "file", accept: "application/pdf,.pdf", "aria-label": "PDF auswählen" });
