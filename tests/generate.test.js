@@ -407,3 +407,60 @@ test("Lernbegleiter: der Auftrag verlangt einen Denkanstoss und genau eine Rück
   assert.match(tutor, /Lernbegleiter/);
   assert.match(tutor, /genau eine .*Rückfrage/);
 });
+
+// ---------- Befunde der Generalprobe ----------
+test("Auftrag nach der Generalprobe: Pfeile zählen nicht zu den 8 Elementen, leeres reveal ist erlaubt, Wortgrenzen sind genau gesagt", () => {
+  const p = buildLessonPrompt(args);
+  assert.match(p, /Pfeile zählen nicht mit/);
+  assert.match(p, /"reveal" darf leer sein/);
+  assert.match(p, /"sub" höchstens 5 Wörter/);
+  assert.match(p, /Begriffe aus dem genannten Vorwissen gelten als bekannt/);
+  assert.doesNotMatch(p, /Keine Einleitung über die Lektion selbst\./);
+});
+test("Lernbegleiter widerspricht der Regel «zuerst die direkte Antwort» nicht mehr und kennt die vorige Rückfrage", () => {
+  const base = { lesson: sampleLesson(), stepIndex: 0, question: "Weil die Sitzung noch offen ist?", profile: "", clear: true };
+  const plain = buildAnswerPrompt(base);
+  assert.match(plain, /zuerst die direkte Antwort/);
+  const tutor = buildAnswerPrompt({ ...base, tutor: true, previous: { question: "Warum ist der Container gesperrt?", answer: "Überleg, wer die Datei offen hält. Welcher Vorgang gibt sie frei?" } });
+  assert.doesNotMatch(tutor, /zuerst die direkte Antwort/);
+  assert.match(tutor, /Welcher Vorgang gibt sie frei\?/);
+  assert.match(tutor, /höchstens 4 Sätze insgesamt/);
+  assert.match(tutor, /Tafelbild zeigt den Denkanstoss, nicht die Lösung/);
+  assert.doesNotMatch(buildAnswerPrompt({ ...base, tutor: true }), /Vorige Frage/);
+});
+test("Anleitung: mehrere Befehle pro Schritt sind erlaubt, die Oberfläche braucht keine, und ein Thema ohne Technik bekommt ein praktisches Vorgehen", async () => {
+  const { buildGuidePrompt } = await import("../src/generate.js");
+  const cli = buildGuidePrompt({ lesson: sampleLesson(), via: "cli", profile: "" });
+  const gui = buildGuidePrompt({ lesson: sampleLesson(), via: "portal", profile: "" });
+  assert.match(cli, /eine zusammengehörige Handlung/);
+  assert.match(gui, /"commands" bleibt leer/);
+  assert.match(cli, /keine technische Umsetzung/);
+});
+test("lange Lektion: Teil 1 plant die Zusammenfassung als letzten Titel ein; spätere Teile kennen den Inhalt der bisherigen Schritte", async () => {
+  const first = buildLessonPrompt({ ...args, part: 1, length: "long", clear: true });
+  assert.match(first, /letzte Titel der "outline" ist die Zusammenfassung/);
+  assert.doesNotMatch(buildLessonPrompt({ ...args, part: 1, length: "long", clear: false }), /letzte Titel der "outline"/);
+  const base = sampleLesson();
+  const outline = ["A", "B", "C", "D", "E", "F"];
+  base.steps[0].lines[0].text = "Ein Host Pool ist eine Gruppe gleichartiger Session Hosts.";
+  base.steps[1].demo = { type: "toggle", prompt: "x", switches: [{ id: "s", label: "S", on: false }], outcomes: [], fallback: "" };
+  const part1 = JSON.stringify({ title: "T", topic: "T", cloud: true, outline, steps: base.steps.slice(0, 4) });
+  const part2 = JSON.stringify({ steps: base.steps.slice(0, 2), terms: base.terms, cards: base.cards, next: [], issues: [] });
+  const sample = fakeSample([part1, part2]);
+  await generateQuick(sample, { ...args, length: "long" });
+  const second = sample.calls[1].input;
+  assert.match(second, /Bisher erklärt/);
+  assert.match(second, /Ein Host Pool ist eine Gruppe gleichartiger Session Hosts\./);
+  assert.match(second, /Demo: toggle/);
+});
+test("klar strukturiert: bis zu 5 Zeilen pro Schritt sind erlaubt, damit ein Satz bei einer Aussage bleibt", () => {
+  assert.match(buildLessonPrompt({ ...args, clear: true }), /bis zu 5 Zeilen/);
+});
+test("später Teil: «wiederhole nichts» nimmt die Zusammenfassung aus; überlange Titel in der Kurzfassung sind gekürzt", async () => {
+  const base = sampleLesson(); base.steps[0].title = "T".repeat(3000);
+  const part1 = JSON.stringify({ title: "T", topic: "T", cloud: true, outline: ["A", "B", "C", "D", "E", "F"], steps: base.steps.slice(0, 4) });
+  const sample = fakeSample([part1, JSON.stringify({ steps: base.steps.slice(0, 2), terms: base.terms, cards: base.cards })]);
+  await generateQuick(sample, { ...args, length: "long", clear: true });
+  assert.match(sample.calls[1].input, /ausser in der Zusammenfassung/);
+  assert.ok(!sample.calls[1].input.includes("T".repeat(200)));
+});

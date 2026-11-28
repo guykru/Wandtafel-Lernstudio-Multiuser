@@ -170,13 +170,13 @@ function cleanCommands(raw) {
 export const MAX_GUIDE_STEPS = 12;
 export function cleanGuide(raw) {
   return arr(raw).filter((g) => isObj(g) && str(g.title).trim() && str(g.action).trim()).slice(0, MAX_GUIDE_STEPS)
-    .map((g) => ({ title: g.title.trim(), action: g.action.trim(), check: str(g.check).trim(), commands: cleanCommands(g.commands).commands ?? [] }));
+    .map((g) => ({ title: g.title.trim().slice(0, 120), action: g.action.trim().slice(0, 800), check: str(g.check).trim().slice(0, 300), commands: cleanCommands(g.commands).commands ?? [] }));
 }
 function cleanPractice(raw) {
   if (!isObj(raw)) return {};
-  const requirements = arr(raw.requirements).filter((x) => typeof x === "string" && x.trim()).slice(0, 8).map((x) => x.trim());
+  const requirements = arr(raw.requirements).filter((x) => typeof x === "string" && x.trim()).slice(0, 8).map((x) => x.trim().slice(0, 400));
   const pitfalls = arr(raw.pitfalls).filter((x) => isObj(x) && str(x.symptom).trim()).slice(0, 6)
-    .map((x) => ({ symptom: x.symptom.trim(), cause: str(x.cause).trim(), fix: str(x.fix).trim() }));
+    .map((x) => ({ symptom: x.symptom.trim().slice(0, 300), cause: str(x.cause).trim().slice(0, 400), fix: str(x.fix).trim().slice(0, 400) }));
   const guide = cleanGuide(raw.guide);
   if (!requirements.length && !pitfalls.length && !guide.length) return {};
   return { practice: { requirements, pitfalls, ...(guide.length ? { guide, guideVia: raw.guideVia === "cli" ? "cli" : "portal" } : {}) } };

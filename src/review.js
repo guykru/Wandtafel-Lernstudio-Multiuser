@@ -8,12 +8,31 @@ export function rate(state, known, now) {
   return { box, due: new Date(now.getTime() + INTERVALS[box - 1] * DAY).toISOString() };
 }
 
-// Indizes der fälligen Karten: neue Karten und solche, deren Termin erreicht ist.
+// Schlüssel einer Karte: hängt am Text der Vorderseite, nicht an ihrer Position. So bleibt der Stand, wenn eine neue Fassung die Karten umstellt.
+// Text einer Kartenseite; eine Seite darf auch als blosser Text vorliegen (so wie es die Prüfung der Lektion annimmt).
+const textOf = (side) => (typeof side === "string" ? side : typeof side?.text === "string" ? side.text : "").trim();
+export function cardKey(card) {
+  const text = textOf(card?.front).toLowerCase().replace(/\s+/g, " ");
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return "c_" + h.toString(16).padStart(8, "0");
+}
+const usable = (c) => !!textOf(c?.front) && !!textOf(c?.back);
+const startOfTomorrow = (now) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+
+// Indizes der fälligen Karten: neue Karten und solche, deren Termin heute oder früher liegt (Zeit des Geräts).
+// Karten ohne Text zählen nie; von Karten mit gleicher Vorderseite zählt nur die erste (sie teilen sich einen Stand).
 export function dueCards(cards, states, now) {
   const list = Array.isArray(cards) ? cards : [];
-  // Fällig am Tag des Termins (Zeit des Geräts), nicht erst zur Uhrzeit.
-  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-  return list.map((_, i) => i).filter((i) => { const t = Date.parse(states?.[i]?.due ?? ""); return !Number.isFinite(t) || t < endOfToday; });
+  const end = startOfTomorrow(now), seen = new Set();
+  return list.map((_, i) => i).filter((i) => {
+    if (!usable(list[i])) return false;
+    const key = cardKey(list[i]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    const t = Date.parse(states?.[key]?.due ?? "");
+    return !Number.isFinite(t) || t < end;
+  });
 }
 
 // Fällige Karten pro Lektion, nur Lektionen mit Fälligem.
@@ -25,6 +44,7 @@ export function dueSummary(lessons, progress, now) {
 
 // Der früheste künftige Termin einer Lektion (ISO) oder "".
 export function nextDue(cards, states, now) {
-  const times = (Array.isArray(cards) ? cards : []).map((_, i) => Date.parse(states?.[i]?.due ?? "")).filter((t) => Number.isFinite(t) && t >= new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime());
+  const end = startOfTomorrow(now);
+  const times = (Array.isArray(cards) ? cards : []).filter(usable).map((c) => Date.parse(states?.[cardKey(c)]?.due ?? "")).filter((t) => Number.isFinite(t) && t >= end);
   return times.length ? new Date(Math.min(...times)).toISOString() : "";
 }

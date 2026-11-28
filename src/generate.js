@@ -42,22 +42,22 @@ export const DEMO_FORMAT = `Demo-Formen (statt "demo": null):
 
 export const LESSON_RULES = `Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
-- 5 bis 8 Schritte. Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Elemente. Jede id ist innerhalb eines Schritts eindeutig.
-- Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile. Ein Pfeil erscheint frühestens mit seinem Ziel.
+- 5 bis 8 Schritte. Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Kästen, Symbole, Rahmen und Notizen; Pfeile zählen nicht mit. Jede id ist innerhalb eines Schritts eindeutig.
+- Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile. "reveal" darf leer sein, wenn ein Satz nichts Neues zeigt. Ein Pfeil erscheint erst, wenn Anfang und Ziel sichtbar sind.
 - "focus" nennt das eine Element, auf das beim Sprechen dieses Satzes gezeigt wird. Es darf ein schon sichtbares Element sein. Setze es bei jedem Satz, der von einem bestimmten Element handelt.
 - "flow" ist optional: Beschreibt der Schritt einen Ablauf (eine Anmeldung, einen Datenweg, eine Reihenfolge), nenne die Stationen als ids von Kästen oder Symbolen in der Reihenfolge, in der sie durchlaufen werden. Ein Punkt wandert dann von Station zu Station. Lass es weg, wenn nichts abläuft.
-- "builds": true ist optional und lässt einen Schritt auf dem Tafelbild des vorherigen Schritts weiterzeichnen: Alles Bisherige bleibt stehen, "elements" nennt dann nur die neuen Elemente (neue ids, noch freie Rasterfelder); Pfeile, "focus" und "flow" dürfen auf frühere Elemente zeigen. Nutze das, wenn ein Bild Stück für Stück wächst (eine Architektur, ein Ablauf über mehrere Schritte). Insgesamt stehen höchstens 12 Elemente auf der Tafel. Beginnt ein neuer Gedanke, starte ohne "builds" mit leerer Tafel. Der erste Schritt hat nie "builds".
+- "builds": true ist optional und lässt einen Schritt auf dem Tafelbild des vorherigen Schritts weiterzeichnen: Alles Bisherige bleibt stehen, "elements" nennt dann nur die neuen Elemente (neue ids, noch freie Rasterfelder); Pfeile, "focus" und "flow" dürfen auf frühere Elemente zeigen. Nutze das, wenn ein Bild Stück für Stück wächst (eine Architektur, ein Ablauf über mehrere Schritte). Insgesamt stehen höchstens 12 Kästen, Symbole, Rahmen und Notizen auf der Tafel (Pfeile zählen nicht mit). Beginnt ein neuer Gedanke, starte ohne "builds" mit leerer Tafel. Der erste Schritt hat nie "builds".
 - "commands" ist optional: Kommt in einem Schritt ein Befehl vor (cmd, PowerShell, Bash, CLI, Registry-Pfad, Skriptzeile), steht er wörtlich und vollständig in "commands" dieses Schritts, einer pro Eintrag, mit "shell" (z. B. "PowerShell", "cmd", "Azure CLI") und einem Satz in "note". Befehle werden nicht vorgelesen: Die gesprochene Zeile sagt nur, was der Befehl bewirkt. Erfinde keine Befehle; lass "commands" weg, wenn der Schritt keinen braucht.
 - "issues": Gibt es bei dieser Technologie bekannte aktuelle Probleme (ein fehlerhaftes Update, ein offener Bug, eine Störung, eine angekündigte Abschaltung), nenne sie ausdrücklich, höchstens 4, jeweils mit kurzem Titel und ein bis zwei Sätzen. Nenne nur, was du sicher weisst; sonst ist "issues" eine leere Liste. Der Troubleshooting-Weg gehört nicht hierher, er wird auf Wunsch als eigene Lektion erklärt.
 - "practice" beschreibt die reale Umsetzung. "requirements": 2 bis 8 Voraussetzungen und Abhängigkeiten, je ein Satz (Lizenzen, Rollen und Rechte, Netzwerk, Versionen, was vorher eingerichtet sein muss). "pitfalls": 2 bis 6 häufige Fehler bei der Umsetzung, jeweils mit "symptom" (woran man ihn erkennt), "cause" (häufigste Ursache) und "fix" (Behebung). Nenne nur, was du sicher weisst; bei einem Thema ohne praktische Umsetzung (reine Begriffe, Geschichte) sind beide Listen leer.
-- Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: ${ICON_NAMES.join(", ")}. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt; nicht jeder Kasten braucht eines. "icon" ist optional.
-- Beschriftungen auf der Tafel sind kurz (höchstens 3 Wörter); die Erklärung steht in den gesprochenen Zeilen.
+- Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: ${ICON_NAMES.join(", ")}. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt (bei Themen ausserhalb der IT passt oft keines); nicht jeder Kasten braucht eines. "icon" ist optional.
+- Beschriftungen auf der Tafel sind kurz: "label" höchstens 3 Wörter, "sub" höchstens 5 Wörter, der "text" einer Notiz höchstens 8 Wörter; ein Bezeichner wie ein Registry-Wert oder ein Befehlsname zählt als ein Wort. Die Erklärung steht in den gesprochenen Zeilen.
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "slider" zeigt, wie sich eine Grösse auswirkt (z. B. Anzahl Benutzer, Auslastung, Wartezeit), mit 2 bis 5 Bereichen; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
-- Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Keine Einleitung über die Lektion selbst.
+- Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Beginne mit dem Inhalt: höchstens ein Satz darf sagen, worum es geht.
 - Jeder Schritt hat ein Tafelbild mit mindestens zwei Elementen: Was gesagt wird, ist auch zu sehen. Kein Schritt besteht nur aus Text.
 - Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.`;
 
@@ -75,7 +75,7 @@ export function stepRule(length) {
 // Sprache der Inhalte: "de" (Schweizer Schreibweise) oder "en".
 export const cleanLanguage = (v) => (v === "en" ? "en" : "de");
 // Zusatzregeln der klar strukturierten Version (für Lernende, die eindeutige Sprache und festen Aufbau brauchen)
-const CLEAR_LANGUAGE = `- Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr").`;
+const CLEAR_LANGUAGE = `- Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr"). Damit ein Satz bei einer Aussage bleibt, sind bis zu 5 Zeilen pro Schritt erlaubt.`;
 const CLEAR_FIRST = "Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt.";
 const CLEAR_EACH = "Jeder Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit.";
 const CLEAR_LAST = "Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.";
@@ -85,9 +85,11 @@ export function clearRules({ first = true, last = true } = {}) {
 }
 export const CLEAR_RULES = clearRules();
 const CLEAR_ANSWER = "Formuliere eindeutig und wörtlich, ohne Redewendungen, Ironie oder Metaphern; zuerst die direkte Antwort, dann die Begründung.";
+const CLEAR_TUTOR = "Formuliere eindeutig und wörtlich, ohne Redewendungen, Ironie oder Metaphern.";
 // clear: false, "answer" (kurze Antwort), "language" (nur Sprachregel) oder { first, last } für Lektionen und Teile
 export function localize(prompt, language, clear = false) {
   if (clear === "answer") prompt += `\n${CLEAR_ANSWER}`;
+  else if (clear === "tutor") prompt += `\n${CLEAR_TUTOR}`;
   else if (clear === "language") prompt += `\n\nZusätzliche Regel, sie gilt vor allen anderen Stilregeln:\n${CLEAR_LANGUAGE}`;
   else if (clear) prompt += `\n\nZusätzliche Regeln, sie gelten vor allen anderen Stilregeln:\n${clearRules(clear === true ? {} : clear)}`;
   if (cleanLanguage(language) !== "en") return prompt;
@@ -104,7 +106,7 @@ const MAX_CALLS = 6; // Obergrenze der Aufrufe für eine Lektion in Teilen (Teil
 function profileBlock(profile) {
   const p = String(profile ?? "").trim();
   if (!p) return "";
-  return `\nVorwissen der lernenden Person: ${p}. Hat das Thema einen Bezug dazu, erkläre über einen Vergleich mit dem, was sie schon kennt (z. B. «entspricht ungefähr …»), und überspringe Grundlagen, die mit diesem Vorwissen klar sind. Hat das Thema keinen Bezug dazu, erwähne das Vorwissen nicht. Nennt das Vorwissen besondere Interessen, darfst du mit einem Beispiel daran anknüpfen, wenn es sachlich passt; erzwinge es nicht.\n`;
+  return `\nVorwissen der lernenden Person: ${p}. Hat das Thema einen Bezug dazu, erkläre über einen Vergleich mit dem, was sie schon kennt (z. B. «entspricht ungefähr …»), und überspringe Grundlagen, die mit diesem Vorwissen klar sind. Begriffe aus dem genannten Vorwissen gelten als bekannt und brauchen keine Erklärung, auch wenn eine andere Regel Fachbegriffe erklären lässt. Hat das Thema keinen Bezug dazu, erwähne das Vorwissen nicht. Nennt das Vorwissen besondere Interessen, darfst du mit einem Beispiel daran anknüpfen, wenn es sachlich passt; erzwinge es nicht.\n`;
 }
 
 export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, today, part, length, language, clear }) {
@@ -113,13 +115,13 @@ export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, tod
     : "";
   const parent = parentTitle ? `\nDie Lektion vertieft einen Begriff aus der Lektion «${parentTitle}». Wiederhole deren Überblick nicht.\n` : "";
   let task = "Liefere die ganze Lektion.";
-  if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms", "cards", "next", "issues" und "practice" weg.`;
+  if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms", "cards", "next", "issues" und "practice" weg.${clear ? ' Der letzte Titel der "outline" ist die Zusammenfassung; plane den Stoff so, dass davor alles erklärt ist.' : ""}`;
   if (part && part !== 1 && part.tail) {
     task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Alle Schritte gibt es schon. Liefere nur {"terms": [...], "cards": [...], "next": [...], "issues": [...], "practice": {...}}.`;
   } else if (part && part !== 1) {
     const to = part.to ?? (part.outline.length || "Ende");
     const rest = part.last === false ? "" : ', "terms": [...], "cards": [...], "next": [...], "issues": [...], "practice": {...}';
-    task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Die Schritte 1 bis ${part.done} gibt es schon. Liefere nur {"steps": [die Schritte ${part.done + 1} bis ${to}]${rest}}. Schritt ${part.done + 1} beginnt mit leerer Tafel (ohne "builds").`;
+    task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Die Schritte 1 bis ${part.done} gibt es schon. Liefere nur {"steps": [die Schritte ${part.done + 1} bis ${to}]${rest}}. Schritt ${part.done + 1} beginnt mit leerer Tafel (ohne "builds").${part.digest ? `\nBisher erklärt (nenne Begriffe und Beispielwerte gleich wie dort, wiederhole nichts ausser in der Zusammenfassung und wähle möglichst eine andere Demo-Form):\n${part.digest}` : ""}`;
   }
   return localize(`Du erstellst eine Lektion für eine Lern-App, die Inhalte an einer animierten Wandtafel erklärt und vorliest.
 Thema: ${topic}
@@ -135,21 +137,23 @@ ${LESSON_RULES.replace(STEP_RULE, stepRule(length))}
 ${task}`, language, !clear ? false : !part ? true : part === 1 ? { first: true, last: false } : part.tail ? "language" : { first: false, last: part.last !== false });
 }
 
-export function buildAnswerPrompt({ lesson, stepIndex, question, profile, language, clear, tutor }) {
+export function buildAnswerPrompt({ lesson, stepIndex, question, profile, language, clear, tutor, previous }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0];
   const said = step.lines.map((l) => l.text).join(" ");
   return localize(`Jemand lernt gerade mit der Lektion «${lesson.title}» und ist bei Schritt ${stepIndex + 1} («${step.title}»). Dort wurde erklärt: ${said}
-${profileBlock(profile)}
+${profileBlock(profile)}${tutor && previous?.question && previous?.answer ? `
+Vorige Frage der Person: ${previous.question}
+Deine vorige Antwort mit Rückfrage: ${previous.answer}` : ""}
 Frage: ${question}
 
 Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
 { "answer": "die Antwort", "scene": { "elements": [ ... ] } }
-- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), höchstens 4 Sätze, reiner Text ohne Aufzählung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.${tutor ? `
-- Du bist Lernbegleiter: Verrate die Lösung nicht vollständig. Gib in ein bis zwei Sätzen einen Denkanstoss, der an das schon Erklärte anknüpft, und stelle am Schluss genau eine konkrete Rückfrage, die sich in einem Satz beantworten lässt (keine Ja/Nein-Frage, keine vage Frage wie "Was denkst du?"). Beantwortet die Person eine frühere Rückfrage, sag zuerst klar, ob das stimmt, und ergänze, was fehlt.` : ""}
+- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), ${tutor ? "höchstens 4 Sätze insgesamt" : "höchstens 4 Sätze"}, reiner Text ohne Aufzählung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.${tutor ? `
+- Du bist Lernbegleiter: Verrate die Lösung nicht vollständig. Gib in ein bis zwei Sätzen einen Denkanstoss, der an das schon Erklärte anknüpft, und stelle am Schluss genau eine konkrete Rückfrage, die sich in einem Satz beantworten lässt (keine Ja/Nein-Frage, keine vage Frage wie "Was denkst du?"). Steht oben eine vorige Rückfrage und beantwortet die Person sie jetzt, sag zuerst klar, ob das stimmt, und ergänze in einem Satz, was fehlt; dann folgt die nächste Rückfrage oder, wenn alles geklärt ist, keine mehr. Das Tafelbild zeigt den Denkanstoss, nicht die Lösung.` : ""}
 - "scene": ein kleines Tafelbild, das die Antwort zeigt, mit höchstens 5 Elementen. Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3); nutze nur die Zeilen 0 und 1. Elemente wie in diesem Beispiel:
   { "type": "box", "id": "a", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "label": "kurz", "sub": "optional", "icon": "server" }
   { "type": "arrow", "id": "p", "from": "a", "to": "b", "label": "optional" }
-  Erlaubte Symbole: ${ICON_NAMES.join(", ")}. Lässt sich die Antwort nicht sinnvoll zeichnen, lass "scene" weg.`, language, clear ? "answer" : false);
+  Erlaubte Symbole: ${ICON_NAMES.join(", ")}. Lässt sich die Antwort nicht sinnvoll zeichnen, lass "scene" weg.`, language, clear ? (tutor ? "tutor" : "answer") : false);
 }
 
 function fail(e) {
@@ -160,6 +164,14 @@ function fail(e) {
 async function ask(sample, prompt) {
   try { return await sample(prompt, { modelTier: "complex", cache: false }); }
   catch (e) { throw fail(e); }
+}
+
+// Kurzfassung der schon erzeugten Schritte für den nächsten Teil: Titel, das Gesagte (gekürzt) und die Demo-Form.
+function digestOf(steps) {
+  return steps.map((s, i) => {
+    const said = (Array.isArray(s?.lines) ? s.lines : []).map((l) => String(l?.text ?? "")).join(" ").slice(0, 320);
+    return `Schritt ${i + 1} «${String(s?.title ?? "").slice(0, 120)}»: ${said}${s?.demo?.type ? ` [Demo: ${s.demo.type}]` : ""}`;
+  }).join("\n");
 }
 
 export async function generateQuick(sample, args) {
@@ -191,7 +203,7 @@ export async function generateQuick(sample, args) {
       calls++;
       let two;
       // Ein späterer Teil darf scheitern: was schon da ist, bleibt als unvollständige Lektion erhalten.
-      try { two = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last } }))).text) ?? {}; }
+      try { two = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last, digest: digestOf(steps) } }))).text) ?? {}; }
       catch (e) { if (!steps.length) throw e; failed = true; break; }
       const more = Array.isArray(two.steps) ? two.steps : [];
       steps.push(...more.slice(0, MAX_STEPS - done));
@@ -242,14 +254,15 @@ Schreibe eine Schritt-für-Schritt-Anleitung ${way}.
 Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
 { "guide": [ { "title": "kurzer Titel des Schritts", "action": "was genau zu tun ist, ein bis drei Sätze", "check": "woran man erkennt, dass der Schritt geklappt hat, ein Satz", "commands": [ { "shell": "PowerShell", "code": "vollständiger Befehl", "note": "ein Satz, was er tut" } ] } ] }
 - 4 bis ${MAX_GUIDE_STEPS} Schritte in der Reihenfolge, in der man sie ausführt. Der erste Schritt prüft die Voraussetzungen.
-- Jeder Schritt hat genau eine Handlung und ein "check". "commands" nur, wenn der Schritt einen Befehl braucht; Befehle wörtlich und vollständig, Platzhalter in spitzen Klammern wie <ressourcengruppe>.
+- Jeder Schritt hat eine zusammengehörige Handlung (dafür dürfen mehrere Befehle oder Einstellungen nötig sein) und ein "check". ${via === "cli" ? '"commands" nur, wenn der Schritt Befehle braucht;' : 'Bei diesem Weg über die Oberfläche gilt: "commands" bleibt leer, ausser ein Schritt lässt sich nur mit einem Befehl prüfen;'} Befehle wörtlich und vollständig, Platzhalter in spitzen Klammern wie <ressourcengruppe>.
 - Nenne Menüs, Schaltflächen und Parameter mit ihrem echten englischen Namen. Erfinde keine Namen: Bist du bei einem Namen oder Parameter nicht sicher, sag im Schritt, dass er zu prüfen ist.
+- Hat das Thema keine technische Umsetzung (z. B. ein Thema aus Natur oder Geschichte), beschreibe stattdessen ein praktisches Vorgehen, mit dem man es selbst nachvollzieht (Versuch, Beobachtung, Übung), und sag das im ersten Schritt.
 - Auf Deutsch in Schweizer Schreibweise (immer "ss"). Fachbegriffe bleiben englisch.`;
 }
 export async function generateGuide(sample, { lesson, via = "portal", profile, language, clear } = {}) {
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;
-  try { reply = await sample(localize(buildGuidePrompt({ lesson, via, profile }), language, clear ? "answer" : false), { modelTier: "complex", cache: false }); }
+  try { reply = await sample(localize(buildGuidePrompt({ lesson, via, profile }), language, clear ? "tutor" : false), { modelTier: "complex", cache: false }); }
   catch (e) { throw fail(e); }
   const guide = cleanGuide(parseLessonText(reply?.text)?.guide);
   if (!guide.length) throw { code: "failed", message: "" };

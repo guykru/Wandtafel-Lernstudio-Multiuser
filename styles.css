@@ -345,9 +345,16 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 .demo .slider { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; }
 .demo .slider input[type="range"] { flex: 1; min-width: 160px; padding: 0; border: 0; background: none; accent-color: var(--accent); }
 .demo .slider .slider-value { min-width: 5em; text-align: right; font-variant-numeric: tabular-nums; }
-.purpose { margin: 10px 0 0; }
-.purpose .meta { margin: 0; }
-.purpose button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.purpose { display: inline-flex; margin-left: 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.purpose button { border: 0; border-radius: 0; padding: 4px 10px; background: none; font-size: 0.85rem; }
+.purpose button[aria-pressed="true"] { background: var(--accent-soft, transparent); color: var(--accent); font-weight: 600; }
+/* Zeile «Heute»: Kästen nebeneinander, auf schmalen Schirmen untereinander */
+.today { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; margin: 10px 0; }
+.today > .note { flex: 1 1 260px; margin: 0; }
+.today > [hidden] { display: none !important; }
+.today .today-head { font-weight: 600; margin: 0 0 4px; }
+.today #backup-hint p { margin: 0 0 6px; font-size: 0.9rem; }
+#paths details { margin: 4px 0; }
 #due p, #paths .path { margin: 6px 0; }
 .check.tutor { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 0.9rem; }
 .check.tutor input { flex: none; width: auto; margin: 0; }

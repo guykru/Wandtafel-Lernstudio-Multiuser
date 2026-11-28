@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 // Regel: Neue Funktionen kommen als eigene Datei mit eigenen Tests; app.js verdrahtet nur.
 // Wächst eine dieser Dateien über die Grenze, wird ausgelagert statt die Grenze erhöht.
 const lines = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8").split("\n").length;
-for (const [file, max] of [["app.js", 850], ["lesson-view.js", 480]]) {
+for (const [file, max] of [["app.js", 450], ["lesson-view.js", 480], ["map-view.js", 480]]) {
   test(`${file} bleibt unter ${max} Zeilen`, () => { assert.ok(lines(file) <= max, `${file} hat ${lines(file)} Zeilen`); });
 }
 
@@ -13,7 +13,7 @@ for (const [file, max] of [["app.js", 850], ["lesson-view.js", 480]]) {
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const keysOf = (name) => { const m = src("app.js").match(new RegExp(`const ${name} = \\{([^\\n]*)\\};`)); return new Set(m[1].split(",").map((k) => k.trim().split(":")[0].trim()).filter(Boolean)); };
 const taken = (file) => [...src(file).matchAll(/const \{([^}]*)\} = ctx;/g)].flatMap((m) => m[1].split(",").map((k) => k.trim()).filter(Boolean));
-for (const [ctx, files] of [["lessonCtx", ["lesson-view.js", "lesson-parts.js"]], ["settingsCtx", ["settings-view.js"]]]) {
+for (const [ctx, files] of [["lessonCtx", ["lesson-view.js", "lesson-parts.js"]], ["settingsCtx", ["settings-view.js"]], ["mapCtx", ["map-view.js"]]]) {
   test(`${ctx} enthält alles, was ${files.join(" und ")} daraus nehmen`, () => {
     const keys = keysOf(ctx);
     const missing = files.flatMap(taken).filter((k) => !keys.has(k));
@@ -22,3 +22,12 @@ for (const [ctx, files] of [["lessonCtx", ["lesson-view.js", "lesson-parts.js"]]
   });
 }
 test("das Paket der Lektion bringt den Neuaufbau über die App mit (again)", () => { assert.ok(keysOf("lessonCtx").has("again")); });
+
+// Namensprüfung: läuft mit, wenn ESLint installiert ist. Ein unbekannter Name fällt so sofort auf, nicht erst beim Klick.
+import { spawnSync } from "node:child_process";
+test("keine unbekannten Namen in src (ESLint no-undef)", (t) => {
+  const root = new URL("..", import.meta.url).pathname;
+  const r = spawnSync("eslint", ["--quiet", "src"], { cwd: root, encoding: "utf8" });
+  if (r.error) { t.skip("ESLint ist nicht installiert"); return; }
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});

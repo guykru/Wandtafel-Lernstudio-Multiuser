@@ -207,11 +207,13 @@ export function showLesson(ctx) {
   // Fragen
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Was ist ein Host Pool?", "aria-label": "Frage zur Lektion" });
   const noteBox = h("div", {});
+  let lastExchange = null;
   const sendQuestion = async (asked) => {
     const question = typeof asked === "string" ? asked : askInput.value;
     try {
       if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
-      const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked });
+      const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
+      lastExchange = tutorBox.checked ? { question: question.trim().slice(0, 500), answer: answer.text.slice(0, 1200) } : null; // nur eine Rückfrage des Lernbegleiters geht in die nächste Frage mit
       if (!onLesson(cur)) return;
       say("");
       let drawing = null;

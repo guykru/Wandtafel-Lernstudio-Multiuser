@@ -4,12 +4,19 @@ import { backlinks } from "./paths.js";
 import { buildPractice } from "./practice-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
 
+// Hinweis zum Stand; ohne Datum ohne «unbekannt».
+const standNote = (lesson, quick, formatDate, hint) => {
+  const dated = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "");
+  if (quick) return dated ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. ${hint}` : `Stand Claude-Wissen, evtl. veraltet. ${hint}`;
+  return dated ? `Recherchiert am ${formatDate(lesson.asOf)}.` : "Recherchiert.";
+};
+
 export function issuesPart(ctx, lesson, quick, branch) {
   const { h, formatDate } = ctx;
   // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
   const issuesBox = lesson.issues?.length ? h("details", { id: "issues", class: "issues" },
     h("summary", { text: lesson.issues.length > 1 ? `${lesson.issues.length} aktuelle Probleme mit dieser Technologie` : "1 aktuelles Problem mit dieser Technologie" }),
-    h("p", { class: "meta", text: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft den aktuellen Stand.` : `Recherchiert am ${formatDate(lesson.asOf)}.` }),
+    h("p", { class: "meta", text: standNote(lesson, quick, formatDate, "«Gründlich recherchieren» prüft den aktuellen Stand.") }),
     ...lesson.issues.map((x) => {
       // Rückmeldung direkt beim Knopf: die Meldezeile der Lektion liegt weit unten.
       const status = h("span", { class: "msg", role: "status" });
@@ -27,7 +34,7 @@ export function practicePart(ctx, cur, lesson, quick) {
   // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
   const practiceBox = buildPractice(doc, {
     practice: lesson.practice,
-    note: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft gegen aktuelle Quellen.` : `Recherchiert am ${formatDate(lesson.asOf)}.`,
+    note: standNote(lesson, quick, formatDate, "«Gründlich recherchieren» prüft gegen aktuelle Quellen."),
     canGenerate: !!sample, messageOf,
     onGenerate: async (via) => {
       const guide = await generateGuide(sample, { lesson, via, profile: profile(), language: languageOf(lesson), clear: clearMode() });

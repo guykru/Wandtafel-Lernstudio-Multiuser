@@ -2,7 +2,7 @@
 import { cleanLength, cleanLanguage } from "./generate.js";
 
 export async function showSettings(ctx) {
-  const { TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
+  const { applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
@@ -75,7 +75,7 @@ export async function showSettings(ctx) {
     if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
     const purpose = purposeLearn.checked ? "learn" : "explore";
     const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
-    state.settings = next; applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
+    state.settings = next; applyPurpose(); applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
     try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   } },
     h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
@@ -116,7 +116,7 @@ export async function showSettings(ctx) {
       // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
       state.settings = await store.getSettings();
       keepSetting({ lastBackup: now().toISOString() }); // die eingelesene Datei ist die Sicherung
-      applyTheme(state.settings.theme); applyCalm(calmOn()); applyUiLanguage(state.settings.uiLanguage);
+      applyTheme(state.settings.theme); applyCalm(calmOn()); applyPurpose(); applyUiLanguage(state.settings.uiLanguage);
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
       await again();
       const m = doc.getElementById("backup-msg");

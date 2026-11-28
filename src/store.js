@@ -8,12 +8,12 @@ const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const newId = () => globalThis.crypto.randomUUID();
 
-// Zustand der Karteikarten: { "<Index>": { box, due } }, nur brauchbare Einträge.
+// Zustand der Karteikarten: { "c_<Schlüssel aus dem Kartentext>": { box, due } }, nur brauchbare Einträge.
 const cleanCards = (raw) => {
   const out = {};
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const [k, v] of Object.entries(raw)) {
-    if (!/^\d{1,3}$/.test(k) || !v || typeof v !== "object") continue;
+    if (!/^c_[0-9a-f]{8}$/.test(k) || !v || typeof v !== "object") continue; // Schlüssel aus dem Kartentext (siehe review.js)
     if (!Number.isInteger(v.box) || v.box < 0 || v.box > 5 || !Number.isFinite(Date.parse(v.due))) continue;
     out[k] = { box: v.box, due: new Date(v.due).toISOString() };
   }
@@ -166,8 +166,16 @@ export function createStore(db, { now = () => new Date() } = {}) {
     // Alle Schreibvorgänge am Fortschritt einer Lektion laufen nacheinander: sonst überschreibt der zweite, was der erste gelesen hat.
     markSeen(lessonId, stepIndex) { return inTurn(lessonId, () => this.markSeenNow(lessonId, stepIndex)); },
     setSeen(lessonId, seen) { return inTurn(lessonId, () => this.setSeenNow(lessonId, seen)); },
-    rateCard(lessonId, index, known) { return inTurn(lessonId, () => this.rateCardNow(lessonId, index, known)); },
-    resetProgress(lessonId) { return inTurn(lessonId, async () => { if (ready) await db.doc(`progress/${lessonId}`).delete(); }); },
+    rateCard(lessonId, key, known) { return inTurn(lessonId, () => this.rateCardNow(lessonId, key, known)); },
+    // Neue Fassung einer Lektion: die gesehenen Schritte beginnen neu, der Kartenstand bleibt (er hängt am Kartentext).
+    resetProgress(lessonId) {
+      return inTurn(lessonId, async () => {
+        if (!ready) return;
+        const kept = keep(await one(`progress/${lessonId}`));
+        if (kept.cards) await db.doc(`progress/${lessonId}`).set({ lessonId, seen: [], lastVisit: "", ...kept });
+        else await db.doc(`progress/${lessonId}`).delete();
+      });
+    },
     // Die Anleitung «In der Praxis» kommt in die Fassung, die jetzt gespeichert ist – nicht in die, die beim Öffnen galt.
     async saveGuide(id, guide, via) {
       if (!ready) NO_DB();
@@ -195,13 +203,13 @@ export function createStore(db, { now = () => new Date() } = {}) {
       await db.doc(`progress/${lessonId}`).set({ ...keep(await one(`progress/${lessonId}`)), lessonId, seen: clean, lastVisit: now().toISOString() });
     },
     // Wiederholen nach Abstand: Bewertung einer Karteikarte (Fach und nächster Termin)
-    async rateCardNow(lessonId, index, known) {
-      if (!ready || !Number.isInteger(index) || index < 0) return null;
+    async rateCardNow(lessonId, key, known) {
+      if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
       const p = (await one(`progress/${lessonId}`)) ?? {};
       const cards = cleanCards(p.cards);
-      cards[index] = rate(cards[index], known, now());
+      cards[key] = rate(cards[key], known, now());
       await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
-      return cards[index];
+      return cards[key];
     },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen

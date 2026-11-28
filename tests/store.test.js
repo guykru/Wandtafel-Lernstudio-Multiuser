@@ -238,34 +238,36 @@ test("markSeen: ein erneuter Besuch eines schon gesehenen Schritts aktualisiert 
 test("Karten-Zustand: rateCard speichert Fach und Fälligkeit; gesehene Schritte und Karten überschreiben sich nicht gegenseitig", async () => {
   const s = createStore(fakeDb(), { now: () => new Date("2026-11-28T11:00:00Z") });
   await s.markSeen("a", 0);
-  await s.rateCard("a", 1, true);
+  await s.rateCard("a", "c_0000000b", true);
   await s.markSeen("a", 2);
   await s.setSeen("a", [0, 2, 3]);
   const p = (await s.listProgress()).a;
   assert.deepEqual(p.seen, [0, 2, 3]);
-  assert.equal(p.cards[1].box, 1);
-  assert.equal(p.cards[1].due, "2026-11-29T11:00:00.000Z");
-  await s.rateCard("a", 1, false);
-  assert.equal((await s.listProgress()).a.cards[1].box, 0);
+  assert.equal(p.cards.c_0000000b.box, 1);
+  assert.equal(p.cards.c_0000000b.due, "2026-11-29T11:00:00.000Z");
+  await s.rateCard("a", "c_0000000b", false);
+  assert.equal((await s.listProgress()).a.cards.c_0000000b.box, 0);
 });
 test("Sicherung nimmt den Karten-Zustand mit, unbrauchbare Einträge fallen weg", async () => {
   const a = createStore(fakeDb());
   await a.saveLesson({ ...sampleLesson(), id: "l1" });
-  await a.rateCard("l1", 0, true);
+  await a.rateCard("l1", "c_0000000a", true);
   const dump = JSON.parse(JSON.stringify(await a.exportAll()));
-  dump.progress[0].cards["x"] = { box: 99, due: "kaputt" };
+  dump.progress[0].cards["x"] = { box: 1, due: "2026-12-01T00:00:00Z" };
+  dump.progress[0].cards["c_0000000c"] = { box: 99, due: "kaputt" };
+  dump.progress[0].cards["3"] = { box: 1, due: "2026-12-01T00:00:00Z" }; // alter Stand nach Position: fällt weg
   const b = createStore(fakeDb());
   await b.importAll(dump);
   const p = (await b.listProgress()).l1;
-  assert.equal(p.cards[0].box, 1);
-  assert.equal("x" in p.cards, false);
+  assert.equal(p.cards.c_0000000a.box, 1);
+  assert.deepEqual(Object.keys(p.cards), ["c_0000000a"]);
 });
 
 test("Fortschritt: gleichzeitige Schreibvorgänge derselben Lektion gehen nicht verloren", async () => {
   const s = createStore(fakeDb(), { now: () => new Date("2026-11-28T11:00:00Z") });
-  await Promise.all([s.rateCard("a", 0, true), s.rateCard("a", 1, true), s.markSeen("a", 3), s.rateCard("a", 2, false), s.markSeen("a", 1)]);
+  await Promise.all([s.rateCard("a", "c_00000000", true), s.rateCard("a", "c_00000001", true), s.markSeen("a", 3), s.rateCard("a", "c_00000002", false), s.markSeen("a", 1)]);
   const p = (await s.listProgress()).a;
-  assert.deepEqual(Object.keys(p.cards).sort(), ["0", "1", "2"]);
+  assert.deepEqual(Object.keys(p.cards).sort(), ["c_00000000", "c_00000001", "c_00000002"]);
   assert.deepEqual(p.seen, [1, 3]);
 });
 test("saveGuide schreibt nur die Anleitung in die aktuelle Fassung; ohne Lektion ein Fehler", async () => {
@@ -277,4 +279,15 @@ test("saveGuide schreibt nur die Anleitung in die aktuelle Fassung; ohne Lektion
   assert.deepEqual(doc.practice.requirements, ["R"]);
   assert.equal(doc.practice.guideVia, "cli");
   await assert.rejects(() => s.saveGuide("weg", [], "cli"), (e) => e.code === "not_found");
+});
+
+test("resetProgress setzt die gesehenen Schritte zurück, der Kartenstand bleibt; ohne Kartenstand verschwindet das Dokument", async () => {
+  const db = fakeDb(); const s = createStore(db);
+  await s.markSeen("a", 1); await s.rateCard("a", "c_0000000a", true);
+  await s.resetProgress("a");
+  const p = (await s.listProgress()).a;
+  assert.deepEqual(p.seen, []);
+  assert.equal(p.cards.c_0000000a.box, 1);
+  await s.markSeen("b", 0); await s.resetProgress("b");
+  assert.equal(db.data.has("progress/b"), false);
 });

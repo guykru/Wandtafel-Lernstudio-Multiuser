@@ -88,7 +88,7 @@ npm test
 - `npm run lint` prüft mit ESLint (global installiert) auf unbekannte Namen. Nach dem Verschieben von Code zwingend, weil die Tests nicht jeden Pfad ausführen.
 - Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests; `src/app.js` verdrahtet nur. Ansichten bekommen alles, was sie brauchen, als ein Paket (`ctx`); Werte, die sich ändern, als Abfrage- oder Setzfunktion, nie als Kopie. `tests/structure.test.js` hält die Grösse von `app.js` und `lesson-view.js` fest: Wird die Grenze erreicht, wird ausgelagert, nicht die Grenze erhöht.
 - `tests/smoke/` enthält Durchläufe im Browser (Playwright mit Chrome), mit nachgestellten Claude-Fähigkeiten.
-- Nach Änderungen an `src/generate.js` den Task-Text neu erzeugen: `node task/build-prompt.js <slug> > task/queue-prompt.md`, dann den geplanten Task aktualisieren.
+- Nach Änderungen an `src/generate.js` oder `task/build-prompt.js` den Task-Text neu erzeugen: `node task/build-prompt.js <slug> > task/queue-prompt.md`, dann den geplanten Task aktualisieren.
 
 ## Dokumente
 

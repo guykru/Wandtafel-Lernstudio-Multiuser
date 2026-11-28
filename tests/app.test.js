@@ -1684,7 +1684,8 @@ test("Modus Lernen: fällige Karten einer Lektion wiederholen; die Bewertung wir
   [...win.document.querySelectorAll("button")].find((b) => b.textContent === "Gewusst").click(); await tick(30);
   const saved = [...db.data.entries()].filter(([k, v]) => k.startsWith("progress/") && v.cards);
   assert.equal(saved.length, 1);
-  assert.equal(saved[0][1].cards[0].box, 1);
+  assert.equal(Object.values(saved[0][1].cards)[0].box, 1);
+  assert.match(Object.keys(saved[0][1].cards)[0], /^c_[0-9a-f]{8}$/);
   assert.deepEqual(saved[0][1].seen, [0]);
   assert.match($("#view").textContent, /Für heute ist alles wiederholt/);
   win.location.hash = "#karte"; await tick(40);
@@ -1757,12 +1758,12 @@ test("Anleitung erzeugen: Fortschritt und Kartenstand bleiben, auch wenn die ges
   raw.practice = { requirements: ["Rolle Contributor"], pitfalls: [] };
   raw.steps[0].scene.elements[0] = { type: "box", id: "a", col: 0, row: 0, label: "Benutzer", unbekannt: 1 }; // so schreibt es der Task
   db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { autoPlay: false });
-  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "2026-11-27T10:00:00.000Z", cards: { 0: { box: 2, due: "2026-12-01T10:00:00.000Z" } } });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "2026-11-27T10:00:00.000Z", cards: { c_0000000a: { box: 2, due: "2026-12-01T10:00:00.000Z" } } });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([guideReply()]) } });
   await openL1($, win);
   $('[data-act="guide"]').click(); await tick(80);
   assert.deepEqual(db.data.get("progress/l1").seen.slice(0, 2), [0, 1]); // nichts zurückgesetzt
-  assert.equal(db.data.get("progress/l1").cards[0].box, 2);
+  assert.equal(db.data.get("progress/l1").cards.c_0000000a.box, 2);
   assert.match($("#guide-msg").textContent, /Prüf Namen und Befehle/);
   assert.equal(db.data.get("lessons/l1").steps[0].scene.elements[0].unbekannt, 1); // nur das Feld practice wurde geschrieben
 });
@@ -1828,4 +1829,110 @@ test("Themenfeld: der Beispieltext lautet «Wie man die Weltherrschaft an sich r
   const db = fakeDb(); db.data.set("settings/main", { uiLanguage: "en" });
   const en = await boot({ caps: { db, sample: fakeSample([]) } }); await tick(20);
   assert.equal(en.$("#new-topic").placeholder, "How to take over the world");
+});
+
+// ---------- Paket C ----------
+test("Neue Fassung einer Lektion: gesehene Schritte beginnen neu, der Stand gleich gebliebener Karten bleibt", async () => {
+  const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
+  db.data.set("lessons/l1", l); db.data.set("settings/main", { autoPlay: false, purpose: "learn" });
+  const { win, $ } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  win.location.hash = "#karten"; await tick(60);
+  $(".card").click(); [...win.document.querySelectorAll("button")].find((b) => b.textContent === "Gewusst").click(); await tick(40);
+  const key = Object.keys(db.data.get("progress/l1").cards)[0];
+  const neu = { ...l, status: "researched", steps: [...l.steps].reverse(), cards: [{ front: { text: "Ganz neu?", language: "de" }, back: { text: "Ja", language: "de" } }, ...l.cards] };
+  await db.doc("lessons/l1").set(neu); await tick(80);
+  const p = db.data.get("progress/l1");
+  assert.deepEqual(p.seen, []);
+  assert.equal(p.cards[key].box, 1);
+  win.location.hash = "#karte"; await tick(60);
+  assert.match($("#due").textContent, /1 Karte fällig/); // nur die neue Karte
+});
+test("Ohne Datum steht kein «unbekannt» in den Hinweisen zu aktuellen Problemen und zur Praxis", async () => {
+  const db = fakeDb(); const raw = { ...sampleLesson(), id: "l1", asOf: "", status: "researched" };
+  raw.issues = [{ title: "Problem", text: "Text" }]; raw.practice = { requirements: ["R"], pitfalls: [] };
+  db.data.set("lessons/l1", raw); db.data.set("settings/main", { autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  assert.doesNotMatch($("#issues").textContent, /unbekannt/);
+  assert.doesNotMatch($("#practice").textContent, /unbekannt/);
+  assert.match($("#practice").textContent, /Recherchiert\./);
+});
+test("Tastaturfokus bleibt auf dem Listeneintrag, wenn die Landkarte im Hintergrund neu zeichnet", async () => {
+  const { $, $$, win, db } = await threeLessons();
+  $('[data-act="list-view"]').click(); await tick();
+  const row = $$("#lesson-list tbody button")[1]; row.focus();
+  const id = row.getAttribute("data-id");
+  await db.doc("lessons/l1").set({ ...db.data.get("lessons/l1"), topic: "AVD neu" }); await tick(60);
+  assert.equal(win.document.activeElement.getAttribute("data-id"), id);
+  assert.equal(win.document.activeElement.closest("#lesson-list") !== null, true);
+});
+test("Lernbegleiter: die zweite Frage bringt die vorige Rückfrage mit", async () => {
+  const { $, win, sample } = await learnSetup({ purpose: "learn" }, () => {}, [JSON.stringify({ answer: "Überleg, wer verteilt. Wer entscheidet, auf welchen Host du kommst?" }), JSON.stringify({ answer: "Ja, das stimmt." })]);
+  await openL1($, win);
+  $("#ask-input").value = "Was ist ein Host Pool?"; $('[data-act="ask-send"]').click(); await tick(60);
+  $("#ask-input").value = "Der Broker?"; $('[data-act="ask-send"]').click(); await tick(60);
+  assert.match(sample.calls[1].input, /Wer entscheidet, auf welchen Host du kommst\?/);
+  assert.match(sample.calls[1].input, /Was ist ein Host Pool\?/);
+});
+
+// ---------- Paket B: Landkarte entlasten ----------
+test("Modus-Schalter steht in der Kopfzeile und ist in jeder Ansicht da", async () => {
+  const { $, win, db } = await learnSetup();
+  assert.ok($("nav.topbar #purpose"));
+  win.location.hash = "#profil"; await tick(40);
+  assert.ok($("nav.topbar #purpose"));
+  $('#purpose [data-purpose="learn"]').click(); await tick(40);
+  assert.equal(db.data.get("settings/main").purpose, "learn");
+  assert.equal($('#purpose [data-purpose="learn"]').getAttribute("aria-pressed"), "true");
+  assert.ok($("#purpose-learn").checked); // die Einstellungen zeigen den neuen Stand
+});
+test("Zeile «Heute»: Weiterlernen, fällige Karten und Sicherungs-Hinweis stehen nebeneinander in einem Bereich; ohne Inhalt fehlt er", async () => {
+  const full = await threeLessons({ purpose: "learn" });
+  const today = full.$("#today");
+  assert.ok(!today.hidden);
+  for (const id of ["resume", "due", "backup-hint"]) assert.equal(full.$("#" + id).parentElement, today);
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const empty = await boot({ caps: { db, sample: fakeSample([]) } });
+  assert.ok(empty.$("#today").hidden);
+});
+test("Fällige Karten: bei mehreren Lektionen stehen die Lektionen aufklappbar unter der Zahl", async () => {
+  const { $, $$ } = await learnSetup({ purpose: "learn" });
+  assert.match($("#due").textContent, /2 Karten fällig/);
+  assert.equal($("#due details").open, false);
+  assert.equal($$('#due details [data-act="review"]').length, 2);
+});
+test("Lernpfade: höchstens drei offen, die zuletzt benutzten zuerst, der Rest aufklappbar", async () => {
+  const db = fakeDb();
+  for (let i = 0; i < 5; i++) {
+    db.data.set("lessons/r" + i, { ...sampleLesson(), id: "r" + i, title: "Wurzel " + i });
+    db.data.set("lessons/k" + i, { ...sampleLesson(), id: "k" + i, title: "Kind " + i });
+    db.data.set(`edges/r${i}_k${i}`, { from: "r" + i, to: "k" + i, term: "x" });
+  }
+  db.data.set("progress/k4", { lessonId: "k4", seen: [0], lastVisit: "2026-11-27T10:00:00.000Z" });
+  db.data.set("progress/r2", { lessonId: "r2", seen: [0], lastVisit: "2026-11-26T10:00:00.000Z" });
+  const { $, $$ } = await boot({ caps: { db, sample: fakeSample([]) } });
+  const top = $$("#paths > .path strong").map((n) => n.textContent);
+  assert.equal(top.length, 3);
+  assert.deepEqual(top.slice(0, 2), ["Wurzel 4", "Wurzel 2"]);
+  assert.equal($$("#paths details .path").length, 2);
+  assert.match($("#paths details summary").textContent, /2 weitere/);
+});
+test("Fokus behalten verträgt Kennungen mit Sonderzeichen", async () => {
+  const db = fakeDb();
+  for (const id of ['we"ird', "a\\b", "ok"]) db.data.set("lessons/" + id, { ...sampleLesson(), id, title: "Titel " + id });
+  db.data.set("settings/main", { autoPlay: false });
+  const { $, $$, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  $('[data-act="list-view"]').click(); await tick();
+  const row = $$("#lesson-list tbody button").find((b) => b.getAttribute("data-id") === 'we"ird'); row.focus();
+  await db.doc("lessons/ok").set({ ...db.data.get("lessons/ok"), topic: "neu" }); await tick(60);
+  assert.equal(win.document.activeElement.getAttribute("data-id"), 'we"ird');
+});
+test("Lernbegleiter: die vorige Rückfrage geht nur mit, wenn sie vom Lernbegleiter stammt", async () => {
+  const { $, win, sample } = await learnSetup({}, () => {}, [JSON.stringify({ answer: "Eine Gruppe von Hosts." }), JSON.stringify({ answer: "Überleg nochmals. Was verteilt?" })]);
+  await openL1($, win);
+  $("#ask-input").value = "Was ist ein Host Pool?"; $('[data-act="ask-send"]').click(); await tick(60);
+  $("#tutor").checked = true; $("#tutor").dispatchEvent(new win.Event("change", { bubbles: true }));
+  $("#ask-input").value = "Und der Broker?"; $('[data-act="ask-send"]').click(); await tick(60);
+  assert.doesNotMatch(sample.calls[1].input, /Vorige Frage/);
 });

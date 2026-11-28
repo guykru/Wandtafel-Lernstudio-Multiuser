@@ -299,3 +299,12 @@ test("Regler: der Startwert liegt auf einer Stufe; Dezimalschritte bleiben erhal
   assert.ok(Math.abs(lesson.steps[0].demo.start - 0.3) < 1e-9 || Math.abs(lesson.steps[0].demo.start - 0.2) < 1e-9);
   assert.equal(lesson.steps[1].demo.start, 5);
 });
+
+test("practice: überlange Texte werden gekürzt", () => {
+  const raw = sampleLesson(); const big = "x".repeat(5000);
+  raw.practice = { requirements: [big], pitfalls: [{ symptom: big, cause: big, fix: big }], guide: [{ title: big, action: big, check: big, commands: [] }] };
+  const p = validateLesson(raw).lesson.practice;
+  assert.ok(p.requirements[0].length <= 400);
+  assert.ok(p.pitfalls[0].symptom.length <= 300 && p.pitfalls[0].cause.length <= 400 && p.pitfalls[0].fix.length <= 400);
+  assert.ok(p.guide[0].title.length <= 120 && p.guide[0].action.length <= 800 && p.guide[0].check.length <= 300);
+});
