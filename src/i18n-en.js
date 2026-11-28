@@ -1,6 +1,7 @@
 // Englische Bedienoberfläche: Übersetzungen der festen Texte der App.
 // Erzeugt aus einer Liste; Schlüssel sind die deutschen Texte, so wie sie im Code stehen.
 export const EN = new Map([
+["Darstellung", "Display"], ["Lernen", "Learning"], ["Stimme und Wiedergabe", "Voice and playback"], ["Technik", "Technical"],
 [
 "Landkarte",
 "Map"
@@ -960,7 +961,8 @@ export const EN = new Map([
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
-export const EN_PATTERNS = [
+export const EN_PATTERNS = // Speziellere Muster zuerst
+[["^Stand: unbekannt · Quelle: Claude-Wissen$", "As of: unknown · Source: Claude's knowledge"], ["^Stand: unbekannt · Quelle: eigene Unterlage$", "As of: unknown · Source: own material"], ["^Stand: unbekannt · Quelle: Website$", "As of: unknown · Source: website"], ["^Stand: unbekannt · Quelle: Recherche$", "As of: unknown · Source: research"], ["^(\\d+) aktuelle Probleme mit dieser Technologie$", "$1 current issues with this technology"], ["^1 aktuelles Problem mit dieser Technologie$", "1 current issue with this technology"], ["^Stand Claude-Wissen vom unbekannt, evtl\\. veraltet\\. «Gründlich recherchieren» prüft den aktuellen Stand\\.$", "Claude's knowledge, date unknown, may be outdated. “Research thoroughly” checks the current state."], ["^Recherchiert \\((\\d+)\\)$", "Researched ($1)"], ["^Schnellversion \\((\\d+)\\)$", "Quick version ($1)"]].concat([
 [
 "^«(.+)» wird gespeichert …$",
 "Saving “$1” …"
@@ -1261,4 +1263,4 @@ export const EN_PATTERNS = [
 "^nächster Lauf kurz nach (.+)$",
 "next run shortly after $1"
 ]
-].concat([["^Recherchiert \\((\\d+)\\)$", "Researched ($1)"], ["^Schnellversion \\((\\d+)\\)$", "Quick version ($1)"]]).map(([re, to]) => [new RegExp(re, "u"), to]);
+]).map(([re, to]) => [new RegExp(re, "u"), to]);

@@ -145,9 +145,11 @@ export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).filter((
 
 // Befehle eines Schritts (cmd, PowerShell, CLI …): wörtlich, getrennt vom gesprochenen Text.
 export const MAX_COMMANDS = 6;
+export const MAX_COMMAND_LENGTH = 4000;
 function cleanCommands(raw) {
-  const list = arr(raw).filter((c) => isObj(c) && str(c.code).trim()).slice(0, MAX_COMMANDS)
-    .map((c) => ({ code: c.code.trim().slice(0, 800), shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim() }));
+  // Ein abgeschnittener Befehl wäre beim Kopieren falsch: überlange fallen ganz weg.
+  const list = arr(raw).filter((c) => isObj(c) && str(c.code).trim() && c.code.trim().length <= MAX_COMMAND_LENGTH).slice(0, MAX_COMMANDS)
+    .map((c) => ({ code: c.code.trim(), shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim() }));
   return list.length ? { commands: list } : {};
 }
 

@@ -938,7 +938,7 @@ test("Befehle stehen pro Schritt als eigene Liste mit Kopier-Knopf; ohne Befehle
 test("aktuelle Probleme werden ausdrücklich genannt; der Knopf erklärt den Troubleshooting-Weg als Unterlektion", async () => {
   const sub = JSON.stringify({ ...sampleLesson(), title: "x", topic: "x" });
   const { $, sample } = await richLesson([sub]);
-  assert.match($("#issues").textContent, /Aktuelles Problem mit dieser Technologie/);
+  assert.match($("#issues").textContent, /1 aktuelles Problem mit dieser Technologie/);
   assert.match($("#issues").textContent, /Onboarding hängt/);
   assert.match($("#issues").textContent, /Claude-Wissen/, "Schnellversion ist gekennzeichnet");
   $('#issues [data-act="troubleshoot"]').click(); await tick(40);
@@ -1188,7 +1188,7 @@ test("ein gespeichertes Design «Bauplan» gilt beim Start; unbekannte Werte fal
 
 // ---------- Ruhige Darstellung, Vorschau ----------
 test("«Ruhige Darstellung» schaltet Animationen ab, wird gespeichert und gilt beim nächsten Start", async () => {
-  const db = fakeDb();
+  const db = fakeDb(); db.data.set("settings/main", { mode: "normal" });
   const { $, submit, win } = await boot({ caps: { db }, hash: "#profil" });
   assert.equal(win.document.documentElement.classList.contains("calm"), false);
   $("#set-calm").checked = true; submit($("#settings-form")); await tick(30);
@@ -1357,4 +1357,29 @@ test("die Landkarte erklärt mit einer Legende, woran man recherchierte Lektione
   const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
   assert.match($("#map-legend").textContent, /Recherchiert \(1\)/);
   assert.match($("#map-legend").textContent, /Schnellversion \(2\)/);
+});
+
+// ---------- Paket 4: Einstellungen gegliedert, Probleme einklappbar, Version greift sofort ----------
+test("Einstellungen sind in Abschnitte gegliedert; das Design steht im Abschnitt «Darstellung»", async () => {
+  const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
+  assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Darstellung", "Lernen", "Stimme und Wiedergabe", "Technik"]);
+  assert.ok($('#settings-form fieldset.group [data-act="theme"]'));
+});
+test("der Kasten «Aktuelle Probleme» ist eingeklappt und nennt die Anzahl; aufgeklappt zeigt er alles", async () => {
+  const { $ } = await richLesson();
+  const box = $("details#issues");
+  assert.equal(box.open, false);
+  assert.match(box.querySelector("summary").textContent, /1 aktuelles Problem/);
+  assert.ok(box.querySelector('[data-act="troubleshoot"]'));
+});
+test("«Klar strukturiert» gilt ohne Speichern: ruhige Darstellung ist an, solange nichts anderes gewählt wurde", async () => {
+  const a = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
+  assert.equal(a.win.document.documentElement.classList.contains("calm"), true);
+  assert.equal(a.$("#set-calm").checked, true);
+  const db = fakeDb(); db.data.set("settings/main", { mode: "normal" });
+  const b = await boot({ caps: { db } });
+  assert.equal(b.win.document.documentElement.classList.contains("calm"), false);
+  const db2 = fakeDb(); db2.data.set("settings/main", { mode: "clear", calm: false });
+  const c = await boot({ caps: { db: db2 } });
+  assert.equal(c.win.document.documentElement.classList.contains("calm"), false, "eine ausdrückliche Wahl gewinnt");
 });

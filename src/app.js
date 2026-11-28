@@ -126,7 +126,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   };
   applyUiLanguage(state.settings.uiLanguage);
   const applyCalm = (on) => doc.documentElement.classList.toggle("calm", !!on); // ruhige Darstellung: keine Animationen
-  applyCalm(state.settings.calm);
+  // Ohne ausdrückliche Wahl folgt die ruhige Darstellung der Version.
+  const calmOn = () => state.settings.calm ?? (state.settings.mode !== "normal");
+  applyCalm(calmOn());
   themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
   // Vorwissen und Interessen gehen zusammen als Profil in die Erzeugung.
   const profile = () => {
@@ -587,8 +589,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!own && (quick || lesson.cloud)) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
 
     // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
-    const issuesBox = lesson.issues?.length ? h("section", { id: "issues", class: "issues", "aria-label": "Aktuelle Probleme" },
-      h("h3", { text: lesson.issues.length > 1 ? "Aktuelle Probleme mit dieser Technologie" : "Aktuelles Problem mit dieser Technologie" }),
+    const issuesBox = lesson.issues?.length ? h("details", { id: "issues", class: "issues" },
+      h("summary", { text: lesson.issues.length > 1 ? `${lesson.issues.length} aktuelle Probleme mit dieser Technologie` : "1 aktuelles Problem mit dieser Technologie" }),
       h("p", { class: "meta", text: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft den aktuellen Stand.` : `Recherchiert am ${formatDate(lesson.asOf)}.` }),
       ...lesson.issues.map((x) => {
         // Rückmeldung direkt beim Knopf: die Meldezeile der Lektion liegt weit unten.
@@ -976,7 +978,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau" });
     const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "" });
     const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
-    const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = !!s.calm;
+    const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
     const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
     const voiceSel = h("select", { id: "set-voice" });
     for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
@@ -1035,22 +1037,27 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       state.settings = next; applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
-      modeBox,
-      h("label", {}, "Dein Vorwissen", prof),
-      h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
-      h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
-      h("label", {}, "Standardstimme", voiceSel), sysRow,
-      h("label", {}, "Sprechtempo", rateSet),
-      h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
-      h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
-      h("label", {}, "Länge neuer Lektionen", lenSel),
-      h("label", {}, "Sprache neuer Lektionen", langSel),
-      h("label", {}, "Sprache der Bedienoberfläche", uiSel),
-      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId),
+      h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
+        h("label", {}, "Design", themeSel),
+        modeBox,
+        h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
+        h("label", {}, "Sprache der Bedienoberfläche", uiSel)),
+      h("fieldset", { class: "group" }, h("legend", { text: "Lernen" }),
+        h("label", {}, "Dein Vorwissen", prof),
+        h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
+        h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
+        h("label", {}, "Länge neuer Lektionen", lenSel),
+        h("label", {}, "Sprache neuer Lektionen", langSel)),
+      h("fieldset", { class: "group" }, h("legend", { text: "Stimme und Wiedergabe" }),
+        h("label", {}, "Standardstimme", voiceSel), sysRow,
+        h("label", {}, "Sprechtempo", rateSet),
+        h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen")),
+      h("fieldset", { class: "group" }, h("legend", { text: "Technik" }),
+        h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId)),
       h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
     const extra = h("div", {});
     view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
-      h("div", { class: "form" }, h("label", {}, "Design", themeSel)), form, extra));
+      form, extra));
     const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
     const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
     const backupFile = h("input", { id: "backup-file", type: "file", accept: "application/json,.json", "aria-label": "Sicherungsdatei auswählen" });

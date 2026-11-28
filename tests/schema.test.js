@@ -245,3 +245,11 @@ test("issues der Lektion: Titel nötig, höchstens 4", () => {
   assert.deepEqual(lesson.issues[0], { title: "Anmeldung hängt nach Update", text: "Seit dem Update vom Oktober." });
   assert.deepEqual(validateLesson(sampleLesson()).lesson.issues, []);
 });
+
+test("lange Befehle bleiben ganz; überlange fallen weg, statt abgeschnitten zu werden", () => {
+  const raw = sampleLesson();
+  const long = "Get-Thing " + "-Param value ".repeat(150);
+  raw.steps[0].commands = [{ code: long }, { code: "x".repeat(5000) }, { code: "ok" }];
+  const st = validateLesson(raw).lesson.steps[0];
+  assert.deepEqual(st.commands.map((c) => c.code), [long.trim(), "ok"]);
+});

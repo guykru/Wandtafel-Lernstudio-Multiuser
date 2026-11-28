@@ -46,3 +46,12 @@ test("jedes Muster ist ein gültiger Ausdruck und jede Übersetzung nicht leer",
   for (const [re, to] of EN_PATTERNS) { assert.ok(re instanceof RegExp); assert.ok(to.length > 0); }
   for (const [k, v] of EN) { assert.ok(k.trim() === k && v.length > 0, k); }
 });
+
+test("Reste: fehlendes Datum und der eingeklappte Problem-Kasten sind übersetzt", () => {
+  const { root, tr } = setup("<p>Stand: unbekannt · Quelle: Claude-Wissen</p><summary>3 aktuelle Probleme mit dieser Technologie</summary><summary>1 aktuelles Problem mit dieser Technologie</summary><legend>Stimme und Wiedergabe</legend>");
+  tr.enable();
+  assert.equal(root.querySelector("p").textContent, "As of: unknown · Source: Claude's knowledge");
+  assert.equal(root.querySelectorAll("summary")[0].textContent, "3 current issues with this technology");
+  assert.equal(root.querySelectorAll("summary")[1].textContent, "1 current issue with this technology");
+  assert.equal(root.querySelector("legend").textContent, "Voice and playback");
+});
