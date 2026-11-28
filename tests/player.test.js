@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPlayer } from "../src/player.js";
+import { createVoice } from "../src/voice.js";
+import { validateLesson } from "../src/schema.js";
+import { sampleLesson } from "./helpers.js";
+import { makeDom, makeSvg } from "./dom.js";
+import { noWait } from "./fakes.js";
+
+const tick = () => new Promise((r) => setTimeout(r, 5));
+function setup({ autoPlay = false, wait = noWait, mutate } = {}) {
+  const raw = sampleLesson(); if (mutate) mutate(raw);
+  const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win);
+  const textEl = win.document.createElement("div"), demoEl = win.document.createElement("div");
+  const steps = [], seen = [];
+  const voice = createVoice({ mode: "off", wait });
+  const player = createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay, wait: noWait,
+    onStep: (i) => steps.push(i), onSeen: (i) => seen.push(i) });
+  return { player, svg, textEl, demoEl, steps, seen, lesson };
+}
+const hang = () => new Promise(() => {});
+
+test("go(0) zeigt reveal-Elemente in Zeilenreihenfolge", async () => {
+  let release; const gate = () => new Promise((r) => { release = r; });
+  const { player, svg, textEl } = setup({ wait: gate });
+  player.go(0); await tick();
+  assert.equal(svg.querySelector('[data-el="a"]').classList.contains("hidden"), false);
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("hidden"), true);
+  assert.equal(textEl.querySelector(".now").textContent, "Der Benutzer meldet sich an.");
+  release(); await tick();
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("hidden"), false);
+  assert.equal(textEl.querySelector(".now").textContent, "Er landet im Host Pool.");
+});
+test("ohne Auto-Play bleibt der Player nach dem Sprechen stehen, alles sichtbar", async () => {
+  const { player, svg, steps } = setup();
+  player.go(0); await tick();
+  assert.deepEqual(steps, [0]);
+  assert.equal(svg.querySelectorAll("[data-el].hidden").length, 0);
+  assert.equal(player.state().playing, false);
+});
+test("Auto-Play läuft bis zum letzten Schritt und nicht darüber hinaus", async () => {
+  const { player, steps, seen } = setup({ autoPlay: true });
+  player.go(0); await tick(); await tick();
+  assert.deepEqual(steps, [0, 1, 2, 3, 4]);
+  assert.deepEqual(seen, [0, 1, 2, 3, 4]);
+  assert.deepEqual(player.state(), { index: 4, playing: false });
+});
+test("Auto-Play wartet auf einem Schritt mit Demo", async () => {
+  const { player, steps, demoEl } = setup({ autoPlay: true, mutate: (raw) => {
+    raw.steps[1].demo = { type: "toggle", prompt: "p", switches: [{ id: "s", label: "L", on: false }], outcomes: [], fallback: "f" }; } });
+  player.go(0); await tick(); await tick();
+  assert.deepEqual(steps, [0, 1]);
+  assert.ok(demoEl.querySelector("input[type=checkbox]"));
+});
+test("next() während des Sprechens springt und meldet den alten Schritt nicht als gesehen", async () => {
+  const { player, steps, seen } = setup({ wait: hang });
+  player.go(0); await tick();
+  player.next(); await tick();
+  assert.deepEqual(steps, [0, 1]); assert.deepEqual(seen, []);
+  assert.equal(player.state().index, 1);
+});
+test("prev() am Anfang und next() am Ende bleiben stehen", async () => {
+  const { player } = setup();
+  player.go(0); await tick(); player.prev(); await tick();
+  assert.equal(player.state().index, 0);
+  player.go(4); await tick(); player.next(); await tick();
+  assert.equal(player.state().index, 4);
+});
+test("onSeen wird pro Schritt genau einmal gemeldet", async () => {
+  const { player, seen } = setup();
+  player.go(0); await tick(); player.go(0); await tick();
+  assert.deepEqual(seen, [0]);
+});
+test("pause() hält Auto-Play an, play() setzt fort", async () => {
+  let release; const gate = () => new Promise((r) => { release = r; });
+  const { player, steps } = setup({ autoPlay: true, wait: gate });
+  player.go(0); await tick();
+  player.pause();
+  assert.equal(player.state().playing, false);
+  release(); await tick();
+  assert.deepEqual(steps, [0]);
+  player.play(); await tick();
+  assert.equal(player.state().playing, true);
+});
+test("Zeilentext mit Markup erscheint wörtlich", async () => {
+  const { player, textEl } = setup({ mutate: (raw) => { raw.steps[0].lines[0].text = "<b>fett</b> & mehr"; } });
+  player.go(0); await tick();
+  assert.equal(textEl.querySelector("b"), null);
+  assert.equal(textEl.querySelector("p").textContent, "<b>fett</b> & mehr");
+});
