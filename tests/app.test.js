@@ -310,3 +310,44 @@ test("Lektion löschen ohne Speicher entfernt sie aus der Sitzung", async () => 
   assert.equal(win.location.hash, "#karte");
   assert.equal($("svg.map .node"), null);
 });
+test("Landkarte: im Löschmodus fragt ein Klick auf eine Lektion nach, statt sie zu öffnen", async () => {
+  const db = seeded(); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
+  db.data.set("edges/l1_l2", { from: "l1", to: "l2", term: "Scaling Plan" });
+  const { $, win } = await boot({ caps: { db } });
+  const tidy = $('[data-act="tidy"]');
+  assert.equal(tidy.textContent, "Lektionen löschen");
+  tidy.click(); await tick();
+  assert.equal($('[data-act="tidy"]').textContent, "Fertig");
+  assert.equal($('[data-act="tidy"]').getAttribute("aria-pressed"), "true");
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  assert.notEqual(win.location.hash, "#lektion");
+  assert.match($("#map-delete-box").textContent, /«Azure Virtual Desktop» wirklich löschen\?/);
+  assert.equal(db.data.has("lessons/l1"), true);
+  $('#map-delete-box [data-act="delete-cancel"]').click(); await tick();
+  assert.equal($('#map-delete-box [data-act="delete-confirm"]'), null);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  $('#map-delete-box [data-act="delete-confirm"]').click(); await tick(40);
+  assert.equal(db.data.has("lessons/l1"), false);
+  assert.equal(db.data.has("edges/l1_l2"), false);
+  assert.equal($('svg.map [data-id="l1"]'), null);
+  assert.ok($('svg.map [data-id="l2"]'));
+  assert.equal($('[data-act="tidy"]').textContent, "Fertig", "Modus bleibt für weitere Lektionen an");
+  $('[data-act="tidy"]').click(); await tick();
+  $('svg.map [data-id="l2"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  assert.equal(win.location.hash, "#lektion");
+});
+test("Landkarte ohne Lektionen bietet keinen Löschmodus an", async () => {
+  const { $ } = await boot({ caps: { db: fakeDb() } });
+  assert.equal($('[data-act="tidy"]').hidden, true);
+});
+test("Landkarte: die offene Lektion zu löschen leert auch die Lektionsansicht", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  win.location.hash = "#karte"; await tick(30);
+  $('[data-act="tidy"]').click(); await tick();
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  $('#map-delete-box [data-act="delete-confirm"]').click(); await tick(40);
+  win.location.hash = "#lektion"; await tick(30);
+  assert.match($("#view").textContent, /Öffne zuerst eine Lektion/);
+});

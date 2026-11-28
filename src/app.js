@@ -87,6 +87,32 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     return raw ? { ...validateLesson(raw).lesson, id } : null;
   }
 
+  // Löscht eine Lektion überall (Datenbank oder Sitzung) und räumt den Zustand auf.
+  async function removeLesson(id) {
+    const wasCurrent = state.current?.id === id;
+    if (wasCurrent) stopCurrent();
+    if (store.ready) await store.deleteLesson(id); else state.local.delete(id);
+    state.lessons = state.lessons.filter((l) => l.id !== id);
+    state.queue = state.queue.filter((q) => q.lessonId !== id);
+    state.signatures.delete(id);
+    if (wasCurrent) state.current = null;
+    try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
+  }
+  // Rückfrage in der Seite; `after` läuft nach erfolgreichem Löschen.
+  function confirmDelete(box, { id, title, say, after, returnFocus }) {
+    const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
+    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { box.replaceChildren(); returnFocus?.focus(); } });
+    confirmBtn.addEventListener("click", async () => {
+      confirmBtn.disabled = true;
+      try { await removeLesson(id); box.replaceChildren(); after(); }
+      catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }
+    });
+    box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Lektion löschen" },
+      h("p", { text: `«${title}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` }),
+      h("div", { class: "controls" }, confirmBtn, cancelBtn)));
+    cancelBtn.focus();
+  }
+
   // ---------- Landkarte ----------
   let mapParts = null;
   async function refreshMap() {
@@ -96,8 +122,19 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!mapParts) return;
     mapParts.empty.hidden = lessons.length > 0;
     mapParts.svg.style.display = lessons.length ? "" : "none";
+    if (!lessons.length) mapParts.tidy = false;
+    mapParts.tidyBtn.hidden = lessons.length === 0;
+    mapParts.tidyBtn.textContent = mapParts.tidy ? "Fertig" : "Lektionen löschen";
+    mapParts.tidyBtn.setAttribute("aria-pressed", mapParts.tidy ? "true" : "false");
+    mapParts.tidyHint.hidden = !mapParts.tidy;
+    mapParts.svg.classList.toggle("tidy", mapParts.tidy);
+    const parts = mapParts;
     renderMap(mapParts.svg, layoutMap(lessons, edges, positions), {
-      onOpen: (id) => openLesson(id, { play: true }),
+      onOpen: (id) => {
+        if (!parts.tidy) { openLesson(id, { play: true }); return; }
+        const title = lessons.find((l) => l.id === id)?.title ?? "Lektion";
+        confirmDelete(parts.deleteBox, { id, title, say: (t) => { parts.msg.textContent = t; }, after: () => { if (mapParts === parts) refreshMap(); }, returnFocus: parts.tidyBtn });
+      },
       onMove: (id, pos) => { store.savePosition(id, pos).catch(() => {}); },
     });
     refreshQueue();
@@ -126,8 +163,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
     const queueTitle = h("h3", { class: "hand", text: "Warteschlange" });
     const queue = h("ul", { class: "queue" });
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf };
-    view.replaceChildren(form, h("div", { class: "frame" }, empty, svg), queueTitle, queue);
+    const tidyBtn = h("button", { type: "button", "data-act": "tidy", text: "Lektionen löschen", "aria-pressed": "false" });
+    const tidyHint = h("span", { class: "meta", text: "Klick auf eine Lektion, um sie zu löschen." });
+    tidyHint.hidden = true; tidyBtn.hidden = true;
+    const deleteBox = h("div", { id: "map-delete-box" });
+    tidyBtn.addEventListener("click", () => { mapParts.tidy = !mapParts.tidy; deleteBox.replaceChildren(); refreshMap(); });
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox };
+    view.replaceChildren(form, h("div", { class: "frame" }, empty, svg), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, queueTitle, queue);
     refreshMap();
   }
 
@@ -269,27 +311,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     // Löschen mit Rückfrage in der Seite
     const deleteBox = h("div", { id: "delete-box" });
     const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen" });
-    deleteBtn.addEventListener("click", () => {
-      const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
-      const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { deleteBox.replaceChildren(); deleteBtn.focus(); } });
-      confirmBtn.addEventListener("click", async () => {
-        confirmBtn.disabled = true;
-        try {
-          stopCurrent();
-          if (store.ready) await store.deleteLesson(cur.id); else state.local.delete(cur.id);
-          state.lessons = state.lessons.filter((l) => l.id !== cur.id);
-          state.queue = state.queue.filter((q) => q.lessonId !== cur.id);
-          state.signatures.delete(cur.id);
-          if (state.current === cur) state.current = null;
-          try { win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
-          if ((win.location.hash || "#karte") === "#lektion") win.location.hash = "#karte";
-        } catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }
-      });
-      deleteBox.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Lektion löschen" },
-        h("p", { text: `«${lesson.title}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` }),
-        h("div", { class: "controls" }, confirmBtn, cancelBtn)));
-      cancelBtn.focus();
-    });
+    deleteBtn.addEventListener("click", () => confirmDelete(deleteBox, { id: cur.id, title: lesson.title, say, returnFocus: deleteBtn,
+      after: () => { if ((win.location.hash || "#karte") === "#lektion") win.location.hash = "#karte"; } }));
 
     // Verzweigen
     let branching = false;

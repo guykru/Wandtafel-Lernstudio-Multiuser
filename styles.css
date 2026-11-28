@@ -81,3 +81,5 @@ svg.map .node { cursor: pointer; }
 .empty .hand { font-size: 34px; }
 .boardwrap { overflow-x: auto; }
 @media (max-width: 600px) { svg.board { min-width: 640px; } .frame { padding: 10px; border-width: 6px; } }
+svg.map.tidy .node rect { stroke: #F09595; stroke-dasharray: 6 3; }
+svg.map.tidy .node text { fill: #F7C1C1; }
