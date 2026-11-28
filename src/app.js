@@ -266,6 +266,31 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { player.pause(); dictation.start(); } });
     askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
 
+    // Löschen mit Rückfrage in der Seite
+    const deleteBox = h("div", { id: "delete-box" });
+    const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen" });
+    deleteBtn.addEventListener("click", () => {
+      const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
+      const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { deleteBox.replaceChildren(); deleteBtn.focus(); } });
+      confirmBtn.addEventListener("click", async () => {
+        confirmBtn.disabled = true;
+        try {
+          stopCurrent();
+          if (store.ready) await store.deleteLesson(cur.id); else state.local.delete(cur.id);
+          state.lessons = state.lessons.filter((l) => l.id !== cur.id);
+          state.queue = state.queue.filter((q) => q.lessonId !== cur.id);
+          state.signatures.delete(cur.id);
+          if (state.current === cur) state.current = null;
+          try { win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
+          if ((win.location.hash || "#karte") === "#lektion") win.location.hash = "#karte";
+        } catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }
+      });
+      deleteBox.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Lektion löschen" },
+        h("p", { text: `«${lesson.title}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` }),
+        h("div", { class: "controls" }, confirmBtn, cancelBtn)));
+      cancelBtn.focus();
+    });
+
     // Verzweigen
     let branching = false;
     async function branch(term) {
@@ -294,7 +319,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         spoken, demo, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
         msg),
-      h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips);
+      h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
+      h("p", {}, deleteBtn), deleteBox);
     updateResearch();
     if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);
     updatePlay();

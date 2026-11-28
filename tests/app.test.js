@@ -271,3 +271,42 @@ test("ohne eingebaute Stimmen fehlt die Auswahl und es steht ein Hinweis da", as
   assert.equal($("#set-system-voice"), null);
   assert.match($("#status").textContent, /Eingebaute Stimme: nicht verfügbar/);
 });
+test("Lektion löschen: erst Rückfrage, Abbrechen ändert nichts", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  assert.equal($('[data-act="delete-confirm"]'), null);
+  $('[data-act="delete"]').click(); await tick();
+  assert.match($("#delete-box").textContent, /«Azure Virtual Desktop» wirklich löschen\? Das lässt sich nicht rückgängig machen\./);
+  assert.equal(db.data.has("lessons/l1"), true);
+  $('[data-act="delete-cancel"]').click(); await tick();
+  assert.equal($('[data-act="delete-confirm"]'), null);
+  assert.equal(db.data.has("lessons/l1"), true);
+});
+test("Lektion löschen: Bestätigen entfernt sie und führt zur Landkarte; Unterlektion bleibt", async () => {
+  const db = seeded();
+  db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
+  db.data.set("edges/l1_l2", { from: "l1", to: "l2", term: "Scaling Plan" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick();
+  $('[data-act="delete-confirm"]').click(); await tick(40);
+  assert.equal(win.location.hash, "#karte");
+  assert.equal(db.data.has("lessons/l1"), false);
+  assert.equal(db.data.has("edges/l1_l2"), false);
+  assert.equal(db.data.has("progress/l1"), false);
+  assert.equal(db.data.has("lessons/l2"), true);
+  assert.equal($('svg.map [data-id="l1"]'), null);
+  assert.ok($('svg.map [data-id="l2"]'));
+  win.location.hash = "#lektion"; await tick(30);
+  assert.match($("#view").textContent, /Öffne zuerst eine Lektion/);
+});
+test("Lektion löschen ohne Speicher entfernt sie aus der Sitzung", async () => {
+  const { $, submit, win } = await boot({ caps: { sample: fakeSample([JSON.stringify(sampleLesson())]) } });
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
+  $('[data-act="delete"]').click(); await tick();
+  $('[data-act="delete-confirm"]').click(); await tick(40);
+  assert.equal(win.location.hash, "#karte");
+  assert.equal($("svg.map .node"), null);
+});

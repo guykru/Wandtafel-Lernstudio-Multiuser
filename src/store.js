@@ -74,6 +74,19 @@ export function createStore(db, { now = () => new Date() } = {}) {
       await addEdge(fromId, result.id, String(term).trim());
       return result;
     },
+    // Löscht die Lektion mit allem, was nur zu ihr gehört. Andere Lektionen bleiben unberührt.
+    async deleteLesson(id) {
+      if (!ready) NO_DB();
+      const [edges, queue] = await Promise.all([all("edges"), all("queue")]);
+      for (const q of queue.filter((x) => x.lessonId === id)) {
+        for (let i = 0; i < (q.textParts ?? 0); i++) await db.doc(`queueText/${q.id}_${i}`).delete();
+        await db.doc(`queue/${q.id}`).delete();
+      }
+      for (const e of edges.filter((x) => x.from === id || x.to === id)) await db.doc(`edges/${e.id}`).delete();
+      await db.doc(`map/${id}`).delete();
+      await db.doc(`progress/${id}`).delete();
+      await db.doc(`lessons/${id}`).delete();
+    },
     listEdges: () => all("edges"),
     async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
     async listPositions() { return Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }])); },

@@ -115,3 +115,23 @@ test("linkTerm findet eine umbenannte Lektion über die bestehende Kante", async
   const b = await s.linkTerm("r2", "Scaling Plan", async () => { made++; return lessonNamed(undefined, "Scaling Plan"); });
   assert.equal(b.id, a.id); assert.equal(made, 0);
 });
+test("deleteLesson entfernt Lektion, Kanten, Position, Fortschritt und Warteschlangen-Einträge, sonst nichts", async () => {
+  const db = fakeDb(); const s = createStore(db);
+  await s.saveLesson(lessonNamed("a", "A")); await s.saveLesson(lessonNamed("b", "B")); await s.saveLesson(lessonNamed("c", "C"));
+  await db.doc("edges/a_b").set({ from: "a", to: "b", term: "B" });
+  await db.doc("edges/b_c").set({ from: "b", to: "c", term: "C" });
+  await db.doc("edges/a_c").set({ from: "a", to: "c", term: "C" });
+  await s.savePosition("b", { x: 1, y: 2 }); await s.savePosition("c", { x: 3, y: 4 });
+  await s.markSeen("b", 0); await s.markSeen("c", 0);
+  const q1 = await s.enqueue({ type: "research", lessonId: "b", topic: "B" });
+  const q2 = await s.enqueue({ type: "research", lessonId: "c", topic: "C" });
+  const q3 = await s.enqueue({ type: "url", url: "https://x.ch", topic: "x" });
+  await s.deleteLesson("b");
+  const keys = [...db.data.keys()].sort();
+  assert.deepEqual(keys, ["edges/a_c", "lessons/a", "lessons/c", "map/c", "progress/c", `queue/${q2}`, `queue/${q3}`].sort());
+  assert.equal(db.data.has(`queue/${q1}`), false);
+});
+test("deleteLesson ohne db wirft 'no_db'; unbekannte id ist kein Fehler", async () => {
+  await assert.rejects(createStore(null).deleteLesson("x"), { code: "no_db" });
+  await createStore(fakeDb()).deleteLesson("gibtsnicht");
+});
