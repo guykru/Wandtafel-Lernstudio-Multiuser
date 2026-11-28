@@ -94,7 +94,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
     async exportAll() {
       if (!ready) NO_DB();
       const [lessons, edges, map, progress] = await Promise.all(["lessons", "edges", "map", "progress"].map(all));
-      return { app: "wandtafel-lernstudio", version: 1, exportedAt: now().toISOString(), lessons, edges, map, progress, settings: (await one("settings/main")) ?? null };
+      return { app: "wandtafel-lernstudio", version: 1, exportedAt: now().toISOString(), lessons, edges, map, progress, settings: (await one("settings/main")) ?? null, later: await this.getLater() };
     },
     async importAll(dump) {
       if (!ready) NO_DB();
@@ -126,6 +126,8 @@ export function createStore(db, { now = () => new Date() } = {}) {
         }
         await db.doc("settings/main").set(clone(next));
       }
+      // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
+      if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string")]);
       return { lessons: ids.size, skipped };
     },
     async listPositions() { return Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }])); },

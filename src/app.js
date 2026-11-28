@@ -283,6 +283,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     p.laterBox.hidden = later.length === 0;
     p.laterList.replaceChildren(...later.map((topic) => h("p", {},
       h("button", { type: "button", class: "chip tip", translate: "no", "data-act": "later-create", text: topic, onclick: async () => {
+        // Gibt es zum Thema schon eine Lektion, wird sie geöffnet statt neu erzeugt.
+        const key = normalizeTitle(topic);
+        const known = store.ready ? await safe(() => store.findByTitle(topic), null)
+          : [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key)?.id ?? null;
+        if (known) { try { await keepLater(later.filter((x) => x !== topic)); } catch { /* bleibt stehen */ } await openLesson(known, { play: true }); return; }
         await createTip({ topic, why: "", from: null }, async () => { await keepLater(later.filter((x) => x !== topic)); });
       } }),
       h("button", { type: "button", "data-act": "later-remove", "aria-label": `${topic} von der Merkliste entfernen`, text: "Entfernen", onclick: async () => {
@@ -711,7 +716,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       for (const g of svg.querySelectorAll("[data-el]")) {
         const t = topicOf(g.getAttribute("data-el"));
         if (!t) continue;
-        g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", `Mehr zu ${t}`);
+        g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", translator.text(`Mehr zu ${t}`));
       }
     };
     // Spul-Balken: von Satz zu Satz innerhalb des Schritts

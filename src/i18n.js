@@ -68,6 +68,8 @@ export function createTranslator(root, dict, patterns = []) {
   return {
     active: () => on,
     size: () => texts.size + attrs.size,
+    // Für Texte in geschützten Bereichen, die die App selbst setzt (z. B. Beschriftungen auf der Tafel)
+    text: (str) => (on ? translate(str) ?? str : str),
     enable() {
       if (on) return;
       on = true;

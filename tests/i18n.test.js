@@ -71,3 +71,14 @@ test("Sonderzeichen wie $& im Seitentext werden wörtlich übernommen", () => {
   tr.enable();
   assert.equal(root.querySelector("p").textContent, "More about “Preis $$ und $& Test”");
 });
+
+test("Einzahl und Mehrzahl bei Lektionen; text() übersetzt nur bei englischer Oberfläche", () => {
+  const { root, tr } = setup("<p>1 Lektion eingelesen. Einträge mit derselben Kennung wurden ersetzt.</p><p>3 Lektionen eingelesen, 1 übersprungen. Einträge mit derselben Kennung wurden ersetzt.</p><p>Sicherung mit 1 Lektion übergeben.</p>");
+  assert.equal(tr.text("Mehr zu Host Pool"), "Mehr zu Host Pool");
+  tr.enable();
+  const ps = [...root.querySelectorAll("p")].map((p) => p.textContent);
+  assert.equal(ps[0], "1 lesson restored. Entries with the same ID were replaced.");
+  assert.equal(ps[1], "3 lessons restored, 1 skipped. Entries with the same ID were replaced.");
+  assert.equal(ps[2], "Backup with 1 lesson handed over.");
+  assert.equal(tr.text("Mehr zu Host Pool"), "More about Host Pool");
+});

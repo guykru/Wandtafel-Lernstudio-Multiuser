@@ -199,3 +199,14 @@ test("importAll übernimmt nur bekannte, passende Einstellungen, nie die Task-ID
   await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: [1, 2] });
   assert.equal((await b.getSettings()).mode, "normal");
 });
+
+test("die Merkliste ist Teil der Sicherung und wird beim Einlesen mit der bestehenden vereint", async () => {
+  const a = createStore(fakeDb());
+  await a.saveLater(["FSLogix", "Cloud Cache"]);
+  const dump = await a.exportAll();
+  assert.deepEqual(dump.later, ["FSLogix", "Cloud Cache"]);
+  const b = createStore(fakeDb());
+  await b.saveLater(["Drain Mode", "FSLogix"]);
+  await b.importAll(JSON.parse(JSON.stringify(dump)));
+  assert.deepEqual(await b.getLater(), ["Drain Mode", "FSLogix", "Cloud Cache"]);
+});

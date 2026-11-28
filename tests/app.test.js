@@ -1437,3 +1437,24 @@ test("eingelesene Einstellungen gelten sofort und werden nicht vom nächsten Spe
   assert.equal($("#mode-clear").checked, true);
   assert.match($("#backup-msg").textContent, /eingelesen/);
 });
+
+// ---------- Kleinigkeiten nach Review 3 ----------
+test("Merkliste: gibt es zum Thema schon eine Lektion, wird sie geöffnet statt neu erzeugt", async () => {
+  const db = fakeDb();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("lessons/hp", { ...sampleLesson(), id: "hp", title: "Host Pool", topic: "Host Pool" });
+  db.data.set("settings/later", { items: ["host pool"] });
+  const sample = fakeSample([]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  $('#later [data-act="later-create"]').click(); await tick(60);
+  assert.equal(sample.calls.length, 0);
+  assert.equal(win.location.hash, "#lektion");
+  assert.match($(".frame h2").textContent, /Host Pool/);
+  assert.deepEqual(db.data.get("settings/later").items, []);
+});
+test("englische Oberfläche: Kästen der Tafel sind englisch beschriftet", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { uiLanguage: "en", autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win); await tick(20);
+  assert.equal($('svg.board [data-el="b"]').getAttribute("aria-label"), "More about Host Pool");
+});
