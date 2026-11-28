@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp } from "../src/app.js";
 import { makeDom } from "./dom.js";
-import { fakeDb, fakeSample, fakeTts, fakeDictation, noWait } from "./fakes.js";
+import { fakeDb, fakeSample, fakeTts, fakeDictation, fakeSynth, FakeUtterance, VOICES, noWait } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 const NOW = new Date("2026-11-28T11:00:00Z");
-async function boot({ caps = {}, hash = "" } = {}) {
+async function boot({ caps = {}, hash = "", prepare } = {}) {
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  if (prepare) prepare(win);
   if (hash) win.location.hash = hash;
   const claude = { use: async (n) => caps[n] ?? null };
   await startApp({ claude, document: win.document, now: () => NOW, wait: noWait });
@@ -236,4 +237,37 @@ test("Wiedergabe-Knopf zeigt nach dem Ende eines Schritts wieder «Wiedergabe»"
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win); await tick(30);
   assert.equal($('[data-act="play"]').textContent, "Wiedergabe");
+});
+const withSynth = (synth) => (win) => { synth.voices = VOICES; win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance; };
+test("Profil zeigt, was in diesem Fenster verfügbar ist", async () => {
+  const { $ } = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) }, hash: "#profil", prepare: withSynth(fakeSynth()) });
+  const text = $("#status").textContent;
+  assert.match(text, /Claude-Stimme: nicht verfügbar/);
+  assert.match(text, /Eingebaute Stimme: verfügbar/);
+  assert.match(text, /Mikrofon: nicht verfügbar/);
+  assert.match(text, /Lektionen erzeugen: verfügbar/);
+  assert.match(text, /Speichern: verfügbar/);
+});
+test("Profil: eingebaute Stimme wählen, probehören und speichern", async () => {
+  const db = fakeDb(); const synth = fakeSynth();
+  const { $, $$, submit } = await boot({ caps: { db }, hash: "#profil", prepare: withSynth(synth) });
+  const sel = $("#set-system-voice");
+  assert.deepEqual($$("#set-system-voice option").map((o) => o.textContent), ["Standard von macOS", "Anna", "Petra (Premium)"]);
+  sel.value = "com.apple.voice.premium.de-DE.Petra";
+  $('[data-act="preview-voice"]').click(); await tick();
+  assert.equal(synth.spoken.at(-1).voice.name, "Petra (Premium)");
+  submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").systemVoice, "com.apple.voice.premium.de-DE.Petra");
+});
+test("gespeicherte eingebaute Stimme wird in der Lektion verwendet", async () => {
+  const db = seeded(); const synth = fakeSynth();
+  db.data.set("settings/main", { profile: "", profileOn: false, voice: "system", autoPlay: false, systemVoice: "com.apple.voice.compact.de-DE.Anna" });
+  const { $, win } = await boot({ caps: { db }, prepare: withSynth(synth) });
+  await openL1($, win);
+  assert.equal(synth.spoken[0].voice.name, "Anna");
+});
+test("ohne eingebaute Stimmen fehlt die Auswahl und es steht ein Hinweis da", async () => {
+  const { $ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
+  assert.equal($("#set-system-voice"), null);
+  assert.match($("#status").textContent, /Eingebaute Stimme: nicht verfügbar/);
 });

@@ -17,11 +17,18 @@ export function splitText(text, limit = TTS_LIMIT) {
   return out;
 }
 
-export function createVoice({ tts = null, synth = null, mode = "claude", Utterance, wait = realWait } = {}) {
+export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts;
   const systemOk = !!synth && typeof Utt === "function";
   let wanted = mode;
+  let chosenUri = systemVoice || "";
+  const rawVoices = () => { try { return systemOk ? Array.from(synth.getVoices?.() ?? []) : []; } catch { return []; } };
+  // Deutsche Stimmen des Systems, nach Name sortiert.
+  const systemVoices = () => rawVoices().filter((v) => /^de\b/i.test(v.lang ?? ""))
+    .map((v) => ({ name: v.name, lang: v.lang, uri: v.voiceURI }))
+    .sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const chosenVoice = () => (chosenUri ? rawVoices().find((v) => v.voiceURI === chosenUri && /^de\b/i.test(v.lang ?? "")) : undefined);
   let run = 0;               // Laufnummer; ein neuer Lauf oder stop() macht alte ungültig
   let finish = null;         // löst den laufenden speak() auf
   let paused = false, resumeWaiters = [];
@@ -78,7 +85,10 @@ export function createVoice({ tts = null, synth = null, mode = "claude", Utteran
         if (!alive() || i >= lines.length) return resolve();
         const u = new Utt(lines[i].text);
         utterance = u;
-        u.lang = LANG[lines[i].language] ?? lines[i].language ?? "de-CH";
+        const lang = lines[i].language || "de";
+        const own = lang === "de" ? chosenVoice() : undefined;
+        if (own) { u.voice = own; u.lang = own.lang; }
+        else u.lang = LANG[lang] ?? lang;
         if (rate) u.rate = rate;
         u.onend = () => next(i + 1);
         u.onerror = () => next(i + 1);
@@ -109,7 +119,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", Utteran
     available,
     mode: effective,
     setMode(m) { wanted = m; },
-    speak(lines, { onLine = () => {}, rate } = {}) {
+    systemVoices,
+    setSystemVoice(uri) { chosenUri = uri || ""; },
+    speak(lines, { onLine = () => {}, rate, mode: once } = {}) {
       if (finish) silence();
       halt();
       const list = Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && l.text) : [];
@@ -118,7 +130,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", Utteran
       return new Promise((resolve) => {
         finish = resolve;
         (async () => {
-          let m = effective(), from = 0;
+          let m = once && available().includes(once) ? once : effective(), from = 0;
           if (m === "claude") {
             active = "claude";
             const r = await speakClaude(list, 0, onLine, rate, alive);

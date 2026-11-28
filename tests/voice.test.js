@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createVoice } from "../src/voice.js";
-import { fakeTts, fakeSynth, FakeUtterance, noWait } from "./fakes.js";
+import { fakeTts, fakeSynth, FakeUtterance, noWait, VOICES } from "./fakes.js";
 
 const lines = [{ text: "Erste Zeile.", language: "de" }, { text: "Second line.", language: "en" }];
 const mk = (o) => createVoice({ Utterance: FakeUtterance, wait: noWait, ...o });
@@ -103,4 +103,35 @@ test("neues speak() stoppt eine laufende Claude-Stimme ausdrücklich", async () 
   tts.speak = async (l) => { tts.calls.push(l); };
   await v.speak(lines, { onLine() {} });
   assert.equal(tts.stopped, 1); assert.equal(await p1, "stopped"); release();
+});
+test("systemVoices liefert nur deutsche Stimmen, nach Name sortiert", () => {
+  const synth = fakeSynth(); synth.voices = VOICES;
+  const v = mk({ tts: null, synth, mode: "system" });
+  assert.deepEqual(v.systemVoices().map((x) => x.name), ["Anna", "Petra (Premium)"]);
+  assert.equal(v.systemVoices()[1].uri, "com.apple.voice.premium.de-DE.Petra");
+  assert.deepEqual(mk({ tts: null, synth: null }).systemVoices(), []);
+});
+test("gewählte Systemstimme gilt für deutsche Zeilen, nicht für andere Sprachen", async () => {
+  const synth = fakeSynth(); synth.voices = VOICES;
+  const v = mk({ tts: null, synth, mode: "system" });
+  v.setSystemVoice("com.apple.voice.premium.de-DE.Petra");
+  await v.speak(lines, { onLine() {} });
+  assert.equal(synth.spoken[0].voice.name, "Petra (Premium)");
+  assert.equal(synth.spoken[1].voice, undefined);
+  assert.equal(synth.spoken[1].lang, "en-US");
+});
+test("unbekannte Systemstimme wird ignoriert", async () => {
+  const synth = fakeSynth(); synth.voices = VOICES;
+  const v = mk({ tts: null, synth, mode: "system" });
+  v.setSystemVoice("gibt-es-nicht");
+  await v.speak(lines, { onLine() {} });
+  assert.equal(synth.spoken[0].voice, undefined);
+  assert.equal(synth.spoken[0].lang, "de-CH");
+});
+test("speak mit mode 'system' nutzt die Systemstimme, auch wenn Claude gewählt ist", async () => {
+  const tts = fakeTts(); const synth = fakeSynth();
+  const v = mk({ tts, synth, mode: "claude" });
+  await v.speak(lines, { onLine() {}, mode: "system" });
+  assert.equal(tts.calls.length, 0); assert.equal(synth.spoken.length, 2);
+  assert.equal(v.mode(), "claude");
 });

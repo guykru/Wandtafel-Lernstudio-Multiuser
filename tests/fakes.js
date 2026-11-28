@@ -15,7 +15,8 @@ export function fakeTts({ fail } = {}) {
 }
 export function fakeSynth() {
   const s = {
-    spoken: [], cancelled: 0, auto: true, pending: [],
+    spoken: [], cancelled: 0, auto: true, pending: [], voices: [],
+    getVoices() { return s.voices; }, addEventListener(type, fn) { s.listeners = (s.listeners || []).concat([fn]); },
     speak(u) { s.spoken.push(u); if (s.auto) queueMicrotask(() => u.onend && u.onend()); else s.pending.push(u); },
     cancel() { s.cancelled++; }, pause() { s.paused = (s.paused || 0) + 1; }, resume() { s.resumed = (s.resumed || 0) + 1; },
   };
@@ -71,3 +72,9 @@ export function fakeDictation(reject) {
     stop: async () => { f.stopped++; } };
   return f;
 }
+
+export const VOICES = [
+  { name: "Samantha", lang: "en-US", voiceURI: "com.apple.voice.compact.en-US.Samantha" },
+  { name: "Petra (Premium)", lang: "de-DE", voiceURI: "com.apple.voice.premium.de-DE.Petra" },
+  { name: "Anna", lang: "de-DE", voiceURI: "com.apple.voice.compact.de-DE.Anna" },
+];

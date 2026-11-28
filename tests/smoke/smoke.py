@@ -50,6 +50,8 @@ with sync_playwright() as p:
         page.click('a[href="#karte"]'); page.wait_for_selector("svg.map .node")
         page.wait_for_timeout(500)
         page.screenshot(path=f"/tmp/{name}-4-map.png", full_page=True)
+        page.click('a[href="#profil"]'); page.wait_for_selector("#status"); page.wait_for_timeout(300)
+        page.screenshot(path=f"/tmp/{name}-5-profil.png", full_page=True)
         over = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
         print(name, "horizontal overflow:", over, "| lessons:", page.evaluate("[...window.__db.keys()].filter(k=>k.startsWith('lessons/')).length"))
         page.close()

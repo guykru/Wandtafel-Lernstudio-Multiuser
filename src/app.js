@@ -57,7 +57,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
   const state = { lessons: [], queue: [], settings: await safe(() => store.getSettings(), { profile: "", profileOn: false, voice: "claude", autoPlay: true }), current: null, signatures: new Map(), local: new Map() };
-  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, wait });
+  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait });
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
   const dictation = createDictation(dictationCap, {
@@ -323,20 +323,49 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
     voiceSel.value = s.voice;
     const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
+    // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
+    const hasSystem = voice.available().includes("system");
+    let sysSel = null, sysRow = null;
+    if (hasSystem) {
+      sysSel = h("select", { id: "set-system-voice" });
+      const fill = () => {
+        const keep = sysSel.value || s.systemVoice || "";
+        sysSel.replaceChildren(h("option", { value: "", text: "Standard von macOS" }),
+          ...voice.systemVoices().map((v) => h("option", { value: v.uri, text: v.name })));
+        sysSel.value = [...sysSel.options].some((o) => o.value === keep) ? keep : "";
+      };
+      fill();
+      try { win.speechSynthesis.addEventListener("voiceschanged", () => { if (sysSel.isConnected) fill(); }); } catch { /* Liste bleibt, wie sie ist */ }
+      const preview = h("button", { type: "button", "data-act": "preview-voice", text: "Probehören", onclick: () => {
+        voice.setSystemVoice(sysSel.value);
+        voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" })
+          .then(() => voice.setSystemVoice(state.settings.systemVoice));
+      } });
+      sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview));
+    }
     const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked };
-      state.settings = next; voice.setMode(next.voice);
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? "") };
+      state.settings = next; voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
-      h("label", {}, "Standardstimme", voiceSel),
+      h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
     const extra = h("div", {});
     view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Profil" }), form, extra));
-    if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme ist hier nicht verfügbar. Die App nutzt die eingebaute Stimme." }));
+    const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
+    extra.appendChild(h("h3", { class: "hand", text: "In diesem Fenster" }));
+    extra.appendChild(h("ul", { id: "status", class: "queue" },
+      h("li", { text: `Claude-Stimme: ${yes(voice.available().includes("claude"))}` }),
+      h("li", { text: `Eingebaute Stimme: ${yes(hasSystem)}` }),
+      h("li", { text: `Mikrofon: ${yes(dictation.available)}` }),
+      h("li", { text: `Lektionen erzeugen: ${yes(!!sample)}` }),
+      h("li", { text: `Speichern: ${yes(store.ready)}` })));
+    if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
+    if (hasSystem) extra.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
     try {
       if (desktop && !desktop.fs && (await desktop.install.state()) === "available") {
         extra.appendChild(h("button", { type: "button", text: "Als Mac-App installieren", onclick: () => { desktop.install.request().catch(() => {}); } }));
