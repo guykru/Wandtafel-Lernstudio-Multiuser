@@ -568,8 +568,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const issuesBox = lesson.issues?.length ? h("section", { id: "issues", class: "issues", "aria-label": "Aktuelle Probleme" },
       h("h3", { text: lesson.issues.length > 1 ? "Aktuelle Probleme mit dieser Technologie" : "Aktuelles Problem mit dieser Technologie" }),
       h("p", { class: "meta", text: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft den aktuellen Stand.` : `Recherchiert am ${formatDate(lesson.asOf)}.` }),
-      ...lesson.issues.map((x) => h("div", { class: "issue" }, h("strong", { text: x.title }), x.text ? h("p", { text: x.text }) : null,
-        h("button", { type: "button", "data-act": "troubleshoot", text: "Troubleshooting-Weg erklären", onclick: () => branch(`Troubleshooting: ${x.title}`) })))) : null;
+      ...lesson.issues.map((x) => {
+        // Rückmeldung direkt beim Knopf: die Meldezeile der Lektion liegt weit unten.
+        const status = h("span", { class: "msg", role: "status" });
+        const b = h("button", { type: "button", "data-act": "troubleshoot", text: "Troubleshooting-Weg erklären", onclick: async () => {
+          b.disabled = true;
+          try { await branch(`Troubleshooting: ${x.title}`, (t) => { status.textContent = t; }); } finally { b.disabled = false; }
+        } });
+        return h("div", { class: "issue" }, h("strong", { text: x.title }), x.text ? h("p", { text: x.text }) : null, h("div", { class: "controls" }, b, status));
+      })) : null;
     const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
     const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
     const research = h("button", { type: "button", "data-act": "research" });
@@ -852,12 +859,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
     // Verzweigen
     let branching = false;
-    async function branch(term) {
-      if (branching || !term) return;
-      branching = true; say(`«${term}» wird vorbereitet …`);
+    // report: wohin die Rückmeldung geht. Ohne Angabe in die Meldezeile der Lektion, die dafür ins Bild geholt wird.
+    const sayInView = (t) => { say(t); if (t) msg.scrollIntoView?.({ block: "nearest" }); };
+    async function branch(term, report = sayInView) {
+      if (!term) return false;
+      if (branching) { report("Es läuft schon eine Vorbereitung. Warte, bis sie fertig ist."); return false; }
+      branching = true; report(`«${term}» wird vorbereitet … Das dauert bis zu einer Minute.`);
       try {
         let partial = false;
-        const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode() }); partial = !!r.incomplete; return r.lesson; };
+        const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
+          onProgress: ({ part, of }) => { if (onLesson(cur)) report(`«${term}» wird vorbereitet … Teil ${part}${of ? " von " + of : ""}`); } }); partial = !!r.incomplete; return r.lesson; };
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
         else {
@@ -866,7 +877,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           targetId = known ? known.id : await keepLesson(await make());
         }
         if (onLesson(cur)) await openLesson(targetId, { play: true, flash: partial ? INCOMPLETE : "" });
-      } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { branching = false; }
+        return true;
+      } catch (e) { if (onLesson(cur)) report(messageOf(e)); return false; } finally { branching = false; }
     }
     // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (Befehle, wachsendes Tafelbild, gewählte Länge und Sprache)
     const regenBox = h("div", { id: "regen-box" });

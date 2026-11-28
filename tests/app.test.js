@@ -1277,3 +1277,28 @@ test("die gewählte Version geht mit in die Warteschlange", async () => {
   $("#new-url").value = "https://learn.microsoft.com/azure"; submit($("#new-form")); await tick(30);
   assert.equal([...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1].mode, "normal");
 });
+
+// ---------- Rückmeldung direkt am Knopf ----------
+test("«Troubleshooting-Weg erklären» meldet sofort direkt beim Knopf, dass die Lektion entsteht; ein zweiter Klick sagt, dass schon eine läuft", async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  const sub = JSON.stringify({ ...sampleLesson(), title: "x", topic: "x" });
+  const sample = async () => { await gate; return { text: sub, truncated: false }; };
+  const db = fakeDb(); const raw = sampleLesson(); raw.issues = [{ title: "Onboarding hängt", text: "x" }, { title: "Zweites", text: "y" }];
+  db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+  const { $, $$, win } = await boot({ caps: { db, sample } });
+  await openL1($, win);
+  const btns = $$('#issues [data-act="troubleshoot"]');
+  btns[0].click(); await tick();
+  assert.match($$("#issues .issue")[0].querySelector(".msg").textContent, /wird vorbereitet/);
+  assert.equal(btns[0].disabled, true);
+  btns[1].click(); await tick();
+  assert.match($$("#issues .issue")[1].querySelector(".msg").textContent, /läuft schon/);
+  release(); await tick(60);
+  assert.equal(win.location.hash, "#lektion");
+});
+test("scheitert das Erzeugen, steht der Grund direkt beim Knopf", async () => {
+  const { $, $$ } = await richLesson([{ throw: "rate_limited" }]);
+  $('#issues [data-act="troubleshoot"]').click(); await tick(40);
+  assert.ok($("#issues .issue .msg").textContent.length > 10);
+  assert.equal($('#issues [data-act="troubleshoot"]').disabled, false);
+});
