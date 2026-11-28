@@ -786,9 +786,9 @@ test("Design-Knopf wechselt zwischen Kreidetafel und dunklem Design und merkt es
   const { $, win } = await boot({ caps: { db }, hash: "#profil" });
   const root = win.document.documentElement;
   assert.equal(root.getAttribute("data-theme"), "chalk");
-  assert.deepEqual([...$('[data-act="theme"]').options].map((o) => o.value), ["chalk", "slate", "blueprint", "modern"]);
+  assert.deepEqual([...$('[data-act="theme"]').options].map((o) => o.value), ["chalk", "slate", "flexunite", "modern"]);
   assert.equal($('[data-act="theme"]').value, "chalk");
-  for (const t of ["modern", "slate", "blueprint"]) {
+  for (const t of ["modern", "slate", "flexunite"]) {
     pickTheme(win, $, t); await tick(30);
     assert.equal(root.getAttribute("data-theme"), t);
     assert.equal(db.data.get("settings/main").theme, t);
@@ -1175,9 +1175,12 @@ test("«Karte aufräumen»: scheitert das Speichern mittendrin, stehen danach wi
 });
 
 test("ein gespeichertes Design «Bauplan» gilt beim Start; unbekannte Werte fallen auf die Kreidetafel zurück", async () => {
-  const db = fakeDb(); db.data.set("settings/main", { theme: "blueprint" });
+  const db = fakeDb(); db.data.set("settings/main", { theme: "flexunite" });
   const a = await boot({ caps: { db } });
-  assert.equal(a.win.document.documentElement.getAttribute("data-theme"), "blueprint");
+  assert.equal(a.win.document.documentElement.getAttribute("data-theme"), "flexunite");
+  const db3 = fakeDb(); db3.data.set("settings/main", { theme: "blueprint" });
+  const c = await boot({ caps: { db: db3 } });
+  assert.equal(c.win.document.documentElement.getAttribute("data-theme"), "chalk", "das entfernte Design Bauplan fällt auf die Kreidetafel zurück");
   const db2 = fakeDb(); db2.data.set("settings/main", { theme: "<script>" });
   const b = await boot({ caps: { db: db2 } });
   assert.equal(b.win.document.documentElement.getAttribute("data-theme"), "chalk");

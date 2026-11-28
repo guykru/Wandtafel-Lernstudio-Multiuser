@@ -6,9 +6,9 @@
 /* Schiefertafel: Schiefergrau, Kreideweiss, ein warmes Gelb */
 :root[data-theme="slate"] { --board:#232B33; --board-dark:#1E242B; --wood:#3A444F; --chalk:#EEF1F4; --chalk-dim:#B4BDC7; --accent:#F2C14E; --accent-ink:#1A1403; --line:#7C8894;
   --page:#14181D; --hand-font:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#2B343E; --accent-soft:rgba(242, 193, 78, 0.14); --accent-mid:rgba(242, 193, 78, 0.32); }
-/* Bauplan: Nachtblau mit Raster, feine Linien, Beschriftungen in Monospace */
-:root[data-theme="blueprint"] { --board:#0F2038; --board-dark:#132A4A; --wood:#2B4468; --chalk:#E6F0FF; --chalk-dim:#9FB6D6; --accent:#5FD4F4; --accent-ink:#06202B; --line:#5E7FA8;
-  --page:#0B1524; --hand-font:ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace; --frame-width:1px; --box-fill:#132A4A; --accent-soft:rgba(95, 212, 244, 0.14); --accent-mid:rgba(95, 212, 244, 0.32); }
+/* fleXunite: fast schwarz mit grünem Schein, weisse Schrift, das Grün der Marke als Akzent */
+:root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#3A4A2E; --chalk:#FFFFFF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
+  --page:#050704; --hand-font:"Sora", system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#111A0B; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--page); color: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; }
@@ -244,13 +244,13 @@ svg.board [role="button"]:focus-visible rect, svg.board [role="button"]:focus-vi
 .filepick { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
 .filepick input { width: 100%; min-width: 0; }
 
-/* Bauplan: Raster auf Tafel und Landkarte, kantigere Formen, etwas kleinere Monospace-Beschriftung */
-:root[data-theme="blueprint"] svg.board:not(.mini), :root[data-theme="blueprint"] svg.map { background-image: linear-gradient(#1A3152 1px, transparent 1px), linear-gradient(90deg, #1A3152 1px, transparent 1px); background-size: 40px 40px; }
-:root[data-theme="blueprint"] .frame, :root[data-theme="blueprint"] button, :root[data-theme="blueprint"] input, :root[data-theme="blueprint"] select, :root[data-theme="blueprint"] textarea, :root[data-theme="blueprint"] .demo, :root[data-theme="blueprint"] .command { border-radius: 4px; }
-:root[data-theme="blueprint"] svg.board rect, :root[data-theme="blueprint"] svg.map .node rect { rx: 3px; }
-:root[data-theme="blueprint"] svg.board text.lbl { font-size: 15px; }
-:root[data-theme="blueprint"] svg.map .node text { font-size: 13px; }
-:root[data-theme="blueprint"] .topbar h1, :root[data-theme="blueprint"] .frame h2 { font-size: 20px; letter-spacing: 0.02em; }
+/* fleXunite: grüner Schein auf Tafel und Landkarte, kantigere Formen wie im Logo */
+:root[data-theme="flexunite"] svg.board:not(.mini), :root[data-theme="flexunite"] svg.map { background-image: radial-gradient(ellipse at 50% 55%, #17230B 0%, #0B1006 62%); }
+:root[data-theme="flexunite"] body { font-family: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif; }
+:root[data-theme="flexunite"] .frame, :root[data-theme="flexunite"] button, :root[data-theme="flexunite"] input, :root[data-theme="flexunite"] select, :root[data-theme="flexunite"] textarea, :root[data-theme="flexunite"] .demo, :root[data-theme="flexunite"] .command { border-radius: 6px; }
+:root[data-theme="flexunite"] svg.board rect, :root[data-theme="flexunite"] svg.map .node rect { rx: 5px; }
+:root[data-theme="flexunite"] svg.board text.lbl { font-size: 17px; font-weight: 600; }
+:root[data-theme="flexunite"] svg.map .node text { font-size: 14px; }
 
 /* Ruhige Darstellung: alles erscheint sofort, nichts bewegt sich oder blinkt */
 :root.calm *, :root.calm *::before, :root.calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

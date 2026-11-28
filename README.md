@@ -32,7 +32,7 @@ Die App läuft als Artifact innerhalb von Claude. Claude erzeugt die Lektionen, 
 
 **Einstellungen**
 - Zwei Versionen: «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, Vorschau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) und «Standard».
-- Vier Designs: Kreidetafel, Schiefertafel, Bauplan, Dunkel.
+- Vier Designs: Kreidetafel, Schiefertafel, fleXunite, Dunkel.
 - Vorwissen und Interessen für passende Vergleiche und Beispiele.
 - Sicherung als Datei herunterladen und einlesen.
 

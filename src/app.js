@@ -54,7 +54,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Gerüst
   const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
   // Designs zur Auswahl; die Wahl gilt sofort und wird gespeichert.
-  const THEMES = [["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["blueprint", "Bauplan"], ["modern", "Dunkel"]];
+  const THEMES = [["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["flexunite", "fleXunite"], ["modern", "Dunkel"]];
   const applyTheme = (t) => {
     const theme = THEMES.some(([id]) => id === t) ? t : "chalk";
     doc.documentElement.setAttribute("data-theme", theme);
