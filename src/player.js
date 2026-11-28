@@ -5,10 +5,11 @@ import { renderDemo } from "./demo.js";
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = false,
-  onStep = () => {}, onSeen = () => {}, wait = realWait }) {
+  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait }) {
   const last = lesson.steps.length - 1;
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
+  const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
   function showLines(step, current) {
     textEl.replaceChildren();
@@ -28,21 +29,24 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
     renderScene(svg, step.scene);
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
-    playing = true; speaking = true;
+    speaking = true;
     onStep(index);
+    setPlaying(true);
     voice.speak(step.lines, { onLine: (k) => {
       if (my !== token) return;
       reveal(svg, step.lines[k]?.reveal ?? []);
       showLines(step, k);
     } }).then(async (result) => {
-      if (my !== token || result !== "done") return;
+      if (my !== token) return;
       speaking = false;
+      // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
+      if (result !== "done") { setPlaying(false); return; }
       revealAll(svg);
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      if (auto && !step.demo && index < last) {
+      if (auto && playing && !step.demo && index < last) {
         await wait(800);
         if (my === token && playing) go(index + 1);
-      } else playing = false;
+      } else setPlaying(false);
     });
   }
 
@@ -55,8 +59,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
     revealAll(svg);
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
-    playing = false; speaking = false;
+    speaking = false;
     onStep(index);
+    setPlaying(false);
   }
 
   return {
@@ -64,12 +69,12 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
     next() { if (index < last) go(index + 1); },
     prev() { if (index > 0) go(index - 1); },
     play() {
-      if (speaking && !playing) { playing = true; voice.resume(); }
+      if (speaking && !playing) { setPlaying(true); voice.resume(); }
       else if (!playing) go(index);
     },
-    pause() { if (playing) { playing = false; if (speaking) voice.pause(); } },
+    pause() { if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
-    stop() { token++; playing = false; speaking = false; voice.stop(); },
+    stop() { token++; speaking = false; voice.stop(); setPlaying(false); },
     state: () => ({ index, playing }),
   };
 }

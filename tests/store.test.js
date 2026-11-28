@@ -100,3 +100,18 @@ test("watchLessons meldet Änderungen und lässt sich abmelden", async () => {
   off(); await s.saveLesson(lessonNamed("b", "B"));
   assert.equal(seen.at(-1), 1);
 });
+test("linkTerm findet eine Lektion auch über ihr Thema", async () => {
+  const s = createStore(fakeDb()); let made = 0;
+  await s.saveLesson({ ...sampleLesson(), id: "root", title: "AVD im Überblick", topic: "Azure Virtual Desktop" });
+  await s.saveLesson(lessonNamed("sub", "Host Pool"));
+  const r = await s.linkTerm("sub", "azure virtual desktop", async () => { made++; return lessonNamed(undefined, "x"); });
+  assert.equal(r.id, "root"); assert.equal(made, 0);
+});
+test("linkTerm findet eine umbenannte Lektion über die bestehende Kante", async () => {
+  const db = fakeDb(); const s = createStore(db); let made = 0;
+  await s.saveLesson(lessonNamed("r1", "AVD")); await s.saveLesson(lessonNamed("r2", "Host Pool"));
+  const a = await s.linkTerm("r1", "Scaling Plan", async () => lessonNamed(undefined, "Scaling Plan"));
+  await db.doc("lessons/" + a.id).set({ ...sampleLesson(), id: a.id, title: "Scaling Plans in AVD", topic: "Autoscale" });
+  const b = await s.linkTerm("r2", "Scaling Plan", async () => { made++; return lessonNamed(undefined, "Scaling Plan"); });
+  assert.equal(b.id, a.id); assert.equal(made, 0);
+});

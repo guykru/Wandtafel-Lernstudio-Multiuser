@@ -78,3 +78,29 @@ test("neues speak() beendet das laufende mit 'stopped'", async () => {
 test("leere Zeilenliste → done", async () => {
   assert.equal(await mk({ tts: fakeTts(), synth: null, mode: "claude" }).speak([], { onLine() {} }), "done");
 });
+test("nach Ausweichen auf die Systemstimme stoppt stop() die Systemstimme", async () => {
+  const synth = fakeSynth(); synth.auto = false;
+  const v = mk({ tts: fakeTts({ fail: "rate_limited" }), synth, mode: "claude" });
+  const p = v.speak(lines, { onLine() {} });
+  await new Promise((r) => setTimeout(r, 2));
+  assert.equal(synth.spoken.length, 1);
+  v.stop();
+  assert.equal(await p, "stopped");
+  assert.equal(synth.cancelled, 1);
+});
+test("speak() nach pause() hebt die Pause der Systemstimme auf", async () => {
+  const synth = fakeSynth(); synth.auto = false;
+  const v = mk({ tts: null, synth, mode: "system" });
+  v.speak(lines, { onLine() {} }); await Promise.resolve();
+  v.pause(); synth.auto = true;
+  const r = await v.speak(lines, { onLine() {} });
+  assert.equal(r, "done"); assert.ok(synth.resumed >= 1);
+});
+test("neues speak() stoppt eine laufende Claude-Stimme ausdrücklich", async () => {
+  const tts = fakeTts(); let release; tts.speak = (l) => { tts.calls.push(l); return new Promise((r) => { release = r; }); };
+  const v = mk({ tts, synth: null, mode: "claude" });
+  const p1 = v.speak(lines, { onLine() {} }); await Promise.resolve();
+  tts.speak = async (l) => { tts.calls.push(l); };
+  await v.speak(lines, { onLine() {} });
+  assert.equal(tts.stopped, 1); assert.equal(await p1, "stopped"); release();
+});

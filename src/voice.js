@@ -26,6 +26,16 @@ export function createVoice({ tts = null, synth = null, mode = "claude", Utteran
   let finish = null;         // löst den laufenden speak() auf
   let paused = false, resumeWaiters = [];
   let lineCb = null;
+  let active = null;          // Stimme, die gerade wirklich spricht: "claude" | "system" | null
+  let utterance = null;       // Referenz halten, sonst verliert Chrome das onend
+
+  function silence() {
+    try {
+      if (active === "claude") tts.stop();
+      else if (active === "system") { synth.cancel(); synth.resume(); }
+    } catch { /* egal */ }
+    active = null; utterance = null;
+  }
 
   if (tts?.onLine) tts.onLine(({ id }) => { if (lineCb) lineCb(id); });
 
@@ -67,6 +77,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", Utteran
       const next = (i) => {
         if (!alive() || i >= lines.length) return resolve();
         const u = new Utt(lines[i].text);
+        utterance = u;
         u.lang = LANG[lines[i].language] ?? lines[i].language ?? "de-CH";
         if (rate) u.rate = rate;
         u.onend = () => next(i + 1);
@@ -99,7 +110,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", Utteran
     mode: effective,
     setMode(m) { wanted = m; },
     speak(lines, { onLine = () => {}, rate } = {}) {
-      if (finish && effective() === "system") { try { synth.cancel(); } catch { /* egal */ } }
+      if (finish) silence();
       halt();
       const list = Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && l.text) : [];
       const my = run;
@@ -109,27 +120,25 @@ export function createVoice({ tts = null, synth = null, mode = "claude", Utteran
         (async () => {
           let m = effective(), from = 0;
           if (m === "claude") {
+            active = "claude";
             const r = await speakClaude(list, 0, onLine, rate, alive);
             if (!r.ok && alive()) { m = systemOk ? "system" : "off"; from = r.resumeAt; } else m = null;
           }
-          if (m === "system") await speakSystem(list, from, onLine, rate, alive);
-          else if (m === "off") await speakSilent(list, from, onLine, alive);
-          if (alive()) { finish = null; lineCb = null; resolve("done"); }
+          if (!alive()) return;
+          if (m === "system") { active = "system"; try { synth.resume(); } catch { /* egal */ } await speakSystem(list, from, onLine, rate, alive); }
+          else if (m === "off") { active = null; await speakSilent(list, from, onLine, alive); }
+          if (alive()) { finish = null; lineCb = null; active = null; utterance = null; resolve("done"); }
         })();
       });
     },
-    stop() {
-      const m = effective();
-      try { if (m === "claude") tts.stop(); else if (m === "system") synth.cancel(); } catch { /* egal */ }
-      halt();
-    },
+    stop() { silence(); halt(); },
     pause() {
       paused = true;
-      try { const m = effective(); if (m === "claude") tts.pause(); else if (m === "system") synth.pause(); } catch { /* egal */ }
+      try { if (active === "claude") tts.pause(); else if (active === "system") synth.pause(); } catch { /* egal */ }
     },
     resume() {
       paused = false; resumeWaiters.splice(0).forEach((r) => r());
-      try { const m = effective(); if (m === "claude") tts.resume(); else if (m === "system") synth.resume(); } catch { /* egal */ }
+      try { if (active === "claude") tts.resume(); else if (active === "system") synth.resume(); } catch { /* egal */ }
     },
   };
 }

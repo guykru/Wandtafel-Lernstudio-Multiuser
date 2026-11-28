@@ -13,11 +13,11 @@ function setup({ autoPlay = false, wait = noWait, mutate } = {}) {
   const { lesson } = validateLesson(raw);
   const win = makeDom(); const svg = makeSvg(win);
   const textEl = win.document.createElement("div"), demoEl = win.document.createElement("div");
-  const steps = [], seen = [];
+  const steps = [], seen = [], states = [];
   const voice = createVoice({ mode: "off", wait });
   const player = createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay, wait: noWait,
-    onStep: (i) => steps.push(i), onSeen: (i) => seen.push(i) });
-  return { player, svg, textEl, demoEl, steps, seen, lesson };
+    onStep: (i) => steps.push(i), onSeen: (i) => seen.push(i), onState: (st) => states.push(st.playing) });
+  return { player, svg, textEl, demoEl, steps, seen, lesson, voice, states };
 }
 const hang = () => new Promise(() => {});
 
@@ -95,4 +95,20 @@ test("show(i) zeigt den Schritt vollständig, ohne zu sprechen", async () => {
   assert.equal(svg.querySelectorAll("[data-el].hidden").length, 0);
   assert.deepEqual(player.state(), { index: 2, playing: false });
   assert.deepEqual(steps, [2]); assert.deepEqual(seen, []);
+});
+test("fremdes speak() unterbricht den Schritt; play() startet ihn danach neu", async () => {
+  const { player, steps, voice } = setup({ wait: hang });
+  player.go(1); await tick();
+  player.pause();
+  voice.speak([{ text: "Antwort", language: "de" }], {}); await tick();
+  assert.equal(player.state().playing, false);
+  player.play(); await tick();
+  assert.deepEqual(steps, [1, 1]);
+  assert.equal(player.state().playing, true);
+});
+test("onState meldet am Ende eines Schritts playing=false", async () => {
+  const { player, states } = setup();
+  player.go(0); await tick();
+  assert.equal(states.at(-1), false);
+  assert.equal(states[0], true);
 });

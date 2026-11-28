@@ -21,7 +21,8 @@ const MESSAGES = {
   no_db: "Speichern ist hier nicht möglich.",
   quota_exceeded: "Der Speicher der App ist voll.",
 };
-const messageOf = (e) => MESSAGES[e?.code] ?? (["empty", "bad_url", "no_text", "bad_pdf"].includes(e?.code) && e.message) ?? "Das hat nicht geklappt. Versuch es nochmals.";
+const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf"];
+const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
 export async function startApp({ claude, document: doc, now = () => new Date(), wait } = {}) {
@@ -57,6 +58,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const state = { lessons: [], queue: [], settings: await safe(() => store.getSettings(), { profile: "", profileOn: false, voice: "claude", autoPlay: true }), current: null, signatures: new Map(), local: new Map() };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, wait });
+  // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
+  let dictTarget = null;
+  const dictation = createDictation(dictationCap, {
+    onPartial: (t) => dictTarget?.text(t), onFinal: (t) => dictTarget?.text(t),
+    onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
   const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
   const today = () => now().toISOString().slice(0, 10);
 
@@ -151,18 +157,24 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const { lesson } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today() });
       const id = await keepLesson(lesson);
       say("");
-      await openLesson(id, { play: true });
+      if (mapParts === p) await openLesson(id, { play: true }); else if (mapParts) refreshMap();
     } catch (e) { say(messageOf(e)); } finally { if (mapParts === p) p.go.disabled = false; }
   }
 
   // ---------- Lektion ----------
-  function stopCurrent() { if (state.current?.player) state.current.player.stop(); }
+  function stopCurrent() {
+    if (state.current?.player) state.current.player.stop();
+    if (dictation.listening) { dictation.listening = false; dictation.stop(); }
+    dictTarget = null;
+  }
+  const onLesson = (cur) => state.current === cur && (win.location.hash || "#karte") === "#lektion";
 
   async function openLesson(id, { play = false } = {}) {
     const lesson = await loadLesson(id);
     if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }
     stopCurrent();
-    state.current = { id, lesson, play, player: null, note: null };
+    const progress = await safe(() => store.getProgress(id), { seen: [] });
+    state.current = { id, lesson, play, player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
@@ -214,9 +226,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     voiceSel.value = voice.mode();
     voiceSel.addEventListener("change", () => voice.setMode(voiceSel.value));
 
+    const seenSet = cur.seen ?? (cur.seen = new Set());
+    const showCount = (i) => { count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`; };
+    const firstUnseen = lesson.steps.findIndex((_, i) => !seenSet.has(i));
+    const startAt = firstUnseen < 0 ? 0 : firstUnseen;
     const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, voice, autoPlay: !!state.settings.autoPlay, wait,
-      onStep: (i) => { count.textContent = `Schritt ${i + 1} / ${lesson.steps.length}`; stepTitle.textContent = lesson.steps[i].title; win.setTimeout(updatePlay, 0); },
-      onSeen: (i) => { store.markSeen(cur.id, i).catch(() => {}); updatePlay(); } });
+      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; },
+      onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
+      onState: () => updatePlay() });
     cur.player = player;
     const stepTitle = h("h3", { class: "hand" });
     playBtn.addEventListener("click", () => { if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
@@ -229,19 +246,24 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       try {
         if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
         const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile() });
+        if (!onLesson(cur)) return;
         say("");
         noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: question.trim() }), h("p", { class: "answer", text: answer }),
           h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) })));
         askInput.value = "";
         voice.speak([{ text: answer, language: "de" }], {});
-      } catch (e) { say(messageOf(e)); }
+      } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
     };
-    const dictation = createDictation(dictationCap, {
-      onPartial: (t) => { askInput.value = t; }, onFinal: (t) => { askInput.value = t; },
-      onState: (s) => { mic.textContent = s === "listening" ? "Stopp" : "Mikrofon"; mic.hidden = !dictation.available; } });
     const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
     mic.hidden = !dictation.available;
-    mic.addEventListener("click", () => { if (mic.textContent === "Stopp") dictation.stop(); else { player.pause(); updatePlay(); dictation.start(); } });
+    dictTarget = {
+      text: (t) => { askInput.value = t; },
+      state: (st, reason) => {
+        mic.textContent = st === "listening" ? "Stopp" : "Mikrofon";
+        mic.hidden = !dictation.available;
+        if (reason === "not_granted") say("Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.");
+      } };
+    mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { player.pause(); dictation.start(); } });
     askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
 
     // Verzweigen
@@ -254,8 +276,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
         else targetId = await keepLesson(await make());
-        await openLesson(targetId, { play: true });
-      } catch (e) { say(messageOf(e)); } finally { branching = false; }
+        if (onLesson(cur)) await openLesson(targetId, { play: true });
+      } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { branching = false; }
     }
     const chips = h("div", { class: "chips", "aria-label": "Begriffe zum Vertiefen" },
       ...lesson.terms.map((t) => h("button", { type: "button", class: "chip", title: t.hint || null, text: t.term, onclick: () => branch(t.term) })));
@@ -274,7 +296,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         msg),
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips);
     updateResearch();
-    if (cur.play) { cur.play = false; player.go(0); } else player.show(0);
+    if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);
     updatePlay();
   }
 

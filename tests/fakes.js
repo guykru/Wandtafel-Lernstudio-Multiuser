@@ -17,7 +17,7 @@ export function fakeSynth() {
   const s = {
     spoken: [], cancelled: 0, auto: true, pending: [],
     speak(u) { s.spoken.push(u); if (s.auto) queueMicrotask(() => u.onend && u.onend()); else s.pending.push(u); },
-    cancel() { s.cancelled++; }, pause() {}, resume() {},
+    cancel() { s.cancelled++; }, pause() { s.paused = (s.paused || 0) + 1; }, resume() { s.resumed = (s.resumed || 0) + 1; },
   };
   return s;
 }
@@ -62,4 +62,12 @@ export function fakeDb() {
     },
   };
   return db;
+}
+
+export function fakeDictation(reject) {
+  const f = { started: 0, stopped: 0, registered: 0, cbs: {},
+    onPartial(c) { f.registered++; f.cbs.partial = c; }, onFinal(c) { f.cbs.final = c; }, onState(c) { f.cbs.state = c; },
+    start() { f.started++; return reject ? Promise.reject({ code: reject }) : Promise.resolve(); },
+    stop: async () => { f.stopped++; } };
+  return f;
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp } from "../src/app.js";
 import { makeDom } from "./dom.js";
-import { fakeDb, fakeSample, noWait } from "./fakes.js";
+import { fakeDb, fakeSample, fakeTts, fakeDictation, noWait } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
@@ -173,4 +173,67 @@ test("Gruppenrahmen ist gestrichelt gezeichnet (kein pathLength)", async () => {
   const win = makeDom(); const svg = win.document.createElementNS("http://www.w3.org/2000/svg", "svg");
   renderScene(svg, { elements: [{ type: "group", id: "g", col: 0, row: 0, colSpan: 2, rowSpan: 2, label: "G" }] });
   assert.equal(svg.querySelector('[data-el="g"] rect').hasAttribute("pathLength"), false);
+});
+const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+test("unbekannter Fehler zeigt die allgemeine Meldung, nicht 'false'", async () => {
+  const { $, submit } = await boot({ caps: { db: fakeDb(), sample: fakeSample([{ throw: "weird" }]) } });
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(30);
+  assert.match($("#new-msg").textContent, /Das hat nicht geklappt/);
+});
+test("unbrauchbare Antworten legen keine leere Lektion an", async () => {
+  const db = fakeDb();
+  const { $, submit } = await boot({ caps: { db, sample: fakeSample(["x", "y", "z"]) } });
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("lessons/")).length, 0);
+  assert.match($("#new-msg").textContent, /Das hat nicht geklappt/);
+});
+test("späte Antwort wird nicht gesprochen, wenn die Lektion verlassen wurde", async () => {
+  const db = seeded(); const tts = fakeTts(); let release;
+  const sample = () => new Promise((r) => { release = () => r({ text: "Späte Antwort.", truncated: false }); });
+  const { $, win } = await boot({ caps: { db, sample, tts } });
+  await openL1($, win);
+  $("#ask-input").value = "Was ist das?"; $('[data-act="ask-send"]').click(); await tick();
+  win.location.hash = "#karte"; await tick(30);
+  const before = tts.calls.length;
+  release(); await tick(30);
+  assert.equal(tts.calls.length, before);
+  assert.equal(win.location.hash, "#karte");
+});
+test("späte Unterlektion reisst die Ansicht nicht weg", async () => {
+  const db = seeded(); let release;
+  const sample = () => new Promise((r) => { release = () => r({ text: second(), truncated: false }); });
+  const { $, win } = await boot({ caps: { db, sample } });
+  await openL1($, win);
+  $(".chips .chip").click(); await tick();
+  win.location.hash = "#profil"; await tick(30);
+  release(); await tick(40);
+  assert.equal(win.location.hash, "#profil");
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("lessons/")).length, 2, "Lektion ist trotzdem gespeichert");
+});
+test("Diktat wird einmal eingerichtet und beim Verlassen der Lektion gestoppt", async () => {
+  const db = seeded(); const dictation = fakeDictation();
+  const { $, win } = await boot({ caps: { db, dictation } });
+  await openL1($, win);
+  $('[data-act="mic"]').click(); dictation.cbs.state({ state: "listening" });
+  win.location.hash = "#karte"; await tick(30);
+  assert.equal(dictation.stopped, 1);
+  await openL1($, win);
+  assert.equal(dictation.registered, 1);
+  dictation.cbs.partial({ text: "hallo" });
+  assert.equal($("#ask-input").value, "hallo");
+});
+test("gespeicherter Fortschritt: Lektion öffnet beim ersten ungesehenen Schritt", async () => {
+  const db = seeded(); db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "" });
+  db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false });
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  assert.match($(".count").textContent, /Schritt 3 \/ 5/);
+  assert.match($(".count").textContent, /3 gesehen/, "Schritt 3 wurde abgespielt und zählt dazu");
+  assert.deepEqual(db.data.get("progress/l1").seen, [0, 1, 2]);
+});
+test("Wiedergabe-Knopf zeigt nach dem Ende eines Schritts wieder «Wiedergabe»", async () => {
+  const db = seeded(); db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false });
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win); await tick(30);
+  assert.equal($('[data-act="play"]').textContent, "Wiedergabe");
 });

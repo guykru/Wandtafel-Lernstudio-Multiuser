@@ -105,6 +105,7 @@ export async function generateQuick(sample, args) {
     const two = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline, done: stepsA.length } }))).text) ?? {};
     raw = { ...one, steps: [...stepsA, ...(Array.isArray(two.steps) ? two.steps : [])], terms: two.terms, cards: two.cards };
   }
+  if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
   const { lesson, problems } = validateLesson({
     ...raw, id: "", topic,
     title: String(a.title ?? "").trim() || (typeof raw.title === "string" && raw.title.trim() ? raw.title : topic),

@@ -36,8 +36,13 @@ export function createStore(db, { now = () => new Date() } = {}) {
   async function findByTitle(title) {
     const key = normalizeTitle(title);
     if (!key) return null;
-    const hit = (await all("lessons")).find((l) => normalizeTitle(l.title) === key);
-    return hit ? hit.id : null;
+    const lessons = await all("lessons");
+    const hit = lessons.find((l) => normalizeTitle(l.title) === key) ?? lessons.find((l) => normalizeTitle(l.topic) === key);
+    if (hit) return hit.id;
+    // Eine Lektion kann nach der Recherche anders heissen: die Kante merkt sich den Begriff.
+    const ids = new Set(lessons.map((l) => l.id));
+    const edge = (await all("edges")).find((e) => normalizeTitle(e.term) === key && ids.has(e.to));
+    return edge ? edge.to : null;
   }
   async function addEdge(from, to, term) {
     if (!from || from === to) return;

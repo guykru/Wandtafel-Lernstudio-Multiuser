@@ -32,13 +32,10 @@ test("truncated → genau 3 Aufrufe, Ergebnis hat alle Schritte", async () => {
   assert.equal(lesson.terms.length, 1); assert.equal(lesson.cards.length, 1);
   assert.equal(lesson.title, "Azure Virtual Desktop");
 });
-test("dreimal Müll → 3 Aufrufe, Lektion mit Hinweis-Textschritt, kein vierter Aufruf", async () => {
+test("dreimal Müll → 3 Aufrufe, dann Fehler 'failed' statt einer leeren Lektion", async () => {
   const sample = fakeSample(["Müll", "noch mehr Müll", "{", "nie"]);
-  const { lesson, problems } = await generateQuick(sample, args);
+  await assert.rejects(generateQuick(sample, args), { code: "failed" });
   assert.equal(sample.calls.length, 3);
-  assert.match(lesson.steps[0].lines[0].text, /konnte nicht dargestellt werden/);
-  assert.ok(problems.length >= 1);
-  assert.equal(lesson.title, "Azure Virtual Desktop");
 });
 test("zweiter Teil kaputt → Schritte aus Teil 1 bleiben erhalten", async () => {
   const full = sampleLesson();
