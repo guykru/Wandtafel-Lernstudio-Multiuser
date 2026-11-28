@@ -361,8 +361,9 @@ export function createMapView(ctx) {
       const r = resumeLesson();
       resumeBox.hidden = !r;
       if (r) {
-        const total = r.steps?.length ?? 0;
-        const firstOpen = (r.steps ?? []).findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
+        const rSteps = Array.isArray(r.steps) ? r.steps : []; // ein kaputtes Dokument darf die Landkarte nicht stören
+        const total = rSteps.length;
+        const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(
           h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }),
           h("span", { class: "resume-title", translate: "no", text: r.title }),
@@ -373,6 +374,7 @@ export function createMapView(ctx) {
       listBox.hidden = !listOn || lessons.length === 0;
       mapWrap.hidden = listOn;
       for (const b of mapOnly) b.hidden = listOn;
+      arrangeBtn.hidden = listOn || !store.ready; // ohne Speicher lässt sich keine Anordnung behalten
       tidyBtn.hidden = listOn || lessons.length === 0;
       if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: (id) => openLesson(id, { play: true }) }));
       else listBox.replaceChildren();

@@ -28,32 +28,33 @@ Format der Lektion (JSON-Dokument):
   "title": "kurzer Titel",
   "topic": "Thema",
   "cloud": true,
+  "language": "de",
   "steps": [
     {
       "title": "Titel des Schritts",
       "scene": { "elements": [
-        { "type": "box", "id": "a", "col": 0, "row": 1, "colSpan": 1, "rowSpan": 1, "label": "Text", "sub": "optional", "icon": "server", "accent": false },
-        { "type": "icon", "id": "u", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "icon": "user", "label": "Benutzer" },
+        { "type": "box", "id": "a", "col": 0, "row": 1, "label": "Text", "sub": "optional", "icon": "server", "accent": true },
+        { "type": "icon", "id": "u", "col": 0, "row": 0, "icon": "user", "label": "Benutzer" },
         { "type": "group", "id": "g", "col": 2, "row": 0, "colSpan": 3, "rowSpan": 3, "label": "Rahmen um mehrere Kästen" },
-        { "type": "label", "id": "n", "col": 0, "row": 3, "colSpan": 3, "rowSpan": 1, "text": "freie Notiz" },
+        { "type": "label", "id": "n", "col": 0, "row": 3, "colSpan": 3, "text": "freie Notiz" },
         { "type": "arrow", "id": "p1", "from": "a", "to": "g", "label": "optional" }
       ] },
-      "lines": [ { "text": "Ein gesprochener Satz.", "language": "de", "reveal": ["a"], "focus": "a" } ],
+      "lines": [ { "text": "Ein gesprochener Satz.", "reveal": ["a"], "focus": "a" } ],
       "flow": ["u", "a", "g"],
-      "builds": false,
+      "builds": true,
       "commands": [ { "shell": "PowerShell", "code": "Get-Service sense", "note": "ein Satz, was der Befehl tut" } ],
-      "demo": null
+      "demo": { eine der Demo-Formen unten }
     }
   ],
   "terms": [ { "term": "Fachbegriff", "hint": "ein Satz dazu" } ],
-  "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ],
+  "cards": [ { "front": "Frage", "back": "Antwort" } ],
   "next": [ { "topic": "verwandtes Thema", "why": "ein Satz, warum es sich als Nächstes lohnt" } ],
   "issues": [ { "title": "bekanntes aktuelles Problem", "text": "ein bis zwei Sätze: was betroffen ist und seit wann" } ],
   "practice": { "requirements": [ "eine Voraussetzung oder Abhängigkeit in einem Satz" ],
     "pitfalls": [ { "symptom": "woran man den Fehler erkennt", "cause": "die häufigste Ursache", "fix": "was ihn behebt" } ] }
 }
 
-Demo-Formen (statt "demo": null):
+Demo-Formen (für "demo"):
 { "type": "toggle", "prompt": "Was passiert, wenn …?", "switches": [ { "id": "s1", "label": "Schalter", "on": false } ],
   "outcomes": [ { "when": { "s1": true }, "text": "Folge in einem Satz", "highlight": ["a"] } ], "fallback": "Normalzustand in einem Satz" }
 { "type": "window", "title": "Fenstertitel", "start": "w1",
@@ -82,11 +83,9 @@ Regeln:
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "slider" zeigt, wie sich eine Grösse auswirkt (z. B. Anzahl Benutzer, Auslastung, Wartezeit), mit 2 bis 5 Bereichen; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
-- Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
+- Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" steht einmal oben in der Lektion und ist "de"; eine Zeile oder Kartenseite bekommt nur dann ein eigenes "language" (Kartenseite dann als { "text": …, "language": … }), wenn sie bewusst in einer anderen Sprache ist (z. B. "en", "it").
+- Lass weg, was dem Standard entspricht: "colSpan" und "rowSpan" mit Wert 1, "accent", "builds" und "demo", wenn sie nicht zutreffen, sowie leere Listen ("flow", "commands", "reveal"). Das Format oben zeigt alle Felder, die es gibt, nicht die, die jeder Schritt braucht.
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Beginne mit dem Inhalt: höchstens ein Satz darf sagen, worum es geht.
 - Jeder Schritt hat ein Tafelbild mit mindestens zwei Elementen: Was gesagt wird, ist auch zu sehen. Kein Schritt besteht nur aus Text.
-Hat der Warteschlangen-Eintrag das Feld "mode": "clear", gelten zusätzlich diese Regeln, vor allen anderen Stilregeln:
-- Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr"). Damit ein Satz bei einer Aussage bleibt, sind bis zu 5 Zeilen pro Schritt erlaubt.
-- Aufbau vom Ganzen zum Detail: Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt. Jeder Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit. Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.
-- Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.
+- Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach, kompakt in einer Zeile ohne Einrückung.

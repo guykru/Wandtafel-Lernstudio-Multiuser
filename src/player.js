@@ -43,7 +43,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     step.lines.forEach((l, k) => {
       const p = textEl.ownerDocument.createElement("p");
       fill(p, l.text);
-      if (l.language && l.language !== "de") p.lang = l.language;
+      p.lang = l.language || "de"; // immer: die Seite selbst kann in einer anderen Sprache sein
       if (k === current) p.className = "now";
       textEl.appendChild(p);
     });
@@ -137,8 +137,10 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   }
 
   return {
-    go, show,
-    seek(k) { go(index, k); },
+    // Von aussen aufgerufen (Schrittübersicht, Wiederholen, Spulen) endet «Am Stück anhören».
+    go(i, from) { through = false; go(i, from); },
+    show(i) { through = false; show(i); },
+    seek(k) { through = false; go(index, k); },
     next() { through = false; if (index < last) go(index + 1); },
     prev() { through = false; if (index > 0) go(index - 1); },
     // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
@@ -151,7 +153,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
-    stop() { token++; speaking = false; voice.stop(); setPlaying(false); },
+    stop() { through = false; token++; speaking = false; voice.stop(); setPlaying(false); },
     state: () => ({ index, playing }),
     position: () => ({ index, line }),
   };

@@ -9,6 +9,8 @@ import { queueLabel } from "./queue.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js";
 
+let offMenu = null;
+
 export function showLesson(ctx) {
   const { INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
@@ -63,7 +65,7 @@ export function showLesson(ctx) {
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
 
-  const voiceSel = h("select", { "aria-label": "Stimme" });
+  const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = voice.mode();
   voiceSel.addEventListener("change", () => voice.setMode(voiceSel.value));
@@ -91,7 +93,7 @@ export function showLesson(ctx) {
   const overviewBtn = h("button", { type: "button", "data-act": "overview", "aria-pressed": "false", text: "Gesamtbild zeigen", onclick: () => {
     if (overviewBox.firstChild) { overviewBox.replaceChildren(); overviewBtn.setAttribute("aria-pressed", "false"); overviewBtn.textContent = "Gesamtbild zeigen"; return; }
     const first = lesson.steps.findIndex((st) => !st.image);
-    const mini = doc.createElementNS(SVG_NS, "svg"); mini.setAttribute("class", "board mini"); mini.setAttribute("role", "img"); mini.setAttribute("aria-label", "Gesamtbild der Lektion");
+    const mini = doc.createElementNS(SVG_NS, "svg"); mini.setAttribute("class", "board mini"); mini.setAttribute("role", "img"); mini.setAttribute("aria-label", "Gesamtbild der Lektion"); mini.setAttribute("translate", "no");
     renderScene(mini, sceneOf(lesson, first)); revealAll(mini);
     overviewBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "meta", text: `Gesamtbild aus Schritt ${first + 1}: ${lesson.steps[first].title}` }), mini));
     overviewBtn.setAttribute("aria-pressed", "true"); overviewBtn.textContent = "Gesamtbild ausblenden";
@@ -182,7 +184,7 @@ export function showLesson(ctx) {
   const firstUnseen = lesson.steps.findIndex((_, i) => !seenSet.has(i));
   const startAt = Number.isInteger(cur.startAt) ? Math.min(cur.startAt, lesson.steps.length - 1) : firstUnseen < 0 ? 0 : firstUnseen;
   cur.startAt = undefined;
-  const imageEl = h("div", { class: "imagestep" }); imageEl.hidden = true;
+  const imageEl = h("div", { class: "imagestep", translate: "no" }); imageEl.hidden = true;
   const editBox = h("div", { id: "edit-box" });
   const editBtn = h("button", { type: "button", "data-act": "edit-spots", text: "Markierungen bearbeiten" });
   editBtn.hidden = true;
@@ -214,11 +216,11 @@ export function showLesson(ctx) {
       if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
       const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
       lastExchange = tutorBox.checked ? { question: question.trim().slice(0, 500), answer: answer.text.slice(0, 1200) } : null; // nur eine Rückfrage des Lernbegleiters geht in die nächste Frage mit
-      if (!onLesson(cur)) return;
+      if (!onLesson(cur) || !noteBox.isConnected) return; // die Ansicht wurde inzwischen neu aufgebaut
       say("");
       let drawing = null;
       if (answer.scene) { // die Antwort als kleines Tafelbild
-        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort");
+        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort"); drawing.setAttribute("translate", "no");
         renderScene(drawing, answer.scene); revealAll(drawing);
         const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
         drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
@@ -238,7 +240,7 @@ export function showLesson(ctx) {
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick
   const listenBtn = h("button", { type: "button", "data-act": "listen-all", text: "Am Stück anhören", onclick: () => {
     if (editing()) return;
-    if (state.settings.voice === "off") { say("Die Stimme ist ausgeschaltet. Wähl im Menü «Mehr» eine Stimme."); return; }
+    if (voice.mode() === "off") { say("Die Stimme ist ausgeschaltet. Wähl im Menü «Mehr» eine Stimme."); return; }
     player.listenAll(); updatePlay();
     say("Die Lektion läuft bis zum Schluss durch. «Pause» hält sie an.");
   } });
@@ -309,6 +311,7 @@ export function showLesson(ctx) {
     addBtn.addEventListener("click", async () => {
       const picked = Array.from(file.files ?? []).slice(0, 1);
       if (adding) return;
+      if (cur.busy) { say("Die Lektion wird gerade neu erzeugt. Füg das Bild danach hinzu."); return; }
       if (!picked.length) { say("Wähl zuerst ein Bild aus."); return; }
       const send = canSendImages && !hold.checked; // der Haken zählt in dem Moment, in dem du klickst
       adding = true; addBtn.disabled = true;
@@ -373,7 +376,7 @@ export function showLesson(ctx) {
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "regenerate-confirm", text: "Neu erzeugen", onclick: async () => {
           if (regenerating) return;
-          regenerating = true; regenBtn.disabled = true;
+          regenerating = true; regenBtn.disabled = true; cur.busy = "regenerate";
           regenBox.replaceChildren(); player.stop(); updatePlay(); say("Die Lektion wird neu erzeugt …");
           try {
             const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
@@ -387,7 +390,7 @@ export function showLesson(ctx) {
             if (store.ready) { await store.saveLesson(full); await store.resetProgress(cur.id); } else state.local.set(cur.id, full);
             state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
             if (onLesson(cur)) await openLesson(cur.id, { play: true });
-          } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { regenerating = false; regenBtn.disabled = false; }
+          } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { regenerating = false; regenBtn.disabled = false; cur.busy = null; }
         } }),
         h("button", { type: "button", text: "Abbrechen", onclick: () => regenBox.replaceChildren() }))));
   } });
@@ -424,7 +427,10 @@ export function showLesson(ctx) {
   if (moreMenu) {
     moreMenu.addEventListener("click", (ev) => { if (ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) moreMenu.open = false; });
     moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
-    doc.addEventListener("click", (ev) => { if (moreMenu.isConnected && moreMenu.open && !moreMenu.contains(ev.target)) moreMenu.open = false; });
+    // Nur ein Lauscher am Dokument, auch wenn die Ansicht mehrmals aufgebaut wird
+    if (offMenu) doc.removeEventListener("click", offMenu);
+    offMenu = (ev) => { if (moreMenu.isConnected && moreMenu.open && !moreMenu.contains(ev.target)) moreMenu.open = false; };
+    doc.addEventListener("click", offMenu);
   }
   updateResearch();
   if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);

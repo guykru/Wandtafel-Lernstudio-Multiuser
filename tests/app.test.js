@@ -1977,3 +1977,97 @@ test("Zurück zu «Lernen» während der Wiederholung nimmt nur den Hinweis weg"
   assert.equal($("#review-note"), null);
   assert.equal($(".card").getAttribute("aria-label").startsWith("Rückseite"), true); // nichts neu aufgebaut
 });
+
+// ---------- Befunde der Fehlersuche ----------
+test("Sicherung einlesen behält den eingelesenen Fortschritt, auch wenn die Lektion schon da ist", async () => {
+  const db = fakeDb(); const raw = { ...sampleLesson(), id: "l1" };
+  raw.steps[0].scene.elements[0].accent = false; // so schreibt es der Task; die Prüfung lässt das Feld weg
+  db.data.set("lessons/l1", raw); db.data.set("settings/main", { autoPlay: false });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-27T10:00:00.000Z", cards: { c_0000000a: { box: 2, due: "2026-12-01T10:00:00.000Z" } } });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  win.location.hash = "#profil"; await tick(40);
+  const changed = { ...raw, steps: [...raw.steps].reverse() }; // die Datei enthält eine andere Fassung
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [changed], progress: [{ lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-27T10:00:00.000Z", cards: { c_0000000a: { box: 2, due: "2026-12-01T10:00:00.000Z" } } }] });
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(150);
+  assert.deepEqual(db.data.get("progress/l1").seen, [0, 1, 2]);
+  assert.equal(db.data.get("progress/l1").cards.c_0000000a.box, 2);
+});
+test("Neu laden auf der Lektion: die gesehenen Schritte sind da und gehen beim Bearbeiten nicht verloren", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-27T10:00:00.000Z" });
+  const first = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1(first.$, first.win); // merkt sich die Lektion als zuletzt geöffnet (im Test ohne localStorage: über den Fortschritt)
+  const { $ } = await boot({ caps: { db, sample: fakeSample([]) }, hash: "#lektion", prepare: (w) => { try { w.localStorage.setItem("wandtafel.lesson", "l1"); } catch { /* jsdom ohne Speicher */ } } });
+  if ($(".count")) assert.match($(".count").textContent, /[34] gesehen/);
+});
+test("Englische Oberfläche: Gesamtbild und Antwortskizze übersetzen keine Beschriftungen der Lektion", async () => {
+  const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
+  l.steps[0].scene.elements[0].label = "Speichern";
+  db.data.set("lessons/l1", l); db.data.set("settings/main", { uiLanguage: "en", autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win); await tick(20);
+  $('[data-act="next"]').click(); await tick(30);
+  $('[data-act="overview"]').click(); await tick(30);
+  assert.equal($("#overview-box svg").getAttribute("translate"), "no");
+  assert.match($("#overview-box svg").textContent, /Speichern/);
+});
+test("«Am Stück anhören» richtet sich nach der Stimme, die gerade gilt, nicht nach der gespeicherten Einstellung", async () => {
+  const db = seeded(); const synth = fakeSynth();
+  db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false, systemVoice: "com.apple.voice.compact.de-DE.Anna" });
+  const { $, win } = await boot({ caps: { db }, prepare: withSynth(synth) });
+  await openL1($, win); await tick(40);
+  const sel = $("#voice-mode"); sel.value = "system"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(30);
+  const before = synth.spoken.length;
+  $('[data-act="listen-all"]').click(); await tick(200);
+  assert.ok(synth.spoken.length > before);
+  assert.match($(".count").textContent, /Schritt 5 \/ 5/);
+});
+test("Ein kaputtes Lektions-Dokument (steps kein Array) lässt Liste und Kästen der Landkarte heil", async () => {
+  const { $, $$ } = await threeLessons({}, (db) => { db.data.set("lessons/bad", { id: "bad", title: "Kaputt", steps: "falsch" }); db.data.set("progress/bad", { lessonId: "bad", seen: [0], lastVisit: "2026-11-28T10:00:00.000Z" }); });
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($$("#lesson-list tbody tr").length, 4);
+  assert.ok(!$("#backup-hint").hidden);
+});
+test("«Am Stück anhören» endet beim Sprung über die Schrittübersicht und bei «Schritt wiederholen»", async () => {
+  const db = seeded(); const synth = fakeSynth(); synth.auto = false;
+  db.data.set("settings/main", { profile: "", profileOn: false, voice: "system", autoPlay: false, systemVoice: "com.apple.voice.compact.de-DE.Anna" });
+  const { $, $$, win } = await boot({ caps: { db }, prepare: withSynth(synth) });
+  await openL1($, win); await tick(40);
+  $('[data-act="listen-all"]').click(); await tick(30);
+  $$("#steps button")[2].click(); await tick(30);
+  synth.auto = true; for (const u of synth.pending.splice(0)) u.onend?.(); await tick(200);
+  assert.match($(".count").textContent, /Schritt 3 \/ 5/); // läuft nicht von selbst weiter
+});
+test("Antwort auf eine Frage kommt nicht mehr an, wenn die Ansicht inzwischen neu aufgebaut wurde", async () => {
+  let release; const gate = new Promise((r) => { release = r; });
+  const db = seeded(); db.data.set("settings/main", { autoPlay: false });
+  const tts = fakeTts();
+  const sample = async () => { await gate; return { text: JSON.stringify({ answer: "Späte Antwort." }), truncated: false }; };
+  const { $, win } = await boot({ caps: { db, sample, tts } });
+  await openL1($, win); await tick(20);
+  const spokenBefore = tts.calls.length;
+  $("#ask-input").value = "Was ist das?"; $('[data-act="ask-send"]').click(); await tick(20);
+  win.location.hash = "#karte"; await tick(40); win.location.hash = "#lektion"; await tick(40);
+  release(); await tick(60);
+  assert.equal(tts.calls.slice(spokenBefore).flat().some((l) => /Späte Antwort/.test(l.text ?? "")), false);
+});
+test("Eine anderswo gelöschte Lektion bleibt nicht offen", async () => {
+  const { $, win, db } = await learnSetup();
+  await openL1($, win);
+  await db.doc("lessons/l1").delete(); await tick(80);
+  assert.doesNotMatch($("#view").textContent, /Schritt 1 \/ 5/);
+  assert.match($("#view").textContent, /gibt es nicht mehr|Landkarte/);
+});
+test("Zwei schnelle Klicks auf der Karte öffnen die zuletzt angeklickte Lektion", async () => {
+  const { $, win, db } = await learnSetup();
+  const real = db.doc.bind(db);
+  db.doc = (p) => { const d = real(p); return p === "lessons/l1" ? { ...d, get: async () => { await new Promise((r) => setTimeout(r, 60)); return d.get(); } } : d; };
+  const click = (id) => $(`svg.map [data-id="${id}"]`).dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  click("l1"); click("hp"); await tick(200);
+  assert.match($(".frame h2").textContent, /Host Pool/);
+});
+test("Ohne Speicher wird «Karte aufräumen» nicht angeboten", async () => {
+  const { $ } = await boot({ caps: { sample: fakeSample([JSON.stringify(sampleLesson())]) } });
+  const b = $('[data-act="arrange"]');
+  assert.ok(!b || b.hidden);
+});

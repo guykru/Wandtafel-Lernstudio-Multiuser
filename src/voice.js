@@ -134,7 +134,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
           if (m === "claude") {
             active = "claude";
             const r = await speakClaude(list, 0, onLine, rate, alive);
-            if (!r.ok && alive()) { m = systemOk ? "system" : "off"; from = r.resumeAt; } else m = null;
+            if (!r.ok && alive()) { m = systemOk ? "system" : "off"; from = r.resumeAt; await whilePaused(); } else m = null; // in der Pause spricht auch die Ersatzstimme nicht los
           }
           if (!alive()) return;
           if (m === "system") { active = "system"; try { synth.resume(); } catch { /* egal */ } await speakSystem(list, from, onLine, rate, alive); }

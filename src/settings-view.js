@@ -1,8 +1,10 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { cleanLength, cleanLanguage } from "./generate.js";
 
+let offVoices = null;
+
 export async function showSettings(ctx) {
-  const { applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
+  const { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
@@ -59,7 +61,12 @@ export async function showSettings(ctx) {
       sysSel.value = [...sysSel.options].some((o) => o.value === keep) ? keep : "";
     };
     fill();
-    try { win.speechSynthesis.addEventListener("voiceschanged", () => { if (sysSel.isConnected) fill(); }); } catch { /* Liste bleibt, wie sie ist */ }
+    // Nur ein Lauscher, auch wenn die Ansicht mehrmals aufgebaut wird
+    try {
+      if (offVoices) win.speechSynthesis.removeEventListener?.("voiceschanged", offVoices);
+      offVoices = () => { if (sysSel.isConnected) fill(); };
+      win.speechSynthesis.addEventListener("voiceschanged", offVoices);
+    } catch { /* Liste bleibt, wie sie ist */ }
     const preview = h("button", { type: "button", "data-act": "preview-voice", text: "Probehören", onclick: () => {
       voice.setSystemVoice(sysSel.value);
       voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" })
@@ -111,8 +118,14 @@ export async function showSettings(ctx) {
       if (file.size > 20 * 1024 * 1024) throw { code: "bad_backup", message: "Die Datei ist zu gross für eine Sicherung dieser App." };
       const text = await (file.text ? file.text() : new Promise((res, rej) => { const r = new win.FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(file); }));
       let dump; try { dump = JSON.parse(text); } catch { throw { code: "bad_backup", message: "Die Datei ist keine gültige Sicherung." }; }
-      const res = await store.importAll(dump);
-      state.lessons = await store.listLessons();
+      // Während des Einlesens setzt die App keinen Fortschritt zurück: er kommt aus der Datei.
+      state.importing = true;
+      let res;
+      try {
+        res = await store.importAll(dump);
+        state.lessons = await store.listLessons();
+        for (const l of state.lessons) state.signatures.set(l.id, signature(l));
+      } finally { state.importing = false; }
       // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
       state.settings = await store.getSettings();
       keepSetting({ lastBackup: now().toISOString() }); // die eingelesene Datei ist die Sicherung

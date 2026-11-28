@@ -137,7 +137,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Merkliste
   let later = [];
   const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
-  const today = () => now().toISOString().slice(0, 10);
+  // Heutiges Datum in der Zeit des Geräts (nicht UTC: sonst gilt kurz nach Mitternacht noch der Vortag)
+  const today = () => { const d = now(), two = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
   const clearMode = () => state.settings.mode !== "normal"; // «Klar strukturiert» oder «Standard»
   const contentLanguage = () => cleanLanguage(state.settings.language);
@@ -250,11 +251,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const onLesson = (cur) => state.current === cur && (win.location.hash || "#karte") === "#lektion";
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
+  let opening = 0;
   async function openLesson(id, { play = false, flash = "" } = {}) {
+    const mine = ++opening; // bei zwei schnellen Klicks zählt der letzte
     const lesson = await loadLesson(id);
+    if (mine !== opening) return;
     if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
+    if (mine !== opening) return;
     state.current = { id, lesson, play, flash, player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
@@ -297,7 +302,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Profil ----------
   // Die Ansicht liegt in settings-view.js; hier nur das Paket mit allem, was sie braucht.
-  const settingsCtx = { applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  const settingsCtx = { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
   const mapCtx = { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win };
@@ -330,7 +335,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {
     const lesson = lastId ? await safe(() => loadLesson(lastId), null) : null;
-    if (lesson) state.current = { id: lastId, lesson, play: false, player: null };
+    if (lesson) {
+      const progress = await safe(() => store.getProgress(lastId), { seen: [] });
+      state.current = { id: lastId, lesson, play: false, player: null, seen: new Set((progress?.seen ?? []).filter((i) => i < lesson.steps.length)) };
+    }
   }
   route();
 
@@ -342,10 +350,18 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
   store.watchLessons((list) => {
     state.lessons = list;
+    // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
+    const ids = new Set(list.map((l) => l.id));
+    for (const id of [...state.signatures.keys()]) if (!ids.has(id)) state.signatures.delete(id);
+    if (state.current && !ids.has(state.current.id) && !state.local.has(state.current.id) && !state.importing) {
+      stopCurrent(); state.current = null;
+      const where = win.location.hash || "#karte";
+      if (where === "#lektion") showLesson(); else if (where === "#karten") showCards();
+    }
     for (const l of list) {
       const sig = signature(l), old = state.signatures.get(l.id);
       state.signatures.set(l.id, sig);
-      if (old === undefined || old === sig) continue;
+      if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
       store.resetProgress(l.id).catch(() => {});
       if (state.current?.id === l.id) {
         const fresh = { ...validateLesson(l).lesson, id: l.id };

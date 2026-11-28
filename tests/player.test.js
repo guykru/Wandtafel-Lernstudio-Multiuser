@@ -284,3 +284,8 @@ test("position() nennt Schritt und aktuellen Satz", async () => {
   player.show(0);
   assert.deepEqual(player.position(), { index: 0, line: 1 });
 });
+
+test("gesprochene Zeilen tragen immer ihre Sprache, auch wenn die Seite in einer anderen Sprache ist", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/player.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /language !== "de"\) p\.lang/);
+});
