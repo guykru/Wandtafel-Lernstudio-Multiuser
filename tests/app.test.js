@@ -778,3 +778,31 @@ test("eigene Änderung gilt nicht als neue Fassung, auch wenn die Datenbank die 
   assert.doesNotMatch($("#lesson-msg").textContent, /aktualisiert|Fassung/);
   assert.ok(db.data.get("progress/l1").seen.includes(0));
 });
+
+// ---------- Design ----------
+test("Design-Knopf wechselt zwischen Kreidetafel und dunklem Design und merkt es sich", async () => {
+  const db = fakeDb();
+  const { $, win } = await boot({ caps: { db } });
+  const root = win.document.documentElement;
+  assert.equal(root.getAttribute("data-theme"), "chalk");
+  assert.equal($('[data-act="theme"]').textContent, "Dunkles Design");
+  $('[data-act="theme"]').click(); await tick(30);
+  assert.equal(root.getAttribute("data-theme"), "modern");
+  assert.equal($('[data-act="theme"]').textContent, "Kreidetafel");
+  assert.equal(db.data.get("settings/main").theme, "modern");
+  $('[data-act="theme"]').click(); await tick(30);
+  assert.equal(root.getAttribute("data-theme"), "chalk");
+  assert.equal(db.data.get("settings/main").theme, "chalk");
+});
+test("gespeichertes dunkles Design gilt beim Start; Profil speichern lässt es stehen", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { profile: "x", profileOn: true, voice: "off", autoPlay: true, theme: "modern" });
+  const { $, submit, win } = await boot({ caps: { db }, hash: "#profil" });
+  assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
+  submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").theme, "modern");
+});
+test("Design-Wechsel ohne Speicher funktioniert für die Sitzung", async () => {
+  const { $, win } = await boot({});
+  $('[data-act="theme"]').click(); await tick();
+  assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
+});

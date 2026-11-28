@@ -51,8 +51,21 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // Gerüst
   const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
+  // Design: Kreidetafel oder dunkel. Der Knopf zeigt, wohin er wechselt.
+  const applyTheme = (t) => {
+    const theme = t === "modern" ? "modern" : "chalk";
+    doc.documentElement.setAttribute("data-theme", theme);
+    themeBtn.textContent = theme === "modern" ? "Kreidetafel" : "Dunkles Design";
+    try { win.localStorage.setItem("wandtafel.theme", theme); } catch { /* nur Komfort */ }
+    return theme;
+  };
+  const themeBtn = h("button", { type: "button", "data-act": "theme", "aria-label": "Design wechseln" });
+  let startTheme = "chalk";
+  try { startTheme = win.localStorage.getItem("wandtafel.theme") || "chalk"; } catch { /* Standard */ }
+  applyTheme(startTheme); // sofort, damit beim Laden nichts umspringt
   const navLinks = {};
   for (const [id, label] of Object.entries(VIEWS)) { navLinks[id] = h("a", { href: "#" + id, text: label }); nav.appendChild(navLinks[id]); }
+  nav.appendChild(themeBtn);
   const bands = h("div", { id: "bands" });
   const view = h("main", { id: "view" }, h("p", { text: "Lade …" }));
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
@@ -87,6 +100,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const dictation = createDictation(dictationCap, {
     onPartial: (t) => dictTarget?.text(t), onFinal: (t) => dictTarget?.text(t),
     onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
+  applyTheme(store.ready ? state.settings.theme : startTheme);
+  themeBtn.addEventListener("click", () => {
+    const theme = applyTheme(doc.documentElement.getAttribute("data-theme") === "modern" ? "chalk" : "modern");
+    state.settings = { ...state.settings, theme };
+    if (store.ready) store.saveSettings(state.settings).catch(() => {});
+  });
   const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
   const today = () => now().toISOString().slice(0, 10);
 
@@ -639,7 +658,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? "") };
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk" };
       state.settings = next; voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
@@ -679,7 +698,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (id === "lektion") showLesson();
     else if (id === "karten") showCards();
     else showSettings();
-    if (routed) view.focus(); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht
+    if (routed) view.focus({ preventScroll: true }); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht, ohne dass die Seite springt
     routed = true;
   }
   let routed = false;

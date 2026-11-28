@@ -1,8 +1,12 @@
-:root { --board:#2f4636; --board-dark:#273b2d; --wood:#6b4a2b; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --accent-ink:#412402; --line:#888780; }
+:root { --board:#2f4636; --board-dark:#273b2d; --wood:#6b4a2b; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --accent-ink:#412402; --line:#888780;
+  --page:#1d2a21; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(250, 199, 117, 0.14); --accent-mid:rgba(250, 199, 117, 0.32); }
+/* Dunkles, modernes Design: ruhige Flächen, klare Schrift, Türkis als Akzent */
+:root[data-theme="modern"] { --board:#1b1e24; --board-dark:#262a31; --wood:#3a3f48; --chalk:#E9E7E0; --chalk-dim:#AFADA5; --accent:#5DCAA5; --accent-ink:#04342C; --line:#5F5E5A;
+  --page:#111317; --hand-font:system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#262a31; --accent-soft:rgba(93, 202, 165, 0.14); --accent-mid:rgba(93, 202, 165, 0.32); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: #1d2a21; color: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; }
-.hand { font-family: "Caveat", "Bradley Hand", cursive; }
+body { background: var(--page); color: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; }
+.hand { font-family: var(--hand-font); }
 button, input, textarea, select { font: inherit; color: inherit; }
 button { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
 button:hover { border-color: var(--chalk); }
@@ -17,7 +21,7 @@ a { color: var(--accent); }
 .topbar a { text-decoration: none; color: var(--chalk); border: 1px solid transparent; border-radius: 8px; padding: 4px 10px; }
 .topbar a[aria-current="page"] { border-color: var(--accent); color: var(--accent); }
 .band { background: var(--accent); color: var(--accent-ink); border-radius: 8px; padding: 6px 12px; margin-bottom: 10px; font-size: 14px; }
-.frame { background: var(--board); border: 10px solid var(--wood); border-radius: 14px; padding: 14px 18px; }
+.frame { background: var(--board); border: var(--frame-width) solid var(--wood); border-radius: 14px; padding: 14px 18px; }
 .frame h2 { font-size: 30px; margin: 0; font-weight: 700; }
 .head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
 .badge { font-size: 12px; background: var(--accent); color: var(--accent-ink); padding: 2px 10px; border-radius: 6px; white-space: nowrap; }
@@ -27,7 +31,8 @@ svg.board { width: 100%; height: auto; display: block; }
 svg.board .stroke { fill: none; stroke: var(--chalk); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
 svg.board .el-group .stroke { stroke-dasharray: 10 8; stroke-width: 1.5; stroke: var(--chalk-dim); }
 svg.board .arrowhead { fill: none; stroke: var(--chalk); stroke-width: 1.5; }
-svg.board text { fill: var(--chalk); font-family: "Caveat", "Bradley Hand", cursive; }
+svg.board text { fill: var(--chalk); font-family: var(--hand-font); }
+svg.board .el-box .stroke { fill: var(--box-fill); }
 svg.board text.lbl { font-size: 24px; }
 svg.board text.lbl.small { font-size: 20px; fill: var(--chalk-dim); }
 svg.board text.sub { font-size: 18px; fill: var(--chalk-dim); }
@@ -48,13 +53,13 @@ svg.board .el-group.draw .stroke { animation: fade .6s ease-out; }
 .controls .grow { flex: 1; }
 .count { font-size: 13px; color: var(--chalk-dim); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.chip { font-family: "Caveat", cursive; font-size: 20px; border: 1px solid var(--chalk-dim); border-radius: 999px; padding: 0 14px; }
+.chip { font-family: var(--hand-font); font-size: 20px; border: 1px solid var(--chalk-dim); border-radius: 999px; padding: 0 14px; }
 .demo { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
 .demo .switch { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
 .demo .switch input { width: auto; }
-.demo .outcome { font-family: "Caveat", cursive; font-size: 22px; color: var(--accent); min-height: 1.4em; }
+.demo .outcome { font-family: var(--hand-font); font-size: 22px; color: var(--accent); min-height: 1.4em; }
 .win { border: 2px solid var(--chalk); border-radius: 8px; max-width: 520px; }
-.win .bar { border-bottom: 2px solid var(--chalk); padding: 4px 10px; font-family: "Caveat", cursive; font-size: 22px; }
+.win .bar { border-bottom: 2px solid var(--chalk); padding: 4px 10px; font-family: var(--hand-font); font-size: 22px; }
 .win .body { padding: 10px; }
 .win dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0 10px; }
 .win dt { color: var(--chalk-dim); } .win dd { margin: 0; }
@@ -68,11 +73,11 @@ svg.map { width: 100%; height: auto; display: block; touch-action: none; }
 svg.map line { stroke: var(--chalk-dim); stroke-width: 1.5; stroke-dasharray: 4 3; }
 svg.map .node rect { fill: var(--board-dark); stroke: var(--chalk); stroke-width: 2; }
 svg.map .node.quick rect { stroke: var(--accent); stroke-dasharray: 6 3; }
-svg.map .node text { fill: var(--chalk); font-family: "Caveat", cursive; font-size: 20px; }
+svg.map .node text { fill: var(--chalk); font-family: var(--hand-font); font-size: 20px; }
 svg.map .node { cursor: pointer; }
 .queue { list-style: none; padding: 0; margin: 8px 0; font-size: 14px; }
 .queue li { border-bottom: 1px solid var(--board-dark); padding: 4px 0; }
-.card { border: 2px solid var(--chalk); border-radius: 12px; min-height: 180px; display: grid; place-items: center; padding: 20px; text-align: center; font-family: "Caveat", cursive; font-size: 30px; cursor: pointer; width: 100%; }
+.card { border: 2px solid var(--chalk); border-radius: 12px; min-height: 180px; display: grid; place-items: center; padding: 20px; text-align: center; font-family: var(--hand-font); font-size: 30px; cursor: pointer; width: 100%; }
 .form { display: grid; gap: 12px; max-width: 560px; }
 .form label { display: grid; gap: 4px; font-size: 14px; }
 .form .check { display: flex; gap: 8px; align-items: center; }
@@ -91,15 +96,15 @@ svg.board .draw .icon { animation: fade .6s ease-out; }
 #next p { margin: 6px 0; }
 .shot { position: relative; line-height: 0; border: 2px solid var(--chalk-dim); border-radius: 6px; overflow: hidden; }
 .shot img { width: 100%; height: auto; display: block; user-select: none; }
-.shot .spot, .shot .spot-edit { position: absolute; padding: 0; border: 2px solid var(--accent); border-radius: 6px; background: rgba(250, 199, 117, 0.12); line-height: 1; }
-.shot .spot:hover, .shot .spot:focus-visible { background: rgba(250, 199, 117, 0.3); }
+.shot .spot, .shot .spot-edit { position: absolute; padding: 0; border: 2px solid var(--accent); border-radius: 6px; background: var(--accent-soft); line-height: 1; }
+.shot .spot:hover, .shot .spot:focus-visible { background: var(--accent-mid); }
 .shot .spot.next { border-style: dashed; border-width: 3px; }
-.shot .spot.pulse { animation: pulse 1s ease-in-out infinite; background: rgba(250, 199, 117, 0.35); }
+.shot .spot.pulse { animation: pulse 1s ease-in-out infinite; background: var(--accent-mid); }
 .shot .num { position: absolute; left: -2px; top: -2px; min-width: 20px; height: 20px; padding: 0 4px; background: var(--accent); color: var(--accent-ink); font-size: 12px; line-height: 20px; border-radius: 6px 0 6px 0; text-align: center; }
 .shot .spot-edit { cursor: move; touch-action: none; }
 .shot .spot-edit.selected { border-color: var(--chalk); }
 .shot .spot-edit .grip { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; background: var(--chalk); border-radius: 3px 0 4px 0; cursor: nwse-resize; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(250, 199, 117, 0.45); } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--accent-mid); } }
 @media (prefers-reduced-motion: reduce) { .shot .spot.pulse { animation: none; } }
 .spotinfo { min-height: 2.6em; margin-top: 8px; }
 .spotinfo .label { font-size: 24px; color: var(--accent); margin: 0; }
@@ -128,3 +133,19 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 #quiz { margin-bottom: 16px; }
 .queue li button { padding: 2px 8px; font-size: 13px; margin-left: 4px; }
 #view:focus { outline: none; }
+/* Feinheiten des dunklen Designs: Schriftgrössen für die serifenlose Schrift, weniger Zierde */
+:root[data-theme="modern"] .topbar h1 { font-size: 22px; font-weight: 600; }
+:root[data-theme="modern"] .frame { border-radius: 12px; }
+:root[data-theme="modern"] .frame h2 { font-size: 22px; font-weight: 600; }
+:root[data-theme="modern"] h3.hand { font-size: 17px; font-weight: 600; }
+:root[data-theme="modern"] svg.board text.lbl { font-size: 19px; font-weight: 500; }
+:root[data-theme="modern"] svg.board text.lbl.small { font-size: 15px; }
+:root[data-theme="modern"] svg.board text.sub { font-size: 14px; }
+:root[data-theme="modern"] svg.board .stroke { stroke-width: 1.8; }
+:root[data-theme="modern"] svg.map .node text { font-size: 15px; }
+:root[data-theme="modern"] .chip { font-size: 15px; padding: 3px 14px; }
+:root[data-theme="modern"] .card { font-size: 22px; }
+:root[data-theme="modern"] .quiz-task { font-size: 20px; }
+:root[data-theme="modern"] .spotinfo .label, :root[data-theme="modern"] .note .hand, :root[data-theme="modern"] .demo .outcome, :root[data-theme="modern"] .win .bar { font-size: 17px; }
+:root[data-theme="modern"] .empty .hand { font-size: 24px; }
+:root[data-theme="modern"] .badge.researched { background: var(--accent); color: var(--accent-ink); }
