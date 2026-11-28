@@ -221,3 +221,6 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 .spoken button.term:hover { color: var(--accent); }
 .spoken button.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 svg.board:not(.mini) .el-box, svg.board:not(.mini) .el-icon { cursor: pointer; }
+
+/* Das hidden-Attribut gilt immer, auch für Flex-Zeilen */
+[hidden] { display: none !important; }

@@ -1066,3 +1066,26 @@ test("«Jetzt abarbeiten»: ohne Verbindung oder bei Fehler steht da, was zu tun
   const d = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) } });
   assert.ok(!d.$('[data-act="run-queue"]') || d.$('[data-act="run-queue"]').hidden);
 });
+
+// ---------- Sprache ----------
+test("Sprache in den Einstellungen: Englisch wird gespeichert und gilt für neue Lektionen und die Warteschlange", async () => {
+  const db = fakeDb(); const sample = fakeSample([JSON.stringify(sampleLesson())]);
+  const { $, submit, win } = await boot({ caps: { db, sample }, hash: "#profil" });
+  assert.deepEqual([...$("#set-language").options].map((o) => o.value), ["de", "en"]);
+  $("#set-language").value = "en"; submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").language, "en");
+  win.location.hash = "#karte"; await tick(30);
+  $("#new-url").value = "https://learn.microsoft.com/azure"; submit($("#new-form")); await tick(30);
+  assert.equal([...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1].language, "en");
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
+  assert.match(sample.calls[0].input, /auf Englisch/);
+});
+test("Einstellungen, die nicht geladen werden konnten, lassen sich nicht überschreiben", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { profile: "Mein Profil" });
+  const real = db.doc.bind(db); let failed = false;
+  db.doc = (path) => { const d = real(path); if (path === "settings/main" && !failed) { failed = true; return { ...d, get: async () => { throw new Error("offline"); } }; } return d; };
+  const { $, submit } = await boot({ caps: { db, sample: fakeSample([]) }, hash: "#profil" });
+  submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").profile, "Mein Profil");
+  assert.match($("#settings-msg").textContent, /neu/i);
+});

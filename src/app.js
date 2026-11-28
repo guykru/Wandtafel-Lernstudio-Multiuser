@@ -3,7 +3,7 @@ import { validateLesson, normalizeTitle, hasImages, imageAssetIds, MAX_STEPS, sc
 import { createVoice } from "./voice.js";
 import { createPlayer } from "./player.js";
 import { createStore } from "./store.js";
-import { generateQuick, generateTips, generateFromImages, generateImageStep, cleanLength } from "./generate.js";
+import { generateQuick, generateTips, generateFromImages, generateImageStep, cleanLength, cleanLanguage } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { classifyInput, extractPdfText } from "./sources.js";
@@ -118,6 +118,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
   const today = () => now().toISOString().slice(0, 10);
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
+  const contentLanguage = () => cleanLanguage(state.settings.language);
+  const languageOf = (lesson) => cleanLanguage(lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
   const speechRate = () => { const r = Number(state.settings.rate); return RATES.some(([v]) => Number(v) === r) ? r : 1; };
   // Vollbild: nur Tafel, Text und Bedienung; ein Ansichtswechsel oder Escape beendet es.
@@ -220,7 +222,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       onMove: (id, pos) => {
         // Am Rand abgelegt: die Karte wächst, sobald die Position gespeichert ist.
         const grow = pos.x > layout.w - MAP.nodeW - 60 || pos.y > layout.h - MAP.nodeH - 60;
-        store.savePosition(id, pos).then(() => { if (grow && mapParts === parts) refreshMap(); }).catch(() => {});
+        const hadFocus = doc.activeElement?.getAttribute?.("data-id") === id;
+        store.savePosition(id, pos).then(async () => {
+          if (!grow || mapParts !== parts) return;
+          await refreshMap();
+          if (hadFocus) [...parts.svg.querySelectorAll(".node")].find((g) => g.getAttribute("data-id") === id)?.focus?.({ preventScroll: true });
+        }).catch(() => {});
       },
     });
     parts.applyZoom(); parts.applySearch();
@@ -259,7 +266,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!p || tipBusy) return;
     tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
     try {
-      const make = async () => (await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength() })).lesson;
+      const make = async () => (await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage() })).lesson;
       const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
       if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true }); }
     } catch (e) { if (mapParts === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
@@ -404,7 +411,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (moreTips.disabled) return;
       moreTips.disabled = true; tipsMsg.textContent = "Tipps werden gesucht …";
       try {
-        state.tips = await generateTips(sample, { titles: allLessons().map((l) => l.title), profile: profile() });
+        state.tips = await generateTips(sample, { titles: allLessons().map((l) => l.title), profile: profile(), language: contentLanguage() });
         tipsMsg.textContent = state.tips.length ? "" : "Im Moment gibt es keine neuen Tipps.";
         store.saveTips(state.tips).catch(() => {});
         refreshTips();
@@ -437,7 +444,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         let id;
         try {
           say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
-          const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(),
+          const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(), language: contentLanguage(),
             images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && held.get(im.file) === false })) });
           id = await keepLesson(result.lesson);
           // Bilder, die es nicht in die Lektion geschafft haben, bleiben nicht liegen.
@@ -457,7 +464,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       if (route.route === "queue") {
-        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), ...(route.url ? { url: route.url } : {}) };
+        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), ...(route.url ? { url: route.url } : {}) };
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();
@@ -466,7 +473,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         return;
       }
       say("Die Tafel wird vorbereitet …");
-      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(),
+      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(),
         onProgress: ({ part, of }) => say(`Die Tafel wird vorbereitet … Teil ${part}${of ? " von " + of : ""}`) });
       const id = await keepLesson(lesson);
       say("");
@@ -500,7 +507,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function showLesson() {
     mapParts = null;
     const cur = state.current;
-    if (!cur) { view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
+    if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
     const { lesson } = cur;
     const quick = lesson.status !== "researched";
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild");
@@ -540,7 +547,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (pendingFor(cur.id) || queuing) return;
       queuing = true;
       try {
-        const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength() };
+        const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage() };
         const id = await store.enqueue(item);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         updateResearch();
@@ -593,6 +600,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => { moreBox.replaceChildren(); sendQuestion(`Was ist «${t}» und welche Rolle spielt es hier?`); } }),
           h("button", { type: "button", "data-act": "deepen-term", text: "Als Lektion vertiefen", onclick: () => { moreBox.replaceChildren(); branch(t); } }),
           h("button", { type: "button", text: "Schliessen", onclick: () => moreBox.replaceChildren() }))));
+      moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur
     };
     svg.addEventListener("click", (ev) => {
       const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el");
@@ -650,7 +658,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const question = typeof asked === "string" ? asked : askInput.value;
       try {
         if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
-        const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile() });
+        const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson) });
         if (!onLesson(cur)) return;
         say("");
         let drawing = null;
@@ -663,7 +671,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: question.trim() }), drawing, h("p", { class: "answer", text: answer.text }),
           h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) })));
         askInput.value = "";
-        voice.speak([{ text: answer.text, language: "de" }], {});
+        voice.speak([{ text: answer.text, language: languageOf(lesson) }], {});
       } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
     };
     const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
@@ -746,7 +754,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           uploaded = stored[0].assetId;
           if (!onLesson(cur)) throw { code: "left" };
           say(send ? "Das Bild wird angeschaut …" : "Das Bild wird eingefügt …");
-          const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), image: { assetId: uploaded, blob: stored[0].blob, send } });
+          const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), language: languageOf(lesson), image: { assetId: uploaded, blob: stored[0].blob, send } });
           await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1, (k) => (k > i ? k + 1 : k));
           uploaded = null;
         } catch (e) {
@@ -771,7 +779,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (branching || !term) return;
       branching = true; say(`«${term}» wird vorbereitet …`);
       try {
-        const make = async () => (await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength() })).lesson;
+        const make = async () => (await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage() })).lesson;
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
         else {
@@ -839,6 +847,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     lenSel.value = lessonLength();
     const rateSet = h("select", { id: "set-rate" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
     rateSet.value = String(speechRate());
+    const langSel = h("select", { id: "set-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
+    langSel.value = contentLanguage();
     const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
       onclick: () => { if (reload) reload(); else win.location.reload(); } });
     // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
@@ -863,7 +873,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value) };
+      // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
+      if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value) };
       state.settings = next; voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
@@ -873,6 +885,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", {}, "Länge neuer Lektionen", lenSel),
+      h("label", {}, "Sprache neuer Lektionen", langSel),
       h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
     const extra = h("div", {});
     view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),

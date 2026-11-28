@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildLessonPrompt, generateQuick, buildAnswerPrompt, generateTips, generateFromImages, generateImageStep, emptyImageStep } from "../src/generate.js";
+import { validateLesson } from "../src/schema.js";
 import { fakeSample } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
@@ -256,7 +257,7 @@ test("lange Lektion: eine Gliederung mit mehr als 16 Titeln wird auf 16 begrenzt
   const outline = Array.from({ length: 30 }, (_, i) => "S" + i);
   const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), ...[1, 2, 3, 4, 5, 6].map(() => JSON.stringify({ steps: four }))]);
   const { lesson } = await generateQuick(sample, { ...args, length: "long" });
-  assert.equal(sample.calls.length, 4);
+  assert.equal(sample.calls.length, 5, "vier Teile und ein Abschluss-Aufruf");
   assert.equal(lesson.steps.length, 16);
   assert.match(sample.calls[3].input, /die Schritte 13 bis 16\], "terms"/);
 });
@@ -310,4 +311,36 @@ test("Prompt verlangt Befehle getrennt und aktuelle Probleme ausdrücklich", () 
   const p = buildLessonPrompt(args);
   assert.match(p, /"commands"/); assert.match(p, /"issues"/);
   assert.match(p, /nie in den gesprochenen Zeilen buchstabieren|nicht vorgelesen/);
+});
+
+// ---------- Review 2: Teile ----------
+test("scheitert ein späterer Teil, bleibt das Bisherige als unvollständige Lektion erhalten", async () => {
+  const five = sampleLesson().steps; const four = five.slice(0, 4);
+  const outline = Array.from({ length: 12 }, (_, i) => "S" + i);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), JSON.stringify({ steps: four }), { throw: "rate_limited" }, { throw: "rate_limited" }]);
+  const r = await generateQuick(sample, { ...args, length: "long" });
+  assert.equal(r.lesson.steps.length, 8);
+  assert.equal(r.incomplete, true);
+});
+test("scheitert schon der erste Teil, wird der Fehler gemeldet", async () => {
+  await assert.rejects(generateQuick(fakeSample([{ throw: "rate_limited" }]), { ...args, length: "long" }), { code: "rate_limited" });
+});
+test("bringt der letzte Teil Schritte, aber keine Begriffe und Karten, holt sie ein Abschluss-Aufruf", async () => {
+  const full = sampleLesson(); const four = full.steps.slice(0, 4);
+  const outline = Array.from({ length: 8 }, (_, i) => "S" + i);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), JSON.stringify({ steps: four }), JSON.stringify({ terms: full.terms, cards: full.cards })]);
+  const r = await generateQuick(sample, { ...args, length: "long" });
+  assert.equal(sample.calls.length, 3);
+  assert.equal(r.lesson.terms.length, 1); assert.equal(r.lesson.cards.length, 1);
+});
+
+// ---------- Sprache ----------
+test("Sprache Englisch: Prompts verlangen englische Inhalte und language en", () => {
+  const p = buildLessonPrompt({ ...args, language: "en" });
+  assert.match(p, /auf Englisch/); assert.match(p, /"language" ist "en"/);
+  assert.doesNotMatch(p, /auf Deutsch in Schweizer Schreibweise/);
+  assert.match(buildLessonPrompt(args), /auf Deutsch in Schweizer Schreibweise/);
+  const lesson = validateLesson(sampleLesson()).lesson;
+  assert.match(buildAnswerPrompt({ lesson, stepIndex: 0, question: "x", language: "en" }), /auf Englisch/);
+  assert.match(buildAnswerPrompt({ lesson, stepIndex: 0, question: "x" }), /auf Deutsch/);
 });

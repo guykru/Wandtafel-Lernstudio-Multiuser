@@ -64,6 +64,7 @@ Regeln:
   - "long": 10 bis 16 Schritte. Das Thema wird gründlich und in der Tiefe erklärt, jeder Schritt bringt etwas Neues.
   - "auto": 5 bis 16 Schritte, je nach Umfang des Themas: ein kleines Thema bleibt kurz, ein grosses bekommt mehr Schritte. Strecke nichts.
   - sonst oder wenn das Feld fehlt: 5 bis 8 Schritte.
+- Hat der Warteschlangen-Eintrag das Feld "language": "en", sind alle Inhalte der Lektion auf Englisch (Erklärtext, Beschriftungen, Begriffe, Karteikarten, Tipps, Hinweise) und "language" ist überall "en"; die Regel zur deutschen Schreibweise weiter unten gilt dann nicht.
 - Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Elemente. Jede id ist innerhalb eines Schritts eindeutig.
 - Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile. Ein Pfeil erscheint frühestens mit seinem Ziel.
 - "focus" nennt das eine Element, auf das beim Sprechen dieses Satzes gezeigt wird. Es darf ein schon sichtbares Element sein. Setze es bei jedem Satz, der von einem bestimmten Element handelt.

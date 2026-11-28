@@ -258,3 +258,23 @@ test("Begriffe im gesprochenen Text sind anklickbar und melden sich über onTerm
   btns[0].click();
   assert.deepEqual(picked, ["Host Pool"]);
 });
+
+test("nach einer Unterbrechung macht play() beim unterbrochenen Satz weiter, nicht am Anfang des Schritts", async () => {
+  const { lesson } = validateLesson(sampleLesson());
+  const win = makeDom(); const svg = makeSvg(win);
+  const d = () => win.document.createElement("div");
+  const spoken = []; let mode = "stop";
+  const voice = { speak: async (lines, o) => { spoken.push(lines.map((l) => l.text)); o.onLine(0); if (mode === "stop") { o.onLine(1); return "stopped"; } return "done"; }, stop() {}, pause() {}, resume() {} };
+  const player = createPlayer({ lesson, svg, textEl: d(), demoEl: d(), imageEl: d(), voice, wait: noWait });
+  player.go(0); await tick();
+  mode = "done";
+  player.play(); await tick();
+  assert.deepEqual(spoken[1], ["Er landet im Host Pool."]);
+});
+test("Spulen lässt eine Demo unangetastet", async () => {
+  const { player, demoEl } = setup({ mutate: (raw) => { raw.steps[0].demo = { type: "toggle", prompt: "?", switches: [{ id: "s", label: "S", on: false }], outcomes: [{ when: { s: true }, text: "an" }], fallback: "aus" }; } });
+  player.show(0);
+  const box = demoEl.querySelector("input"); box.checked = true; box.dispatchEvent(new (demoEl.ownerDocument.defaultView.Event)("change"));
+  player.seek(1); await tick();
+  assert.equal(demoEl.querySelector("input").checked, true);
+});

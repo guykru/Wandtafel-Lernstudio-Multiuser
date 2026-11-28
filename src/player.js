@@ -13,6 +13,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
   let gap = false; // der Schritt ist fertig, der nächste steht an
   let line = -1;   // zuletzt begonnener Satz des Schritts
+  let finished = false; // der Schritt wurde zu Ende gesprochen
+  let demoShown = -1;   // Schritt, dessen Demo gerade angezeigt wird
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
   // Begriffe der Lektion werden im Text anklickbar (längere zuerst, nur ganze Wörter).
@@ -66,16 +68,18 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
   function go(i, from = 0) {
     gap = false;
+    const prevIndex = index;
     index = Math.max(0, Math.min(last, i));
     const my = ++token;
     const step = lesson.steps[index];
     const start = Math.max(0, Math.min(step.lines.length - 1, Number.isInteger(from) ? from : 0));
-    line = start - 1;
+    const same = prevIndex === index && start > 0 && demoShown === index; // Spulen im selben Schritt: die Demo behält ihren Zustand
+    line = start - 1; finished = false;
     const isImage = draw(step);
     if (start > 0 && !isImage) revealQuiet(svg, step.lines.slice(0, start).flatMap((l) => l.reveal));
     showLines(step, -1);
     if (start === 0) onLine(index, -1, step.lines.length);
-    renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
+    if (!same) { renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); demoShown = index; }
     speaking = true;
     onStep(index);
     setPlaying(true);
@@ -93,6 +97,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       speaking = false;
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
       if (result !== "done") { pointAt(svg, null); setPlaying(false); return; }
+      finished = true;
       revealAll(svg);
       pointAt(svg, null);
       if (isImage) pulseSpots(imageEl, []);
@@ -121,8 +126,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     revealAll(svg);
     pointAt(svg, null);
     showLines(step, -1);
-    renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
-    speaking = false;
+    renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); demoShown = index;
+    speaking = false; finished = true;
     line = step.lines.length - 1;
     onStep(index);
     onLine(index, line, step.lines.length);
@@ -136,7 +141,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     prev() { if (index > 0) go(index - 1); },
     play() {
       if (speaking && !playing) { setPlaying(true); voice.resume(); }
-      else if (!playing) go(gap && index < last ? index + 1 : index);
+      else if (!playing) { if (gap && index < last) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
     pause() { if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },

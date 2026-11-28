@@ -27,7 +27,7 @@ export function tidyPositions(lessons, edges) {
   const { list, parentOf } = tree(lessons, edges);
   const kids = new Map(list.map((l) => [l.id, []]));
   for (const l of list) { const p = parentOf.get(l.id); if (p) kids.get(p).push(l.id); }
-  const slotW = MAP.nodeW + MAP.gapX, rowH = MAP.nodeH + 64, perRow = 5;
+  const slotW = MAP.nodeW + MAP.gapX, rowH = MAP.nodeH + 64, perRow = 4; // vier Spalten passen ohne Querscrollen in die Grundbreite
   const pos = {};
   let x0 = 0, y0 = 20, rowDepth = 0;
   const widthOf = (id) => Math.max(1, kids.get(id).reduce((n, k) => n + widthOf(k), 0));
