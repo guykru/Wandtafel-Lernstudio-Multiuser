@@ -57,7 +57,11 @@ Demo-Formen (statt "demo": null):
 
 Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
-- 5 bis 8 Schritte. Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Elemente. Jede id ist innerhalb eines Schritts eindeutig.
+- Die Zahl der Schritte richtet sich nach dem Feld "length" des Warteschlangen-Eintrags:
+  - "long": 10 bis 16 Schritte. Das Thema wird gründlich und in der Tiefe erklärt, jeder Schritt bringt etwas Neues.
+  - "auto": 5 bis 16 Schritte, je nach Umfang des Themas: ein kleines Thema bleibt kurz, ein grosses bekommt mehr Schritte. Strecke nichts.
+  - sonst oder wenn das Feld fehlt: 5 bis 8 Schritte.
+- Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Elemente. Jede id ist innerhalb eines Schritts eindeutig.
 - Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile. Ein Pfeil erscheint frühestens mit seinem Ziel.
 - "focus" nennt das eine Element, auf das beim Sprechen dieses Satzes gezeigt wird. Es darf ein schon sichtbares Element sein. Setze es bei jedem Satz, der von einem bestimmten Element handelt.
 - "flow" ist optional: Beschreibt der Schritt einen Ablauf (eine Anmeldung, einen Datenweg, eine Reihenfolge), nenne die Stationen als ids von Kästen oder Symbolen in der Reihenfolge, in der sie durchlaufen werden. Ein Punkt wandert dann von Station zu Station. Lass es weg, wenn nichts abläuft.

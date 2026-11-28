@@ -515,15 +515,15 @@ test("Bild hinzufügen: neuer Bildschritt nach dem aktuellen, mit Vorschlag von 
   assert.match($(".count").textContent, /Schritt 2 \/ 6/);
   assert.equal($(".shot img").getAttribute("src"), "/_blob/asset001");
 });
-test("Bild hinzufügen bei 8 Schritten wird abgelehnt, ohne hochzuladen", async () => {
-  const db = fakeDb(); const full = sampleLesson(); full.steps = [...full.steps, ...full.steps.slice(0, 3)];
+test("Bild hinzufügen bei 16 Schritten wird abgelehnt, ohne hochzuladen", async () => {
+  const db = fakeDb(); const full = sampleLesson(); full.steps = [...full.steps, ...full.steps, ...full.steps, full.steps[0]];
   db.data.set("lessons/l1", { ...full, id: "l1" });
   const assets = fakeAssets();
   const { $, win } = await boot({ caps: { db, sample: withImages(fakeSample([])), assets } });
   await openL1($, win);
   pick(win, $("#add-image-file"), [png(win)]); await tick();
   $('[data-act="add-image"]').click(); await tick(40);
-  assert.match($("#lesson-msg").textContent, /höchstens 8 Schritte/);
+  assert.match($("#lesson-msg").textContent, /höchstens 16 Schritte/);
   assert.equal(assets.uploads.length, 0);
 });
 test("Profil zeigt, ob Bilder gespeichert und an Claude gesendet werden können", async () => {
@@ -805,4 +805,26 @@ test("Design-Wechsel ohne Speicher funktioniert für die Sitzung", async () => {
   const { $, win } = await boot({});
   $('[data-act="theme"]').click(); await tick();
   assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
+});
+
+// ---------- Länge der Lektionen ----------
+test("Länge wählen: gilt für die neue Lektion und wird gespeichert", async () => {
+  const db = fakeDb(); const sample = fakeSample([JSON.stringify({ ...sampleLesson(), outline: [] }), "x", "x", "x"]);
+  const { $, win, submit } = await boot({ caps: { db, sample } });
+  const sel = $("#new-length");
+  assert.deepEqual([...sel.options].map((o) => o.value), ["normal", "auto", "long"]);
+  assert.equal(sel.value, "auto");
+  sel.value = "long"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
+  assert.equal(db.data.get("settings/main").lessonLength, "long");
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
+  assert.match(sample.calls[0].input, /- 10 bis 16 Schritte\./);
+  assert.match(sample.calls[0].input, /Liefere nur den ersten Teil/);
+});
+test("gespeicherte Länge ist vorgewählt und geht mit in die Warteschlange", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { lessonLength: "long" });
+  const { $, submit } = await boot({ caps: { db, sample: fakeSample([]) } });
+  assert.equal($("#new-length").value, "long");
+  $("#new-url").value = "https://learn.microsoft.com/azure"; submit($("#new-form")); await tick(30);
+  const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
+  assert.equal(item.length, "long");
 });

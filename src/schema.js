@@ -1,6 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 export const GRID = { cols: 6, rows: 4 };
-export const MAX_STEPS = 8;
+export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
 export const ICON_NAMES = ["user", "users", "server", "cloud", "database", "disk", "lock", "key", "shield", "network", "clock", "desktop", "laptop", "mobile", "folder", "file", "globe", "gear", "mail", "app", "warning", "check"];
 

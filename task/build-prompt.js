@@ -1,5 +1,5 @@
 // Erzeugt task/queue-prompt.md aus denselben Format-Texten wie die App.
-import { LESSON_FORMAT, DEMO_FORMAT, LESSON_RULES } from "../src/generate.js";
+import { LESSON_FORMAT, DEMO_FORMAT, LESSON_RULES, stepRule } from "../src/generate.js";
 const SLUG = "3f8ccbf5-6b8b-4b33-9ed9-f66226036b07";
 process.stdout.write(`Du arbeitest die Warteschlange der Lern-App «Wandtafel Lernstudio» ab. Die App ist ein Claude-Artifact mit dem slug ${SLUG}. Niemand schaut zu; stelle keine Rückfragen.
 
@@ -30,5 +30,9 @@ ${LESSON_FORMAT}
 
 ${DEMO_FORMAT}
 
-${LESSON_RULES.replace("- Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.", "- Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.")}
+${LESSON_RULES.replace(stepRule("normal") + " ", `- Die Zahl der Schritte richtet sich nach dem Feld "length" des Warteschlangen-Eintrags:
+  - "long": ${stepRule("long").slice(2)}
+  - "auto": ${stepRule("auto").slice(2)}
+  - sonst oder wenn das Feld fehlt: ${stepRule("normal").slice(2)}
+- `).replace("- Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.", "- Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.")}
 `);

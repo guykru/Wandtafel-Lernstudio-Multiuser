@@ -55,9 +55,12 @@ test("parseLessonText findet JSON in Zäunen und mit Vortext", () => {
   assert.deepEqual(parseLessonText('Hier:\n```json\n{"title":"A {x}"}\n```\nFertig'), { title: "A {x}" });
   assert.equal(parseLessonText("kein json"), null);
 });
-test("mehr als 8 Schritte werden auf 8 gekürzt", () => {
-  const raw = sampleLesson(); raw.steps = [...raw.steps, ...raw.steps];
-  assert.equal(validateLesson(raw).lesson.steps.length, 8);
+test("12 Schritte bleiben erhalten; mehr als 16 werden auf 16 gekürzt", () => {
+  const raw = sampleLesson(); const five = raw.steps;
+  raw.steps = [...five, ...five, ...five.slice(0, 2)];
+  assert.equal(validateLesson(raw).lesson.steps.length, 12);
+  raw.steps = [...five, ...five, ...five, ...five];
+  assert.equal(validateLesson(raw).lesson.steps.length, 16);
 });
 test("unbekannter Demo-Typ wird null", () => {
   const raw = sampleLesson(); raw.steps[0].demo = { type: "quiz" };

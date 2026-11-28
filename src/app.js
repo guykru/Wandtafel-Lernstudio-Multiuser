@@ -3,7 +3,7 @@ import { validateLesson, normalizeTitle, hasImages, imageAssetIds, MAX_STEPS } f
 import { createVoice } from "./voice.js";
 import { createPlayer } from "./player.js";
 import { createStore } from "./store.js";
-import { generateQuick, generateTips, generateFromImages, generateImageStep } from "./generate.js";
+import { generateQuick, generateTips, generateFromImages, generateImageStep, cleanLength } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { classifyInput, extractPdfText } from "./sources.js";
@@ -108,6 +108,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   });
   const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
   const today = () => now().toISOString().slice(0, 10);
+  const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
 
   async function safe(fn, fallback) {
     let timer;
@@ -221,7 +222,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!p || tipBusy) return;
     tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
     try {
-      const make = async () => (await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today() })).lesson;
+      const make = async () => (await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength() })).lesson;
       const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
       if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true }); }
     } catch (e) { if (mapParts === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
@@ -267,8 +268,17 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     const more = h("details", {}, h("summary", { text: assets ? "Aus Bildern, Website, Text oder PDF" : "Aus Website, Text oder PDF" }),
       h("div", { class: "newtopic" }, imageBox, url, text, pdf));
+    const length = h("select", { id: "new-length", "aria-label": "Länge der Lektion" },
+      h("option", { value: "normal", text: "Normal (5–8 Schritte)" }),
+      h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }),
+      h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
+    length.value = lessonLength();
+    length.addEventListener("change", () => {
+      state.settings = { ...state.settings, lessonLength: cleanLength(length.value) };
+      if (store.ready) store.saveSettings(state.settings).catch(() => {});
+    });
     const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
-      h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, go), more, msg);
+      h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, length, go), more, msg);
     const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
       h("p", { text: "Jede Lektion wird ein Punkt auf deiner Landkarte. Von dort verzweigst du weiter." }));
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
@@ -340,7 +350,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       if (route.route === "queue") {
-        const item = { type: route.queueType, topic: title || route.url, profile: profile(), ...(route.url ? { url: route.url } : {}) };
+        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), ...(route.url ? { url: route.url } : {}) };
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();
@@ -349,7 +359,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         return;
       }
       say("Die Tafel wird vorbereitet …");
-      const { lesson } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today() });
+      const { lesson } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength() });
       const id = await keepLesson(lesson);
       say("");
       if (mapParts === p) await openLesson(id, { play: true }); else if (mapParts) refreshMap();
@@ -413,7 +423,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (pendingFor(cur.id) || queuing) return;
       queuing = true;
       try {
-        const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile() };
+        const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength() };
         const id = await store.enqueue(item);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         updateResearch();
@@ -541,7 +551,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         adding = true; addBtn.disabled = true;
         let uploaded = null;
         try {
-          if (lesson.steps.length >= MAX_STEPS) throw { code: "too_many_steps", message: "Eine Lektion hat höchstens 8 Schritte. Lösch zuerst einen Schritt." };
+          if (lesson.steps.length >= MAX_STEPS) throw { code: "too_many_steps", message: `Eine Lektion hat höchstens ${MAX_STEPS} Schritte. Lösch zuerst einen Schritt.` };
           if (pendingFor(cur.id)) throw { code: "busy_research", message: "Für diese Lektion läuft eine Recherche. Füge das Bild danach hinzu, sonst ginge es beim Ersetzen verloren." };
           const i = player.state().index;
           player.pause();
@@ -574,7 +584,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (branching || !term) return;
       branching = true; say(`«${term}» wird vorbereitet …`);
       try {
-        const make = async () => (await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today() })).lesson;
+        const make = async () => (await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength() })).lesson;
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
         else {
@@ -658,7 +668,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk" };
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: lessonLength() };
       state.settings = next; voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },

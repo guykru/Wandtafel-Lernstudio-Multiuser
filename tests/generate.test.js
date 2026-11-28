@@ -171,11 +171,12 @@ test("generateImageStep reicht rate_limited durch", async () => {
 });
 
 test("Bildschritte fallen der Schrittgrenze nie zum Opfer: Tafelschritte weichen zuerst", async () => {
-  const eight = JSON.parse(shotLesson()); eight.steps = [...sampleLesson().steps, ...sampleLesson().steps.slice(0, 2),
+  const five = sampleLesson().steps;
+  const eight = JSON.parse(shotLesson()); eight.steps = [...five, ...five, ...five, ...five.slice(0, 2),
     { title: "Spät", image: { index: 1, alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] }];
   const imgs = ["asset1", "asset2", "asset3"].map((assetId, i) => ({ assetId, blob: blob(i + 1), send: true }));
   const { lesson } = await generateFromImages(fakeSample([JSON.stringify(eight)]), { topic: "T", today: "2026-11-28", images: imgs });
-  assert.equal(lesson.steps.length, 8);
+  assert.equal(lesson.steps.length, 16);
   assert.deepEqual(lesson.steps.filter((st) => st.image).map((st) => st.image.assetId).sort(), ["asset1", "asset2", "asset3"]);
 });
 test("8 zurückgehaltene Bilder mit Thema: alle 8 bleiben", async () => {
@@ -214,4 +215,47 @@ test("generateQuick übernimmt kein Bild, das Claude von sich aus nennt", async 
 test("Prompt erklärt focus und flow", () => {
   const p = buildLessonPrompt(args);
   assert.ok(p.includes('"focus"')); assert.ok(p.includes('"flow"'));
+});
+
+// ---------- Länge ----------
+test("Prompt nennt die Schrittzahl passend zur Länge", () => {
+  assert.match(buildLessonPrompt(args), /- 5 bis 8 Schritte\./);
+  assert.match(buildLessonPrompt({ ...args, length: "normal" }), /- 5 bis 8 Schritte\./);
+  assert.match(buildLessonPrompt({ ...args, length: "long" }), /- 10 bis 16 Schritte\./);
+  assert.match(buildLessonPrompt({ ...args, length: "auto" }), /- 5 bis 16 Schritte, je nach Umfang/);
+  assert.match(buildLessonPrompt({ ...args, length: "long", part: 1 }), /aller 10 bis 16 Schritt-Titel/);
+});
+test("lange Lektion: direkt in Teilen zu 4 Schritten, Begriffe und Karten aus dem letzten Teil", async () => {
+  const full = sampleLesson(); const five = full.steps;
+  const twelve = [...five, ...five, ...five.slice(0, 2)].map((st, i) => ({ ...st, title: "Schritt " + (i + 1) }));
+  const outline = twelve.map((st) => st.title);
+  const sample = fakeSample([
+    JSON.stringify({ title: full.title, topic: full.topic, cloud: true, outline, steps: twelve.slice(0, 4) }),
+    JSON.stringify({ steps: twelve.slice(4, 8) }),
+    JSON.stringify({ steps: twelve.slice(8), terms: full.terms, cards: full.cards, next: [{ topic: "FSLogix", why: "Profile" }] }),
+  ]);
+  const { lesson, problems } = await generateQuick(sample, { ...args, length: "long" });
+  assert.equal(sample.calls.length, 3);
+  assert.deepEqual(lesson.steps.map((st) => st.title), outline);
+  assert.equal(lesson.terms.length, 1); assert.equal(lesson.cards.length, 1); assert.equal(lesson.next.length, 1);
+  assert.equal(problems.length, 0);
+  assert.match(sample.calls[1].input, /nur \{"steps": \[die Schritte 5 bis 8\]\}/);
+  assert.match(sample.calls[2].input, /die Schritte 9 bis 12\], "terms"/);
+});
+test("lange Lektion: ein leerer Zwischenteil beendet die Erzeugung, das Bisherige bleibt", async () => {
+  const five = sampleLesson().steps;
+  const outline = Array.from({ length: 12 }, (_, i) => "S" + i);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: five.slice(0, 4) }), "Müll", "nie"]);
+  const { lesson } = await generateQuick(sample, { ...args, length: "long" });
+  assert.equal(sample.calls.length, 2);
+  assert.equal(lesson.steps.length, 4);
+});
+test("lange Lektion: eine Gliederung mit mehr als 16 Titeln wird auf 16 begrenzt", async () => {
+  const five = sampleLesson().steps; const four = five.slice(0, 4);
+  const outline = Array.from({ length: 30 }, (_, i) => "S" + i);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), ...[1, 2, 3, 4, 5, 6].map(() => JSON.stringify({ steps: four }))]);
+  const { lesson } = await generateQuick(sample, { ...args, length: "long" });
+  assert.equal(sample.calls.length, 4);
+  assert.equal(lesson.steps.length, 16);
+  assert.match(sample.calls[3].input, /die Schritte 13 bis 16\], "terms"/);
 });
