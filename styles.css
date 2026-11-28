@@ -90,7 +90,13 @@ svg.board .el-group.draw .stroke { animation: fade .6s ease-out; }
 .newtopic .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .newtopic .row > input { flex: 1; min-width: 200px; }
 .msg { font-size: 14px; color: var(--accent); min-height: 1.4em; }
-svg.map { width: 100%; height: auto; display: block; touch-action: none; }
+svg.map { width: 100%; height: auto; display: block; }
+svg.map .node { touch-action: none; }
+.mapwrap { overflow: auto; max-height: 78vh; }
+.maptools { margin: 10px 0 6px; }
+.maptools #map-search { width: 220px; }
+svg.map .node.dim { opacity: 0.3; }
+svg.map .node.hit rect { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; }
 svg.map line { stroke: var(--chalk-dim); stroke-width: 1.5; stroke-dasharray: 4 3; }
 svg.map .node rect { fill: var(--board-dark); stroke: var(--chalk); stroke-width: 2; }
 svg.map .node.quick rect { stroke: var(--accent); stroke-dasharray: 6 3; }

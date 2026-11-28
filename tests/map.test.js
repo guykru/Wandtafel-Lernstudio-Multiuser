@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layoutMap, renderMap, MAP } from "../src/map.js";
+import { layoutMap, renderMap, MAP, tidyPositions } from "../src/map.js";
 import { makeDom, makeSvg } from "./dom.js";
 
 const lessons = [
@@ -31,7 +31,7 @@ test("Knoten liegen in der Fläche und nicht aufeinander", () => {
 });
 test("Kanten zu unbekannten Lektionen werden ignoriert; leere Eingabe geht", () => {
   assert.equal(layoutMap(lessons, [{ from: "a", to: "zzz" }], {}).links.length, 0);
-  assert.deepEqual(layoutMap([], [], {}), { nodes: [], links: [] });
+  assert.deepEqual(layoutMap([], [], {}), { nodes: [], links: [], w: 960, h: 560 });
 });
 test("renderMap: Klick und Enter öffnen, Titel wörtlich, Status als Klasse", () => {
   const win = makeDom(); const svg = makeSvg(win); const opened = [];
@@ -53,4 +53,48 @@ test("Knoten lassen sich mit Umschalt+Pfeiltasten verschieben; die neue Position
   node.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowDown", shiftKey: true, bubbles: true }));
   assert.deepEqual(moved.at(-1), ["a", { x: 120, y: 120 }]);
   assert.equal(node.getAttribute("transform"), "translate(120 120)");
+});
+
+// ---------- Volle Karte ----------
+const overlap = (a, b) => Math.abs(a.x - b.x) < MAP.nodeW && Math.abs(a.y - b.y) < MAP.nodeH;
+const pairs = (nodes) => nodes.flatMap((a, i) => nodes.slice(i + 1).map((b) => [a, b]));
+const many = (n) => Array.from({ length: n }, (_, i) => ({ id: "l" + String(i).padStart(2, "0"), title: "Lektion " + i, status: "quick" }));
+test("60 Lektionen: nichts überlappt, die Karte wächst statt zu stauchen", () => {
+  const lessons = many(60);
+  const edges = Array.from({ length: 30 }, (_, i) => ({ from: "l" + String(i % 6).padStart(2, "0"), to: "l" + String(i + 10).padStart(2, "0") }));
+  const lay = layoutMap(lessons, edges, {});
+  assert.equal(pairs(lay.nodes).filter(([a, b]) => overlap(a, b)).length, 0);
+  assert.ok(lay.h > 560, String(lay.h));
+  for (const n of lay.nodes) { assert.ok(n.x >= 0 && n.y >= 0); assert.ok(n.x + MAP.nodeW <= lay.w && n.y + MAP.nodeH <= lay.h); }
+});
+test("wenige Lektionen: die Karte behält ihre Grundgrösse", () => {
+  const lay = layoutMap(many(3), [], {});
+  assert.equal(lay.w, 960); assert.equal(lay.h, 560);
+});
+test("ein neuer Punkt weicht einem von Hand platzierten aus, auch wenn er nur teilweise darüber läge", () => {
+  const lessons = many(2);
+  const auto = layoutMap(lessons, [], {}).nodes.find((n) => n.id === "l01");
+  const lay = layoutMap(lessons, [], { l00: { x: auto.x + 40, y: auto.y + 10 } });
+  assert.equal(overlap(lay.nodes[0], lay.nodes[1]), false);
+});
+test("tidyPositions: ordnet alle neu an, Kinder unter den Eltern, ohne Überlappung", () => {
+  const lessons = many(25);
+  const edges = [{ from: "l00", to: "l01" }, { from: "l00", to: "l02" }, { from: "l01", to: "l03" }, ...Array.from({ length: 8 }, (_, i) => ({ from: "l04", to: "l" + String(i + 10).padStart(2, "0") }))];
+  const pos = tidyPositions(lessons, edges);
+  assert.equal(Object.keys(pos).length, 25);
+  const nodes = Object.entries(pos).map(([id, p]) => ({ id, ...p }));
+  assert.equal(pairs(nodes).filter(([a, b]) => overlap(a, b)).length, 0);
+  assert.ok(pos.l01.y > pos.l00.y && pos.l03.y > pos.l01.y);
+  assert.deepEqual(tidyPositions(lessons, edges), pos, "deterministisch");
+});
+test("renderMap: lange Titel stehen auf zwei Zeilen, der volle Titel ist immer als Tooltip da; die Zeichenfläche folgt dem Layout", () => {
+  const w = makeDom(); const svg = makeSvg(w);
+  const lay = layoutMap([{ id: "a", title: "Azure Virtual Desktop Scaling Plan einrichten und überwachen", status: "quick" }, { id: "b", title: "FSLogix", status: "quick" }], [], {});
+  renderMap(svg, { ...lay, w: 1400, h: 900 }, {});
+  const a = svg.querySelector('[data-id="a"]');
+  assert.equal(a.querySelectorAll("tspan").length, 2);
+  assert.match(a.querySelectorAll("tspan")[1].textContent, /…$/);
+  assert.equal(a.querySelector("title").textContent, "Azure Virtual Desktop Scaling Plan einrichten und überwachen");
+  assert.equal(svg.querySelector('[data-id="b"] title').textContent, "FSLogix");
+  assert.equal(svg.getAttribute("viewBox"), "0 0 1400 900");
 });

@@ -991,3 +991,78 @@ test("«App aktualisieren» lädt die App neu", async () => {
   win.document.querySelector('[data-act="update"]').click();
   assert.equal(reloads, 1);
 });
+
+// ---------- Volle Landkarte: Suche, Zoom, Aufräumen ----------
+async function bigMap(n = 12) {
+  const db = fakeDb();
+  for (let i = 0; i < n; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: i === 3 ? "FSLogix Profile" : "Thema " + i });
+  db.data.set("map/m0", { x: 500, y: 500 });
+  const ctx = await boot({ caps: { db, sample: fakeSample([]) } });
+  return { ...ctx, db };
+}
+test("Suche auf der Landkarte hebt Treffer hervor und nennt die Anzahl; Enter öffnet einen einzelnen Treffer", async () => {
+  const { $, $$, win } = await bigMap();
+  const s = $("#map-search");
+  s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true }));
+  assert.deepEqual($$("svg.map .node.hit").map((g) => g.getAttribute("data-id")), ["m3"]);
+  assert.equal($$("svg.map .node.dim").length, 11);
+  assert.match($("#map-search-msg").textContent, /1 Treffer/);
+  s.value = ""; s.dispatchEvent(new win.Event("input", { bubbles: true }));
+  assert.equal($$("svg.map .node.dim").length, 0);
+  s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true }));
+  s.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await tick(30);
+  assert.equal(win.location.hash, "#lektion");
+});
+test("Zoom-Knöpfe vergrössern und verkleinern die Karte; «Ganze Karte» passt sie ein", async () => {
+  const { $ } = await bigMap();
+  const w = () => parseFloat($("svg.map").style.width);
+  const start = w();
+  $('[data-act="zoom-in"]').click();
+  assert.ok(w() > start);
+  $('[data-act="zoom-out"]').click(); $('[data-act="zoom-out"]').click();
+  assert.ok(w() < start);
+  $('[data-act="zoom-fit"]').click();
+  assert.equal(w(), 100);
+});
+test("«Karte aufräumen» fragt nach und speichert dann für alle Punkte neue Plätze", async () => {
+  const { $, db } = await bigMap();
+  $('[data-act="arrange"]').click();
+  assert.equal(db.data.get("map/m0").x, 500, "ohne Bestätigung passiert nichts");
+  $('[data-act="arrange-confirm"]').click(); await tick(40);
+  const keys = [...db.data.keys()].filter((k) => k.startsWith("map/"));
+  assert.equal(keys.length, 12);
+  assert.notDeepEqual(db.data.get("map/m0"), { x: 500, y: 500 });
+});
+
+// ---------- Warteschlange sofort abarbeiten ----------
+async function queued(mcp) {
+  const db = fakeDb();
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "open", createdAt: "2026-11-28T10:00:00.000Z" });
+  const ctx = await boot({ caps: { db, sample: fakeSample([]), ...(mcp ? { mcp } : {}) } });
+  return { ...ctx, db };
+}
+test("«Jetzt abarbeiten» startet den geplanten Task einmal und meldet es", async () => {
+  const calls = [];
+  const mcp = { callTool: async (...a) => { calls.push(a); return { payload: {} }; } };
+  const { $ } = await queued(mcp);
+  const btn = $('[data-act="run-queue"]');
+  assert.equal(btn.hidden, false);
+  btn.click(); await tick(20);
+  assert.deepEqual(calls.map((c) => [c[0], c[1], c[2]]), [["Claude Code Remote", "fire_trigger", { trigger_id: "trig_01SsHqvTyHF6WwJgvdBoimss" }]]);
+  assert.match($("#queue-msg").textContent, /gestartet/);
+  btn.click(); await tick(20);
+  assert.equal(calls.length, 1, "kein zweiter Start direkt hinterher");
+});
+test("«Jetzt abarbeiten»: ohne Verbindung oder bei Fehler steht da, was zu tun ist; ohne offene Einträge gibt es den Knopf nicht", async () => {
+  const a = await queued(null);
+  a.$('[data-act="run-queue"]').click(); await tick(20);
+  assert.match(a.$("#queue-msg").textContent, /nicht möglich.*nächste/i);
+  const b = await queued({ callTool: async () => { throw { code: "server_not_connected" }; } });
+  b.$('[data-act="run-queue"]').click(); await tick(20);
+  assert.match(b.$("#queue-msg").textContent, /Connector|verbunden/);
+  const c = await queued({ callTool: async () => { throw { code: "approval_required" }; } });
+  c.$('[data-act="run-queue"]').click(); await tick(20);
+  assert.match(c.$("#queue-msg").textContent, /Freigabe/);
+  const d = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) } });
+  assert.ok(!d.$('[data-act="run-queue"]') || d.$('[data-act="run-queue"]').hidden);
+});

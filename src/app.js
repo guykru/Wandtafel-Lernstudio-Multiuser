@@ -9,7 +9,7 @@ import { renderSpotEditor } from "./editor.js";
 import { classifyInput, extractPdfText } from "./sources.js";
 import { askQuestion, createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
-import { layoutMap, renderMap } from "./map.js";
+import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { renderCards } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderScene, revealAll } from "./scene.js";
@@ -69,7 +69,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const view = h("main", { id: "view" }, h("p", { text: "Lade …" }));
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
 
-  const [db, sample, tts, dictationCap, desktop, assets] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets"].map(use));
+  const [db, sample, tts, dictationCap, desktop, assets, mcp] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp"].map(use));
+  // Der geplante Task, der die Warteschlange abarbeitet; «Jetzt abarbeiten» startet ihn ausser der Reihe.
+  const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger", id: "trig_01SsHqvTyHF6WwJgvdBoimss" };
+  let queueFiredAt = 0;
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
   if (sample?.limits) imageLimits = (await safe(() => sample.limits(), null))?.images ?? null;
@@ -119,6 +122,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const speechRate = () => { const r = Number(state.settings.rate); return RATES.some(([v]) => Number(v) === r) ? r : 1; };
   // Vollbild: nur Tafel, Text und Bedienung; ein Ansichtswechsel oder Escape beendet es.
   let focusBtn = null;
+  let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   const setFocusMode = (on) => {
     doc.documentElement.classList.toggle("focus-mode", !!on);
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; }
@@ -199,19 +203,27 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     mapParts.svg.style.display = lessons.length ? "" : "none";
     if (!lessons.length) mapParts.tidy = false;
     mapParts.tidyBtn.hidden = lessons.length === 0;
+    mapParts.mapTools.hidden = lessons.length === 0;
     mapParts.tidyBtn.textContent = mapParts.tidy ? "Fertig" : "Lektionen löschen";
     mapParts.tidyBtn.setAttribute("aria-pressed", mapParts.tidy ? "true" : "false");
     mapParts.tidyHint.hidden = !mapParts.tidy;
     mapParts.svg.classList.toggle("tidy", mapParts.tidy);
     const parts = mapParts;
-    renderMap(mapParts.svg, layoutMap(lessons, edges, positions), {
+    const layout = layoutMap(lessons, edges, positions);
+    parts.mapW = layout.w;
+    renderMap(mapParts.svg, layout, {
       onOpen: (id) => {
         if (!parts.tidy) { openLesson(id, { play: true }); return; }
         const title = lessons.find((l) => l.id === id)?.title ?? "Lektion";
         confirmDelete(parts.deleteBox, { id, title, say: (t) => { parts.msg.textContent = t; }, after: () => { if (mapParts === parts) refreshMap(); }, returnFocus: parts.tidyBtn });
       },
-      onMove: (id, pos) => { store.savePosition(id, pos).catch(() => {}); },
+      onMove: (id, pos) => {
+        // Am Rand abgelegt: die Karte wächst, sobald die Position gespeichert ist.
+        const grow = pos.x > layout.w - MAP.nodeW - 60 || pos.y > layout.h - MAP.nodeH - 60;
+        store.savePosition(id, pos).then(() => { if (grow && mapParts === parts) refreshMap(); }).catch(() => {});
+      },
     });
+    parts.applyZoom(); parts.applySearch();
     refreshQueue();
     refreshTips();
   }
@@ -266,6 +278,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         failed ? act("Entfernen", "queue-remove", () => store.removeQueue(q.id)) : null);
     }));
     mapParts.queueTitle.hidden = items.length === 0;
+    // Sofort starten lohnt sich nur, wenn etwas wartet.
+    mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open");
+    mapParts.queueBar.querySelector('[data-act="run-queue"]').hidden = mapParts.queueBar.hidden;
   }
 
   function showMap() {
@@ -308,10 +323,78 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
     const queueTitle = h("h3", { class: "hand", text: "Warteschlange" });
     const queue = h("ul", { class: "queue" });
+    const queueMsg = h("span", { id: "queue-msg", class: "msg", role: "status" });
+    const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – /, "");
+    const runQueue = h("button", { type: "button", "data-act": "run-queue", text: "Jetzt abarbeiten", onclick: async () => {
+      if (runQueue.disabled) return;
+      if (now().getTime() - queueFiredAt < 120000) { queueMsg.textContent = "Der Lauf wurde eben gestartet. Gib ihm ein paar Minuten."; return; }
+      if (!mcp) { queueMsg.textContent = `Sofort starten ist in diesem Fenster nicht möglich. Der nächste Lauf: ${nextRunText()}.`; return; }
+      runQueue.disabled = true; queueMsg.textContent = "Der Lauf wird gestartet …";
+      try {
+        await mcp.callTool(QUEUE_TASK.server, QUEUE_TASK.tool, { trigger_id: QUEUE_TASK.id });
+        queueFiredAt = now().getTime();
+        queueMsg.textContent = "Der Lauf ist gestartet. Recherchierte Lektionen erscheinen in einigen Minuten von selbst.";
+      } catch (e) {
+        const code = e?.code;
+        queueMsg.textContent =
+          ["server_not_connected", "needs_reauth", "selection_required", "server_not_found"].includes(code) ? `Der Connector «${QUEUE_TASK.server}» ist in diesem Fenster nicht verbunden. Der nächste Lauf: ${nextRunText()}.`
+          : ["approval_required", "not_in_manifest", "consent_required", "not_granted", "blocked_by_policy"].includes(code) ? "Der Start braucht deine Freigabe. Öffne die App im Hauptfenster von Claude und klick nochmals; dort fragt Claude nach."
+          : ["server_unavailable", "upstream_error"].includes(code) ? "Unklar, ob der Lauf gestartet ist. Warte ein paar Minuten, bevor du es nochmals versuchst."
+          : `Sofort starten hat nicht geklappt. Der nächste Lauf: ${nextRunText()}.`;
+        if (["server_unavailable", "upstream_error"].includes(code)) queueFiredAt = now().getTime();
+      } finally { runQueue.disabled = false; }
+    } });
+    const queueBar = h("div", { class: "controls" }, runQueue, queueMsg);
     const tidyBtn = h("button", { type: "button", "data-act": "tidy", text: "Lektionen löschen", "aria-pressed": "false" });
     const tidyHint = h("span", { class: "meta", text: "Klick auf eine Lektion, um sie zu löschen." });
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
+    // Suche, Zoom und Aufräumen für volle Karten
+    const search = h("input", { id: "map-search", type: "search", placeholder: "Lektion suchen", "aria-label": "Lektion auf der Landkarte suchen" });
+    const searchMsg = h("span", { id: "map-search-msg", class: "meta", role: "status" });
+    const applySearch = () => {
+      const q = search.value.trim().toLowerCase();
+      const nodes = [...svg.querySelectorAll(".node")];
+      let hitCount = 0, first = null;
+      for (const g of nodes) {
+        const hit = !!q && (g.querySelector("title")?.textContent ?? "").toLowerCase().includes(q);
+        g.classList.toggle("hit", hit); g.classList.toggle("dim", !!q && !hit);
+        if (hit) { hitCount++; first ??= g; }
+      }
+      searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : "Kein Treffer") : "";
+      if (first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
+      return nodes.filter((g) => g.classList.contains("hit"));
+    };
+    search.addEventListener("input", applySearch);
+    search.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter") return;
+      ev.preventDefault();
+      const found = applySearch();
+      if (found.length === 1) openLesson(found[0].getAttribute("data-id"), { play: true });
+    });
+    const applyZoom = () => { svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * mapZoom)}%`; };
+    const zoomBy = (f) => { mapZoom = Math.max(0.3, Math.min(3, mapZoom * f)); applyZoom(); };
+    const zoomFit = () => { mapZoom = MAP.w / (mapParts?.mapW ?? MAP.w); applyZoom(); };
+    const arrangeBox = h("div", { id: "map-arrange-box" });
+    const arrangeBtn = h("button", { type: "button", "data-act": "arrange", text: "Karte aufräumen", onclick: () => {
+      arrangeBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Alle Punkte neu anordnen? Deine eigene Anordnung geht dabei verloren." }),
+        h("div", { class: "controls" },
+          h("button", { type: "button", class: "primary", "data-act": "arrange-confirm", text: "Neu anordnen", onclick: async () => {
+            arrangeBox.replaceChildren();
+            try {
+              const edges = await safe(() => store.listEdges(), []);
+              const pos = tidyPositions(allLessons(), edges);
+              for (const [id, p] of Object.entries(pos)) await store.savePosition(id, p);
+              mapZoom = 1;
+              if (mapParts) refreshMap();
+            } catch (e) { msg.textContent = messageOf(e); }
+          } }),
+          h("button", { type: "button", text: "Abbrechen", onclick: () => arrangeBox.replaceChildren() }))));
+    } });
+    const mapTools = h("div", { class: "controls maptools" }, search, searchMsg, h("span", { class: "grow" }),
+      h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
+      h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Karte vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
+      h("button", { type: "button", "data-act": "zoom-fit", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn);
     tidyBtn.addEventListener("click", () => { mapParts.tidy = !mapParts.tidy; deleteBox.replaceChildren(); refreshMap(); });
     const tipsList = h("div", { class: "tips" });
     const tipsMsg = h("span", { class: "msg", role: "status" });
@@ -329,8 +412,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     });
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList };
-    view.replaceChildren(form, h("div", { class: "frame" }, empty, svg), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, tipsBox, queueTitle, queue);
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, mapW: MAP.w, queueBar };
+    view.replaceChildren(form, mapTools, arrangeBox, h("div", { class: "frame" }, empty, h("div", { class: "mapwrap" }, svg)), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

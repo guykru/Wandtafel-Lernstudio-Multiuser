@@ -1,10 +1,12 @@
 // Wissenslandkarte: Lektionen als Netz. Gespeicherte Positionen haben Vorrang.
-export const MAP = { w: 960, h: 560, nodeW: 180, nodeH: 46 };
+export const MAP = { w: 960, h: 560, nodeW: 180, nodeH: 56, gapX: 24, gapY: 18, margin: 120 };
 const NS = "http://www.w3.org/2000/svg";
-const clampX = (x) => Math.max(0, Math.min(MAP.w - MAP.nodeW, Math.round(x)));
-const clampY = (y) => Math.max(0, Math.min(MAP.h - MAP.nodeH, Math.round(y)));
+// Die Karte wächst nach rechts und unten mit; nur der linke und obere Rand ist fest.
+const clampX = (x) => Math.max(0, Math.round(x));
+const clampY = (y) => Math.max(0, Math.round(y));
+const hits = (a, b) => Math.abs(a.x - b.x) < MAP.nodeW + MAP.gapX / 2 && Math.abs(a.y - b.y) < MAP.nodeH + MAP.gapY / 2;
 
-export function layoutMap(lessons, edges, positions = {}) {
+function tree(lessons, edges) {
   const list = [...(lessons ?? [])].sort((a, b) => String(a.title).localeCompare(String(b.title), "de") || String(a.id).localeCompare(String(b.id)));
   const ids = new Set(list.map((l) => l.id));
   const links = [...(edges ?? [])].filter((e) => ids.has(e.from) && ids.has(e.to) && e.from !== e.to)
@@ -17,20 +19,54 @@ export function layoutMap(lessons, edges, positions = {}) {
     let p = parentOf.get(l.id);
     while (p) { if (seen.has(p)) { parentOf.delete(l.id); break; } seen.add(p); p = parentOf.get(p); }
   }
-  const pos = new Map();
-  const taken = new Set();
-  const place = (id, x, y) => {
-    let px = clampX(x), py = clampY(y), tries = 0;
-    while (taken.has(px + ":" + py) && tries < 40) { py = clampY(py + MAP.nodeH + 14); if (taken.has(px + ":" + py)) px = clampX(px + 40); tries++; }
-    taken.add(px + ":" + py); pos.set(id, { x: px, y: py });
+  return { list, links, parentOf };
+}
+
+// «Aufräumen»: alle Punkte neu als Bäume anordnen, Kinder unter den Eltern, nichts überlappt.
+export function tidyPositions(lessons, edges) {
+  const { list, parentOf } = tree(lessons, edges);
+  const kids = new Map(list.map((l) => [l.id, []]));
+  for (const l of list) { const p = parentOf.get(l.id); if (p) kids.get(p).push(l.id); }
+  const slotW = MAP.nodeW + MAP.gapX, rowH = MAP.nodeH + 64, perRow = 5;
+  const pos = {};
+  let x0 = 0, y0 = 20, rowDepth = 0;
+  const widthOf = (id) => Math.max(1, kids.get(id).reduce((n, k) => n + widthOf(k), 0));
+  const depthOf = (id) => 1 + Math.max(0, ...kids.get(id).map(depthOf));
+  const put = (id, left, depth) => {
+    const w = widthOf(id);
+    pos[id] = { x: Math.round(20 + (left + (w - 1) / 2) * slotW), y: Math.round(y0 + depth * rowH) };
+    let at = left;
+    for (const k of kids.get(id)) { put(k, at, depth + 1); at += widthOf(k); }
   };
-  for (const l of list) { const p = positions[l.id]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) { taken.add(clampX(p.x) + ":" + clampY(p.y)); pos.set(l.id, { x: clampX(p.x), y: clampY(p.y) }); } }
+  for (const root of list.filter((l) => !parentOf.has(l.id))) {
+    const w = widthOf(root.id);
+    if (x0 > 0 && x0 + w > perRow) { x0 = 0; y0 += rowDepth * rowH + 30; rowDepth = 0; }
+    put(root.id, x0, 0);
+    x0 += w; rowDepth = Math.max(rowDepth, depthOf(root.id));
+  }
+  return pos;
+}
+
+export function layoutMap(lessons, edges, positions = {}) {
+  const { list, links, parentOf } = tree(lessons, edges);
+  const pos = new Map();
+  // Ein neuer Punkt weicht aus, bis er keinen anderen mehr berührt: zuerst nach unten, dann eine Spalte weiter.
+  const place = (id, x, y) => {
+    let p = { x: clampX(x), y: clampY(y) };
+    const startY = p.y;
+    for (let tries = 0; tries < 400 && [...pos.values()].some((q) => hits(p, q)); tries++) {
+      p = { x: p.x, y: p.y + MAP.nodeH + MAP.gapY };
+      if (p.y > startY + 6 * (MAP.nodeH + MAP.gapY)) p = { x: p.x + MAP.nodeW + MAP.gapX, y: startY };
+    }
+    pos.set(id, p);
+  };
+  for (const l of list) { const p = positions[l.id]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pos.set(l.id, { x: clampX(p.x), y: clampY(p.y) }); }
   const roots = list.filter((l) => !parentOf.has(l.id));
   const cols = Math.max(1, Math.min(3, roots.length));
   roots.forEach((l, i) => {
     if (pos.has(l.id)) return;
     const col = i % cols, row = Math.floor(i / cols);
-    place(l.id, (MAP.w / cols) * (col + 0.5) - MAP.nodeW / 2, 60 + row * 230);
+    place(l.id, (MAP.w / cols) * (col + 0.5) - MAP.nodeW / 2, 50 + row * 240);
   });
   let pendingNodes = list.filter((l) => !pos.has(l.id)), guard = 0;
   while (pendingNodes.length && guard++ < 50) {
@@ -47,32 +83,56 @@ export function layoutMap(lessons, edges, positions = {}) {
   for (const l of pendingNodes) place(l.id, 20, 20);
   const nodes = list.map((l) => ({ id: l.id, title: String(l.title ?? ""), status: l.status === "researched" ? "researched" : "quick", ...pos.get(l.id) }));
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
-  return { nodes, links: links.map((e) => { const a = center(e.from), b = center(e.to); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, from: e.from, to: e.to }; }) };
+  // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
+  const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
+  const w = right <= MAP.w ? MAP.w : right + MAP.margin, h = bottom <= MAP.h ? MAP.h : bottom + MAP.margin;
+  return { nodes, links: links.map((e) => { const a = center(e.from), b = center(e.to); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, from: e.from, to: e.to }; }), w, h };
+}
+
+// Titel auf höchstens zwei Zeilen; was nicht passt, endet mit «…».
+const LINE = 20;
+export function titleLines(title) {
+  const words = String(title ?? "").trim().split(/\s+/).filter(Boolean);
+  const rows = [""];
+  for (const w of words) {
+    const cur = rows[rows.length - 1];
+    if (!cur) rows[rows.length - 1] = w;
+    else if ((cur + " " + w).length <= LINE) rows[rows.length - 1] = cur + " " + w;
+    else if (rows.length < 2) rows.push(w);
+    else { rows[1] = cur + " " + w; break; }
+  }
+  const cut = (r, more) => (r.length > LINE || more ? r.slice(0, LINE - 1).trimEnd() + "…" : r);
+  const used = rows.join(" ").length;
+  const more = used < words.join(" ").length;
+  return rows.map((r, i) => (i === rows.length - 1 ? cut(r, more) : cut(r, false)));
 }
 
 export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } = {}) {
   const doc = svg.ownerDocument;
   const mk = (name, attrs = {}) => { const n = doc.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
   while (svg.firstChild) svg.removeChild(svg.firstChild);
-  svg.setAttribute("viewBox", `0 0 ${MAP.w} ${MAP.h}`);
+  const W = layout.w ?? MAP.w, H = layout.h ?? MAP.h;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const inX = (x) => Math.max(0, Math.min(W - MAP.nodeW, Math.round(x))), inY = (y) => Math.max(0, Math.min(H - MAP.nodeH, Math.round(y)));
   const lineEls = layout.links.map((l) => { const n = mk("line", l); svg.appendChild(n); return { n, l }; });
   for (const node of layout.nodes) {
     const g = mk("g", { class: `node ${node.status}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
     g.setAttribute("aria-label", `${node.title} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
-    const t = mk("text", { x: MAP.nodeW / 2, y: MAP.nodeH / 2 + 7, "text-anchor": "middle" });
-    t.textContent = node.title.length > 22 ? node.title.slice(0, 21) + "…" : node.title;
-    if (node.title.length > 22) { const tip = mk("title"); tip.textContent = node.title; g.appendChild(tip); }
+    const tip = mk("title"); tip.textContent = node.title; g.appendChild(tip); // voller Titel beim Überfahren
+    const rows = titleLines(node.title);
+    const t = mk("text", { x: MAP.nodeW / 2, y: MAP.nodeH / 2 + 7 - (rows.length - 1) * 10, "text-anchor": "middle" });
+    rows.forEach((row, k) => { const ts = mk("tspan", { x: MAP.nodeW / 2, dy: k ? 20 : 0 }); ts.textContent = row; t.appendChild(ts); });
     g.appendChild(t);
     let drag = null, moved = false;
-    const toSvg = (ev) => { const r = svg.getBoundingClientRect(); const s = r.width ? MAP.w / r.width : 1; return { x: (ev.clientX - r.left) * s, y: (ev.clientY - r.top) * s }; };
+    const toSvg = (ev) => { const r = svg.getBoundingClientRect(); const s = r.width ? W / r.width : 1; return { x: (ev.clientX - r.left) * s, y: (ev.clientY - r.top) * s }; };
     g.addEventListener("pointerdown", (ev) => { const p = toSvg(ev); drag = { dx: p.x - node.x, dy: p.y - node.y, sx: p.x, sy: p.y }; moved = false; g.setPointerCapture?.(ev.pointerId); });
     g.addEventListener("pointermove", (ev) => {
       if (!drag) return;
       const p = toSvg(ev);
       if (!moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 5) return;
       moved = true;
-      node.x = clampX(p.x - drag.dx); node.y = clampY(p.y - drag.dy);
+      node.x = inX(p.x - drag.dx); node.y = inY(p.y - drag.dy);
       g.setAttribute("transform", `translate(${node.x} ${node.y})`);
       for (const { n, l } of lineEls) {
         if (l.from === node.id) { n.setAttribute("x1", node.x + MAP.nodeW / 2); n.setAttribute("y1", node.y + MAP.nodeH / 2); }
@@ -86,7 +146,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
       const d = ev.shiftKey ? { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[ev.key] : null;
       if (!d) return; // Umschalt + Pfeiltasten verschieben den Knoten
       ev.preventDefault();
-      node.x = clampX(node.x + d[0]); node.y = clampY(node.y + d[1]);
+      node.x = inX(node.x + d[0]); node.y = inY(node.y + d[1]);
       g.setAttribute("transform", `translate(${node.x} ${node.y})`);
       for (const { n, l } of lineEls) {
         if (l.from === node.id) { n.setAttribute("x1", node.x + MAP.nodeW / 2); n.setAttribute("y1", node.y + MAP.nodeH / 2); }
