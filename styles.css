@@ -6,9 +6,9 @@
 /* Schiefertafel: Schiefergrau, Kreideweiss, ein warmes Gelb */
 :root[data-theme="slate"] { --board:#232B33; --board-dark:#1E242B; --wood:#3A444F; --chalk:#EEF1F4; --chalk-dim:#B4BDC7; --accent:#F2C14E; --accent-ink:#1A1403; --line:#7C8894;
   --page:#14181D; --hand-font:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#2B343E; --accent-soft:rgba(242, 193, 78, 0.14); --accent-mid:rgba(242, 193, 78, 0.32); }
-/* fleXunite: fast schwarz mit grünem Schein, weisse Schrift, das Grün der Marke als Akzent */
-:root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#3A4A2E; --chalk:#FFFFFF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
-  --page:#050704; --hand-font:"Sora", system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#111A0B; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
+/* fleXunite im Kreidetafel-Stil: fast schwarz mit grünem Schein, Kreideschrift, das Grün der Marke als Akzent */
+:root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#2A3620; --chalk:#F4F7EF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
+  --page:#050704; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--page); color: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; }
@@ -167,21 +167,21 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 .queue li button { padding: 2px 8px; font-size: 13px; margin-left: 4px; }
 #view:focus { outline: none; }
 /* Feinheiten des dunklen Designs: Schriftgrössen für die serifenlose Schrift, weniger Zierde */
-:root[data-theme]:not([data-theme="chalk"]) .topbar h1 { font-size: 22px; font-weight: 600; }
-:root[data-theme]:not([data-theme="chalk"]) .frame { border-radius: 12px; }
-:root[data-theme]:not([data-theme="chalk"]) .frame h2 { font-size: 22px; font-weight: 600; }
-:root[data-theme]:not([data-theme="chalk"]) h3.hand { font-size: 17px; font-weight: 600; }
-:root[data-theme]:not([data-theme="chalk"]) svg.board text.lbl { font-size: 19px; font-weight: 500; }
-:root[data-theme]:not([data-theme="chalk"]) svg.board text.lbl.small { font-size: 15px; }
-:root[data-theme]:not([data-theme="chalk"]) svg.board text.sub { font-size: 14px; }
-:root[data-theme]:not([data-theme="chalk"]) svg.board .stroke { stroke-width: 1.8; }
-:root[data-theme]:not([data-theme="chalk"]) svg.map .node text { font-size: 15px; }
-:root[data-theme]:not([data-theme="chalk"]) .chip { font-size: 15px; padding: 3px 14px; }
-:root[data-theme]:not([data-theme="chalk"]) .card { font-size: 22px; }
-:root[data-theme]:not([data-theme="chalk"]) .quiz-task { font-size: 20px; }
-:root[data-theme]:not([data-theme="chalk"]) .spotinfo .label, :root[data-theme]:not([data-theme="chalk"]) .note .hand, :root[data-theme]:not([data-theme="chalk"]) .win .bar { font-size: 17px; }
-:root[data-theme]:not([data-theme="chalk"]) .empty .hand { font-size: 24px; }
-:root[data-theme]:not([data-theme="chalk"]) .badge.researched { background: var(--accent); color: var(--accent-ink); }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .topbar h1 { font-size: 22px; font-weight: 600; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .frame { border-radius: 12px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .frame h2 { font-size: 22px; font-weight: 600; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) h3.hand { font-size: 17px; font-weight: 600; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.lbl { font-size: 19px; font-weight: 500; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.lbl.small { font-size: 15px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub { font-size: 14px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board .stroke { stroke-width: 1.8; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.map .node text { font-size: 15px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .chip { font-size: 15px; padding: 3px 14px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .card { font-size: 22px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .quiz-task { font-size: 20px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .spotinfo .label, :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .note .hand, :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .win .bar { font-size: 17px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .empty .hand { font-size: 24px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .badge.researched { background: var(--accent); color: var(--accent-ink); }
 
 /* Schrittübersicht */
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0; }
@@ -244,13 +244,9 @@ svg.board [role="button"]:focus-visible rect, svg.board [role="button"]:focus-vi
 .filepick { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
 .filepick input { width: 100%; min-width: 0; }
 
-/* fleXunite: grüner Schein auf Tafel und Landkarte, kantigere Formen wie im Logo */
+/* fleXunite: grüner Schein auf Tafel und Landkarte; der gerade gesprochene Satz in grüner Kreideschrift */
 :root[data-theme="flexunite"] svg.board:not(.mini), :root[data-theme="flexunite"] svg.map { background-image: radial-gradient(ellipse at 50% 55%, #17230B 0%, #0B1006 62%); }
-:root[data-theme="flexunite"] body { font-family: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif; }
-:root[data-theme="flexunite"] .frame, :root[data-theme="flexunite"] button, :root[data-theme="flexunite"] input, :root[data-theme="flexunite"] select, :root[data-theme="flexunite"] textarea, :root[data-theme="flexunite"] .demo, :root[data-theme="flexunite"] .command { border-radius: 6px; }
-:root[data-theme="flexunite"] svg.board rect, :root[data-theme="flexunite"] svg.map .node rect { rx: 5px; }
-:root[data-theme="flexunite"] svg.board text.lbl { font-size: 17px; font-weight: 600; }
-:root[data-theme="flexunite"] svg.map .node text { font-size: 14px; }
+:root[data-theme="flexunite"] .spoken p.now { font-family: var(--hand-font); font-size: 1.6rem; line-height: 1.3; color: var(--accent); }
 
 /* Ruhige Darstellung: alles erscheint sofort, nichts bewegt sich oder blinkt */
 :root.calm *, :root.calm *::before, :root.calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
