@@ -232,7 +232,7 @@ export function createMapView(ctx) {
             arrangeBox.replaceChildren();
             try {
               // Ohne die Verbindungen gäbe es keine Bäume: dann lieber gar nicht anordnen.
-              const [edges, before] = await Promise.all([store.listEdges(), store.listPositions()]);
+              const [edges, before] = await Promise.all([store.listEdges({ fresh: true }), store.listPositions({ fresh: true })]);
               const pos = tidyPositions(allLessons(), edges);
               const done = [];
               try {

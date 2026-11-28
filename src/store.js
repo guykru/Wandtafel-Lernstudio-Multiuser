@@ -22,7 +22,27 @@ const cleanCards = (raw) => {
 // Was beim Schreiben der gesehenen Schritte erhalten bleibt
 const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(cards).length ? { cards } : {}; };
 
-export function createStore(db, { now = () => new Date() } = {}) {
+export function createStore(rawDb, { now = () => new Date() } = {}) {
+  // Die Landkarte fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
+  // jeder eigene Schreibvorgang in eine Sammlung macht deren Liste sofort wieder frisch.
+  const memo = new Map();
+  const TTL = 2000;
+  const remembered = (name, read) => {
+    const hit = memo.get(name), t = now().getTime();
+    if (hit && t - hit.at >= 0 && t - hit.at < TTL) return hit.value;
+    const value = read();
+    memo.set(name, { at: t, value });
+    value.catch(() => { if (memo.get(name)?.value === value) memo.delete(name); });
+    return value;
+  };
+  const forget = (path) => memo.delete(String(path).split("/")[0]);
+  const db = rawDb && {
+    doc(path) {
+      const d = rawDb.doc(path);
+      return { get: () => d.get(), set: (v) => { forget(path); return d.set(v); }, update: (v) => { forget(path); return d.update(v); }, delete: () => { forget(path); return d.delete(); } };
+    },
+    collection: (name) => rawDb.collection(name),
+  };
   const turns = new Map();
   const inTurn = (key, fn) => {
     const run = (turns.get(key) ?? Promise.resolve()).then(fn, fn);
@@ -110,7 +130,8 @@ export function createStore(db, { now = () => new Date() } = {}) {
       await db.doc(`progress/${id}`).delete();
       await db.doc(`lessons/${id}`).delete();
     },
-    listEdges: () => all("edges"),
+    // fresh: true liest sicher neu (vor Schritten, die auf dem Stand aufbauen und ihn überschreiben)
+    listEdges: ({ fresh = false } = {}) => { if (fresh) memo.delete("edges"); return remembered("edges", () => all("edges")); },
     async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
     async deletePosition(id) { if (ready) await db.doc(`map/${id}`).delete(); },
     // Sicherung: alles, was die App selbst speichert (Bilder liegen als Assets in der App und sind nicht Teil der Datei).
@@ -153,12 +174,13 @@ export function createStore(db, { now = () => new Date() } = {}) {
       if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string")]);
       return { lessons: ids.size, skipped };
     },
-    async listPositions() { return Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }])); },
+    listPositions({ fresh = false } = {}) { if (fresh) memo.delete("map"); return remembered("map", async () => Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }]))); },
     // Fortschritt aller Lektionen auf einmal (für Landkarte und Liste)
-    async listProgress() {
-      if (!ready) return {};
-      return Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards: cleanCards(p.cards) }]));
+    listProgress() {
+      if (!ready) return Promise.resolve({});
+      return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards: cleanCards(p.cards) }])));
     },
+
     async getProgress(lessonId) {
       const p = await one(`progress/${lessonId}`);
       return { lessonId, seen: Array.isArray(p?.seen) ? p.seen : [], lastVisit: p?.lastVisit ?? "" };

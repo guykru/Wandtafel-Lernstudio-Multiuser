@@ -291,3 +291,23 @@ test("resetProgress setzt die gesehenen Schritte zurück, der Kartenstand bleibt
   await s.markSeen("b", 0); await s.resetProgress("b");
   assert.equal(db.data.has("progress/b"), false);
 });
+
+test("Listen für die Landkarte werden kurz gemerkt: zwei Abfragen hintereinander lesen einmal; ein eigener Schreibvorgang oder 2 Sekunden machen sie frisch", async () => {
+  let t = new Date("2026-11-28T11:00:00Z");
+  const db = fakeDb(); let reads = 0;
+  const col = db.collection.bind(db);
+  db.collection = (n) => { const c = col(n); const g = c.get.bind(c); c.get = async () => { if (["edges", "map", "progress"].includes(n)) reads++; return g(); }; return c; };
+  const s = createStore(db, { now: () => t });
+  await s.markSeen("a", 0);
+  reads = 0;
+  await Promise.all([s.listEdges(), s.listPositions(), s.listProgress()]);
+  await Promise.all([s.listEdges(), s.listPositions(), s.listProgress()]);
+  assert.equal(reads, 3);
+  await s.markSeen("a", 1);                       // eigener Schreibvorgang: Fortschritt ist sofort frisch
+  assert.deepEqual((await s.listProgress()).a.seen, [0, 1]);
+  assert.equal(reads, 4);
+  db.data.set("progress/b", { lessonId: "b", seen: [2], lastVisit: "" }); // fremder Schreibvorgang (anderes Fenster, Task)
+  assert.equal("b" in (await s.listProgress()), false);
+  t = new Date(t.getTime() + 2100);
+  assert.deepEqual((await s.listProgress()).b.seen, [2]);
+});
