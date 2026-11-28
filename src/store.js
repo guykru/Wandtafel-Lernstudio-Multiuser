@@ -1,0 +1,106 @@
+// DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
+import { normalizeTitle } from "./schema.js";
+
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true };
+export const TEXT_PART = 20000;
+const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const newId = () => globalThis.crypto.randomUUID();
+
+export function createStore(db, { now = () => new Date() } = {}) {
+  const ready = !!db;
+  const pending = new Map(); // normalisierter Titel -> Promise<{id, created}>
+
+  async function all(name) {
+    if (!ready) return [];
+    const snap = await db.collection(name).get();
+    return snap.docs.map((d) => ({ ...clone(d.data()), id: d.id }));
+  }
+  async function one(path) {
+    if (!ready) return null;
+    const snap = await db.doc(path).get();
+    return snap.exists ? clone(snap.data()) : null;
+  }
+  function watch(name, cb, onError = () => {}) {
+    if (!ready) return () => {};
+    return db.collection(name).onSnapshot(
+      (snap) => cb(snap.docs.map((d) => ({ ...clone(d.data()), id: d.id }))), onError);
+  }
+
+  async function saveLesson(lesson) {
+    if (!ready) NO_DB();
+    const id = lesson.id || newId();
+    await db.doc(`lessons/${id}`).set(clone({ ...lesson, id, titleKey: normalizeTitle(lesson.title) }));
+    return id;
+  }
+  async function findByTitle(title) {
+    const key = normalizeTitle(title);
+    if (!key) return null;
+    const hit = (await all("lessons")).find((l) => normalizeTitle(l.title) === key);
+    return hit ? hit.id : null;
+  }
+  async function addEdge(from, to, term) {
+    if (!from || from === to) return;
+    const ref = db.doc(`edges/${from}_${to}`);
+    if (!(await ref.get()).exists) await ref.set({ from, to, term });
+  }
+
+  return {
+    ready,
+    listLessons: () => all("lessons"),
+    async getLesson(id) { const l = await one(`lessons/${id}`); return l ? { ...l, id } : null; },
+    saveLesson,
+    findByTitle,
+    async linkTerm(fromId, term, createLesson) {
+      if (!ready) NO_DB();
+      const key = normalizeTitle(term);
+      let p = pending.get(key);
+      if (!p) {
+        p = (async () => {
+          const existing = await findByTitle(term);
+          if (existing) return { id: existing, created: false };
+          const lesson = await createLesson();
+          return { id: await saveLesson(lesson), created: true };
+        })();
+        pending.set(key, p);
+        p.then(() => pending.delete(key), () => pending.delete(key));
+      }
+      const result = await p;
+      await addEdge(fromId, result.id, String(term).trim());
+      return result;
+    },
+    listEdges: () => all("edges"),
+    async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
+    async listPositions() { return Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }])); },
+    async getProgress(lessonId) {
+      const p = await one(`progress/${lessonId}`);
+      return { lessonId, seen: Array.isArray(p?.seen) ? p.seen : [], lastVisit: p?.lastVisit ?? "" };
+    },
+    async markSeen(lessonId, stepIndex) {
+      if (!ready) return;
+      const p = await one(`progress/${lessonId}`);
+      const seen = Array.isArray(p?.seen) ? p.seen : [];
+      if (seen.includes(stepIndex)) return;
+      await db.doc(`progress/${lessonId}`).set({ lessonId, seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
+    },
+    async resetProgress(lessonId) { if (ready) await db.doc(`progress/${lessonId}`).delete(); },
+    async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
+    async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); },
+    async enqueue(item, text) {
+      if (!ready) NO_DB();
+      const id = newId();
+      let textParts = 0;
+      if (typeof text === "string" && text) {
+        for (let i = 0; i * TEXT_PART < text.length; i++) {
+          await db.doc(`queueText/${id}_${i}`).set({ queueId: id, part: i, text: text.slice(i * TEXT_PART, (i + 1) * TEXT_PART) });
+          textParts++;
+        }
+      }
+      await db.doc(`queue/${id}`).set(clone({ ...item, id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+      return id;
+    },
+    listQueue: () => all("queue"),
+    watchLessons: (cb, onError) => watch("lessons", cb, onError),
+    watchQueue: (cb, onError) => watch("queue", cb, onError),
+  };
+}

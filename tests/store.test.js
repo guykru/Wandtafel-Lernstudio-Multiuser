@@ -1,0 +1,102 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createStore, DEFAULT_SETTINGS } from "../src/store.js";
+import { fakeDb } from "./fakes.js";
+import { sampleLesson } from "./helpers.js";
+
+const lessonNamed = (id, title) => ({ ...sampleLesson(), id, title });
+
+test("leere DB: listLessons → [], getSettings → Standard", async () => {
+  const s = createStore(fakeDb());
+  assert.equal(s.ready, true);
+  assert.deepEqual(await s.listLessons(), []);
+  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true });
+  assert.deepEqual(DEFAULT_SETTINGS.voice, "claude");
+});
+test("saveLesson vergibt eine id und getLesson liest sie", async () => {
+  const s = createStore(fakeDb());
+  const l = sampleLesson(); delete l.id;
+  const id = await s.saveLesson(l);
+  assert.ok(id.length > 8);
+  assert.equal((await s.getLesson(id)).title, "Azure Virtual Desktop");
+  assert.equal(await s.getLesson("gibtsnicht"), null);
+});
+test("linkTerm erzeugt Lektion und Kante", async () => {
+  const s = createStore(fakeDb());
+  await s.saveLesson(lessonNamed("root", "AVD"));
+  const r = await s.linkTerm("root", "Scaling Plan", async () => lessonNamed(undefined, "Scaling Plan"));
+  assert.equal(r.created, true);
+  const edges = await s.listEdges();
+  assert.deepEqual(edges.map((e) => [e.from, e.to, e.term]), [["root", r.id, "Scaling Plan"]]);
+});
+test("linkTerm mit anderer Schreibweise nutzt die bestehende Lektion; 2 Quellen → 2 Kanten", async () => {
+  const s = createStore(fakeDb()); let made = 0;
+  const make = async () => { made++; return lessonNamed(undefined, "Scaling Plan"); };
+  await s.saveLesson(lessonNamed("r1", "AVD")); await s.saveLesson(lessonNamed("r2", "Host Pool"));
+  const a = await s.linkTerm("r1", "Scaling Plan", make);
+  const b = await s.linkTerm("r2", " scaling  plan ", make);
+  const c = await s.linkTerm("r2", "SCALING PLAN", make);
+  assert.equal(made, 1); assert.equal(b.created, false); assert.equal(a.id, b.id); assert.equal(c.id, a.id);
+  assert.equal((await s.listEdges()).length, 2);
+  assert.equal((await s.listLessons()).length, 3);
+});
+test("zwei gleichzeitige linkTerm-Aufrufe rufen createLesson einmal", async () => {
+  const s = createStore(fakeDb()); let made = 0;
+  const make = async () => { made++; await new Promise((r) => setTimeout(r, 5)); return lessonNamed(undefined, "Scaling Plan"); };
+  const [a, b] = await Promise.all([s.linkTerm("r1", "Scaling Plan", make), s.linkTerm("r1", "scaling plan", make)]);
+  assert.equal(made, 1); assert.equal(a.id, b.id);
+  assert.equal((await s.listEdges()).length, 1);
+});
+test("linkTerm: schlägt createLesson fehl, bleibt nichts hängen und ein neuer Versuch geht", async () => {
+  const s = createStore(fakeDb());
+  await assert.rejects(s.linkTerm("r1", "X", async () => { throw { code: "rate_limited" }; }), { code: "rate_limited" });
+  const r = await s.linkTerm("r1", "X", async () => lessonNamed(undefined, "X"));
+  assert.equal(r.created, true);
+});
+test("store ohne db: ready false, Lesen liefert leer, Schreiben wirft code 'no_db'", async () => {
+  const s = createStore(null);
+  assert.equal(s.ready, false);
+  assert.deepEqual(await s.listLessons(), []);
+  assert.deepEqual(await s.listQueue(), []);
+  assert.equal((await s.getSettings()).autoPlay, true);
+  await assert.rejects(s.saveLesson(sampleLesson()), { code: "no_db" });
+  await assert.rejects(s.enqueue({ type: "url" }), { code: "no_db" });
+});
+test("markSeen schreibt nur bei Änderung; resetProgress löscht", async () => {
+  const db = fakeDb(); const s = createStore(db);
+  await s.markSeen("l1", 0); const w = db.writes;
+  await s.markSeen("l1", 0);
+  assert.equal(db.writes, w);
+  await s.markSeen("l1", 2);
+  assert.deepEqual((await s.getProgress("l1")).seen, [0, 2]);
+  await s.resetProgress("l1");
+  assert.deepEqual((await s.getProgress("l1")).seen, []);
+});
+test("enqueue setzt status open und createdAt; listQueue liefert es", async () => {
+  const s = createStore(fakeDb(), { now: () => new Date("2026-11-28T10:00:00Z") });
+  const id = await s.enqueue({ type: "url", url: "https://example.com", topic: "x", profile: "" });
+  const [item] = await s.listQueue();
+  assert.equal(item.id, id); assert.equal(item.status, "open"); assert.equal(item.createdAt, "2026-11-28T10:00:00.000Z");
+});
+test("enqueue mit langem Text legt queueText-Teile zu je 20000 Zeichen an", async () => {
+  const db = fakeDb(); const s = createStore(db);
+  const id = await s.enqueue({ type: "pdf", topic: "Handbuch", profile: "" }, "x".repeat(45000));
+  const item = (await s.listQueue())[0];
+  assert.equal(item.textParts, 3);
+  assert.equal(db.data.get(`queueText/${id}_0`).text.length, 20000);
+  assert.equal(db.data.get(`queueText/${id}_2`).text.length, 5000);
+});
+test("saveSettings und savePosition werden gelesen", async () => {
+  const s = createStore(fakeDb());
+  await s.saveSettings({ profile: "", profileOn: false, voice: "off", autoPlay: false });
+  assert.equal((await s.getSettings()).voice, "off");
+  await s.savePosition("l1", { x: 10, y: 20 });
+  assert.deepEqual(await s.listPositions(), { l1: { x: 10, y: 20 } });
+});
+test("watchLessons meldet Änderungen und lässt sich abmelden", async () => {
+  const s = createStore(fakeDb()); const seen = [];
+  const off = s.watchLessons((list) => seen.push(list.length));
+  await s.saveLesson(lessonNamed("a", "A")); await new Promise((r) => setTimeout(r, 2));
+  off(); await s.saveLesson(lessonNamed("b", "B"));
+  assert.equal(seen.at(-1), 1);
+});
