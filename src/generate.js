@@ -1,5 +1,5 @@
 // Prompts und Schnellversion über `sample`. Höchstens 3 Aufrufe pro Lektion.
-import { parseLessonText, validateLesson, cleanTips, normalizeTitle, ICON_NAMES, MAX_STEPS } from "./schema.js";
+import { parseLessonText, validateLesson, cleanTips, normalizeTitle, ICON_NAMES, MAX_STEPS, cleanGuide, MAX_GUIDE_STEPS } from "./schema.js";
 
 export const LESSON_FORMAT = `{
   "schemaVersion": 1,
@@ -26,7 +26,9 @@ export const LESSON_FORMAT = `{
   "terms": [ { "term": "Fachbegriff", "hint": "ein Satz dazu" } ],
   "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ],
   "next": [ { "topic": "verwandtes Thema", "why": "ein Satz, warum es sich als Nächstes lohnt" } ],
-  "issues": [ { "title": "bekanntes aktuelles Problem", "text": "ein bis zwei Sätze: was betroffen ist und seit wann" } ]
+  "issues": [ { "title": "bekanntes aktuelles Problem", "text": "ein bis zwei Sätze: was betroffen ist und seit wann" } ],
+  "practice": { "requirements": [ "eine Voraussetzung oder Abhängigkeit in einem Satz" ],
+    "pitfalls": [ { "symptom": "woran man den Fehler erkennt", "cause": "die häufigste Ursache", "fix": "was ihn behebt" } ] }
 }`;
 
 export const DEMO_FORMAT = `Demo-Formen (statt "demo": null):
@@ -34,7 +36,9 @@ export const DEMO_FORMAT = `Demo-Formen (statt "demo": null):
   "outcomes": [ { "when": { "s1": true }, "text": "Folge in einem Satz", "highlight": ["a"] } ], "fallback": "Normalzustand in einem Satz" }
 { "type": "window", "title": "Fenstertitel", "start": "w1",
   "screens": [ { "id": "w1", "heading": "Abschnitt", "fields": [ { "label": "Feld", "value": "Wert" } ],
-    "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ] }`;
+    "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ] }
+{ "type": "slider", "prompt": "Was passiert, wenn der Wert steigt?", "label": "Grösse, die sich ändert", "unit": "Einheit", "min": 0, "max": 100, "step": 10, "start": 20,
+  "ranges": [ { "upTo": 40, "text": "Folge bis 40 in einem Satz", "highlight": ["a"] }, { "upTo": 100, "text": "Folge darüber in einem Satz", "highlight": ["b"] } ] }`;
 
 export const LESSON_RULES = `Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
@@ -45,9 +49,10 @@ export const LESSON_RULES = `Regeln:
 - "builds": true ist optional und lässt einen Schritt auf dem Tafelbild des vorherigen Schritts weiterzeichnen: Alles Bisherige bleibt stehen, "elements" nennt dann nur die neuen Elemente (neue ids, noch freie Rasterfelder); Pfeile, "focus" und "flow" dürfen auf frühere Elemente zeigen. Nutze das, wenn ein Bild Stück für Stück wächst (eine Architektur, ein Ablauf über mehrere Schritte). Insgesamt stehen höchstens 12 Elemente auf der Tafel. Beginnt ein neuer Gedanke, starte ohne "builds" mit leerer Tafel. Der erste Schritt hat nie "builds".
 - "commands" ist optional: Kommt in einem Schritt ein Befehl vor (cmd, PowerShell, Bash, CLI, Registry-Pfad, Skriptzeile), steht er wörtlich und vollständig in "commands" dieses Schritts, einer pro Eintrag, mit "shell" (z. B. "PowerShell", "cmd", "Azure CLI") und einem Satz in "note". Befehle werden nicht vorgelesen: Die gesprochene Zeile sagt nur, was der Befehl bewirkt. Erfinde keine Befehle; lass "commands" weg, wenn der Schritt keinen braucht.
 - "issues": Gibt es bei dieser Technologie bekannte aktuelle Probleme (ein fehlerhaftes Update, ein offener Bug, eine Störung, eine angekündigte Abschaltung), nenne sie ausdrücklich, höchstens 4, jeweils mit kurzem Titel und ein bis zwei Sätzen. Nenne nur, was du sicher weisst; sonst ist "issues" eine leere Liste. Der Troubleshooting-Weg gehört nicht hierher, er wird auf Wunsch als eigene Lektion erklärt.
+- "practice" beschreibt die reale Umsetzung. "requirements": 2 bis 8 Voraussetzungen und Abhängigkeiten, je ein Satz (Lizenzen, Rollen und Rechte, Netzwerk, Versionen, was vorher eingerichtet sein muss). "pitfalls": 2 bis 6 häufige Fehler bei der Umsetzung, jeweils mit "symptom" (woran man ihn erkennt), "cause" (häufigste Ursache) und "fix" (Behebung). Nenne nur, was du sicher weisst; bei einem Thema ohne praktische Umsetzung (reine Begriffe, Geschichte) sind beide Listen leer.
 - Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: ${ICON_NAMES.join(", ")}. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt; nicht jeder Kasten braucht eines. "icon" ist optional.
 - Beschriftungen auf der Tafel sind kurz (höchstens 3 Wörter); die Erklärung steht in den gesprochenen Zeilen.
-- Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
+- Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "slider" zeigt, wie sich eine Grösse auswirkt (z. B. Anzahl Benutzer, Auslastung, Wartezeit), mit 2 bis 5 Bereichen; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
@@ -108,12 +113,12 @@ export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, tod
     : "";
   const parent = parentTitle ? `\nDie Lektion vertieft einen Begriff aus der Lektion «${parentTitle}». Wiederhole deren Überblick nicht.\n` : "";
   let task = "Liefere die ganze Lektion.";
-  if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms", "cards", "next" und "issues" weg.`;
+  if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms", "cards", "next", "issues" und "practice" weg.`;
   if (part && part !== 1 && part.tail) {
-    task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Alle Schritte gibt es schon. Liefere nur {"terms": [...], "cards": [...], "next": [...], "issues": [...]}.`;
+    task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Alle Schritte gibt es schon. Liefere nur {"terms": [...], "cards": [...], "next": [...], "issues": [...], "practice": {...}}.`;
   } else if (part && part !== 1) {
     const to = part.to ?? (part.outline.length || "Ende");
-    const rest = part.last === false ? "" : ', "terms": [...], "cards": [...], "next": [...], "issues": [...]';
+    const rest = part.last === false ? "" : ', "terms": [...], "cards": [...], "next": [...], "issues": [...], "practice": {...}';
     task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Die Schritte 1 bis ${part.done} gibt es schon. Liefere nur {"steps": [die Schritte ${part.done + 1} bis ${to}]${rest}}. Schritt ${part.done + 1} beginnt mit leerer Tafel (ohne "builds").`;
   }
   return localize(`Du erstellst eine Lektion für eine Lern-App, die Inhalte an einer animierten Wandtafel erklärt und vorliest.
@@ -189,7 +194,7 @@ export async function generateQuick(sample, args) {
       catch (e) { if (!steps.length) throw e; failed = true; break; }
       const more = Array.isArray(two.steps) ? two.steps : [];
       steps.push(...more.slice(0, MAX_STEPS - done));
-      if (last && (two.terms || two.cards)) { raw.terms = two.terms; raw.cards = two.cards; raw.next = two.next; raw.issues = two.issues; closed = true; }
+      if (last && (two.terms || two.cards)) { raw.terms = two.terms; raw.cards = two.cards; raw.next = two.next; raw.issues = two.issues; raw.practice = two.practice; closed = true; }
       if (last || !more.length) break;
     }
     incomplete = failed || (outline.length > 0 && steps.length < outline.length);
@@ -197,7 +202,7 @@ export async function generateQuick(sample, args) {
     if (!closed && !failed && steps.length && outline.length && calls < MAX_CALLS) {
       try {
         const tail = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline: outline.slice(0, steps.length), tail: true } }))).text) ?? {};
-        raw.terms = tail.terms ?? raw.terms; raw.cards = tail.cards ?? raw.cards; raw.next = tail.next ?? raw.next; raw.issues = tail.issues ?? raw.issues;
+        raw.terms = tail.terms ?? raw.terms; raw.cards = tail.cards ?? raw.cards; raw.next = tail.next ?? raw.next; raw.issues = tail.issues ?? raw.issues; raw.practice = tail.practice ?? raw.practice;
       } catch { /* die Schritte sind da; Begriffe und Karten fehlen dann */ }
     }
   }
@@ -225,6 +230,31 @@ Deutsch in Schweizer Schreibweise (immer "ss"), Fachbegriffe bleiben englisch.`;
 }
 
 // Fragt Claude einmal nach Tipps zum Weiterlernen. Bereits vorhandene Themen fallen weg.
+// Schritt-für-Schritt-Anleitung zur realen Umsetzung, erst auf Wunsch. via: "portal" (Oberfläche) oder "cli" (Befehlszeile).
+export function buildGuidePrompt({ lesson, via, profile }) {
+  const way = via === "cli" ? "über die Befehlszeile (PowerShell, CLI oder cmd, was beim Thema üblich ist)" : "über die grafische Oberfläche (Portal, Konsole, Einstellungsfenster)";
+  const req = lesson.practice?.requirements?.length ? `\nBekannte Voraussetzungen: ${lesson.practice.requirements.join("; ")}` : "";
+  return `Jemand hat die Lektion «${lesson.title}» durchgearbeitet (Schritte: ${lesson.steps.map((s) => s.title).join("; ")}) und will das Thema jetzt in einer echten Umgebung umsetzen.${req}
+${profileBlock(profile)}
+Schreibe eine Schritt-für-Schritt-Anleitung ${way}.
+
+Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
+{ "guide": [ { "title": "kurzer Titel des Schritts", "action": "was genau zu tun ist, ein bis drei Sätze", "check": "woran man erkennt, dass der Schritt geklappt hat, ein Satz", "commands": [ { "shell": "PowerShell", "code": "vollständiger Befehl", "note": "ein Satz, was er tut" } ] } ] }
+- 4 bis ${MAX_GUIDE_STEPS} Schritte in der Reihenfolge, in der man sie ausführt. Der erste Schritt prüft die Voraussetzungen.
+- Jeder Schritt hat genau eine Handlung und ein "check". "commands" nur, wenn der Schritt einen Befehl braucht; Befehle wörtlich und vollständig, Platzhalter in spitzen Klammern wie <ressourcengruppe>.
+- Nenne Menüs, Schaltflächen und Parameter mit ihrem echten englischen Namen. Erfinde keine Namen: Bist du bei einem Namen oder Parameter nicht sicher, sag im Schritt, dass er zu prüfen ist.
+- Auf Deutsch in Schweizer Schreibweise (immer "ss"). Fachbegriffe bleiben englisch.`;
+}
+export async function generateGuide(sample, { lesson, via = "portal", profile, language, clear } = {}) {
+  if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
+  let reply;
+  try { reply = await sample(localize(buildGuidePrompt({ lesson, via, profile }), language, clear ? "answer" : false), { modelTier: "complex", cache: false }); }
+  catch (e) { throw fail(e); }
+  const guide = cleanGuide(parseLessonText(reply?.text)?.guide);
+  if (!guide.length) throw { code: "failed", message: "" };
+  return guide;
+}
+
 export async function generateTips(sample, { titles = [], profile, language, clear } = {}) {
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;

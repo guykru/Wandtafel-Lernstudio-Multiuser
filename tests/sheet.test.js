@@ -61,3 +61,15 @@ test("Spickzettel schützt Inhalte vor dem Übersetzen, die eigene Beschriftung 
 test("Spickzettel als Datei trägt die Sprache der Oberfläche", () => {
   assert.match(sheetHtml(lesson(), {}, "en"), /<html lang="en">/);
 });
+test("Spickzettel enthält «In der Praxis»: Voraussetzungen, häufige Fehler und die Anleitung", () => {
+  const win = makeDom("<body></body>");
+  const l = lesson();
+  l.practice = { requirements: ["Rolle Contributor"], pitfalls: [{ symptom: "Anmeldung hängt", cause: "Profil gesperrt", fix: "Sitzung abmelden" }], guideVia: "portal",
+    guide: [{ title: "Pool anlegen", action: "Im Portal öffnen.", check: "Pool ist gelistet.", commands: [] }] };
+  const el = buildSheet(win.document, l);
+  assert.match(el.querySelector(".sheet-practice").textContent, /Rolle Contributor/);
+  assert.match(el.querySelector(".sheet-practice").textContent, /Anmeldung hängt.*Profil gesperrt.*Sitzung abmelden/s);
+  assert.match(el.querySelector(".sheet-practice").textContent, /Pool anlegen.*Pool ist gelistet/s);
+  assert.match(sheetHtml(l), /Rolle Contributor/);
+  assert.match(sheetHtml(l), /Pool ist gelistet/);
+});

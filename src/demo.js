@@ -67,6 +67,43 @@ function renderToggle(el, demo, onHighlight) {
   update(false);
 }
 
+// Regler: der erste Bereich, dessen Grenze der Wert nicht überschreitet; darüber gilt der letzte.
+export function evaluateSlider(demo, value) {
+  const ranges = demo?.ranges ?? [];
+  const r = ranges.find((x) => value <= x.upTo) ?? ranges.at(-1);
+  return { text: r?.text ?? "", highlight: r?.highlight ?? [] };
+}
+
+function renderSlider(el, demo, onHighlight) {
+  const doc = el.ownerDocument;
+  head(el, demo.prompt, "Zieh den Regler und schau, was sich unten ändert.");
+  const input = doc.createElement("input");
+  input.type = "range"; input.min = String(demo.min); input.max = String(demo.max); input.step = String(demo.step); input.value = String(demo.start);
+  input.setAttribute("aria-label", demo.label);
+  const name = node(doc, "span", "name", demo.label); name.setAttribute("translate", "no");
+  const value = node(doc, "span", "slider-value"); value.setAttribute("translate", "no");
+  const row = node(doc, "label", "slider"); row.append(name, input, value);
+  const result = node(doc, "div", "result");
+  const label = node(doc, "span", "result-label");
+  const out = node(doc, "p", "outcome"); out.setAttribute("aria-live", "polite"); out.setAttribute("translate", "no");
+  result.append(label, out);
+  const reset = node(doc, "button", "", "Zurücksetzen"); reset.type = "button";
+  const update = (notify) => {
+    const v = Number(input.value), changed = v !== demo.start;
+    const r = evaluateSlider(demo, v);
+    value.textContent = `${v}${demo.unit ? " " + demo.unit : ""}`;
+    out.textContent = r.text;
+    label.textContent = changed ? "Das passiert jetzt" : "Ausgangslage";
+    result.classList.toggle("changed", changed);
+    reset.hidden = !changed;
+    if (notify) onHighlight(changed ? r.highlight : []);
+  };
+  input.addEventListener("input", () => update(true));
+  reset.addEventListener("click", () => { input.value = String(demo.start); update(true); });
+  el.append(row, result, reset);
+  update(false);
+}
+
 function renderWindow(el, demo) {
   const doc = el.ownerDocument;
   head(el, "", "Klick dich durch das Fenster. Es ist vereinfacht und zeigt nur das Wesentliche.");
@@ -106,4 +143,5 @@ export function renderDemo(el, demo, { onHighlight = () => {} } = {}) {
   if (!demo) return;
   if (demo.type === "toggle") renderToggle(el, demo, onHighlight);
   else if (demo.type === "window") renderWindow(el, demo);
+  else if (demo.type === "slider") renderSlider(el, demo, onHighlight);
 }

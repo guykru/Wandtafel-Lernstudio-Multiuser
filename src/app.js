@@ -3,7 +3,7 @@ import { validateLesson, normalizeTitle, hasImages, imageAssetIds, MAX_STEPS, sc
 import { createVoice } from "./voice.js";
 import { createPlayer } from "./player.js";
 import { createStore } from "./store.js";
-import { generateQuick, generateTips, generateFromImages, generateImageStep, cleanLength, cleanLanguage } from "./generate.js";
+import { generateQuick, generateTips, generateFromImages, generateImageStep, cleanLength, cleanLanguage, generateGuide } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { classifyInput, extractPdfText } from "./sources.js";
@@ -12,6 +12,7 @@ import { effectiveStatus, queueLabel } from "./queue.js";
 import { createTranslator } from "./i18n.js";
 import { EN, EN_PATTERNS } from "./i18n-en.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
+import { buildPractice } from "./practice-view.js";
 import { showSettings as showSettingsView } from "./settings-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
 import { buildList, LIST_SORTS } from "./listview.js";
@@ -672,6 +673,20 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         } });
         return h("div", { class: "issue" }, h("strong", { translate: "no", text: x.title }), x.text ? h("p", { translate: "no", text: x.text }) : null, h("div", { class: "controls" }, b, status));
       })) : null;
+    // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
+    const practiceBox = buildPractice(doc, {
+      practice: lesson.practice,
+      note: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft gegen aktuelle Quellen.` : `Recherchiert am ${formatDate(lesson.asOf)}.`,
+      canGenerate: !!sample, messageOf,
+      onGenerate: async (via) => {
+        const guide = await generateGuide(sample, { lesson, via, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+        lesson.practice = { ...lesson.practice, guide, guideVia: via };
+        const full = { ...lesson, id: cur.id };
+        if (store.ready) await store.saveLesson(full); else state.local.set(cur.id, full);
+        state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
+        return guide;
+      },
+    });
     const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
     const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
     const research = h("button", { type: "button", "data-act": "research" });
@@ -813,7 +828,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         } }),
         h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
           if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
-          const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand" }).map(([k, v]) => [k, translator.text(v)]));
+          const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung" }).map(([k, v]) => [k, translator.text(v)]));
           try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage) }); sheetMsg.textContent = "Spickzettel übergeben."; }
           catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
         } }),
@@ -1034,7 +1049,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     view.replaceChildren(...[
       h("div", { class: "frame" },
         h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
-        meta, plan, issuesBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+        meta, plan, issuesBox, practiceBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
         h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,

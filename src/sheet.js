@@ -10,7 +10,10 @@ export function sheetData(lesson) {
   const commands = (lesson.steps ?? []).flatMap((s, i) => (s.commands ?? []).map((c) => ({ step: i + 1, shell: String(c.shell ?? ""), code: String(c.code ?? ""), note: String(c.note ?? "") })));
   const terms = (lesson.terms ?? []).map((t) => ({ term: String(t.term ?? ""), hint: String(t.hint ?? "") }));
   const issues = (lesson.issues ?? []).map((x) => ({ title: String(x.title ?? ""), text: String(x.text ?? "") }));
-  return { title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues };
+  const pr = lesson.practice ?? {};
+  const practice = { requirements: (pr.requirements ?? []).map(String), pitfalls: (pr.pitfalls ?? []).map((x) => ({ symptom: String(x.symptom ?? ""), cause: String(x.cause ?? ""), fix: String(x.fix ?? "") })),
+    guide: (pr.guide ?? []).map((g) => ({ title: String(g.title ?? ""), action: String(g.action ?? ""), check: String(g.check ?? ""), commands: (g.commands ?? []).map((c) => String(c.code ?? "")) })) };
+  return { title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
 }
 
 export function buildSheet(doc, lesson) {
@@ -55,6 +58,28 @@ export function buildSheet(doc, lesson) {
     const box = part("sheet-issues", "Aktuelle Probleme");
     for (const x of d.issues) { const p = el("p"); p.setAttribute("translate", "no"); p.appendChild(el("strong", "", x.title + (x.text ? ": " : ""))); p.appendChild(doc.createTextNode(x.text)); box.appendChild(p); }
   }
+  if (d.hasPractice) {
+    const box = part("sheet-practice", "In der Praxis");
+    const no = (n) => { n.setAttribute("translate", "no"); return n; };
+    if (d.practice.requirements.length) { box.appendChild(el("p", "meta", "Voraussetzungen und Abhängigkeiten")); const ul = no(el("ul")); for (const r of d.practice.requirements) ul.appendChild(el("li", "", r)); box.appendChild(ul); }
+    if (d.practice.pitfalls.length) {
+      box.appendChild(el("p", "meta", "Häufige Fehler"));
+      const ul = no(el("ul"));
+      for (const x of d.practice.pitfalls) { const li = el("li"); li.appendChild(el("strong", "", x.symptom)); li.appendChild(doc.createTextNode([x.cause, x.fix].filter(Boolean).map((t) => " – " + t).join(""))); ul.appendChild(li); }
+      box.appendChild(ul);
+    }
+    if (d.practice.guide.length) {
+      box.appendChild(el("p", "meta", "Schritt-für-Schritt-Anleitung"));
+      const ol = no(el("ol"));
+      for (const g of d.practice.guide) {
+        const li = el("li"); li.appendChild(el("strong", "", g.title)); li.appendChild(el("p", "", g.action));
+        for (const c of g.commands) { const pre = el("pre"); pre.appendChild(el("code", "", c)); li.appendChild(pre); }
+        if (g.check) li.appendChild(el("p", "", "✓ " + g.check));
+        ol.appendChild(li);
+      }
+      box.appendChild(ol);
+    }
+  }
   return root;
 }
 
@@ -64,7 +89,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 // Eigenständige Datei ohne Skripte; alle Inhalte sind maskiert. labels: Überschriften in der Sprache der Oberfläche.
 export function sheetHtml(lesson, labels = {}, lang = "de") {
-  const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", ...labels };
+  const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", ...labels };
   const d = sheetData(lesson);
   const out = [`<!DOCTYPE html><html lang="${lang === "en" ? "en" : "de"}"><head><meta charset="utf-8"><title>${esc(d.title)}</title>`,
     "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;color:#111}h1{font-size:1.5em;margin:0 0 .2em}h2{font-size:1.05em;margin:1.2em 0 .3em;border-bottom:1px solid #999}pre{background:#f2f2f2;padding:.5em .7em;white-space:pre-wrap;word-break:break-word;margin:.2em 0}dt{font-weight:600}dd{margin:0 0 .4em 1em}.m{color:#555;font-size:.85em;margin:.6em 0 0}</style></head><body>",
@@ -73,6 +98,12 @@ export function sheetHtml(lesson, labels = {}, lang = "de") {
   if (d.terms.length) out.push(`<h2>${esc(L.terms)}</h2><dl>${d.terms.map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.hint)}</dd>`).join("")}</dl>`);
   if (d.commands.length) out.push(`<h2>${esc(L.commands)}</h2>${d.commands.map((c) => `<p class="m">${esc(L.step)} ${c.step}${c.shell ? " · " + esc(c.shell) : ""}</p><pre>${esc(c.code)}</pre>${c.note ? `<p>${esc(c.note)}</p>` : ""}`).join("")}`);
   if (d.issues.length) out.push(`<h2>${esc(L.issues)}</h2>${d.issues.map((x) => `<p><strong>${esc(x.title)}</strong>${x.text ? ": " + esc(x.text) : ""}</p>`).join("")}`);
+  if (d.hasPractice) {
+    out.push(`<h2>${esc(L.practice)}</h2>`);
+    if (d.practice.requirements.length) out.push(`<p class="m">${esc(L.requirements)}</p><ul>${d.practice.requirements.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`);
+    if (d.practice.pitfalls.length) out.push(`<p class="m">${esc(L.pitfalls)}</p><ul>${d.practice.pitfalls.map((x) => `<li><strong>${esc(x.symptom)}</strong>${[x.cause, x.fix].filter(Boolean).map((t) => " – " + esc(t)).join("")}</li>`).join("")}</ul>`);
+    if (d.practice.guide.length) out.push(`<p class="m">${esc(L.guide)}</p><ol>${d.practice.guide.map((g) => `<li><strong>${esc(g.title)}</strong><p>${esc(g.action)}</p>${g.commands.map((c) => `<pre>${esc(c)}</pre>`).join("")}${g.check ? `<p>✓ ${esc(g.check)}</p>` : ""}</li>`).join("")}</ol>`);
+  }
   out.push("</body></html>");
   return out.join("");
 }

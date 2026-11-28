@@ -374,3 +374,28 @@ test("klare Regeln passen zum Auftrag: Gesamtbild nur am Anfang, Zusammenfassung
   const ans = buildAnswerPrompt({ lesson, stepIndex: 0, question: 'Was ist ein Bildschritt mit "steps"?', clear: true });
   assert.doesNotMatch(ans, /Schritt 1 zeigt das Gesamtbild/);
 });
+
+// ---------- In der Praxis ----------
+test("der Auftrag verlangt «practice» mit Voraussetzungen und häufigen Fehlern und kennt den Regler", () => {
+  const p = buildLessonPrompt(args);
+  assert.match(p, /"practice"/);
+  assert.match(p, /"requirements"/);
+  assert.match(p, /"pitfalls"/);
+  assert.match(p, /"type": "slider"/);
+  assert.match(buildLessonPrompt({ ...args, part: 1, length: "long" }), /"issues" und "practice" weg/);
+});
+test("generateGuide: liefert die bereinigten Schritte der Anleitung; der Auftrag nennt Weg und Voraussetzungen", async () => {
+  const { generateGuide } = await import("../src/generate.js");
+  const l = { ...sampleLesson(), practice: { requirements: ["Rolle Contributor"], pitfalls: [] } };
+  const sample = fakeSample([JSON.stringify({ guide: [{ title: "Pool anlegen", action: "New-AzWvdHostPool ausführen.", check: "Der Pool ist gelistet.", commands: [{ shell: "PowerShell", code: "New-AzWvdHostPool -Name hp1", note: "Legt den Pool an." }] }, { title: "", action: "" }] })]);
+  const guide = await generateGuide(sample, { lesson: l, via: "cli", profile: "", language: "de", clear: true });
+  assert.equal(guide.length, 1);
+  assert.equal(guide[0].commands[0].shell, "PowerShell");
+  assert.match(sample.calls[0].input, /Befehlszeile/);
+  assert.match(sample.calls[0].input, /Rolle Contributor/);
+  assert.match(sample.calls[0].input, /Azure Virtual Desktop/);
+});
+test("generateGuide: unbrauchbare Antwort ist ein Fehler", async () => {
+  const { generateGuide } = await import("../src/generate.js");
+  await assert.rejects(() => generateGuide(fakeSample(["kein json"]), { lesson: sampleLesson(), via: "portal" }), (e) => e.code === "failed");
+});

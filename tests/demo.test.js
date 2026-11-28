@@ -84,3 +84,30 @@ test("window-Demo hat denselben Kopf und eine Anleitung", () => {
   assert.equal(el.querySelector(".demo-tag").textContent, "Probier es aus");
   assert.match(el.querySelector(".demo-hint").textContent, /Klick/);
 });
+
+// ---------- Regler ----------
+const slider = () => ({ type: "slider", prompt: "Wie voll ist der Host?", label: "Sitzungen", min: 0, max: 20, step: 5, start: 5, unit: "Benutzer",
+  ranges: [{ upTo: 10, text: "Der Host hat Reserve.", highlight: ["a"] }, { upTo: 20, text: "Der Host ist voll.", highlight: ["b"] }] });
+test("evaluateSlider: der erste Bereich, dessen Grenze der Wert nicht überschreitet; darüber der letzte", async () => {
+  const { evaluateSlider } = await import("../src/demo.js");
+  assert.equal(evaluateSlider(slider(), 5).text, "Der Host hat Reserve.");
+  assert.equal(evaluateSlider(slider(), 10).text, "Der Host hat Reserve.");
+  assert.equal(evaluateSlider(slider(), 15).text, "Der Host ist voll.");
+  assert.equal(evaluateSlider(slider(), 99).text, "Der Host ist voll.");
+});
+test("Regler: zeigt Wert und Folge, Ziehen ändert beides und hebt Elemente hervor, Zurücksetzen stellt den Start her", () => {
+  const w = makeDom("<div id='d'></div>"); const el = w.document.getElementById("d");
+  const seen = [];
+  renderDemo(el, slider(), { onHighlight: (ids) => seen.push(ids) });
+  const input = el.querySelector('input[type="range"]');
+  assert.equal(input.value, "5");
+  assert.equal(input.getAttribute("aria-label"), "Sitzungen");
+  assert.match(el.querySelector(".slider-value").textContent, /5 Benutzer/);
+  assert.equal(el.querySelector(".outcome").textContent, "Der Host hat Reserve.");
+  input.value = "20"; input.dispatchEvent(new w.Event("input", { bubbles: true }));
+  assert.equal(el.querySelector(".outcome").textContent, "Der Host ist voll.");
+  assert.deepEqual(seen.at(-1), ["b"]);
+  [...el.querySelectorAll("button")].find((b) => b.textContent === "Zurücksetzen").click();
+  assert.equal(input.value, "5");
+  assert.equal(el.querySelector(".outcome").textContent, "Der Host hat Reserve.");
+});

@@ -103,6 +103,17 @@ function cleanDemo(raw, ids) {
     const start = screens.some((s) => s.id === raw.start) ? raw.start : screens[0].id;
     return { type: "window", title: str(raw.title), start, screens };
   }
+  if (raw.type === "slider") {
+    // Regler: ein Wert, mehrere Bereiche mit je einer Folge
+    const num = (v, d) => (Number.isFinite(v) ? v : d);
+    const min = num(raw.min, 0), max = Math.max(min + 1, num(raw.max, 100));
+    const ranges = arr(raw.ranges).filter((r) => isObj(r) && Number.isFinite(r.upTo) && str(r.text))
+      .map((r) => ({ upTo: r.upTo, text: r.text, highlight: arr(r.highlight).filter((id) => ids.has(id)) }))
+      .sort((a, b) => a.upTo - b.upTo).slice(0, 5);
+    if (!ranges.length) return null;
+    const step = Math.max(1, Math.min(max - min, num(raw.step, 1)));
+    return { type: "slider", prompt: str(raw.prompt), label: str(raw.label, "Wert"), unit: str(raw.unit).slice(0, 20), min, max, step, start: Math.max(min, Math.min(max, num(raw.start, min))), ranges };
+  }
   return null;
 }
 
@@ -151,6 +162,22 @@ function cleanCommands(raw) {
   const list = arr(raw).filter((c) => isObj(c) && str(c.code).trim() && c.code.trim().length <= MAX_COMMAND_LENGTH).slice(0, MAX_COMMANDS)
     .map((c) => ({ code: c.code.trim(), shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim() }));
   return list.length ? { commands: list } : {};
+}
+
+// «In der Praxis»: Voraussetzungen, häufige Fehler und eine optionale Schritt-für-Schritt-Anleitung.
+export const MAX_GUIDE_STEPS = 12;
+export function cleanGuide(raw) {
+  return arr(raw).filter((g) => isObj(g) && str(g.title).trim() && str(g.action).trim()).slice(0, MAX_GUIDE_STEPS)
+    .map((g) => ({ title: g.title.trim(), action: g.action.trim(), check: str(g.check).trim(), commands: cleanCommands(g.commands).commands ?? [] }));
+}
+function cleanPractice(raw) {
+  if (!isObj(raw)) return {};
+  const requirements = arr(raw.requirements).filter((x) => typeof x === "string" && x.trim()).slice(0, 8).map((x) => x.trim());
+  const pitfalls = arr(raw.pitfalls).filter((x) => isObj(x) && str(x.symptom).trim()).slice(0, 6)
+    .map((x) => ({ symptom: x.symptom.trim(), cause: str(x.cause).trim(), fix: str(x.fix).trim() }));
+  const guide = cleanGuide(raw.guide);
+  if (!requirements.length && !pitfalls.length && !guide.length) return {};
+  return { practice: { requirements, pitfalls, ...(guide.length ? { guide, guideVia: raw.guideVia === "cli" ? "cli" : "portal" } : {}) } };
 }
 
 // board: die Tafel, auf der ein Schritt mit "builds" weiterzeichnet ({ ids, stations }), sonst null.
@@ -237,6 +264,7 @@ export function validateLesson(raw) {
     issues: arr(r.issues).filter((x) => isObj(x) && str(x.title).trim()).slice(0, 4).map((x) => ({ title: x.title.trim(), text: str(x.text).trim() })),
     cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front), back: side(c.back) }))
       .filter((c) => c.front.text && c.back.text),
+    ...cleanPractice(r.practice),
   };
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).

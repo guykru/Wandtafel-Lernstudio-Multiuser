@@ -253,3 +253,39 @@ test("lange Befehle bleiben ganz; überlange fallen weg, statt abgeschnitten zu 
   const st = validateLesson(raw).lesson.steps[0];
   assert.deepEqual(st.commands.map((c) => c.code), [long.trim(), "ok"]);
 });
+
+// ---------- In der Praxis ----------
+test("practice: Voraussetzungen, häufige Fehler und Anleitung werden bereinigt und begrenzt", () => {
+  const raw = sampleLesson();
+  raw.practice = {
+    requirements: ["Rolle «Desktop Virtualization Contributor»", "", 7, ...Array(10).fill("x")],
+    pitfalls: [{ symptom: "Anmeldung hängt", cause: "Profil gesperrt", fix: "Sitzung abmelden" }, { symptom: "", cause: "x", fix: "y" }, "kaputt"],
+    guideVia: "portal",
+    guide: [{ title: "Host Pool anlegen", action: "Im Portal «Host pools» öffnen.", check: "Der Pool erscheint in der Liste.", commands: [{ shell: "PowerShell", code: "Get-AzWvdHostPool", note: "" }] }, { title: "", action: "" }],
+  };
+  const { lesson } = validateLesson(raw);
+  assert.equal(lesson.practice.requirements.length, 8);
+  assert.equal(lesson.practice.requirements[0], "Rolle «Desktop Virtualization Contributor»");
+  assert.deepEqual(lesson.practice.pitfalls, [{ symptom: "Anmeldung hängt", cause: "Profil gesperrt", fix: "Sitzung abmelden" }]);
+  assert.equal(lesson.practice.guideVia, "portal");
+  assert.equal(lesson.practice.guide.length, 1);
+  assert.equal(lesson.practice.guide[0].commands[0].code, "Get-AzWvdHostPool");
+  assert.equal(lesson.practice.guide[0].check, "Der Pool erscheint in der Liste.");
+});
+test("practice fehlt, wenn nichts Brauchbares drin steht", () => {
+  assert.equal("practice" in validateLesson(sampleLesson()).lesson, false);
+  assert.equal("practice" in validateLesson({ ...sampleLesson(), practice: { requirements: [], pitfalls: "x" } }).lesson, false);
+});
+test("Demo «slider»: Bereiche werden sortiert, Grenzen bereinigt; ohne Bereiche keine Demo", () => {
+  const raw = sampleLesson();
+  raw.steps[0].demo = { type: "slider", prompt: "Wie voll ist der Host?", label: "Sitzungen", min: 0, max: 20, step: 5, start: 99, unit: "Benutzer",
+    ranges: [{ upTo: 20, text: "Der Host ist voll.", highlight: ["b", "gibtsnicht"] }, { upTo: 10, text: "Der Host hat Reserve.", highlight: ["a"] }] };
+  raw.steps[1].demo = { type: "slider", label: "x", min: 0, max: 10, ranges: [] };
+  const { lesson } = validateLesson(raw);
+  const d = lesson.steps[0].demo;
+  assert.equal(d.type, "slider");
+  assert.deepEqual(d.ranges.map((r) => r.upTo), [10, 20]);
+  assert.deepEqual(d.ranges[1].highlight, ["b"]);
+  assert.equal(d.start, 20);
+  assert.equal(lesson.steps[1].demo, null);
+});

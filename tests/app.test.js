@@ -1604,3 +1604,50 @@ test("Befehlsliste: der Name der Shell ist vor dem Übersetzen geschützt", asyn
   await openL1($, win); await tick(20);
   assert.equal($("#commands .shell").textContent, "Art");
 });
+
+// ---------- In der Praxis ----------
+async function practiceLesson(answers = [], practice = {}) {
+  const db = fakeDb(); const raw = sampleLesson();
+  raw.practice = { requirements: ["Rolle Contributor", "Subnetz mit Zugriff auf Azure Files"], pitfalls: [{ symptom: "Anmeldung hängt", cause: "Profil gesperrt", fix: "Sitzung abmelden" }], ...practice };
+  db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+  const sample = fakeSample(answers);
+  const ctx = await boot({ caps: { db, sample } });
+  await openL1(ctx.$, ctx.win);
+  return { ...ctx, db, sample };
+}
+const guideReply = () => JSON.stringify({ guide: [{ title: "Pool anlegen", action: "Im Portal «Host pools» öffnen und «Create» wählen.", check: "Der Pool erscheint in der Liste.", commands: [{ shell: "PowerShell", code: "Get-AzWvdHostPool", note: "Prüft den Pool." }] }] });
+test("In der Praxis: Kasten mit Voraussetzungen und häufigen Fehlern; ohne Angaben fehlt er", async () => {
+  const { $, $$ } = await practiceLesson();
+  assert.match($("#practice summary").textContent, /In der Praxis/);
+  assert.equal($$("#practice .practice-req li").length, 2);
+  assert.match($("#practice .pitfall").textContent, /Anmeldung hängt/);
+  assert.match($("#practice .pitfall").textContent, /Ursache.*Profil gesperrt/s);
+  assert.match($("#practice .pitfall").textContent, /Behebung.*Sitzung abmelden/s);
+  assert.match($("#practice").textContent, /evtl\. veraltet/);
+  const plain = await lessonOpen();
+  assert.equal(plain.$("#practice"), null);
+});
+test("In der Praxis: «Anleitung erzeugen» fragt Claude für den gewählten Weg, zeigt und speichert die Schritte", async () => {
+  const { $, $$, win, db, sample } = await practiceLesson([guideReply()]);
+  const via = $("#guide-via"); via.value = "cli"; via.dispatchEvent(new win.Event("change", { bubbles: true }));
+  $('[data-act="guide"]').click(); await tick(60);
+  assert.equal(sample.calls.length, 1);
+  assert.match(sample.calls[0].input, /Befehlszeile/);
+  assert.equal($$("#guide-steps > li").length, 1);
+  assert.match($("#guide-steps").textContent, /Pool anlegen/);
+  assert.match($("#guide-steps").textContent, /Woran du es erkennst.*Der Pool erscheint in der Liste/s);
+  assert.equal($("#guide-steps code").textContent, "Get-AzWvdHostPool");
+  const saved = db.data.get("lessons/l1").practice;
+  assert.equal(saved.guide.length, 1);
+  assert.equal(saved.guideVia, "cli");
+  assert.match($(".count").textContent, /Schritt 1 \/ 5/); // die Lektion läuft unverändert weiter
+});
+test("In der Praxis: eine gespeicherte Anleitung steht gleich da; ein Fehler beim Erzeugen wird beim Knopf gemeldet", async () => {
+  const have = await practiceLesson([], { guideVia: "portal", guide: [{ title: "Pool anlegen", action: "Portal öffnen.", check: "Pool da.", commands: [] }] });
+  assert.equal(have.$$("#guide-steps > li").length, 1);
+  assert.match(have.$('[data-act="guide"]').textContent, /neu erzeugen/);
+  const bad = await practiceLesson([{ throw: "failed" }]);
+  bad.$('[data-act="guide"]').click(); await tick(60);
+  assert.ok(bad.$("#guide-msg").textContent.length > 5);
+  assert.equal(bad.$("#guide-steps"), null);
+});
