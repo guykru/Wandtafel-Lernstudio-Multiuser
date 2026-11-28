@@ -108,7 +108,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.settings = { ...state.settings, ...patch };
     if (store.ready && settingsLoaded) store.saveSettings(state.settings).catch(() => {});
   };
-  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait });
+  // Fällt die Claude-Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
+  let voiceNotice = null;
+  const VOICE_NOTES = {
+    rate_limited: "Die Claude-Stimme hat ihr Limit erreicht. Bis sie wieder frei ist, spricht die eingebaute Stimme.",
+    not_granted: "Vorlesen ist für diese App ausgeschaltet. Einschalten lässt es sich im Menü «Berechtigungen» des Artifacts; oder wähl im Menü «Mehr» die eingebaute Stimme.",
+    busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».",
+  };
+  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait,
+    onNotice: (code) => voiceNotice?.(VOICE_NOTES[code] ?? "Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig spricht die eingebaute Stimme.") });
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
   const dictation = createDictation(dictationCap, {
@@ -175,7 +183,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   };
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { setFocusMode(false); return; }
+    // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
+    if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
     const keys = state.current?.keys;
     if (!keys || (win.location.hash || "#karte") !== "#lektion" || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.defaultPrevented) return;
     const t = ev.target;
@@ -244,6 +253,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Lektion ----------
   function stopCurrent() {
+    voiceNotice = null;
     if (state.current?.player) state.current.player.stop();
     if (dictation.listening) { dictation.listening = false; dictation.stop(); }
     dictTarget = null;
@@ -268,7 +278,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win };
+  const lessonCtx = { setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win };
   function showLesson() { mapView.clear(); showLessonView(lessonCtx); }
 
   // ---------- Karteikarten ----------

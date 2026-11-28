@@ -12,7 +12,7 @@ import { renderScene, revealAll } from "./scene.js";
 let offMenu = null;
 
 export function showLesson(ctx) {
-  const { INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win } = ctx;
+  const { setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -25,6 +25,7 @@ export function showLesson(ctx) {
   const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
   cur.flash = "";
   const say = (t) => { msg.textContent = t; };
+  setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) say(t); }); // Ausfall der Claude-Stimme sichtbar machen
 
   // Vorhersehbar: vorab sagen, wie viel kommt und wie lange es etwa dauert (rund 2,3 Wörter pro Sekunde).
   const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
@@ -426,7 +427,7 @@ export function showLesson(ctx) {
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {
     moreMenu.addEventListener("click", (ev) => { if (ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) moreMenu.open = false; });
-    moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
+    moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.preventDefault(); ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
     // Nur ein Lauscher am Dokument, auch wenn die Ansicht mehrmals aufgebaut wird
     if (offMenu) doc.removeEventListener("click", offMenu);
     offMenu = (ev) => { if (moreMenu.isConnected && moreMenu.open && !moreMenu.contains(ev.target)) moreMenu.open = false; };

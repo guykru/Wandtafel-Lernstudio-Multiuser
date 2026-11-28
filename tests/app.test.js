@@ -2071,3 +2071,26 @@ test("Ohne Speicher wird «Karte aufräumen» nicht angeboten", async () => {
   const b = $('[data-act="arrange"]');
   assert.ok(!b || b.hidden);
 });
+test("Escape, das das Menü «Mehr» oder das Vollbild schliesst, wird beansprucht (sonst beendet die Plattform das Vorlesen)", async () => {
+  const { $, win } = await lessonOpen();
+  $("#lesson-more").open = true;
+  const ev1 = new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  $("#lesson-more summary").dispatchEvent(ev1);
+  assert.equal(ev1.defaultPrevented, true);
+  $('[data-act="focus"]').click(); await tick();
+  const ev2 = new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  win.document.dispatchEvent(ev2);
+  assert.equal(ev2.defaultPrevented, true);
+  const ev3 = new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  win.document.dispatchEvent(ev3);
+  assert.equal(ev3.defaultPrevented, false); // nichts mehr zu schliessen: Escape bleibt der Stopp der Plattform
+});
+test("Ausfall der Claude-Stimme wird in der Lektion gemeldet", async () => {
+  const db = seeded(); db.data.set("settings/main", { autoPlay: false, voice: "claude" });
+  const synth = fakeSynth();
+  const tts = fakeTts({ fail: "rate_limited" });
+  const { $, win } = await boot({ caps: { db, tts }, prepare: withSynth(synth) });
+  await openL1($, win); await tick(20);
+  $('[data-act="play"]').click(); await tick(80);
+  assert.match($("#view").textContent, /Claude-Stimme hat ihr Limit erreicht/);
+});

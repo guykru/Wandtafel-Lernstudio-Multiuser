@@ -35,11 +35,6 @@ test("rate_limited → einmal auf system ausweichen, kein Wiederholen", async ()
   assert.equal(r, "done"); assert.equal(tts.calls.length, 1); assert.equal(synth.spoken.length, 2);
   assert.deepEqual(v.available(), ["claude", "system", "off"]);
 });
-test("not_granted entfernt claude aus available", async () => {
-  const v = mk({ tts: fakeTts({ fail: "not_granted" }), synth: fakeSynth(), mode: "claude" });
-  await v.speak(lines, { onLine() {} });
-  assert.deepEqual(v.available(), ["system", "off"]);
-});
 test("über 2000 Zeichen wird in mehrere tts-Aufrufe geteilt, keiner über 2000", async () => {
   const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
   const long = "Ein Satz mit Inhalt. ".repeat(150);
@@ -134,4 +129,77 @@ test("speak mit mode 'system' nutzt die Systemstimme, auch wenn Claude gewählt 
   await v.speak(lines, { onLine() {}, mode: "system" });
   assert.equal(tts.calls.length, 0); assert.equal(synth.spoken.length, 2);
   assert.equal(v.mode(), "claude");
+});
+
+// ---------- Claude-Stimme wechselt nicht mehr unnötig auf die eingebaute ----------
+// tts, das der Reihe nach scheitert oder spricht: steps = [{ throw: {code, reason?, retryAfterMs?} } | "ok"]
+function scriptedTts(steps) {
+  let onLine = () => {};
+  const t = { calls: [], onLine(cb) { onLine = cb; }, onState() {}, stop() {}, pause() {}, resume() {},
+    async speak(batch) { t.calls.push(batch); const s = steps.shift() ?? "ok"; if (s !== "ok") throw s.throw; for (const l of batch) { onLine({ line: 0, id: l.id }); await Promise.resolve(); } } };
+  return t;
+}
+test("vom Betrachter oder vom System beendet (Escape, Tab verborgen, Mikrofon): keine Ersatzstimme, die Wiedergabe hält an", async () => {
+  for (const reason of ["viewer_stopped", "hidden", "interrupted"]) {
+    const synth = fakeSynth(); const tts = scriptedTts([{ throw: { code: "stopped", reason } }]);
+    const v = mk({ tts, synth, mode: "claude" });
+    assert.equal(await v.speak(lines, { onLine() {} }), "halted", reason);
+    assert.equal(synth.spoken.length, 0, reason);
+  }
+  for (const code of ["busy", "no_gesture"]) {
+    const synth = fakeSynth(); const v = mk({ tts: scriptedTts([{ throw: { code } }]), synth, mode: "claude" });
+    assert.equal(await v.speak(lines, { onLine() {} }), "halted", code);
+    assert.equal(synth.spoken.length, 0, code);
+  }
+});
+test("zu lange pausiert (time_limit): nach «Weiter» spricht wieder die Claude-Stimme ab dem Satz, nicht die eingebaute", async () => {
+  const synth = fakeSynth(); const tts = scriptedTts([{ throw: { code: "stopped", reason: "time_limit" } }, "ok"]);
+  const v = mk({ tts, synth, mode: "claude" });
+  const p = v.speak(lines, { onLine() {} });
+  v.pause();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(tts.calls.length, 1);
+  v.resume();
+  assert.equal(await p, "done");
+  assert.equal(tts.calls.length, 2);
+  assert.equal(synth.spoken.length, 0);
+});
+test("kurzer Fehler des Sprachdienstes: ein zweiter Versuch mit der Claude-Stimme, erst dann die eingebaute", async () => {
+  const synth = fakeSynth(); const notes = [];
+  const once = scriptedTts([{ throw: { code: "upstream_error" } }, "ok"]);
+  const v = mk({ tts: once, synth, mode: "claude", onNotice: (c) => notes.push(c) });
+  assert.equal(await v.speak(lines, { onLine() {} }), "done");
+  assert.equal(once.calls.length, 2); assert.equal(synth.spoken.length, 0); assert.deepEqual(notes, []);
+  const twice = scriptedTts([{ throw: { code: "upstream_error" } }, { throw: { code: "upstream_error" } }]);
+  const v2 = mk({ tts: twice, synth, mode: "claude", onNotice: (c) => notes.push(c) });
+  assert.equal(await v2.speak(lines, { onLine() {} }), "done");
+  assert.equal(synth.spoken.length, 2);
+  assert.deepEqual(notes, ["upstream_error"]);
+});
+test("Limit erreicht: die eingebaute Stimme übernimmt mit Hinweis und bleibt, bis das Limit vorbei ist – kein Hin und Her pro Schritt", async () => {
+  let t = 1000; const synth = fakeSynth(); const notes = [];
+  const tts = scriptedTts([{ throw: { code: "rate_limited", retryAfterMs: 30000 } }]);
+  const v = mk({ tts, synth, mode: "claude", onNotice: (c) => notes.push(c), clock: () => t });
+  await v.speak(lines, { onLine() {} });
+  assert.deepEqual(notes, ["rate_limited"]);
+  assert.equal(v.mode(), "system");
+  await v.speak(lines, { onLine() {} });       // nächster Schritt: gleich die eingebaute Stimme, kein neuer Versuch
+  assert.equal(tts.calls.length, 1);
+  assert.equal(synth.spoken.length, 4);
+  t += 31000;
+  assert.equal(v.mode(), "claude");
+  await v.speak(lines, { onLine() {} });
+  assert.equal(tts.calls.length, 2);
+});
+test("Vorlesen für die App ausgeschaltet (not_granted): es spricht keine andere Stimme an ihrer Stelle", async () => {
+  const synth = fakeSynth(); const notes = [];
+  const v = mk({ tts: scriptedTts([{ throw: { code: "not_granted" } }]), synth, mode: "claude", onNotice: (c) => notes.push(c) });
+  assert.equal(await v.speak(lines, { onLine() {} }), "halted");
+  assert.equal(synth.spoken.length, 0);
+  assert.deepEqual(notes, ["not_granted"]);
+  assert.equal(v.mode(), "off");
+  assert.deepEqual(v.available(), ["system", "off"]);
+  v.setMode("system");                           // ausdrücklich gewählt: dann darf die eingebaute sprechen
+  await v.speak(lines, { onLine() {} });
+  assert.equal(synth.spoken.length, 2);
 });

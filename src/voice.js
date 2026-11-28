@@ -17,7 +17,8 @@ export function splitText(text, limit = TTS_LIMIT) {
   return out;
 }
 
-export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait } = {}) {
+// onNotice(code): die Claude-Stimme ist ausgefallen und der Grund soll sichtbar werden. clock: Uhr in Millisekunden (für Tests).
+export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now() } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts;
   const systemOk = !!synth && typeof Utt === "function";
@@ -46,9 +47,13 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
 
   if (tts?.onLine) tts.onLine(({ id }) => { if (lineCb) lineCb(id); });
 
+  let denied = false;        // Vorlesen wurde für die App ausgeschaltet: dann spricht keine andere Stimme an ihrer Stelle
+  let blockedUntil = 0;      // Limit oder Ausfall: bis dahin bleibt es bei der eingebauten Stimme, statt pro Schritt zu wechseln
   const available = () => [...(claudeOk ? ["claude"] : []), ...(systemOk ? ["system"] : []), "off"];
   const effective = () => {
     const a = available();
+    if (wanted === "claude" && denied) return "off";
+    if (wanted === "claude" && claudeOk && clock() < blockedUntil) return systemOk ? "system" : "off";
     if (a.includes(wanted)) return wanted;
     return wanted === "off" ? "off" : a[0];
   };
@@ -72,8 +77,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       try { await tts.speak(b, rate ? { rate } : undefined); }
       catch (e) {
         if (!alive()) return { ok: true };
-        if (e?.code === "not_granted") claudeOk = false;
-        return { ok: false, resumeAt: Math.max(0, Number(b[0].id)) };
+        return { ok: false, resumeAt: Math.max(0, Number(b[0].id)), code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
       }
     }
     return { ok: true };
@@ -118,7 +122,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   return {
     available,
     mode: effective,
-    setMode(m) { wanted = m; },
+    setMode(m) { wanted = m; if (m === "claude") blockedUntil = 0; }, // ausdrücklich gewählt: gleich wieder versuchen
     systemVoices,
     setSystemVoice(uri) { chosenUri = uri || ""; },
     speak(lines, { onLine = () => {}, rate, mode: once } = {}) {
@@ -131,10 +135,27 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         finish = resolve;
         (async () => {
           let m = once && available().includes(once) ? once : effective(), from = 0;
+          // Angehalten statt ersetzt: die Wiedergabe bleibt beim Satz stehen und geht mit «Wiedergabe» dort weiter.
+          const halt = () => { finish = null; lineCb = null; active = null; utterance = null; resolve("halted"); };
           if (m === "claude") {
-            active = "claude";
-            const r = await speakClaude(list, 0, onLine, rate, alive);
-            if (!r.ok && alive()) { m = systemOk ? "system" : "off"; from = r.resumeAt; await whilePaused(); } else m = null; // in der Pause spricht auch die Ersatzstimme nicht los
+            let retried = false;
+            for (;;) {
+              active = "claude";
+              const r = await speakClaude(list, from, onLine, rate, alive);
+              if (r.ok || !alive()) { m = null; break; }
+              from = r.resumeAt;
+              if (r.code === "stopped" && r.reason === "time_limit") { await whilePaused(); if (!alive()) return; continue; } // zu lange pausiert: mit derselben Stimme weiter
+              // Vom Betrachter oder vom System beendet (Stopp, Escape, verborgener Tab, Mikrofon): nichts spricht an ihrer Stelle.
+              if (["stopped", "busy", "no_gesture"].includes(r.code)) { if (r.code === "busy") onNotice("busy"); return halt(); }
+              if (r.code === "not_granted") { claudeOk = false; denied = true; onNotice("not_granted"); return halt(); }
+              if (r.code === "upstream_error" && !retried) { retried = true; continue; } // kurzer Aussetzer: ein zweiter Versuch
+              // Limit oder Ausfall: die eingebaute Stimme übernimmt und bleibt eine Weile, damit es nicht pro Schritt wechselt.
+              blockedUntil = clock() + (Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 60000);
+              onNotice(r.code);
+              m = systemOk ? "system" : "off";
+              await whilePaused(); // in der Pause spricht auch die Ersatzstimme nicht los
+              break;
+            }
           }
           if (!alive()) return;
           if (m === "system") { active = "system"; try { synth.resume(); } catch { /* egal */ } await speakSystem(list, from, onLine, rate, alive); }
