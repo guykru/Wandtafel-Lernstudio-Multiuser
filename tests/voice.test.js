@@ -203,3 +203,34 @@ test("Vorlesen für die App ausgeschaltet (not_granted): es spricht keine andere
   await v.speak(lines, { onLine() {} });
   assert.equal(synth.spoken.length, 2);
 });
+
+test("time_limit ohne Pause führt nicht in eine Endlosschleife: höchstens ein neuer Versuch, dann hält die Wiedergabe an", async () => {
+  const tl = { throw: { code: "stopped", reason: "time_limit" } };
+  const tts = scriptedTts([tl, tl, tl, tl, tl, tl]); const synth = fakeSynth();
+  const v = mk({ tts, synth, mode: "claude" });
+  assert.equal(await v.speak(lines, { onLine() {} }), "halted");
+  assert.ok(tts.calls.length <= 2, "Aufrufe: " + tts.calls.length);
+  assert.equal(synth.spoken.length, 0);
+});
+test("beendet mit Grund Limit oder Ausfall zählt wie der Fehler selbst: Hinweis und eingebaute Stimme", async () => {
+  const synth = fakeSynth(); const notes = [];
+  const v = mk({ tts: scriptedTts([{ throw: { code: "stopped", reason: "rate_limited" } }]), synth, mode: "claude", onNotice: (c) => notes.push(c) });
+  assert.equal(await v.speak(lines, { onLine() {} }), "done");
+  assert.deepEqual(notes, ["rate_limited"]);
+  assert.equal(synth.spoken.length, 2);
+});
+test("nach «ausgeschaltet» versucht eine ausdrückliche Wahl der Claude-Stimme es wieder", async () => {
+  const tts = scriptedTts([{ throw: { code: "not_granted" } }, "ok"]);
+  const v = mk({ tts, synth: fakeSynth(), mode: "claude" });
+  await v.speak(lines, { onLine() {} });
+  assert.equal(v.mode(), "off");
+  v.setMode("claude");
+  assert.equal(v.mode(), "claude");
+  assert.equal(await v.speak(lines, { onLine() {} }), "done");
+});
+test("ohne eingebaute Stimme sagt der Hinweis, dass still weitergelesen wird", async () => {
+  const notes = [];
+  const v = mk({ tts: scriptedTts([{ throw: { code: "rate_limited" } }]), synth: null, mode: "claude", onNotice: (c, info) => notes.push([c, info?.silent]) });
+  await v.speak(lines, { onLine() {} });
+  assert.deepEqual(notes, [["rate_limited", true]]);
+});

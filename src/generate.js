@@ -1,4 +1,4 @@
-// Prompts und Schnellversion über `sample`. Höchstens 3 Aufrufe pro Lektion.
+// Prompts und Schnellversion über `sample`. Eine kurze Lektion braucht einen Aufruf, eine lange bis zu MAX_CALLS.
 import { parseLessonText, parsePartial, validateLesson, cleanTips, normalizeTitle, ICON_NAMES, MAX_STEPS, cleanGuide, MAX_GUIDE_STEPS } from "./schema.js";
 
 export const LESSON_FORMAT = `{
@@ -114,7 +114,6 @@ function profileBlock(profile) {
 
 // Ein Teil einer langen Lektion bekommt nur, was er braucht: Schritte ohne die Regeln für Begriffe, Karten, Tipps,
 // Probleme und Praxis; der Schlussteil nur diese. Das spart bei jedem Aufruf Eingabe.
-const CLOSING_KEYS = ["terms", "cards", "next", "issues", "practice"];
 const closingRule = (line) => /^- ("issues"|"practice" beschreibt|4 bis 8 Einträge in "terms"|3 bis 5 Einträge in "next")/.test(line);
 const alwaysRule = (line) => /^(Regeln:|- Erklärtext |- Lass weg, was dem Standard|- Antworte nur mit dem JSON-Objekt)/.test(line);
 function formatFor(kind) {
@@ -128,7 +127,7 @@ function formatFor(kind) {
 function rulesFor(kind, length) {
   const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n");
   if (kind === "all") return lines.join("\n");
-  if (kind === "closing") return lines.filter((l) => alwaysRule(l) || closingRule(l) || l.startsWith('- "cloud"')).join("\n");
+  if (kind === "closing") return lines.filter((l) => (alwaysRule(l) && !l.startsWith("- Lass weg, was dem Standard")) || closingRule(l)).join("\n");
   return lines.filter((l) => !closingRule(l)).join("\n");
 }
 
@@ -192,8 +191,16 @@ async function ask(sample, prompt, { tier = "complex", onSteps } = {}) {
   try { return await sample(prompt, { modelTier: tier, cache: false, ...(onText ? { onText } : {}) }); }
   catch (e) { throw fail(e); }
 }
-// Eine Antwort lesen; ist sie abgeschnitten oder kaputt, zählt, was vollständig ist.
-const readPart = (reply) => (reply?.truncated ? null : parseLessonText(reply?.text)) ?? parsePartial(reply?.text) ?? {};
+// Eine Antwort lesen; ist sie abgeschnitten oder kaputt, zählt, was vollständig ist. cut: es fehlt etwas;
+// stepsClosed: die Schritte selbst sind vollständig, es fehlt höchstens der Schluss (Begriffe, Karten …).
+function readPart(reply) {
+  let whole = reply?.truncated ? null : parseLessonText(reply?.text);
+  // Manche Antworten packen die Lektion in ein weiteres Objekt.
+  if (whole && !Array.isArray(whole.steps)) { const inner = Object.values(whole).find((v) => v && typeof v === "object" && Array.isArray(v.steps)); if (inner) whole = inner; }
+  if (whole) return { value: whole, cut: false, stepsClosed: true };
+  const part = parsePartial(reply?.text);
+  return part ? { value: part, cut: true, stepsClosed: part.stepsClosed } : { value: {}, cut: true, stepsClosed: false };
+}
 
 // Text für die Anzeige beim Warten: welcher Schritt gerade entsteht, bei langen Lektionen mit dem Teil.
 export function progressNote({ part, of, steps } = {}) {
@@ -219,44 +226,51 @@ export async function generateQuick(sample, args) {
   const progress = typeof a.onProgress === "function" ? a.onProgress : () => {};
   // Eine lange Lektion passt nicht in eine Antwort: sie entsteht von Anfang an in Teilen.
   if (cleanLength(a.length) !== "long") {
-    const first = await ask(sample, buildLessonPrompt(a), { onSteps: (n) => progress({ steps: n }) });
-    if (!first.truncated) raw = parseLessonText(first.text);
+    const first = readPart(await ask(sample, buildLessonPrompt(a), { onSteps: (n) => progress({ steps: n }) }));
+    if (!first.cut && Array.isArray(first.value.steps)) raw = first.value;
     // Abgeschnitten oder kaputt: die fertigen Schritte bleiben, nur der Rest wird nachgeholt.
-    if (!raw || !Array.isArray(raw.steps)) saved = parsePartial(first.text);
+    else if (Array.isArray(first.value.steps) && first.value.steps.length) saved = first;
   }
-  if (!raw || !Array.isArray(raw.steps)) {
+  if (!raw) {
     let partNo = 1, calls = 1, closed = false, failed = false, one;
     if (saved) one = saved;
     else {
       progress({ part: 1, of: null });
       one = readPart(await ask(sample, buildLessonPrompt({ ...a, part: 1 }), { onSteps: (n) => progress({ part: 1, of: null, steps: n }) }));
     }
-    const steps = Array.isArray(one.steps) ? one.steps.slice(0, MAX_STEPS) : [];
-    const outline = (Array.isArray(one.outline) ? one.outline.filter((t) => typeof t === "string") : []).slice(0, MAX_STEPS);
-    raw = { ...one, steps };
-    while (calls < MAX_CALLS && steps.length < MAX_STEPS) {
+    const steps = Array.isArray(one.value.steps) ? one.value.steps.slice(0, MAX_STEPS) : [];
+    const outline = (Array.isArray(one.value.outline) ? one.value.outline.filter((t) => typeof t === "string") : []).slice(0, MAX_STEPS);
+    raw = { ...one.value, steps };
+    delete raw.stepsClosed;
+    // open: es fehlen noch Schritte. Ohne Plan (outline) gilt das, solange die letzte Antwort mitten in den Schritten abbrach.
+    let open = outline.length ? steps.length < outline.length : !one.stepsClosed;
+    const known = new Set(steps.map((st) => normalizeTitle(String(st?.title ?? ""))));
+    while (open && calls < MAX_CALLS && steps.length < MAX_STEPS) {
       const done = steps.length;
-      if (outline.length && done >= outline.length) break;
       const to = outline.length ? Math.min(done + PART, outline.length) : null;
       const last = to === null || to >= outline.length;
-      const of = outline.length ? 1 + Math.ceil(Math.max(0, outline.length - PART) / PART) : 2;
-      progress({ part: ++partNo, of, steps: done });
+      const of = Math.max(partNo + 1, outline.length ? 1 + Math.ceil(Math.max(0, outline.length - PART) / PART) : 2);
+      progress({ part: ++partNo, of, steps: done + 1 });
       calls++;
       let two;
       // Ein späterer Teil darf scheitern: was schon da ist, bleibt als unvollständige Lektion erhalten.
       try { two = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last, digest: digestOf(steps) } }), { onSteps: (n) => progress({ part: partNo, of, steps: done + n }) })); }
       catch (e) { if (!steps.length) throw e; failed = true; break; }
-      const more = Array.isArray(two.steps) ? two.steps : [];
+      // Ohne Plan kann die Antwort schon geschriebene Schritte wiederholen: dann zählen nur die neuen.
+      const got = Array.isArray(two.value.steps) ? two.value.steps : [];
+      const more = outline.length ? got : got.filter((st) => { const k = normalizeTitle(String(st?.title ?? "")); if (k && known.has(k)) return false; known.add(k); return true; });
       steps.push(...more.slice(0, MAX_STEPS - done));
-      if (last && (two.terms || two.cards)) { raw.terms = two.terms; raw.cards = two.cards; raw.next = two.next; raw.issues = two.issues; raw.practice = two.practice; closed = true; }
-      if (last || !more.length) break;
+      const v = two.value;
+      if (last && (v.terms || v.cards)) { raw.terms = v.terms; raw.cards = v.cards; raw.next = v.next; raw.issues = v.issues; raw.practice = v.practice; closed = true; }
+      if (!more.length) break; // nichts Neues: weiteres Nachfragen bringt nichts
+      open = outline.length ? steps.length < outline.length : !two.stepsClosed;
     }
-    incomplete = failed || (outline.length > 0 && steps.length < outline.length);
+    incomplete = failed || open;
     // Kam kein Schlussteil an, holt ein eigener, kleiner Aufruf Begriffe, Karten und Tipps nach.
     if (!closed && !failed && steps.length && calls < MAX_CALLS) {
       try {
         const titles = outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? ""));
-        const tail = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline: titles, tail: true } }), { tier: "default" }));
+        const tail = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline: titles, tail: true } }), { tier: "default" })).value;
         raw.terms = tail.terms ?? raw.terms; raw.cards = tail.cards ?? raw.cards; raw.next = tail.next ?? raw.next; raw.issues = tail.issues ?? raw.issues; raw.practice = tail.practice ?? raw.practice;
       } catch { /* die Schritte sind da; Begriffe und Karten fehlen dann */ }
     }
@@ -327,7 +341,7 @@ const IMAGE_FORMAT = `Ein Bildschritt hat statt "scene" und "demo" ein Feld "ima
 { "title": "Titel des Schritts",
   "image": { "index": 0, "alt": "kurze Beschreibung des Bildes",
              "spots": [ { "id": "s1", "x": 12, "y": 30, "w": 20, "h": 8, "label": "kurze Beschriftung", "text": "Erklärung in 1 bis 2 Sätzen", "next": false } ] },
-  "lines": [ { "text": "Ein gesprochener Satz.", "language": "de", "reveal": ["s1"] } ] }
+  "lines": [ { "text": "Ein gesprochener Satz.", "reveal": ["s1"] } ] }
 - "index" ist die Nummer des Bildes in der Reihenfolge, in der du die Bilder bekommst, beginnend bei 0. Jedes Bild kommt in genau einem Bildschritt vor.
 - "spots" sind Markierungen auf dem Bild. x und y sind die linke obere Ecke, w und h Breite und Höhe, alles in Prozent der Bildbreite bzw. Bildhöhe (0 bis 100). Lege die Fläche knapp um das gemeinte Element. Wenn du eine Stelle nicht sicher erkennst, lass sie weg.
 - "reveal" nennt bei einem Bildschritt die ids der Markierungen, die bei diesem Satz aufleuchten.
@@ -411,7 +425,7 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   const extra = [...sendable.filter((_, i) => !used.has(i)), ...images.filter((i) => !i.send)].map((i) => emptyImageStep(i.assetId));
   const steps = fitSteps(raw.steps, extra);
   const ownTitle = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : "";
-  return validateLesson({ ...raw, steps, id: "", topic: t || ownTitle || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
+  return validateLesson({ ...raw, language: cleanLanguage(language), steps, id: "", topic: t || ownTitle || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
     title: t || ownTitle || "Screenshot",
     status: "quick", sourceType: "document", sources: [], asOf: today, usedProfile: !!String(profile ?? "").trim() });
 }
@@ -429,6 +443,6 @@ export async function generateImageStep(sample, { lesson, stepIndex, image, prof
   }
   const raw = parseLessonText(reply?.text);
   if (!raw || typeof raw.image !== "object" || !raw.image) return empty;
-  const step = validateLesson({ steps: [{ ...raw, image: { ...raw.image, assetId: image.assetId } }] }).lesson.steps[0];
+  const step = validateLesson({ language: lesson?.language ?? cleanLanguage(language), steps: [{ ...raw, image: { ...raw.image, assetId: image.assetId } }] }).lesson.steps[0];
   return step.image ? step : empty;
 }

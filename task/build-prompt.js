@@ -37,5 +37,5 @@ ${LESSON_RULES.replace(stepRule("normal") + " ", `- Die Zahl der Schritte richte
   - "auto": ${stepRule("auto").slice(2)}
   - sonst oder wenn das Feld fehlt: ${stepRule("normal").slice(2)}
 - Hat der Warteschlangen-Eintrag das Feld "language": "en", sind alle Inhalte der Lektion auf Englisch (Erklärtext, Beschriftungen, Begriffe, Karteikarten, Tipps, Hinweise) und "language" ist überall "en"; die Regel zur deutschen Schreibweise weiter unten gilt dann nicht.
-- `).replace("- Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.", `Hat der Warteschlangen-Eintrag das Feld "mode": "clear", gelten zusätzlich diese Regeln, vor allen anderen Stilregeln:\n${CLEAR_RULES}\n- Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.`)}
+- `).replace(/^- Antworte nur mit dem JSON-Objekt.*$/m, `Hat der Warteschlangen-Eintrag das Feld "mode": "clear", gelten zusätzlich diese Regeln, vor allen anderen Stilregeln:\n${CLEAR_RULES}\n- Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.`)}
 `);

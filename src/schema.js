@@ -22,7 +22,7 @@ export function parsePartial(text) {
   if (key < 0) return null;
   const open = text.indexOf("[", key);
   const steps = [];
-  let depth = 0, inString = false, escaped = false, from = -1;
+  let depth = 0, inString = false, escaped = false, from = -1, closed = false;
   for (let i = open + 1; i < text.length; i++) {
     const c = text[i];
     if (inString) { if (escaped) escaped = false; else if (c === "\\") escaped = true; else if (c === '"') inString = false; continue; }
@@ -32,13 +32,13 @@ export function parsePartial(text) {
       depth--;
       if (depth === 0 && from >= 0) { try { steps.push(JSON.parse(text.slice(from, i + 1))); } catch { break; } from = -1; }
       else if (depth < 0) break;
-    } else if (c === "]" && depth === 0) break;
+    } else if (c === "]" && depth === 0) { closed = true; break; } // die Liste der Schritte ist zu Ende: es fehlt höchstens der Schluss
   }
   if (!steps.length) return null;
   let head = {};
   const start = text.indexOf("{");
   if (start >= 0 && start < key) { try { head = JSON.parse(text.slice(start, key).replace(/,\s*$/, "") + "}"); } catch { head = {}; } }
-  return { ...(isObj(head) ? head : {}), steps };
+  return { ...(isObj(head) ? head : {}), steps, stepsClosed: closed };
 }
 
 export function parseLessonText(text) {

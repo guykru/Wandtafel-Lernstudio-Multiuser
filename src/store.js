@@ -39,7 +39,9 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
   const db = rawDb && {
     doc(path) {
       const d = rawDb.doc(path);
-      return { get: () => d.get(), set: (v) => { forget(path); return d.set(v); }, update: (v) => { forget(path); return d.update(v); }, delete: () => { forget(path); return d.delete(); } };
+      // Vor und nach dem Schreiben vergessen: wer während des Schreibens liest, soll danach keinen alten Stand behalten.
+      const fresh = (p) => { forget(path); return Promise.resolve(p).finally(() => forget(path)); };
+      return { get: () => d.get(), set: (v) => fresh(d.set(v)), update: (v) => fresh(d.update(v)), delete: () => fresh(d.delete()) };
     },
     collection: (name) => rawDb.collection(name),
   };

@@ -376,7 +376,7 @@ export function showLesson(ctx) {
     regenBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Diese Lektion neu erzeugen? Der bisherige Inhalt und dein Fortschritt darin werden ersetzt." }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "regenerate-confirm", text: "Neu erzeugen", onclick: async () => {
-          if (regenerating) return;
+          if (regenerating || cur.busy) return;
           regenerating = true; regenBtn.disabled = true; cur.busy = "regenerate";
           regenBox.replaceChildren(); player.stop(); updatePlay(); say("Die Lektion wird neu erzeugt …");
           try {

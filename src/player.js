@@ -97,7 +97,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (my !== token) return;
       speaking = false;
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
-      if (result !== "done") { pointAt(svg, null); setPlaying(false); return; }
+      if (result !== "done") { through = false; pointAt(svg, null); setPlaying(false); return; }
       finished = true;
       revealAll(svg);
       pointAt(svg, null);

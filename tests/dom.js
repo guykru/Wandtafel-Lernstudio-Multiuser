@@ -1,6 +1,7 @@
 import { JSDOM } from "jsdom";
-export function makeDom(html = "<!DOCTYPE html><body></body>") {
-  const dom = new JSDOM(html, { pretendToBeVisual: true });
+// url: mit einer echten Adresse hat das Fenster einen localStorage (ohne nicht).
+export function makeDom(html = "<!DOCTYPE html><body></body>", { url } = {}) {
+  const dom = new JSDOM(html, { pretendToBeVisual: true, ...(url ? { url } : {}) });
   return dom.window;
 }
 export function makeSvg(win) {

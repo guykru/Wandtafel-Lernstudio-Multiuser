@@ -311,3 +311,15 @@ test("Listen für die Landkarte werden kurz gemerkt: zwei Abfragen hintereinande
   t = new Date(t.getTime() + 2100);
   assert.deepEqual((await s.listProgress()).b.seen, [2]);
 });
+
+test("eine Liste, die während eines eigenen Schreibvorgangs gelesen wird, bleibt danach nicht veraltet stehen", async () => {
+  const db = fakeDb(); const real = db.doc.bind(db);
+  db.doc = (p) => { const d = real(p); return { ...d, set: async (v) => { await new Promise((r) => setTimeout(r, 30)); return d.set(v); } }; };
+  db.data.set("map/a", { x: 1, y: 1 });
+  const s = createStore(db);
+  const w = s.savePosition("a", { x: 99, y: 5 });
+  const during = await s.listPositions();
+  assert.equal(during.a.x, 1);
+  await w;
+  assert.equal((await s.listPositions()).a.x, 99);
+});

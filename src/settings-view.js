@@ -125,6 +125,7 @@ export async function showSettings(ctx) {
         res = await store.importAll(dump);
         state.lessons = await store.listLessons();
         for (const l of state.lessons) state.signatures.set(l.id, signature(l));
+        stopCurrent(); state.current = null; // eine offene Lektion könnte jetzt eine andere Fassung haben: neu öffnen statt die alte weiterzeigen
       } finally { state.importing = false; }
       // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
       state.settings = await store.getSettings();

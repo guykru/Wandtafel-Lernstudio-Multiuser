@@ -273,7 +273,7 @@ test("onProgress meldet jeden Teil einer langen Lektion", async () => {
   const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), JSON.stringify({ steps: four }), JSON.stringify({ steps: four, terms: [], cards: [] })]);
   const seen = [];
   await generateQuick(sample, { ...args, length: "long", onProgress: (p) => seen.push(p) });
-  assert.deepEqual(seen, [{ part: 1, of: null }, { part: 2, of: 3, steps: 4 }, { part: 3, of: 3, steps: 8 }]);
+  assert.deepEqual(seen, [{ part: 1, of: null }, { part: 2, of: 3, steps: 5 }, { part: 3, of: 3, steps: 9 }]);
 });
 test("onProgress bleibt still, wenn ein Aufruf reicht", async () => {
   const seen = [];
@@ -533,4 +533,73 @@ test("progressNote: sagt, welcher Schritt gerade entsteht, bei langen Lektionen 
   assert.equal(progressNote({ part: 2, of: 4, steps: 6 }), "Teil 2 von 4, Schritt 6 wird geschrieben");
   assert.equal(progressNote({ part: 1, of: null }), "Teil 1");
   assert.equal(progressNote({}), "");
+});
+
+// ---------- Befunde der Prüfung: abgeschnittene Antworten ----------
+const cutAt = (obj, marker, extra = 30) => { const full = JSON.stringify(obj); return full.slice(0, full.indexOf(marker) + extra); };
+test("abgeschnitten und der Rest kommt nicht: die Lektion gilt als unvollständig", async () => {
+  const l = sampleLesson();
+  const cut = cutAt({ title: "T", topic: "T", steps: l.steps }, '"title":"' + l.steps[2].title);
+  const noRest = await generateQuick(fakeSample([{ text: cut, truncated: true }, "Entschuldigung."]), { ...args });
+  assert.equal(noRest.lesson.steps.length, 2);
+  assert.equal(noRest.incomplete, true);
+  // Auch die Fortsetzung ist abgeschnitten und danach kommt nichts mehr
+  const cut2 = cutAt({ steps: l.steps.slice(2) }, '"title":"' + l.steps[3].title);
+  const again = await generateQuick(fakeSample([{ text: cut, truncated: true }, { text: cut2, truncated: true }, "nichts"]), { ...args });
+  assert.equal(again.lesson.steps.length, 3);
+  assert.equal(again.incomplete, true);
+});
+test("abgeschnittene Fortsetzung wird weiter fortgesetzt, bis die Lektion ganz ist", async () => {
+  const l = sampleLesson();
+  const cut = cutAt({ title: "T", topic: "T", steps: l.steps }, '"title":"' + l.steps[2].title);
+  const cut2 = cutAt({ steps: l.steps.slice(2) }, '"title":"' + l.steps[3].title);
+  const rest = JSON.stringify({ steps: l.steps.slice(3), terms: l.terms, cards: l.cards });
+  const sample = fakeSample([{ text: cut, truncated: true }, { text: cut2, truncated: true }, rest]);
+  const r = await generateQuick(sample, { ...args });
+  assert.equal(r.lesson.steps.length, 5);
+  assert.equal(r.incomplete, false);
+  assert.equal(sample.calls.length, 3);
+});
+test("Schnitt erst in den Karten: die Schritte sind vollständig, nur der Schluss wird nachgeholt – keine erfundenen Zusatzschritte", async () => {
+  const l = sampleLesson();
+  const full = JSON.stringify({ title: "T", topic: "T", steps: l.steps, terms: l.terms, cards: l.cards });
+  const cut = full.slice(0, full.indexOf('"cards"') + 12);
+  const sample = fakeSample([{ text: cut, truncated: true }, JSON.stringify({ terms: l.terms, cards: l.cards, next: [], issues: [] })]);
+  const r = await generateQuick(sample, { ...args });
+  assert.equal(r.lesson.steps.length, 5);
+  assert.equal(r.incomplete, false);
+  assert.equal(sample.calls.length, 2);
+  assert.match(sample.calls[1].input, /Alle Schritte gibt es schon/);
+  assert.equal(sample.calls[1].opts.modelTier, "default");
+});
+test("eine Antwort, die die Lektion in ein weiteres Objekt packt, wird ausgepackt statt nachgefordert", async () => {
+  const l = sampleLesson();
+  const sample = fakeSample([JSON.stringify({ lesson: { ...l, title: "Eingepackt" } })]);
+  const r = await generateQuick(sample, { ...args, title: "" });
+  assert.equal(sample.calls.length, 1);
+  assert.equal(r.lesson.title, "Eingepackt");
+});
+test("wiederholt die Fortsetzung schon geschriebene Schritte, kommen sie nicht doppelt in die Lektion", async () => {
+  const l = sampleLesson();
+  const cut = cutAt({ title: "T", topic: "T", steps: l.steps }, '"title":"' + l.steps[2].title);
+  const sample = fakeSample([{ text: cut, truncated: true }, JSON.stringify({ steps: l.steps, terms: l.terms, cards: l.cards })]);
+  const r = await generateQuick(sample, { ...args });
+  assert.deepEqual(r.lesson.steps.map((s) => s.title), l.steps.map((s) => s.title));
+});
+test("Lektion aus Bildern in Englisch: Zeilen ohne eigene Angabe sind englisch", async () => {
+  const { generateFromImages } = await import("../src/generate.js");
+  const answer = JSON.stringify({ title: "Portal", topic: "Portal", steps: [{ title: "Overview", lines: [{ text: "This is the portal." }], spots: [] }], terms: [], cards: [] });
+  const img = { blob: { size: 10, type: "image/png" }, assetId: "a1", width: 100, height: 80, send: true };
+  let r;
+  try { r = await generateFromImages(fakeSample([answer]), { topic: "Portal", images: [img], today: "2026-11-28", language: "en" }); } catch (e) { r = { error: e }; }
+  if (r.lesson) assert.equal(r.lesson.steps[0].lines[0].language, "en");
+  else assert.fail("generateFromImages: " + JSON.stringify(r.error));
+});
+test("Task-Text enthält die Regeln für «klar strukturiert» und verlangt keine einzeilige Antwort", async () => {
+  const fs = await import("node:fs");
+  const md = fs.readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(md, /"mode": "clear"/);
+  assert.match(md, /Prüfe vor dem Speichern/);
+  assert.doesNotMatch(md, /kompakt in einer Zeile/);
+  assert.doesNotMatch(md, /Antworte nur mit dem JSON-Objekt/);
 });

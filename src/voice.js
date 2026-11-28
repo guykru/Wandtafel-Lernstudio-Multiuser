@@ -122,7 +122,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   return {
     available,
     mode: effective,
-    setMode(m) { wanted = m; if (m === "claude") blockedUntil = 0; }, // ausdrücklich gewählt: gleich wieder versuchen
+    setMode(m) { wanted = m; if (m === "claude") { blockedUntil = 0; denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
     systemVoices,
     setSystemVoice(uri) { chosenUri = uri || ""; },
     speak(lines, { onLine = () => {}, rate, mode: once } = {}) {
@@ -138,20 +138,24 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
           // Angehalten statt ersetzt: die Wiedergabe bleibt beim Satz stehen und geht mit «Wiedergabe» dort weiter.
           const halt = () => { finish = null; lineCb = null; active = null; utterance = null; resolve("halted"); };
           if (m === "claude") {
-            let retried = false;
+            let retried = false, waited = false;
             for (;;) {
               active = "claude";
               const r = await speakClaude(list, from, onLine, rate, alive);
               if (r.ok || !alive()) { m = null; break; }
               from = r.resumeAt;
-              if (r.code === "stopped" && r.reason === "time_limit") { await whilePaused(); if (!alive()) return; continue; } // zu lange pausiert: mit derselben Stimme weiter
+              // Zu lange pausiert: nach «Weiter» mit derselben Stimme weiter – aber nur einmal und nur, wenn wirklich Pause war.
+              if (r.code === "stopped" && r.reason === "time_limit" && paused && !waited) { waited = true; await whilePaused(); if (!alive()) return; continue; }
+              // Ein «beendet» mit Grund Limit, Ausfall oder ausgeschaltet zählt wie der Fehler selbst.
+              const code = r.code === "stopped" && ["rate_limited", "unavailable", "upstream_error", "not_granted"].includes(r.reason) ? r.reason : r.code;
               // Vom Betrachter oder vom System beendet (Stopp, Escape, verborgener Tab, Mikrofon): nichts spricht an ihrer Stelle.
-              if (["stopped", "busy", "no_gesture"].includes(r.code)) { if (r.code === "busy") onNotice("busy"); return halt(); }
-              if (r.code === "not_granted") { claudeOk = false; denied = true; onNotice("not_granted"); return halt(); }
-              if (r.code === "upstream_error" && !retried) { retried = true; continue; } // kurzer Aussetzer: ein zweiter Versuch
+              if (["stopped", "busy", "no_gesture"].includes(code)) { if (code === "busy") onNotice("busy", {}); return halt(); }
+              if (code === "not_granted") { claudeOk = false; denied = true; onNotice("not_granted", {}); return halt(); }
+              if (code === "upstream_error" && !retried) { retried = true; continue; } // kurzer Aussetzer: ein zweiter Versuch
+              if (code === "invalid_argument") { m = systemOk ? "system" : "off"; break; } // unser Text passt nicht: diese Zeilen anders lesen, ohne die Stimme zu sperren
               // Limit oder Ausfall: die eingebaute Stimme übernimmt und bleibt eine Weile, damit es nicht pro Schritt wechselt.
               blockedUntil = clock() + (Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 60000);
-              onNotice(r.code);
+              onNotice(code, { silent: !systemOk });
               m = systemOk ? "system" : "off";
               await whilePaused(); // in der Pause spricht auch die Ersatzstimme nicht los
               break;

@@ -116,7 +116,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».",
   };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait,
-    onNotice: (code) => voiceNotice?.(VOICE_NOTES[code] ?? "Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig spricht die eingebaute Stimme.") });
+    onNotice: (code, info) => voiceNotice?.(info?.silent && code !== "not_granted" && code !== "busy" ? "Die Claude-Stimme ist gerade nicht erreichbar und eine eingebaute Stimme gibt es hier nicht. Die Lektion läuft vorläufig ohne Ton weiter."
+      : VOICE_NOTES[code] ?? "Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig spricht die eingebaute Stimme.") });
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
   const dictation = createDictation(dictationCap, {
@@ -172,7 +173,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
   const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false"); };
   nav.appendChild(purposeBox); applyPurpose();
-  const languageOf = (lesson) => cleanLanguage(lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
+  const languageOf = (lesson) => cleanLanguage(lesson?.language ?? lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
   const speechRate = () => { const r = Number(state.settings.rate); return RATES.some(([v]) => Number(v) === r) ? r : 1; };
   // Vollbild: nur Tafel, Text und Bedienung; ein Ansichtswechsel oder Escape beendet es.
@@ -362,8 +363,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.lessons = list;
     // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
     const ids = new Set(list.map((l) => l.id));
+    // Nur eine Lektion, die schon einmal in der Liste stand, gilt als gelöscht (eine eben erzeugte kann noch unterwegs sein).
+    const wasListed = !!state.current && state.signatures.has(state.current.id);
     for (const id of [...state.signatures.keys()]) if (!ids.has(id)) state.signatures.delete(id);
-    if (state.current && !ids.has(state.current.id) && !state.local.has(state.current.id) && !state.importing) {
+    if (state.current && wasListed && !ids.has(state.current.id) && !state.local.has(state.current.id) && !state.importing) {
       stopCurrent(); state.current = null;
       const where = win.location.hash || "#karte";
       if (where === "#lektion") showLesson(); else if (where === "#karten") showCards();

@@ -1995,10 +1995,11 @@ test("Sicherung einlesen behält den eingelesenen Fortschritt, auch wenn die Lek
 test("Neu laden auf der Lektion: die gesehenen Schritte sind da und gehen beim Bearbeiten nicht verloren", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false });
   db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-27T10:00:00.000Z" });
-  const first = await boot({ caps: { db, sample: fakeSample([]) } });
-  await openL1(first.$, first.win); // merkt sich die Lektion als zuletzt geöffnet (im Test ohne localStorage: über den Fortschritt)
-  const { $ } = await boot({ caps: { db, sample: fakeSample([]) }, hash: "#lektion", prepare: (w) => { try { w.localStorage.setItem("wandtafel.lesson", "l1"); } catch { /* jsdom ohne Speicher */ } } });
-  if ($(".count")) assert.match($(".count").textContent, /[34] gesehen/);
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.org/#lektion" });
+  win.localStorage.setItem("wandtafel.lesson", "l1");
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f });
+  await tick(60);
+  assert.match(win.document.querySelector(".count").textContent, /Schritt 4 \/ 5 · [34] gesehen/);
 });
 test("Englische Oberfläche: Gesamtbild und Antwortskizze übersetzen keine Beschriftungen der Lektion", async () => {
   const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
@@ -2093,4 +2094,29 @@ test("Ausfall der Claude-Stimme wird in der Lektion gemeldet", async () => {
   await openL1($, win); await tick(20);
   $('[data-act="play"]').click(); await tick(80);
   assert.match($("#view").textContent, /Claude-Stimme hat ihr Limit erreicht/);
+});
+test("nach dem Einlesen einer Sicherung zeigt die Lektion die eingelesene Fassung, nicht die alte", async () => {
+  const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
+  db.data.set("lessons/l1", l); db.data.set("settings/main", { autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  win.location.hash = "#profil"; await tick(40);
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...l, title: "Neue Fassung", steps: l.steps.slice(0, 2) }] });
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(150);
+  win.location.hash = "#lektion"; await tick(60);
+  assert.doesNotMatch($("#view").textContent, /Schritt \d \/ 5/);
+});
+test("Stopp während «Am Stück anhören» beendet das Durchlaufen: «Wiedergabe» hält danach wieder bei der Demo", async () => {
+  const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
+  l.steps[1].demo = { type: "toggle", prompt: "Was passiert?", switches: [{ id: "s", label: "Schalter", on: false }], outcomes: [{ when: { s: true }, text: "Folge", highlight: [] }], fallback: "Normal" };
+  db.data.set("lessons/l1", l); db.data.set("settings/main", { autoPlay: false, voice: "claude" });
+  let mode = "ok"; let onLine = () => {};
+  const tts = { onLine(cb) { onLine = cb; }, onState() {}, stop() {}, pause() {}, resume() {},
+    async speak(b) { if (mode === "stop") { mode = "ok"; throw { code: "stopped", reason: "viewer_stopped" }; } for (const x of b) { onLine({ line: 0, id: x.id }); await Promise.resolve(); } } };
+  const { $, win } = await boot({ caps: { db, tts } });
+  await openL1($, win); await tick(60);
+  mode = "stop";
+  $('[data-act="listen-all"]').click(); await tick(60);   // die Plattform beendet das Vorlesen sofort
+  $('[data-act="play"]').click(); await tick(250);
+  assert.match($(".count").textContent, /Schritt [12] \/ 5/); // läuft nicht bis zum Schluss durch
 });
