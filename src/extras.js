@@ -1,0 +1,77 @@
+// Eigenes zu einer Lektion: Notizen aus Antworten, eigene Karteikarten, ausgeblendete Karten der Lektion.
+// Liegt getrennt von der Lektion (Sammlung «extras»), damit eine neue Fassung der Lektion es nicht überschreibt.
+import { cardKey } from "./review.js";
+
+export const MAX_NOTES = 40;
+export const MAX_OWN_CARDS = 40;
+const NOTE_TEXT = 2000, CARD_TEXT = 400;
+const str = (v) => (typeof v === "string" ? v : "");
+const arr = (v) => (Array.isArray(v) ? v : []);
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const fail = (code, message) => { throw { code, message }; };
+
+export function cleanExtras(raw) {
+  const r = isObj(raw) ? raw : {};
+  const notes = arr(r.notes).filter((n) => isObj(n) && str(n.question).trim() && str(n.answer).trim()).slice(0, MAX_NOTES).map((n, i) => ({
+    id: /^[A-Za-z0-9_-]{1,40}$/.test(str(n.id)) ? n.id : `n${i}`,
+    step: Number.isInteger(n.step) && n.step >= 0 ? n.step : 0,
+    stepTitle: str(n.stepTitle).trim().slice(0, 200),
+    question: n.question.trim().slice(0, 500), answer: n.answer.trim().slice(0, NOTE_TEXT),
+    at: Number.isFinite(Date.parse(str(n.at))) ? new Date(n.at).toISOString() : "",
+  }));
+  const cards = arr(r.cards).filter((c) => isObj(c) && str(c.front).trim() && str(c.back).trim()).slice(0, MAX_OWN_CARDS)
+    .map((c) => ({ front: c.front.trim().slice(0, CARD_TEXT), back: c.back.trim().slice(0, CARD_TEXT) }));
+  const hidden = [...new Set(arr(r.hidden).filter((k) => typeof k === "string" && /^c_[0-9a-f]{8}$/.test(k)))].slice(0, 200);
+  return { notes, cards, hidden };
+}
+export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length);
+
+// Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
+export function mergeCards(lessonCards, extras, language = "de") {
+  const base = arr(lessonCards);
+  if (isEmpty(extras)) return base;
+  const x = cleanExtras(extras);
+  const own = x.cards.map((c) => ({ front: { text: c.front, language }, back: { text: c.back, language }, own: true }));
+  const gone = new Set([...x.hidden, ...own.map(cardKey)]);
+  return [...base.filter((c) => !gone.has(cardKey(c))), ...own];
+}
+
+export function addNote(extras, note, now) {
+  const x = cleanExtras(extras);
+  const question = str(note?.question).trim(), answer = str(note?.answer).trim();
+  if (!question || !answer) return x;
+  if (x.notes.some((n) => n.question === question.slice(0, 500) && n.answer === answer.slice(0, NOTE_TEXT))) return x;
+  let n = 0; const ids = new Set(x.notes.map((k) => k.id));
+  while (ids.has(`n${now.getTime().toString(36)}${n || ""}`)) n++;
+  return cleanExtras({ ...x, notes: [{ id: `n${now.getTime().toString(36)}${n || ""}`, step: note.step, stepTitle: note.stepTitle, question, answer, at: now.toISOString() }, ...x.notes] });
+}
+export const removeNote = (extras, id) => { const x = cleanExtras(extras); return { ...x, notes: x.notes.filter((n) => n.id !== id) }; };
+
+const checkCard = (x, lessonCards, front, back, exceptKey) => {
+  const f = str(front).trim(), b = str(back).trim();
+  if (!f || !b) fail("empty_card", "Eine Karte braucht eine Vorderseite und eine Rückseite.");
+  const key = cardKey({ front: f });
+  if (key !== exceptKey && mergeCards(lessonCards, x).some((c) => cardKey(c) === key)) fail("duplicate_card", "Es gibt schon eine Karte mit dieser Vorderseite.");
+  return { front: f, back: b };
+};
+export function addCard(extras, lessonCards, front, back) {
+  const x = cleanExtras(extras);
+  const card = checkCard(x, lessonCards, front, back, null);
+  if (x.cards.length >= MAX_OWN_CARDS) fail("too_many_cards", `Eine Lektion hat höchstens ${MAX_OWN_CARDS} eigene Karten.`);
+  return cleanExtras({ ...x, cards: [...x.cards, card] });
+}
+// key: Schlüssel der Karte, wie sie jetzt ist. Eine Karte der Lektion wird ausgeblendet und als eigene Fassung weitergeführt.
+export function editCard(extras, lessonCards, key, front, back) {
+  const x = cleanExtras(extras);
+  const card = checkCard(x, lessonCards, front, back, key);
+  const mine = x.cards.findIndex((c) => cardKey(c) === key);
+  if (mine >= 0) return cleanExtras({ ...x, cards: x.cards.map((c, i) => (i === mine ? card : c)) });
+  if (x.cards.length >= MAX_OWN_CARDS) fail("too_many_cards", `Eine Lektion hat höchstens ${MAX_OWN_CARDS} eigene Karten.`);
+  return cleanExtras({ ...x, hidden: [...x.hidden, key], cards: [...x.cards, card] });
+}
+export function removeCard(extras, lessonCards, key) {
+  const x = cleanExtras(extras);
+  if (x.cards.some((c) => cardKey(c) === key)) return { ...x, cards: x.cards.filter((c) => cardKey(c) !== key) };
+  return arr(lessonCards).some((c) => cardKey(c) === key) ? cleanExtras({ ...x, hidden: [...x.hidden, key] }) : x;
+}
+export const restoreHidden = (extras) => ({ ...cleanExtras(extras), hidden: [] });

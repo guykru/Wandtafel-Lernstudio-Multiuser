@@ -73,3 +73,19 @@ test("Spickzettel enthält «In der Praxis»: Voraussetzungen, häufige Fehler u
   assert.match(sheetHtml(l), /Rolle Contributor/);
   assert.match(sheetHtml(l), /Pool ist gelistet/);
 });
+
+test("Notizen stehen auf dem Spickzettel, in der Ansicht und in der Datei, maskiert", async () => {
+  const { sheetData, buildSheet, sheetHtml } = await import("../src/sheet.js");
+  const { makeDom } = await import("./dom.js");
+  const { sampleLesson } = await import("./helpers.js");
+  const { validateLesson } = await import("../src/schema.js");
+  const lesson = validateLesson(sampleLesson()).lesson;
+  const extras = { notes: [{ id: "n1", step: 1, question: "Was ist <b>?", answer: "Ein & Zeichen." }] };
+  assert.deepEqual(sheetData(lesson, extras).notes, [{ step: 2, question: "Was ist <b>?", answer: "Ein & Zeichen." }]);
+  assert.deepEqual(sheetData(lesson).notes, []);
+  const el = buildSheet(makeDom().document, lesson, extras);
+  assert.match(el.querySelector(".sheet-notes").textContent, /Meine Notizen.*Was ist <b>\?.*Ein & Zeichen\./s);
+  assert.equal(buildSheet(makeDom().document, lesson).querySelector(".sheet-notes"), null);
+  const html = sheetHtml(lesson, {}, "de", extras);
+  assert.match(html, /<h2>Meine Notizen<\/h2><p class="m">Was ist &lt;b&gt;\?<\/p><p>Ein &amp; Zeichen\.<\/p>/);
+});

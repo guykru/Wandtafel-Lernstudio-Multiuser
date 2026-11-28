@@ -7,20 +7,22 @@ import { effectiveStatus, queueLabel } from "./queue.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
+import { weekSummary, renderWeek } from "./week.js";
 import { buildList, LIST_SORTS } from "./listview.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win } = ctx;
+  const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf } = ctx;
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let queueFiredAt = 0;
   let mapParts = null;
   async function refreshMap() {
     if (!mapParts) return;
     const lessons = allLessons();
-    const [edges, positions, progress] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {})]);
+    const [edges, positions, progress, extras] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {}), safe(() => store.listExtras(), null)]);
     if (!mapParts) return;
     state.progress = progress; state.edges = edges;
+    if (extras && store.ready) state.extras = extras;
     mapParts.empty.hidden = lessons.length > 0;
     mapParts.svg.style.display = lessons.length ? "" : "none";
     if (!lessons.length) mapParts.tidy = false;
@@ -318,12 +320,13 @@ export function createMapView(ctx) {
     // Lernpfade: Lektion mit ihren Unterlektionen in fester Reihenfolge
     const pathsBox = h("section", { id: "paths", "aria-label": "Lernpfade" });
     pathsBox.hidden = true;
+    const weekBox = h("div", { id: "week-box" });
     // Zeile «Heute»: Weiterlernen, fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
     const todayBox = h("div", { id: "today", class: "today" }, resumeBox, dueBox, backupHint);
     todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
-      const at = doc.activeElement, home = at?.closest?.("#resume, #due, #paths, #lesson-list, #backup-hint");
+      const at = doc.activeElement, home = at?.closest?.("#resume, #due, #paths, #week, #lesson-list, #backup-hint");
       // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten)
       const same = (el) => (at.getAttribute("data-id") !== null ? el.getAttribute("data-id") === at.getAttribute("data-id") : at.getAttribute("data-act") !== null && el.getAttribute("data-act") === at.getAttribute("data-act") && el.textContent === at.textContent);
       const mark = home ? { id: home.id } : null;
@@ -332,7 +335,7 @@ export function createMapView(ctx) {
       if (mark && !view.contains(doc.activeElement)) [...(doc.getElementById(mark.id)?.querySelectorAll("button, a, summary") ?? [])].find(same)?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
-      const lessons = allLessons();
+      const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
       const total = due.reduce((n, d) => n + d.due, 0);
       dueBox.hidden = !learnMode() || lessons.length === 0;
@@ -358,6 +361,10 @@ export function createMapView(ctx) {
       pathsBox.replaceChildren(h("h3", { class: "hand", text: "Lernpfade" }), ...paths.slice(0, 3).map(pathRow),
         ...(paths.length > 3 ? [h("details", {}, h("summary", { text: paths.length === 4 ? "1 weiterer Pfad" : `${paths.length - 3} weitere Pfade` }), ...paths.slice(3).map(pathRow))] : []));
       if (morePaths && pathsBox.querySelector("details")) pathsBox.querySelector("details").open = true;
+      // Rückblick auf die letzten 7 Tage
+      const weekOpen = !!weekBox.querySelector("details")?.open;
+      weekBox.replaceChildren(...(lessons.length ? [renderWeek(doc, weekSummary(lessons, state.progress, paths, now()), { learn: learnMode(), open: (id) => openLesson(id, { play: false }) })] : []));
+      if (weekOpen && weekBox.firstChild) weekBox.firstChild.open = true;
       const r = resumeLesson();
       resumeBox.hidden = !r;
       if (r) {
@@ -393,7 +400,7 @@ export function createMapView(ctx) {
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
     mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
-    view.replaceChildren(form, todayBox, mapTools, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    view.replaceChildren(form, todayBox, mapTools, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

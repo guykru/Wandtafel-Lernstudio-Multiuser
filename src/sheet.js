@@ -5,7 +5,8 @@ import { sceneOf } from "./schema.js";
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 // Was auf den Zettel kommt, einmal gesammelt (für die Ansicht und für die Datei).
-export function sheetData(lesson) {
+export function sheetData(lesson, extras = null) {
+  const notes = (extras?.notes ?? []).map((n) => ({ step: Number.isInteger(n.step) ? n.step + 1 : 0, question: String(n.question ?? ""), answer: String(n.answer ?? "") })).filter((n) => n.question && n.answer);
   const steps = (lesson.steps ?? []).map((s, i) => ({ n: i + 1, title: String(s.title ?? "") }));
   const commands = (lesson.steps ?? []).flatMap((s, i) => (s.commands ?? []).map((c) => ({ step: i + 1, shell: String(c.shell ?? ""), code: String(c.code ?? ""), note: String(c.note ?? "") })));
   const terms = (lesson.terms ?? []).map((t) => ({ term: String(t.term ?? ""), hint: String(t.hint ?? "") }));
@@ -13,11 +14,11 @@ export function sheetData(lesson) {
   const pr = lesson.practice ?? {};
   const practice = { requirements: (pr.requirements ?? []).map(String), pitfalls: (pr.pitfalls ?? []).map((x) => ({ symptom: String(x.symptom ?? ""), cause: String(x.cause ?? ""), fix: String(x.fix ?? "") })),
     guide: (pr.guide ?? []).map((g) => ({ title: String(g.title ?? ""), action: String(g.action ?? ""), check: String(g.check ?? ""), commands: (g.commands ?? []).map((c) => String(c.code ?? "")) })) };
-  return { title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
+  return { title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, notes, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
 }
 
-export function buildSheet(doc, lesson) {
-  const d = sheetData(lesson);
+export function buildSheet(doc, lesson, extras = null) {
+  const d = sheetData(lesson, extras);
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const root = el("section", "sheet"); root.id = "sheet"; root.setAttribute("aria-label", "Spickzettel");
   const title = el("h2", "hand", d.title); title.setAttribute("translate", "no"); root.appendChild(title);
@@ -80,6 +81,13 @@ export function buildSheet(doc, lesson) {
       box.appendChild(ol);
     }
   }
+  if (d.notes.length) {
+    const box = part("sheet-notes", "Meine Notizen");
+    for (const n of d.notes) {
+      const row = el("div", "sheet-note"); row.setAttribute("translate", "no");
+      row.appendChild(el("p", "meta", n.question)); row.appendChild(el("p", "", n.answer)); box.appendChild(row);
+    }
+  }
   return root;
 }
 
@@ -88,9 +96,9 @@ const dateOf = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").revers
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Eigenständige Datei ohne Skripte; alle Inhalte sind maskiert. labels: Überschriften in der Sprache der Oberfläche.
-export function sheetHtml(lesson, labels = {}, lang = "de") {
-  const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", ...labels };
-  const d = sheetData(lesson);
+export function sheetHtml(lesson, labels = {}, lang = "de", extras = null) {
+  const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", ...labels };
+  const d = sheetData(lesson, extras);
   const out = [`<!DOCTYPE html><html lang="${lang === "en" ? "en" : "de"}"><head><meta charset="utf-8"><title>${esc(d.title)}</title>`,
     "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;color:#111}h1{font-size:1.5em;margin:0 0 .2em}h2{font-size:1.05em;margin:1.2em 0 .3em;border-bottom:1px solid #999}pre{background:#f2f2f2;padding:.5em .7em;white-space:pre-wrap;word-break:break-word;margin:.2em 0}dt{font-weight:600}dd{margin:0 0 .4em 1em}.m{color:#555;font-size:.85em;margin:.6em 0 0}</style></head><body>",
     `<h1>${esc(d.title)}</h1>`, d.asOf ? `<p class="m">${esc(L.asOf)} ${esc(dateOf(d.asOf))}</p>` : "",
@@ -104,6 +112,7 @@ export function sheetHtml(lesson, labels = {}, lang = "de") {
     if (d.practice.pitfalls.length) out.push(`<p class="m">${esc(L.pitfalls)}</p><ul>${d.practice.pitfalls.map((x) => `<li><strong>${esc(x.symptom)}</strong>${[x.cause, x.fix].filter(Boolean).map((t) => " – " + esc(t)).join("")}</li>`).join("")}</ul>`);
     if (d.practice.guide.length) out.push(`<p class="m">${esc(L.guide)}</p><ol>${d.practice.guide.map((g) => `<li><strong>${esc(g.title)}</strong><p>${esc(g.action)}</p>${g.commands.map((c) => `<pre>${esc(c)}</pre>`).join("")}${g.check ? `<p>✓ ${esc(g.check)}</p>` : ""}</li>`).join("")}</ol>`);
   }
+  if (d.notes.length) out.push(`<h2>${esc(L.notes)}</h2>${d.notes.map((n) => `<p class="m">${esc(n.question)}</p><p>${esc(n.answer)}</p>`).join("")}`);
   out.push("</body></html>");
   return out.join("");
 }

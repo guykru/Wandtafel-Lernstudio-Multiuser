@@ -3,6 +3,8 @@ import { generateGuide } from "./generate.js";
 import { backlinks } from "./paths.js";
 import { buildPractice } from "./practice-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
+import { pickCards, renderSelftest } from "./selftest.js";
+import { cardKey } from "./review.js";
 
 // Hinweis zum Stand; ohne Datum ohne «unbekannt».
 const standNote = (lesson, quick, formatDate, hint) => {
@@ -48,8 +50,8 @@ export function practicePart(ctx, cur, lesson, quick) {
   return practiceBox;
 }
 
-export function sheetPart(ctx, lesson) {
-  const { h, doc, win, downloads, translator, state, view } = ctx;
+export function sheetPart(ctx, lesson, id) {
+  const { h, doc, win, downloads, translator, state, view, extrasOf } = ctx;
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const sheetBox = h("div", { id: "sheet-box" });
   const sheetBtn = h("button", { type: "button", "data-act": "sheet", "aria-pressed": "false", text: "Spickzettel", onclick: () => {
@@ -66,12 +68,12 @@ export function sheetPart(ctx, lesson) {
       } }),
       h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
         if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
-        const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung" }).map(([k, v]) => [k, translator.text(v)]));
-        try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage) }); sheetMsg.textContent = "Spickzettel übergeben."; }
+        const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen" }).map(([k, v]) => [k, translator.text(v)]));
+        try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage, extrasOf(id)) }); sheetMsg.textContent = "Spickzettel übergeben."; }
         catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
       } }),
       h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); doc.getElementById("print-root")?.remove(); view.querySelector("#lesson-more summary")?.focus(); } }), sheetMsg);
-    sheetBox.replaceChildren(tools, buildSheet(doc, lesson));
+    sheetBox.replaceChildren(tools, buildSheet(doc, lesson, extrasOf(id)));
     sheetBtn.setAttribute("aria-pressed", "true");
   } });
   return { sheetBox, sheetBtn };
@@ -89,4 +91,18 @@ export function backlinksPart(ctx, cur) {
     backBox.replaceChildren(h("h3", { class: "hand", text: "Wird erwähnt in" }), h("div", { class: "chips" }, ...from.map((l) => h("button", { type: "button", class: "chip", translate: "no", text: l.title, onclick: () => openLesson(l.id, { play: false }) }))));
   });
   return backBox;
+}
+
+// Selbsttest: drei Fragen aus den Karteikarten. Im Modus «Lernen» zählt die Antwort für das Wiederholen nach Abstand.
+export function selftestPart(ctx, cur, lesson) {
+  const { h, cardsOf, learnMode, state, store } = ctx;
+  const cards = cardsOf(lesson, cur.id);
+  if (!cards.length) return null;
+  const body = h("div", {});
+  const states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
+  const start = () => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: learnMode() && store.ready, onAgain: start,
+    onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = { box: known ? (states[key]?.box ?? 0) + 1 : 0 }; store.rateCard(cur.id, key, known).catch(() => {}); } });
+  const box = h("details", { id: "selftest", class: "selftest" }, h("summary", { text: cards.length >= 3 ? "Selbsttest: 3 Fragen zur Lektion" : cards.length === 1 ? "Selbsttest: 1 Frage zur Lektion" : `Selbsttest: ${cards.length} Fragen zur Lektion` }), body);
+  box.addEventListener("toggle", () => { if (box.open && !body.firstChild) start(); });
+  return box;
 }

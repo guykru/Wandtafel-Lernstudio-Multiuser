@@ -1,0 +1,42 @@
+// Ansicht «Karteikarten»: «Zeig mir, wo», durchblättern oder wiederholen, Karten bearbeiten. Bekommt von der App ein Paket (ctx).
+import { dueCards, nextDue, rate, cardKey } from "./review.js";
+import { renderCards, renderReview } from "./cards.js";
+import { renderQuiz } from "./quiz.js";
+import { renderCardEditor } from "./card-editor.js";
+import { addCard, editCard, removeCard, restoreHidden } from "./extras.js";
+import { imageUrl } from "./images.js";
+
+export function showCards(ctx) {
+  const { again, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
+  stopCurrent();
+  const cur = state.current;
+  if (!cur) { view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
+  const lesson = cur.lesson, cards = cardsOf(lesson, cur.id);
+  const box = h("div", {});
+  const quizBox = h("div", {});
+  const quizFrame = h("div", { class: "frame", id: "quiz" }, h("h2", { class: "hand", text: `Zeig mir, wo: ${lesson.title}` }), quizBox);
+  // Karten bearbeiten: eigene Karten und Änderungen liegen neben der Lektion und überstehen eine neue Fassung.
+  const editBox = h("div", {});
+  const editor = h("details", { id: "card-edit" }, h("summary", { text: "Karten bearbeiten" }), h("p", { class: "meta", text: "Eigene Karten und Änderungen bleiben erhalten, auch wenn die Lektion neu recherchiert wird." }), editBox);
+  const change = async (fn) => { await changeExtras(cur.id, fn); if (state.current === cur && (win.location.hash || "") === "#karten") { again(); const d = view.querySelector("#card-edit"); if (d) { d.open = true; d.querySelector("summary")?.focus?.(); } } };
+  renderCardEditor(editBox, { cards, hiddenCount: extrasOf(cur.id).hidden.length, messageOf,
+    onAdd: (f, b) => change((x) => addCard(x, lesson.cards, f, b)), onEdit: (key, f, b) => change((x) => editCard(x, lesson.cards, key, f, b)),
+    onRemove: (key) => change((x) => removeCard(x, lesson.cards, key)), onRestore: () => change(restoreHidden) });
+  view.replaceChildren(quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
+  if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
+  const speak = (line) => voice.speak([line], {});
+  if (!learnMode() || !store.ready || !cards.length) { renderCards(box, cards, { speak }); return; }
+  // Modus Lernen: zuerst die fälligen Karten, darunter alle zum Durchblättern
+  const all = h("div", {});
+  box.after(h("details", { id: "all-cards" }, h("summary", { text: "Alle Karten ansehen" }), all));
+  renderCards(all, cards, { speak });
+  safe(() => store.listProgress(), {}).then((progress) => {
+    if (state.current !== cur || !box.isConnected) return;
+    const states = { ...(progress[cur.id]?.cards ?? {}) };
+    const two = (n) => String(n).padStart(2, "0");
+    const after = () => { const t = nextDue(cards, states, now()); if (!t) return ""; const d = new Date(t); return `Die nächste Karte dieser Lektion ist am ${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} fällig.`; };
+    renderReview(box, cards, { speak, due: dueCards(cards, states, now()), after,
+      onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
+      onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
+  });
+}

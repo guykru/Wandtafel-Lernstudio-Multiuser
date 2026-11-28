@@ -6,8 +6,9 @@ import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askQuestion } from "./ask.js";
 import { queueLabel } from "./queue.js";
-import { issuesPart, practicePart, sheetPart, backlinksPart } from "./lesson-parts.js";
+import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js";
+import { notesPart } from "./notes-view.js";
 
 let offMenu = null;
 
@@ -170,7 +171,7 @@ export function showLesson(ctx) {
   // Den laufenden Schritt nochmals von vorn
   const replayBtn = h("button", { type: "button", "data-act": "replay", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
-  const { sheetBox, sheetBtn } = sheetPart(ctx, lesson);
+  const { sheetBox, sheetBtn } = sheetPart(ctx, lesson, cur.id);
   const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
   rateSel.value = String(speechRate());
   rateSel.addEventListener("change", () => {
@@ -195,7 +196,8 @@ export function showLesson(ctx) {
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
-    onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
+    onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {});
+      if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; say("Alle Schritte gesehen. Unter der Tafel wartet ein Selbsttest."); } },
     onState: () => updatePlay() });
   cur.player = player;
   cur.keys = {
@@ -210,6 +212,8 @@ export function showLesson(ctx) {
   // Fragen
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Was ist ein Host Pool?", "aria-label": "Frage zur Lektion" });
   const noteBox = h("div", {});
+  const notes = notesPart(ctx, cur, lesson, { goStep: (i) => { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); } });
+  const selfBox = selftestPart(ctx, cur, lesson);
   let lastExchange = null;
   const sendQuestion = async (asked) => {
     const question = typeof asked === "string" ? asked : askInput.value;
@@ -227,7 +231,8 @@ export function showLesson(ctx) {
         drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
       }
       noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", translate: "no", text: question.trim() }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
-        h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) })));
+        h("div", { class: "controls" }, h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) }),
+          notes.keepButton(question.trim(), answer.text, player.state().index))));
       askInput.value = "";
       voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
     } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
@@ -417,6 +422,7 @@ export function showLesson(ctx) {
       spoken, commandsBox, demo, moreBox, noteBox,
       h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
       tutorRow, msg),
+    notes.box, selfBox,
     h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
     lesson.terms.some((t) => t.hint) ? h("dl", { id: "glossary", class: "glossary", translate: "no" }, ...lesson.terms.filter((t) => t.hint).flatMap((t) => [h("dt", { text: t.term }), h("dd", { text: t.hint })])) : null,
     lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),

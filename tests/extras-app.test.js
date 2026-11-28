@@ -1,0 +1,191 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { startApp } from "../src/app.js";
+import { makeDom } from "./dom.js";
+import { fakeDb, fakeSample, noWait } from "./fakes.js";
+import { sampleLesson } from "./helpers.js";
+import { cardKey } from "../src/review.js";
+
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+const NOW = new Date("2026-11-28T11:00:00Z");
+async function boot({ caps = {}, hash = "" } = {}) {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  if (hash) win.location.hash = hash;
+  await startApp({ claude: { use: async (n) => caps[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f });
+  await tick();
+  const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
+  return { win, $, $$ };
+}
+const seeded = (extra = {}) => { const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", ...extra }); return db; };
+const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+const ANSWER = JSON.stringify({ answer: "Ein Host Pool ist eine Gruppe von Session Hosts." });
+const ask = async ($) => { $("#ask-input").value = "Was ist ein Host Pool?"; $('[data-act="ask-send"]').click(); await tick(30); };
+
+// ---------- Notizen ----------
+test("Antwort als Notiz speichern: steht unter «Meine Notizen» und in der Datenbank, mit Schritt", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([ANSWER]) } });
+  await openL1($, win);
+  assert.equal($("#notes").hidden, true);
+  await ask($);
+  $('[data-act="note-keep"]').click(); await tick(30);
+  assert.equal($('[data-act="note-keep"]').textContent, "Notiz gespeichert");
+  assert.equal($("#notes").hidden, false);
+  assert.match($("#notes").textContent, /Schritt \d.*Was ist ein Host Pool\?.*Gruppe von Session Hosts/s);
+  const saved = db.data.get("extras/l1");
+  assert.equal(saved.notes.length, 1);
+  assert.ok(Number.isInteger(saved.notes[0].step));
+  assert.equal(saved.notes[0].at, NOW.toISOString());
+});
+test("Notizen sind beim nächsten Öffnen wieder da und lassen sich in zwei Klicks löschen", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 1, stepTitle: "Zweiter", question: "Wozu?", answer: "Darum.", at: NOW.toISOString() }], cards: [], hidden: [] });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  assert.match($("#notes").textContent, /Wozu\?.*Darum\./s);
+  const del = $('[data-act="note-delete"]');
+  del.click(); await tick();
+  assert.equal(del.textContent, "Wirklich löschen");
+  assert.ok(db.data.has("extras/l1"));
+  del.click(); await tick(30);
+  assert.equal(db.data.has("extras/l1"), false);
+  assert.equal($("#notes").hidden, true);
+});
+test("Notizen bleiben, wenn die Lektion durch eine neue Fassung ersetzt wird", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 0, question: "Wozu?", answer: "Darum.", at: NOW.toISOString() }] });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  const next = sampleLesson(); next.steps[0].title = "Neu gefasst";
+  await db.doc("lessons/l1").set({ ...next, id: "l1", status: "researched" }); await tick(40);
+  assert.match($("#notes").textContent, /Wozu\?/);
+  assert.ok(db.data.has("extras/l1"));
+});
+test("ohne Speicher bleibt die Notiz für die Sitzung", async () => {
+  const { $, win } = await boot({ caps: { sample: fakeSample([JSON.stringify(sampleLesson()), ANSWER]) } });
+  $("#new-topic").value = "AVD"; $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  await ask($);
+  $('[data-act="note-keep"]').click(); await tick(30);
+  assert.match($("#notes").textContent, /Was ist ein Host Pool\?/);
+});
+test("Der Spickzettel zeigt die Notizen", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 0, question: "Wozu?", answer: "Darum.", at: NOW.toISOString() }] });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  $('[data-act="sheet"]').click(); await tick();
+  assert.match($("#sheet .sheet-notes").textContent, /Wozu\?.*Darum\./s);
+});
+
+// ---------- Selbsttest ----------
+test("Selbsttest: aufklappen zeigt die erste Frage aus den Karteikarten, ohne Aufruf von Claude", async () => {
+  const sample = fakeSample([]);
+  const { $, win } = await boot({ caps: { db: seeded(), sample } });
+  await openL1($, win);
+  const box = $("#selftest");
+  assert.match(box.querySelector("summary").textContent, /Selbsttest: 1 Frage/);
+  box.open = true; box.dispatchEvent(new win.Event("toggle")); await tick();
+  assert.equal(box.querySelector(".selftest-q").textContent, "Host Pool?");
+  assert.equal(box.querySelector('[data-act="selftest-known"]'), null);
+  assert.equal(sample.calls.length, 0);
+});
+test("Selbsttest im Modus Lernen: «Gewusst» speichert den Kartenstand", async () => {
+  const db = seeded();
+  db.data.set("settings/main", { purpose: "learn" });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  const box = $("#selftest");
+  box.open = true; box.dispatchEvent(new win.Event("toggle")); await tick();
+  box.querySelector('[data-act="selftest-show"]').click();
+  box.querySelector('[data-act="selftest-known"]').click(); await tick(30);
+  const key = cardKey({ front: "Host Pool?" });
+  assert.equal(db.data.get("progress/l1").cards[key].box, 1);
+  assert.match(box.textContent, /1 von 1 gewusst/);
+});
+test("Lektion ohne Karten hat keinen Selbsttest", async () => {
+  const { $, win } = await boot({ caps: { db: seeded({ cards: [] }), sample: fakeSample([]) } });
+  await openL1($, win);
+  assert.equal($("#selftest"), null);
+});
+
+// ---------- Eigene Karten ----------
+const toCards = async ($, win) => { await openL1($, win); win.location.hash = "#karten"; await tick(30); };
+const addCard = async ($, win, f, b) => {
+  const [fi, bi] = win.document.querySelectorAll(".card-new input");
+  fi.value = f; bi.value = b;
+  $(".card-new").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+};
+test("eigene Karte schreiben: gespeichert, sofort in den Karteikarten, Bearbeiten bleibt offen", async () => {
+  const db = seeded();
+  const { $, $$, win } = await boot({ caps: { db } });
+  await toCards($, win);
+  assert.match($(".count").textContent, /Karte 1 von 1/);
+  await addCard($, win, "Was ist RDP?", "Ein Protokoll.");
+  assert.deepEqual(db.data.get("extras/l1").cards, [{ front: "Was ist RDP?", back: "Ein Protokoll." }]);
+  assert.match($(".count").textContent, /Karte 1 von 2/);
+  assert.equal($("#card-edit").open, true);
+  assert.equal($$(".card-row").length, 2);
+});
+test("gleiche Vorderseite wird abgelehnt, nichts wird gespeichert", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db } });
+  await toCards($, win);
+  await addCard($, win, "host pool?", "anders");
+  assert.match($("#card-edit .msg").textContent, /schon eine Karte mit dieser Vorderseite/);
+  assert.equal(db.data.has("extras/l1"), false);
+});
+test("Karte der Lektion ändern: die Lektion bleibt, die eigene Fassung ersetzt sie in der Ansicht", async () => {
+  const db = seeded();
+  const { $, $$, win } = await boot({ caps: { db } });
+  await toCards($, win);
+  $('[data-act="card-edit"]').click();
+  const [, b] = $$(".card-row input");
+  b.value = "Session Hosts mit gleicher Aufgabe";
+  $('[data-act="card-save"]').click(); await tick(40);
+  assert.equal(db.data.get("lessons/l1").cards[0].back.text, "Gruppe von Session Hosts");
+  assert.equal($$(".card-row").length, 1);
+  assert.match($(".card-row").textContent, /Session Hosts mit gleicher Aufgabe.*eigene Karte/s);
+});
+test("Karte ausblenden und wieder zeigen", async () => {
+  const db = seeded();
+  const { $, $$, win } = await boot({ caps: { db } });
+  await toCards($, win);
+  $('[data-act="card-remove"]').click(); await tick(40);
+  assert.equal($$(".card-row").length, 0);
+  assert.match($(".empty").textContent, /noch keine Karteikarten/);
+  $('[data-act="card-restore"]').click(); await tick(40);
+  assert.equal($$(".card-row").length, 1);
+  assert.equal(db.data.has("extras/l1"), false);
+});
+test("Modus Lernen: eine eigene Karte ist fällig und zählt auf der Landkarte", async () => {
+  const db = seeded();
+  db.data.set("settings/main", { purpose: "learn" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 3, due: "2026-12-20T00:00:00.000Z" } } });
+  db.data.set("extras/l1", { lessonId: "l1", cards: [{ front: "Eigene?", back: "Ja." }] });
+  const { $ } = await boot({ caps: { db } });
+  assert.match($("#due").textContent, /1 Karte fällig/);
+});
+
+// ---------- Wochenrückblick ----------
+test("Landkarte zeigt den Rückblick auf die letzten 7 Tage", async () => {
+  const db = seeded();
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-27T09:00:00.000Z" });
+  const { $ } = await boot({ caps: { db } });
+  const week = $("#week");
+  assert.equal(week.tagName, "DETAILS");
+  assert.match(week.textContent, /1 Lektion gelernt, davon 0 abgeschlossen/);
+  assert.doesNotMatch(week.textContent, /wiederholt/);
+});
+test("ohne Lektionen gibt es keinen Rückblick", async () => {
+  const { $ } = await boot({ caps: { db: fakeDb() } });
+  assert.equal($("#week"), null);
+});
+test("Lektion löschen entfernt auch Notizen und eigene Karten", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", cards: [{ front: "Eigene?", back: "Ja." }] });
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick();
+  $('[data-act="delete-confirm"]').click(); await tick(40);
+  assert.equal(db.data.has("extras/l1"), false);
+});

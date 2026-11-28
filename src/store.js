@@ -1,6 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
 import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
+import { cleanExtras, isEmpty } from "./extras.js";
 
 export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 export const TEXT_PART = 20000;
@@ -130,6 +131,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       for (const e of edges.filter((x) => x.from === id || x.to === id)) await db.doc(`edges/${e.id}`).delete();
       await db.doc(`map/${id}`).delete();
       await db.doc(`progress/${id}`).delete();
+      await db.doc(`extras/${id}`).delete();
       await db.doc(`lessons/${id}`).delete();
     },
     // fresh: true liest sicher neu (vor Schritten, die auf dem Stand aufbauen und ihn überschreiben)
@@ -234,6 +236,22 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       cards[key] = rate(cards[key], known, now());
       await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
       return cards[key];
+    },
+    // Notizen und eigene Karten pro Lektion (siehe extras.js)
+    listExtras({ fresh = false } = {}) {
+      if (!ready) return Promise.resolve({});
+      if (fresh) memo.delete("extras");
+      return remembered("extras", async () => Object.fromEntries((await all("extras")).map((x) => [x.id, cleanExtras(x)]).filter(([, x]) => !isEmpty(x))));
+    },
+    async getExtras(lessonId) { return cleanExtras(await one(`extras/${lessonId}`)); },
+    // Liest den gespeicherten Stand, wendet die Änderung an und schreibt ihn; nacheinander pro Lektion.
+    changeExtras(lessonId, change) {
+      return inTurn(`x:${lessonId}`, async () => {
+        if (!ready) NO_DB();
+        const next = cleanExtras(change(cleanExtras(await one(`extras/${lessonId}`))));
+        if (isEmpty(next)) await db.doc(`extras/${lessonId}`).delete(); else await db.doc(`extras/${lessonId}`).set({ lessonId, ...next });
+        return next;
+      });
     },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen

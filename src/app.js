@@ -3,17 +3,16 @@ import { validateLesson, imageAssetIds } from "./schema.js";
 import { createVoice } from "./voice.js";
 import { createStore } from "./store.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
-import { checkFiles, shrinkImage, uploadImage, deleteImages, imageUrl } from "./images.js";
+import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
 import { createDictation } from "./ask.js";
 import { effectiveStatus } from "./queue.js";
 import { createTranslator } from "./i18n.js";
 import { EN, EN_PATTERNS } from "./i18n-en.js";
-import { dueCards, nextDue, rate, cardKey } from "./review.js";
 import { createMapView } from "./map-view.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
 import { showSettings as showSettingsView } from "./settings-view.js";
-import { renderCards, renderReview } from "./cards.js";
-import { renderQuiz } from "./quiz.js";
+import { showCards as showCardsView } from "./cards-view.js";
+import { cleanExtras, mergeCards } from "./extras.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
@@ -28,7 +27,7 @@ const MESSAGES = {
   image_rejected: "Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
   images_unavailable: "In diesem Fenster kann die App keine Bilder an Claude senden.",
 };
-const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research"];
+const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "bad_backup"];
 const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
@@ -99,7 +98,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [], progress: {}, edges: [] };
+  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {} };
   // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
   const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
   const settingsLoaded = !!loadedSettings;
@@ -208,6 +207,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
   const allLessons = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
 
+  // Eigenes zu einer Lektion (Notizen, eigene Karten): im Zustand gehalten, damit jede Ansicht sofort damit rechnet.
+  const extrasOf = (id) => cleanExtras(state.extras[id]);
+  const cardsOf = (lesson, id = lesson?.id) => mergeCards(lesson?.cards, state.extras[id], languageOf(lesson));
+  async function changeExtras(id, fn) {
+    const next = store.ready ? await store.changeExtras(id, fn) : cleanExtras(fn(extrasOf(id)));
+    state.extras = { ...state.extras, [id]: next };
+    return next;
+  }
   // Ohne DB bleiben Lektionen nur im Speicher dieser Sitzung.
   async function keepLesson(lesson) {
     if (store.ready) return store.saveLesson(lesson);
@@ -230,6 +237,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.lessons = state.lessons.filter((l) => l.id !== id);
     state.queue = state.queue.filter((q) => q.lessonId !== id);
     state.signatures.delete(id);
+    state.extras = Object.fromEntries(Object.entries(state.extras).filter(([k]) => k !== id));
     if (wasCurrent) state.current = null;
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
@@ -279,44 +287,20 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win };
+  const lessonCtx = { setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode };
   function showLesson() { mapView.clear(); showLessonView(lessonCtx); }
 
   // ---------- Karteikarten ----------
-  function showCards() {
-    mapView.clear();
-    stopCurrent();
-    const cur = state.current;
-    if (!cur) { view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
-    const box = h("div", {});
-    const quizBox = h("div", {});
-    const quizFrame = h("div", { class: "frame", id: "quiz" }, h("h2", { class: "hand", text: `Zeig mir, wo: ${cur.lesson.title}` }), quizBox);
-    view.replaceChildren(quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${cur.lesson.title}` }), box), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
-    if (!renderQuiz(quizBox, cur.lesson, { imageUrl })) quizFrame.remove();
-    const speak = (line) => voice.speak([line], {});
-    if (!learnMode() || !store.ready || !cur.lesson.cards?.length) { renderCards(box, cur.lesson.cards, { speak }); return; }
-    // Modus Lernen: zuerst die fälligen Karten, darunter alle zum Durchblättern
-    const all = h("div", {});
-    box.after(h("details", { id: "all-cards" }, h("summary", { text: "Alle Karten ansehen" }), all));
-    renderCards(all, cur.lesson.cards, { speak });
-    safe(() => store.listProgress(), {}).then((progress) => {
-      if (state.current !== cur || !box.isConnected) return;
-      const states = { ...(progress[cur.id]?.cards ?? {}) };
-      const lesson = cur.lesson;
-      const two = (n) => String(n).padStart(2, "0");
-      const after = () => { const t = nextDue(lesson.cards, states, now()); if (!t) return ""; const d = new Date(t); return `Die nächste Karte dieser Lektion ist am ${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} fällig.`; };
-      renderReview(box, lesson.cards, { speak, due: dueCards(lesson.cards, states, now()), after,
-        onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") showCards(); },
-        onRate: (i, known) => { const key = cardKey(lesson.cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
-    });
-  }
+  // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
+  const cardsCtx = { again: () => showCards(), cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win };
+  function showCards() { mapView.clear(); showCardsView(cardsCtx); }
 
   // ---------- Profil ----------
   // Die Ansicht liegt in settings-view.js; hier nur das Paket mit allem, was sie braucht.
   const settingsCtx = { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
-  const mapCtx = { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win };
+  const mapCtx = { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------
@@ -342,6 +326,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   state.queue = await safe(() => store.listQueue(), []);
   state.tips = await safe(() => store.getTips(), []);
   later = await safe(() => store.getLater(), []);
+  state.extras = await safe(() => store.listExtras(), {});
   for (const l of state.lessons) state.signatures.set(l.id, signature(l));
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {
