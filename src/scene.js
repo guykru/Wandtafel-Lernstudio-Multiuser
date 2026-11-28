@@ -1,0 +1,124 @@
+// Tafel zeichnen: Raster-Layout und SVG. Texte nur über textContent.
+import { GRID } from "./schema.js";
+
+export const BOARD = { w: 960, h: 520 };
+const PAD = 12;
+const NS = "http://www.w3.org/2000/svg";
+const CELL = { w: BOARD.w / GRID.cols, h: BOARD.h / GRID.rows };
+
+function rectOf(e) {
+  return {
+    x: e.col * CELL.w + PAD, y: e.row * CELL.h + PAD,
+    w: (e.colSpan ?? 1) * CELL.w - 2 * PAD, h: (e.rowSpan ?? 1) * CELL.h - 2 * PAD,
+  };
+}
+
+function edgePoints(a, b) {
+  const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 }, cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  const dx = cb.x - ca.x, dy = cb.y - ca.y;
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx >= 0
+      ? { x1: a.x + a.w, y1: ca.y, x2: b.x, y2: cb.y }
+      : { x1: a.x, y1: ca.y, x2: b.x + b.w, y2: cb.y };
+  }
+  return dy >= 0
+    ? { x1: ca.x, y1: a.y + a.h, x2: cb.x, y2: b.y }
+    : { x1: ca.x, y1: a.y, x2: cb.x, y2: b.y + b.h };
+}
+
+export function layoutScene(scene) {
+  const elements = Array.isArray(scene?.elements) ? scene.elements : [];
+  const boxes = elements.filter((e) => e.type !== "arrow").map((e) => ({ ...e, ...rectOf(e) }));
+  const byId = new Map(boxes.map((b) => [b.id, b]));
+  const arrows = elements.filter((e) => e.type === "arrow" && byId.has(e.from) && byId.has(e.to))
+    .map((e) => ({ id: e.id, label: e.label ?? "", ...edgePoints(byId.get(e.from), byId.get(e.to)) }));
+  return { boxes, arrows };
+}
+
+function el(doc, name, attrs = {}) {
+  const node = doc.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+// Bricht Text auf höchstens 2 Zeilen um; Rest wird mit … gekürzt.
+export function wrapText(text, maxChars) {
+  const words = String(text ?? "").split(/\s+/).filter(Boolean);
+  const lines = [""];
+  for (const w of words) {
+    const cur = lines[lines.length - 1];
+    const next = cur ? cur + " " + w : w;
+    if (next.length <= maxChars || !cur) lines[lines.length - 1] = next;
+    else lines.push(w);
+  }
+  if (lines.length <= 2) return lines.map((l) => (l.length > maxChars + 4 ? l.slice(0, maxChars) + "…" : l));
+  const second = lines[1].length > maxChars - 1 ? lines[1].slice(0, maxChars - 1) : lines[1];
+  return [lines[0], second + "…"];
+}
+
+function addText(doc, g, lines, x, y, cls, lineHeight) {
+  const t = el(doc, "text", { x, y, class: cls, "text-anchor": "middle" });
+  lines.forEach((line, i) => {
+    const s = el(doc, "tspan", { x, dy: i === 0 ? 0 : lineHeight });
+    s.textContent = line;
+    t.appendChild(s);
+  });
+  if (lines.length === 1) { t.textContent = lines[0]; }
+  g.appendChild(t);
+  return t;
+}
+
+export function renderScene(svg, scene) {
+  const doc = svg.ownerDocument;
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  svg.setAttribute("viewBox", `0 0 ${BOARD.w} ${BOARD.h}`);
+  const defs = el(doc, "defs");
+  const marker = el(doc, "marker", { id: "chalk-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: "auto" });
+  marker.appendChild(el(doc, "path", { d: "M0 0L10 5L0 10", class: "arrowhead" }));
+  defs.appendChild(marker); svg.appendChild(defs);
+  const { boxes, arrows } = layoutScene(scene);
+  const order = { group: 0, box: 1, label: 2 };
+  for (const b of [...boxes].sort((p, q) => order[p.type] - order[q.type])) {
+    const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}` });
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const maxChars = Math.max(6, Math.floor(b.w / 11));
+    if (b.type === "label") {
+      addText(doc, g, wrapText(b.text, maxChars), cx, cy + 6, "lbl", 24);
+    } else {
+      const rect = el(doc, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, class: "stroke", pathLength: 100 });
+      g.appendChild(rect);
+      if (b.type === "group") {
+        addText(doc, g, wrapText(b.label, maxChars).slice(0, 1), cx, b.y + 24, "lbl small", 22);
+      } else {
+        const lines = wrapText(b.label, maxChars);
+        const top = cy + 6 - (lines.length - 1) * 12 - (b.sub ? 10 : 0);
+        addText(doc, g, lines, cx, top, "lbl", 24);
+        if (b.sub) addText(doc, g, wrapText(b.sub, maxChars + 4).slice(0, 1), cx, top + lines.length * 24, "sub", 20);
+      }
+    }
+    svg.appendChild(g);
+  }
+  for (const a of arrows) {
+    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden" });
+    g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": "url(#chalk-arrow)" }));
+    if (a.label) addText(doc, g, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
+    svg.appendChild(g);
+  }
+}
+
+function each(svg, ids, fn) {
+  for (const node of svg.querySelectorAll("[data-el]")) {
+    if (ids === null || ids.includes(node.getAttribute("data-el"))) fn(node);
+  }
+}
+
+export function reveal(svg, ids) {
+  each(svg, Array.isArray(ids) ? ids : [], (n) => { n.classList.remove("hidden"); n.classList.add("draw"); });
+}
+export function revealAll(svg) {
+  each(svg, null, (n) => { n.classList.remove("hidden"); });
+}
+export function highlight(svg, ids) {
+  each(svg, null, (n) => n.classList.remove("lit"));
+  each(svg, Array.isArray(ids) ? ids : [], (n) => n.classList.add("lit"));
+}
