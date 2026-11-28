@@ -42,7 +42,7 @@ Die App läuft als Artifact innerhalb von Claude. Claude erzeugt die Lektionen, 
 - Die Claude-Stimme und das Mikrofon gibt es im Hauptfenster von Claude Desktop und in Chrome, nicht im Fenster der installierten Mac-App. Dort spricht die eingebaute Stimme von macOS.
 - Bilder aus Hersteller-Dokumentationen lassen sich nicht automatisch holen; eigene Screenshots funktionieren.
 - Die Sicherung enthält keine eigenen Bilder.
-- Die Bedienoberfläche ist deutsch.
+- Die Bedienoberfläche gibt es auf Deutsch und Englisch (umschaltbar in den Einstellungen).
 - Lektionen aus Claude-Wissen können veraltet sein. Die App kennzeichnet sie als «Schnellversion».
 
 ## Aufbau
@@ -64,6 +64,7 @@ Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
 | `src/images.js`, `src/imageview.js`, `src/editor.js` | eigene Bilder, Bildschritte, Markierungen bearbeiten |
 | `src/cards.js`, `src/quiz.js` | Karteikarten und «Zeig mir, wo» auf Screenshots |
 | `src/queue.js`, `src/sources.js` | Warteschlange, Eingaben einordnen, PDF lesen |
+| `src/i18n.js`, `src/i18n-en.js` | englische Bedienoberfläche: Übersetzer und Wörterliste |
 | `task/build-prompt.js` | erzeugt den Text für den geplanten Task (`task/queue-prompt.md`) |
 | `styles.css` | Darstellung und Designs |
 

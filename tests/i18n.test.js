@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createTranslator } from "../src/i18n.js";
+import { EN, EN_PATTERNS } from "../src/i18n-en.js";
+import { makeDom } from "./dom.js";
+
+const tick = () => new Promise((r) => setTimeout(r, 10));
+function setup(html) {
+  const w = makeDom(`<!DOCTYPE html><body><div id="r">${html}</div></body>`);
+  const root = w.document.getElementById("r");
+  return { w, root, tr: createTranslator(root, EN, EN_PATTERNS) };
+}
+test("feste Texte, Muster und Attribute werden übersetzt; Fremdes bleibt", () => {
+  const { root, tr } = setup('<button aria-label="Karte vergrössern">Speichern</button><p> Schritt 2 / 5 · 1 gesehen </p><input placeholder="Lektion suchen"><p class="x">Host Pool anlegen</p>');
+  tr.enable();
+  assert.equal(root.querySelector("button").textContent, "Save");
+  assert.equal(root.querySelector("button").getAttribute("aria-label"), "Zoom in");
+  assert.equal(root.querySelector("p").textContent, " Step 2 / 5 · 1 seen ");
+  assert.equal(root.querySelector("input").getAttribute("placeholder"), "Search lessons");
+  assert.equal(root.querySelector(".x").textContent, "Host Pool anlegen");
+});
+test("später eingefügte und geänderte Texte werden von selbst übersetzt", async () => {
+  const { w, root, tr } = setup("<p id='m'></p>");
+  tr.enable();
+  root.querySelector("#m").textContent = "Gespeichert"; await tick();
+  assert.equal(root.querySelector("#m").textContent, "Saved");
+  const b = w.document.createElement("button"); b.textContent = "Abbrechen"; b.setAttribute("title", "Schliessen"); root.appendChild(b); await tick();
+  assert.equal(b.textContent, "Cancel"); assert.equal(b.getAttribute("title"), "Close");
+  b.setAttribute("aria-label", "Markierung 3"); await tick();
+  assert.equal(b.getAttribute("aria-label"), "Marker 3");
+});
+test("disable() stellt die deutschen Texte wieder her und übersetzt nichts mehr", async () => {
+  const { root, tr } = setup('<button title="Schliessen">Speichern</button>');
+  tr.enable(); tr.disable();
+  assert.equal(root.querySelector("button").textContent, "Speichern");
+  assert.equal(root.querySelector("button").getAttribute("title"), "Schliessen");
+  root.querySelector("button").textContent = "Abbrechen"; await tick();
+  assert.equal(root.querySelector("button").textContent, "Abbrechen");
+});
+test("Bereiche mit translate=no bleiben unberührt", () => {
+  const { root, tr } = setup('<div translate="no"><p>Speichern</p></div>');
+  tr.enable();
+  assert.equal(root.querySelector("p").textContent, "Speichern");
+});
+test("jedes Muster ist ein gültiger Ausdruck und jede Übersetzung nicht leer", () => {
+  for (const [re, to] of EN_PATTERNS) { assert.ok(re instanceof RegExp); assert.ok(to.length > 0); }
+  for (const [k, v] of EN) { assert.ok(k.trim() === k && v.length > 0, k); }
+});

@@ -1,0 +1,1264 @@
+// Englische Bedienoberfläche: Übersetzungen der festen Texte der App.
+// Erzeugt aus einer Liste; Schlüssel sind die deutschen Texte, so wie sie im Code stehen.
+export const EN = new Map([
+[
+"Landkarte",
+"Map"
+],
+[
+"Lektion",
+"Lesson"
+],
+[
+"Karteikarten",
+"Flashcards"
+],
+[
+"Einstellungen",
+"Settings"
+],
+[
+"eigene Unterlage",
+"own material"
+],
+[
+"Website",
+"website"
+],
+[
+"Recherche",
+"research"
+],
+[
+"Claude-Wissen",
+"Claude's knowledge"
+],
+[
+"Claude-Stimme",
+"Claude voice"
+],
+[
+"Eingebaute Stimme",
+"Built-in voice"
+],
+[
+"Ohne Stimme",
+"No voice"
+],
+[
+"Erzeugen ist hier nicht möglich. Öffne die App in Claude.",
+"Creating lessons is not possible here. Open the app in Claude."
+],
+[
+"Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",
+"Too many requests are open right now. Try again in a few minutes."
+],
+[
+"Der Zugriff auf Claude wurde nicht erlaubt. Ohne ihn kann die App keine Lektionen erzeugen.",
+"Access to Claude was not allowed. Without it the app cannot create lessons."
+],
+[
+"Speichern ist hier nicht möglich.",
+"Saving is not possible here."
+],
+[
+"Der Speicher der App ist voll.",
+"The app's storage is full."
+],
+[
+"Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
+"Claude could not accept the image. Try a smaller crop as PNG or JPEG."
+],
+[
+"In diesem Fenster kann die App keine Bilder an Claude senden.",
+"In this window the app cannot send images to Claude."
+],
+[
+"Das hat nicht geklappt. Versuch es nochmals.",
+"That did not work. Try again."
+],
+[
+"Ansichten",
+"Views"
+],
+[
+"Kreidetafel",
+"Chalkboard"
+],
+[
+"Schiefertafel",
+"Slate"
+],
+[
+"Bauplan",
+"Blueprint"
+],
+[
+"Dunkel",
+"Dark"
+],
+[
+"Design",
+"Theme"
+],
+[
+"Lade …",
+"Loading …"
+],
+[
+"Wähl zuerst ein Bild aus.",
+"Choose an image first."
+],
+[
+"Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren.",
+"Saving is not possible here. Lessons are lost when you close the window."
+],
+[
+"Langsam",
+"Slow"
+],
+[
+"Normal",
+"Normal"
+],
+[
+"Zügig",
+"Brisk"
+],
+[
+"Schnell",
+"Fast"
+],
+[
+"Vollbild beenden",
+"Exit full screen"
+],
+[
+"Vollbild",
+"Full screen"
+],
+[
+"Endgültig löschen",
+"Delete permanently"
+],
+[
+"Abbrechen",
+"Cancel"
+],
+[
+"Lektion löschen",
+"Delete lesson"
+],
+[
+"Fertig",
+"Done"
+],
+[
+"Lektionen löschen",
+"Delete lessons"
+],
+[
+"Entfernen",
+"Remove"
+],
+[
+"Nochmals versuchen",
+"Try again"
+],
+[
+"Thema",
+"Topic"
+],
+[
+"Eigenen Text hier einfügen",
+"Paste your own text here"
+],
+[
+"Eigener Text",
+"Own text"
+],
+[
+"PDF auswählen",
+"Choose PDF"
+],
+[
+"Lektion erstellen",
+"Create lesson"
+],
+[
+"Screenshots auswählen",
+"Choose screenshots"
+],
+[
+"Adresse einer Website",
+"Address of a website"
+],
+[
+"Die Bilder werden privat in der App gespeichert und zum Erklären an Claude gesendet. Ein einzelner Screenshot ohne Thema reicht: Die App baut daraus eine Lektion zu allem, was darauf zu sehen ist.",
+"The images are stored privately in the app and sent to Claude to be explained. A single screenshot without a topic is enough: the app builds a lesson about everything visible on it."
+],
+[
+"Die Bilder werden privat in der App gespeichert. In diesem Fenster kann die App sie nicht an Claude senden, du beschriftest sie selbst.",
+"The images are stored privately in the app. In this window the app cannot send them to Claude; you label them yourself."
+],
+[
+"Screenshots (bis zu 8)",
+"Screenshots (up to 8)"
+],
+[
+"Aus Bildern, Website, Text oder PDF",
+"From images, website, text or PDF"
+],
+[
+"Aus Website, Text oder PDF",
+"From website, text or PDF"
+],
+[
+"Länge der Lektion",
+"Lesson length"
+],
+[
+"Normal (5–8 Schritte)",
+"Normal (5–8 steps)"
+],
+[
+"Nach Thema (5–16 Schritte)",
+"By topic (5–16 steps)"
+],
+[
+"Lang (10–16 Schritte)",
+"Long (10–16 steps)"
+],
+[
+"Was möchtest du entdecken?",
+"What would you like to explore?"
+],
+[
+"Starte mit deinem ersten Thema",
+"Start with your first topic"
+],
+[
+"Jede Lektion wird ein Punkt auf deiner Landkarte. Von dort verzweigst du weiter.",
+"Every lesson becomes a point on your map. From there you branch out."
+],
+[
+"Wissenslandkarte",
+"Knowledge map"
+],
+[
+"Warteschlange",
+"Queue"
+],
+[
+"Jetzt abarbeiten",
+"Run now"
+],
+[
+"Der Lauf wurde eben gestartet. Gib ihm ein paar Minuten.",
+"The run was just started. Give it a few minutes."
+],
+[
+"Es ist noch kein geplanter Task eingetragen. Trag seine ID in den Einstellungen unter «Geplanter Task» ein.",
+"No scheduled task is entered yet. Enter its ID in the settings under “Scheduled task”."
+],
+[
+"Der Lauf wird gestartet …",
+"Starting the run …"
+],
+[
+"Der Lauf ist gestartet. Recherchierte Lektionen erscheinen in einigen Minuten von selbst.",
+"The run has started. Researched lessons appear on their own in a few minutes."
+],
+[
+"Der Start braucht deine Freigabe. Öffne die App im Hauptfenster von Claude und klick nochmals; dort fragt Claude nach.",
+"Starting needs your approval. Open the app in Claude's main window and click again; Claude asks there."
+],
+[
+"Unklar, ob der Lauf gestartet ist. Warte ein paar Minuten, bevor du es nochmals versuchst.",
+"It is unclear whether the run started. Wait a few minutes before trying again."
+],
+[
+"Klick auf eine Lektion, um sie zu löschen.",
+"Click a lesson to delete it."
+],
+[
+"Lektion suchen",
+"Search lessons"
+],
+[
+"Lektion auf der Landkarte suchen",
+"Search for a lesson on the map"
+],
+[
+"Kein Treffer",
+"No match"
+],
+[
+"Karte aufräumen",
+"Tidy map"
+],
+[
+"Alle Punkte neu anordnen? Deine eigene Anordnung geht dabei verloren.",
+"Rearrange all points? Your own arrangement will be lost."
+],
+[
+"Neu anordnen",
+"Rearrange"
+],
+[
+"Das Aufräumen hat nicht geklappt. Die alte Anordnung ist wiederhergestellt.",
+"Tidying did not work. The old arrangement has been restored."
+],
+[
+"Karte verkleinern",
+"Zoom out"
+],
+[
+"Karte vergrössern",
+"Zoom in"
+],
+[
+"Ganze Karte",
+"Whole map"
+],
+[
+"Neue Tipps holen",
+"Get new tips"
+],
+[
+"Tipps werden gesucht …",
+"Looking for tips …"
+],
+[
+"Im Moment gibt es keine neuen Tipps.",
+"There are no new tips right now."
+],
+[
+"Merkliste",
+"Saved for later"
+],
+[
+"Für später gemerkt",
+"Saved for later"
+],
+[
+"Tipps zum Weiterlernen",
+"Tips for what to learn next"
+],
+[
+"Das könntest du als Nächstes lernen",
+"You could learn this next"
+],
+[
+"Eine Lektion entsteht gerade. Einen Moment noch.",
+"A lesson is being created. One moment."
+],
+[
+"Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder.",
+"Images and a website address cannot be combined. Clear one of the two fields."
+],
+[
+"Gib bei mehreren Bildern ein Thema an.",
+"Enter a topic when you add several images."
+],
+[
+"Die Bilder werden angeschaut und die Tafel vorbereitet …",
+"Looking at the images and preparing the board …"
+],
+[
+"Das PDF wird gelesen …",
+"Reading the PDF …"
+],
+[
+"Die Tafel wird vorbereitet …",
+"Preparing the board …"
+],
+[
+"Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen.",
+"The lesson is incomplete; one part did not arrive. Delete it and create it again if steps are missing."
+],
+[
+"Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.",
+"The lesson is incomplete; one part did not arrive. Recreate it via “More” if steps are missing."
+],
+[
+"Öffne zuerst eine Lektion auf der Landkarte.",
+"Open a lesson on the map first."
+],
+[
+"Zur Landkarte",
+"To the map"
+],
+[
+"Tafelbild",
+"Board"
+],
+[
+"· Schnellversion aus Claude-Wissen, evtl. veraltet",
+"· Quick version from Claude's knowledge, may be outdated"
+],
+[
+"· Cloud-Thema, evtl. veraltet",
+"· Cloud topic, may be outdated"
+],
+[
+"Aktuelle Probleme",
+"Current issues"
+],
+[
+"Aktuelle Probleme mit dieser Technologie",
+"Current issues with this technology"
+],
+[
+"Aktuelles Problem mit dieser Technologie",
+"Current issue with this technology"
+],
+[
+"Troubleshooting-Weg erklären",
+"Explain the troubleshooting path"
+],
+[
+"Wiedergabe",
+"Play"
+],
+[
+"Pause",
+"Pause"
+],
+[
+"Gründlich recherchieren",
+"Research thoroughly"
+],
+[
+"Aktualisieren",
+"Refresh"
+],
+[
+"Stimme",
+"Voice"
+],
+[
+"Schritte",
+"Steps"
+],
+[
+"Das ist der letzte Schritt. Danach endet die Lektion.",
+"This is the last step. The lesson ends after it."
+],
+[
+"Gesamtbild zeigen",
+"Show overview"
+],
+[
+"Gesamtbild der Lektion",
+"Overview of the lesson"
+],
+[
+"Gesamtbild ausblenden",
+"Hide overview"
+],
+[
+"Befehle in diesem Schritt",
+"Commands in this step"
+],
+[
+"Befehl in diesem Schritt",
+"Command in this step"
+],
+[
+"Kopieren",
+"Copy"
+],
+[
+"Kopiert",
+"Copied"
+],
+[
+"Kopieren geht hier nicht. Markiere den Befehl von Hand.",
+"Copying does not work here. Select the command by hand."
+],
+[
+"Befehl",
+"Command"
+],
+[
+"Kurz erklären",
+"Explain briefly"
+],
+[
+"Als Lektion vertiefen",
+"Explore as a lesson"
+],
+[
+"Für später merken",
+"Save for later"
+],
+[
+"Schliessen",
+"Close"
+],
+[
+"Im Schritt spulen",
+"Seek within the step"
+],
+[
+"Sprechtempo",
+"Speech rate"
+],
+[
+"Markierungen bearbeiten",
+"Edit markers"
+],
+[
+"Ablauf abspielen",
+"Play flow"
+],
+[
+"Speichere die Markierungen oder brich ab.",
+"Save the markers or cancel."
+],
+[
+"Was ist ein Host Pool?",
+"What is a host pool?"
+],
+[
+"Frage zur Lektion",
+"Question about the lesson"
+],
+[
+"Antwort wird geschrieben …",
+"Writing the answer …"
+],
+[
+"Skizze zur Antwort",
+"Sketch for the answer"
+],
+[
+"Als Unterlektion vertiefen",
+"Explore as a sub-lesson"
+],
+[
+"Mikrofon",
+"Microphone"
+],
+[
+"Stopp",
+"Stop"
+],
+[
+"Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.",
+"The microphone was not allowed. Type your question."
+],
+[
+"Speichern",
+"Save"
+],
+[
+"Bildschritt löschen",
+"Delete image step"
+],
+[
+"Der letzte Schritt lässt sich nicht löschen. Lösch stattdessen die Lektion.",
+"The last step cannot be deleted. Delete the lesson instead."
+],
+[
+"Diesen Bildschritt und sein Bild wirklich löschen? Das lässt sich nicht rückgängig machen.",
+"Really delete this image step and its image? This cannot be undone."
+],
+[
+"Bild für einen neuen Schritt auswählen",
+"Choose an image for a new step"
+],
+[
+"Bild hinzufügen",
+"Add image"
+],
+[
+"Für diese Lektion läuft eine Recherche. Füge das Bild danach hinzu, sonst ginge es beim Ersetzen verloren.",
+"Research is running for this lesson. Add the image afterwards, otherwise it would be lost when the lesson is replaced."
+],
+[
+"Das Bild wird angeschaut …",
+"Looking at the image …"
+],
+[
+"Das Bild wird eingefügt …",
+"Inserting the image …"
+],
+[
+"Bild als neuen Schritt hinzufügen",
+"Add image as a new step"
+],
+[
+"nicht an Claude senden",
+"do not send to Claude"
+],
+[
+"Das Bild wird privat gespeichert und zum Erklären an Claude gesendet.",
+"The image is stored privately and sent to Claude to be explained."
+],
+[
+"Das Bild wird privat gespeichert. Du beschriftest es selbst.",
+"The image is stored privately. You label it yourself."
+],
+[
+"Es läuft schon eine Vorbereitung. Warte, bis sie fertig ist.",
+"A lesson is already being prepared. Wait until it is finished."
+],
+[
+"Neu erzeugen",
+"Recreate"
+],
+[
+"Diese Lektion neu erzeugen? Der bisherige Inhalt und dein Fortschritt darin werden ersetzt.",
+"Recreate this lesson? The current content and your progress in it will be replaced."
+],
+[
+"Die Lektion wird neu erzeugt …",
+"Recreating the lesson …"
+],
+[
+"Begriffe zum Vertiefen",
+"Terms to explore"
+],
+[
+"Eigene Unterlage",
+"Own material"
+],
+[
+"Schnellversion",
+"Quick version"
+],
+[
+"Recherchiert",
+"Researched"
+],
+[
+"Zurück",
+"Back"
+],
+[
+"Weiter",
+"Next"
+],
+[
+"Mehr",
+"More"
+],
+[
+"Fragen",
+"Ask"
+],
+[
+"Wie weiter?",
+"What next?"
+],
+[
+"Zurück zur Lektion",
+"Back to the lesson"
+],
+[
+"z. B. Netzwerke, Modellbau",
+"e.g. networks, model building"
+],
+[
+"Version",
+"Version"
+],
+[
+"Klar strukturiert",
+"Clearly structured"
+],
+[
+"Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo.",
+"For learners on the autism spectrum: unambiguous, literal language, a fixed structure from the overview to the detail, a preview of length and next step, calm display, your own pace."
+],
+[
+"Standard",
+"Standard"
+],
+[
+"Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen.",
+"Explained more loosely, with drawing animations and automatic advance."
+],
+[
+"App aktualisieren",
+"Update app"
+],
+[
+"Standard von macOS",
+"macOS default"
+],
+[
+"Probehören",
+"Preview"
+],
+[
+"Eingebaute Stimme (Deutsch)",
+"Built-in voice (German)"
+],
+[
+"Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst.",
+"The settings could not be loaded. Reload the app before you save."
+],
+[
+"Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern.",
+"The ID of the scheduled task starts with trig_ and contains only letters and digits."
+],
+[
+"Gespeichert",
+"Saved"
+],
+[
+"Dein Vorwissen",
+"Your prior knowledge"
+],
+[
+"Deine Interessen (Beispiele knüpfen daran an, wenn es passt)",
+"Your interests (examples build on them when it fits)"
+],
+[
+"Vorwissen für Vergleiche verwenden",
+"Use prior knowledge for comparisons"
+],
+[
+"Standardstimme",
+"Default voice"
+],
+[
+"Schritte automatisch nacheinander abspielen",
+"Play steps automatically one after another"
+],
+[
+"Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken",
+"Calm display: no drawing animations and no blinking"
+],
+[
+"Länge neuer Lektionen",
+"Length of new lessons"
+],
+[
+"Sprache neuer Lektionen",
+"Language of new lessons"
+],
+[
+"Sprache der Bedienoberfläche",
+"Interface language"
+],
+[
+"Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)",
+"Scheduled task (ID for “Run now”, see EINRICHTUNG.md)"
+],
+[
+"Sicherungsdatei auswählen",
+"Choose backup file"
+],
+[
+"Die Sicherung wird eingelesen …",
+"Reading the backup …"
+],
+[
+"Die Datei ist zu gross für eine Sicherung dieser App.",
+"The file is too large to be a backup of this app."
+],
+[
+"Die Datei ist keine gültige Sicherung.",
+"The file is not a valid backup."
+],
+[
+"Sicherung herunterladen",
+"Download backup"
+],
+[
+"Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome.",
+"Downloading is not possible in this window. Open the app in Claude's main window or in Chrome."
+],
+[
+"Die Sicherung wurde nicht gespeichert. Versuch es nochmals.",
+"The backup was not saved. Try again."
+],
+[
+"Sicherung",
+"Backup"
+],
+[
+"Eine Datei mit allen Lektionen, der Landkarte, deinem Fortschritt und den Einstellungen. Eigene Bilder bleiben in der App und sind nicht in der Datei.",
+"One file with all lessons, the map, your progress and the settings. Your own images stay in the app and are not in the file."
+],
+[
+"Sicherung einlesen:",
+"Restore backup:"
+],
+[
+"Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten.",
+"Reloads the latest version of the app and all lessons. Your data is kept."
+],
+[
+"In diesem Fenster",
+"In this window"
+],
+[
+"Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme.",
+"The Claude voice exists only in the main window of the Claude desktop app and in Chrome, not in the installed Mac app. Here the built-in voice speaks."
+],
+[
+"Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl.",
+"You can download more natural voices in macOS System Settings under Accessibility, Spoken Content, System Voice, Manage Voices. They then appear in the list."
+],
+[
+"Als Mac-App installieren",
+"Install as Mac app"
+],
+[
+"Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen.",
+"The data is not being updated right now. Reload the page to see the latest state."
+],
+[
+"Recherchierte Fassung ist da.",
+"The researched version has arrived."
+],
+[
+"Die Lektion wurde aktualisiert.",
+"The lesson was updated."
+],
+[
+"Stell zuerst eine Frage.",
+"Ask a question first."
+],
+[
+"Fragen ist hier nicht möglich.",
+"Asking questions is not possible here."
+],
+[
+"Zu dieser Lektion gibt es noch keine Karteikarten.",
+"There are no flashcards for this lesson yet."
+],
+[
+"Vorlesen",
+"Read aloud"
+],
+[
+"Probier es aus",
+"Try it"
+],
+[
+"Schalte die Schalter um und schau, was sich unten ändert. Du kannst sie auch kombinieren.",
+"Flip the switches and see what changes below. You can also combine them."
+],
+[
+"Schalte den Schalter um und schau, was sich unten ändert.",
+"Flip the switch and see what changes below."
+],
+[
+"Zurücksetzen",
+"Reset"
+],
+[
+"Das passiert jetzt",
+"This happens now"
+],
+[
+"Ausgangslage",
+"Starting point"
+],
+[
+"Ein",
+"On"
+],
+[
+"Aus",
+"Off"
+],
+[
+"Klick dich durch das Fenster. Es ist vereinfacht und zeigt nur das Wesentliche.",
+"Click through the window. It is simplified and shows only the essentials."
+],
+[
+"Neue Markierung",
+"New marker"
+],
+[
+"Markierung mit der Maus ziehen, an der Ecke unten rechts die Grösse ändern. Mit den Pfeiltasten verschiebst du die gewählte Markierung, mit Alt und Pfeiltasten änderst du ihre Grösse.",
+"Drag a marker with the mouse; resize it at the bottom-right corner. The arrow keys move the selected marker; Alt plus arrow keys resize it."
+],
+[
+"führt zum nächsten Schritt",
+"leads to the next step"
+],
+[
+"Markierung löschen",
+"Delete marker"
+],
+[
+"Erzeugen ist hier nicht möglich.",
+"Creating lessons is not possible here."
+],
+[
+"Gib zuerst ein Thema ein.",
+"Enter a topic first."
+],
+[
+"Ein Screenshot ohne Thema muss an Claude gesendet werden.",
+"A screenshot without a topic must be sent to Claude."
+],
+[
+"Bilder speichern ist hier nicht möglich.",
+"Saving images is not possible here."
+],
+[
+"Das Bild konnte nicht gespeichert werden.",
+"The image could not be saved."
+],
+[
+"Das Bild ist hier nicht verfügbar.",
+"The image is not available here."
+],
+[
+"In Arbeit",
+"In progress"
+],
+[
+"Nächste Aufgabe",
+"Next task"
+],
+[
+"Das waren alle Aufgaben.",
+"Those were all the tasks."
+],
+[
+"Nochmals von vorn",
+"Start again"
+],
+[
+"Daneben. Die gesuchte Stelle blinkt.",
+"Missed. The spot you are looking for is blinking."
+],
+[
+"Richtig.",
+"Correct."
+],
+[
+"Dieses PDF konnte nicht gelesen werden.",
+"This PDF could not be read."
+],
+[
+"Dieses PDF enthält keinen lesbaren Text.",
+"This PDF contains no readable text."
+],
+[
+"Das ist keine Sicherung dieser App.",
+"This is not a backup of this app."
+],
+[
+"Geplanter Task",
+"Scheduled task"
+],
+[
+"Sprache",
+"Language"
+]
+]);
+
+// Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
+export const EN_PATTERNS = [
+[
+"^«(.+)» wird gespeichert …$",
+"Saving “$1” …"
+],
+[
+"^«(.+)» wirklich löschen\\? Das lässt sich nicht rückgängig machen\\. Unterlektionen bleiben erhalten\\.$",
+"Really delete “$1”? This cannot be undone. Sub-lessons are kept."
+],
+[
+"^(.+) von der Merkliste entfernen$",
+"Remove $1 from the saved list"
+],
+[
+"^«(.+)» wird vorbereitet … Das dauert bis zu einer Minute\\.$",
+"Preparing “$1” … This takes up to a minute."
+],
+[
+"^«(.+)» wird vorbereitet … Teil (\\d+) von (\\d+)$",
+"Preparing “$1” … part $2 of $3"
+],
+[
+"^«(.+)» wird vorbereitet … Teil (\\d+)$",
+"Preparing “$1” … part $2"
+],
+[
+"^«(.+)» wird vorbereitet …$",
+"Preparing “$1” …"
+],
+[
+"^(.+) – nicht an Claude senden$",
+"$1 – do not send to Claude"
+],
+[
+"^Sofort starten ist in diesem Fenster nicht möglich\\. Der nächste Lauf: nächster Lauf kurz nach (.+)\\.$",
+"Starting now is not possible in this window. Next run: shortly after $1."
+],
+[
+"^Der Connector «(.+)» ist in diesem Fenster nicht verbunden\\. Der nächste Lauf: nächster Lauf kurz nach (.+)\\.$",
+"The connector “$1” is not connected in this window. Next run: shortly after $2."
+],
+[
+"^Sofort starten hat nicht geklappt\\. Der nächste Lauf: nächster Lauf kurz nach (.+)\\.$",
+"Starting now did not work. Next run: shortly after $1."
+],
+[
+"^(\\d+) Treffer$",
+"$1 found"
+],
+[
+"^In der Warteschlange\\. Wartet – nächster Lauf kurz nach (.+)\\.$",
+"In the queue. Waiting – next run shortly after $1."
+],
+[
+"^Die Tafel wird vorbereitet … Teil (\\d+) von (\\d+)$",
+"Preparing the board … part $1 of $2"
+],
+[
+"^Die Tafel wird vorbereitet … Teil (\\d+)$",
+"Preparing the board … part $1"
+],
+[
+"^Die Lektion wird neu erzeugt … Teil (\\d+) von (\\d+)$",
+"Recreating the lesson … part $1 of $2"
+],
+[
+"^Die Lektion wird neu erzeugt … Teil (\\d+)$",
+"Recreating the lesson … part $1"
+],
+[
+"^1 Schritt · etwa (\\d+) Minuten? · du bestimmst das Tempo$",
+"1 step · about $1 min · you set the pace"
+],
+[
+"^(\\d+) Schritte · etwa (\\d+) Minuten? · du bestimmst das Tempo$",
+"$1 steps · about $2 min · you set the pace"
+],
+[
+"^Stand: (.+) · Quelle: Claude-Wissen$",
+"As of: $1 · Source: Claude's knowledge"
+],
+[
+"^Stand: (.+) · Quelle: eigene Unterlage$",
+"As of: $1 · Source: own material"
+],
+[
+"^Stand: (.+) · Quelle: Website$",
+"As of: $1 · Source: website"
+],
+[
+"^Stand: (.+) · Quelle: Recherche$",
+"As of: $1 · Source: research"
+],
+[
+"^Stand Claude-Wissen vom (.+), evtl\\. veraltet\\. «Gründlich recherchieren» prüft den aktuellen Stand\\.$",
+"Claude's knowledge as of $1, may be outdated. “Research thoroughly” checks the current state."
+],
+[
+"^Recherchiert am (.+)\\.$",
+"Researched on $1."
+],
+[
+"^Schritt (\\d+) / (\\d+) · (\\d+) gesehen$",
+"Step $1 / $2 · $3 seen"
+],
+[
+"^Als Nächstes: Schritt (\\d+) – (.+)$",
+"Next: step $1 – $2"
+],
+[
+"^Gesamtbild aus Schritt (\\d+): (.+)$",
+"Overview from step $1: $2"
+],
+[
+"^Mehr zu «(.+)»$",
+"More about “$1”"
+],
+[
+"^Mehr zu (.+)$",
+"More about $1"
+],
+[
+"^«(.+)» steht auf der Merkliste\\. Du findest sie auf der Landkarte\\.$",
+"“$1” is saved for later. You find the list on the map."
+],
+[
+"^Satz (\\d+) / (\\d+)$",
+"Sentence $1 / $2"
+],
+[
+"^Eine Lektion hat höchstens (\\d+) Schritte\\. Lösch zuerst einen Schritt\\.$",
+"A lesson has at most $1 steps. Delete a step first."
+],
+[
+"^Zeig mir, wo: (.+)$",
+"Show me where: $1"
+],
+[
+"^Karteikarten: (.+)$",
+"Flashcards: $1"
+],
+[
+"^(\\d+) Lektion(?:en)? eingelesen, (\\d+) übersprungen\\. Gleichnamige Einträge wurden ersetzt\\.$",
+"$1 lesson(s) restored, $2 skipped. Entries with the same name were replaced."
+],
+[
+"^(\\d+) Lektion(?:en)? eingelesen\\. Gleichnamige Einträge wurden ersetzt\\.$",
+"$1 lesson(s) restored. Entries with the same name were replaced."
+],
+[
+"^Sicherung mit (\\d+) Lektion(?:en)? übergeben\\.$",
+"Backup with $1 lesson(s) handed over."
+],
+[
+"^Claude-Stimme: verfügbar$",
+"Claude voice: available"
+],
+[
+"^Claude-Stimme: nicht verfügbar$",
+"Claude voice: not available"
+],
+[
+"^Eingebaute Stimme: verfügbar$",
+"Built-in voice: available"
+],
+[
+"^Eingebaute Stimme: nicht verfügbar$",
+"Built-in voice: not available"
+],
+[
+"^Mikrofon: verfügbar$",
+"Microphone: available"
+],
+[
+"^Mikrofon: nicht verfügbar$",
+"Microphone: not available"
+],
+[
+"^Lektionen erzeugen: verfügbar$",
+"Creating lessons: available"
+],
+[
+"^Lektionen erzeugen: nicht verfügbar$",
+"Creating lessons: not available"
+],
+[
+"^Speichern: verfügbar$",
+"Saving: available"
+],
+[
+"^Speichern: nicht verfügbar$",
+"Saving: not available"
+],
+[
+"^Bilder speichern: verfügbar$",
+"Saving images: available"
+],
+[
+"^Bilder speichern: nicht verfügbar$",
+"Saving images: not available"
+],
+[
+"^Bilder an Claude senden: verfügbar$",
+"Sending images to Claude: available"
+],
+[
+"^Bilder an Claude senden: nicht verfügbar$",
+"Sending images to Claude: not available"
+],
+[
+"^Karte (\\d+) von (\\d+)$",
+"Card $1 of $2"
+],
+[
+"^Rückseite: (.*)$",
+"Back: $1"
+],
+[
+"^Vorderseite: (.*)$",
+"Front: $1"
+],
+[
+"^Markierung (\\d+): ohne Beschriftung$",
+"Marker $1: no label"
+],
+[
+"^Markierung (\\d+): (.+)$",
+"Marker $1: $2"
+],
+[
+"^Markierung (\\d+)$",
+"Marker $1"
+],
+[
+"^Beschriftung von Markierung (\\d+)$",
+"Label of marker $1"
+],
+[
+"^Erklärung zu Markierung (\\d+)$",
+"Explanation for marker $1"
+],
+[
+"^«(.+)» ist kein PNG-, JPEG- oder WebP-Bild\\.$",
+"“$1” is not a PNG, JPEG or WebP image."
+],
+[
+"^«(.+)» ist grösser als (\\d+) MB\\.$",
+"“$1” is larger than $2 MB."
+],
+[
+"^Es sind höchstens (\\d+) Bilder pro Lektion möglich\\.$",
+"At most $1 images per lesson are possible."
+],
+[
+"^Stelle (\\d+)$",
+"Spot $1"
+],
+[
+"^Die markierte Stelle «(.+)» führt weiter\\.$",
+"The marked spot “$1” leads on."
+],
+[
+"^(.+) – recherchiert$",
+"$1 – researched"
+],
+[
+"^(.+) – Schnellversion$",
+"$1 – quick version"
+],
+[
+"^Klick auf die Stelle: «(.+)»$",
+"Click the spot: “$1”"
+],
+[
+"^Das ist «(.+)»\\. Die gesuchte Stelle blinkt\\.$",
+"That is “$1”. The spot you are looking for is blinking."
+],
+[
+"^Wartet – nächster Lauf kurz nach (.+)$",
+"Waiting – next run shortly after $1"
+],
+[
+"^(.+) – Wartet – nächster Lauf kurz nach (.+)$",
+"$1 – waiting – next run shortly after $2"
+],
+[
+"^(.+) – In Arbeit$",
+"$1 – in progress"
+],
+[
+"^(.+) – Fehler: (.*)$",
+"$1 – error: $2"
+],
+[
+"^Fehler: (.*)$",
+"Error: $1"
+],
+[
+"^nächster Lauf kurz nach (.+)$",
+"next run shortly after $1"
+]
+].map(([re, to]) => [new RegExp(re, "u"), to]);

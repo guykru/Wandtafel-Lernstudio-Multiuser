@@ -9,6 +9,8 @@ import { renderSpotEditor } from "./editor.js";
 import { classifyInput, extractPdfText } from "./sources.js";
 import { askQuestion, createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
+import { createTranslator } from "./i18n.js";
+import { EN, EN_PATTERNS } from "./i18n-en.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { renderCards } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
@@ -115,6 +117,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     onPartial: (t) => dictTarget?.text(t), onFinal: (t) => dictTarget?.text(t),
     onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
   applyTheme(settingsLoaded ? state.settings.theme : startTheme);
+  // Sprache der Bedienoberfläche: Deutsch im Code, Englisch als Übersetzung an Ort und Stelle
+  const translator = createTranslator(root, EN, EN_PATTERNS);
+  const applyUiLanguage = (lang) => {
+    const en = lang === "en";
+    doc.documentElement.lang = en ? "en" : "de";
+    if (en) translator.enable(); else translator.disable();
+  };
+  applyUiLanguage(state.settings.uiLanguage);
   const applyCalm = (on) => doc.documentElement.classList.toggle("calm", !!on); // ruhige Darstellung: keine Animationen
   applyCalm(state.settings.calm);
   themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
@@ -547,8 +557,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
     const { lesson } = cur;
     const quick = lesson.status !== "researched";
-    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Tafelbild");
-    const spoken = h("div", { class: "spoken" });
+    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Tafelbild"); svg.setAttribute("translate", "no");
+    const spoken = h("div", { class: "spoken", translate: "no" });
     const demo = h("div", { class: "demo" });
     const count = h("span", { class: "count" });
     const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
@@ -609,7 +619,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     voiceSel.addEventListener("change", () => voice.setMode(voiceSel.value));
 
     const seenSet = cur.seen ?? (cur.seen = new Set());
-    const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte" });
+    const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte", translate: "no" });
     const stepBtns = lesson.steps.map((st, i) => {
       const b = h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } },
         h("b", { text: String(i + 1) }), h("span", { text: " " + st.title }));
@@ -735,7 +745,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
       toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
     };
-    const stepTitle = h("h3", { class: "hand" });
+    const stepTitle = h("h3", { class: "hand", translate: "no" });
     const editing = () => { if (!editBox.firstChild) return false; say("Speichere die Markierungen oder brich ab."); return true; };
     playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
@@ -905,12 +915,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           h("button", { type: "button", text: "Abbrechen", onclick: () => regenBox.replaceChildren() }))));
     } });
     regenBtn.hidden = !sample || hasImages(lesson) || !["claude", "research"].includes(lesson.sourceType);
-    const chips = h("div", { class: "chips", "aria-label": "Begriffe zum Vertiefen" },
+    const chips = h("div", { class: "chips", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
       ...lesson.terms.map((t) => h("button", { type: "button", class: "chip", title: t.hint || null, text: t.term, onclick: () => branch(t.term) })));
 
     view.replaceChildren(...[
       h("div", { class: "frame" },
-        h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
+        h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
         meta, plan, issuesBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
         h("div", { class: "seekbar" }, seek, seekLabel),
         h("div", { class: "controls" },
@@ -926,7 +936,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
         msg),
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
-      lesson.terms.some((t) => t.hint) ? h("dl", { id: "glossary", class: "glossary" }, ...lesson.terms.filter((t) => t.hint).flatMap((t) => [h("dt", { text: t.term }), h("dd", { text: t.hint })])) : null,
+      lesson.terms.some((t) => t.hint) ? h("dl", { id: "glossary", class: "glossary", translate: "no" }, ...lesson.terms.filter((t) => t.hint).flatMap((t) => [h("dt", { text: t.term }), h("dd", { text: t.hint })])) : null,
       lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
         ...lesson.next.map((t) => h("p", {}, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
           t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
@@ -969,6 +979,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     lenSel.value = lessonLength();
     const rateSet = h("select", { id: "set-rate" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
     rateSet.value = String(speechRate());
+    const uiSel = h("select", { id: "set-ui-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
+    uiSel.value = state.settings.uiLanguage === "en" ? "en" : "de";
     const langSel = h("select", { id: "set-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
     langSel.value = contentLanguage();
     // Version: Standard oder klar strukturiert (für Lernende im Autismus-Spektrum optimiert)
@@ -1011,8 +1023,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
       const task = taskId.value.trim();
       if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
-      const next = { queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
-      state.settings = next; applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
+      const next = { queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
+      state.settings = next; applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
       modeBox,
@@ -1025,6 +1037,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("label", {}, "Länge neuer Lektionen", lenSel),
       h("label", {}, "Sprache neuer Lektionen", langSel),
+      h("label", {}, "Sprache der Bedienoberfläche", uiSel),
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId),
       h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
     const extra = h("div", {});

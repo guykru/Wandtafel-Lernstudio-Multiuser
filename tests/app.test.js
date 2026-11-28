@@ -1321,3 +1321,27 @@ test("die Task-ID lässt sich in den Einstellungen eintragen; Unsinn wird abgewi
   $("#set-queue-task").value = " trig_abc123XYZ "; submit($("#settings-form")); await tick(30);
   assert.equal(db.data.get("settings/main").queueTask, "trig_abc123XYZ");
 });
+
+// ---------- Englische Bedienoberfläche ----------
+test("Sprache der Bedienoberfläche: Englisch übersetzt Leiste und Ansichten, Deutsch stellt sie wieder her; die Wahl wird gespeichert", async () => {
+  const db = fakeDb();
+  const { $, $$, submit, win } = await boot({ caps: { db }, hash: "#profil" });
+  $("#set-ui-language").value = "en"; submit($("#settings-form")); await tick(40);
+  assert.equal(db.data.get("settings/main").uiLanguage, "en");
+  assert.deepEqual($$("nav.topbar a").map((a) => a.textContent), ["Map", "Lesson", "Flashcards", "Settings"]);
+  assert.equal(win.document.documentElement.lang, "en");
+  win.location.hash = "#karte"; await tick(40);
+  assert.equal($("#new-form button[type=submit]").textContent, "Create lesson");
+  win.location.hash = "#profil"; await tick(40);
+  $("#set-ui-language").value = "de"; submit($("#settings-form")); await tick(40);
+  assert.deepEqual($$("nav.topbar a").map((a) => a.textContent), ["Landkarte", "Lektion", "Karteikarten", "Einstellungen"]);
+});
+test("gespeicherte englische Oberfläche gilt beim Start; Lektionsinhalte bleiben unübersetzt", async () => {
+  const db = fakeDb(); const raw = sampleLesson(); raw.steps[0].title = "Speichern";
+  db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { uiLanguage: "en", autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win); await tick(20);
+  assert.equal($('[data-act="play"]').textContent, "Play");
+  assert.match($(".count").textContent, /Step 1 \/ 5/);
+  assert.equal($("#steps button span").textContent.trim(), "Speichern", "Titel aus der Lektion bleibt");
+});
