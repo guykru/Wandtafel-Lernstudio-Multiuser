@@ -262,3 +262,9 @@ svg.board [role="button"]:focus-visible rect, svg.board [role="button"]:focus-vi
 @media (max-width: 600px) { .glossary { grid-template-columns: 1fr; gap: 2px; } .glossary dd { margin-bottom: 8px; } }
 #next-up { margin: 6px 0 0; }
 #later p { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+
+/* Version wählen */
+.modes { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: grid; gap: 8px; margin: 0; }
+.modes legend { padding: 0 6px; font-size: 0.85rem; color: var(--chalk-dim); }
+.modes .mode { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.modes .mode input { width: auto; margin-top: 5px; }

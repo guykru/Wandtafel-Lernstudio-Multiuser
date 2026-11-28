@@ -2,12 +2,12 @@
 import { buildAnswerPrompt } from "./generate.js";
 import { parseLessonText, validateLesson } from "./schema.js";
 
-export async function askQuestion({ sample, question, lesson, stepIndex, profile, language }) {
+export async function askQuestion({ sample, question, lesson, stepIndex, profile, language, clear }) {
   const q = String(question ?? "").trim();
   if (!q) throw { code: "empty", message: "Stell zuerst eine Frage." };
   if (!sample) throw { code: "no_sample", message: "Fragen ist hier nicht möglich." };
   try {
-    const r = await sample(buildAnswerPrompt({ lesson, stepIndex, question: q, profile, language }), { modelTier: "default", cache: false });
+    const r = await sample(buildAnswerPrompt({ lesson, stepIndex, question: q, profile, language, clear }), { modelTier: "default", cache: false });
     const raw = String(r?.text ?? "").trim();
     const parsed = parseLessonText(raw);
     const text = parsed && typeof parsed.answer === "string" ? parsed.answer.trim() : "";

@@ -1242,3 +1242,38 @@ test("Interessen aus den Einstellungen gehen in neue Lektionen ein", async () =>
   $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
   assert.match(sample.calls[0].input, /Besondere Interessen: Modelleisenbahn, Netzwerke/);
 });
+
+// ---------- Version wählen: Standard oder klar strukturiert ----------
+test("Einstellungen bieten zwei Versionen; «Klar strukturiert» ist vorgewählt und stellt Ruhe und eigenes Tempo ein", async () => {
+  const db = fakeDb();
+  const { $, submit, win } = await boot({ caps: { db }, hash: "#profil" });
+  assert.equal($("#mode-clear").checked, true);
+  $("#mode-normal").checked = true; $("#mode-normal").dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal($("#set-calm").checked, false); assert.equal($("#set-autoplay").checked, true);
+  $("#mode-clear").checked = true; $("#mode-clear").dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal($("#set-calm").checked, true); assert.equal($("#set-autoplay").checked, false);
+  submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").mode, "clear");
+  assert.equal(win.document.documentElement.classList.contains("calm"), true);
+});
+test("Standard-Version: Lektionen entstehen ohne die strengen Sprachregeln, Vorschau-Zeilen sind ausgeblendet; die klare Version hat beides", async () => {
+  const mk = async (mode) => {
+    const db = fakeDb(); db.data.set("settings/main", { mode, autoPlay: false });
+    const sample = fakeSample([JSON.stringify(sampleLesson())]);
+    const ctx = await boot({ caps: { db, sample } });
+    ctx.$("#new-topic").value = "AVD"; ctx.submit(ctx.$("#new-form")); await tick(50);
+    return { ...ctx, sample, db };
+  };
+  const n = await mk("normal");
+  assert.doesNotMatch(n.sample.calls[0].input, /keine Redewendungen/i);
+  assert.equal(n.$("#lesson-plan").hidden, true); assert.equal(n.$("#next-up").hidden, true);
+  const c = await mk("clear");
+  assert.match(c.sample.calls[0].input, /keine Redewendungen/i);
+  assert.equal(c.$("#lesson-plan").hidden, false); assert.equal(c.$("#next-up").hidden, false);
+});
+test("die gewählte Version geht mit in die Warteschlange", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { mode: "normal" });
+  const { $, submit } = await boot({ caps: { db, sample: fakeSample([]) } });
+  $("#new-url").value = "https://learn.microsoft.com/azure"; submit($("#new-form")); await tick(30);
+  assert.equal([...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1].mode, "normal");
+});

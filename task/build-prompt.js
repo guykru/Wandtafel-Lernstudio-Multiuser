@@ -1,5 +1,5 @@
 // Erzeugt task/queue-prompt.md aus denselben Format-Texten wie die App.
-import { LESSON_FORMAT, DEMO_FORMAT, LESSON_RULES, stepRule } from "../src/generate.js";
+import { LESSON_FORMAT, DEMO_FORMAT, LESSON_RULES, CLEAR_RULES, stepRule } from "../src/generate.js";
 const SLUG = "3f8ccbf5-6b8b-4b33-9ed9-f66226036b07";
 process.stdout.write(`Du arbeitest die Warteschlange der Lern-App «Wandtafel Lernstudio» ab. Die App ist ein Claude-Artifact mit dem slug ${SLUG}. Niemand schaut zu; stelle keine Rückfragen.
 
@@ -35,5 +35,5 @@ ${LESSON_RULES.replace(stepRule("normal") + " ", `- Die Zahl der Schritte richte
   - "auto": ${stepRule("auto").slice(2)}
   - sonst oder wenn das Feld fehlt: ${stepRule("normal").slice(2)}
 - Hat der Warteschlangen-Eintrag das Feld "language": "en", sind alle Inhalte der Lektion auf Englisch (Erklärtext, Beschriftungen, Begriffe, Karteikarten, Tipps, Hinweise) und "language" ist überall "en"; die Regel zur deutschen Schreibweise weiter unten gilt dann nicht.
-- `).replace("- Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.", "- Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.")}
+- `).replace("- Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.", `Hat der Warteschlangen-Eintrag das Feld "mode": "clear", gelten zusätzlich diese Regeln, vor allen anderen Stilregeln:\n${CLEAR_RULES}\n- Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.`)}
 `);

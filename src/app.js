@@ -126,6 +126,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
   const today = () => now().toISOString().slice(0, 10);
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
+  const clearMode = () => state.settings.mode !== "normal"; // «Klar strukturiert» oder «Standard»
   const contentLanguage = () => cleanLanguage(state.settings.language);
   const languageOf = (lesson) => cleanLanguage(lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
@@ -284,7 +285,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
     try {
       let partial = false;
-      const make = async () => { const r = await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage() }); partial = !!r.incomplete; return r.lesson; };
+      const make = async () => { const r = await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode() }); partial = !!r.incomplete; return r.lesson; };
       const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
       await done();
       if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
@@ -440,7 +441,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (moreTips.disabled) return;
       moreTips.disabled = true; tipsMsg.textContent = "Tipps werden gesucht …";
       try {
-        state.tips = await generateTips(sample, { titles: allLessons().map((l) => l.title), profile: profile(), language: contentLanguage() });
+        state.tips = await generateTips(sample, { titles: allLessons().map((l) => l.title), profile: profile(), language: contentLanguage(), clear: clearMode() });
         tipsMsg.textContent = state.tips.length ? "" : "Im Moment gibt es keine neuen Tipps.";
         store.saveTips(state.tips).catch(() => {});
         refreshTips();
@@ -475,7 +476,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         let id;
         try {
           say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
-          const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(), language: contentLanguage(),
+          const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(), language: contentLanguage(), clear: clearMode(),
             images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && held.get(im.file) === false })) });
           id = await keepLesson(result.lesson);
           // Bilder, die es nicht in die Lektion geschafft haben, bleiben nicht liegen.
@@ -495,7 +496,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       if (route.route === "queue") {
-        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), ...(route.url ? { url: route.url } : {}) };
+        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();
@@ -504,7 +505,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         return;
       }
       say("Die Tafel wird vorbereitet …");
-      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(),
+      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
         onProgress: ({ part, of }) => say(`Die Tafel wird vorbereitet … Teil ${part}${of ? " von " + of : ""}`) });
       const id = await keepLesson(lesson);
       say("");
@@ -554,6 +555,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
     const minutes = Math.max(1, Math.round(words / 2.3 / 60));
     const plan = h("p", { id: "lesson-plan", class: "meta", text: `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · etwa ${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · du bestimmst das Tempo` });
+    plan.hidden = !clearMode();
     const meta = h("p", { class: "meta" }, `Stand: ${formatDate(lesson.asOf)} · Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
     lesson.sources.forEach((s, i) => {
       meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
@@ -583,7 +585,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (pendingFor(cur.id) || queuing) return;
       queuing = true;
       try {
-        const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage() };
+        const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" };
         const id = await store.enqueue(item);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         updateResearch();
@@ -609,6 +611,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     };
     // Vorhersehbar: immer sichtbar, was als Nächstes kommt
     const nextUp = h("p", { id: "next-up", class: "meta" });
+    nextUp.hidden = !clearMode();
     const showNextUp = (i) => {
       nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${i + 2} – ${lesson.steps[i + 1].title}` : "Das ist der letzte Schritt. Danach endet die Lektion.";
     };
@@ -732,7 +735,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const question = typeof asked === "string" ? asked : askInput.value;
       try {
         if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
-        const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson) });
+        const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson), clear: clearMode() });
         if (!onLesson(cur)) return;
         say("");
         let drawing = null;
@@ -745,7 +748,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: question.trim() }), drawing, h("p", { class: "answer", text: answer.text }),
           h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) })));
         askInput.value = "";
-        voice.speak([{ text: answer.text, language: languageOf(lesson) }], {});
+        voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
       } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
     };
     const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
@@ -828,7 +831,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           uploaded = stored[0].assetId;
           if (!onLesson(cur)) throw { code: "left" };
           say(send ? "Das Bild wird angeschaut …" : "Das Bild wird eingefügt …");
-          const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), language: languageOf(lesson), image: { assetId: uploaded, blob: stored[0].blob, send } });
+          const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), language: languageOf(lesson), clear: clearMode(), image: { assetId: uploaded, blob: stored[0].blob, send } });
           await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1, (k) => (k > i ? k + 1 : k));
           uploaded = null;
         } catch (e) {
@@ -854,7 +857,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       branching = true; say(`«${term}» wird vorbereitet …`);
       try {
         let partial = false;
-        const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage() }); partial = !!r.incomplete; return r.lesson; };
+        const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode() }); partial = !!r.incomplete; return r.lesson; };
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
         else {
@@ -874,7 +877,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           h("button", { type: "button", class: "primary", "data-act": "regenerate-confirm", text: "Neu erzeugen", onclick: async () => {
             regenBox.replaceChildren(); player.stop(); updatePlay(); say("Die Lektion wird neu erzeugt …");
             try {
-              const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(),
+              const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
                 onProgress: ({ part, of }) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … Teil ${part}${of ? " von " + of : ""}`); } });
               const full = { ...r.lesson, id: cur.id };
               state.signatures.set(cur.id, signature(full));
@@ -952,6 +955,17 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     rateSet.value = String(speechRate());
     const langSel = h("select", { id: "set-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
     langSel.value = contentLanguage();
+    // Version: Standard oder klar strukturiert (für Lernende im Autismus-Spektrum optimiert)
+    const modeClear = h("input", { id: "mode-clear", type: "radio", name: "mode", value: "clear" });
+    const modeNormal = h("input", { id: "mode-normal", type: "radio", name: "mode", value: "normal" });
+    (clearMode() ? modeClear : modeNormal).checked = true;
+    const preset = () => { calm.checked = modeClear.checked; auto.checked = !modeClear.checked; };
+    modeClear.addEventListener("change", preset); modeNormal.addEventListener("change", preset);
+    const modeBox = h("fieldset", { class: "modes" }, h("legend", { text: "Version" }),
+      h("label", { class: "mode" }, modeClear, h("span", {}, h("strong", { text: "Klar strukturiert" }),
+        h("span", { class: "meta", text: " Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo." }))),
+      h("label", { class: "mode" }, modeNormal, h("span", {}, h("strong", { text: "Standard" }),
+        h("span", { class: "meta", text: " Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen." }))));
     const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
       onclick: () => { if (reload) reload(); else win.location.reload(); } });
     // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
@@ -978,10 +992,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       ev.preventDefault();
       // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
       if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
-      const next = { interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked };
+      const next = { interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
       state.settings = next; applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
+      modeBox,
       h("label", {}, "Dein Vorwissen", prof),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),

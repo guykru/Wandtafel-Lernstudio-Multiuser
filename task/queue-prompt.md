@@ -81,6 +81,7 @@ Regeln:
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Keine Einleitung über die Lektion selbst.
 - Jeder Schritt hat ein Tafelbild mit mindestens zwei Elementen: Was gesagt wird, ist auch zu sehen. Kein Schritt besteht nur aus Text.
+Hat der Warteschlangen-Eintrag das Feld "mode": "clear", gelten zusätzlich diese Regeln, vor allen anderen Stilregeln:
 - Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr").
 - Aufbau vom Ganzen zum Detail: Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt. Jeder weitere Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit. Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.
 - Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.

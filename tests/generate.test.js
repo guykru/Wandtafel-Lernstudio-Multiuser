@@ -346,10 +346,12 @@ test("Sprache Englisch: Prompts verlangen englische Inhalte und language en", ()
 });
 
 test("Prompt verlangt eindeutige, wörtliche Sprache, das Gesamtbild zuerst und eine Zusammenfassung am Schluss", () => {
-  const p = buildLessonPrompt(args);
+  const p = buildLessonPrompt({ ...args, clear: true });
   assert.match(p, /wörtlich/); assert.match(p, /keine Redewendungen/i);
   assert.match(p, /Gesamtbild/); assert.match(p, /Zusammenfassung/);
-  assert.match(buildAnswerPrompt({ lesson: validateLesson(sampleLesson()).lesson, stepIndex: 0, question: "x" }), /wörtlich/);
+  assert.match(buildAnswerPrompt({ lesson: validateLesson(sampleLesson()).lesson, stepIndex: 0, question: "x", clear: true }), /wörtlich/);
+  assert.doesNotMatch(buildLessonPrompt(args), /keine Redewendungen/i, "Standard-Version ohne die strengen Sprachregeln");
+  assert.doesNotMatch(buildAnswerPrompt({ lesson: validateLesson(sampleLesson()).lesson, stepIndex: 0, question: "x" }), /wörtlich/);
 });
 
 test("Prompt: jeder Schritt hat ein Tafelbild, Interessen dienen als Anknüpfung", () => {
