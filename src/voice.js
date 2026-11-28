@@ -17,8 +17,9 @@ export function splitText(text, limit = TTS_LIMIT) {
   return out;
 }
 
+// fallback(): true, wenn bei Limit oder Ausfall die eingebaute Stimme einspringen soll (Schalter in den Einstellungen).
 // onNotice(code): die Claude-Stimme ist ausgefallen und der Grund soll sichtbar werden. clock: Uhr in Millisekunden (für Tests).
-export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now() } = {}) {
+export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts;
   const systemOk = !!synth && typeof Utt === "function";
@@ -48,6 +49,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   if (tts?.onLine) tts.onLine(({ id }) => { if (lineCb) lineCb(id); });
 
   let denied = false;        // Vorlesen wurde für die App ausgeschaltet: dann spricht keine andere Stimme an ihrer Stelle
+  let blockedUntil = 0;      // nur mit eingeschaltetem Einspringen: bis dahin bleibt es bei der eingebauten Stimme, statt pro Schritt zu wechseln
   // Protokoll der Abbrüche der Claude-Stimme (für «In diesem Fenster»): so lässt sich nachsehen, warum sie nicht gesprochen hat.
   const events = [];
   const note = (r, code, outcome) => { events.push({ at: clock(), code: String(r.code), reason: String((r.code === "stopped" ? r.reason : "") ?? ""), outcome }); if (events.length > 30) events.shift(); return code; };
@@ -55,6 +57,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   const effective = () => {
     const a = available();
     if (wanted === "claude" && denied) return "off";
+    if (wanted === "claude" && claudeOk && systemOk && fallback() && clock() < blockedUntil) return "system";
     if (a.includes(wanted)) return wanted;
     return wanted === "off" ? "off" : a[0];
   };
@@ -123,7 +126,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   return {
     available,
     mode: effective,
-    setMode(m) { wanted = m; if (m === "claude") { denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
+    setMode(m) { wanted = m; if (m === "claude") { blockedUntil = 0; denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
     wanted: () => wanted,
     log: () => events.map((e) => ({ ...e })),
     systemVoices,
@@ -157,10 +160,20 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               if (code === "upstream_error" && !retried) { retried = true; note(r, code, "retried"); continue; } // kurzer Aussetzer: ein zweiter Versuch
               // Unser Text passt nicht: dieser Schritt läuft still weiter, der Text steht auf dem Bildschirm.
               if (code === "invalid_argument") { note(r, code, "silent"); onNotice(code, {}); m = "off"; break; }
-              // Limit oder Ausfall: Die gewählte Stimme wird nie von selbst durch die eingebaute ersetzt. Die Wiedergabe hält an,
+              // Limit oder Ausfall: Die gewählte Stimme wird ohne ausdrückliche Einstellung nie durch die eingebaute ersetzt. Die Wiedergabe hält an,
               // der Hinweis nennt den Grund, und «Wiedergabe» versucht es wieder mit der Claude-Stimme.
+              const waitMs = Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 0;
+              // Ausnahme, wenn es in den Einstellungen so gewählt ist: Die eingebaute Stimme springt ein und bleibt, bis die Wartezeit um ist.
+              if (fallback() && systemOk) {
+                note(r, code, "system");
+                blockedUntil = clock() + (waitMs || 300000);
+                onNotice(code, { retryAfterMs: waitMs, fallback: true });
+                m = "system";
+                await whilePaused(); // in der Pause spricht auch die Ersatzstimme nicht los
+                break;
+              }
               note(r, code, "halted");
-              onNotice(code, { retryAfterMs: Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 0 });
+              onNotice(code, { retryAfterMs: waitMs });
               return halt();
             }
           }

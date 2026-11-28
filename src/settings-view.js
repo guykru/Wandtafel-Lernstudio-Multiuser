@@ -16,6 +16,7 @@ export async function showSettings(ctx) {
   const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
   const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
   const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
+  const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceFallback === true;
   const voiceSel = h("select", { id: "set-voice" });
   for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = s.voice;
@@ -84,7 +85,7 @@ export async function showSettings(ctx) {
     const task = taskId.value.trim();
     if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
     const purpose = purposeLearn.checked ? "learn" : "explore";
-    const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
+    const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceFallback: fallback.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
     state.settings = next; applyPurpose(); applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
     try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   } },
@@ -103,7 +104,8 @@ export async function showSettings(ctx) {
     h("fieldset", { class: "group" }, h("legend", { text: "Stimme und Wiedergabe" }),
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
-      h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen")),
+      h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
+      h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst hält die Wiedergabe an)")),
     h("fieldset", { class: "group" }, h("legend", { text: "Technik" }),
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId)),
     h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);

@@ -217,3 +217,23 @@ test("Limit der Claude-Stimme: keine eingebaute Stimme, die Wiedergabe hält an 
   win.location.hash = "#profil"; await tick(30);
   assert.match($("#voice-log").textContent, /Limit der Claude-Stimme erreicht · Wiedergabe angehalten/);
 });
+test("Schalter in den Einstellungen: mit «einspringen» spricht bei Limit die eingebaute Stimme, mit Hinweis", async () => {
+  const { fakeSynth, FakeUtterance } = await import("./fakes.js");
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  const synth = fakeSynth(); win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance;
+  const tts = { onLine() {}, onState() {}, async speak() { throw { code: "rate_limited", retryAfterMs: 10 * 60000 }; }, stop() {}, pause() {}, resume() {} };
+  win.location.hash = "#profil";
+  await startApp({ claude: { use: async (n) => ({ db, tts })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  const $ = (s) => win.document.querySelector(s);
+  assert.equal($("#set-voice-fallback").checked, false, "Standard: aus");
+  $("#set-voice-fallback").checked = true;
+  $("#set-voice-fallback").closest("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  assert.equal(db.data.get("settings/main").voiceFallback, true);
+  win.location.hash = "#karte"; await tick(30);
+  await openL1($, win);
+  $('[data-act="play"]').click(); await tick(40);
+  assert.ok(synth.spoken.length >= 1, "die eingebaute Stimme spricht");
+  assert.match($("#lesson-msg").textContent, /in etwa 10 Minuten wieder frei\. Bis dahin spricht die eingebaute Stimme/);
+});

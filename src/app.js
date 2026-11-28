@@ -118,11 +118,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const voiceText = (code, info) => {
     if (code === "rate_limited") {
       const min = Math.ceil((info?.retryAfterMs ?? 0) / 60000);
-      return `Die Claude-Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}. Die Wiedergabe hält an. Drück später «Wiedergabe» oder wähl im Menü «Mehr» die eingebaute Stimme.`;
+      const head = `Die Claude-Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}.`;
+      return info?.fallback ? `${head} Bis dahin spricht die eingebaute Stimme.` : `${head} Die Wiedergabe hält an. Drück später «Wiedergabe» oder wähl im Menü «Mehr» die eingebaute Stimme.`;
     }
+    if (info?.fallback) return "Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig spricht die eingebaute Stimme.";
     return VOICE_NOTES[code] ?? "Die Claude-Stimme ist gerade nicht erreichbar. Die Wiedergabe hält an. Drück «Wiedergabe» für einen neuen Versuch oder wähl im Menü «Mehr» die eingebaute Stimme.";
   };
-  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait,
+  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait, fallback: () => state.settings.voiceFallback === true,
     onNotice: (code, info) => {
       const t = voiceText(code, info);
       if (voiceNotice) { voiceNotice(t); return; }

@@ -248,3 +248,34 @@ test("Claude-Stimme in diesem Fenster nicht vorhanden: es spricht die eingebaute
   assert.equal(v.mode(), "system");
   assert.equal(v.wanted(), "claude");
 });
+test("Schalter «bei Limit einspringen» an: die eingebaute Stimme übernimmt mit Hinweis und bleibt bis zum Ende der Wartezeit", async () => {
+  let t = 1000; const synth = fakeSynth(); const notes = [];
+  const tts = scriptedTts([{ throw: { code: "rate_limited", retryAfterMs: 30000 } }, "ok"]);
+  const v = mk({ tts, synth, mode: "claude", fallback: () => true, onNotice: (c, info) => notes.push([c, info.fallback]), clock: () => t });
+  assert.equal(await v.speak(lines, { onLine() {} }), "done");
+  assert.deepEqual(notes, [["rate_limited", true]]);
+  assert.equal(synth.spoken.length, 2);
+  await v.speak(lines, { onLine() {} });       // nächster Schritt: gleich die eingebaute, kein neuer Versuch
+  assert.equal(tts.calls.length, 1); assert.equal(synth.spoken.length, 4);
+  assert.equal(v.log()[0].outcome, "system");
+  t += 31000;
+  await v.speak(lines, { onLine() {} });
+  assert.equal(tts.calls.length, 2); assert.equal(synth.spoken.length, 4);
+});
+test("Schalter an, aber ohne eingebaute Stimme oder vom Betrachter beendet: es bleibt beim Anhalten", async () => {
+  const none = mk({ tts: scriptedTts([{ throw: { code: "rate_limited" } }]), synth: null, mode: "claude", fallback: () => true });
+  assert.equal(await none.speak(lines, { onLine() {} }), "halted");
+  const synth = fakeSynth();
+  const stopped = mk({ tts: scriptedTts([{ throw: { code: "stopped", reason: "viewer_stopped" } }]), synth, mode: "claude", fallback: () => true });
+  assert.equal(await stopped.speak(lines, { onLine() {} }), "halted");
+  assert.equal(synth.spoken.length, 0);
+});
+test("Schalter an: eine ausdrückliche Wahl der Claude-Stimme versucht es sofort wieder", async () => {
+  const synth = fakeSynth();
+  const tts = scriptedTts([{ throw: { code: "rate_limited", retryAfterMs: 600000 } }, "ok"]);
+  const v = mk({ tts, synth, mode: "claude", fallback: () => true });
+  await v.speak(lines, { onLine() {} });
+  v.setMode("claude");
+  await v.speak(lines, { onLine() {} });
+  assert.equal(tts.calls.length, 2);
+});

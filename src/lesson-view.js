@@ -203,7 +203,7 @@ export function showLesson(ctx) {
     onStep: (i) => { showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {});
-      if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; say("Alle Schritte gesehen. Unter der Tafel wartet ein Selbsttest."); } },
+      if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Unter der Tafel wartet ein Selbsttest."); } },
     onState: () => updatePlay() });
   cur.player = player;
   cur.keys = {
@@ -216,7 +216,7 @@ export function showLesson(ctx) {
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
   // Fragen
-  const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas schlaues", "aria-label": "Frage zur Lektion" });
+  const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
   const noteBox = h("div", {});
   const notes = notesPart(ctx, cur, lesson, { goStep: (i) => { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); } });
   const selfBox = selftestPart(ctx, cur, lesson);
