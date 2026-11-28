@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { startApp } from "../src/app.js";
+import { makeDom } from "./dom.js";
+import { fakeDb, fakeSample, noWait } from "./fakes.js";
+import { sampleLesson } from "./helpers.js";
+
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+const NOW = new Date("2026-11-28T11:00:00Z");
+async function boot({ caps = {}, hash = "" } = {}) {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  if (hash) win.location.hash = hash;
+  const claude = { use: async (n) => caps[n] ?? null };
+  await startApp({ claude, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
+  const submit = (form) => form.dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  return { win, $, $$, submit };
+}
+const second = () => JSON.stringify({ ...sampleLesson(), title: "Scaling Plan", topic: "Scaling Plan" });
+function seeded(extra = {}) {
+  const db = fakeDb();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", ...extra });
+  return db;
+}
+
+test("leere DB zeigt Einladung, keine Fehlermeldung", async () => {
+  const { $, $$ } = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) } });
+  assert.match($(".empty").textContent, /Starte mit deinem ersten Thema/);
+  assert.equal($$(".band").length, 0);
+  assert.ok($("#new-topic"));
+});
+test("Thema eingeben → Lektion gespeichert → Ansicht Lektion", async () => {
+  const db = fakeDb(); const sample = fakeSample([JSON.stringify(sampleLesson())]);
+  const { $, submit, win } = await boot({ caps: { db, sample } });
+  $("#new-topic").value = "Azure Virtual Desktop";
+  submit($("#new-form")); await tick(40);
+  const saved = [...db.data.keys()].filter((k) => k.startsWith("lessons/"));
+  assert.equal(saved.length, 1);
+  assert.equal(win.location.hash, "#lektion");
+  assert.equal($(".frame h2").textContent, "Azure Virtual Desktop");
+  assert.equal($(".badge").textContent, "Schnellversion");
+  assert.ok($("svg.board [data-el]"));
+  assert.match($(".meta").textContent, /Stand: 28\.11\.2026 · Quelle: Claude-Wissen/);
+});
+test("Klick auf Begriff ruft linkTerm und öffnet die Unterlektion", async () => {
+  const db = seeded(); const sample = fakeSample([second()]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  assert.equal($(".frame h2").textContent, "Azure Virtual Desktop");
+  $(".chips .chip").click(); await tick(40);
+  assert.equal($(".frame h2").textContent, "Scaling Plan");
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("lessons/")).length, 2);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("edges/")).length, 1);
+  assert.ok(sample.calls[0].input.includes("Azure Virtual Desktop"), "Prompt nennt die Ursprungslektion");
+});
+test("URL eingeben → Warteschlange mit nächster Laufzeit, kein sample-Aufruf", async () => {
+  const db = fakeDb(); const sample = fakeSample([]);
+  const { $, submit } = await boot({ caps: { db, sample } });
+  $("#new-url").value = "https://learn.microsoft.com/azure/virtual-desktop/";
+  submit($("#new-form")); await tick(30);
+  const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
+  assert.equal(item.type, "url"); assert.equal(item.url, "https://learn.microsoft.com/azure/virtual-desktop/");
+  assert.equal(sample.calls.length, 0);
+  assert.match($(".queue").textContent, /nächster Lauf um 13:00/);
+});
+test("ungültige URL zeigt eine Meldung und legt nichts an", async () => {
+  const db = fakeDb();
+  const { $, submit } = await boot({ caps: { db, sample: fakeSample([]) } });
+  $("#new-url").value = "foo";
+  submit($("#new-form")); await tick();
+  assert.match($("#new-msg").textContent, /https:\/\//);
+  assert.equal(db.data.size, 0);
+});
+test("alle Fähigkeiten null → App rendert, Hinweise sichtbar", async () => {
+  const { $, $$ } = await boot({});
+  const bands = $$(".band").map((b) => b.textContent).join(" ");
+  assert.match(bands, /Speichern ist hier nicht möglich/);
+  assert.match(bands, /Erzeugen ist hier nicht möglich/);
+  assert.ok($("#new-form"));
+});
+test("startApp ohne claude-Objekt wirft nicht", async () => {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: undefined, document: win.document, now: () => NOW, wait: noWait });
+  assert.ok(win.document.querySelector("#new-form"));
+});
+test("Quelle mit javascript:-URL wird als Text ohne Link gezeigt", async () => {
+  const db = seeded({ status: "researched", sourceType: "research",
+    sources: [{ title: "Böse", url: "javascript:alert(1)" }, { title: "Microsoft Learn", url: "https://learn.microsoft.com/x" }] });
+  const { $, $$, win } = await boot({ caps: { db } });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  const links = $$(".meta a");
+  assert.equal(links.length, 1);
+  assert.equal(links[0].getAttribute("href"), "https://learn.microsoft.com/x");
+  assert.match($(".meta").textContent, /Böse/);
+  assert.equal($(".badge").textContent, "Recherchiert");
+});
+test("Gründlich recherchieren legt einen Eintrag an und zeigt den Status", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db } });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  const btn = $('[data-act="research"]');
+  assert.equal(btn.textContent, "Gründlich recherchieren");
+  btn.click(); await tick(30);
+  const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
+  assert.equal(item.type, "research"); assert.equal(item.lessonId, "l1"); assert.equal(item.profile, "Citrix-/FSLogix-Admin");
+  assert.match($('[data-act="research"]').textContent, /Wartet – nächster Lauf um 13:00/);
+  $('[data-act="research"]').click(); await tick(30);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "kein zweiter Eintrag");
+});
+test("recherchierte Fassung trifft ein → Anzeige wechselt, Fortschritt ist zurückgesetzt", async () => {
+  const db = seeded();
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "" });
+  const { $, win } = await boot({ caps: { db } });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-29" });
+  await tick(40);
+  assert.equal($(".badge").textContent, "Recherchiert");
+  assert.match($("#lesson-msg").textContent, /Recherchierte Fassung ist da/);
+  assert.equal(db.data.has("progress/l1") && db.data.get("progress/l1").seen.length > 0, false);
+});
+test("Frage per Tastatur: Antwort erscheint als Notiz, Vertiefen legt Unterlektion an", async () => {
+  const db = seeded(); const sample = fakeSample(["Ein Host Pool ist eine Gruppe von <Hosts>.", second()]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  $("#ask-input").value = "Was ist ein Host Pool?";
+  $('[data-act="ask-send"]').click(); await tick(30);
+  assert.equal($(".note .answer").textContent, "Ein Host Pool ist eine Gruppe von <Hosts>.");
+  $('[data-act="deepen"]').click(); await tick(40);
+  assert.equal($(".frame h2").textContent, "Scaling Plan");
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("edges/")).length, 1);
+});
+test("leere Frage zeigt eine Meldung statt eines Aufrufs", async () => {
+  const db = seeded(); const sample = fakeSample([]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  $('[data-act="ask-send"]').click(); await tick();
+  assert.match($("#lesson-msg").textContent, /Stell zuerst eine Frage/);
+  assert.equal(sample.calls.length, 0);
+});
+test("rate_limited beim Erzeugen zeigt eine verständliche Meldung", async () => {
+  const { $, submit } = await boot({ caps: { db: fakeDb(), sample: fakeSample([{ throw: "rate_limited" }]) } });
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(30);
+  assert.match($("#new-msg").textContent, /zu viele Anfragen/);
+});
+test("Profil-Ansicht speichert Einstellungen", async () => {
+  const db = fakeDb();
+  const { $, submit } = await boot({ caps: { db }, hash: "#profil" });
+  assert.equal($("#set-profile").value, "Citrix-/FSLogix-Admin");
+  $("#set-profile").value = "Netzwerk-Admin"; $("#set-autoplay").checked = false;
+  submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").profile, "Netzwerk-Admin");
+  assert.equal(db.data.get("settings/main").autoPlay, false);
+  assert.match($("#settings-msg").textContent, /Gespeichert/);
+});
+test("Karteikarten-Ansicht ohne offene Lektion zeigt einen Hinweis", async () => {
+  const { $ } = await boot({ caps: { db: fakeDb() }, hash: "#karten" });
+  assert.match($("#view").textContent, /Öffne zuerst eine Lektion/);
+});

@@ -1,0 +1,382 @@
+// Verdrahtung: Fähigkeiten laden, Ansichten zeichnen, Aktionen ausführen.
+import { validateLesson } from "./schema.js";
+import { createVoice } from "./voice.js";
+import { createPlayer } from "./player.js";
+import { createStore } from "./store.js";
+import { generateQuick } from "./generate.js";
+import { classifyInput, extractPdfText } from "./sources.js";
+import { askQuestion, createDictation } from "./ask.js";
+import { effectiveStatus, queueLabel } from "./queue.js";
+import { layoutMap, renderMap } from "./map.js";
+import { renderCards } from "./cards.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Profil" };
+const SOURCE_LABEL = { claude: "Claude-Wissen", document: "eigene Unterlage", website: "Website", research: "Recherche" };
+const VOICE_LABEL = { claude: "Claude-Stimme", system: "Eingebaute Stimme", off: "Ohne Stimme" };
+const MESSAGES = {
+  no_sample: "Erzeugen ist hier nicht möglich. Öffne die App in Claude.",
+  rate_limited: "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",
+  not_granted: "Der Zugriff auf Claude wurde nicht erlaubt. Ohne ihn kann die App keine Lektionen erzeugen.",
+  no_db: "Speichern ist hier nicht möglich.",
+  quota_exceeded: "Der Speicher der App ist voll.",
+};
+const messageOf = (e) => MESSAGES[e?.code] ?? (["empty", "bad_url", "no_text", "bad_pdf"].includes(e?.code) && e.message) ?? "Das hat nicht geklappt. Versuch es nochmals.";
+const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
+
+export async function startApp({ claude, document: doc, now = () => new Date(), wait } = {}) {
+  const win = doc.defaultView;
+  const root = doc.getElementById("app");
+  const h = (tag, props = {}, ...children) => {
+    const n = doc.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== false && v !== null && v !== undefined) n.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const c of children) if (c) n.appendChild(typeof c === "string" ? doc.createTextNode(c) : c);
+    return n;
+  };
+  const use = async (name) => { try { return claude?.use ? await claude.use(name) : null; } catch { return null; } };
+  const remember = (id) => { try { win.localStorage.setItem("wandtafel.lesson", id); } catch { /* nur Komfort */ } };
+  const recall = () => { try { return win.localStorage.getItem("wandtafel.lesson"); } catch { return null; } };
+
+  // Gerüst
+  const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
+  const navLinks = {};
+  for (const [id, label] of Object.entries(VIEWS)) { navLinks[id] = h("a", { href: "#" + id, text: label }); nav.appendChild(navLinks[id]); }
+  const bands = h("div", { id: "bands" });
+  const view = h("main", { id: "view" }, h("p", { text: "Lade …" }));
+  root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
+
+  const [db, sample, tts, dictationCap, desktop] = await Promise.all(["db", "sample", "tts", "dictation", "desktop"].map(use));
+  const store = createStore(db, { now });
+  if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
+  if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
+
+  const state = { lessons: [], queue: [], settings: await safe(() => store.getSettings(), { profile: "", profileOn: false, voice: "claude", autoPlay: true }), current: null, signatures: new Map(), local: new Map() };
+  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, wait });
+  const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
+  const today = () => now().toISOString().slice(0, 10);
+
+  async function safe(fn, fallback) {
+    let timer;
+    try {
+      return await Promise.race([fn(), new Promise((_, rej) => { timer = setTimeout(() => rej({ code: "timeout" }), 10000); })]);
+    } catch { return fallback; } finally { clearTimeout(timer); }
+  }
+  const signature = (l) => `${l.status}|${l.asOf}|${JSON.stringify(l.steps ?? []).length}`;
+  const allLessons = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
+
+  // Ohne DB bleiben Lektionen nur im Speicher dieser Sitzung.
+  async function keepLesson(lesson) {
+    if (store.ready) return store.saveLesson(lesson);
+    const id = lesson.id || globalThis.crypto.randomUUID();
+    state.local.set(id, { ...lesson, id });
+    return id;
+  }
+  async function loadLesson(id) {
+    const raw = store.ready ? await store.getLesson(id) : state.local.get(id);
+    return raw ? { ...validateLesson(raw).lesson, id } : null;
+  }
+
+  // ---------- Landkarte ----------
+  let mapParts = null;
+  async function refreshMap() {
+    if (!mapParts) return;
+    const lessons = allLessons();
+    const [edges, positions] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {})]);
+    if (!mapParts) return;
+    mapParts.empty.hidden = lessons.length > 0;
+    mapParts.svg.style.display = lessons.length ? "" : "none";
+    renderMap(mapParts.svg, layoutMap(lessons, edges, positions), {
+      onOpen: (id) => openLesson(id, { play: true }),
+      onMove: (id, pos) => { store.savePosition(id, pos).catch(() => {}); },
+    });
+    refreshQueue();
+  }
+  function refreshQueue() {
+    if (!mapParts) return;
+    const items = state.queue.filter((q) => effectiveStatus(q, now()) !== "done")
+      .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
+    mapParts.queue.replaceChildren(...items.map((q) => h("li", { text: `${q.topic || q.url || "Eintrag"} – ${queueLabel(q, now())}` })));
+    mapParts.queueTitle.hidden = items.length === 0;
+  }
+
+  function showMap() {
+    const topic = h("input", { id: "new-topic", type: "text", placeholder: "Azure Virtual Desktop", "aria-label": "Thema" });
+    const url = h("input", { id: "new-url", type: "url", placeholder: "https://learn.microsoft.com/…", "aria-label": "Adresse einer Website" });
+    const text = h("textarea", { id: "new-text", rows: 3, placeholder: "Eigenen Text hier einfügen", "aria-label": "Eigener Text" });
+    const pdf = h("input", { id: "new-pdf", type: "file", accept: "application/pdf,.pdf", "aria-label": "PDF auswählen" });
+    const msg = h("p", { id: "new-msg", class: "msg", role: "status" });
+    const go = h("button", { type: "submit", class: "primary", text: "Lektion erstellen" });
+    const more = h("details", {}, h("summary", { text: "Aus Website, Text oder PDF" }),
+      h("div", { class: "newtopic" }, url, text, pdf));
+    const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
+      h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, go), more, msg);
+    const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
+      h("p", { text: "Jede Lektion wird ein Punkt auf deiner Landkarte. Von dort verzweigst du weiter." }));
+    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
+    const queueTitle = h("h3", { class: "hand", text: "Warteschlange" });
+    const queue = h("ul", { class: "queue" });
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf };
+    view.replaceChildren(form, h("div", { class: "frame" }, empty, svg), queueTitle, queue);
+    refreshMap();
+  }
+
+  async function createFromInput() {
+    const p = mapParts;
+    if (!p || p.go.disabled) return;
+    const say = (t) => { p.msg.textContent = t; };
+    p.go.disabled = true;
+    try {
+      const file = p.pdf.files?.[0];
+      let pdfText;
+      if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
+      const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
+      const route = classifyInput(input);
+      const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
+      const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
+      if (route.route === "queue") {
+        const item = { type: route.queueType, topic: title || route.url, profile: profile(), ...(route.url ? { url: route.url } : {}) };
+        const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
+        state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
+        refreshQueue();
+        say(`In der Warteschlange. ${queueLabel({ status: "open" }, now())}.`);
+        p.url.value = ""; p.text.value = ""; p.topic.value = ""; p.pdf.value = "";
+        return;
+      }
+      say("Die Tafel wird vorbereitet …");
+      const { lesson } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today() });
+      const id = await keepLesson(lesson);
+      say("");
+      await openLesson(id, { play: true });
+    } catch (e) { say(messageOf(e)); } finally { if (mapParts === p) p.go.disabled = false; }
+  }
+
+  // ---------- Lektion ----------
+  function stopCurrent() { if (state.current?.player) state.current.player.stop(); }
+
+  async function openLesson(id, { play = false } = {}) {
+    const lesson = await loadLesson(id);
+    if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }
+    stopCurrent();
+    state.current = { id, lesson, play, player: null, note: null };
+    remember(id);
+    if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
+  }
+
+  function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
+
+  function showLesson() {
+    mapParts = null;
+    const cur = state.current;
+    if (!cur) { view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
+    const { lesson } = cur;
+    const quick = lesson.status !== "researched";
+    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild");
+    const spoken = h("div", { class: "spoken", "aria-live": "polite" });
+    const demo = h("div", { class: "demo" });
+    const count = h("span", { class: "count" });
+    const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
+    cur.flash = "";
+    const say = (t) => { msg.textContent = t; };
+
+    const meta = h("p", { class: "meta" }, `Stand: ${formatDate(lesson.asOf)} · Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
+    lesson.sources.forEach((s, i) => {
+      meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
+      meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, rel: "noopener", text: s.title || s.url }) : h("span", { text: s.title }));
+    });
+    if (quick || lesson.cloud) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
+
+    const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
+    const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
+    const research = h("button", { type: "button", "data-act": "research" });
+    const updateResearch = () => {
+      const pending = pendingFor(cur.id);
+      research.textContent = pending ? queueLabel(pending, now()) : quick ? "Gründlich recherchieren" : "Aktualisieren";
+      research.setAttribute("aria-disabled", pending ? "true" : "false");
+    };
+    cur.updateResearch = updateResearch;
+    research.addEventListener("click", async () => {
+      if (pendingFor(cur.id)) return;
+      try {
+        const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile() };
+        const id = await store.enqueue(item);
+        state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
+        updateResearch();
+      } catch (e) { say(messageOf(e)); }
+    });
+
+    const voiceSel = h("select", { "aria-label": "Stimme" });
+    for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
+    voiceSel.value = voice.mode();
+    voiceSel.addEventListener("change", () => voice.setMode(voiceSel.value));
+
+    const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, voice, autoPlay: !!state.settings.autoPlay, wait,
+      onStep: (i) => { count.textContent = `Schritt ${i + 1} / ${lesson.steps.length}`; stepTitle.textContent = lesson.steps[i].title; win.setTimeout(updatePlay, 0); },
+      onSeen: (i) => { store.markSeen(cur.id, i).catch(() => {}); updatePlay(); } });
+    cur.player = player;
+    const stepTitle = h("h3", { class: "hand" });
+    playBtn.addEventListener("click", () => { if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
+
+    // Fragen
+    const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Was ist ein Host Pool?", "aria-label": "Frage zur Lektion" });
+    const noteBox = h("div", {});
+    const sendQuestion = async () => {
+      const question = askInput.value;
+      try {
+        if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
+        const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile() });
+        say("");
+        noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: question.trim() }), h("p", { class: "answer", text: answer }),
+          h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) })));
+        askInput.value = "";
+        voice.speak([{ text: answer, language: "de" }], {});
+      } catch (e) { say(messageOf(e)); }
+    };
+    const dictation = createDictation(dictationCap, {
+      onPartial: (t) => { askInput.value = t; }, onFinal: (t) => { askInput.value = t; },
+      onState: (s) => { mic.textContent = s === "listening" ? "Stopp" : "Mikrofon"; mic.hidden = !dictation.available; } });
+    const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
+    mic.hidden = !dictation.available;
+    mic.addEventListener("click", () => { if (mic.textContent === "Stopp") dictation.stop(); else { player.pause(); updatePlay(); dictation.start(); } });
+    askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
+
+    // Verzweigen
+    let branching = false;
+    async function branch(term) {
+      if (branching || !term) return;
+      branching = true; say(`«${term}» wird vorbereitet …`);
+      try {
+        const make = async () => (await generateQuick(sample, { topic: term, profile: profile(), parentTitle: lesson.title, today: today() })).lesson;
+        let targetId;
+        if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
+        else targetId = await keepLesson(await make());
+        await openLesson(targetId, { play: true });
+      } catch (e) { say(messageOf(e)); } finally { branching = false; }
+    }
+    const chips = h("div", { class: "chips", "aria-label": "Begriffe zum Vertiefen" },
+      ...lesson.terms.map((t) => h("button", { type: "button", class: "chip", title: t.hint || null, text: t.term, onclick: () => branch(t.term) })));
+
+    view.replaceChildren(
+      h("div", { class: "frame" },
+        h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: quick ? "Schnellversion" : "Recherchiert" })),
+        meta, stepTitle, svg, spoken, demo, noteBox,
+        h("div", { class: "controls" },
+          h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { player.prev(); updatePlay(); } }), playBtn,
+          h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { player.next(); updatePlay(); } }),
+          count, h("span", { class: "grow" }), voiceSel, research,
+          h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
+        h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
+        msg),
+      h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips);
+    updateResearch();
+    if (cur.play) { cur.play = false; player.go(0); } else player.show(0);
+    updatePlay();
+  }
+
+  // ---------- Karteikarten ----------
+  function showCards() {
+    mapParts = null;
+    stopCurrent();
+    const cur = state.current;
+    if (!cur) { view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
+    const box = h("div", {});
+    view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${cur.lesson.title}` }), box), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
+    renderCards(box, cur.lesson.cards, { speak: (line) => voice.speak([line], {}) });
+  }
+
+  // ---------- Profil ----------
+  async function showSettings() {
+    mapParts = null;
+    stopCurrent();
+    const s = state.settings;
+    const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "" });
+    const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
+    const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
+    const voiceSel = h("select", { id: "set-voice" });
+    for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
+    voiceSel.value = s.voice;
+    const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
+    const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
+      ev.preventDefault();
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked };
+      state.settings = next; voice.setMode(next.voice);
+      try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
+    } },
+      h("label", {}, "Dein Vorwissen", prof),
+      h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
+      h("label", {}, "Standardstimme", voiceSel),
+      h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
+      h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
+    const extra = h("div", {});
+    view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Profil" }), form, extra));
+    if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme ist hier nicht verfügbar. Die App nutzt die eingebaute Stimme." }));
+    try {
+      if (desktop && !desktop.fs && (await desktop.install.state()) === "available") {
+        extra.appendChild(h("button", { type: "button", text: "Als Mac-App installieren", onclick: () => { desktop.install.request().catch(() => {}); } }));
+      }
+    } catch { /* kein Installationsknopf */ }
+  }
+
+  // ---------- Routing ----------
+  function route() {
+    const name = (win.location.hash || "#karte").slice(1);
+    const id = VIEWS[name] ? name : "karte";
+    for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+    if (id !== "lektion") stopCurrent();
+    if (id === "karte") showMap();
+    else if (id === "lektion") showLesson();
+    else if (id === "karten") showCards();
+    else showSettings();
+  }
+  win.addEventListener("hashchange", route);
+
+  // ---------- Daten ----------
+  state.lessons = await safe(() => store.listLessons(), []);
+  state.queue = await safe(() => store.listQueue(), []);
+  for (const l of state.lessons) state.signatures.set(l.id, signature(l));
+  const lastId = recall();
+  if (win.location.hash === "#lektion" || win.location.hash === "#karten") {
+    const lesson = lastId ? await safe(() => loadLesson(lastId), null) : null;
+    if (lesson) state.current = { id: lastId, lesson, play: false, player: null };
+  }
+  route();
+
+  store.watchLessons((list) => {
+    state.lessons = list;
+    for (const l of list) {
+      const sig = signature(l), old = state.signatures.get(l.id);
+      state.signatures.set(l.id, sig);
+      if (old === undefined || old === sig) continue;
+      store.resetProgress(l.id).catch(() => {});
+      if (state.current?.id === l.id) {
+        const fresh = { ...validateLesson(l).lesson, id: l.id };
+        stopCurrent();
+        state.current = { id: l.id, lesson: fresh, play: false, player: null, flash: fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert." };
+        if ((win.location.hash || "#karte") === "#lektion") showLesson();
+      }
+    }
+    if (mapParts) refreshMap();
+  });
+  store.watchQueue((list) => {
+    state.queue = list;
+    refreshQueue();
+    state.current?.updateResearch?.();
+  });
+
+  // Eigenes Symbol im Fenster der installierten App
+  try {
+    if (desktop?.app?.dock) {
+      const c = doc.createElement("canvas"); c.width = c.height = 256;
+      const g = c.getContext("2d");
+      g.fillStyle = "#6b4a2b"; g.fillRect(0, 0, 256, 256);
+      g.fillStyle = "#2f4636"; g.fillRect(22, 22, 212, 212);
+      g.strokeStyle = "#F1EFE8"; g.lineWidth = 12; g.lineCap = "round"; g.lineJoin = "round";
+      g.beginPath(); g.moveTo(64, 84); g.lineTo(96, 176); g.lineTo(128, 112); g.lineTo(160, 176); g.lineTo(192, 84); g.stroke();
+      desktop.app.dock.setIcon(c.toDataURL("image/png")).catch(() => {});
+    }
+  } catch { /* Symbol ist nur Zierde */ }
+}

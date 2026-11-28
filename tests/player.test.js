@@ -89,3 +89,10 @@ test("Zeilentext mit Markup erscheint wörtlich", async () => {
   assert.equal(textEl.querySelector("b"), null);
   assert.equal(textEl.querySelector("p").textContent, "<b>fett</b> & mehr");
 });
+test("show(i) zeigt den Schritt vollständig, ohne zu sprechen", async () => {
+  const { player, svg, steps, seen } = setup({ wait: hang });
+  player.show(2); await tick();
+  assert.equal(svg.querySelectorAll("[data-el].hidden").length, 0);
+  assert.deepEqual(player.state(), { index: 2, playing: false });
+  assert.deepEqual(steps, [2]); assert.deepEqual(seen, []);
+});

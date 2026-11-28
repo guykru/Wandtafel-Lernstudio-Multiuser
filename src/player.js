@@ -46,8 +46,21 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
     });
   }
 
+  function show(i) {
+    index = Math.max(0, Math.min(last, i));
+    token++;
+    voice.stop();
+    const step = lesson.steps[index];
+    renderScene(svg, step.scene);
+    revealAll(svg);
+    showLines(step, -1);
+    renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
+    playing = false; speaking = false;
+    onStep(index);
+  }
+
   return {
-    go,
+    go, show,
     next() { if (index < last) go(index + 1); },
     prev() { if (index > 0) go(index - 1); },
     play() {
