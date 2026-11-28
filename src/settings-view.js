@@ -1,0 +1,150 @@
+// Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
+import { cleanLength, cleanLanguage } from "./generate.js";
+
+export async function showSettings(ctx) {
+  const { TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
+  const again = () => showSettings(ctx);
+  stopCurrent();
+  const s = state.settings;
+  const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau" });
+  const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "" });
+  const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
+  const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
+  const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
+  const voiceSel = h("select", { id: "set-voice" });
+  for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
+  voiceSel.value = s.voice;
+  const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
+  const lenSel = h("select", { id: "set-length" },
+    h("option", { value: "normal", text: "Normal (5–8 Schritte)" }), h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }), h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
+  lenSel.value = lessonLength();
+  const rateSet = h("select", { id: "set-rate" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
+  rateSet.value = String(speechRate());
+  const uiSel = h("select", { id: "set-ui-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
+  uiSel.value = state.settings.uiLanguage === "en" ? "en" : "de";
+  const langSel = h("select", { id: "set-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
+  langSel.value = contentLanguage();
+  // Version: Standard oder klar strukturiert (für Lernende im Autismus-Spektrum optimiert)
+  const modeClear = h("input", { id: "mode-clear", type: "radio", name: "mode", value: "clear" });
+  const modeNormal = h("input", { id: "mode-normal", type: "radio", name: "mode", value: "normal" });
+  (clearMode() ? modeClear : modeNormal).checked = true;
+  const preset = () => { calm.checked = modeClear.checked; auto.checked = !modeClear.checked; };
+  modeClear.addEventListener("change", preset); modeNormal.addEventListener("change", preset);
+  const modeBox = h("fieldset", { class: "modes" }, h("legend", { text: "Version" }),
+    h("label", { class: "mode" }, modeClear, h("span", {}, h("strong", { text: "Klar strukturiert" }),
+      h("span", { class: "meta", text: " Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo." }))),
+    h("label", { class: "mode" }, modeNormal, h("span", {}, h("strong", { text: "Standard" }),
+      h("span", { class: "meta", text: " Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen." }))));
+  const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false" });
+  const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
+    onclick: () => { if (reload) reload(); else win.location.reload(); } });
+  // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
+  const hasSystem = voice.available().includes("system");
+  let sysSel = null, sysRow = null;
+  if (hasSystem) {
+    sysSel = h("select", { id: "set-system-voice" });
+    const fill = () => {
+      const keep = sysSel.value || s.systemVoice || "";
+      sysSel.replaceChildren(h("option", { value: "", text: "Standard von macOS" }),
+        ...voice.systemVoices().map((v) => h("option", { value: v.uri, text: v.name })));
+      sysSel.value = [...sysSel.options].some((o) => o.value === keep) ? keep : "";
+    };
+    fill();
+    try { win.speechSynthesis.addEventListener("voiceschanged", () => { if (sysSel.isConnected) fill(); }); } catch { /* Liste bleibt, wie sie ist */ }
+    const preview = h("button", { type: "button", "data-act": "preview-voice", text: "Probehören", onclick: () => {
+      voice.setSystemVoice(sysSel.value);
+      voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" })
+        .then(() => voice.setSystemVoice(state.settings.systemVoice));
+    } });
+    sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview));
+  }
+  const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
+    ev.preventDefault();
+    // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
+    if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
+    const task = taskId.value.trim();
+    if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
+    const next = { ...state.settings, queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
+    state.settings = next; applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
+    try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
+  } },
+    h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
+      h("label", {}, "Design", themeSel),
+      modeBox,
+      h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
+      h("label", {}, "Sprache der Bedienoberfläche", uiSel)),
+    h("fieldset", { class: "group" }, h("legend", { text: "Lernen" }),
+      h("label", {}, "Dein Vorwissen", prof),
+      h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
+      h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
+      h("label", {}, "Länge neuer Lektionen", lenSel),
+      h("label", {}, "Sprache neuer Lektionen", langSel)),
+    h("fieldset", { class: "group" }, h("legend", { text: "Stimme und Wiedergabe" }),
+      h("label", {}, "Standardstimme", voiceSel), sysRow,
+      h("label", {}, "Sprechtempo", rateSet),
+      h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen")),
+    h("fieldset", { class: "group" }, h("legend", { text: "Technik" }),
+      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId)),
+    h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
+  const extra = h("div", {});
+  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
+    form, extra));
+  const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
+  const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
+  const backupFile = h("input", { id: "backup-file", type: "file", accept: "application/json,.json", "aria-label": "Sicherungsdatei auswählen" });
+  backupFile.addEventListener("change", async () => {
+    const file = backupFile.files?.[0];
+    if (!file) return;
+    backupMsg.textContent = "Die Sicherung wird eingelesen …";
+    try {
+      if (file.size > 20 * 1024 * 1024) throw { code: "bad_backup", message: "Die Datei ist zu gross für eine Sicherung dieser App." };
+      const text = await (file.text ? file.text() : new Promise((res, rej) => { const r = new win.FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(file); }));
+      let dump; try { dump = JSON.parse(text); } catch { throw { code: "bad_backup", message: "Die Datei ist keine gültige Sicherung." }; }
+      const res = await store.importAll(dump);
+      state.lessons = await store.listLessons();
+      // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
+      state.settings = await store.getSettings();
+      applyTheme(state.settings.theme); applyCalm(calmOn()); applyUiLanguage(state.settings.uiLanguage);
+      voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+      await again();
+      const m = doc.getElementById("backup-msg");
+      if (m) m.textContent = `${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`;
+      return;
+    } catch (e) { backupMsg.textContent = e?.code === "bad_backup" ? e.message : messageOf(e); }
+    try { backupFile.value = ""; } catch { /* egal */ }
+  });
+  const backupSave = h("button", { type: "button", "data-act": "backup-save", text: "Sicherung herunterladen", onclick: async () => {
+    if (!downloads) { backupMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
+    try {
+      const dump = await store.exportAll();
+      await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
+      keepSetting({ lastBackup: now().toISOString() });
+      backupMsg.textContent = `Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"} übergeben.`;
+    } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
+  } });
+  if (store.ready) {
+    extra.appendChild(h("h3", { class: "hand", text: "Sicherung" }));
+    extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allen Lektionen, der Landkarte, deinem Fortschritt und den Einstellungen. Eigene Bilder bleiben in der App und sind nicht in der Datei." }));
+    extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filepick" }, "Sicherung einlesen: ", backupFile)));
+    extra.appendChild(backupMsg);
+  }
+  extra.appendChild(h("h3", { class: "hand", text: "App aktualisieren" }));
+  extra.appendChild(h("p", { class: "meta", text: "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten." }));
+  extra.appendChild(h("p", {}, updateBtn));
+  extra.appendChild(h("h3", { class: "hand", text: "In diesem Fenster" }));
+  extra.appendChild(h("ul", { id: "status", class: "queue" },
+    h("li", { text: `Claude-Stimme: ${yes(voice.available().includes("claude"))}` }),
+    h("li", { text: `Eingebaute Stimme: ${yes(hasSystem)}` }),
+    h("li", { text: `Mikrofon: ${yes(dictation.available)}` }),
+    h("li", { text: `Lektionen erzeugen: ${yes(!!sample)}` }),
+    h("li", { text: `Speichern: ${yes(store.ready)}` }),
+    h("li", { text: `Bilder speichern: ${yes(!!assets)}` }),
+    h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
+  if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
+  if (hasSystem) extra.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
+  try {
+    if (desktop && !desktop.fs && (await desktop.install.state()) === "available") {
+      extra.appendChild(h("button", { type: "button", text: "Als Mac-App installieren", onclick: () => { desktop.install.request().catch(() => {}); } }));
+    }
+  } catch { /* kein Installationsknopf */ }
+}
