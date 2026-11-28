@@ -15,31 +15,60 @@ function node(doc, tag, cls, text) {
   return n;
 }
 
+// Gemeinsamer Kopf: sagt, dass man hier selbst etwas ausprobieren kann, und wie.
+function head(el, title, hint) {
+  const doc = el.ownerDocument;
+  const h = node(doc, "div", "demo-head");
+  h.appendChild(node(doc, "span", "demo-tag", "Probier es aus"));
+  if (title) h.appendChild(node(doc, "p", "prompt", title));
+  el.appendChild(h);
+  el.appendChild(node(doc, "p", "demo-hint", hint));
+}
+
 function renderToggle(el, demo, onHighlight) {
   const doc = el.ownerDocument;
-  const state = Object.fromEntries(demo.switches.map((s) => [s.id, s.on]));
-  if (demo.prompt) el.appendChild(node(doc, "p", "prompt", demo.prompt));
+  const start = Object.fromEntries(demo.switches.map((s) => [s.id, s.on]));
+  const state = { ...start };
+  head(el, demo.prompt, demo.switches.length > 1
+    ? "Schalte die Schalter um und schau, was sich unten ändert. Du kannst sie auch kombinieren."
+    : "Schalte den Schalter um und schau, was sich unten ändert.");
+  const result = node(doc, "div", "result");
+  const label = node(doc, "span", "result-label");
   const out = node(doc, "p", "outcome");
   out.setAttribute("aria-live", "polite");
+  result.append(label, out);
+  const reset = node(doc, "button", "", "Zurücksetzen");
+  reset.type = "button";
+  const rows = [];
   const update = (notify) => {
+    const changed = demo.switches.some((s) => state[s.id] !== start[s.id]);
     const r = evaluateToggle(demo, state);
     out.textContent = r.text;
-    if (notify) onHighlight(r.highlight);
+    label.textContent = changed ? "Das passiert jetzt" : "Ausgangslage";
+    result.classList.toggle("changed", changed);
+    reset.hidden = !changed;
+    for (const row of rows) { row.box.checked = state[row.id]; row.state.textContent = state[row.id] ? "Ein" : "Aus"; row.label.classList.toggle("on", state[row.id]); }
+    if (notify) onHighlight(changed ? r.highlight : []);
   };
+  const list = node(doc, "div", "switches");
   for (const s of demo.switches) {
-    const label = node(doc, "label", "switch");
+    const lab = node(doc, "label", "switch");
     const box = doc.createElement("input");
-    box.type = "checkbox"; box.checked = s.on;
+    box.type = "checkbox"; box.setAttribute("role", "switch"); box.checked = s.on;
     box.addEventListener("change", () => { state[s.id] = box.checked; update(true); });
-    label.appendChild(box); label.appendChild(node(doc, "span", "", s.label));
-    el.appendChild(label);
+    const st = node(doc, "span", "state", "");
+    lab.append(box, node(doc, "span", "knob"), node(doc, "span", "name", s.label), st);
+    rows.push({ id: s.id, box, state: st, label: lab });
+    list.appendChild(lab);
   }
-  el.appendChild(out);
+  reset.addEventListener("click", () => { Object.assign(state, start); update(true); });
+  el.append(list, result, reset);
   update(false);
 }
 
 function renderWindow(el, demo) {
   const doc = el.ownerDocument;
+  head(el, "", "Klick dich durch das Fenster. Es ist vereinfacht und zeigt nur das Wesentliche.");
   const win = node(doc, "div", "win");
   win.appendChild(node(doc, "div", "bar", demo.title));
   const body = node(doc, "div", "body");

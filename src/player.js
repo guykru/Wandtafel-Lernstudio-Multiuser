@@ -7,11 +7,12 @@ import { renderImageStep, pulseSpots } from "./imageview.js";
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false,
-  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined }) {
+  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {} }) {
   const last = lesson.steps.length - 1;
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
   let gap = false; // der Schritt ist fertig, der nächste steht an
+  let line = -1;   // zuletzt begonnener Satz des Schritts
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
   function showLines(step, current) {
@@ -41,19 +42,27 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   }
   const waitsForUser = (step) => !!step.demo || !!step.image;
 
-  function go(i) {
+  // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
+  function go(i, from = 0) {
     gap = false;
     index = Math.max(0, Math.min(last, i));
     const my = ++token;
     const step = lesson.steps[index];
+    const start = Math.max(0, Math.min(step.lines.length - 1, Number.isInteger(from) ? from : 0));
+    line = start - 1;
     const isImage = draw(step);
+    if (start > 0 && !isImage) revealQuiet(svg, step.lines.slice(0, start).flatMap((l) => l.reveal));
     showLines(step, -1);
+    if (start === 0) onLine(index, -1, step.lines.length);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
     speaking = true;
     onStep(index);
     setPlaying(true);
-    voice.speak(step.lines, { rate: rate(), onLine: (k) => {
+    voice.speak(step.lines.slice(start), { rate: rate(), onLine: (n) => {
       if (my !== token) return;
+      const k = n + start;
+      line = k;
+      onLine(index, k, step.lines.length);
       const shown = step.lines[k]?.reveal ?? [];
       if (isImage) pulseSpots(imageEl, shown);
       else { reveal(svg, shown); pointAt(svg, step.lines[k]?.focus ?? shown.at(-1) ?? null); }
@@ -88,12 +97,15 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
     speaking = false;
+    line = step.lines.length - 1;
     onStep(index);
+    onLine(index, line, step.lines.length);
     setPlaying(false);
   }
 
   return {
     go, show,
+    seek(k) { go(index, k); },
     next() { if (index < last) go(index + 1); },
     prev() { if (index > 0) go(index - 1); },
     play() {

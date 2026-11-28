@@ -886,3 +886,16 @@ test("Vollbild: Knopf blendet alles ausser der Tafel aus, Escape beendet es, Ans
   win.location.hash = "#karte"; await tick(30);
   assert.equal(root.classList.contains("focus-mode"), false);
 });
+
+// ---------- Spul-Balken ----------
+test("Spul-Balken: zeigt die Sätze des Schritts, Ziehen springt zu diesem Satz", async () => {
+  const { $, win } = await lessonOpen();
+  const bar = $("#seek");
+  assert.equal(bar.type, "range");
+  assert.equal(bar.max, "1");
+  assert.match($("#seek-label").textContent, /Satz \d \/ 2/);
+  bar.value = "1"; bar.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
+  assert.equal($(".spoken .now")?.textContent ?? $(".spoken").lastChild.textContent, "Er landet im Host Pool.");
+  assert.match($("#seek-label").textContent, /Satz 2 \/ 2/);
+  assert.match($(".count").textContent, /Schritt 1 \/ 5/);
+});

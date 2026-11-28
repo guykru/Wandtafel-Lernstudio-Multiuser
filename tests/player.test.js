@@ -215,3 +215,31 @@ test("das Tempo geht bei jedem Schritt an die Stimme", async () => {
   player.go(0); await tick(); rate = 0.85; player.go(1); await tick();
   assert.deepEqual(rates, [1.15, 0.85]);
 });
+
+// ---------- Spulen innerhalb eines Schritts ----------
+test("seek(1): die Tafel zeigt den Stand vor Satz 2, gesprochen wird ab Satz 2, onLine meldet die Stelle", async () => {
+  const { lesson } = validateLesson(sampleLesson());
+  const win = makeDom(); const svg = makeSvg(win);
+  const d = () => win.document.createElement("div");
+  const spoken = [], marks = [];
+  const voice = { speak: async (lines, o) => { spoken.push(lines.map((l) => l.text)); o.onLine(0); return "done"; }, stop() {}, pause() {}, resume() {} };
+  const player = createPlayer({ lesson, svg, textEl: d(), demoEl: d(), imageEl: d(), voice, wait: noWait, onLine: (i, k, n) => marks.push([i, k, n]) });
+  player.seek(1); await tick();
+  assert.deepEqual(spoken, [["Er landet im Host Pool."]]);
+  assert.equal(svg.querySelector('[data-el="a"]').classList.contains("draw"), false, "Früheres steht ohne Animation");
+  assert.equal(svg.querySelectorAll("[data-el].hidden").length, 0);
+  assert.deepEqual(marks.filter((m) => m[1] >= 0)[0], [0, 1, 2]);
+});
+test("go() meldet über onLine zuerst -1 und dann jeden Satz; seek ausserhalb wird begrenzt", async () => {
+  const { lesson } = validateLesson(sampleLesson());
+  const win = makeDom(); const svg = makeSvg(win);
+  const d = () => win.document.createElement("div");
+  const marks = [];
+  const voice = createVoice({ mode: "off", wait: noWait });
+  const player = createPlayer({ lesson, svg, textEl: d(), demoEl: d(), imageEl: d(), voice, wait: noWait, onLine: (i, k, n) => marks.push([i, k, n]) });
+  player.go(0); await tick();
+  assert.deepEqual(marks.slice(0, 3), [[0, -1, 2], [0, 0, 2], [0, 1, 2]]);
+  marks.length = 0;
+  player.seek(99); await tick();
+  assert.deepEqual(marks.filter((m) => m[1] >= 0), [[0, 1, 2]]);
+});

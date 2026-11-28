@@ -467,6 +467,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`;
       stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); });
     };
+    // Spul-Balken: von Satz zu Satz innerhalb des Schritts
+    const seek = h("input", { id: "seek", type: "range", min: "0", max: "0", step: "1", value: "0", "aria-label": "Im Schritt spulen" });
+    const seekLabel = h("span", { id: "seek-label", class: "meta" });
+    const showLine = (i, k, n) => {
+      seek.max = String(Math.max(0, n - 1)); seek.value = String(Math.max(0, k)); seek.disabled = n < 2;
+      seekLabel.textContent = `Satz ${Math.max(0, k) + 1} / ${n}`;
+    };
+    const seekTo = () => { if (editing()) return; player.seek(Number(seek.value)); updatePlay(); };
+    seek.addEventListener("change", seekTo);
+    seek.addEventListener("input", () => { seekLabel.textContent = `Satz ${Number(seek.value) + 1} / ${Number(seek.max) + 1}`; });
     const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
     rateSel.value = String(speechRate());
     rateSel.addEventListener("change", () => {
@@ -485,7 +495,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     editBtn.hidden = true;
     const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
     flowBtn.hidden = true;
-    const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait, rate: speechRate,
+    const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait, rate: speechRate, onLine: showLine,
       onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
         flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
@@ -646,6 +656,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("div", { class: "frame" },
         h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
         meta, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+        h("div", { class: "seekbar" }, seek, seekLabel),
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),

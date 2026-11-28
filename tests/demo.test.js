@@ -47,3 +47,40 @@ test("renderDemo mit null leert das Element", () => {
   renderDemo(el, null, {});
   assert.equal(el.childNodes.length, 0);
 });
+
+// ---------- Verständliche Demo ----------
+test("toggle-Demo erklärt sich: Titel, Anleitung, Schalter mit Zustand, beschriftetes Ergebnis", () => {
+  const w = makeDom(); const el = w.document.createElement("div");
+  renderDemo(el, toggle(), {});
+  assert.equal(el.querySelector(".demo-tag").textContent, "Probier es aus");
+  assert.match(el.querySelector(".demo-hint").textContent, /Schalte .* um/);
+  const sw = el.querySelector("input");
+  assert.equal(sw.getAttribute("role"), "switch");
+  assert.equal(el.querySelector(".switch .state").textContent, "Aus");
+  assert.equal(el.querySelector(".result-label").textContent, "Ausgangslage");
+  sw.checked = true; sw.dispatchEvent(new w.Event("change"));
+  assert.equal(el.querySelector(".switch .state").textContent, "Ein");
+  assert.equal(el.querySelector(".result-label").textContent, "Das passiert jetzt");
+  assert.ok(el.querySelector(".result").classList.contains("changed"));
+});
+test("toggle-Demo: «Zurücksetzen» stellt die Ausgangslage wieder her und löscht die Hervorhebung", () => {
+  const w = makeDom(); const el = w.document.createElement("div");
+  const lit = [];
+  renderDemo(el, toggle(), { onHighlight: (ids) => lit.push(ids) });
+  const reset = [...el.querySelectorAll("button")].find((b) => b.textContent === "Zurücksetzen");
+  assert.equal(reset.hidden, true);
+  const sw = el.querySelector("input");
+  sw.checked = true; sw.dispatchEvent(new w.Event("change"));
+  assert.equal(reset.hidden, false);
+  reset.click();
+  assert.equal(sw.checked, false);
+  assert.equal(el.querySelector(".result-label").textContent, "Ausgangslage");
+  assert.deepEqual(lit.at(-1), []);
+  assert.equal(reset.hidden, true);
+});
+test("window-Demo hat denselben Kopf und eine Anleitung", () => {
+  const w = makeDom(); const el = w.document.createElement("div");
+  renderDemo(el, win(), {});
+  assert.equal(el.querySelector(".demo-tag").textContent, "Probier es aus");
+  assert.match(el.querySelector(".demo-hint").textContent, /Klick/);
+});
