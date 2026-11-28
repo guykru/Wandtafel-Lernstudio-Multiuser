@@ -358,3 +358,19 @@ test("Prompt: jeder Schritt hat ein Tafelbild, Interessen dienen als Anknüpfung
   assert.match(buildLessonPrompt(args), /Jeder Schritt hat ein Tafelbild/);
   assert.match(buildLessonPrompt({ ...args, profile: "Admin. Besondere Interessen: Züge" }), /Interessen.*anknüpf|knüpf.*Interessen/s);
 });
+
+// ---------- Review 3 ----------
+test("klare Regeln passen zum Auftrag: Gesamtbild nur am Anfang, Zusammenfassung nur am Schluss, im Abschluss-Aufruf gar nicht", () => {
+  const outline = Array.from({ length: 12 }, (_, i) => "S" + i);
+  const first = buildLessonPrompt({ ...args, clear: true, part: 1 });
+  const middle = buildLessonPrompt({ ...args, clear: true, part: { outline, done: 4, to: 8, last: false } });
+  const last = buildLessonPrompt({ ...args, clear: true, part: { outline, done: 8, to: 12, last: true } });
+  const tail = buildLessonPrompt({ ...args, clear: true, part: { outline, tail: true } });
+  assert.match(first, /Schritt 1 zeigt das Gesamtbild/); assert.doesNotMatch(first, /ist eine Zusammenfassung/);
+  assert.match(middle, /keine Redewendungen/i); assert.doesNotMatch(middle, /Schritt 1 zeigt das Gesamtbild|ist eine Zusammenfassung/);
+  assert.match(last, /ist eine Zusammenfassung/); assert.doesNotMatch(last, /Schritt 1 zeigt das Gesamtbild/);
+  assert.doesNotMatch(tail, /Schritt 1 zeigt das Gesamtbild|ist eine Zusammenfassung/);
+  const lesson = validateLesson(sampleLesson()).lesson;
+  const ans = buildAnswerPrompt({ lesson, stepIndex: 0, question: 'Was ist ein Bildschritt mit "steps"?', clear: true });
+  assert.doesNotMatch(ans, /Schritt 1 zeigt das Gesamtbild/);
+});

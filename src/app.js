@@ -282,7 +282,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!p) return;
     p.laterBox.hidden = later.length === 0;
     p.laterList.replaceChildren(...later.map((topic) => h("p", {},
-      h("button", { type: "button", class: "chip tip", "data-act": "later-create", text: topic, onclick: async () => {
+      h("button", { type: "button", class: "chip tip", translate: "no", "data-act": "later-create", text: topic, onclick: async () => {
         await createTip({ topic, why: "", from: null }, async () => { await keepLater(later.filter((x) => x !== topic)); });
       } }),
       h("button", { type: "button", "data-act": "later-remove", "aria-label": `${topic} von der Merkliste entfernen`, text: "Entfernen", onclick: async () => {
@@ -293,7 +293,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const tips = currentTips();
     p.moreTips.hidden = !sample || lessons.length === 0;
     p.tipsBox.hidden = lessons.length === 0;
-    p.tipsList.replaceChildren(...tips.map((t) => h("p", {},
+    p.tipsList.replaceChildren(...tips.map((t) => h("p", { translate: "no" },
       h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => createTip(t) }),
       t.why ? h("span", { class: "meta", text: " " + t.why }) : null)));
   }
@@ -583,7 +583,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const meta = h("p", { class: "meta" }, `Stand: ${formatDate(lesson.asOf)} · Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
     lesson.sources.forEach((s, i) => {
       meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
-      meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", text: s.title || s.url }) : h("span", { text: s.title }));
+      meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", translate: "no", text: s.title || s.url }) : h("span", { translate: "no", text: s.title }));
     });
     const own = lesson.sourceType === "document";
     if (!own && (quick || lesson.cloud)) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
@@ -599,7 +599,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           b.disabled = true;
           try { await branch(`Troubleshooting: ${x.title}`, (t) => { status.textContent = t; }); } finally { b.disabled = false; }
         } });
-        return h("div", { class: "issue" }, h("strong", { text: x.title }), x.text ? h("p", { text: x.text }) : null, h("div", { class: "controls" }, b, status));
+        return h("div", { class: "issue" }, h("strong", { translate: "no", text: x.title }), x.text ? h("p", { translate: "no", text: x.text }) : null, h("div", { class: "controls" }, b, status));
       })) : null;
     const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
     const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
@@ -672,7 +672,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           } });
           return h("div", { class: "command" },
             h("div", { class: "command-head" }, h("span", { class: "shell", text: c.shell || "Befehl" }), copy, copied),
-            h("pre", {}, h("code", { text: c.code })), c.note ? h("p", { class: "meta", text: c.note }) : null);
+            h("pre", { translate: "no" }, h("code", { text: c.code })), c.note ? h("p", { class: "meta", translate: "no", text: c.note }) : null);
         })] : []));
     };
     // Mehr zu einem Thema: Kasten auf der Tafel oder Begriff im Text
@@ -776,7 +776,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
           drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
         }
-        noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: question.trim() }), drawing, h("p", { class: "answer", text: answer.text }),
+        noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", translate: "no", text: question.trim() }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
           h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) })));
         askInput.value = "";
         voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
@@ -906,25 +906,31 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (Befehle, wachsendes Tafelbild, gewählte Länge und Sprache)
     const regenBox = h("div", { id: "regen-box" });
+    let regenerating = false;
     const regenBtn = h("button", { type: "button", "data-act": "regenerate", text: "Neu erzeugen", onclick: () => {
       if (editing()) return;
       regenBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Diese Lektion neu erzeugen? Der bisherige Inhalt und dein Fortschritt darin werden ersetzt." }),
         h("div", { class: "controls" },
           h("button", { type: "button", class: "primary", "data-act": "regenerate-confirm", text: "Neu erzeugen", onclick: async () => {
+            if (regenerating) return;
+            regenerating = true; regenBtn.disabled = true;
             regenBox.replaceChildren(); player.stop(); updatePlay(); say("Die Lektion wird neu erzeugt …");
             try {
               const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
                 onProgress: ({ part, of }) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … Teil ${part}${of ? " von " + of : ""}`); } });
+              // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht.
+              if (r.incomplete) { if (onLesson(cur)) say("Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals."); return; }
               const full = { ...r.lesson, id: cur.id };
               state.signatures.set(cur.id, signature(full));
               if (store.ready) { await store.saveLesson(full); await store.resetProgress(cur.id); } else state.local.set(cur.id, full);
               state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
-              if (onLesson(cur)) await openLesson(cur.id, { play: true, flash: r.incomplete ? INCOMPLETE : "" });
-            } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
+              if (onLesson(cur)) await openLesson(cur.id, { play: true });
+            } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { regenerating = false; regenBtn.disabled = false; }
           } }),
           h("button", { type: "button", text: "Abbrechen", onclick: () => regenBox.replaceChildren() }))));
     } });
-    regenBtn.hidden = !sample || hasImages(lesson) || !["claude", "research"].includes(lesson.sourceType);
+    // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
+    regenBtn.hidden = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
     const chips = h("div", { class: "chips", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
       ...lesson.terms.map((t) => h("button", { type: "button", class: "chip", title: t.hint || null, text: t.term, onclick: () => branch(t.term) })));
 
@@ -948,9 +954,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
       lesson.terms.some((t) => t.hint) ? h("dl", { id: "glossary", class: "glossary", translate: "no" }, ...lesson.terms.filter((t) => t.hint).flatMap((t) => [h("dt", { text: t.term }), h("dd", { text: t.hint })])) : null,
       lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
-        ...lesson.next.map((t) => h("p", {}, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
+        ...lesson.next.map((t) => h("p", { translate: "no" }, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
           t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
       addBox, h("p", {}, deleteBtn), deleteBox].filter(Boolean));
+    // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
+    const moreMenu = view.querySelector("#lesson-more");
+    if (moreMenu) {
+      moreMenu.addEventListener("click", (ev) => { if (ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) moreMenu.open = false; });
+      moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
+      doc.addEventListener("click", (ev) => { if (moreMenu.isConnected && moreMenu.open && !moreMenu.contains(ev.target)) moreMenu.open = false; });
+    }
     updateResearch();
     if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);
     updatePlay();
@@ -1071,7 +1084,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         let dump; try { dump = JSON.parse(text); } catch { throw { code: "bad_backup", message: "Die Datei ist keine gültige Sicherung." }; }
         const res = await store.importAll(dump);
         state.lessons = await store.listLessons();
-        backupMsg.textContent = `${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Gleichnamige Einträge wurden ersetzt.`;
+        // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
+        state.settings = await store.getSettings();
+        applyTheme(state.settings.theme); applyCalm(calmOn()); applyUiLanguage(state.settings.uiLanguage);
+        voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+        await showSettings();
+        const m = doc.getElementById("backup-msg");
+        if (m) m.textContent = `${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`;
+        return;
       } catch (e) { backupMsg.textContent = e?.code === "bad_backup" ? e.message : messageOf(e); }
       try { backupFile.value = ""; } catch { /* egal */ }
     });
@@ -1132,7 +1152,6 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   await safe(() => store.pruneQueue(), null);
   state.queue = await safe(() => store.listQueue(), []);
   state.tips = await safe(() => store.getTips(), []);
-  later = await safe(() => store.getLater(), []);
   later = await safe(() => store.getLater(), []);
   for (const l of state.lessons) state.signatures.set(l.id, signature(l));
   const lastId = recall();

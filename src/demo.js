@@ -20,7 +20,7 @@ function head(el, title, hint) {
   const doc = el.ownerDocument;
   const h = node(doc, "div", "demo-head");
   h.appendChild(node(doc, "span", "demo-tag", "Probier es aus"));
-  if (title) h.appendChild(node(doc, "p", "prompt", title));
+  if (title) { const t = node(doc, "p", "prompt", title); t.setAttribute("translate", "no"); h.appendChild(t); }
   el.appendChild(h);
   el.appendChild(node(doc, "p", "demo-hint", hint));
 }
@@ -35,7 +35,7 @@ function renderToggle(el, demo, onHighlight) {
   const result = node(doc, "div", "result");
   const label = node(doc, "span", "result-label");
   const out = node(doc, "p", "outcome");
-  out.setAttribute("aria-live", "polite");
+  out.setAttribute("aria-live", "polite"); out.setAttribute("translate", "no");
   result.append(label, out);
   const reset = node(doc, "button", "", "Zurücksetzen");
   reset.type = "button";
@@ -57,7 +57,8 @@ function renderToggle(el, demo, onHighlight) {
     box.type = "checkbox"; box.setAttribute("role", "switch"); box.checked = s.on;
     box.addEventListener("change", () => { state[s.id] = box.checked; update(true); });
     const st = node(doc, "span", "state", "");
-    lab.append(box, node(doc, "span", "knob"), node(doc, "span", "name", s.label), st);
+    const name = node(doc, "span", "name", s.label); name.setAttribute("translate", "no");
+    lab.append(box, node(doc, "span", "knob"), name, st);
     rows.push({ id: s.id, box, state: st, label: lab });
     list.appendChild(lab);
   }
@@ -70,6 +71,7 @@ function renderWindow(el, demo) {
   const doc = el.ownerDocument;
   head(el, "", "Klick dich durch das Fenster. Es ist vereinfacht und zeigt nur das Wesentliche.");
   const win = node(doc, "div", "win");
+  win.setAttribute("translate", "no"); // Fensterinhalt stammt aus der Lektion
   win.appendChild(node(doc, "div", "bar", demo.title));
   const body = node(doc, "div", "body");
   win.appendChild(body); el.appendChild(win);

@@ -70,11 +70,21 @@ export function stepRule(length) {
 // Sprache der Inhalte: "de" (Schweizer Schreibweise) oder "en".
 export const cleanLanguage = (v) => (v === "en" ? "en" : "de");
 // Zusatzregeln der klar strukturierten Version (für Lernende, die eindeutige Sprache und festen Aufbau brauchen)
-export const CLEAR_RULES = `- Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr").
-- Aufbau vom Ganzen zum Detail: Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt. Jeder weitere Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit. Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.`;
+const CLEAR_LANGUAGE = `- Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr").`;
+const CLEAR_FIRST = "Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt.";
+const CLEAR_EACH = "Jeder Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit.";
+const CLEAR_LAST = "Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.";
+// Welche Teile gelten, hängt vom Auftrag ab: das Gesamtbild nur am Anfang, die Zusammenfassung nur am Schluss.
+export function clearRules({ first = true, last = true } = {}) {
+  return `${CLEAR_LANGUAGE}\n- Aufbau vom Ganzen zum Detail: ${[first ? CLEAR_FIRST : "", CLEAR_EACH, last ? CLEAR_LAST : ""].filter(Boolean).join(" ")}`;
+}
+export const CLEAR_RULES = clearRules();
 const CLEAR_ANSWER = "Formuliere eindeutig und wörtlich, ohne Redewendungen, Ironie oder Metaphern; zuerst die direkte Antwort, dann die Begründung.";
+// clear: false, "answer" (kurze Antwort), "language" (nur Sprachregel) oder { first, last } für Lektionen und Teile
 export function localize(prompt, language, clear = false) {
-  if (clear) prompt += prompt.includes('"steps"') || prompt.includes("Bildschritt") ? `\n\nZusätzliche Regeln, sie gelten vor allen anderen Stilregeln:\n${CLEAR_RULES}` : `\n${CLEAR_ANSWER}`;
+  if (clear === "answer") prompt += `\n${CLEAR_ANSWER}`;
+  else if (clear === "language") prompt += `\n\nZusätzliche Regel, sie gilt vor allen anderen Stilregeln:\n${CLEAR_LANGUAGE}`;
+  else if (clear) prompt += `\n\nZusätzliche Regeln, sie gelten vor allen anderen Stilregeln:\n${clearRules(clear === true ? {} : clear)}`;
   if (cleanLanguage(language) !== "en") return prompt;
   return prompt
     .replace('Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett).', "Erklärtext, Beschriftungen, Begriffe, Karteikarten, Tipps und Hinweise auf Englisch.")
@@ -117,7 +127,7 @@ ${DEMO_FORMAT}
 
 ${LESSON_RULES.replace(STEP_RULE, stepRule(length))}
 
-${task}`, language, clear);
+${task}`, language, !clear ? false : !part ? true : part === 1 ? { first: true, last: false } : part.tail ? "language" : { first: false, last: part.last !== false });
 }
 
 export function buildAnswerPrompt({ lesson, stepIndex, question, profile, language, clear }) {
@@ -133,7 +143,7 @@ Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
 - "scene": ein kleines Tafelbild, das die Antwort zeigt, mit höchstens 5 Elementen. Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3); nutze nur die Zeilen 0 und 1. Elemente wie in diesem Beispiel:
   { "type": "box", "id": "a", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "label": "kurz", "sub": "optional", "icon": "server" }
   { "type": "arrow", "id": "p", "from": "a", "to": "b", "label": "optional" }
-  Erlaubte Symbole: ${ICON_NAMES.join(", ")}. Lässt sich die Antwort nicht sinnvoll zeichnen, lass "scene" weg.`, language, clear);
+  Erlaubte Symbole: ${ICON_NAMES.join(", ")}. Lässt sich die Antwort nicht sinnvoll zeichnen, lass "scene" weg.`, language, clear ? "answer" : false);
 }
 
 function fail(e) {
@@ -218,7 +228,7 @@ Deutsch in Schweizer Schreibweise (immer "ss"), Fachbegriffe bleiben englisch.`;
 export async function generateTips(sample, { titles = [], profile, language, clear } = {}) {
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;
-  try { reply = await sample(localize(buildTipsPrompt({ titles, profile }), language, clear), { modelTier: "default", cache: false }); }
+  try { reply = await sample(localize(buildTipsPrompt({ titles, profile }), language, clear ? "answer" : false), { modelTier: "default", cache: false }); }
   catch (e) { throw fail(e); }
   const raw = parseLessonText(reply?.text);
   if (!raw || !Array.isArray(raw.tips)) throw { code: "failed", message: "" };
@@ -307,7 +317,7 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   }
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;
-  try { reply = await sample(localize(buildImagesPrompt({ topic: t, count: sendable.length, profile, today }), language, clear), { modelTier: "complex", cache: false, images: sendable.map((i) => i.blob) }); }
+  try { reply = await sample(localize(buildImagesPrompt({ topic: t, count: sendable.length, profile, today }), language, clear ? "language" : false), { modelTier: "complex", cache: false, images: sendable.map((i) => i.blob) }); }
   catch (e) { throw fail(e); }
   const raw = reply?.truncated ? null : parseLessonText(reply?.text);
   if (!raw || !Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
@@ -325,7 +335,7 @@ export async function generateImageStep(sample, { lesson, stepIndex, image, prof
   const empty = emptyImageStep(image.assetId);
   if (!image.send || !sample) return empty;
   let reply;
-  try { reply = await sample(localize(buildImageStepPrompt({ lesson, stepIndex, profile }), language, clear), { modelTier: "default", cache: false, images: [image.blob] }); }
+  try { reply = await sample(localize(buildImageStepPrompt({ lesson, stepIndex, profile }), language, clear ? "language" : false), { modelTier: "default", cache: false, images: [image.blob] }); }
   catch (e) {
     // Kann Claude das Bild nicht annehmen, bleibt es als leerer Bildschritt zum Selbstbeschriften.
     if (["images_unavailable", "image_rejected"].includes(e?.code)) return empty;

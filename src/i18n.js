@@ -14,8 +14,12 @@ export function createTranslator(root, dict, patterns = []) {
     const k = s.trim();
     if (!k) return null;
     const hit = dict.get(k);
-    if (hit !== undefined) return s.replace(k, hit);
-    for (const [re, to] of patterns) if (re.test(k)) return s.replace(k, k.replace(re, to));
+    // Ersatz immer über eine Funktion: Zeichen wie $& im Seitentext bleiben wörtlich.
+    if (hit !== undefined) return s.replace(k, () => hit);
+    for (const [re, to] of patterns) {
+      const m = k.match(re);
+      if (m) { const out = to.replace(/\$(\d)/g, (_, d) => m[Number(d)] ?? ""); return s.replace(k, () => out); }
+    }
     return null;
   };
   const skipped = (el) => !el || !!el.closest?.('[translate="no"]');
@@ -46,8 +50,14 @@ export function createTranslator(root, dict, patterns = []) {
     for (const a of ATTRS) attr(node, a);
     for (const c of [...node.childNodes]) walk(c);
   }
+  // Was nicht mehr auf der Seite steht, wird vergessen, sonst hielte der Übersetzer jede alte Ansicht fest.
+  function prune() {
+    for (const n of texts.keys()) if (!n.isConnected) texts.delete(n);
+    for (const el of attrs.keys()) if (!el.isConnected) attrs.delete(el);
+  }
   function handle(records) {
     if (!on) return;
+    if (records.some((r) => r.removedNodes?.length)) prune();
     for (const r of records) {
       if (r.type === "characterData") textNode(r.target);
       else if (r.type === "attributes") attr(r.target, r.attributeName);
@@ -57,6 +67,7 @@ export function createTranslator(root, dict, patterns = []) {
 
   return {
     active: () => on,
+    size: () => texts.size + attrs.size,
     enable() {
       if (on) return;
       on = true;

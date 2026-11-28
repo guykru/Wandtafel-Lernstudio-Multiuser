@@ -286,3 +286,8 @@ fieldset.group .modes { border-style: dashed; }
 /* Aktuelle Probleme: eingeklappt eine Zeile */
 details.issues > summary { cursor: pointer; font-weight: 600; color: #F2B85C; list-style-position: inside; }
 details.issues[open] > summary { margin-bottom: 6px; }
+
+/* Vollbild zeigt weiterhin, was als Nächstes kommt */
+:root.focus-mode .frame > #next-up:not([hidden]) { display: block; }
+/* Menü «Mehr» auf schmalen Bildschirmen: nie über den Rand hinaus */
+@media (max-width: 600px) { .moremenu { position: static; } .moremenu-items { left: 16px; right: 16px; min-width: 0; } .frame { position: relative; } }

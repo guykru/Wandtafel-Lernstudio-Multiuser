@@ -1,7 +1,7 @@
 // Englische Bedienoberfläche: Übersetzungen der festen Texte der App.
 // Erzeugt aus einer Liste; Schlüssel sind die deutschen Texte, so wie sie im Code stehen.
 export const EN = new Map([
-["Darstellung", "Display"], ["Lernen", "Learning"], ["Stimme und Wiedergabe", "Voice and playback"], ["Technik", "Technical"],
+["Darstellung", "Display"], ["Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals.", "The new version arrived incomplete. The existing lesson stays as it is. Try again later."], ["Die Adresse muss mit https:// beginnen.", "The address must start with https://."], ["Lernen", "Learning"], ["Stimme und Wiedergabe", "Voice and playback"], ["Technik", "Technical"],
 [
 "Landkarte",
 "Map"
@@ -1104,12 +1104,12 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "Flashcards: $1"
 ],
 [
-"^(\\d+) Lektion(?:en)? eingelesen, (\\d+) übersprungen\\. Gleichnamige Einträge wurden ersetzt\\.$",
-"$1 lesson(s) restored, $2 skipped. Entries with the same name were replaced."
+"^(\\d+) Lektion(?:en)? eingelesen, (\\d+) übersprungen\\. Einträge mit derselben Kennung wurden ersetzt\\.$",
+"$1 lesson(s) restored, $2 skipped. Entries with the same ID were replaced."
 ],
 [
-"^(\\d+) Lektion(?:en)? eingelesen\\. Gleichnamige Einträge wurden ersetzt\\.$",
-"$1 lesson(s) restored. Entries with the same name were replaced."
+"^(\\d+) Lektion(?:en)? eingelesen\\. Einträge mit derselben Kennung wurden ersetzt\\.$",
+"$1 lesson(s) restored. Entries with the same ID were replaced."
 ],
 [
 "^Sicherung mit (\\d+) Lektion(?:en)? übergeben\\.$",

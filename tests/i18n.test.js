@@ -55,3 +55,19 @@ test("Reste: fehlendes Datum und der eingeklappte Problem-Kasten sind übersetzt
   assert.equal(root.querySelectorAll("summary")[1].textContent, "1 current issue with this technology");
   assert.equal(root.querySelector("legend").textContent, "Voice and playback");
 });
+
+// ---------- Review 3 ----------
+test("entfernte Knoten bleiben nicht im Übersetzer hängen", async () => {
+  const { w, root, tr } = setup("");
+  tr.enable();
+  for (let i = 0; i < 50; i++) {
+    const b = w.document.createElement("button"); b.textContent = "Speichern"; b.setAttribute("title", "Schliessen");
+    root.replaceChildren(b); await tick();
+  }
+  assert.ok(tr.size() <= 4, String(tr.size()));
+});
+test("Sonderzeichen wie $& im Seitentext werden wörtlich übernommen", () => {
+  const { root, tr } = setup("<p>Mehr zu «Preis $$ und $& Test»</p>");
+  tr.enable();
+  assert.equal(root.querySelector("p").textContent, "More about “Preis $$ und $& Test”");
+});

@@ -184,3 +184,18 @@ test("importAll weist fremde Dateien ab und überspringt unbrauchbare Lektionen"
   const res = await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [{ id: "ok1", ...sampleLesson(), id2: 1 }, { id: "../x", title: "böse" }, "kaputt"] });
   assert.equal(res.lessons, 1); assert.equal(res.skipped, 2);
 });
+
+test("importAll übernimmt nur bekannte, passende Einstellungen, nie die Task-ID einer anderen Installation, und weist gefährliche Kennungen ab", async () => {
+  const b = createStore(fakeDb());
+  await b.saveSettings({ queueTask: "trig_meinEigener1" });
+  const res = await b.importAll({ app: "wandtafel-lernstudio", version: 1,
+    lessons: [{ ...sampleLesson(), id: "__proto__" }, { ...sampleLesson(), id: "gut1" }],
+    settings: { profile: { a: 1 }, rate: "fast", mode: "normal", theme: "slate", fremd: "x", queueTask: "trig_fremderTask99" } });
+  assert.deepEqual(res, { lessons: 1, skipped: 1 });
+  const s = await b.getSettings();
+  assert.equal(s.mode, "normal"); assert.equal(s.theme, "slate");
+  assert.equal(s.profile, DEFAULT_SETTINGS.profile); assert.equal(s.rate, 1);
+  assert.equal(s.fremd, undefined); assert.equal(s.queueTask, "trig_meinEigener1");
+  await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: [1, 2] });
+  assert.equal((await b.getSettings()).mode, "normal");
+});

@@ -1383,3 +1383,57 @@ test("«Klar strukturiert» gilt ohne Speichern: ruhige Darstellung ist an, sola
   const c = await boot({ caps: { db: db2 } });
   assert.equal(c.win.document.documentElement.classList.contains("calm"), false, "eine ausdrückliche Wahl gewinnt");
 });
+
+// ---------- Review 3 ----------
+test("englische Oberfläche lässt Inhalte in Ruhe: Lektion «Einstellungen» auf der Karte, Problem «Speichern», Tipp «Recherche»", async () => {
+  const db = fakeDb(); const raw = sampleLesson(); raw.title = "Einstellungen";
+  raw.issues = [{ title: "Speichern", text: "Abbrechen" }]; raw.next = [{ topic: "Recherche", why: "Website" }];
+  db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { uiLanguage: "en", autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await tick(20);
+  assert.match($('svg.map [data-id="l1"] text').textContent, /Einstellungen/);
+  await openL1($, win); await tick(20);
+  assert.equal($("#issues .issue strong").textContent, "Speichern");
+  assert.equal($("#issues .issue p").textContent, "Abbrechen");
+  assert.equal($("#next .chip").textContent, "Recherche");
+  assert.equal($('#issues [data-act="troubleshoot"]').textContent, "Explain the troubleshooting path");
+});
+test("«Neu erzeugen»: eine unvollständige Fassung ersetzt die Lektion nicht; während des Laufs ist der Knopf gesperrt; recherchierte Lektionen haben ihn nicht", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false, lessonLength: "long" });
+  const four = sampleLesson().steps.slice(0, 4).map((s) => ({ ...s, title: "NEU" }));
+  let release; const gate = new Promise((r) => { release = r; }); let n = 0;
+  const sample = async () => { n++; if (n === 1) { await gate; return { text: JSON.stringify({ title: "T", outline: Array.from({ length: 12 }, (_, i) => "S" + i), steps: four }), truncated: false }; } throw { code: "rate_limited" }; };
+  const { $, win } = await boot({ caps: { db, sample } });
+  await openL1($, win);
+  $('[data-act="regenerate"]').click(); $('[data-act="regenerate-confirm"]').click(); await tick();
+  assert.equal($('[data-act="regenerate"]').disabled, true);
+  release(); await tick(60);
+  assert.equal(db.data.get("lessons/l1").steps[0].title, "Schritt 1", "alte Lektion bleibt");
+  assert.match($("#lesson-msg").textContent, /unvollständig/);
+  assert.equal($('[data-act="regenerate"]').disabled, false);
+  const db2 = fakeDb(); db2.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research" });
+  const b = await boot({ caps: { db: db2, sample: fakeSample([]) } });
+  await openL1(b.$, b.win);
+  assert.equal(b.$('[data-act="regenerate"]').hidden, true);
+});
+test("das Menü «Mehr» schliesst sich nach einer Aktion und mit Escape", async () => {
+  const { $, win } = await lessonOpen();
+  const more = $("#lesson-more");
+  more.open = true;
+  $('[data-act="regenerate"]').click();
+  assert.equal(more.open, false);
+  more.open = true;
+  key(win, "Escape", more.querySelector("summary"));
+  assert.equal(more.open, false);
+});
+test("eingelesene Einstellungen gelten sofort und werden nicht vom nächsten Speichern überschrieben", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { mode: "normal", theme: "chalk" });
+  const { $, win } = await boot({ caps: { db }, hash: "#profil" });
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { theme: "slate", mode: "clear" } });
+  const input = $("#backup-file");
+  Object.defineProperty(input, "files", { value: [new win.File([dump], "s.json", { type: "application/json" })], configurable: true });
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(80);
+  assert.equal(win.document.documentElement.getAttribute("data-theme"), "slate");
+  assert.equal($("#mode-clear").checked, true);
+  assert.match($("#backup-msg").textContent, /eingelesen/);
+});

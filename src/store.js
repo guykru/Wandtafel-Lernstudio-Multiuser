@@ -99,7 +99,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
     async importAll(dump) {
       if (!ready) NO_DB();
       if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." };
-      const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v);
+      const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
       const ids = new Set();
       let skipped = 0;
       for (const raw of dump.lessons) {
@@ -115,7 +115,17 @@ export function createStore(db, { now = () => new Date() } = {}) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
         if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "") });
       }
-      if (dump.settings && typeof dump.settings === "object") await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...dump.settings }));
+      // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
+      if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
+        const mine = (await one("settings/main")) ?? {};
+        const next = { ...DEFAULT_SETTINGS, ...mine };
+        for (const key of Object.keys(DEFAULT_SETTINGS)) {
+          if (key === "queueTask" || !Object.hasOwn(dump.settings, key)) continue;
+          const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
+          if (key === "calm" ? (v === null || typeof v === "boolean") : typeof v === typeof d) next[key] = v;
+        }
+        await db.doc("settings/main").set(clone(next));
+      }
       return { lessons: ids.size, skipped };
     },
     async listPositions() { return Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }])); },

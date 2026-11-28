@@ -12,7 +12,7 @@ export function renderCards(el, cards, { speak } = {}) {
   }
   let i = 0, back = false;
   const card = doc.createElement("button");
-  card.type = "button"; card.className = "card";
+  card.type = "button"; card.className = "card"; card.setAttribute("translate", "no"); // Inhalt der Lektion
   const count = doc.createElement("span"); count.className = "count";
   const bar = doc.createElement("div"); bar.className = "controls";
   const mk = (label, fn) => { const b = doc.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", fn); bar.appendChild(b); return b; };

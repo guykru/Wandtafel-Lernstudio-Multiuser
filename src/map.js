@@ -119,9 +119,9 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
     const g = mk("g", { class: `node ${node.status}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
     g.setAttribute("aria-label", `${node.title} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
-    const tip = mk("title"); tip.textContent = node.title; g.appendChild(tip); // voller Titel beim Überfahren
+    const tip = mk("title", { translate: "no" }); tip.textContent = node.title; g.appendChild(tip); // voller Titel beim Überfahren
     const rows = titleLines(node.title);
-    const t = mk("text", { x: MAP.nodeW / 2, y: MAP.nodeH / 2 + 7 - (rows.length - 1) * 10, "text-anchor": "middle" });
+    const t = mk("text", { x: MAP.nodeW / 2, y: MAP.nodeH / 2 + 7 - (rows.length - 1) * 10, "text-anchor": "middle", translate: "no" });
     rows.forEach((row, k) => { const ts = mk("tspan", { x: MAP.nodeW / 2, dy: k ? 20 : 0 }); ts.textContent = row; t.appendChild(ts); });
     g.appendChild(t);
     if (node.status === "researched") { // Häkchen oben rechts: mit Quellen recherchiert
