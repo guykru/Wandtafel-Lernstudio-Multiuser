@@ -349,5 +349,6 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 .purpose .meta { margin: 0; }
 .purpose button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 #due p, #paths .path { margin: 6px 0; }
-.check.tutor { margin: 8px 0 0; font-size: 0.9rem; }
+.check.tutor { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 0.9rem; }
+.check.tutor input { flex: none; width: auto; margin: 0; }
 #all-cards { margin-top: 14px; }

@@ -1659,6 +1659,7 @@ async function learnSetup(settings = {}, more = () => {}, answers = []) {
   db.data.set("lessons/hp", { ...sampleLesson(), id: "hp", title: "Host Pool", topic: "Host Pool", terms: [{ term: "Azure Virtual Desktop", hint: "" }] });
   db.data.set("edges/l1_hp", { from: "l1", to: "hp", term: "Host Pool" });
   db.data.set("settings/main", { autoPlay: false, ...settings });
+  for (const id of ["l1", "hp"]) db.data.set("progress/" + id, { lessonId: id, seen: [0], lastVisit: "2026-11-20T10:00:00.000Z" });
   more(db);
   const sample = fakeSample(answers);
   const ctx = await boot({ caps: { db, sample } });
@@ -1682,9 +1683,10 @@ test("Modus Lernen: fällige Karten einer Lektion wiederholen; die Bewertung wir
   $(".card").click();
   [...win.document.querySelectorAll("button")].find((b) => b.textContent === "Gewusst").click(); await tick(30);
   const first = Object.keys(db.data).length; void first;
-  const saved = [...db.data.entries()].filter(([k]) => k.startsWith("progress/"));
+  const saved = [...db.data.entries()].filter(([k, v]) => k.startsWith("progress/") && v.cards);
   assert.equal(saved.length, 1);
   assert.equal(saved[0][1].cards[0].box, 1);
+  assert.deepEqual(saved[0][1].seen, [0]);
   assert.match($("#view").textContent, /Für heute ist alles wiederholt/);
   win.location.hash = "#karte"; await tick(40);
   assert.match($("#due").textContent, /1 Karte fällig/);

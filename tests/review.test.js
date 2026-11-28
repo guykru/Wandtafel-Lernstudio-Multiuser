@@ -30,8 +30,10 @@ test("dueCards: neue Karten und abgelaufene sind fällig, künftige nicht; Zust�
 });
 test("dueSummary: fällige Karten pro Lektion, Lektionen ohne Fälliges fehlen", () => {
   const lessons = [{ id: "a", title: "A", cards }, { id: "b", title: "B", cards: cards.slice(0, 1) }, { id: "c", title: "C", cards: [] }];
-  const progress = { b: { cards: { 0: { box: 1, due: "2026-12-05T00:00:00Z" } } } };
+  const progress = { a: { lastVisit: "2026-11-20T10:00:00Z" }, b: { cards: { 0: { box: 1, due: "2026-12-05T00:00:00Z" } } } };
   assert.deepEqual(dueSummary(lessons, progress, NOW), [{ id: "a", title: "A", due: 3 }]);
+  // Noch nie geöffnete Lektionen zählen nicht: sonst wäre am ersten Tag alles fällig.
+  assert.deepEqual(dueSummary(lessons, {}, NOW), []);
 });
 test("buildPaths: jede Wurzel mit Unterlektionen ist ein Pfad in Baumreihenfolge, mit Stand und nächster Lektion", () => {
   const L = (id, steps = 2) => ({ id, title: id.toUpperCase(), steps: Array(steps).fill({}) });

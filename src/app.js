@@ -543,9 +543,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       dueBox.hidden = !learnMode() || lessons.length === 0;
       if (!dueBox.hidden) dueBox.replaceChildren(
         h("p", { text: total ? `${total} ${total === 1 ? "Karte" : "Karten"} fällig` : "Heute ist keine Karte fällig." }),
-        ...due.slice(0, 6).map((d) => h("p", {}, h("button", { type: "button", "data-act": "review", onclick: () => reviewLesson(d.id) }, h("span", { text: "Wiederholen: " }), h("span", { translate: "no", text: d.title })),
+        ...due.slice(0, 3).map((d) => h("p", {}, h("button", { type: "button", "data-act": "review", onclick: () => reviewLesson(d.id) }, h("span", { text: "Wiederholen: " }), h("span", { translate: "no", text: d.title })),
           h("span", { class: "meta", text: ` ${d.due}` }))),
-        due.length > 6 ? h("p", { class: "meta", text: `und ${due.length - 6} weitere Lektionen` }) : null);
+        due.length > 3 ? h("p", { class: "meta", text: `und ${due.length - 3} weitere Lektionen` }) : null);
       const paths = buildPaths(lessons, state.edges, state.progress);
       pathsBox.hidden = paths.length === 0;
       pathsBox.replaceChildren(h("h3", { class: "hand", text: "Lernpfade" }), ...paths.map((p) => h("p", { class: "path" },

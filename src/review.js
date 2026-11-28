@@ -16,7 +16,9 @@ export function dueCards(cards, states, now) {
 
 // Fällige Karten pro Lektion, nur Lektionen mit Fälligem.
 export function dueSummary(lessons, progress, now) {
-  return lessons.map((l) => ({ id: l.id, title: String(l.title ?? ""), due: dueCards(l.cards, progress?.[l.id]?.cards, now).length })).filter((x) => x.due > 0);
+  // Nur angefangene Lektionen: sonst wären am ersten Tag die Karten aller Lektionen fällig.
+  const started = (l) => !!progress?.[l.id]?.lastVisit || Object.keys(progress?.[l.id]?.cards ?? {}).length > 0;
+  return lessons.filter(started).map((l) => ({ id: l.id, title: String(l.title ?? ""), due: dueCards(l.cards, progress?.[l.id]?.cards, now).length })).filter((x) => x.due > 0);
 }
 
 // Der früheste künftige Termin einer Lektion (ISO) oder "".
