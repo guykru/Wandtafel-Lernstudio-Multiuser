@@ -278,3 +278,9 @@ test("Spulen lässt eine Demo unangetastet", async () => {
   player.seek(1); await tick();
   assert.equal(demoEl.querySelector("input").checked, true);
 });
+
+test("position() nennt Schritt und aktuellen Satz", async () => {
+  const { player } = setup();
+  player.show(0);
+  assert.deepEqual(player.position(), { index: 0, line: 1 });
+});

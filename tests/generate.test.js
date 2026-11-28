@@ -344,3 +344,10 @@ test("Sprache Englisch: Prompts verlangen englische Inhalte und language en", ()
   assert.match(buildAnswerPrompt({ lesson, stepIndex: 0, question: "x", language: "en" }), /auf Englisch/);
   assert.match(buildAnswerPrompt({ lesson, stepIndex: 0, question: "x" }), /auf Deutsch/);
 });
+
+test("Prompt verlangt eindeutige, wörtliche Sprache, das Gesamtbild zuerst und eine Zusammenfassung am Schluss", () => {
+  const p = buildLessonPrompt(args);
+  assert.match(p, /wörtlich/); assert.match(p, /keine Redewendungen/i);
+  assert.match(p, /Gesamtbild/); assert.match(p, /Zusammenfassung/);
+  assert.match(buildAnswerPrompt({ lesson: validateLesson(sampleLesson()).lesson, stepIndex: 0, question: "x" }), /wörtlich/);
+});

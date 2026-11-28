@@ -1,7 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
-import { normalizeTitle, cleanTips } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: false };
 export const TEXT_PART = 20000;
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -89,6 +89,35 @@ export function createStore(db, { now = () => new Date() } = {}) {
     },
     listEdges: () => all("edges"),
     async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
+    async deletePosition(id) { if (ready) await db.doc(`map/${id}`).delete(); },
+    // Sicherung: alles, was die App selbst speichert (Bilder liegen als Assets in der App und sind nicht Teil der Datei).
+    async exportAll() {
+      if (!ready) NO_DB();
+      const [lessons, edges, map, progress] = await Promise.all(["lessons", "edges", "map", "progress"].map(all));
+      return { app: "wandtafel-lernstudio", version: 1, exportedAt: now().toISOString(), lessons, edges, map, progress, settings: (await one("settings/main")) ?? null };
+    },
+    async importAll(dump) {
+      if (!ready) NO_DB();
+      if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." };
+      const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v);
+      const ids = new Set();
+      let skipped = 0;
+      for (const raw of dump.lessons) {
+        if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
+        const { lesson } = validateLesson(raw);
+        await saveLesson({ ...lesson, id: raw.id });
+        ids.add(raw.id);
+      }
+      const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "") });
+      for (const m of list(dump.map)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.round(m.x), y: Math.round(m.y) });
+      for (const pr of list(dump.progress)) {
+        const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
+        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "") });
+      }
+      if (dump.settings && typeof dump.settings === "object") await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...dump.settings }));
+      return { lessons: ids.size, skipped };
+    },
     async listPositions() { return Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }])); },
     async getProgress(lessonId) {
       const p = await one(`progress/${lessonId}`);

@@ -51,15 +51,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // Gerüst
   const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
-  // Design: Kreidetafel oder dunkel. Der Knopf zeigt, wohin er wechselt.
+  // Designs zur Auswahl; die Wahl gilt sofort und wird gespeichert.
+  const THEMES = [["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["blueprint", "Bauplan"], ["modern", "Dunkel"]];
   const applyTheme = (t) => {
-    const theme = t === "modern" ? "modern" : "chalk";
+    const theme = THEMES.some(([id]) => id === t) ? t : "chalk";
     doc.documentElement.setAttribute("data-theme", theme);
-    themeBtn.textContent = theme === "modern" ? "Kreidetafel" : "Dunkles Design";
+    themeSel.value = theme;
     try { win.localStorage.setItem("wandtafel.theme", theme); } catch { /* nur Komfort */ }
     return theme;
   };
-  const themeBtn = h("button", { type: "button", "data-act": "theme", "aria-label": "Design wechseln" });
+  const themeSel = h("select", { "data-act": "theme", id: "set-theme", "aria-label": "Design" }, ...THEMES.map(([id, label]) => h("option", { value: id, text: label })));
   let startTheme = "chalk";
   try { startTheme = win.localStorage.getItem("wandtafel.theme") || "chalk"; } catch { /* Standard */ }
   applyTheme(startTheme); // sofort, damit beim Laden nichts umspringt
@@ -69,7 +70,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const view = h("main", { id: "view" }, h("p", { text: "Lade …" }));
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
 
-  const [db, sample, tts, dictationCap, desktop, assets, mcp] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp"].map(use));
+  const [db, sample, tts, dictationCap, desktop, assets, mcp, downloads] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp", "downloads"].map(use));
   // Der geplante Task, der die Warteschlange abarbeitet; «Jetzt abarbeiten» startet ihn ausser der Reihe.
   const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger", id: "trig_01SsHqvTyHF6WwJgvdBoimss" };
   let queueFiredAt = 0;
@@ -111,10 +112,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     onPartial: (t) => dictTarget?.text(t), onFinal: (t) => dictTarget?.text(t),
     onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
   applyTheme(settingsLoaded ? state.settings.theme : startTheme);
-  themeBtn.addEventListener("click", () => {
-    const theme = applyTheme(doc.documentElement.getAttribute("data-theme") === "modern" ? "chalk" : "modern");
-    keepSetting({ theme });
-  });
+  const applyCalm = (on) => doc.documentElement.classList.toggle("calm", !!on); // ruhige Darstellung: keine Animationen
+  applyCalm(state.settings.calm);
+  themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
   const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
   const today = () => now().toISOString().slice(0, 10);
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
@@ -266,9 +266,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!p || tipBusy) return;
     tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
     try {
-      const make = async () => (await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage() })).lesson;
+      let partial = false;
+      const make = async () => { const r = await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage() }); partial = !!r.incomplete; return r.lesson; };
       const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
-      if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true }); }
+      if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
     } catch (e) { if (mapParts === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
   }
   function refreshQueue() {
@@ -389,9 +390,19 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           h("button", { type: "button", class: "primary", "data-act": "arrange-confirm", text: "Neu anordnen", onclick: async () => {
             arrangeBox.replaceChildren();
             try {
-              const edges = await safe(() => store.listEdges(), []);
+              // Ohne die Verbindungen gäbe es keine Bäume: dann lieber gar nicht anordnen.
+              const [edges, before] = await Promise.all([store.listEdges(), store.listPositions()]);
               const pos = tidyPositions(allLessons(), edges);
-              for (const [id, p] of Object.entries(pos)) await store.savePosition(id, p);
+              const done = [];
+              try {
+                for (const [id, p] of Object.entries(pos)) { await store.savePosition(id, p); done.push(id); }
+              } catch (e) {
+                // Mittendrin gescheitert: die schon verschobenen Punkte zurück auf ihre alten Plätze.
+                for (const id of done) { try { if (before[id]) await store.savePosition(id, before[id]); else await store.deletePosition(id); } catch { /* bleibt, wie es ist */ } }
+                msg.textContent = "Das Aufräumen hat nicht geklappt. Die alte Anordnung ist wiederhergestellt.";
+                if (mapParts) refreshMap();
+                return;
+              }
               mapZoom = 1;
               if (mapParts) refreshMap();
             } catch (e) { msg.textContent = messageOf(e); }
@@ -492,12 +503,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
   const onLesson = (cur) => state.current === cur && (win.location.hash || "#karte") === "#lektion";
 
-  async function openLesson(id, { play = false } = {}) {
+  const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
+  async function openLesson(id, { play = false, flash = "" } = {}) {
     const lesson = await loadLesson(id);
     if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
-    state.current = { id, lesson, play, player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
+    state.current = { id, lesson, play, flash, player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
@@ -510,7 +522,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
     const { lesson } = cur;
     const quick = lesson.status !== "researched";
-    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild");
+    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Tafelbild");
     const spoken = h("div", { class: "spoken" });
     const demo = h("div", { class: "demo" });
     const count = h("span", { class: "count" });
@@ -518,6 +530,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     cur.flash = "";
     const say = (t) => { msg.textContent = t; };
 
+    // Vorhersehbar: vorab sagen, wie viel kommt und wie lange es etwa dauert (rund 2,3 Wörter pro Sekunde).
+    const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
+    const minutes = Math.max(1, Math.round(words / 2.3 / 60));
+    const plan = h("p", { id: "lesson-plan", class: "meta", text: `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · etwa ${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · du bestimmst das Tempo` });
     const meta = h("p", { class: "meta" }, `Stand: ${formatDate(lesson.asOf)} · Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
     lesson.sources.forEach((s, i) => {
       meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
@@ -602,12 +618,28 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           h("button", { type: "button", text: "Schliessen", onclick: () => moreBox.replaceChildren() }))));
       moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur
     };
+    const topicOf = (id) => {
+      const e = sceneOf(lesson, player.state().index).elements.find((x) => x.id === id);
+      return e && (e.type === "box" || e.type === "icon") ? String(e.label ?? "").trim() : "";
+    };
     svg.addEventListener("click", (ev) => {
       const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el");
-      if (!id) return;
-      const e = sceneOf(lesson, player.state().index).elements.find((x) => x.id === id);
-      if (e && (e.type === "box" || e.type === "icon") && String(e.label ?? "").trim()) offerMore(e.label);
+      if (id && topicOf(id)) offerMore(topicOf(id));
     });
+    svg.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el");
+      if (!id || !topicOf(id)) return;
+      ev.preventDefault(); ev.stopPropagation(); offerMore(topicOf(id));
+    });
+    // Beschriftete Kästen und Symbole sind auch mit der Tastatur wählbar.
+    const markTopics = () => {
+      for (const g of svg.querySelectorAll("[data-el]")) {
+        const t = topicOf(g.getAttribute("data-el"));
+        if (!t) continue;
+        g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.setAttribute("aria-label", `Mehr zu ${t}`);
+      }
+    };
     // Spul-Balken: von Satz zu Satz innerhalb des Schritts
     const seek = h("input", { id: "seek", type: "range", min: "0", max: "0", step: "1", value: "0", "aria-label": "Im Schritt spulen" });
     const seekLabel = h("span", { id: "seek-label", class: "meta" });
@@ -622,6 +654,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     rateSel.value = String(speechRate());
     rateSel.addEventListener("change", () => {
       keepSetting({ rate: Number(rateSel.value) });
+      // Gilt sofort: der laufende Satz beginnt im neuen Tempo noch einmal.
+      if (player.state().playing) player.seek(Math.max(0, player.position().line));
     });
     focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
       onclick: () => setFocusMode(!doc.documentElement.classList.contains("focus-mode")) });
@@ -637,7 +671,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     flowBtn.hidden = true;
     const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait, rate: speechRate, onLine: showLine,
       terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
-      onStep: (i) => { showCount(i); showCommands(i); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+      onStep: (i) => { showCount(i); showCommands(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
         flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
       onState: () => updatePlay() });
@@ -779,7 +813,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (branching || !term) return;
       branching = true; say(`«${term}» wird vorbereitet …`);
       try {
-        const make = async () => (await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage() })).lesson;
+        let partial = false;
+        const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage() }); partial = !!r.incomplete; return r.lesson; };
         let targetId;
         if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
         else {
@@ -787,22 +822,47 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           const known = [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key);
           targetId = known ? known.id : await keepLesson(await make());
         }
-        if (onLesson(cur)) await openLesson(targetId, { play: true });
+        if (onLesson(cur)) await openLesson(targetId, { play: true, flash: partial ? INCOMPLETE : "" });
       } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { branching = false; }
     }
+    // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (Befehle, wachsendes Tafelbild, gewählte Länge und Sprache)
+    const regenBox = h("div", { id: "regen-box" });
+    const regenBtn = h("button", { type: "button", "data-act": "regenerate", text: "Neu erzeugen", onclick: () => {
+      if (editing()) return;
+      regenBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Diese Lektion neu erzeugen? Der bisherige Inhalt und dein Fortschritt darin werden ersetzt." }),
+        h("div", { class: "controls" },
+          h("button", { type: "button", class: "primary", "data-act": "regenerate-confirm", text: "Neu erzeugen", onclick: async () => {
+            regenBox.replaceChildren(); player.stop(); updatePlay(); say("Die Lektion wird neu erzeugt …");
+            try {
+              const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(),
+                onProgress: ({ part, of }) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … Teil ${part}${of ? " von " + of : ""}`); } });
+              const full = { ...r.lesson, id: cur.id };
+              state.signatures.set(cur.id, signature(full));
+              if (store.ready) { await store.saveLesson(full); await store.resetProgress(cur.id); } else state.local.set(cur.id, full);
+              state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
+              if (onLesson(cur)) await openLesson(cur.id, { play: true, flash: r.incomplete ? INCOMPLETE : "" });
+            } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
+          } }),
+          h("button", { type: "button", text: "Abbrechen", onclick: () => regenBox.replaceChildren() }))));
+    } });
+    regenBtn.hidden = !sample || hasImages(lesson) || !["claude", "research"].includes(lesson.sourceType);
     const chips = h("div", { class: "chips", "aria-label": "Begriffe zum Vertiefen" },
       ...lesson.terms.map((t) => h("button", { type: "button", class: "chip", title: t.hint || null, text: t.term, onclick: () => branch(t.term) })));
 
     view.replaceChildren(...[
       h("div", { class: "frame" },
         h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
-        meta, issuesBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+        meta, plan, issuesBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
         h("div", { class: "seekbar" }, seek, seekLabel),
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
-          count, h("span", { class: "grow" }), flowBtn, editBtn, voiceSel, rateSel, focusBtn, research,
-          h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
+          count, h("span", { class: "grow" }), flowBtn, editBtn, focusBtn,
+          h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
+            h("div", { class: "moremenu-items" },
+              h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
+              research, regenBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+        regenBox,
         spoken, commandsBox, demo, moreBox, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
         msg),
@@ -837,6 +897,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const s = state.settings;
     const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "" });
     const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
+    const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = !!s.calm;
     const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
     const voiceSel = h("select", { id: "set-voice" });
     for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
@@ -875,8 +936,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       ev.preventDefault();
       // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
       if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value) };
-      state.settings = next; voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked };
+      state.settings = next; applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
       h("label", {}, "Dein Vorwissen", prof),
@@ -884,13 +945,44 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
+      h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("label", {}, "Länge neuer Lektionen", lenSel),
       h("label", {}, "Sprache neuer Lektionen", langSel),
       h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
     const extra = h("div", {});
     view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
-      h("div", { class: "form" }, h("label", {}, "Design", h("span", { class: "controls" }, themeBtn))), form, extra));
+      h("div", { class: "form" }, h("label", {}, "Design", themeSel)), form, extra));
     const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
+    const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
+    const backupFile = h("input", { id: "backup-file", type: "file", accept: "application/json,.json", "aria-label": "Sicherungsdatei auswählen" });
+    backupFile.addEventListener("change", async () => {
+      const file = backupFile.files?.[0];
+      if (!file) return;
+      backupMsg.textContent = "Die Sicherung wird eingelesen …";
+      try {
+        if (file.size > 20 * 1024 * 1024) throw { code: "bad_backup", message: "Die Datei ist zu gross für eine Sicherung dieser App." };
+        const text = await (file.text ? file.text() : new Promise((res, rej) => { const r = new win.FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(file); }));
+        let dump; try { dump = JSON.parse(text); } catch { throw { code: "bad_backup", message: "Die Datei ist keine gültige Sicherung." }; }
+        const res = await store.importAll(dump);
+        state.lessons = await store.listLessons();
+        backupMsg.textContent = `${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Gleichnamige Einträge wurden ersetzt.`;
+      } catch (e) { backupMsg.textContent = e?.code === "bad_backup" ? e.message : messageOf(e); }
+      try { backupFile.value = ""; } catch { /* egal */ }
+    });
+    const backupSave = h("button", { type: "button", "data-act": "backup-save", text: "Sicherung herunterladen", onclick: async () => {
+      if (!downloads) { backupMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
+      try {
+        const dump = await store.exportAll();
+        await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
+        backupMsg.textContent = `Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"} übergeben.`;
+      } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
+    } });
+    if (store.ready) {
+      extra.appendChild(h("h3", { class: "hand", text: "Sicherung" }));
+      extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allen Lektionen, der Landkarte, deinem Fortschritt und den Einstellungen. Eigene Bilder bleiben in der App und sind nicht in der Datei." }));
+      extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filepick" }, "Sicherung einlesen: ", backupFile)));
+      extra.appendChild(backupMsg);
+    }
     extra.appendChild(h("h3", { class: "hand", text: "App aktualisieren" }));
     extra.appendChild(h("p", { class: "meta", text: "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten." }));
     extra.appendChild(h("p", {}, updateBtn));

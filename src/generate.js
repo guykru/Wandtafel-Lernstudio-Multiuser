@@ -53,6 +53,8 @@ export const LESSON_RULES = `Regeln:
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Keine Einleitung über die Lektion selbst.
+- Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr").
+- Aufbau vom Ganzen zum Detail: Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt. Jeder weitere Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit. Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.
 - Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.`;
 
 // Länge einer Lektion: "normal" (5–8 Schritte), "auto" (nach Umfang des Themas) oder "long" (10–16).
@@ -123,7 +125,7 @@ Frage: ${question}
 
 Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
 { "answer": "die Antwort", "scene": { "elements": [ ... ] } }
-- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), höchstens 4 Sätze, reiner Text ohne Aufzählung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.
+- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), höchstens 4 Sätze, reiner Text ohne Aufzählung. Eindeutig und wörtlich, ohne Redewendungen, Ironie oder Metaphern; zuerst die direkte Antwort, dann die Begründung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.
 - "scene": ein kleines Tafelbild, das die Antwort zeigt, mit höchstens 5 Elementen. Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3); nutze nur die Zeilen 0 und 1. Elemente wie in diesem Beispiel:
   { "type": "box", "id": "a", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "label": "kurz", "sub": "optional", "icon": "server" }
   { "type": "arrow", "id": "p", "from": "a", "to": "b", "label": "optional" }

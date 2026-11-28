@@ -149,5 +149,6 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
     stop() { token++; speaking = false; voice.stop(); setPlaying(false); },
     state: () => ({ index, playing }),
+    position: () => ({ index, line }),
   };
 }

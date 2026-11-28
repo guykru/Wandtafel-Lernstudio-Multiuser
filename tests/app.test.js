@@ -295,7 +295,7 @@ test("Lektion löschen: Bestätigen entfernt sie und führt zur Landkarte; Unter
   assert.equal(win.location.hash, "#karte");
   assert.equal(db.data.has("lessons/l1"), false);
   assert.equal(db.data.has("edges/l1_l2"), false);
-  assert.equal(db.data.has("progress/l1"), false);
+  assert.equal((db.data.get("progress/l1")?.seen ?? []).includes(1), false, "alter Fortschritt ist weg");
   assert.equal(db.data.has("lessons/l2"), true);
   assert.equal($('svg.map [data-id="l1"]'), null);
   assert.ok($('svg.map [data-id="l2"]'));
@@ -397,6 +397,7 @@ test("Lektion ohne Tipps zeigt den Abschnitt nicht", async () => {
   assert.equal($("#next"), null);
 });
 
+const pickTheme = (win, $, v) => { const sel = $('[data-act="theme"]'); sel.value = v; sel.dispatchEvent(new win.Event("change", { bubbles: true })); };
 // ---------- Bilder ----------
 const $$1 = (win, sel) => [...win.document.querySelectorAll(sel)];
 const pick = (win, input, files) => { Object.defineProperty(input, "files", { value: files, configurable: true }); input.dispatchEvent(new win.Event("change", { bubbles: true })); };
@@ -785,12 +786,14 @@ test("Design-Knopf wechselt zwischen Kreidetafel und dunklem Design und merkt es
   const { $, win } = await boot({ caps: { db }, hash: "#profil" });
   const root = win.document.documentElement;
   assert.equal(root.getAttribute("data-theme"), "chalk");
-  assert.equal($('[data-act="theme"]').textContent, "Dunkles Design");
-  $('[data-act="theme"]').click(); await tick(30);
-  assert.equal(root.getAttribute("data-theme"), "modern");
-  assert.equal($('[data-act="theme"]').textContent, "Kreidetafel");
-  assert.equal(db.data.get("settings/main").theme, "modern");
-  $('[data-act="theme"]').click(); await tick(30);
+  assert.deepEqual([...$('[data-act="theme"]').options].map((o) => o.value), ["chalk", "slate", "blueprint", "modern"]);
+  assert.equal($('[data-act="theme"]').value, "chalk");
+  for (const t of ["modern", "slate", "blueprint"]) {
+    pickTheme(win, $, t); await tick(30);
+    assert.equal(root.getAttribute("data-theme"), t);
+    assert.equal(db.data.get("settings/main").theme, t);
+  }
+  pickTheme(win, $, "chalk"); await tick(30);
   assert.equal(root.getAttribute("data-theme"), "chalk");
   assert.equal(db.data.get("settings/main").theme, "chalk");
 });
@@ -803,7 +806,7 @@ test("gespeichertes dunkles Design gilt beim Start; Profil speichern lässt es s
 });
 test("Design-Wechsel ohne Speicher funktioniert für die Sitzung", async () => {
   const { $, win } = await boot({ hash: "#profil" });
-  $('[data-act="theme"]').click(); await tick();
+  pickTheme(win, $, "modern"); await tick();
   assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
 });
 
@@ -906,7 +909,7 @@ test("schlägt das Laden der Einstellungen fehl, überschreibt der Design-Knopf 
   const real = db.doc.bind(db); let failed = false;
   db.doc = (path) => { const d = real(path); if (path === "settings/main" && !failed) { failed = true; return { ...d, get: async () => { throw new Error("offline"); } }; } return d; };
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) }, hash: "#profil" });
-  $('[data-act="theme"]').click(); await tick();
+  pickTheme(win, $, "modern"); await tick();
   assert.equal(win.document.documentElement.getAttribute("data-theme"), "modern");
   assert.equal(db.data.get("settings/main").profile, "Mein Profil");
   assert.equal(db.data.get("settings/main").theme, undefined);
@@ -1088,4 +1091,109 @@ test("Einstellungen, die nicht geladen werden konnten, lassen sich nicht übersc
   submit($("#settings-form")); await tick(30);
   assert.equal(db.data.get("settings/main").profile, "Mein Profil");
   assert.match($("#settings-msg").textContent, /neu/i);
+});
+
+// ---------- Paket 3: Menü «Mehr», Neu erzeugen, Sicherung, Kleinigkeiten ----------
+test("selten Gebrauchtes liegt im Menü «Mehr»; Zurück, Wiedergabe, Weiter und Vollbild bleiben direkt erreichbar", async () => {
+  const { $ } = await lessonOpen();
+  const more = $("details#lesson-more");
+  assert.equal(more.querySelector("summary").textContent, "Mehr");
+  for (const sel of ["#rate", '[data-act="research"]', '[data-act="cards"]', '[data-act="regenerate"]']) assert.ok(more.querySelector(sel), sel);
+  for (const sel of ['[data-act="prev"]', '[data-act="play"]', '[data-act="next"]', '[data-act="focus"]']) assert.equal(more.querySelector(sel), null, sel);
+});
+test("«Neu erzeugen» fragt nach, ersetzt die Lektion unter derselben id und setzt den Fortschritt zurück", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+  db.data.set("progress/l1", { seen: [0, 1] });
+  const fresh = sampleLesson(); fresh.title = "Anders"; fresh.steps[0].title = "Neu gebaut";
+  const sample = fakeSample([JSON.stringify(fresh)]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  await openL1($, win);
+  $('[data-act="regenerate"]').click();
+  assert.equal(sample.calls.length, 0, "erst nach der Bestätigung");
+  $('[data-act="regenerate-confirm"]').click(); await tick(60);
+  assert.equal(sample.calls.length, 1);
+  assert.equal(db.data.get("lessons/l1").steps[0].title, "Neu gebaut");
+  assert.equal(db.data.get("lessons/l1").title, "Azure Virtual Desktop", "Titel bleibt");
+  assert.equal((db.data.get("progress/l1")?.seen ?? []).includes(1), false, "alter Fortschritt ist weg");
+  assert.match($("#steps button").textContent, /Neu gebaut/);
+});
+test("«Neu erzeugen» gibt es nicht für Lektionen mit eigenen Bildern oder aus eigenen Unterlagen", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", sourceType: "document" });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  assert.equal($('[data-act="regenerate"]').hidden, true);
+});
+test("Sicherung: herunterladen übergibt eine JSON-Datei, einlesen stellt Lektionen wieder her", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const saved = [];
+  const downloads = { save: async (f) => { saved.push(f); } };
+  const { $, win } = await boot({ caps: { db, downloads }, hash: "#profil" });
+  $('[data-act="backup-save"]').click(); await tick(30);
+  assert.match(saved[0].filename, /^wandtafel-sicherung-\d{4}-\d{2}-\d{2}\.json$/);
+  const dump = JSON.parse(saved[0].data);
+  assert.equal(dump.lessons[0].id, "l1");
+  db.data.delete("lessons/l1");
+  const file = new win.File([saved[0].data], "sicherung.json", { type: "application/json" });
+  const input = $("#backup-file");
+  Object.defineProperty(input, "files", { value: [file], configurable: true });
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  assert.ok(db.data.has("lessons/l1"));
+  assert.match($("#backup-msg").textContent, /1 Lektion/);
+});
+test("ohne Download-Möglichkeit sagt die Sicherung, dass es hier nicht geht", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot({ caps: { db }, hash: "#profil" });
+  $('[data-act="backup-save"]').click(); await tick(30);
+  assert.match($("#backup-msg").textContent, /nicht möglich/);
+});
+test("Kästen der Tafel sind per Tastatur erreichbar: Enter öffnet «Mehr zu …»", async () => {
+  const { $, win } = await lessonOpen();
+  const box = $('svg.board [data-el="b"]');
+  assert.equal(box.getAttribute("tabindex"), "0");
+  assert.equal(box.getAttribute("role"), "button");
+  box.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await tick();
+  assert.match($("#more-box").textContent, /Mehr zu «Host Pool»/);
+});
+test("eine unvollständige Vertiefung wird gemeldet", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false, lessonLength: "long" });
+  const four = sampleLesson().steps.slice(0, 4);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline: Array.from({ length: 12 }, (_, i) => "S" + i), steps: four }), "Müll", "Müll"]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  await openL1($, win);
+  $(".chips .chip").click(); await tick(60);
+  assert.match($("#lesson-msg").textContent, /unvollständig/);
+});
+test("«Karte aufräumen»: scheitert das Speichern mittendrin, stehen danach wieder die alten Plätze", async () => {
+  const { $, db } = await bigMap(6);
+  for (let i = 0; i < 6; i++) db.data.set("map/m" + i, { x: 100 + i, y: 300 });
+  const real = db.doc.bind(db); let writes = 0, broken = true;
+  db.doc = (path) => { const d = real(path); return path.startsWith("map/") ? { ...d, set: async (v) => { if (broken && ++writes === 3) { broken = false; throw { code: "quota" }; } return d.set(v); } } : d; };
+  $('[data-act="arrange"]').click(); $('[data-act="arrange-confirm"]').click(); await tick(80);
+  for (let i = 0; i < 6; i++) assert.deepEqual(db.data.get("map/m" + i), { x: 100 + i, y: 300 }, "m" + i);
+  assert.match($("#new-msg").textContent, /alte Anordnung/);
+});
+
+test("ein gespeichertes Design «Bauplan» gilt beim Start; unbekannte Werte fallen auf die Kreidetafel zurück", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { theme: "blueprint" });
+  const a = await boot({ caps: { db } });
+  assert.equal(a.win.document.documentElement.getAttribute("data-theme"), "blueprint");
+  const db2 = fakeDb(); db2.data.set("settings/main", { theme: "<script>" });
+  const b = await boot({ caps: { db: db2 } });
+  assert.equal(b.win.document.documentElement.getAttribute("data-theme"), "chalk");
+});
+
+// ---------- Ruhige Darstellung, Vorschau ----------
+test("«Ruhige Darstellung» schaltet Animationen ab, wird gespeichert und gilt beim nächsten Start", async () => {
+  const db = fakeDb();
+  const { $, submit, win } = await boot({ caps: { db }, hash: "#profil" });
+  assert.equal(win.document.documentElement.classList.contains("calm"), false);
+  $("#set-calm").checked = true; submit($("#settings-form")); await tick(30);
+  assert.equal(win.document.documentElement.classList.contains("calm"), true);
+  assert.equal(db.data.get("settings/main").calm, true);
+  const again = await boot({ caps: { db } });
+  assert.equal(again.win.document.documentElement.classList.contains("calm"), true);
+});
+test("die Lektion sagt vorab, was kommt: Zahl der Schritte und ungefähre Dauer", async () => {
+  const { $ } = await lessonOpen();
+  assert.match($("#lesson-plan").textContent, /5 Schritte · etwa \d+ Minuten?/);
 });

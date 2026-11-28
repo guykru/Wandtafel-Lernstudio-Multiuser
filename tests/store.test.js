@@ -10,7 +10,7 @@ test("leere DB: listLessons → [], getSettings → Standard", async () => {
   const s = createStore(fakeDb());
   assert.equal(s.ready, true);
   assert.deepEqual(await s.listLessons(), []);
-  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de" });
+  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: false });
   assert.deepEqual(DEFAULT_SETTINGS.voice, "claude");
 });
 test("saveLesson vergibt eine id und getLesson liest sie", async () => {
@@ -159,4 +159,28 @@ test("retryQueue öffnet einen Fehler-Eintrag wieder; removeQueue löscht ihn sa
   const o = await s.enqueue({ type: "research", topic: "b" });
   await s.pruneQueue();
   assert.deepEqual([...db.data.keys()].filter((k) => k.startsWith("queue/")), ["queue/" + o]);
+});
+
+// ---------- Sicherung ----------
+test("exportAll und importAll: Lektionen, Verbindungen, Positionen, Fortschritt und Einstellungen wandern verlustfrei", async () => {
+  const a = createStore(fakeDb());
+  const raw = { ...sampleLesson(), id: "l1" };
+  await a.saveLesson(raw); await a.saveLesson({ ...sampleLesson(), id: "l2", title: "Zwei" });
+  await a.savePosition("l1", { x: 10, y: 20 }); await a.markSeen("l1", 2);
+  await a.saveSettings({ profile: "Admin", rate: 1.15 });
+  const dump = await a.exportAll();
+  assert.equal(dump.app, "wandtafel-lernstudio"); assert.equal(dump.lessons.length, 2);
+  const b = createStore(fakeDb());
+  const res = await b.importAll(JSON.parse(JSON.stringify(dump)));
+  assert.deepEqual(res, { lessons: 2, skipped: 0 });
+  assert.equal((await b.getLesson("l2")).title, "Zwei");
+  assert.deepEqual((await b.listPositions()).l1, { x: 10, y: 20 });
+  assert.deepEqual((await b.getProgress("l1")).seen, [2]);
+  assert.equal((await b.getSettings()).profile, "Admin");
+});
+test("importAll weist fremde Dateien ab und überspringt unbrauchbare Lektionen", async () => {
+  const b = createStore(fakeDb());
+  await assert.rejects(b.importAll({ foo: 1 }), { code: "bad_backup" });
+  const res = await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [{ id: "ok1", ...sampleLesson(), id2: 1 }, { id: "../x", title: "böse" }, "kaputt"] });
+  assert.equal(res.lessons, 1); assert.equal(res.skipped, 2);
 });
