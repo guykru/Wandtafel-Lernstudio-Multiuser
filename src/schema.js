@@ -112,10 +112,46 @@ function cleanLines(rawLines, ids) {
   }));
 }
 
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+const round1 = (v) => Math.round(v * 10) / 10;
+export const MAX_SPOTS = 20;
+
+// Bild mit Markierungen in Prozent der Bildgrösse. null, wenn es kein gültiges Bild ist.
+export function cleanImage(raw) {
+  if (!isObj(raw) || !/^[A-Za-z0-9_-]{4,128}$/.test(str(raw.assetId))) return null;
+  const ids = new Set();
+  let hasNext = false;
+  const spots = [];
+  for (const sp of arr(raw.spots)) {
+    if (!isObj(sp) || !str(sp.id) || ids.has(sp.id) || spots.length >= MAX_SPOTS) continue;
+    const x = num(sp.x), y = num(sp.y), w = num(sp.w), h = num(sp.h);
+    if (x === null || y === null || w === null || h === null) continue;
+    if (x < 0 || y < 0 || x >= 100 || y >= 100 || w <= 0 || h <= 0) continue;
+    ids.add(sp.id);
+    const next = sp.next === true && !hasNext;
+    if (next) hasNext = true;
+    spots.push({ id: sp.id, x: round1(x), y: round1(y), w: round1(Math.min(w, 100 - x)), h: round1(Math.min(h, 100 - y)),
+      label: str(sp.label), text: str(sp.text), next });
+  }
+  return { assetId: raw.assetId, alt: str(raw.alt), spots };
+}
+
+export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
+export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).filter((st) => st?.image?.assetId).map((st) => st.image.assetId))];
+
 function cleanStep(raw, index, problems) {
   const where = `Schritt ${index + 1}`;
   if (!isObj(raw)) { problems.push(`${where}: unbrauchbar`); return null; }
   let elements = [], ids = new Set();
+  const image = cleanImage(raw.image);
+  if (image) {
+    // Bildschritt: keine Szene, keine Demo; Zeilen dürfen Markierungen aufblinken lassen.
+    ids = new Set(image.spots.map((sp) => sp.id));
+    let imgLines = cleanLines(raw.lines, ids);
+    const imgTitle = str(raw.title, where);
+    if (!imgLines.length) imgLines = [{ text: image.alt || imgTitle, language: "de", reveal: [] }];
+    return { title: imgTitle, scene: { elements: [] }, lines: imgLines, demo: null, image };
+  }
   if (isObj(raw.scene) && Array.isArray(raw.scene.elements)) {
     ({ elements, ids } = cleanElements(raw.scene.elements, problems, where));
   } else {

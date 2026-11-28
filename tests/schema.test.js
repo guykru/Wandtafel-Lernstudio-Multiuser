@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateLesson, parseLessonText, normalizeTitle, GRID, ICON_NAMES } from "../src/schema.js";
+import { validateLesson, parseLessonText, normalizeTitle, GRID, ICON_NAMES, hasImages, imageAssetIds } from "../src/schema.js";
 import { sampleLesson } from "./helpers.js";
 
 test("gültige Lektion bleibt unverändert", () => {
@@ -119,4 +119,43 @@ test("next: Tipps bleiben erhalten, höchstens 5, Leeres fällt weg", () => {
   assert.deepEqual(lesson.next[0], { topic: "Windows 365", why: "Alternative zu AVD" });
   assert.deepEqual(lesson.next[1], { topic: "T0", why: "" });
   assert.deepEqual(validateLesson(sampleLesson()).lesson.next, []);
+});
+const imgStep = (over = {}) => ({ title: "Portal", image: { assetId: "abc123", alt: "Azure Portal", spots: [
+  { id: "s1", x: 10, y: 20, w: 30, h: 10, label: "Host pools", text: "Liste der Host Pools", next: false },
+  { id: "s2", x: 50, y: 50, w: 20, h: 10, label: "Create", text: "Legt einen an", next: true } ], ...over },
+  lines: [{ text: "Hier siehst du die Host Pools.", language: "de", reveal: ["s1", "gibtsnicht"] }], scene: { elements: [{ type: "box", id: "x", col: 0, row: 0, label: "x" }] }, demo: { type: "toggle" } });
+test("Bildschritt bleibt erhalten: keine Szene, keine Demo, reveal nennt Markierungen", () => {
+  const raw = sampleLesson(); raw.steps[0] = imgStep();
+  const { lesson, problems } = validateLesson(raw);
+  const st = lesson.steps[0];
+  assert.equal(st.image.assetId, "abc123"); assert.equal(st.image.alt, "Azure Portal");
+  assert.equal(st.image.spots.length, 2);
+  assert.deepEqual(st.scene.elements, []); assert.equal(st.demo, null);
+  assert.deepEqual(st.lines[0].reveal, ["s1"]);
+  assert.equal(problems.length, 0);
+  assert.equal(hasImages(lesson), true);
+  assert.deepEqual(imageAssetIds(lesson), ["abc123"]);
+  assert.equal(hasImages(validateLesson(sampleLesson()).lesson), false);
+});
+test("Markierungen: ausserhalb entfernt, über den Rand gekürzt, nur eine Hauptstelle, doppelte ids entfernt", () => {
+  const raw = sampleLesson(); raw.steps[0] = imgStep({ spots: [
+    { id: "a", x: 90, y: 90, w: 30, h: 30, label: "A", text: "", next: true },
+    { id: "b", x: 120, y: 10, w: 10, h: 10, label: "B" },
+    { id: "c", x: 10, y: 10, w: 0, h: 10, label: "C" },
+    { id: "a", x: 1, y: 1, w: 5, h: 5, label: "Doppelt" },
+    { id: "d", x: "5", y: 5, w: 5, h: 5, label: "D" },
+    { id: "e", x: 5, y: 5, w: 5, h: 5, label: "E", next: true }, "kaputt" ] });
+  const spots = validateLesson(raw).lesson.steps[0].image.spots;
+  assert.deepEqual(spots.map((s) => s.id), ["a", "e"]);
+  assert.deepEqual([spots[0].w, spots[0].h], [10, 10]);
+  assert.deepEqual(spots.map((s) => s.next), [true, false]);
+});
+test("Bild ohne assetId ist kein Bildschritt; die Szene bleibt", () => {
+  const raw = sampleLesson(); raw.steps[0].image = { alt: "x", spots: [] };
+  const st = validateLesson(raw).lesson.steps[0];
+  assert.equal("image" in st, false); assert.equal(st.scene.elements.length, 3);
+});
+test("assetId mit unerlaubten Zeichen wird abgelehnt", () => {
+  const raw = sampleLesson(); raw.steps[0] = imgStep({ assetId: "../x?y" });
+  assert.equal("image" in validateLesson(raw).lesson.steps[0], false);
 });

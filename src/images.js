@@ -1,0 +1,54 @@
+// Bilddateien prüfen, verkleinern, hochladen, löschen.
+export const MAX_IMAGES = 8;
+export const MAX_EDGE = 2000;
+export const MAX_BYTES = 20 * 1024 * 1024;
+const TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+export function checkFiles(files, { maxCount, mediaTypes } = {}) {
+  const allowed = Array.isArray(mediaTypes) && mediaTypes.length ? TYPES.filter((t) => mediaTypes.includes(t)) : TYPES;
+  const limit = Math.min(MAX_IMAGES, Number.isInteger(maxCount) && maxCount > 0 ? maxCount : MAX_IMAGES);
+  const ok = [], problems = [];
+  for (const f of Array.from(files ?? [])) {
+    if (!allowed.includes(f.type)) problems.push(`«${f.name}» ist kein PNG-, JPEG- oder WebP-Bild.`);
+    else if (f.size > MAX_BYTES) problems.push(`«${f.name}» ist grösser als 20 MB.`);
+    else if (ok.length >= limit) { if (!problems.some((p) => p.startsWith("Es sind höchstens"))) problems.push(`Es sind höchstens ${limit} Bilder pro Lektion möglich.`); }
+    else ok.push(f);
+  }
+  return { ok, problems };
+}
+
+export function targetSize(w, h) {
+  const edge = Math.max(w, h);
+  if (edge <= MAX_EDGE) return { w, h, scaled: false };
+  const k = MAX_EDGE / edge;
+  return { w: Math.round(w * k), h: Math.round(h * k), scaled: true };
+}
+
+// Verkleinert grosse Bilder im Browser. Geht etwas schief, bleibt das Original.
+export async function shrinkImage(file, doc = globalThis.document) {
+  try {
+    const bitmap = await globalThis.createImageBitmap(file);
+    const t = targetSize(bitmap.width, bitmap.height);
+    if (!t.scaled) return file;
+    const c = doc.createElement("canvas"); c.width = t.w; c.height = t.h;
+    c.getContext("2d").drawImage(bitmap, 0, 0, t.w, t.h);
+    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+    const blob = await new Promise((r) => c.toBlob(r, type, 0.9));
+    return blob ?? file;
+  } catch { return file; }
+}
+
+export async function uploadImage(assets, blob) {
+  if (!assets) throw { code: "no_assets", message: "Bilder speichern ist hier nicht möglich." };
+  try {
+    const r = await assets.upload(blob);
+    return { assetId: r.id, url: r.url || "/_blob/" + r.id };
+  } catch { throw { code: "upload_failed", message: "Das Bild konnte nicht gespeichert werden." }; }
+}
+
+export async function deleteImages(assets, ids) {
+  if (!assets) return;
+  for (const id of new Set(ids ?? [])) { try { await assets.delete(id); } catch { /* bleibt liegen */ } }
+}
+
+export const imageUrl = (assetId) => (assetId ? "/_blob/" + assetId : "");

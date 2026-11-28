@@ -1,10 +1,11 @@
 // Schritt-Ablauf einer Lektion: zeichnen, sprechen, Auto-Play, «gesehen» melden.
 import { renderScene, reveal, revealAll, highlight } from "./scene.js";
 import { renderDemo } from "./demo.js";
+import { renderImageStep, pulseSpots } from "./imageview.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = false,
+export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false,
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait }) {
   const last = lesson.steps.length - 1;
   const seen = new Set();
@@ -22,11 +23,25 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
     });
   }
 
+  // Zeichnet den Schritt: Bildschritte zeigen den Screenshot statt der Tafel.
+  function draw(step) {
+    const isImage = !!step.image && !!imageEl;
+    svg.style.display = isImage ? "none" : "";
+    if (imageEl) {
+      imageEl.hidden = !isImage;
+      if (isImage) renderImageStep(imageEl, step.image, { url: imageUrl(step.image.assetId), canNext: index < last, onNext: () => go(index + 1) });
+      else imageEl.replaceChildren();
+    }
+    renderScene(svg, isImage ? { elements: [] } : step.scene);
+    return isImage;
+  }
+  const waitsForUser = (step) => !!step.demo || (!!step.image && step.image.spots.length > 0);
+
   function go(i) {
     index = Math.max(0, Math.min(last, i));
     const my = ++token;
     const step = lesson.steps[index];
-    renderScene(svg, step.scene);
+    const isImage = draw(step);
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
     speaking = true;
@@ -34,7 +49,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
     setPlaying(true);
     voice.speak(step.lines, { onLine: (k) => {
       if (my !== token) return;
-      reveal(svg, step.lines[k]?.reveal ?? []);
+      if (isImage) pulseSpots(imageEl, step.lines[k]?.reveal ?? []);
+      else reveal(svg, step.lines[k]?.reveal ?? []);
       showLines(step, k);
     } }).then(async (result) => {
       if (my !== token) return;
@@ -42,8 +58,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
       if (result !== "done") { setPlaying(false); return; }
       revealAll(svg);
+      if (isImage) pulseSpots(imageEl, []);
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      if (auto && playing && !step.demo && index < last) {
+      if (auto && playing && !waitsForUser(step) && index < last) {
         await wait(800);
         if (my === token && playing) go(index + 1);
       } else setPlaying(false);
@@ -55,7 +72,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay = fa
     token++;
     voice.stop();
     const step = lesson.steps[index];
-    renderScene(svg, step.scene);
+    draw(step);
     revealAll(svg);
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });

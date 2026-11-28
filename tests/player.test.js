@@ -12,12 +12,12 @@ function setup({ autoPlay = false, wait = noWait, mutate } = {}) {
   const raw = sampleLesson(); if (mutate) mutate(raw);
   const { lesson } = validateLesson(raw);
   const win = makeDom(); const svg = makeSvg(win);
-  const textEl = win.document.createElement("div"), demoEl = win.document.createElement("div");
+  const textEl = win.document.createElement("div"), demoEl = win.document.createElement("div"), imageEl = win.document.createElement("div");
   const steps = [], seen = [], states = [];
   const voice = createVoice({ mode: "off", wait });
-  const player = createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay, wait: noWait,
+  const player = createPlayer({ lesson, svg, textEl, demoEl, imageEl, imageUrl: (id) => "/_blob/" + id, voice, autoPlay, wait: noWait,
     onStep: (i) => steps.push(i), onSeen: (i) => seen.push(i), onState: (st) => states.push(st.playing) });
-  return { player, svg, textEl, demoEl, steps, seen, lesson, voice, states };
+  return { player, svg, textEl, demoEl, imageEl, steps, seen, lesson, voice, states };
 }
 const hang = () => new Promise(() => {});
 
@@ -111,4 +111,31 @@ test("onState meldet am Ende eines Schritts playing=false", async () => {
   player.go(0); await tick();
   assert.equal(states.at(-1), false);
   assert.equal(states[0], true);
+});
+const withImage = (raw) => { raw.steps[1] = { title: "Portal", image: { assetId: "abc123", alt: "Portal", spots: [
+  { id: "s1", x: 10, y: 10, w: 10, h: 10, label: "A", text: "a", next: false }, { id: "s2", x: 50, y: 50, w: 10, h: 10, label: "Weiter", text: "", next: true }] },
+  lines: [{ text: "Schau auf A.", language: "de", reveal: ["s1"] }, { text: "Dann weiter.", language: "de", reveal: ["s2"] }] }; };
+test("Bildschritt: Tafel ist versteckt, das Bild sichtbar, danach wieder die Tafel", async () => {
+  const { player, svg, imageEl } = setup({ mutate: withImage });
+  player.show(1); await tick();
+  assert.equal(svg.style.display, "none"); assert.equal(imageEl.hidden, false);
+  assert.equal(imageEl.querySelector("img").getAttribute("src"), "/_blob/abc123");
+  player.show(2); await tick();
+  assert.equal(svg.style.display, ""); assert.equal(imageEl.hidden, true); assert.equal(imageEl.querySelector("img"), null);
+});
+test("Bildschritt: beim Sprechen blinken die genannten Markierungen", async () => {
+  let release; const gate = () => new Promise((r) => { release = r; });
+  const { player, imageEl } = setup({ mutate: withImage, wait: gate });
+  player.go(1); await tick();
+  assert.equal(imageEl.querySelector('[data-spot="s1"]').classList.contains("pulse"), true);
+  release(); await tick();
+  assert.equal(imageEl.querySelector('[data-spot="s2"]').classList.contains("pulse"), true);
+  assert.equal(imageEl.querySelector('[data-spot="s1"]').classList.contains("pulse"), false);
+});
+test("Bildschritt: Auto-Play wartet, die Hauptstelle führt weiter", async () => {
+  const { player, steps, imageEl } = setup({ mutate: withImage, autoPlay: true });
+  player.go(0); await tick(); await tick();
+  assert.deepEqual(steps, [0, 1]);
+  imageEl.querySelector('[data-spot="s2"]').click(); await tick(); await tick();
+  assert.equal(steps[2], 2);
 });
