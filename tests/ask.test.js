@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { askQuestion, createDictation } from "../src/ask.js";
+import { fakeSample } from "./fakes.js";
+import { sampleLesson } from "./helpers.js";
+
+const base = { lesson: sampleLesson(), stepIndex: 0, profile: "" };
+test("askQuestion liefert die Antwort als Text", async () => {
+  const sample = fakeSample(["  Ein Host Pool ist eine Gruppe.  "]);
+  assert.equal(await askQuestion({ sample, question: "Was ist das?", ...base }), "Ein Host Pool ist eine Gruppe.");
+  assert.ok(sample.calls[0].input.includes("Was ist das?"));
+});
+test("askQuestion mit leerer Frage → Fehler 'empty', kein Aufruf", async () => {
+  const sample = fakeSample(["x"]);
+  await assert.rejects(askQuestion({ sample, question: "   ", ...base }), { code: "empty" });
+  assert.equal(sample.calls.length, 0);
+});
+test("askQuestion ohne sample → 'no_sample'; rate_limited wird durchgereicht", async () => {
+  await assert.rejects(askQuestion({ sample: null, question: "x", ...base }), { code: "no_sample" });
+  await assert.rejects(askQuestion({ sample: fakeSample([{ throw: "rate_limited" }]), question: "x", ...base }), { code: "rate_limited" });
+});
+test("dictation null → available false; start wirft nicht", () => {
+  const d = createDictation(null, {});
+  assert.equal(d.available, false);
+  d.start(); d.stop();
+});
+function fakeDictation(reject) {
+  const f = { started: 0, cbs: {}, onPartial(c) { f.cbs.partial = c; }, onFinal(c) { f.cbs.final = c; }, onState(c) { f.cbs.state = c; },
+    start() { f.started++; return reject ? Promise.reject({ code: reject }) : Promise.resolve(); }, stop: async () => {} };
+  return f;
+}
+test("dictation reicht Teil- und Endtext weiter", () => {
+  const f = fakeDictation(); const got = [];
+  const d = createDictation(f, { onPartial: (t) => got.push("p:" + t), onFinal: (t) => got.push("f:" + t), onState: (s) => got.push("s:" + s) });
+  assert.equal(d.available, true);
+  d.start(); assert.equal(f.started, 1);
+  f.cbs.partial({ text: "was ist" }); f.cbs.final({ text: "was ist das" }); f.cbs.state({ state: "idle", reason: "stopped" });
+  assert.deepEqual(got, ["p:was ist", "f:was ist das", "s:idle"]);
+});
+test("dictation.start rejected 'not_granted' → available wird false; 'dismissed' bleibt true", async () => {
+  const a = createDictation(fakeDictation("not_granted"), {}); a.start(); await new Promise((r) => setTimeout(r, 1));
+  assert.equal(a.available, false);
+  const b = createDictation(fakeDictation("dismissed"), {}); b.start(); await new Promise((r) => setTimeout(r, 1));
+  assert.equal(b.available, true);
+});
