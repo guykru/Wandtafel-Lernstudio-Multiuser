@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { effectiveStatus, queueLabel, STALE_MS } from "../src/queue.js";
+
+const now = new Date("2026-11-28T11:00:00Z"); // 12:00 Zürich
+const ago = (h) => new Date(now.getTime() - h * 3600000).toISOString();
+test("working seit 7 h → open; seit 1 h → working", () => {
+  assert.equal(STALE_MS, 6 * 3600000);
+  assert.equal(effectiveStatus({ status: "working", startedAt: ago(7) }, now), "open");
+  assert.equal(effectiveStatus({ status: "working", startedAt: ago(1) }, now), "working");
+  assert.equal(effectiveStatus({ status: "working" }, now), "open");
+});
+test("done, error, open bleiben; Unbekanntes gilt als open", () => {
+  assert.equal(effectiveStatus({ status: "done" }, now), "done");
+  assert.equal(effectiveStatus({ status: "error" }, now), "error");
+  assert.equal(effectiveStatus({ status: "open" }, now), "open");
+  assert.equal(effectiveStatus({ status: "???" }, now), "open");
+});
+test("queueLabel für open nennt die nächste Laufzeit", () => {
+  assert.equal(queueLabel({ status: "open", type: "url" }, now), "Wartet – nächster Lauf um 13:00");
+});
+test("queueLabel für working, done und error", () => {
+  assert.equal(queueLabel({ status: "working", startedAt: ago(0.1) }, now), "In Arbeit");
+  assert.equal(queueLabel({ status: "done" }, now), "Fertig");
+  assert.equal(queueLabel({ status: "error", error: "Seite nicht erreichbar <404>" }, now), "Fehler: Seite nicht erreichbar <404>");
+  assert.equal(queueLabel({ status: "error" }, now), "Fehler: unbekannt");
+});
