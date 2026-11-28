@@ -199,9 +199,9 @@ test("Ergebnis kommt an, während «Karteikarten» offen ist: die Ansicht bleibt
 });
 
 // ---------- Stimme in der App ----------
-test("Limit der Claude-Stimme: keine eingebaute Stimme, die Schritte laufen ohne Ton von selbst weiter und die Meldung nennt die Wartezeit", async () => {
+test("Limit der Claude-Stimme mit ausgeschaltetem Einspringen: keine eingebaute Stimme, die Schritte laufen ohne Ton von selbst weiter und die Meldung nennt die Wartezeit", async () => {
   const { fakeSynth, FakeUtterance } = await import("./fakes.js");
-  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const db = fakeDb(); db.data.set("lessons/l1", base()); db.data.set("settings/main", { voiceTakeover: false });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   const synth = fakeSynth(); win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance;
   const tts = { calls: 0, onLine() {}, onState() {}, async speak() { tts.calls++; throw { code: "rate_limited", retryAfterMs: 25 * 60000 }; }, stop() {}, pause() {}, resume() {} };
@@ -218,23 +218,22 @@ test("Limit der Claude-Stimme: keine eingebaute Stimme, die Schritte laufen ohne
   win.location.hash = "#profil"; await tick(30);
   assert.match($("#voice-log").textContent, /Limit der Claude-Stimme erreicht · Lektion läuft ohne Ton weiter/);
 });
-test("Schalter in den Einstellungen: mit «einspringen» spricht bei Limit die eingebaute Stimme, mit Hinweis", async () => {
+test("Standard: bei Limit springt die eingebaute Stimme ein, mit Hinweis; der Schalter lässt sich ausschalten", async () => {
   const { fakeSynth, FakeUtterance } = await import("./fakes.js");
   const db = fakeDb(); db.data.set("lessons/l1", base());
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   const synth = fakeSynth(); win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance;
   const tts = { onLine() {}, onState() {}, async speak() { throw { code: "rate_limited", retryAfterMs: 10 * 60000 }; }, stop() {}, pause() {}, resume() {} };
-  win.location.hash = "#profil";
   await startApp({ claude: { use: async (n) => ({ db, tts })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
   await tick();
   const $ = (s) => win.document.querySelector(s);
-  assert.equal($("#set-voice-fallback").checked, false, "Standard: aus");
-  $("#set-voice-fallback").checked = true;
-  $("#set-voice-fallback").closest("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
-  assert.equal(db.data.get("settings/main").voiceFallback, true);
-  win.location.hash = "#karte"; await tick(30);
   await openL1($, win);
   $('[data-act="play"]').click(); await tick(40);
   assert.ok(synth.spoken.length >= 1, "die eingebaute Stimme spricht");
   assert.match($("#lesson-msg").textContent, /in etwa 10 Minuten wieder frei\. Bis dahin spricht die eingebaute Stimme/);
+  win.location.hash = "#profil"; await tick(30);
+  assert.equal($("#set-voice-fallback").checked, true, "Standard: ein");
+  $("#set-voice-fallback").checked = false;
+  $("#set-voice-fallback").closest("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  assert.equal(db.data.get("settings/main").voiceTakeover, false);
 });
