@@ -34,14 +34,19 @@ Die App läuft als Artifact innerhalb von Claude. Claude erzeugt die Lektionen, 
 - Zwei Versionen: «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, Vorschau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) und «Standard».
 - Vier Designs: Kreidetafel, Schiefertafel, fleXunite, Dunkel.
 - Vorwissen und Interessen für passende Vergleiche und Beispiele.
-- Sicherung als Datei herunterladen und einlesen.
+- Sicherung als Datei herunterladen und einlesen: Lektionen, eigene Bilder, Notizen, eigene Karten, Landkarte, Fortschritt, offene Warteschlange, Tipps, Einstellungen.
+- Antworten auf eigene Fragen als Notiz am Schritt speichern; Notizen stehen auch auf dem Spickzettel.
+- Selbsttest am Ende der Lektion aus den vorhandenen Karteikarten (ohne Aufruf von Claude).
+- Eigene Karteikarten schreiben, Karten ändern oder ausblenden; das bleibt bei einer neuen Fassung der Lektion erhalten.
+- Rückblick auf die letzten 7 Tage auf der Landkarte.
+- Teil-Aktualisierung: nur «Aktuelle Probleme» und «In der Praxis» neu recherchieren; Schritte, Bilder und Fortschritt bleiben.
 
 ## Voraussetzungen und Grenzen
 
 - Läuft nur in Claude; jede Person braucht ein eigenes Claude-Konto mit bezahltem Plan und ihre eigene Kopie der App.
 - Die Claude-Stimme und das Mikrofon gibt es im Hauptfenster von Claude Desktop und in Chrome, nicht im Fenster der installierten Mac-App. Dort spricht die eingebaute Stimme von macOS.
 - Bilder aus Hersteller-Dokumentationen lassen sich nicht automatisch holen; eigene Screenshots funktionieren.
-- Die Sicherung enthält keine eigenen Bilder.
+- Die Sicherung enthält eigene Bilder als Text in der Datei; mit vielen Bildern wird sie entsprechend gross.
 - Die Bedienoberfläche gibt es auf Deutsch und Englisch (umschaltbar in den Einstellungen).
 - Lektionen aus Claude-Wissen können veraltet sein. Die App kennzeichnet sie als «Schnellversion».
 
@@ -65,7 +70,9 @@ Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
 | `src/demo.js` | Demos «Probier es aus» |
 | `src/ask.js` | Fragen und Diktat |
 | `src/map.js` | Landkarte: Anordnung, Zeichnen, Verschieben |
-| `src/store.js` | Datenbank: Lektionen, Netz, Fortschritt, Einstellungen, Warteschlange, Sicherung |
+| `src/store.js` | Datenbank: Lektionen, Netz, Fortschritt, Einstellungen, Warteschlange, Sicherung, Eigenes pro Lektion, Teil-Aktualisierung |
+| `src/extras.js`, `src/notes-view.js`, `src/card-editor.js`, `src/cards-view.js` | Notizen und eigene Karteikarten (Sammlung `extras`) |
+| `src/selftest.js`, `src/week.js`, `src/backup.js` | Selbsttest, Wochenrückblick, Bilder in der Sicherung |
 | `src/images.js`, `src/imageview.js`, `src/editor.js` | eigene Bilder, Bildschritte, Markierungen bearbeiten |
 | `src/cards.js`, `src/quiz.js` | Karteikarten und «Zeig mir, wo» auf Screenshots |
 | `src/queue.js`, `src/sources.js` | Warteschlange, Eingaben einordnen, PDF lesen |
