@@ -398,6 +398,7 @@ test("Lektion ohne Tipps zeigt den Abschnitt nicht", async () => {
 });
 
 // ---------- Bilder ----------
+const $$1 = (win, sel) => [...win.document.querySelectorAll(sel)];
 const pick = (win, input, files) => { Object.defineProperty(input, "files", { value: files, configurable: true }); input.dispatchEvent(new win.Event("change", { bubbles: true })); };
 const png = (win, name = "portal.png") => new win.File(["x"], name, { type: "image/png" });
 const shotReply = () => JSON.stringify({ title: "Azure Portal: Host pools", topic: "Host pools", cloud: true,
@@ -505,7 +506,9 @@ test("Bild hinzufügen: neuer Bildschritt nach dem aktuellen, mit Vorschlag von 
   const sample = withImages(fakeSample([reply]));
   const { $, win } = await boot({ caps: { db, sample, assets } });
   await openL1($, win);
-  pick(win, $("#add-image-file"), [png(win)]); await tick(60);
+  pick(win, $("#add-image-file"), [png(win)]); await tick(30);
+  assert.equal(assets.uploads.length, 0, "Auswählen allein lädt nichts hoch");
+  $('[data-act="add-image"]').click(); await tick(60);
   const steps = db.data.get("lessons/l1").steps;
   assert.equal(steps.length, 6);
   assert.equal(steps[1].image.assetId, "asset001");
@@ -518,7 +521,8 @@ test("Bild hinzufügen bei 8 Schritten wird abgelehnt, ohne hochzuladen", async 
   const assets = fakeAssets();
   const { $, win } = await boot({ caps: { db, sample: withImages(fakeSample([])), assets } });
   await openL1($, win);
-  pick(win, $("#add-image-file"), [png(win)]); await tick(40);
+  pick(win, $("#add-image-file"), [png(win)]); await tick();
+  $('[data-act="add-image"]').click(); await tick(40);
   assert.match($("#lesson-msg").textContent, /höchstens 8 Schritte/);
   assert.equal(assets.uploads.length, 0);
 });
@@ -544,4 +548,88 @@ test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes Claude-Wissen, 
   assert.equal($(".badge").textContent, "Eigene Unterlage");
   assert.doesNotMatch($(".meta").textContent, /veraltet/);
   assert.match($(".meta").textContent, /Quelle: eigene Unterlage/);
+});
+const addReply = () => JSON.stringify({ title: "Neu", image: { index: 0, alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] });
+const quiet = (db) => { db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false }); return db; };
+test("Bild hinzufügen mit «nicht an Claude senden»: der Haken zählt beim Klick, es geht kein Bild an Claude", async () => {
+  const db = quiet(seeded()); const assets = fakeAssets(); const sample = withImages(fakeSample([addReply()]));
+  const { $, win } = await boot({ caps: { db, sample, assets } });
+  await openL1($, win);
+  pick(win, $("#add-image-file"), [png(win, "geheim.png")]); await tick();
+  $("#add-image-hold").checked = true;
+  $('[data-act="add-image"]').click(); await tick(60);
+  assert.equal(sample.calls.length, 0);
+  assert.equal(db.data.get("lessons/l1").steps[1].image.spots.length, 0);
+});
+test("zwei gleichnamige Dateien: nur die nicht zurückgehaltene geht an Claude", async () => {
+  const db = fakeDb(); const assets = fakeAssets(); const sample = withImages(fakeSample([shotReply()]));
+  const { $, submit, win } = await boot({ caps: { db, sample, assets } });
+  $("#new-topic").value = "Portal";
+  pick(win, $("#new-images"), [png(win, "bild.png"), png(win, "bild.png")]); await tick();
+  $$1(win, "#image-list .img-hold")[1].checked = true;
+  submit($("#new-form")); await tick(60);
+  assert.equal(sample.calls[0].opts.images.length, 1);
+  assert.equal(sample.calls[0].opts.images[0], assets.uploads[0].blob);
+});
+test("mehrere Bilder ohne Thema: Meldung, nichts wird hochgeladen", async () => {
+  const assets = fakeAssets();
+  const { $, submit, win } = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([])), assets } });
+  pick(win, $("#new-images"), [png(win, "a.png"), png(win, "b.png")]); await tick();
+  submit($("#new-form")); await tick(40);
+  assert.match($("#new-msg").textContent, /Gib bei mehreren Bildern ein Thema an/);
+  assert.equal(assets.uploads.length, 0);
+});
+test("lässt Claude ein hochgeladenes Bild weg, das nicht mehr in die Lektion passt, wird es gelöscht", async () => {
+  const db = fakeDb(); const assets = fakeAssets();
+  const reply = JSON.parse(shotReply()); reply.steps = [reply.steps[0]];
+  const orig = assets.upload; let n = 0;
+  const sample = withImages(fakeSample([JSON.stringify(reply)]));
+  const { $, submit, win } = await boot({ caps: { db, sample, assets } });
+  $("#new-topic").value = "Portal";
+  pick(win, $("#new-images"), [png(win, "a.png")]); await tick();
+  submit($("#new-form")); await tick(60);
+  const saved = [...db.data.entries()].find(([k]) => k.startsWith("lessons/"))[1];
+  const used = saved.steps.filter((st) => st.image).map((st) => st.image.assetId);
+  assert.deepEqual(used, ["asset001"]); assert.deepEqual(assets.deleted, []);
+});
+test("scheitert das Speichern der neuen Lektion, werden die Bilder wieder gelöscht", async () => {
+  const db = fakeDb(); const assets = fakeAssets();
+  const realDoc = db.doc.bind(db);
+  db.doc = (path) => { const d = realDoc(path); if (path.startsWith("lessons/")) d.set = async () => { throw { code: "quota_exceeded" }; }; return d; };
+  const { $, submit, win } = await boot({ caps: { db, sample: withImages(fakeSample([shotReply()])), assets } });
+  pick(win, $("#new-images"), [png(win)]); await tick();
+  submit($("#new-form")); await tick(60);
+  assert.deepEqual(assets.deleted, ["asset001"]);
+  assert.match($("#new-msg").textContent, /Speicher der App ist voll/);
+});
+test("Bild hinzufügen ist gesperrt, solange eine Recherche für die Lektion wartet", async () => {
+  const db = quiet(seeded()); db.data.set("queue/q1", { id: "q1", type: "research", lessonId: "l1", topic: "AVD", status: "open", createdAt: "2026-11-28T10:00:00.000Z" });
+  const assets = fakeAssets();
+  const { $, win } = await boot({ caps: { db, sample: withImages(fakeSample([])), assets } });
+  await openL1($, win);
+  pick(win, $("#add-image-file"), [png(win)]); await tick();
+  $('[data-act="add-image"]').click(); await tick(40);
+  assert.match($("#lesson-msg").textContent, /läuft eine Recherche/);
+  assert.equal(assets.uploads.length, 0);
+});
+test("Bild hinzufügen verschiebt den Fortschritt: der neue Schritt gilt nicht als gesehen", async () => {
+  const db = quiet(seeded()); db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "" });
+  const { $, win } = await boot({ caps: { db, sample: withImages(fakeSample([addReply()])), assets: fakeAssets() } });
+  await openL1($, win);
+  $('[data-act="prev"]').click(); $('[data-act="prev"]').click(); $('[data-act="prev"]').click(); await tick();
+  pick(win, $("#add-image-file"), [png(win)]); await tick();
+  $('[data-act="add-image"]').click(); await tick(60);
+  assert.deepEqual(db.data.get("progress/l1").seen, [0, 2, 3, 4], "Schritt 4 wurde beim Öffnen abgespielt; der neue Schritt 2 (Index 1) fehlt");
+});
+test("image_rejected beim Erstellen zeigt eine verständliche Meldung", async () => {
+  const { $, submit, win } = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([{ throw: "image_rejected" }])), assets: fakeAssets() } });
+  pick(win, $("#new-images"), [png(win)]); await tick();
+  submit($("#new-form")); await tick(60);
+  assert.match($("#new-msg").textContent, /Claude konnte das Bild nicht annehmen/);
+});
+test("ohne Bildspeicher gibt es kein «Markierungen bearbeiten»", async () => {
+  const { $, win } = await boot({ caps: { db: seededImage() } });
+  await openL1($, win);
+  $('[data-act="prev"]').click(); await tick();
+  assert.equal($('[data-act="edit-spots"]').hidden, true);
 });

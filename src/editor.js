@@ -41,8 +41,8 @@ export function renderSpotEditor(el, image, { url = "" } = {}) {
         selected = s.id;
         const start = { x: ev.clientX, y: ev.clientY }, base = spots.find((q) => q.id === s.id);
         const move = (e) => { const d = pct(e, start); set(s.id, () => apply(base, d.dx, d.dy)); place(box, spots.find((q) => q.id === s.id)); };
-        const up = () => { doc.removeEventListener("pointermove", move); doc.removeEventListener("pointerup", up); draw(); };
-        doc.addEventListener("pointermove", move); doc.addEventListener("pointerup", up);
+        const up = () => { doc.removeEventListener("pointermove", move); doc.removeEventListener("pointerup", up); doc.removeEventListener("pointercancel", up); draw(); };
+        doc.addEventListener("pointermove", move); doc.addEventListener("pointerup", up); doc.addEventListener("pointercancel", up);
       });
       drag(box, moveSpot); drag(grip, resizeSpot);
       box.addEventListener("focus", () => { selected = s.id; });

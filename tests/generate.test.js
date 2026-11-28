@@ -168,3 +168,45 @@ test("generateImageStep ohne Senden, ohne sample oder bei unbrauchbarer Antwort:
 test("generateImageStep reicht rate_limited durch", async () => {
   await assert.rejects(generateImageStep(fakeSample([{ throw: "rate_limited" }]), { lesson: sampleLesson(), stepIndex: 0, image: { assetId: "neu1", blob: blob(1), send: true } }), { code: "rate_limited" });
 });
+
+test("Bildschritte fallen der Schrittgrenze nie zum Opfer: Tafelschritte weichen zuerst", async () => {
+  const eight = JSON.parse(shotLesson()); eight.steps = [...sampleLesson().steps, ...sampleLesson().steps.slice(0, 2),
+    { title: "Spät", image: { index: 1, alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] }];
+  const imgs = ["asset1", "asset2", "asset3"].map((assetId, i) => ({ assetId, blob: blob(i + 1), send: true }));
+  const { lesson } = await generateFromImages(fakeSample([JSON.stringify(eight)]), { topic: "T", today: "2026-11-28", images: imgs });
+  assert.equal(lesson.steps.length, 8);
+  assert.deepEqual(lesson.steps.filter((st) => st.image).map((st) => st.image.assetId).sort(), ["asset1", "asset2", "asset3"]);
+});
+test("8 zurückgehaltene Bilder mit Thema: alle 8 bleiben", async () => {
+  const imgs = Array.from({ length: 8 }, (_, i) => ({ assetId: "asset" + i, blob: blob(1), send: false }));
+  const { lesson } = await generateFromImages(fakeSample([good()]), { topic: "AVD", today: "2026-11-28", images: imgs });
+  assert.equal(lesson.steps.filter((st) => st.image).length, 8);
+});
+test("ein einzelnes Bild wird auch mit falschem Index zugeordnet, die Markierungen bleiben", async () => {
+  const one = JSON.parse(shotLesson()); one.steps[0].image.index = 1;
+  const { lesson } = await generateFromImages(fakeSample([JSON.stringify(one)]), { today: "2026-11-28", images: [{ assetId: "asset1", blob: blob(1), send: true }] });
+  assert.equal(lesson.steps[0].image.assetId, "asset1"); assert.equal(lesson.steps[0].image.spots.length, 1);
+});
+test("mehrere Bilder ohne Thema: Fehler 'need_topic', kein Aufruf", async () => {
+  const sample = fakeSample([shotLesson()]);
+  await assert.rejects(generateFromImages(sample, { today: "x", images: [{ assetId: "asset1", blob: blob(1), send: true }, { assetId: "asset2", blob: blob(1), send: true }] }), { code: "need_topic" });
+  assert.equal(sample.calls.length, 0);
+});
+test("ohne Thema ist das Thema der Lektion der Titel von Claude", async () => {
+  const noTopic = JSON.parse(shotLesson()); delete noTopic.topic;
+  const { lesson } = await generateFromImages(fakeSample([JSON.stringify(noTopic)]), { today: "2026-11-28", images: [{ assetId: "asset1", blob: blob(1), send: true }] });
+  assert.equal(lesson.topic, "Azure Portal: Host pools");
+});
+test("image_rejected und images_unavailable werden durchgereicht; beim Anhängen entsteht ein leerer Bildschritt", async () => {
+  const img = { assetId: "asset1", blob: blob(1), send: true };
+  await assert.rejects(generateFromImages(fakeSample([{ throw: "image_rejected" }]), { today: "x", images: [img] }), { code: "image_rejected" });
+  await assert.rejects(generateFromImages(fakeSample([{ throw: "images_unavailable" }]), { today: "x", images: [img] }), { code: "images_unavailable" });
+  const step = await generateImageStep(fakeSample([{ throw: "image_rejected" }]), { lesson: sampleLesson(), stepIndex: 0, image: img });
+  assert.equal(step.image.assetId, "asset1"); assert.equal(step.image.spots.length, 0);
+});
+test("generateQuick übernimmt kein Bild, das Claude von sich aus nennt", async () => {
+  const sneaky = sampleLesson(); sneaky.steps[0].image = { assetId: "fremd1234", alt: "", spots: [] };
+  const { lesson } = await generateQuick(fakeSample([JSON.stringify(sneaky)]), args);
+  assert.equal(lesson.steps.some((st) => st.image), false);
+  assert.equal(lesson.steps[0].scene.elements.length, 3);
+});

@@ -37,3 +37,7 @@ test("deleteImages löscht jede id einmal und überlebt Fehler", async () => {
   assert.deepEqual(gone, ["a", "c"]);
   await deleteImages(null, ["a"]);
 });
+test("checkFiles beachtet die Grössengrenze der Plattform", () => {
+  const r = checkFiles([f("gross.png", "image/png", 15 * 1024 * 1024)], { maxInputBytes: 5 * 1024 * 1024 });
+  assert.equal(r.ok.length, 0); assert.match(r.problems[0], /gross\.png/);
+});

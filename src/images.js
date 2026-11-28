@@ -4,13 +4,14 @@ export const MAX_EDGE = 2000;
 export const MAX_BYTES = 20 * 1024 * 1024;
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 
-export function checkFiles(files, { maxCount, mediaTypes } = {}) {
+export function checkFiles(files, { maxCount, mediaTypes, maxInputBytes } = {}) {
+  const maxBytes = Math.min(MAX_BYTES, Number.isFinite(maxInputBytes) && maxInputBytes > 0 ? maxInputBytes : MAX_BYTES);
   const allowed = Array.isArray(mediaTypes) && mediaTypes.length ? TYPES.filter((t) => mediaTypes.includes(t)) : TYPES;
   const limit = Math.min(MAX_IMAGES, Number.isInteger(maxCount) && maxCount > 0 ? maxCount : MAX_IMAGES);
   const ok = [], problems = [];
   for (const f of Array.from(files ?? [])) {
     if (!allowed.includes(f.type)) problems.push(`«${f.name}» ist kein PNG-, JPEG- oder WebP-Bild.`);
-    else if (f.size > MAX_BYTES) problems.push(`«${f.name}» ist grösser als 20 MB.`);
+    else if (f.size > maxBytes) problems.push(`«${f.name}» ist grösser als ${Math.round(maxBytes / 1048576)} MB.`);
     else if (ok.length >= limit) { if (!problems.some((p) => p.startsWith("Es sind höchstens"))) problems.push(`Es sind höchstens ${limit} Bilder pro Lektion möglich.`); }
     else ok.push(f);
   }
@@ -29,9 +30,10 @@ export async function shrinkImage(file, doc = globalThis.document) {
   try {
     const bitmap = await globalThis.createImageBitmap(file);
     const t = targetSize(bitmap.width, bitmap.height);
-    if (!t.scaled) return file;
+    if (!t.scaled) { bitmap.close?.(); return file; }
     const c = doc.createElement("canvas"); c.width = t.w; c.height = t.h;
     c.getContext("2d").drawImage(bitmap, 0, 0, t.w, t.h);
+    bitmap.close?.();
     const type = file.type === "image/png" ? "image/png" : "image/jpeg";
     const blob = await new Promise((r) => c.toBlob(r, type, 0.9));
     return blob ?? file;

@@ -17,6 +17,10 @@ export function renderImageStep(el, image, { url = "", onNext = () => {}, canNex
   const shot = doc.createElement("div"); shot.className = "shot";
   const img = doc.createElement("img");
   img.src = url; img.alt = image.alt || "Screenshot";
+  img.addEventListener("error", () => {
+    const p = doc.createElement("p"); p.className = "meta"; p.textContent = "Das Bild ist hier nicht verfügbar.";
+    shot.replaceWith(p);
+  });
   shot.appendChild(img);
   const main = image.spots.find((s) => s.next);
   image.spots.forEach((s, i) => {

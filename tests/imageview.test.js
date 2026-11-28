@@ -58,3 +58,9 @@ test("Bild ohne Markierungen und fehlende url werfen nicht", () => {
   assert.equal(el.querySelectorAll("button.spot").length, 0);
   assert.match(el.textContent, /Bild ist hier nicht verfügbar/);
 });
+test("lädt das Bild nicht, steht ein Hinweis da und die Markierungen sind weg", () => {
+  const { w, el } = setup();
+  el.querySelector("img").dispatchEvent(new w.Event("error"));
+  assert.match(el.textContent, /Bild ist hier nicht verfügbar/);
+  assert.equal(el.querySelectorAll("button.spot").length, 0);
+});

@@ -85,7 +85,7 @@ Antworte auf Deutsch in Schweizer Schreibweise (immer "ss"), in höchstens 4 Sä
 }
 
 function fail(e) {
-  const code = ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed";
+  const code = ["rate_limited", "not_granted", "images_unavailable", "image_rejected"].includes(e?.code) ? e.code : "failed";
   return { code, message: e?.message ?? "" };
 }
 
@@ -110,6 +110,8 @@ export async function generateQuick(sample, args) {
     raw = { ...one, steps: [...stepsA, ...(Array.isArray(two.steps) ? two.steps : [])], terms: two.terms, cards: two.cards, next: two.next };
   }
   if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
+  // Bilder kommen nur über den Bild-Weg in eine Lektion, nie aus einer Antwort ohne Bild.
+  for (const st of raw.steps) if (st && typeof st === "object") delete st.image;
   const { lesson, problems } = validateLesson({
     ...raw, id: "", topic,
     title: String(a.title ?? "").trim() || (typeof raw.title === "string" && raw.title.trim() ? raw.title : topic),
@@ -195,22 +197,31 @@ function bindImages(steps, sendable) {
   const used = new Set();
   for (const st of steps) {
     if (!st || typeof st !== "object" || !st.image || typeof st.image !== "object") continue;
-    const i = st.image.index;
+    const i = sendable.length === 1 && !used.size ? 0 : st.image.index; // ein einzelnes Bild ist immer gemeint
     if (Number.isInteger(i) && i >= 0 && i < sendable.length && !used.has(i)) { used.add(i); st.image = { ...st.image, assetId: sendable[i].assetId }; }
     else delete st.image;
   }
   return used;
 }
 
+// Hält die Schrittgrenze ein, ohne je einen Bildschritt zu streichen: Tafelschritte weichen von hinten.
+function fitSteps(steps, extra, max = 8) {
+  const all = [...steps, ...extra];
+  for (let i = all.length - 1; i >= 0 && all.length > max; i--) {
+    if (!(all[i] && typeof all[i] === "object" && all[i].image)) all.splice(i, 1);
+  }
+  return all.slice(0, max);
+}
+
 // Lektion aus Bildern: ein Screenshot ohne Thema, oder ein Thema mit mehreren Bildern.
 export async function generateFromImages(sample, { topic, images = [], profile, today } = {}) {
   const t = String(topic ?? "").trim();
+  if (!t && images.length > 1) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
   const sendable = images.filter((i) => i.send);
   if (!sendable.length) {
     if (!t) throw { code: "empty", message: "Ein Screenshot ohne Thema muss an Claude gesendet werden." };
     const { lesson, problems } = await generateQuick(sample, { topic: t, title: t, profile, today });
-    const withImages = [...lesson.steps.slice(0, Math.max(1, 8 - images.length)), ...images.map((i) => emptyImageStep(i.assetId))];
-    return { lesson: validateLesson({ ...lesson, steps: withImages }).lesson, problems };
+    return { lesson: validateLesson({ ...lesson, steps: fitSteps(lesson.steps, images.map((i) => emptyImageStep(i.assetId))) }).lesson, problems };
   }
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;
@@ -220,9 +231,10 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   if (!raw || !Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
   const used = bindImages(raw.steps, sendable);
   const extra = [...sendable.filter((_, i) => !used.has(i)), ...images.filter((i) => !i.send)].map((i) => emptyImageStep(i.assetId));
-  const steps = [...raw.steps.slice(0, Math.max(1, 8 - extra.length)), ...extra];
-  return validateLesson({ ...raw, steps, id: "", topic: t || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
-    title: t || (typeof raw.title === "string" && raw.title.trim() ? raw.title : "Screenshot"),
+  const steps = fitSteps(raw.steps, extra);
+  const ownTitle = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : "";
+  return validateLesson({ ...raw, steps, id: "", topic: t || ownTitle || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
+    title: t || ownTitle || "Screenshot",
     status: "quick", sourceType: "document", sources: [], asOf: today, usedProfile: !!String(profile ?? "").trim() });
 }
 
@@ -232,7 +244,11 @@ export async function generateImageStep(sample, { lesson, stepIndex, image, prof
   if (!image.send || !sample) return empty;
   let reply;
   try { reply = await sample(buildImageStepPrompt({ lesson, stepIndex, profile }), { modelTier: "default", cache: false, images: [image.blob] }); }
-  catch (e) { throw fail(e); }
+  catch (e) {
+    // Kann Claude das Bild nicht annehmen, bleibt es als leerer Bildschritt zum Selbstbeschriften.
+    if (["images_unavailable", "image_rejected"].includes(e?.code)) return empty;
+    throw fail(e);
+  }
   const raw = parseLessonText(reply?.text);
   if (!raw || typeof raw.image !== "object" || !raw.image) return empty;
   const step = validateLesson({ steps: [{ ...raw, image: { ...raw.image, assetId: image.assetId } }] }).lesson.steps[0];

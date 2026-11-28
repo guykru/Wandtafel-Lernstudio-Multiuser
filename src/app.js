@@ -22,8 +22,10 @@ const MESSAGES = {
   not_granted: "Der Zugriff auf Claude wurde nicht erlaubt. Ohne ihn kann die App keine Lektionen erzeugen.",
   no_db: "Speichern ist hier nicht möglich.",
   quota_exceeded: "Der Speicher der App ist voll.",
+  image_rejected: "Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
+  images_unavailable: "In diesem Fenster kann die App keine Bilder an Claude senden.",
 };
-const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps"];
+const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research"];
 const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
@@ -56,7 +58,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const [db, sample, tts, dictationCap, desktop, assets] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets"].map(use));
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
-  try { imageLimits = (await sample?.limits?.())?.images ?? null; } catch { imageLimits = null; }
+  if (sample?.limits) imageLimits = (await safe(() => sample.limits(), null))?.images ?? null;
   const canSendImages = !!sample && !!imageLimits;
   // Prüft, verkleinert und speichert Bilddateien. Liefert [{ assetId, blob, name }].
   async function storeImages(files, say) {
@@ -67,7 +69,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       for (const f of ok) {
         say(`«${f.name}» wird gespeichert …`);
         const blob = await shrink(f);
-        done.push({ ...(await uploadImage(assets, blob)), blob, name: f.name });
+        done.push({ ...(await uploadImage(assets, blob)), blob, file: f });
       }
     } catch (e) { await deleteImages(assets, done.map((d) => d.assetId)); throw e; }
     return { images: done, problems };
@@ -273,18 +275,25 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     try {
       const picked = Array.from(p.images?.files ?? []);
       if (picked.length && !p.url.value.trim()) {
-        const holds = [...p.imageList.querySelectorAll(".img-hold")].map((c) => c.checked);
+        if (picked.length > 1 && !p.topic.value.trim()) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
+        // Zurückhalten wird pro Datei-Objekt gemerkt; fehlt der Eintrag, wird nicht gesendet.
+        const boxes = [...p.imageList.querySelectorAll(".img-hold")];
+        const held = new Map(picked.map((f, i) => [f, boxes[i] ? boxes[i].checked : true]));
         const { images: stored, problems } = await storeImages(picked, say);
-        say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
-        let result;
+        const ids = stored.map((im) => im.assetId);
+        let id;
         try {
-          result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(),
-            images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && !holds[picked.findIndex((f) => f.name === im.name)] })) });
-        } catch (e) { await deleteImages(assets, stored.map((im) => im.assetId)); throw e; }
-        const id = await keepLesson(result.lesson);
-        say(problems.join(" "));
+          say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
+          const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(),
+            images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && held.get(im.file) === false })) });
+          id = await keepLesson(result.lesson);
+          // Bilder, die es nicht in die Lektion geschafft haben, bleiben nicht liegen.
+          const kept = new Set(imageAssetIds(result.lesson));
+          await deleteImages(assets, ids.filter((x) => !kept.has(x)));
+        } catch (e) { await deleteImages(assets, ids); throw e; }
         p.images.value = ""; p.imageList.replaceChildren(); p.topic.value = "";
-        if (mapParts === p) await openLesson(id, { play: true }); else if (mapParts) refreshMap();
+        if (mapParts === p) { await openLesson(id, { play: true }); if (problems.length && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = problems.join(" "); } }
+        else if (mapParts) refreshMap();
         return;
       }
       const file = p.pdf.files?.[0];
@@ -388,7 +397,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const editBtn = h("button", { type: "button", "data-act": "edit-spots", text: "Markierungen bearbeiten" });
     editBtn.hidden = true;
     const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait,
-      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready; editBox.replaceChildren(); },
+      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren(); },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
       onState: () => updatePlay() });
     cur.player = player;
@@ -424,15 +433,21 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
 
     // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
-    async function saveEdited(steps, startAt) {
+    async function saveEdited(steps, startAt, remap = (i) => i) {
       const next = validateLesson({ ...lesson, steps }).lesson;
       const full = { ...next, id: cur.id };
-      state.signatures.set(cur.id, signature(full));
-      if (store.ready) await store.saveLesson(full); else state.local.set(cur.id, full);
+      const before = state.signatures.get(cur.id);
+      state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
+      try { if (store.ready) await store.saveLesson(full); else state.local.set(cur.id, full); }
+      catch (e) { state.signatures.set(cur.id, before); throw e; }
       state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
+      // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.
+      const seen = [...seenSet].map(remap).filter((i) => Number.isInteger(i) && i >= 0 && i < full.steps.length);
+      store.setSeen(cur.id, seen).catch(() => {});
+      if (state.current !== cur) return; // inzwischen woanders: nichts über die andere Ansicht zeichnen
       player.stop();
-      state.current = { ...cur, lesson: full, player: null, play: false, startAt };
-      showLesson();
+      state.current = { ...cur, lesson: full, player: null, play: false, startAt, seen: new Set(seen) };
+      if ((win.location.hash || "#karte") === "#lektion") showLesson();
     }
     // Markierungen bearbeiten
     editBtn.addEventListener("click", () => {
@@ -451,7 +466,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         const yes = h("button", { type: "button", "data-act": "step-delete-confirm", text: "Endgültig löschen", onclick: async () => {
           try {
             const rest = lesson.steps.filter((_, k) => k !== i);
-            await saveEdited(rest, Math.max(0, i - 1));
+            await saveEdited(rest, Math.max(0, i - 1), (k) => (k === i ? null : k > i ? k - 1 : k));
             if (!rest.some((st) => st.image?.assetId === step.image.assetId)) await deleteImages(assets, [step.image.assetId]);
           } catch (e) { say(messageOf(e)); }
         } });
@@ -468,25 +483,33 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const hold = h("input", { id: "add-image-hold", type: "checkbox" });
       if (!canSendImages) { hold.checked = true; hold.disabled = true; }
       let adding = false;
-      file.addEventListener("change", async () => {
+      const addBtn = h("button", { type: "button", "data-act": "add-image", text: "Bild hinzufügen" });
+      addBtn.addEventListener("click", async () => {
         const picked = Array.from(file.files ?? []).slice(0, 1);
-        if (!picked.length || adding) return;
-        adding = true;
+        if (adding) return;
+        if (!picked.length) { say("Wähl zuerst ein Bild aus."); return; }
+        const send = canSendImages && !hold.checked; // der Haken zählt in dem Moment, in dem du klickst
+        adding = true; addBtn.disabled = true;
+        let uploaded = null;
         try {
           if (lesson.steps.length >= MAX_STEPS) throw { code: "too_many_steps", message: "Eine Lektion hat höchstens 8 Schritte. Lösch zuerst einen Schritt." };
+          if (pendingFor(cur.id)) throw { code: "busy_research", message: "Für diese Lektion läuft eine Recherche. Füge das Bild danach hinzu, sonst ginge es beim Ersetzen verloren." };
           const i = player.state().index;
           player.pause();
           const { images: stored } = await storeImages(picked, say);
-          say("Das Bild wird angeschaut …");
-          let step;
-          try { step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), image: { assetId: stored[0].assetId, blob: stored[0].blob, send: canSendImages && !hold.checked } }); }
-          catch (e) { await deleteImages(assets, [stored[0].assetId]); throw e; }
-          if (!onLesson(cur)) { await deleteImages(assets, [stored[0].assetId]); return; }
-          await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1);
-        } catch (e) { say(messageOf(e)); } finally { adding = false; try { file.value = ""; } catch { /* egal */ } }
+          uploaded = stored[0].assetId;
+          if (!onLesson(cur)) throw { code: "left" };
+          say(send ? "Das Bild wird angeschaut …" : "Das Bild wird eingefügt …");
+          const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), image: { assetId: uploaded, blob: stored[0].blob, send } });
+          await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1, (k) => (k > i ? k + 1 : k));
+          uploaded = null;
+        } catch (e) {
+          if (uploaded) await deleteImages(assets, [uploaded]);
+          if (e?.code !== "left" && onLesson(cur)) say(messageOf(e));
+        } finally { adding = false; addBtn.disabled = false; }
       });
       addBox = h("div", { class: "newtopic" }, h("label", { for: "add-image-file", class: "hand", text: "Bild als neuen Schritt hinzufügen" }), file,
-        h("label", { class: "check" }, hold, "nicht an Claude senden"),
+        h("label", { class: "check" }, hold, "nicht an Claude senden"), h("div", { class: "controls" }, addBtn),
         h("p", { class: "meta", text: canSendImages ? "Das Bild wird privat gespeichert und zum Erklären an Claude gesendet." : "Das Bild wird privat gespeichert. Du beschriftest es selbst." }));
     }
 

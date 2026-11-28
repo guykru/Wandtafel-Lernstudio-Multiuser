@@ -101,6 +101,11 @@ export function createStore(db, { now = () => new Date() } = {}) {
       if (seen.includes(stepIndex)) return;
       await db.doc(`progress/${lessonId}`).set({ lessonId, seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
     },
+    async setSeen(lessonId, seen) {
+      if (!ready) return;
+      const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
+      await db.doc(`progress/${lessonId}`).set({ lessonId, seen: clean, lastVisit: now().toISOString() });
+    },
     async resetProgress(lessonId) { if (ready) await db.doc(`progress/${lessonId}`).delete(); },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
     async getTips() { return cleanTips((await one("settings/tips"))?.items, 6); },

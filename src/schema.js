@@ -127,10 +127,12 @@ export function cleanImage(raw) {
     const x = num(sp.x), y = num(sp.y), w = num(sp.w), h = num(sp.h);
     if (x === null || y === null || w === null || h === null) continue;
     if (x < 0 || y < 0 || x >= 100 || y >= 100 || w <= 0 || h <= 0) continue;
+    const cw = round1(Math.min(w, 100 - x)), ch = round1(Math.min(h, 100 - y));
+    if (cw < 0.5 || ch < 0.5 || round1(x) >= 100 || round1(y) >= 100) continue;
     ids.add(sp.id);
     const next = sp.next === true && !hasNext;
     if (next) hasNext = true;
-    spots.push({ id: sp.id, x: round1(x), y: round1(y), w: round1(Math.min(w, 100 - x)), h: round1(Math.min(h, 100 - y)),
+    spots.push({ id: sp.id, x: round1(x), y: round1(y), w: cw, h: ch,
       label: str(sp.label), text: str(sp.text), next });
   }
   return { assetId: raw.assetId, alt: str(raw.alt), spots };

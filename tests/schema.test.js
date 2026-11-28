@@ -159,3 +159,7 @@ test("assetId mit unerlaubten Zeichen wird abgelehnt", () => {
   const raw = sampleLesson(); raw.steps[0] = imgStep({ assetId: "../x?y" });
   assert.equal("image" in validateLesson(raw).lesson.steps[0], false);
 });
+test("winzige Markierung am Rand wird entfernt statt unsichtbar zu bleiben", () => {
+  const raw = sampleLesson(); raw.steps[0] = imgStep({ spots: [{ id: "a", x: 99.96, y: 10, w: 5, h: 0.04, label: "A" }, { id: "b", x: 10, y: 10, w: 5, h: 5, label: "B" }] });
+  assert.deepEqual(validateLesson(raw).lesson.steps[0].image.spots.map((sp) => sp.id), ["b"]);
+});

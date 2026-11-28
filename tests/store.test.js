@@ -142,3 +142,8 @@ test("Tipps werden gespeichert und gelesen; ohne Eintrag leer", async () => {
   assert.deepEqual(await s.getTips(), [{ topic: "Windows 365", why: "w" }]);
   assert.deepEqual(await createStore(null).getTips(), []);
 });
+test("setSeen schreibt die gesehenen Schritte neu", async () => {
+  const s = createStore(fakeDb());
+  await s.markSeen("l1", 0); await s.setSeen("l1", [2, 1, 1]);
+  assert.deepEqual((await s.getProgress("l1")).seen, [1, 2]);
+});
