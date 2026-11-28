@@ -76,3 +76,7 @@ test("title-Vorgabe gewinnt gegen den Titel aus der Antwort", async () => {
   const { lesson } = await generateQuick(fakeSample([good()]), { ...args, topic: "Scaling Plan", title: "Scaling Plan" });
   assert.equal(lesson.title, "Scaling Plan");
 });
+test("Prompt erklärt die Symbole und nennt die erlaubten Namen", () => {
+  const p = buildLessonPrompt(args);
+  for (const needle of ['"icon"', "server", "cloud", "database", '"type": "icon"']) assert.ok(p.includes(needle), needle);
+});

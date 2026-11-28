@@ -78,3 +78,35 @@ test("leere oder fehlende Szene zeichnet nichts und wirft nicht", () => {
   reveal(svg, ["x"]); highlight(svg, ["x"]);
   assert.equal(svg.querySelectorAll("[data-el]").length, 0);
 });
+test("jedes Symbol aus der Liste hat eine Zeichnung", async () => {
+  const { ICON_NAMES } = await import("../src/schema.js");
+  const { ICONS } = await import("../src/icons.js");
+  for (const name of ICON_NAMES) assert.ok(Array.isArray(ICONS[name]) && ICONS[name].length > 0, name);
+  assert.deepEqual(Object.keys(ICONS).sort(), [...ICON_NAMES].sort());
+});
+test("Kasten mit Symbol zeichnet das Symbol über der Beschriftung", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, { elements: [{ type: "box", id: "a", col: 0, row: 0, colSpan: 1, rowSpan: 1, label: "Server", icon: "server" }] });
+  const g = svg.querySelector('[data-el="a"]');
+  const ico = g.querySelector("g.icon");
+  assert.ok(ico && ico.children.length >= 2);
+  assert.equal(ico.getAttribute("data-icon"), "server");
+  const iconY = Number(/translate\(([\d.]+) ([\d.]+)\)/.exec(ico.getAttribute("transform"))[2]);
+  assert.ok(iconY < Number(g.querySelector("text.lbl").getAttribute("y")));
+  assert.ok(g.classList.contains("hidden"));
+});
+test("freistehendes Symbol hat keinen Rahmen, die Beschriftung steht wörtlich darunter", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, { elements: [{ type: "icon", id: "u", col: 1, row: 1, colSpan: 1, rowSpan: 1, icon: "user", label: "<b>Benutzer</b>" },
+    { type: "box", id: "b", col: 3, row: 1, colSpan: 1, rowSpan: 1, label: "B" }, { type: "arrow", id: "ub", from: "u", to: "b" }] });
+  const g = svg.querySelector('[data-el="u"]');
+  assert.equal(g.querySelector("rect"), null);
+  assert.ok(g.querySelector("g.icon"));
+  assert.equal(g.querySelector("text").textContent, "<b>Benutzer</b>");
+  assert.ok(svg.querySelector('[data-el="ub"] line'));
+});
+test("Kasten ohne Symbol bleibt wie bisher", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, { elements: [{ type: "box", id: "a", col: 0, row: 0, colSpan: 1, rowSpan: 1, label: "A" }] });
+  assert.equal(svg.querySelector("g.icon"), null);
+});

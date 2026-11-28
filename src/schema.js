@@ -2,6 +2,7 @@
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 8;
 export const MIN_STEPS = 5;
+export const ICON_NAMES = ["user", "users", "server", "cloud", "database", "disk", "lock", "key", "shield", "network", "clock", "desktop", "laptop", "mobile", "folder", "file", "globe", "gear", "mail", "app", "warning", "check"];
 
 const str = (v, fallback = "") => (typeof v === "string" ? v : fallback);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -45,17 +46,21 @@ function cleanElements(rawElements, problems, where) {
   for (const e of arr(rawElements)) {
     if (!isObj(e) || !str(e.id) || ids.has(e.id)) { problems.push(`${where}: Element ohne gültige id entfernt`); continue; }
     if (e.type === "arrow") { placed.push(e); continue; }
-    if (!["box", "group", "label"].includes(e.type)) { problems.push(`${where}: unbekannter Elementtyp entfernt`); continue; }
+    if (!["box", "group", "label", "icon"].includes(e.type)) { problems.push(`${where}: unbekannter Elementtyp entfernt`); continue; }
     const col = int(e.col), row = int(e.row);
     const colSpan = int(e.colSpan) ?? 1, rowSpan = int(e.rowSpan) ?? 1;
     const inside = col !== null && row !== null && col >= 0 && row >= 0 && colSpan >= 1 && rowSpan >= 1 &&
       col + colSpan <= GRID.cols && row + rowSpan <= GRID.rows;
     if (!inside) { problems.push(`${where}: Element «${e.id}» liegt ausserhalb des Rasters`); continue; }
     ids.add(e.id);
-    const clean = { type: e.type, id: e.id, col, row, colSpan, rowSpan };
-    if (e.type === "label") clean.text = str(e.text, str(e.label));
+    const icon = ICON_NAMES.includes(e.icon) ? e.icon : null;
+    // Ein freistehendes Symbol ohne gültigen Namen wird ein gewöhnlicher Kasten.
+    const type = e.type === "icon" && !icon ? "box" : e.type;
+    const clean = { type, id: e.id, col, row, colSpan, rowSpan };
+    if (icon && (type === "box" || type === "icon")) clean.icon = icon;
+    if (type === "label") clean.text = str(e.text, str(e.label));
     else clean.label = str(e.label);
-    if (e.type === "box" && str(e.sub)) clean.sub = e.sub;
+    if (type === "box" && str(e.sub)) clean.sub = e.sub;
     if (e.accent === true) clean.accent = true;
     out.push(clean);
   }

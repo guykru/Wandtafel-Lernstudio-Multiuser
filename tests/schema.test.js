@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateLesson, parseLessonText, normalizeTitle, GRID } from "../src/schema.js";
+import { validateLesson, parseLessonText, normalizeTitle, GRID, ICON_NAMES } from "../src/schema.js";
 import { sampleLesson } from "./helpers.js";
 
 test("gültige Lektion bleibt unverändert", () => {
@@ -88,4 +88,26 @@ test("Quellen ohne https werden entfernt, Titel bleibt Text", () => {
 test("normalizeTitle", () => {
   assert.equal(normalizeTitle("  Scaling   Plan "), "scaling plan");
   assert.equal(normalizeTitle("Übersicht"), "übersicht");
+});
+test("Symbol an einem Kasten bleibt erhalten; unbekanntes Symbol fällt weg, der Kasten bleibt", () => {
+  const raw = sampleLesson();
+  raw.steps[0].scene.elements[0].icon = "user";
+  raw.steps[0].scene.elements[1].icon = "raumschiff";
+  const { lesson, problems } = validateLesson(raw);
+  assert.equal(lesson.steps[0].scene.elements[0].icon, "user");
+  assert.equal("icon" in lesson.steps[0].scene.elements[1], false);
+  assert.equal(lesson.steps[0].scene.elements.length, 3);
+  assert.equal(problems.length, 0);
+});
+test("freistehendes Symbol: gültig bleibt es, mit unbekanntem Namen wird es ein Kasten", () => {
+  const raw = sampleLesson();
+  raw.steps[0].scene.elements.push({ type: "icon", id: "c", col: 4, row: 2, icon: "cloud", label: "Azure" });
+  raw.steps[0].scene.elements.push({ type: "icon", id: "d", col: 5, row: 2, icon: "ufo", label: "Etwas" });
+  raw.steps[0].scene.elements.push({ type: "arrow", id: "bc", from: "b", to: "c" });
+  const els = validateLesson(raw).lesson.steps[0].scene.elements;
+  const c = els.find((e) => e.id === "c"), d = els.find((e) => e.id === "d");
+  assert.deepEqual([c.type, c.icon, c.label], ["icon", "cloud", "Azure"]);
+  assert.deepEqual([d.type, d.label, d.icon], ["box", "Etwas", undefined]);
+  assert.ok(els.find((e) => e.id === "bc"), "Pfeil auf ein Symbol ist erlaubt");
+  assert.ok(ICON_NAMES.includes("server") && ICON_NAMES.length >= 20);
 });

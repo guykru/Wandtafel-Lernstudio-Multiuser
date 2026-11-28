@@ -1,5 +1,5 @@
 // Prompts und Schnellversion über `sample`. Höchstens 3 Aufrufe pro Lektion.
-import { parseLessonText, validateLesson } from "./schema.js";
+import { parseLessonText, validateLesson, ICON_NAMES } from "./schema.js";
 
 export const LESSON_FORMAT = `{
   "schemaVersion": 1,
@@ -10,7 +10,8 @@ export const LESSON_FORMAT = `{
     {
       "title": "Titel des Schritts",
       "scene": { "elements": [
-        { "type": "box", "id": "a", "col": 0, "row": 1, "colSpan": 1, "rowSpan": 1, "label": "Text", "sub": "optional", "accent": false },
+        { "type": "box", "id": "a", "col": 0, "row": 1, "colSpan": 1, "rowSpan": 1, "label": "Text", "sub": "optional", "icon": "server", "accent": false },
+        { "type": "icon", "id": "u", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "icon": "user", "label": "Benutzer" },
         { "type": "group", "id": "g", "col": 2, "row": 0, "colSpan": 3, "rowSpan": 3, "label": "Rahmen um mehrere Kästen" },
         { "type": "label", "id": "n", "col": 0, "row": 3, "colSpan": 3, "rowSpan": 1, "text": "freie Notiz" },
         { "type": "arrow", "id": "p1", "from": "a", "to": "g", "label": "optional" }
@@ -34,6 +35,7 @@ export const LESSON_RULES = `Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
 - 5 bis 8 Schritte. Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Elemente. Jede id ist innerhalb eines Schritts eindeutig.
 - Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile. Ein Pfeil erscheint frühestens mit seinem Ziel.
+- Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: ${ICON_NAMES.join(", ")}. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt; nicht jeder Kasten braucht eines. "icon" ist optional.
 - Beschriftungen auf der Tafel sind kurz (höchstens 3 Wörter); die Erklärung steht in den gesprochenen Zeilen.
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".

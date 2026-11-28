@@ -1,5 +1,6 @@
 // Tafel zeichnen: Raster-Layout und SVG. Texte nur über textContent.
 import { GRID } from "./schema.js";
+import { ICONS } from "./icons.js";
 
 export const BOARD = { w: 960, h: 520 };
 const PAD = 12;
@@ -68,6 +69,21 @@ function addText(doc, g, lines, x, y, cls, lineHeight) {
   return t;
 }
 
+// Zeichnet ein Piktogramm (24er-Feld) mit der Mitte bei cx/cy in der Grösse `size`.
+function addIcon(doc, g, name, cx, cy, size) {
+  const shapes = ICONS[name];
+  if (!shapes) return null;
+  const k = size / 24;
+  const ico = el(doc, "g", { class: "icon", "data-icon": name, transform: `translate(${cx - size / 2} ${cy - size / 2}) scale(${k})` });
+  for (const [kind, ...v] of shapes) {
+    if (kind === "path") ico.appendChild(el(doc, "path", { d: v[0] }));
+    else if (kind === "circle") ico.appendChild(el(doc, "circle", { cx: v[0], cy: v[1], r: v[2] }));
+    else if (kind === "rect") ico.appendChild(el(doc, "rect", { x: v[0], y: v[1], width: v[2], height: v[3], rx: v[4] ?? 0 }));
+  }
+  g.appendChild(ico);
+  return ico;
+}
+
 export function renderScene(svg, scene) {
   const doc = svg.ownerDocument;
   while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -77,13 +93,18 @@ export function renderScene(svg, scene) {
   marker.appendChild(el(doc, "path", { d: "M0 0L10 5L0 10", class: "arrowhead" }));
   defs.appendChild(marker); svg.appendChild(defs);
   const { boxes, arrows } = layoutScene(scene);
-  const order = { group: 0, box: 1, label: 2 };
+  const order = { group: 0, box: 1, icon: 1, label: 2 };
   for (const b of [...boxes].sort((p, q) => order[p.type] - order[q.type])) {
     const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}` });
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     const maxChars = Math.max(6, Math.floor(b.w / 11));
     if (b.type === "label") {
       addText(doc, g, wrapText(b.text, maxChars), cx, cy + 6, "lbl", 24);
+    } else if (b.type === "icon") {
+      const lines = b.label ? wrapText(b.label, maxChars).slice(0, 1) : [];
+      const size = Math.min(56, b.h - (lines.length ? 34 : 8));
+      addIcon(doc, g, b.icon, cx, cy - (lines.length ? 14 : 0), size);
+      if (lines.length) addText(doc, g, lines, cx, cy + size / 2 + 12, "lbl", 24);
     } else {
       const rect = el(doc, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, class: "stroke", ...(b.type === "group" ? {} : { pathLength: 100 }) });
       g.appendChild(rect);
@@ -91,7 +112,10 @@ export function renderScene(svg, scene) {
         addText(doc, g, wrapText(b.label, maxChars).slice(0, 1), cx, b.y + 24, "lbl small", 22);
       } else {
         const lines = wrapText(b.label, maxChars);
-        const top = cy + 6 - (lines.length - 1) * 12 - (b.sub ? 10 : 0);
+        const ICON = 30;
+        const shift = b.icon ? (ICON + 4) / 2 : 0;
+        const top = cy + 6 - (lines.length - 1) * 12 - (b.sub ? 10 : 0) + shift;
+        if (b.icon) addIcon(doc, g, b.icon, cx, top - 22 - ICON / 2, ICON);
         addText(doc, g, lines, cx, top, "lbl", 24);
         if (b.sub) addText(doc, g, wrapText(b.sub, maxChars + 4).slice(0, 1), cx, top + lines.length * 24, "sub", 20);
       }
