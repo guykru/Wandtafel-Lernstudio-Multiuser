@@ -19,11 +19,12 @@ export function buildSheet(doc, lesson) {
   const root = el("section", "sheet"); root.id = "sheet"; root.setAttribute("aria-label", "Spickzettel");
   const title = el("h2", "hand", d.title); title.setAttribute("translate", "no"); root.appendChild(title);
   if (d.asOf) root.appendChild(el("p", "meta", `Stand ${d.asOf}`));
-  // Schlussbild: die Tafel des letzten Schritts ohne Bild, alles aufgedeckt
-  const last = (lesson.steps ?? []).map((s, i) => (s.image ? -1 : i)).filter((i) => i >= 0).pop();
-  if (last !== undefined) {
-    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Schlussbild der Lektion");
-    renderScene(svg, sceneOf(lesson, last).elements ? { elements: sceneOf(lesson, last).elements } : sceneOf(lesson, last)); revealAll(svg);
+  // Tafelbild: der Schritt mit den meisten Elementen (bei Gleichstand der spätere), alles aufgedeckt
+  let best = -1, most = 0;
+  (lesson.steps ?? []).forEach((st, i) => { if (st.image) return; const n = sceneOf(lesson, i).elements.length; if (n >= most && n > 0) { most = n; best = i; } });
+  if (best >= 0) {
+    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild der Lektion");
+    renderScene(svg, sceneOf(lesson, best)); revealAll(svg);
     root.appendChild(svg);
   }
   const part = (cls, heading) => { const s = el("div", cls); s.appendChild(el("h3", "", heading)); root.appendChild(s); return s; };

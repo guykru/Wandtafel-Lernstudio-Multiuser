@@ -35,3 +35,11 @@ test("Spickzettel als Datei: eigenständiges HTML, Inhalte sind maskiert", () =>
   assert.ok(html.includes("AVD &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;mehr&quot;"));
   assert.ok(html.includes("Get-AzWvdHostPool"));
 });
+test("Spickzettel zeigt das vollste Tafelbild, nicht einfach das letzte", () => {
+  const win = makeDom("<body></body>");
+  const l = sampleLesson();
+  l.steps[4].scene = { elements: [{ type: "label", id: "z", col: 0, row: 0, text: "Fazit" }] };
+  const el = buildSheet(win.document, l);
+  assert.ok(el.querySelector('svg.board [data-el="b"]'));
+  assert.equal(el.querySelector('svg.board [data-el="z"]'), null);
+});

@@ -312,10 +312,11 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 .sheet dt { font-weight: 600; }
 .sheet dd { margin: 0 0 6px 16px; }
 .sheet pre { margin: 2px 0; padding: 8px 10px; background: var(--board-dark); border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
-.sheet svg.board { max-width: 520px; display: block; margin: 8px 0; }
+.sheet svg.board { width: 100%; max-width: 520px; height: auto; min-width: 0; display: block; margin: 8px 0; }
 @media (max-width: 600px) { .lessonlist th:nth-child(2), .lessonlist td:nth-child(2) { display: none; } }
 /* Druck: ist der Spickzettel offen, wird nur er gedruckt – schwarz auf weiss */
 @media print {
+  :root:has(#sheet), :root:has(#sheet) body { background: #fff !important; }
   :root:has(#sheet) body * { visibility: hidden; }
   :root:has(#sheet) #sheet, :root:has(#sheet) #sheet * { visibility: visible; color: #000 !important; }
   :root:has(#sheet) #sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; background: #fff; }
