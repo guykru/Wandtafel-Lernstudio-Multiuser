@@ -1,9 +1,11 @@
 // Verdrahtung: Fähigkeiten laden, Ansichten zeichnen, Aktionen ausführen.
-import { validateLesson, normalizeTitle } from "./schema.js";
+import { validateLesson, normalizeTitle, hasImages, imageAssetIds, MAX_STEPS } from "./schema.js";
 import { createVoice } from "./voice.js";
 import { createPlayer } from "./player.js";
 import { createStore } from "./store.js";
-import { generateQuick, generateTips } from "./generate.js";
+import { generateQuick, generateTips, generateFromImages, generateImageStep } from "./generate.js";
+import { checkFiles, shrinkImage, uploadImage, deleteImages, imageUrl } from "./images.js";
+import { renderSpotEditor } from "./editor.js";
 import { classifyInput, extractPdfText } from "./sources.js";
 import { askQuestion, createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
@@ -21,11 +23,11 @@ const MESSAGES = {
   no_db: "Speichern ist hier nicht möglich.",
   quota_exceeded: "Der Speicher der App ist voll.",
 };
-const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf"];
+const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps"];
 const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
-export async function startApp({ claude, document: doc, now = () => new Date(), wait } = {}) {
+export async function startApp({ claude, document: doc, now = () => new Date(), wait, shrink = shrinkImage } = {}) {
   const win = doc.defaultView;
   const root = doc.getElementById("app");
   const h = (tag, props = {}, ...children) => {
@@ -51,7 +53,25 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const view = h("main", { id: "view" }, h("p", { text: "Lade …" }));
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
 
-  const [db, sample, tts, dictationCap, desktop] = await Promise.all(["db", "sample", "tts", "dictation", "desktop"].map(use));
+  const [db, sample, tts, dictationCap, desktop, assets] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets"].map(use));
+  // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
+  let imageLimits = null;
+  try { imageLimits = (await sample?.limits?.())?.images ?? null; } catch { imageLimits = null; }
+  const canSendImages = !!sample && !!imageLimits;
+  // Prüft, verkleinert und speichert Bilddateien. Liefert [{ assetId, blob, name }].
+  async function storeImages(files, say) {
+    const { ok, problems } = checkFiles(files, imageLimits ?? {});
+    if (!ok.length) throw { code: "bad_files", message: problems.join(" ") || "Wähl zuerst ein Bild aus." };
+    const done = [];
+    try {
+      for (const f of ok) {
+        say(`«${f.name}» wird gespeichert …`);
+        const blob = await shrink(f);
+        done.push({ ...(await uploadImage(assets, blob)), blob, name: f.name });
+      }
+    } catch (e) { await deleteImages(assets, done.map((d) => d.assetId)); throw e; }
+    return { images: done, problems };
+  }
   const store = createStore(db, { now });
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
@@ -91,7 +111,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   async function removeLesson(id) {
     const wasCurrent = state.current?.id === id;
     if (wasCurrent) stopCurrent();
+    const pictures = imageAssetIds(allLessons().find((l) => l.id === id));
     if (store.ready) await store.deleteLesson(id); else state.local.delete(id);
+    await deleteImages(assets, pictures);
     state.lessons = state.lessons.filter((l) => l.id !== id);
     state.queue = state.queue.filter((q) => q.lessonId !== id);
     state.signatures.delete(id);
@@ -192,8 +214,24 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const pdf = h("input", { id: "new-pdf", type: "file", accept: "application/pdf,.pdf", "aria-label": "PDF auswählen" });
     const msg = h("p", { id: "new-msg", class: "msg", role: "status" });
     const go = h("button", { type: "submit", class: "primary", text: "Lektion erstellen" });
-    const more = h("details", {}, h("summary", { text: "Aus Website, Text oder PDF" }),
-      h("div", { class: "newtopic" }, url, text, pdf));
+    let images = null, imageList = null, imageBox = null;
+    if (assets) {
+      images = h("input", { id: "new-images", type: "file", multiple: true, accept: "image/png,image/jpeg,image/webp", "aria-label": "Screenshots auswählen" });
+      imageList = h("div", { id: "image-list" });
+      const hint = h("p", { id: "image-hint", class: "meta", text: canSendImages
+        ? "Die Bilder werden privat in der App gespeichert und zum Erklären an Claude gesendet. Ein einzelner Screenshot ohne Thema reicht: Die App baut daraus eine Lektion zu allem, was darauf zu sehen ist."
+        : "Die Bilder werden privat in der App gespeichert. In diesem Fenster kann die App sie nicht an Claude senden, du beschriftest sie selbst." });
+      images.addEventListener("change", () => {
+        imageList.replaceChildren(...Array.from(images.files ?? []).map((f) => {
+          const hold = h("input", { type: "checkbox", class: "img-hold" });
+          if (!canSendImages) { hold.checked = true; hold.disabled = true; }
+          return h("label", { class: "check" }, hold, `${f.name} – nicht an Claude senden`);
+        }));
+      });
+      imageBox = h("div", { class: "newtopic" }, h("span", { text: "Screenshots (bis zu 8)" }), images, imageList, hint);
+    }
+    const more = h("details", {}, h("summary", { text: assets ? "Aus Bildern, Website, Text oder PDF" : "Aus Website, Text oder PDF" }),
+      h("div", { class: "newtopic" }, imageBox, url, text, pdf));
     const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
       h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, go), more, msg);
     const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
@@ -222,7 +260,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     });
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg };
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList };
     view.replaceChildren(form, h("div", { class: "frame" }, empty, svg), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, tipsBox, queueTitle, queue);
     refreshMap();
   }
@@ -233,6 +271,22 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const say = (t) => { p.msg.textContent = t; };
     p.go.disabled = true;
     try {
+      const picked = Array.from(p.images?.files ?? []);
+      if (picked.length && !p.url.value.trim()) {
+        const holds = [...p.imageList.querySelectorAll(".img-hold")].map((c) => c.checked);
+        const { images: stored, problems } = await storeImages(picked, say);
+        say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
+        let result;
+        try {
+          result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(),
+            images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && !holds[picked.findIndex((f) => f.name === im.name)] })) });
+        } catch (e) { await deleteImages(assets, stored.map((im) => im.assetId)); throw e; }
+        const id = await keepLesson(result.lesson);
+        say(problems.join(" "));
+        p.images.value = ""; p.imageList.replaceChildren(); p.topic.value = "";
+        if (mapParts === p) await openLesson(id, { play: true }); else if (mapParts) refreshMap();
+        return;
+      }
       const file = p.pdf.files?.[0];
       let pdfText;
       if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
@@ -296,13 +350,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
       meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, rel: "noopener", text: s.title || s.url }) : h("span", { text: s.title }));
     });
-    if (quick || lesson.cloud) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
+    const own = lesson.sourceType === "document";
+    if (!own && (quick || lesson.cloud)) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
 
     const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
     const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
     const research = h("button", { type: "button", "data-act": "research" });
     const updateResearch = () => {
       const pending = pendingFor(cur.id);
+      research.hidden = hasImages(lesson); // Der Task würde die Lektion ersetzen, die Bilder gingen verloren.
       research.textContent = pending ? queueLabel(pending, now()) : quick ? "Gründlich recherchieren" : "Aktualisieren";
       research.setAttribute("aria-disabled", pending ? "true" : "false");
     };
@@ -325,9 +381,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const seenSet = cur.seen ?? (cur.seen = new Set());
     const showCount = (i) => { count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`; };
     const firstUnseen = lesson.steps.findIndex((_, i) => !seenSet.has(i));
-    const startAt = firstUnseen < 0 ? 0 : firstUnseen;
-    const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, voice, autoPlay: !!state.settings.autoPlay, wait,
-      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; },
+    const startAt = Number.isInteger(cur.startAt) ? Math.min(cur.startAt, lesson.steps.length - 1) : firstUnseen < 0 ? 0 : firstUnseen;
+    cur.startAt = undefined;
+    const imageEl = h("div", { class: "imagestep" }); imageEl.hidden = true;
+    const editBox = h("div", { id: "edit-box" });
+    const editBtn = h("button", { type: "button", "data-act": "edit-spots", text: "Markierungen bearbeiten" });
+    editBtn.hidden = true;
+    const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait,
+      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready; editBox.replaceChildren(); },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
       onState: () => updatePlay() });
     cur.player = player;
@@ -362,6 +423,73 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { player.pause(); dictation.start(); } });
     askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
 
+    // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
+    async function saveEdited(steps, startAt) {
+      const next = validateLesson({ ...lesson, steps }).lesson;
+      const full = { ...next, id: cur.id };
+      state.signatures.set(cur.id, signature(full));
+      if (store.ready) await store.saveLesson(full); else state.local.set(cur.id, full);
+      state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
+      player.stop();
+      state.current = { ...cur, lesson: full, player: null, play: false, startAt };
+      showLesson();
+    }
+    // Markierungen bearbeiten
+    editBtn.addEventListener("click", () => {
+      const i = player.state().index, step = lesson.steps[i];
+      if (!step.image) return;
+      player.stop(); updatePlay();
+      const holder = h("div", {});
+      const ed = renderSpotEditor(holder, step.image, { url: imageUrl(step.image.assetId) });
+      const confirmBox = h("div", {});
+      const save = h("button", { type: "button", class: "primary", "data-act": "spots-save", text: "Speichern", onclick: async () => {
+        try { await saveEdited(lesson.steps.map((st, k) => (k === i ? { ...st, image: ed.getImage() } : st)), i); } catch (e) { say(messageOf(e)); }
+      } });
+      const cancel = h("button", { type: "button", text: "Abbrechen", onclick: () => { player.show(i); } });
+      const del = h("button", { type: "button", "data-act": "step-delete", text: "Bildschritt löschen", onclick: () => {
+        if (lesson.steps.length <= 1) { say("Der letzte Schritt lässt sich nicht löschen. Lösch stattdessen die Lektion."); return; }
+        const yes = h("button", { type: "button", "data-act": "step-delete-confirm", text: "Endgültig löschen", onclick: async () => {
+          try {
+            const rest = lesson.steps.filter((_, k) => k !== i);
+            await saveEdited(rest, Math.max(0, i - 1));
+            if (!rest.some((st) => st.image?.assetId === step.image.assetId)) await deleteImages(assets, [step.image.assetId]);
+          } catch (e) { say(messageOf(e)); }
+        } });
+        confirmBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Diesen Bildschritt und sein Bild wirklich löschen? Das lässt sich nicht rückgängig machen." }),
+          h("div", { class: "controls" }, yes, h("button", { type: "button", text: "Abbrechen", onclick: () => confirmBox.replaceChildren() }))));
+      } });
+      imageEl.hidden = true;
+      editBox.replaceChildren(holder, h("div", { class: "controls" }, save, cancel, del), confirmBox);
+    });
+    // Bild nachträglich anhängen
+    let addBox = null;
+    if (assets && store.ready) {
+      const file = h("input", { id: "add-image-file", type: "file", accept: "image/png,image/jpeg,image/webp", "aria-label": "Bild für einen neuen Schritt auswählen" });
+      const hold = h("input", { id: "add-image-hold", type: "checkbox" });
+      if (!canSendImages) { hold.checked = true; hold.disabled = true; }
+      let adding = false;
+      file.addEventListener("change", async () => {
+        const picked = Array.from(file.files ?? []).slice(0, 1);
+        if (!picked.length || adding) return;
+        adding = true;
+        try {
+          if (lesson.steps.length >= MAX_STEPS) throw { code: "too_many_steps", message: "Eine Lektion hat höchstens 8 Schritte. Lösch zuerst einen Schritt." };
+          const i = player.state().index;
+          player.pause();
+          const { images: stored } = await storeImages(picked, say);
+          say("Das Bild wird angeschaut …");
+          let step;
+          try { step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), image: { assetId: stored[0].assetId, blob: stored[0].blob, send: canSendImages && !hold.checked } }); }
+          catch (e) { await deleteImages(assets, [stored[0].assetId]); throw e; }
+          if (!onLesson(cur)) { await deleteImages(assets, [stored[0].assetId]); return; }
+          await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1);
+        } catch (e) { say(messageOf(e)); } finally { adding = false; try { file.value = ""; } catch { /* egal */ } }
+      });
+      addBox = h("div", { class: "newtopic" }, h("label", { for: "add-image-file", class: "hand", text: "Bild als neuen Schritt hinzufügen" }), file,
+        h("label", { class: "check" }, hold, "nicht an Claude senden"),
+        h("p", { class: "meta", text: canSendImages ? "Das Bild wird privat gespeichert und zum Erklären an Claude gesendet." : "Das Bild wird privat gespeichert. Du beschriftest es selbst." }));
+    }
+
     // Löschen mit Rückfrage in der Seite
     const deleteBox = h("div", { id: "delete-box" });
     const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen" });
@@ -384,14 +512,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const chips = h("div", { class: "chips", "aria-label": "Begriffe zum Vertiefen" },
       ...lesson.terms.map((t) => h("button", { type: "button", class: "chip", title: t.hint || null, text: t.term, onclick: () => branch(t.term) })));
 
-    view.replaceChildren(
+    view.replaceChildren(...[
       h("div", { class: "frame" },
-        h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: quick ? "Schnellversion" : "Recherchiert" })),
-        meta, stepTitle, h("div", { class: "boardwrap" }, svg),
+        h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
+        meta, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { player.next(); updatePlay(); } }),
-          count, h("span", { class: "grow" }), voiceSel, research,
+          count, h("span", { class: "grow" }), editBtn, voiceSel, research,
           h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
         spoken, demo, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
@@ -400,7 +528,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
         ...lesson.next.map((t) => h("p", {}, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
           t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
-      h("p", {}, deleteBtn), deleteBox);
+      addBox, h("p", {}, deleteBtn), deleteBox].filter(Boolean));
     updateResearch();
     if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);
     updatePlay();
@@ -469,7 +597,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("li", { text: `Eingebaute Stimme: ${yes(hasSystem)}` }),
       h("li", { text: `Mikrofon: ${yes(dictation.available)}` }),
       h("li", { text: `Lektionen erzeugen: ${yes(!!sample)}` }),
-      h("li", { text: `Speichern: ${yes(store.ready)}` })));
+      h("li", { text: `Speichern: ${yes(store.ready)}` }),
+      h("li", { text: `Bilder speichern: ${yes(!!assets)}` }),
+      h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
     if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
     if (hasSystem) extra.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
     try {

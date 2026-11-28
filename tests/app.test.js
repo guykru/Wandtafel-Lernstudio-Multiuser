@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp } from "../src/app.js";
 import { makeDom } from "./dom.js";
-import { fakeDb, fakeSample, fakeTts, fakeDictation, fakeSynth, FakeUtterance, VOICES, noWait } from "./fakes.js";
+import { fakeDb, fakeSample, fakeTts, fakeDictation, fakeSynth, FakeUtterance, VOICES, noWait, fakeAssets, withImages } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
@@ -12,7 +12,7 @@ async function boot({ caps = {}, hash = "", prepare } = {}) {
   if (prepare) prepare(win);
   if (hash) win.location.hash = hash;
   const claude = { use: async (n) => caps[n] ?? null };
-  await startApp({ claude, document: win.document, now: () => NOW, wait: noWait });
+  await startApp({ claude, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f });
   await tick();
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
   const submit = (form) => form.dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
@@ -395,4 +395,153 @@ test("Lektion ohne Tipps zeigt den Abschnitt nicht", async () => {
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win);
   assert.equal($("#next"), null);
+});
+
+// ---------- Bilder ----------
+const pick = (win, input, files) => { Object.defineProperty(input, "files", { value: files, configurable: true }); input.dispatchEvent(new win.Event("change", { bubbles: true })); };
+const png = (win, name = "portal.png") => new win.File(["x"], name, { type: "image/png" });
+const shotReply = () => JSON.stringify({ title: "Azure Portal: Host pools", topic: "Host pools", cloud: true,
+  steps: [{ title: "Was du siehst", image: { index: 0, alt: "Liste der Host Pools", spots: [{ id: "s1", x: 5, y: 10, w: 20, h: 6, label: "Create", text: "Legt einen Host Pool an", next: false }] },
+    lines: [{ text: "Oben links legst du einen Host Pool an.", language: "de", reveal: ["s1"] }] }, ...sampleLesson().steps.slice(0, 3)],
+  terms: [{ term: "Create", hint: "anlegen" }], cards: [], next: [] });
+const imageLesson = () => ({ ...sampleLesson(), id: "l1", steps: [
+  { title: "Portal", image: { assetId: "asset900", alt: "Portal", spots: [{ id: "s1", x: 5, y: 10, w: 20, h: 6, label: "Create", text: "Anlegen", next: false }] }, lines: [{ text: "Schau.", language: "de", reveal: ["s1"] }] },
+  ...sampleLesson().steps.slice(0, 3)] });
+const seededImage = () => { const db = fakeDb(); db.data.set("lessons/l1", imageLesson()); db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false }); return db; };
+
+test("ein Screenshot ohne Thema wird gespeichert, an Claude gesendet und als Bildschritt gezeigt", async () => {
+  const db = fakeDb(); const assets = fakeAssets(); const sample = withImages(fakeSample([shotReply()]));
+  const { $, submit, win } = await boot({ caps: { db, sample, assets } });
+  assert.match($("#image-hint").textContent, /privat in der App gespeichert und zum Erklären an Claude gesendet/);
+  pick(win, $("#new-images"), [png(win)]); await tick();
+  submit($("#new-form")); await tick(60);
+  assert.equal(assets.uploads.length, 1);
+  assert.equal(sample.calls[0].opts.images.length, 1);
+  const saved = [...db.data.entries()].find(([k]) => k.startsWith("lessons/"))[1];
+  assert.equal(saved.steps[0].image.assetId, "asset001");
+  assert.equal($(".frame h2").textContent, "Azure Portal: Host pools");
+  assert.equal($(".shot img").getAttribute("src"), "/_blob/asset001");
+  assert.equal($(".shot button.spot").getAttribute("aria-label"), "Create");
+  assert.equal($('[data-act="research"]').hidden, true);
+});
+test("«nicht an Claude senden» mit Thema: kein Bild im Aufruf, leerer Bildschritt", async () => {
+  const db = fakeDb(); const assets = fakeAssets(); const sample = withImages(fakeSample([JSON.stringify(sampleLesson())]));
+  const { $, submit, win } = await boot({ caps: { db, sample, assets } });
+  $("#new-topic").value = "AVD";
+  pick(win, $("#new-images"), [png(win, "geheim.png")]); await tick();
+  $("#image-list .img-hold").checked = true;
+  submit($("#new-form")); await tick(60);
+  assert.equal(sample.calls[0].opts.images, undefined);
+  const saved = [...db.data.entries()].find(([k]) => k.startsWith("lessons/"))[1];
+  assert.equal(saved.steps.at(-1).image.assetId, "asset001");
+  assert.equal(saved.steps.at(-1).image.spots.length, 0);
+});
+test("falscher Dateityp wird gemeldet und nicht hochgeladen", async () => {
+  const assets = fakeAssets();
+  const { $, submit, win } = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([])), assets } });
+  pick(win, $("#new-images"), [new win.File(["x"], "notiz.pdf", { type: "application/pdf" })]); await tick();
+  submit($("#new-form")); await tick(30);
+  assert.match($("#new-msg").textContent, /notiz\.pdf/);
+  assert.equal(assets.uploads.length, 0);
+});
+test("schlägt das Erzeugen fehl, wird das hochgeladene Bild wieder gelöscht", async () => {
+  const db = fakeDb(); const assets = fakeAssets();
+  const { $, submit, win } = await boot({ caps: { db, sample: withImages(fakeSample(["Müll"])), assets } });
+  pick(win, $("#new-images"), [png(win)]); await tick();
+  submit($("#new-form")); await tick(60);
+  assert.deepEqual(assets.deleted, ["asset001"]);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("lessons/")).length, 0);
+  assert.match($("#new-msg").textContent, /Das hat nicht geklappt/);
+});
+test("ohne Bildspeicher gibt es keine Bild-Auswahl", async () => {
+  const { $ } = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) } });
+  assert.equal($("#new-images"), null);
+});
+test("Markierungen bearbeiten und speichern: Lektion aktualisiert, Fortschritt bleibt", async () => {
+  const db = seededImage(); db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "" });
+  const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
+  await openL1($, win);
+  $('[data-act="prev"]').click(); $('[data-act="prev"]').click(); await tick();
+  assert.equal($('[data-act="edit-spots"]').hidden, false);
+  $('[data-act="edit-spots"]').click(); await tick();
+  const label = $("input.spot-label"); label.value = "Erstellen"; label.dispatchEvent(new win.Event("input", { bubbles: true }));
+  $('[data-act="spots-save"]').click(); await tick(40);
+  assert.equal(db.data.get("lessons/l1").steps[0].image.spots[0].label, "Erstellen");
+  assert.deepEqual(db.data.get("progress/l1").seen.slice(0, 2), [0, 1]);
+  assert.equal($(".shot button.spot").getAttribute("aria-label"), "Erstellen");
+  assert.equal($("input.spot-label"), null);
+});
+test("auf einem Tafelschritt gibt es kein «Markierungen bearbeiten»", async () => {
+  const { $, win } = await boot({ caps: { db: seeded(), assets: fakeAssets() } });
+  await openL1($, win);
+  assert.equal($('[data-act="edit-spots"]').hidden, true);
+});
+test("Bildschritt löschen: nach Rückfrage ist der Schritt weg und das Bild gelöscht", async () => {
+  const db = seededImage(); const assets = fakeAssets();
+  const { $, win } = await boot({ caps: { db, assets } });
+  await openL1($, win);
+  $('[data-act="prev"]').click(); $('[data-act="prev"]').click(); await tick();
+  $('[data-act="edit-spots"]').click(); await tick();
+  $('[data-act="step-delete"]').click(); await tick();
+  assert.equal(db.data.get("lessons/l1").steps.length, 4);
+  $('[data-act="step-delete-confirm"]').click(); await tick(40);
+  assert.equal(db.data.get("lessons/l1").steps.length, 3);
+  assert.deepEqual(assets.deleted, ["asset900"]);
+  assert.equal($(".shot"), null);
+});
+test("Lektion mit Bildern löschen entfernt auch die Bilder", async () => {
+  const db = seededImage(); const assets = fakeAssets();
+  const { $, win } = await boot({ caps: { db, assets } });
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick();
+  $('[data-act="delete-confirm"]').click(); await tick(40);
+  assert.equal(db.data.has("lessons/l1"), false);
+  assert.deepEqual(assets.deleted, ["asset900"]);
+});
+test("Bild hinzufügen: neuer Bildschritt nach dem aktuellen, mit Vorschlag von Claude", async () => {
+  const db = seeded(); db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false });
+  const assets = fakeAssets();
+  const reply = JSON.stringify({ title: "Scaling plan", image: { index: 0, alt: "Plan", spots: [{ id: "s1", x: 1, y: 1, w: 10, h: 10, label: "Schedule", text: "Zeitplan" }] }, lines: [{ text: "Hier der Zeitplan.", language: "de", reveal: ["s1"] }] });
+  const sample = withImages(fakeSample([reply]));
+  const { $, win } = await boot({ caps: { db, sample, assets } });
+  await openL1($, win);
+  pick(win, $("#add-image-file"), [png(win)]); await tick(60);
+  const steps = db.data.get("lessons/l1").steps;
+  assert.equal(steps.length, 6);
+  assert.equal(steps[1].image.assetId, "asset001");
+  assert.match($(".count").textContent, /Schritt 2 \/ 6/);
+  assert.equal($(".shot img").getAttribute("src"), "/_blob/asset001");
+});
+test("Bild hinzufügen bei 8 Schritten wird abgelehnt, ohne hochzuladen", async () => {
+  const db = fakeDb(); const full = sampleLesson(); full.steps = [...full.steps, ...full.steps.slice(0, 3)];
+  db.data.set("lessons/l1", { ...full, id: "l1" });
+  const assets = fakeAssets();
+  const { $, win } = await boot({ caps: { db, sample: withImages(fakeSample([])), assets } });
+  await openL1($, win);
+  pick(win, $("#add-image-file"), [png(win)]); await tick(40);
+  assert.match($("#lesson-msg").textContent, /höchstens 8 Schritte/);
+  assert.equal(assets.uploads.length, 0);
+});
+test("Profil zeigt, ob Bilder gespeichert und an Claude gesendet werden können", async () => {
+  const a = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([])), assets: fakeAssets() }, hash: "#profil" });
+  assert.match(a.$("#status").textContent, /Bilder speichern: verfügbar/);
+  assert.match(a.$("#status").textContent, /Bilder an Claude senden: verfügbar/);
+  const b = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) }, hash: "#profil" });
+  assert.match(b.$("#status").textContent, /Bilder speichern: nicht verfügbar/);
+});
+test("Lektionsansicht schreibt nie das Wort «null» auf die Seite", async () => {
+  const a = await boot({ caps: { db: seeded() } });
+  await openL1(a.$, a.win);
+  assert.doesNotMatch(a.$("#view").textContent, /null|undefined/);
+  const b = await boot({ caps: { db: seededImage(), assets: fakeAssets() } });
+  await openL1(b.$, b.win);
+  assert.doesNotMatch(b.$("#view").textContent, /null|undefined/);
+});
+test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes Claude-Wissen, Marke «Eigene Unterlage»", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...imageLesson(), sourceType: "document", cloud: true });
+  const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
+  await openL1($, win);
+  assert.equal($(".badge").textContent, "Eigene Unterlage");
+  assert.doesNotMatch($(".meta").textContent, /veraltet/);
+  assert.match($(".meta").textContent, /Quelle: eigene Unterlage/);
 });

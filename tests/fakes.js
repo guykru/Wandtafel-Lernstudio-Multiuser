@@ -78,3 +78,11 @@ export const VOICES = [
   { name: "Petra (Premium)", lang: "de-DE", voiceURI: "com.apple.voice.premium.de-DE.Petra" },
   { name: "Anna", lang: "de-DE", voiceURI: "com.apple.voice.compact.de-DE.Anna" },
 ];
+
+export function fakeAssets() {
+  const a = { uploads: [], deleted: [],
+    async upload(blob) { const id = "asset" + String(a.uploads.length + 1).padStart(3, "0"); a.uploads.push({ id, blob }); return { id, url: "/_blob/" + id, sizeBytes: blob.size ?? 0, contentType: blob.type ?? "" }; },
+    async delete(id) { a.deleted.push(id); }, async list() { return { assets: [], usage: {} }; } };
+  return a;
+}
+export const withImages = (sample, maxCount = 5) => { sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount, maxInputBytes: 20971520, mediaTypes: ["image/png", "image/jpeg", "image/webp"] } }); return sample; };
