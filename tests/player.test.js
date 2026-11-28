@@ -289,3 +289,17 @@ test("gesprochene Zeilen tragen immer ihre Sprache, auch wenn die Seite in einer
   const src = (await import("node:fs")).readFileSync(new URL("../src/player.js", import.meta.url), "utf8");
   assert.doesNotMatch(src, /language !== "de"\) p\.lang/);
 });
+test("mit ausgeschaltetem Warten läuft Auto-Play auch über einen Schritt mit Demo weiter", async () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  const textEl = win.document.createElement("div"), demoEl = win.document.createElement("div");
+  const raw = sampleLesson();
+  raw.steps[1].demo = { type: "toggle", prompt: "p", switches: [{ id: "s", label: "L", on: false }], outcomes: [], fallback: "f" };
+  const lesson = validateLesson(raw).lesson, steps = [];
+  let waitAtDemo = false;
+  const player = createPlayer({ lesson, svg, textEl, demoEl, voice: createVoice({ mode: "off", wait: noWait }), autoPlay: true, wait: noWait, pauseAtDemo: () => waitAtDemo, onStep: (i) => steps.push(i) });
+  player.go(0); await tick(); await tick(); await tick();
+  assert.ok(steps.includes(2), "Schritte: " + steps.join(","));
+  waitAtDemo = true; steps.length = 0;            // die Einstellung gilt sofort, ohne die Lektion neu zu öffnen
+  player.go(0); await tick(); await tick(); await tick();
+  assert.deepEqual(steps, [0, 1]);
+});

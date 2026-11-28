@@ -1022,6 +1022,8 @@ export const EN = new Map([
 ["Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)", "If the Claude voice hits its limit or fails, the built-in voice takes over (otherwise the lesson continues without sound)"],
 ["Die Claude-Stimme hat ihr Limit erreicht. Bis dahin läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.", "The Claude voice has reached its limit. Until it is free again the lesson continues without sound. For sound, choose the built-in voice in the “More” menu."],
 ["Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.", "The Claude voice cannot be reached right now. For the time being the lesson continues without sound. For sound, choose the built-in voice in the “More” menu."]
+,
+["Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich", "After a step with a demo or an image, playback waits for you"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]

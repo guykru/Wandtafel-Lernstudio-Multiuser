@@ -3,7 +3,7 @@ import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 import { cleanExtras, isEmpty } from "./extras.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 export const TEXT_PART = 20000;
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));

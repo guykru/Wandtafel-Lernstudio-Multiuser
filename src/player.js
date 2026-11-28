@@ -6,7 +6,7 @@ import { renderImageStep, pulseSpots } from "./imageview.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false,
+export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true,
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {} }) {
   const last = lesson.steps.length - 1;
   const seen = new Set();
@@ -64,7 +64,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     return isImage;
   }
   let through = false;
-  const waitsForUser = (step) => !!step.demo || !!step.image;
+  // Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe, wenn es so eingestellt ist (Standard).
+  const waitsForUser = (step) => (!!step.demo || !!step.image) && pauseAtDemo() !== false;
 
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
   function go(i, from = 0) {

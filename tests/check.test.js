@@ -237,3 +237,16 @@ test("Standard: bei Limit springt die eingebaute Stimme ein, mit Hinweis; der Sc
   $("#set-voice-fallback").closest("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
   assert.equal(db.data.get("settings/main").voiceTakeover, false);
 });
+test("Einstellung «nach Demo oder Bild warten»: Standard ein; ausgeschaltet läuft die Wiedergabe über die Demo hinweg", async () => {
+  const l = base(); l.steps[1].demo = { type: "toggle", prompt: "Was passiert?", switches: [{ id: "s", label: "Schalter", on: false }], outcomes: [{ when: { s: true }, text: "Folge", highlight: [] }], fallback: "Normal" };
+  const db = fakeDb(); db.data.set("lessons/l1", l);
+  const { $, win } = await boot(db, "#profil");
+  assert.equal($("#set-pause-demo").checked, true);
+  $("#set-pause-demo").checked = false;
+  $("#set-pause-demo").closest("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  assert.equal(db.data.get("settings/main").pauseAtDemo, false);
+  win.location.hash = "#karte"; await tick(30);
+  await openL1($, win);
+  $('[data-act="play"]').click(); await tick(80);
+  assert.ok(db.data.get("progress/l1").seen.includes(2), "Schritt 3 wurde erreicht: " + JSON.stringify(db.data.get("progress/l1").seen));
+});
