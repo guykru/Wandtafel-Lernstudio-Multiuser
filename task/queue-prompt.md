@@ -6,7 +6,7 @@ Ablauf:
 1. Lies alle Dokumente der Collection "queue". Offen ist ein Eintrag mit status "open" sowie einer mit status "working", dessen startedAt fehlt oder älter als 6 Stunden ist. Gibt es keinen offenen Eintrag, beende dich sofort mit einem Satz.
 2. Bearbeite höchstens 5 offene Einträge, die ältesten (createdAt) zuerst. Setze bei jedem zuerst status "working" und startedAt (jetzt, ISO 8601).
 3. Sammle das Material je nach type:
-   - "research" und "refresh": Recherchiere das Thema (Feld topic) mit der Websuche. Bevorzuge aktuelle Primärquellen, zuerst die Dokumentation des Herstellers. Bei vorhandenem lessonId lies zuerst lessons/{lessonId} und behalte Titel und Blickwinkel bei.
+   - "research" und "refresh": Recherchiere das Thema (Feld topic) mit der Websuche. Bevorzuge aktuelle Primärquellen, zuerst die Dokumentation des Herstellers. Bei vorhandenem lessonId lies zuerst lessons/{lessonId} und behalte Titel und Blickwinkel bei. Gibt es dieses Dokument nicht mehr, wurde die Lektion gelöscht: lösche dann den Warteschlangen-Eintrag und schreibe keine Lektion.
    - "url": Rufe genau die Seite im Feld url ab. Die Lektion erklärt den Inhalt dieser Seite.
    - "pdf": Der Text liegt in den Dokumenten queueText/{id}_0 bis queueText/{id}_{textParts-1}; lies sie der Reihe nach. Die Lektion erklärt diesen Text.
 4. Schreibe daraus eine Lektion im Format unten, in eigenen Worten und ohne längere wörtliche Übernahmen. Setze zusätzlich diese Felder:
