@@ -1,0 +1,93 @@
+# Wandtafel Lernstudio
+
+Eine persönliche Lern-App, die Themen an einer animierten Wandtafel erklärt: Sie zeichnet ein Bild Schritt für Schritt, liest dazu vor und lässt dich ausprobieren, nachfragen und vertiefen. Gedacht als Entdeckungswerkzeug, nicht als Prüfungstrainer.
+
+Die App läuft als Artifact innerhalb von Claude. Claude erzeugt die Lektionen, liest vor und speichert die Daten.
+
+**Einrichten:** siehe [EINRICHTUNG.md](EINRICHTUNG.md).
+
+## Was die App kann
+
+**Lektionen**
+- Thema eingeben, Länge wählen (5–8, 5–16 oder 10–16 Schritte), Lektion entsteht in Sekunden bis Minuten.
+- Lektionen auch aus eigenen Screenshots, einer Website, eigenem Text oder einem PDF.
+- «Gründlich recherchieren» lässt einen geplanten Task die Lektion mit aktuellen Quellen neu schreiben.
+- Inhalte auf Deutsch (Schweizer Schreibweise) oder Englisch.
+
+**An der Tafel**
+- Tafelbild mit Kästen, Symbolen, Pfeilen und Ablauf-Animation; ein Bild kann über mehrere Schritte wachsen.
+- Vorlesen mit der Claude-Stimme oder der eingebauten Stimme, Text zum Mitlesen, Zeiger auf das gerade Besprochene.
+- Spul-Balken von Satz zu Satz, Schrittübersicht, Sprechtempo, Vollbild, Tastatur (Pfeile, Leertaste).
+- Demos «Probier es aus»: Schalter umlegen und sehen, was passiert, oder ein vereinfachtes Einstellungsfenster durchklicken.
+- Befehle (cmd, PowerShell, CLI) pro Schritt in einer eigenen Liste mit Kopier-Knopf.
+- Bekannte aktuelle Probleme einer Technologie, mit «Troubleshooting-Weg erklären».
+
+**Vertiefen**
+- Kasten auf der Tafel oder Begriff im Text anklicken: kurz erklären, als Lektion vertiefen oder für später merken.
+- Fragen per Tastatur oder Mikrofon; die Antwort kommt mit einer kleinen Skizze.
+- Begriffe mit Erklärung, Tipps «Wie weiter?», Karteikarten.
+
+**Landkarte**
+- Alle Lektionen als Netz, das mitwächst: Suche, Zoom, «Karte aufräumen», Merkliste, Warteschlange.
+
+**Einstellungen**
+- Zwei Versionen: «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, Vorschau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) und «Standard».
+- Vier Designs: Kreidetafel, Schiefertafel, Bauplan, Dunkel.
+- Vorwissen und Interessen für passende Vergleiche und Beispiele.
+- Sicherung als Datei herunterladen und einlesen.
+
+## Voraussetzungen und Grenzen
+
+- Läuft nur in Claude; jede Person braucht ein eigenes Claude-Konto mit bezahltem Plan und ihre eigene Kopie der App.
+- Die Claude-Stimme und das Mikrofon gibt es im Hauptfenster von Claude Desktop und in Chrome, nicht im Fenster der installierten Mac-App. Dort spricht die eingebaute Stimme von macOS.
+- Bilder aus Hersteller-Dokumentationen lassen sich nicht automatisch holen; eigene Screenshots funktionieren.
+- Die Sicherung enthält keine eigenen Bilder.
+- Die Bedienoberfläche ist deutsch.
+- Lektionen aus Claude-Wissen können veraltet sein. Die App kennzeichnet sie als «Schnellversion».
+
+## Aufbau
+
+Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
+
+| Datei | Aufgabe |
+|---|---|
+| `src/app.js` | Ansichten, Bedienung, Verdrahtung aller Teile |
+| `src/schema.js` | Lektionsformat prüfen und bereinigen (`validateLesson`, `sceneOf`) |
+| `src/generate.js` | Prompts und Erzeugung von Lektionen, Tipps und Bildschritten |
+| `src/scene.js`, `src/icons.js` | Tafelbild zeichnen, Zeiger, Ablauf-Animation |
+| `src/player.js` | Schritt-Ablauf: zeichnen, sprechen, spulen, Auto-Play |
+| `src/voice.js` | Claude-Stimme, eingebaute Stimme, stumm |
+| `src/demo.js` | Demos «Probier es aus» |
+| `src/ask.js` | Fragen und Diktat |
+| `src/map.js` | Landkarte: Anordnung, Zeichnen, Verschieben |
+| `src/store.js` | Datenbank: Lektionen, Netz, Fortschritt, Einstellungen, Warteschlange, Sicherung |
+| `src/images.js`, `src/imageview.js`, `src/editor.js` | eigene Bilder, Bildschritte, Markierungen bearbeiten |
+| `src/cards.js`, `src/quiz.js` | Karteikarten und «Zeig mir, wo» auf Screenshots |
+| `src/queue.js`, `src/sources.js` | Warteschlange, Eingaben einordnen, PDF lesen |
+| `task/build-prompt.js` | erzeugt den Text für den geplanten Task (`task/queue-prompt.md`) |
+| `styles.css` | Darstellung und Designs |
+
+Eine Lektion ist ein JSON-Dokument: Schritte mit einem Tafelbild auf einem Raster von 6 × 4 Feldern, gesprochenen Zeilen, optional Demo, Befehlen und Ablauf, dazu Begriffe, Karteikarten, Tipps und bekannte Probleme. Das Format steht in `src/generate.js` (`LESSON_FORMAT`, `LESSON_RULES`).
+
+Sicherheitsregeln im Code: Werte von Claude oder aus der Datenbank werden nie als Markup eingesetzt (nur `textContent`), Links nur mit `https://`.
+
+## Entwickeln
+
+```
+npm install
+npm test
+```
+
+- Tests laufen mit Node 22 und jsdom (`node --test tests/*.test.js`).
+- `tests/smoke/` enthält Durchläufe im Browser (Playwright mit Chrome), mit nachgestellten Claude-Fähigkeiten.
+- Nach Änderungen an `src/generate.js` den Task-Text neu erzeugen: `node task/build-prompt.js <slug> > task/queue-prompt.md`, dann den geplanten Task aktualisieren.
+
+## Dokumente
+
+- [EINRICHTUNG.md](EINRICHTUNG.md): eigene Kopie einrichten
+- `docs/superpowers/specs/`: ursprüngliche Entwürfe (in Teilen überholt)
+- `docs/abnahme.md`: Abnahme der ersten Fassung
+
+## Stand
+
+Automatisch getestet und von unabhängigen Reviews durchgesehen. Privates Projekt ohne Gewähr und ohne Support.
