@@ -1,0 +1,113 @@
+# Wandtafel Lernstudio einrichten
+
+Diese Anleitung richtet eine **eigene, unabhängige Kopie** der App ein: mit eigener Datenbank, eigenen Lektionen und eigenem geplanten Task. Die Kopie hat keine Verbindung zur App der Person, von der du das Repository hast.
+
+## Voraussetzungen
+
+- Ein Claude-Konto mit bezahltem Plan. Die App speichert Daten und nutzt einen geplanten Task; beides gibt es nicht im Gratis-Plan.
+- Zugriff auf dieses Repository. Es ist privat: Die Besitzerin oder der Besitzer muss dich einladen oder dir die Dateien als ZIP geben.
+- Claude mit Code-Ausführung und der Möglichkeit, Artifacts zu veröffentlichen (Claude im Web oder Claude Desktop).
+
+Du musst nichts von Hand programmieren. Claude erledigt die Schritte, du gibst die Aufträge.
+
+## Schritt 1: App veröffentlichen
+
+Gib Claude Zugriff auf das Repository (oder lade das ZIP hoch) und schreib:
+
+> Veröffentliche aus diesem Repository ein privates Artifact mit dem Titel «Wandtafel Lernstudio». Die Seite besteht aus `index.html`, `styles.css` und allen Dateien unter `src/`. Verändere keine Datei. Deklariere danach genau die Fähigkeiten aus `EINRICHTUNG.md`, Abschnitt «Fähigkeiten».
+
+Notier dir zwei Angaben aus Claudes Antwort:
+
+- den **Link** der App
+- den **slug** der App (eine Kennung in der Form `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`)
+
+## Fähigkeiten
+
+Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
+
+```json
+{
+  "db": { "rules": [
+    { "path": "lessons", "read": "view", "write": "owner" },
+    { "path": "edges", "read": "view", "write": "owner" },
+    { "path": "map", "read": "view", "write": "owner" },
+    { "path": "queue", "read": "view", "write": "owner" },
+    { "path": "queueText", "read": "view", "write": "owner" },
+    { "path": "progress", "read": "view", "write": "owner" },
+    { "path": "settings", "read": "view", "write": "owner" }
+  ] },
+  "user": {},
+  "sample": { "images": true },
+  "tts": {},
+  "dictation": {},
+  "assets": {},
+  "desktop": {},
+  "downloads": true,
+  "mcp": { "servers": [ { "server": "Claude Code Remote", "tools": ["fire_trigger"] } ] }
+}
+```
+
+| Fähigkeit | Wozu |
+|---|---|
+| `db`, `user` | Lektionen, Landkarte, Fortschritt und Einstellungen speichern |
+| `sample` | Lektionen erzeugen, Fragen beantworten, Screenshots erklären |
+| `tts` | Claude-Stimme (nur im Hauptfenster von Claude Desktop und in Chrome) |
+| `dictation` | Fragen per Mikrofon |
+| `assets` | eigene Screenshots speichern |
+| `desktop` | als Mac-App installieren |
+| `downloads` | Sicherung als Datei herunterladen |
+| `mcp` | Knopf «Jetzt abarbeiten» startet den geplanten Task |
+
+Ohne `mcp` und den geplanten Task funktioniert die App trotzdem; es fehlen dann nur die recherchierten Fassungen.
+
+## Schritt 2: Geplanten Task anlegen (für recherchierte Lektionen)
+
+Der Task arbeitet die Warteschlange ab: «Gründlich recherchieren», Websites und PDFs. Schreib Claude:
+
+> Führe im Repository `node task/build-prompt.js <slug>` aus, mit dem slug meiner App, und lege mit dem ausgegebenen Text einen geplanten Task «Wandtafel Warteschlange» an. Er soll alle 3 Stunden zwischen 7 und 22 Uhr in meiner Zeitzone laufen und ohne Rückfragen arbeiten.
+
+Notier dir die **ID des Tasks** aus Claudes Antwort. Sie beginnt mit `trig_`.
+
+Wichtig: Der Text des Tasks enthält den slug deiner App. Ein Task mit fremdem slug schreibt in die falsche App oder scheitert.
+
+## Schritt 3: App einstellen
+
+1. Öffne die App über den Link.
+2. Geh auf «Einstellungen».
+3. Trag bei «Geplanter Task» die ID aus Schritt 2 ein.
+4. Wähl die Version («Klar strukturiert» oder «Standard»), das Design, dein Vorwissen und deine Interessen.
+5. Klick auf «Speichern».
+
+## Schritt 4: Ausprobieren
+
+1. Gib auf der Landkarte ein Thema ein und klick auf «Lektion erstellen». Beim ersten Mal fragt Claude nach deiner Zustimmung.
+2. Öffne in der Lektion «Mehr» → «Gründlich recherchieren» und danach auf der Landkarte «Jetzt abarbeiten».
+3. Prüf unter «Einstellungen» → «In diesem Fenster», was in deinem Fenster verfügbar ist.
+
+## Als Mac-App installieren
+
+In Claude Desktop lässt sich das Artifact als eigene App installieren. Im Fenster der installierten App gibt es die Claude-Stimme und das Mikrofon nicht; dort spricht die eingebaute Stimme von macOS. Eine natürlichere Stimme lädst du in den macOS-Systemeinstellungen unter «Bedienungshilfen» → «Gesprochene Inhalte» → «Systemstimme» → «Stimmen verwalten».
+
+## Aktualisieren
+
+Kommt eine neue Fassung ins Repository, schreib Claude:
+
+> Veröffentliche die geänderten Dateien aus dem Repository in meinem Artifact «Wandtafel Lernstudio». Falls sich `task/build-prompt.js` oder `src/generate.js` geändert haben, erzeuge den Task-Text neu mit meinem slug und aktualisiere den geplanten Task.
+
+Deine Lektionen bleiben dabei erhalten. In der App lädt «Einstellungen» → «App aktualisieren» die neue Fassung.
+
+## Daten sichern und umziehen
+
+«Einstellungen» → «Sicherung herunterladen» schreibt Lektionen, Landkarte, Fortschritt und Einstellungen in eine Datei. «Sicherung einlesen» stellt sie wieder her, auch in einer anderen Kopie der App. Eigene Bilder sind nicht in der Datei.
+
+## Grenzen
+
+- Die App läuft nur innerhalb von Claude. Wer sie nutzt, braucht ein eigenes Claude-Konto; die Nutzung zählt gegen das eigene Kontingent.
+- Teilst du deine Kopie über «Share», sehen andere deine Lektionen, können aber keine eigenen speichern. Für eigenes Lernen braucht jede Person ihre eigene Kopie.
+- Bilder aus Hersteller-Dokumentationen lassen sich nicht automatisch holen. Eigene Screenshots funktionieren.
+
+## Für Entwickler
+
+- Tests: `npm install`, dann `npm test` (Node 22).
+- Kein Build-Schritt: Die Seite lädt die ES-Module aus `src/` direkt.
+- In der App ist nichts kontospezifisch fest eingetragen. Die ID des Tasks steht in den Einstellungen, der slug nur im erzeugten Task-Text.

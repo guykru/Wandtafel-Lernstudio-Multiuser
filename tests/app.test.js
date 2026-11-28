@@ -1038,9 +1038,10 @@ test("«Karte aufräumen» fragt nach und speichert dann für alle Punkte neue P
 });
 
 // ---------- Warteschlange sofort abarbeiten ----------
-async function queued(mcp) {
+async function queued(mcp, task = "trig_01SsHqvTyHF6WwJgvdBoimss") {
   const db = fakeDb();
   db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "open", createdAt: "2026-11-28T10:00:00.000Z" });
+  if (task !== null) db.data.set("settings/main", { queueTask: task });
   const ctx = await boot({ caps: { db, sample: fakeSample([]), ...(mcp ? { mcp } : {}) } });
   return { ...ctx, db };
 }
@@ -1301,4 +1302,22 @@ test("scheitert das Erzeugen, steht der Grund direkt beim Knopf", async () => {
   $('#issues [data-act="troubleshoot"]').click(); await tick(40);
   assert.ok($("#issues .issue .msg").textContent.length > 10);
   assert.equal($('#issues [data-act="troubleshoot"]').disabled, false);
+});
+
+// ---------- Einrichtung: geplanter Task ist konfigurierbar ----------
+test("ohne eingetragenen Task sagt «Jetzt abarbeiten», wo man ihn einträgt, und ruft nichts auf", async () => {
+  const calls = [];
+  const { $ } = await queued({ callTool: async (...a) => { calls.push(a); return {}; } }, null);
+  $('[data-act="run-queue"]').click(); await tick(20);
+  assert.equal(calls.length, 0);
+  assert.match($("#queue-msg").textContent, /Einstellungen/);
+});
+test("die Task-ID lässt sich in den Einstellungen eintragen; Unsinn wird abgewiesen", async () => {
+  const db = fakeDb();
+  const { $, submit } = await boot({ caps: { db }, hash: "#profil" });
+  $("#set-queue-task").value = "irgendwas"; submit($("#settings-form")); await tick(30);
+  assert.match($("#settings-msg").textContent, /trig_/);
+  assert.equal(db.data.get("settings/main"), undefined);
+  $("#set-queue-task").value = " trig_abc123XYZ "; submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").queueTask, "trig_abc123XYZ");
 });

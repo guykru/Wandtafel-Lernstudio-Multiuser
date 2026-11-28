@@ -1,6 +1,8 @@
 // Erzeugt task/queue-prompt.md aus denselben Format-Texten wie die App.
 import { LESSON_FORMAT, DEMO_FORMAT, LESSON_RULES, CLEAR_RULES, stepRule } from "../src/generate.js";
-const SLUG = "3f8ccbf5-6b8b-4b33-9ed9-f66226036b07";
+// Aufruf: node task/build-prompt.js <slug der eigenen App> > task/queue-prompt.md
+const SLUG = process.argv[2] || "<SLUG-DEINER-APP>";
+if (!/^[0-9a-f-]{36}$/.test(SLUG)) process.stderr.write("Hinweis: kein gültiger slug angegeben, der Platzhalter bleibt im Text stehen.\n");
 process.stdout.write(`Du arbeitest die Warteschlange der Lern-App «Wandtafel Lernstudio» ab. Die App ist ein Claude-Artifact mit dem slug ${SLUG}. Niemand schaut zu; stelle keine Rückfragen.
 
 Werkzeuge: Die Datenbank des Artifacts erreichst du über das Werkzeug «ArtifactData» (lesen, schreiben, abfragen; falls nötig zuerst über ToolSearch laden) oder über Werkzeuge mit db_get, db_query, db_write im Namen. Für Recherche nutzt du die Websuche; eine bestimmte Seite rufst du mit einem Abruf-Werkzeug oder einem dafür vorgesehenen Subagenten ab.

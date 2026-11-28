@@ -72,7 +72,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const [db, sample, tts, dictationCap, desktop, assets, mcp, downloads] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp", "downloads"].map(use));
   // Der geplante Task, der die Warteschlange abarbeitet; «Jetzt abarbeiten» startet ihn ausser der Reihe.
-  const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger", id: "trig_01SsHqvTyHF6WwJgvdBoimss" };
+  // Die ID des Tasks steht in den Einstellungen (jede Kopie der App hat ihren eigenen Task).
+  const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger" };
+  const TASK_ID = /^trig_[A-Za-z0-9]{6,64}$/;
+  const queueTaskId = () => { const v = String(state.settings.queueTask ?? "").trim(); return TASK_ID.test(v) ? v : ""; };
   let queueFiredAt = 0;
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
@@ -355,10 +358,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const runQueue = h("button", { type: "button", "data-act": "run-queue", text: "Jetzt abarbeiten", onclick: async () => {
       if (runQueue.disabled) return;
       if (now().getTime() - queueFiredAt < 120000) { queueMsg.textContent = "Der Lauf wurde eben gestartet. Gib ihm ein paar Minuten."; return; }
+      if (!queueTaskId()) { queueMsg.textContent = "Es ist noch kein geplanter Task eingetragen. Trag seine ID in den Einstellungen unter «Geplanter Task» ein."; return; }
       if (!mcp) { queueMsg.textContent = `Sofort starten ist in diesem Fenster nicht möglich. Der nächste Lauf: ${nextRunText()}.`; return; }
       runQueue.disabled = true; queueMsg.textContent = "Der Lauf wird gestartet …";
       try {
-        await mcp.callTool(QUEUE_TASK.server, QUEUE_TASK.tool, { trigger_id: QUEUE_TASK.id });
+        await mcp.callTool(QUEUE_TASK.server, QUEUE_TASK.tool, { trigger_id: queueTaskId() });
         queueFiredAt = now().getTime();
         queueMsg.textContent = "Der Lauf ist gestartet. Recherchierte Lektionen erscheinen in einigen Minuten von selbst.";
       } catch (e) {
@@ -978,6 +982,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         h("span", { class: "meta", text: " Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo." }))),
       h("label", { class: "mode" }, modeNormal, h("span", {}, h("strong", { text: "Standard" }),
         h("span", { class: "meta", text: " Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen." }))));
+    const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false" });
     const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
       onclick: () => { if (reload) reload(); else win.location.reload(); } });
     // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
@@ -1004,7 +1009,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       ev.preventDefault();
       // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
       if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
-      const next = { interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
+      const task = taskId.value.trim();
+      if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
+      const next = { queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
       state.settings = next; applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
@@ -1018,6 +1025,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("label", {}, "Länge neuer Lektionen", lenSel),
       h("label", {}, "Sprache neuer Lektionen", langSel),
+      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId),
       h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
     const extra = h("div", {});
     view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
