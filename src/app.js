@@ -297,7 +297,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Profil ----------
   // Die Ansicht liegt in settings-view.js; hier nur das Paket mit allem, was sie braucht.
-  const settingsCtx = { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  // Ein gespeichertes Bild als Datei holen (für die Sicherung)
+  const fetchBlob = async (id) => { const r = await win.fetch("/_blob/" + id); if (!r.ok) throw new Error("image"); return r.blob(); };
+  const settingsCtx = { fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
   const mapCtx = { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf };

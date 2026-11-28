@@ -138,11 +138,15 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     listEdges: ({ fresh = false } = {}) => { if (fresh) memo.delete("edges"); return remembered("edges", () => all("edges")); },
     async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
     async deletePosition(id) { if (ready) await db.doc(`map/${id}`).delete(); },
-    // Sicherung: alles, was die App selbst speichert (Bilder liegen als Assets in der App und sind nicht Teil der Datei).
+    // Sicherung: alles, was die App selbst speichert. Bilder hängt die Ansicht an (siehe backup.js), weil sie nicht in der Datenbank liegen.
     async exportAll() {
       if (!ready) NO_DB();
-      const [lessons, edges, map, progress] = await Promise.all(["lessons", "edges", "map", "progress"].map(all));
-      return { app: "wandtafel-lernstudio", version: 1, exportedAt: now().toISOString(), lessons, edges, map, progress, settings: (await one("settings/main")) ?? null, later: await this.getLater() };
+      const [lessons, edges, map, progress, extras, queueAll, texts] = await Promise.all(["lessons", "edges", "map", "progress", "extras", "queue", "queueText"].map(all));
+      const queue = queueAll.filter((q) => q.status !== "done");
+      const open = new Set(queue.map((q) => q.id));
+      return { app: "wandtafel-lernstudio", version: 2, exportedAt: now().toISOString(), lessons, edges, map, progress, extras, queue,
+        queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
+        tips: await this.getTips(), settings: (await one("settings/main")) ?? null, later: await this.getLater() };
     },
     async importAll(dump) {
       if (!ready) NO_DB();
@@ -176,7 +180,31 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
       if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string")]);
-      return { lessons: ids.size, skipped };
+      // Notizen und eigene Karten: nur zu Lektionen aus der Datei
+      for (const x of list(dump.extras)) {
+        const next = cleanExtras(x);
+        if (ids.has(x.id) && !isEmpty(next)) await db.doc(`extras/${x.id}`).set({ lessonId: x.id, ...next });
+      }
+      // Warteschlange: was beim Sichern offen war, ist wieder offen. Ein neues Thema, dessen Lektion es schon gibt, wurde inzwischen erledigt.
+      const have = new Set((await all("lessons")).map((l) => l.id));
+      const texts = list(dump.queueText).filter((t) => okId(t.queueId) && Number.isInteger(t.part) && t.part >= 0 && typeof t.text === "string");
+      let queued = 0;
+      for (const q of list(dump.queue)) {
+        if (!okId(q.id) || !["research", "refresh", "check", "url", "pdf"].includes(q.type) || q.status === "done") continue;
+        if (q.lessonId !== undefined ? !ids.has(q.lessonId) : have.has(q.id)) continue;
+        const parts = texts.filter((t) => t.queueId === q.id).sort((a, b) => a.part - b.part);
+        if (q.type === "pdf" && (!parts.length || parts.some((t, i) => t.part !== i))) continue; // ohne vollständigen Text wäre der Eintrag wertlos
+        for (const t of parts) await db.doc(`queueText/${q.id}_${t.part}`).set({ queueId: q.id, part: t.part, text: t.text.slice(0, TEXT_PART) });
+        const item = { id: q.id, type: q.type, status: q.status === "error" ? "error" : "open", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
+        for (const k of ["topic", "url", "lessonId", "profile", "length", "language", "mode", "error"]) if (typeof q[k] === "string") item[k] = q[k].slice(0, 2000);
+        if (item.status !== "error") delete item.error;
+        if (parts.length) item.textParts = parts.length;
+        await db.doc(`queue/${q.id}`).set(item);
+        queued++;
+      }
+      // Tipps: nur, wenn hier noch keine stehen
+      if (Array.isArray(dump.tips) && !(await this.getTips()).length && cleanTips(dump.tips, 6).length) await this.saveTips(dump.tips);
+      return { lessons: ids.size, skipped, queue: queued };
     },
     listPositions({ fresh = false } = {}) { if (fresh) memo.delete("map"); return remembered("map", async () => Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }]))); },
     // Fortschritt aller Lektionen auf einmal (für Landkarte und Liste)

@@ -189,3 +189,40 @@ test("Lektion löschen entfernt auch Notizen und eigene Karten", async () => {
   $('[data-act="delete-confirm"]').click(); await tick(40);
   assert.equal(db.data.has("extras/l1"), false);
 });
+
+// ---------- Vollständige Sicherung ----------
+test("Sicherung enthält Bilder, Notizen und Warteschlange; nach dem Einlesen in eine leere App ist alles wieder da", async () => {
+  const { fakeAssets } = await import("./fakes.js");
+  const mkLesson = () => { const l = { ...sampleLesson(), id: "l1" }; l.steps = [...l.steps, { title: "Bild", image: { assetId: "img1", alt: "Bild", width: 10, height: 10, spots: [] }, lines: [{ text: "Ein Bild.", reveal: [] }] }]; return l; };
+  const db = fakeDb(); db.data.set("lessons/l1", mkLesson());
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 0, question: "Wozu?", answer: "Darum.", at: NOW.toISOString() }] });
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "Neu", status: "open", createdAt: NOW.toISOString() });
+  const saved = [];
+  const win1 = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  win1.location.hash = "#profil";
+  win1.fetch = async (url) => ({ ok: url === "/_blob/img1", blob: async () => new Blob([Uint8Array.from([1, 2, 3])], { type: "image/png" }) });
+  await startApp({ claude: { use: async (n) => ({ db, downloads: { save: async (f) => { saved.push(f); } } })[n] ?? null }, document: win1.document, now: () => NOW, wait: noWait });
+  await tick();
+  win1.document.querySelector('[data-act="backup-save"]').click(); await tick(60);
+  assert.match(win1.document.querySelector("#backup-msg").textContent, /1 Lektion und 1 Bild übergeben/);
+  const dump = JSON.parse(saved[0].data);
+  assert.equal(dump.images.length, 1); assert.equal(dump.extras.length, 1); assert.equal(dump.queue.length, 1);
+
+  const db2 = fakeDb(), assets = fakeAssets();
+  const { $, win } = await boot({ caps: { db: db2, assets }, hash: "#profil" });
+  const input = $("#backup-file");
+  Object.defineProperty(input, "files", { value: [new win.File([saved[0].data], "s.json", { type: "application/json" })], configurable: true });
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(80);
+  assert.match($("#backup-msg").textContent, /1 Lektion eingelesen.*1 Bild wiederhergestellt.*1 Eintrag der Warteschlange wieder offen/s);
+  assert.equal(assets.uploads.length, 1);
+  assert.equal(db2.data.get("lessons/l1").steps.at(-1).image.assetId, assets.uploads[0].id);
+  assert.equal(db2.data.get("extras/l1").notes[0].question, "Wozu?");
+  assert.equal(db2.data.get("queue/q1").status, "open");
+});
+test("Sicherung: ein Bild, das sich nicht lesen lässt, wird gemeldet statt verschwiegen", async () => {
+  const l = { ...sampleLesson(), id: "l1" }; l.steps = [...l.steps, { title: "Bild", image: { assetId: "img1", alt: "Bild", width: 10, height: 10, spots: [] }, lines: [{ text: "Ein Bild.", reveal: [] }] }];
+  const db = fakeDb(); db.data.set("lessons/l1", l);
+  const { $ } = await boot({ caps: { db, downloads: { save: async () => {} } }, hash: "#profil" });
+  $('[data-act="backup-save"]').click(); await tick(60);
+  assert.match($("#backup-msg").textContent, /1 Bild liess sich nicht lesen und fehlt in der Datei/);
+});

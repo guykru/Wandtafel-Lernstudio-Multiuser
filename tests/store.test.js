@@ -172,7 +172,7 @@ test("exportAll und importAll: Lektionen, Verbindungen, Positionen, Fortschritt 
   assert.equal(dump.app, "wandtafel-lernstudio"); assert.equal(dump.lessons.length, 2);
   const b = createStore(fakeDb());
   const res = await b.importAll(JSON.parse(JSON.stringify(dump)));
-  assert.deepEqual(res, { lessons: 2, skipped: 0 });
+  assert.deepEqual(res, { lessons: 2, skipped: 0, queue: 0 });
   assert.equal((await b.getLesson("l2")).title, "Zwei");
   assert.deepEqual((await b.listPositions()).l1, { x: 10, y: 20 });
   assert.deepEqual((await b.getProgress("l1")).seen, [2]);
@@ -191,7 +191,7 @@ test("importAll übernimmt nur bekannte, passende Einstellungen, nie die Task-ID
   const res = await b.importAll({ app: "wandtafel-lernstudio", version: 1,
     lessons: [{ ...sampleLesson(), id: "__proto__" }, { ...sampleLesson(), id: "gut1" }],
     settings: { profile: { a: 1 }, rate: "fast", mode: "normal", theme: "slate", fremd: "x", queueTask: "trig_fremderTask99" } });
-  assert.deepEqual(res, { lessons: 1, skipped: 1 });
+  assert.deepEqual(res, { lessons: 1, skipped: 1, queue: 0 });
   const s = await b.getSettings();
   assert.equal(s.mode, "normal"); assert.equal(s.theme, "slate");
   assert.equal(s.profile, DEFAULT_SETTINGS.profile); assert.equal(s.rate, 1);

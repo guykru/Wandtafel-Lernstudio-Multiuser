@@ -1,10 +1,11 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { cleanLength, cleanLanguage } from "./generate.js";
+import { collectImages, restoreImages } from "./backup.js";
 
 let offVoices = null;
 
 export async function showSettings(ctx) {
-  const { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
+  const { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
@@ -115,14 +116,16 @@ export async function showSettings(ctx) {
     if (!file) return;
     backupMsg.textContent = "Die Sicherung wird eingelesen …";
     try {
-      if (file.size > 20 * 1024 * 1024) throw { code: "bad_backup", message: "Die Datei ist zu gross für eine Sicherung dieser App." };
+      if (file.size > 150 * 1024 * 1024) throw { code: "bad_backup", message: "Die Datei ist zu gross für eine Sicherung dieser App." };
       const text = await (file.text ? file.text() : new Promise((res, rej) => { const r = new win.FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(file); }));
       let dump; try { dump = JSON.parse(text); } catch { throw { code: "bad_backup", message: "Die Datei ist keine gültige Sicherung." }; }
       // Während des Einlesens setzt die App keinen Fortschritt zurück: er kommt aus der Datei.
       state.importing = true;
-      let res;
+      let res, pics;
       try {
-        res = await store.importAll(dump);
+        pics = await restoreImages(dump, assets); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
+        res = await store.importAll(pics.dump);
+        state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();
         state.lessons = await store.listLessons();
         for (const l of state.lessons) state.signatures.set(l.id, signature(l));
         stopCurrent(); state.current = null; // eine offene Lektion könnte jetzt eine andere Fassung haben: neu öffnen statt die alte weiterzeigen
@@ -134,7 +137,9 @@ export async function showSettings(ctx) {
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
       await again();
       const m = doc.getElementById("backup-msg");
-      if (m) m.textContent = `${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`;
+      if (m) m.textContent = `${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`
+        + (pics.restored ? ` ${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "") + (pics.failed ? ` ${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "")
+        + (res.queue ? ` ${res.queue === 1 ? "1 Eintrag" : `${res.queue} Einträge`} der Warteschlange wieder offen.` : "");
       return;
     } catch (e) { backupMsg.textContent = e?.code === "bad_backup" ? e.message : messageOf(e); }
     try { backupFile.value = ""; } catch { /* egal */ }
@@ -142,15 +147,19 @@ export async function showSettings(ctx) {
   const backupSave = h("button", { type: "button", "data-act": "backup-save", text: "Sicherung herunterladen", onclick: async () => {
     if (!downloads) { backupMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
     try {
+      backupMsg.textContent = "Die Sicherung wird zusammengestellt …";
       const dump = await store.exportAll();
+      const pics = await collectImages(dump.lessons, fetchBlob);
+      dump.images = pics.images;
       await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
       keepSetting({ lastBackup: now().toISOString() });
-      backupMsg.textContent = `Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"} übergeben.`;
+      backupMsg.textContent = `Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"}${pics.images.length ? ` und ${pics.images.length === 1 ? "1 Bild" : `${pics.images.length} Bildern`}` : ""} übergeben.`
+        + (pics.missing ? ` ${pics.missing === 1 ? "1 Bild liess" : `${pics.missing} Bilder liessen`} sich nicht lesen und ${pics.missing === 1 ? "fehlt" : "fehlen"} in der Datei.` : "");
     } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
   } });
   if (store.ready) {
     extra.appendChild(h("h3", { class: "hand", text: "Sicherung" }));
-    extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allen Lektionen, der Landkarte, deinem Fortschritt und den Einstellungen. Eigene Bilder bleiben in der App und sind nicht in der Datei." }));
+    extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allem: Lektionen und eigene Bilder, Notizen und eigene Karten, Landkarte, Fortschritt, offene Warteschlange, Tipps und Einstellungen." }));
     extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filepick" }, "Sicherung einlesen: ", backupFile)));
     extra.appendChild(backupMsg);
   }
