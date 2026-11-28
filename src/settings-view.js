@@ -105,7 +105,7 @@ export async function showSettings(ctx) {
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
-      h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst hält die Wiedergabe an)")),
+      h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
     h("fieldset", { class: "group" }, h("legend", { text: "Technik" }),
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId)),
     h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);

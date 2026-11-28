@@ -71,7 +71,7 @@ export function showLesson(ctx) {
 
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
-  voiceSel.value = voice.mode();
+  voiceSel.value = voice.available().includes(voice.wanted()) ? voice.wanted() : voice.mode(); // die gewählte Stimme, auch wenn sie gerade aussetzt
   // Gewählt ist die Claude-Stimme, aber dieses Fenster hat sie nicht: sagen, warum die eingebaute spricht.
   const voiceHint = h("p", { id: "voice-hint", class: "meta", text: "In diesem Fenster gibt es die Claude-Stimme nicht (nur im Hauptfenster der Claude-Desktop-App und in Chrome). Es spricht die eingebaute Stimme." });
   const showVoiceHint = () => { voiceHint.hidden = !(voice.wanted() === "claude" && !voice.available().includes("claude") && voice.mode() === "system"); };
@@ -252,7 +252,7 @@ export function showLesson(ctx) {
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick
   const listenBtn = h("button", { type: "button", "data-act": "listen-all", text: "Am Stück anhören", onclick: () => {
     if (editing()) return;
-    if (voice.mode() === "off") { say("Die Stimme ist ausgeschaltet. Wähl im Menü «Mehr» eine Stimme."); return; }
+    if (voiceSel.value === "off") { say("Die Stimme ist ausgeschaltet. Wähl im Menü «Mehr» eine Stimme."); return; }
     player.listenAll(); updatePlay();
     say("Die Lektion läuft bis zum Schluss durch. «Pause» hält sie an.");
   } });

@@ -5,7 +5,7 @@ const WHY = {
   unavailable: "Claude-Stimme nicht verfügbar", upstream_error: "Fehler des Sprachdienstes", not_granted: "Vorlesen ist für die App ausgeschaltet", busy: "Mikrofon war belegt",
   no_gesture: "noch kein Klick in der Seite, oder kurz nach Stopp oder Escape", invalid_argument: "Text wurde abgelehnt",
 };
-const THEN = { halted: "Wiedergabe angehalten", retried: "neu versucht", silent: "ohne Ton weiter", system: "eingebaute Stimme ist eingesprungen" };
+const THEN = { halted: "Wiedergabe angehalten", retried: "neu versucht", silent: "Lektion läuft ohne Ton weiter", system: "eingebaute Stimme ist eingesprungen" };
 const two = (n) => String(n).padStart(2, "0");
 
 export function voiceLogLines(log) {

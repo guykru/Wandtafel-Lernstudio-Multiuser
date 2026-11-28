@@ -114,15 +114,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».",
     invalid_argument: "Diesen Abschnitt kann die Claude-Stimme nicht vorlesen. Er läuft ohne Ton weiter; der Text steht auf dem Bildschirm.",
   };
-  // Die Claude-Stimme wird nie von selbst durch die eingebaute ersetzt: Bei Limit oder Ausfall hält die Wiedergabe an und der Grund steht da.
+  // Die Claude-Stimme wird nie von selbst durch die eingebaute ersetzt: Bei Limit oder Ausfall läuft die Lektion ohne Ton weiter und der Grund steht da.
   const voiceText = (code, info) => {
+    const then = info?.fallback ? "spricht die eingebaute Stimme." : "läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.";
     if (code === "rate_limited") {
       const min = Math.ceil((info?.retryAfterMs ?? 0) / 60000);
-      const head = `Die Claude-Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}.`;
-      return info?.fallback ? `${head} Bis dahin spricht die eingebaute Stimme.` : `${head} Die Wiedergabe hält an. Drück später «Wiedergabe» oder wähl im Menü «Mehr» die eingebaute Stimme.`;
+      return `Die Claude-Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}. Bis dahin ${then}`;
     }
-    if (info?.fallback) return "Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig spricht die eingebaute Stimme.";
-    return VOICE_NOTES[code] ?? "Die Claude-Stimme ist gerade nicht erreichbar. Die Wiedergabe hält an. Drück «Wiedergabe» für einen neuen Versuch oder wähl im Menü «Mehr» die eingebaute Stimme.";
+    return VOICE_NOTES[code] ?? `Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig ${then}`;
   };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait, fallback: () => state.settings.voiceFallback === true,
     onNotice: (code, info) => {

@@ -199,7 +199,7 @@ test("Ergebnis kommt an, während «Karteikarten» offen ist: die Ansicht bleibt
 });
 
 // ---------- Stimme in der App ----------
-test("Limit der Claude-Stimme: keine eingebaute Stimme, die Wiedergabe hält an und die Meldung nennt die Wartezeit", async () => {
+test("Limit der Claude-Stimme: keine eingebaute Stimme, die Schritte laufen ohne Ton von selbst weiter und die Meldung nennt die Wartezeit", async () => {
   const { fakeSynth, FakeUtterance } = await import("./fakes.js");
   const db = fakeDb(); db.data.set("lessons/l1", base());
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
@@ -209,13 +209,14 @@ test("Limit der Claude-Stimme: keine eingebaute Stimme, die Wiedergabe hält an 
   await tick();
   const $ = (s) => win.document.querySelector(s);
   await openL1($, win);
-  $('[data-act="play"]').click(); await tick(40);
-  assert.ok(tts.calls >= 1);
+  $('[data-act="play"]').click(); await tick(60);
+  assert.equal(tts.calls, 1, "ein Versuch, danach kein neuer pro Schritt");
   assert.equal(synth.spoken.length, 0, "die eingebaute Stimme springt nicht ein");
-  assert.match($("#lesson-msg").textContent, /Limit erreicht und ist in etwa 25 Minuten wieder frei\. Die Wiedergabe hält an/);
+  assert.match($("#lesson-msg").textContent, /Limit erreicht und ist in etwa 25 Minuten wieder frei\. Bis dahin läuft die Lektion ohne Ton weiter/);
   assert.equal($("#voice-mode").value, "claude");
+  assert.ok(db.data.get("progress/l1").seen.length >= 2, "die Schritte sind von selbst weitergegangen");
   win.location.hash = "#profil"; await tick(30);
-  assert.match($("#voice-log").textContent, /Limit der Claude-Stimme erreicht · Wiedergabe angehalten/);
+  assert.match($("#voice-log").textContent, /Limit der Claude-Stimme erreicht · Lektion läuft ohne Ton weiter/);
 });
 test("Schalter in den Einstellungen: mit «einspringen» spricht bei Limit die eingebaute Stimme, mit Hinweis", async () => {
   const { fakeSynth, FakeUtterance } = await import("./fakes.js");
