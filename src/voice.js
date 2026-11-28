@@ -49,6 +49,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   if (tts?.onLine) tts.onLine(({ id }) => { if (lineCb) lineCb(id); });
 
   let denied = false;        // Vorlesen wurde für die App ausgeschaltet: dann spricht keine andere Stimme an ihrer Stelle
+  let blockCode = "", blockKnown = false; // warum die Claude-Stimme aussetzt und ob das Ende bekannt ist
   let blockedUntil = 0;      // Limit oder Ausfall: bis dahin kein neuer Versuch pro Schritt (ohne Ton oder, wenn so eingestellt, mit der eingebauten Stimme)
   // Protokoll der Abbrüche der Claude-Stimme (für «In diesem Fenster»): so lässt sich nachsehen, warum sie nicht gesprochen hat.
   const events = [];
@@ -128,6 +129,8 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     mode: effective,
     setMode(m) { wanted = m; if (m === "claude") { blockedUntil = 0; denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
     wanted: () => wanted,
+    // Setzt die gewählte Claude-Stimme gerade aus? Dann Grund und Ende (für einen dauerhaften Hinweis), sonst null.
+    blocked: () => (wanted === "claude" && claudeOk && clock() < blockedUntil ? { code: blockCode, until: blockedUntil, known: blockKnown } : null),
     log: () => events.map((e) => ({ ...e })),
     systemVoices,
     setSystemVoice(uri) { chosenUri = uri || ""; },
@@ -165,7 +168,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               // Ausnahme, wenn es in den Einstellungen so gewählt ist: Die eingebaute Stimme springt ein und bleibt, bis die Wartezeit um ist.
               if (fallback() && systemOk) {
                 note(r, code, "system");
-                blockedUntil = clock() + (waitMs || 300000);
+                blockedUntil = clock() + (waitMs || 300000); blockCode = code; blockKnown = waitMs > 0;
                 onNotice(code, { retryAfterMs: waitMs, fallback: true });
                 m = "system";
                 await whilePaused(); // in der Pause spricht auch die Ersatzstimme nicht los
@@ -173,7 +176,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               }
               // Sonst läuft die Lektion ohne Ton weiter (die Schritte gehen von selbst weiter), bis die Wartezeit um ist.
               note(r, code, "silent");
-              blockedUntil = clock() + (waitMs || 300000);
+              blockedUntil = clock() + (waitMs || 300000); blockCode = code; blockKnown = waitMs > 0;
               onNotice(code, { retryAfterMs: waitMs, silent: true });
               m = "off";
               await whilePaused();

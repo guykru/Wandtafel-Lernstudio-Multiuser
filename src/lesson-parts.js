@@ -127,3 +127,16 @@ export function checkPart(ctx, cur, lesson, say) {
   b.hidden = !store.ready || lesson.sourceType === "document";
   return b;
 }
+
+// Dauerhafter Hinweis unter den Bedienknöpfen, wenn nicht die gewählte Claude-Stimme spricht. Leer, wenn alles so ist wie gewählt.
+export function voiceHintText(voice) {
+  if (voice.wanted() !== "claude") return "";
+  const system = voice.mode() === "system";
+  if (!voice.available().includes("claude")) return system ? "In diesem Fenster gibt es die Claude-Stimme nicht (nur im Hauptfenster der Claude-Desktop-App und in Chrome). Es spricht die eingebaute Stimme." : "";
+  const b = voice.blocked();
+  if (!b) return "";
+  const d = new Date(b.until), two = (n) => String(n).padStart(2, "0");
+  const head = b.code === "rate_limited" ? "Die Claude-Stimme hat ihr Limit erreicht" : "Die Claude-Stimme ist gerade nicht erreichbar";
+  const when = b.known ? ` und ist etwa um ${two(d.getHours())}:${two(d.getMinutes())} Uhr wieder frei` : "";
+  return `${head}${when}. Bis dahin ${system ? "spricht die eingebaute Stimme" : "läuft die Lektion ohne Ton"}.`;
+}

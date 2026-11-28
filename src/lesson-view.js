@@ -6,7 +6,7 @@ import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askQuestion } from "./ask.js";
 import { queueLabel } from "./queue.js";
-import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart } from "./lesson-parts.js";
+import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js";
 import { notesPart } from "./notes-view.js";
 
@@ -26,7 +26,7 @@ export function showLesson(ctx) {
   const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
   cur.flash = "";
   const say = (t) => { msg.textContent = t; };
-  setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) say(t); }); // Ausfall der Claude-Stimme sichtbar machen
+  setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { say(t); showVoiceHint(); } }); // Ausfall der Claude-Stimme sichtbar machen
 
   // Vorhersehbar: vorab sagen, wie viel kommt und wie lange es etwa dauert (rund 2,3 Wörter pro Sekunde).
   const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
@@ -72,9 +72,9 @@ export function showLesson(ctx) {
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = voice.available().includes(voice.wanted()) ? voice.wanted() : voice.mode(); // die gewählte Stimme, auch wenn sie gerade aussetzt
-  // Gewählt ist die Claude-Stimme, aber dieses Fenster hat sie nicht: sagen, warum die eingebaute spricht.
-  const voiceHint = h("p", { id: "voice-hint", class: "meta", text: "In diesem Fenster gibt es die Claude-Stimme nicht (nur im Hauptfenster der Claude-Desktop-App und in Chrome). Es spricht die eingebaute Stimme." });
-  const showVoiceHint = () => { voiceHint.hidden = !(voice.wanted() === "claude" && !voice.available().includes("claude") && voice.mode() === "system"); };
+  // Spricht nicht die gewählte Claude-Stimme (Limit, Ausfall, Fenster ohne sie), steht der Grund dauerhaft oben in der Lektion (ohne Scrollen sichtbar).
+  const voiceHint = h("p", { id: "voice-hint", class: "voice-hint", role: "status" });
+  const showVoiceHint = () => { const t = voiceHintText(voice); if (voiceHint.textContent !== t) voiceHint.textContent = t; voiceHint.hidden = !t; };
   voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); });
   showVoiceHint();
 
@@ -200,7 +200,7 @@ export function showLesson(ctx) {
   flowBtn.hidden = true;
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
-    onStep: (i) => { showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+    onStep: (i) => { showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Unter der Tafel wartet ein Selbsttest."); } },
@@ -414,7 +414,7 @@ export function showLesson(ctx) {
   view.replaceChildren(...[
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
-      meta, plan, issuesBox, practiceBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      meta, plan, voiceHint, issuesBox, practiceBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
       h("div", { class: "controls" },
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
@@ -424,7 +424,7 @@ export function showLesson(ctx) {
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
             research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-      voiceHint, regenBox, sheetBox, nextUp, overviewBox,
+      regenBox, sheetBox, nextUp, overviewBox,
       spoken, commandsBox, demo, moreBox, noteBox,
       h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
       tutorRow, msg),

@@ -283,3 +283,16 @@ test("Schalter an: eine ausdrückliche Wahl der Claude-Stimme versucht es sofort
   await v.speak(lines, { onLine() {} });
   assert.equal(tts.calls.length, 2);
 });
+test("blocked(): solange die Claude-Stimme aussetzt, nennt die Stimme Grund und Ende; danach und nach ausdrücklicher Wahl nichts mehr", async () => {
+  let t = 1000;
+  const v = mk({ tts: scriptedTts([{ throw: { code: "rate_limited", retryAfterMs: 30000 } }, { throw: { code: "unavailable" } }]), synth: fakeSynth(), mode: "claude", fallback: () => true, clock: () => t });
+  assert.equal(v.blocked(), null);
+  await v.speak(lines, { onLine() {} });
+  assert.deepEqual(v.blocked(), { code: "rate_limited", until: 31000, known: true });
+  t = 32000;
+  assert.equal(v.blocked(), null);
+  await v.speak(lines, { onLine() {} });
+  assert.deepEqual(v.blocked(), { code: "unavailable", until: 332000, known: false });
+  v.setMode("claude");
+  assert.equal(v.blocked(), null);
+});

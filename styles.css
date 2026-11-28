@@ -375,3 +375,7 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 #notes .note .chip { margin-bottom: 4px; }
 .sheet-note { margin: 0 0 8px; }
 @media print { #notes, details.selftest, #card-edit, details.week { display: none; } }
+
+/* Dauerhafter Hinweis zur Stimme */
+.voice-hint { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #F2B85C; background: rgba(242, 184, 92, 0.12); border-radius: 6px; font-size: 0.95rem; }
+.voice-hint[hidden] { display: none; }

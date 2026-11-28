@@ -250,3 +250,22 @@ test("Einstellung «nach Demo oder Bild warten»: Standard ein; ausgeschaltet l�
   $('[data-act="play"]').click(); await tick(80);
   assert.ok(db.data.get("progress/l1").seen.includes(2), "Schritt 3 wurde erreicht: " + JSON.stringify(db.data.get("progress/l1").seen));
 });
+test("Hinweis zur Stimme steht dauerhaft unter den Bedienknöpfen – auch in der nächsten Lektion und wenn die Meldezeile überschrieben wird", async () => {
+  const { fakeSynth, FakeUtterance } = await import("./fakes.js");
+  const db = fakeDb(); db.data.set("lessons/l1", base()); db.data.set("lessons/l2", { ...base(), id: "l2", title: "Zweite", topic: "Zweite" });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  const synth = fakeSynth(); win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance;
+  const tts = { onLine() {}, onState() {}, async speak() { throw { code: "rate_limited", retryAfterMs: 10 * 60000 }; }, stop() {}, pause() {}, resume() {} };
+  await startApp({ claude: { use: async (n) => ({ db, tts })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  const $ = (s) => win.document.querySelector(s);
+  await openL1($, win); await tick(40); // öffnet und spielt ab: der erste Versuch scheitert am Limit
+  assert.equal($("#voice-hint").hidden, false);
+  assert.match($("#voice-hint").textContent, /Die Claude-Stimme hat ihr Limit erreicht und ist etwa um \d{2}:\d{2} Uhr wieder frei\. Bis dahin spricht die eingebaute Stimme\./);
+  win.location.hash = "#karte"; await tick(30);
+  $('svg.map [data-id="l2"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  assert.equal($(".frame h2").textContent, "Zweite");
+  assert.equal($("#voice-hint").hidden, false, "auch in der nächsten Lektion sichtbar");
+  $("#voice-mode").value = "system"; $("#voice-mode").dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal($("#voice-hint").hidden, true, "bei ausdrücklich gewählter eingebauter Stimme kein Hinweis");
+});
