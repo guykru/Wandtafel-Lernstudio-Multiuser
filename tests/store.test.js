@@ -10,7 +10,7 @@ test("leere DB: listLessons → [], getSettings → Standard", async () => {
   const s = createStore(fakeDb());
   assert.equal(s.ready, true);
   assert.deepEqual(await s.listLessons(), []);
-  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: false });
+  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: false, interests: "" });
   assert.deepEqual(DEFAULT_SETTINGS.voice, "claude");
 });
 test("saveLesson vergibt eine id und getLesson liest sie", async () => {

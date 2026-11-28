@@ -115,7 +115,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const applyCalm = (on) => doc.documentElement.classList.toggle("calm", !!on); // ruhige Darstellung: keine Animationen
   applyCalm(state.settings.calm);
   themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
-  const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
+  // Vorwissen und Interessen gehen zusammen als Profil in die Erzeugung.
+  const profile = () => {
+    const known = state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "";
+    const likes = String(state.settings.interests ?? "").trim();
+    return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
+  };
+  // Merkliste
+  let later = [];
+  const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
   const today = () => now().toISOString().slice(0, 10);
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
   const contentLanguage = () => cleanLanguage(state.settings.language);
@@ -252,6 +260,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function refreshTips() {
     const p = mapParts;
     if (!p) return;
+    p.laterBox.hidden = later.length === 0;
+    p.laterList.replaceChildren(...later.map((topic) => h("p", {},
+      h("button", { type: "button", class: "chip tip", "data-act": "later-create", text: topic, onclick: async () => {
+        await createTip({ topic, why: "", from: null }, async () => { await keepLater(later.filter((x) => x !== topic)); });
+      } }),
+      h("button", { type: "button", "data-act": "later-remove", "aria-label": `${topic} von der Merkliste entfernen`, text: "Entfernen", onclick: async () => {
+        try { await keepLater(later.filter((x) => x !== topic)); } catch { /* bleibt stehen */ }
+        refreshTips();
+      } }))));
     const lessons = allLessons();
     const tips = currentTips();
     p.moreTips.hidden = !sample || lessons.length === 0;
@@ -261,7 +278,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       t.why ? h("span", { class: "meta", text: " " + t.why }) : null)));
   }
   let tipBusy = false;
-  async function createTip(t) {
+  async function createTip(t, done = async () => {}) {
     const p = mapParts;
     if (!p || tipBusy) return;
     tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
@@ -269,6 +286,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       let partial = false;
       const make = async () => { const r = await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage() }); partial = !!r.incomplete; return r.lesson; };
       const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
+      await done();
       if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
     } catch (e) { if (mapParts === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
   }
@@ -428,10 +446,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         refreshTips();
       } catch (e) { tipsMsg.textContent = messageOf(e); } finally { moreTips.disabled = false; }
     });
+    const laterList = h("div", {});
+    const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, mapW: MAP.w, queueBar };
-    view.replaceChildren(form, mapTools, arrangeBox, h("div", { class: "frame" }, empty, h("div", { class: "mapwrap" }, svg)), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, tipsBox, queueTitle, queueBar, queue);
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, mapW: MAP.w, queueBar, laterBox, laterList };
+    view.replaceChildren(form, mapTools, arrangeBox, h("div", { class: "frame" }, empty, h("div", { class: "mapwrap" }, svg)), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 
@@ -587,6 +607,22 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`;
       stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); });
     };
+    // Vorhersehbar: immer sichtbar, was als Nächstes kommt
+    const nextUp = h("p", { id: "next-up", class: "meta" });
+    const showNextUp = (i) => {
+      nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${i + 2} – ${lesson.steps[i + 1].title}` : "Das ist der letzte Schritt. Danach endet die Lektion.";
+    };
+    // Gesamtbild: das Bild von Schritt 1 einblenden, um ein Detail einzuordnen
+    const overviewBox = h("div", { id: "overview-box" });
+    const overviewBtn = h("button", { type: "button", "data-act": "overview", "aria-pressed": "false", text: "Gesamtbild zeigen", onclick: () => {
+      if (overviewBox.firstChild) { overviewBox.replaceChildren(); overviewBtn.setAttribute("aria-pressed", "false"); overviewBtn.textContent = "Gesamtbild zeigen"; return; }
+      const first = lesson.steps.findIndex((st) => !st.image);
+      const mini = doc.createElementNS(SVG_NS, "svg"); mini.setAttribute("class", "board mini"); mini.setAttribute("role", "img"); mini.setAttribute("aria-label", "Gesamtbild der Lektion");
+      renderScene(mini, sceneOf(lesson, first)); revealAll(mini);
+      overviewBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "meta", text: `Gesamtbild aus Schritt ${first + 1}: ${lesson.steps[first].title}` }), mini));
+      overviewBtn.setAttribute("aria-pressed", "true"); overviewBtn.textContent = "Gesamtbild ausblenden";
+    } });
+    overviewBtn.hidden = lesson.steps.findIndex((st) => !st.image) < 0;
     // Befehle des Schritts als eigene Liste
     const commandsBox = h("section", { id: "commands", class: "commands", "aria-label": "Befehle in diesem Schritt" });
     commandsBox.hidden = true;
@@ -615,6 +651,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         h("div", { class: "controls" },
           h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => { moreBox.replaceChildren(); sendQuestion(`Was ist «${t}» und welche Rolle spielt es hier?`); } }),
           h("button", { type: "button", "data-act": "deepen-term", text: "Als Lektion vertiefen", onclick: () => { moreBox.replaceChildren(); branch(t); } }),
+          h("button", { type: "button", "data-act": "later", text: "Für später merken", onclick: async () => {
+            moreBox.replaceChildren();
+            try { if (!later.includes(t)) await keepLater([...later, t]); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
+          } }),
           h("button", { type: "button", text: "Schliessen", onclick: () => moreBox.replaceChildren() }))));
       moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur
     };
@@ -671,7 +711,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     flowBtn.hidden = true;
     const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait, rate: speechRate, onLine: showLine,
       terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
-      onStep: (i) => { showCount(i); showCommands(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+      onStep: (i) => { showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
         flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
       onState: () => updatePlay() });
@@ -857,16 +897,17 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
-          count, h("span", { class: "grow" }), flowBtn, editBtn, focusBtn,
+          count, h("span", { class: "grow" }), flowBtn, editBtn, overviewBtn, focusBtn,
           h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
             h("div", { class: "moremenu-items" },
               h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
               research, regenBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-        regenBox,
+        regenBox, nextUp, overviewBox,
         spoken, commandsBox, demo, moreBox, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
         msg),
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
+      lesson.terms.some((t) => t.hint) ? h("dl", { id: "glossary", class: "glossary" }, ...lesson.terms.filter((t) => t.hint).flatMap((t) => [h("dt", { text: t.term }), h("dd", { text: t.hint })])) : null,
       lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
         ...lesson.next.map((t) => h("p", {}, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
           t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
@@ -895,6 +936,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     mapParts = null;
     stopCurrent();
     const s = state.settings;
+    const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau" });
     const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "" });
     const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
     const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = !!s.calm;
@@ -936,11 +978,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       ev.preventDefault();
       // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
       if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked };
+      const next = { interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), calm: calm.checked };
       state.settings = next; applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
       h("label", {}, "Dein Vorwissen", prof),
+      h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
@@ -1026,6 +1069,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   await safe(() => store.pruneQueue(), null);
   state.queue = await safe(() => store.listQueue(), []);
   state.tips = await safe(() => store.getTips(), []);
+  later = await safe(() => store.getLater(), []);
+  later = await safe(() => store.getLater(), []);
   for (const l of state.lessons) state.signatures.set(l.id, signature(l));
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {

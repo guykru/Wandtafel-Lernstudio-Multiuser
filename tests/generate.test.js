@@ -351,3 +351,8 @@ test("Prompt verlangt eindeutige, wörtliche Sprache, das Gesamtbild zuerst und 
   assert.match(p, /Gesamtbild/); assert.match(p, /Zusammenfassung/);
   assert.match(buildAnswerPrompt({ lesson: validateLesson(sampleLesson()).lesson, stepIndex: 0, question: "x" }), /wörtlich/);
 });
+
+test("Prompt: jeder Schritt hat ein Tafelbild, Interessen dienen als Anknüpfung", () => {
+  assert.match(buildLessonPrompt(args), /Jeder Schritt hat ein Tafelbild/);
+  assert.match(buildLessonPrompt({ ...args, profile: "Admin. Besondere Interessen: Züge" }), /Interessen.*anknüpf|knüpf.*Interessen/s);
+});

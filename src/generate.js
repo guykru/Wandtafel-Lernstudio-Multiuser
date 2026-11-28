@@ -53,6 +53,7 @@ export const LESSON_RULES = `Regeln:
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Keine Einleitung über die Lektion selbst.
+- Jeder Schritt hat ein Tafelbild mit mindestens zwei Elementen: Was gesagt wird, ist auch zu sehen. Kein Schritt besteht nur aus Text.
 - Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr").
 - Aufbau vom Ganzen zum Detail: Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt. Jeder weitere Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit. Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.
 - Antworte nur mit dem JSON-Objekt, ohne Text davor oder danach.`;
@@ -85,7 +86,7 @@ const MAX_CALLS = 6; // Obergrenze der Aufrufe für eine Lektion in Teilen (Teil
 function profileBlock(profile) {
   const p = String(profile ?? "").trim();
   if (!p) return "";
-  return `\nVorwissen der lernenden Person: ${p}. Hat das Thema einen Bezug dazu, erkläre über einen Vergleich mit dem, was sie schon kennt (z. B. «entspricht ungefähr …»), und überspringe Grundlagen, die mit diesem Vorwissen klar sind. Hat das Thema keinen Bezug dazu, erwähne das Vorwissen nicht.\n`;
+  return `\nVorwissen der lernenden Person: ${p}. Hat das Thema einen Bezug dazu, erkläre über einen Vergleich mit dem, was sie schon kennt (z. B. «entspricht ungefähr …»), und überspringe Grundlagen, die mit diesem Vorwissen klar sind. Hat das Thema keinen Bezug dazu, erwähne das Vorwissen nicht. Nennt das Vorwissen besondere Interessen, darfst du mit einem Beispiel daran anknüpfen, wenn es sachlich passt; erzwinge es nicht.\n`;
 }
 
 export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, today, part, length, language }) {

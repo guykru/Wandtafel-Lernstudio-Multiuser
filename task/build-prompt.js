@@ -19,7 +19,7 @@ Ablauf:
    - "sourceType": "research" (bei research/refresh), "website" (bei url) oder "document" (bei pdf)
    - "sources": Liste aus { "title", "url" } der tatsächlich verwendeten Seiten, jede url beginnt mit https:// (bei pdf leer)
    - "usedProfile": true, wenn das Feld profile des Eintrags nicht leer ist und du es verwendet hast, sonst false
-   Ist profile nicht leer, gilt: Hat das Thema einen Bezug zu diesem Vorwissen, erkläre über einen Vergleich mit dem Bekannten und überspringe Grundlagen; sonst erwähne es nicht.
+   Ist profile nicht leer, gilt: Hat das Thema einen Bezug zu diesem Vorwissen, erkläre über einen Vergleich mit dem Bekannten und überspringe Grundlagen; sonst erwähne es nicht. Nennt profile besondere Interessen, darfst du mit einem Beispiel daran anknüpfen, wenn es sachlich passt; erzwinge es nicht.
 5. Speichere die Lektion als ganzes Dokument unter lessons/{id} (ersetzen). Hatte der Eintrag ein lessonId, lösche danach das Dokument progress/{lessonId}. Dokumente in "edges" und "map" fasst du nie an.
 6. Setze den Eintrag auf status "done" und finishedAt. Geht etwas schief (Seite nicht erreichbar, kein brauchbares Material), setze stattdessen status "error" und ein Feld error mit einem kurzen deutschen Satz, und mach mit dem nächsten Eintrag weiter. Bei type "pdf" lösche nach Erfolg die queueText-Dokumente des Eintrags.
 

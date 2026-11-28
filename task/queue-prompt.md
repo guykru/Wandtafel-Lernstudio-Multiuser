@@ -16,7 +16,7 @@ Ablauf:
    - "sourceType": "research" (bei research/refresh), "website" (bei url) oder "document" (bei pdf)
    - "sources": Liste aus { "title", "url" } der tatsächlich verwendeten Seiten, jede url beginnt mit https:// (bei pdf leer)
    - "usedProfile": true, wenn das Feld profile des Eintrags nicht leer ist und du es verwendet hast, sonst false
-   Ist profile nicht leer, gilt: Hat das Thema einen Bezug zu diesem Vorwissen, erkläre über einen Vergleich mit dem Bekannten und überspringe Grundlagen; sonst erwähne es nicht.
+   Ist profile nicht leer, gilt: Hat das Thema einen Bezug zu diesem Vorwissen, erkläre über einen Vergleich mit dem Bekannten und überspringe Grundlagen; sonst erwähne es nicht. Nennt profile besondere Interessen, darfst du mit einem Beispiel daran anknüpfen, wenn es sachlich passt; erzwinge es nicht.
 5. Speichere die Lektion als ganzes Dokument unter lessons/{id} (ersetzen). Hatte der Eintrag ein lessonId, lösche danach das Dokument progress/{lessonId}. Dokumente in "edges" und "map" fasst du nie an.
 6. Setze den Eintrag auf status "done" und finishedAt. Geht etwas schief (Seite nicht erreichbar, kein brauchbares Material), setze stattdessen status "error" und ein Feld error mit einem kurzen deutschen Satz, und mach mit dem nächsten Eintrag weiter. Bei type "pdf" lösche nach Erfolg die queueText-Dokumente des Eintrags.
 
@@ -80,4 +80,7 @@ Regeln:
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Keine Einleitung über die Lektion selbst.
+- Jeder Schritt hat ein Tafelbild mit mindestens zwei Elementen: Was gesagt wird, ist auch zu sehen. Kein Schritt besteht nur aus Text.
+- Sprache eindeutig und wörtlich: jeder Satz macht genau eine Aussage. Keine Redewendungen, keine Ironie, keine Metaphern, keine rhetorischen Fragen, keine vagen Wörter wie "einige" oder "oft", wenn eine genaue Angabe möglich ist. Ein Fachbegriff wird bei seinem ersten Auftreten in einem Satz erklärt und danach immer gleich genannt. Ein Vergleich mit bekannter Technik ist erlaubt, wenn er sachlich stimmt und so benannt ist ("entspricht ungefähr").
+- Aufbau vom Ganzen zum Detail: Schritt 1 zeigt das Gesamtbild und sagt, was die Lektion erklärt. Jeder weitere Schritt erklärt zuerst die Regel oder den Grund und dann die Einzelheit. Der letzte Schritt ist eine Zusammenfassung: Er wiederholt die wichtigsten Aussagen in derselben Reihenfolge und bringt nichts Neues.
 - Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.

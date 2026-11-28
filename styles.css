@@ -254,3 +254,11 @@ svg.board [role="button"]:focus-visible rect, svg.board [role="button"]:focus-vi
 
 /* Ruhige Darstellung: alles erscheint sofort, nichts bewegt sich oder blinkt */
 :root.calm *, :root.calm *::before, :root.calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+
+/* Begriffe mit Erklärung, Merkliste, Vorschau */
+.glossary { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 6px 16px; margin: 10px 0 0; }
+.glossary dt { font-weight: 600; }
+.glossary dd { margin: 0; color: var(--chalk-dim); }
+@media (max-width: 600px) { .glossary { grid-template-columns: 1fr; gap: 2px; } .glossary dd { margin-bottom: 8px; } }
+#next-up { margin: 6px 0 0; }
+#later p { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }

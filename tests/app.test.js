@@ -1197,3 +1197,48 @@ test("die Lektion sagt vorab, was kommt: Zahl der Schritte und ungefähre Dauer"
   const { $ } = await lessonOpen();
   assert.match($("#lesson-plan").textContent, /5 Schritte · etwa \d+ Minuten?/);
 });
+
+// ---------- Lernen mit klarer Struktur ----------
+test("unter der Bedienung steht, welcher Schritt als Nächstes kommt; im letzten Schritt, dass die Lektion dort endet", async () => {
+  const { $, $$ } = await lessonOpen();
+  assert.match($("#next-up").textContent, /Als Nächstes: Schritt 2/);
+  $$("#steps button")[4].click(); await tick();
+  assert.match($("#next-up").textContent, /letzte Schritt/);
+});
+test("Begriffe stehen mit ihrer Erklärung sichtbar da, nicht nur als Tooltip", async () => {
+  const { $ } = await lessonOpen();
+  assert.match($("#glossary").textContent, /Scaling Plan/);
+  assert.match($("#glossary").textContent, /Automatisches Skalieren/);
+});
+test("«Gesamtbild zeigen» blendet das Bild von Schritt 1 ein, ohne den Schritt zu verlassen", async () => {
+  const { $, $$ } = await lessonOpen();
+  $$("#steps button")[2].click(); await tick();
+  $('[data-act="overview"]').click();
+  assert.ok($("#overview-box svg [data-el]"));
+  assert.match($(".count").textContent, /Schritt 3 \/ 5/);
+  $('[data-act="overview"]').click();
+  assert.equal($("#overview-box").childNodes.length, 0);
+});
+test("«Für später merken» legt das Thema auf die Merkliste, statt die Lektion zu verlassen; von der Landkarte aus wird daraus eine Lektion", async () => {
+  const sub = JSON.stringify({ ...sampleLesson(), title: "x", topic: "x" });
+  const { $, win, db, sample } = await richLesson([sub]);
+  $('svg.board [data-el="b"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick();
+  $('#more-box [data-act="later"]').click(); await tick(20);
+  assert.equal(win.location.hash, "#lektion");
+  assert.deepEqual(db.data.get("settings/later").items, ["Host Pool"]);
+  assert.match($("#lesson-msg").textContent, /Merkliste/);
+  win.location.hash = "#karte"; await tick(40);
+  assert.match($("#later").textContent, /Host Pool/);
+  $('#later [data-act="later-create"]').click(); await tick(60);
+  assert.match(sample.calls[0].input, /Thema: Host Pool/);
+  assert.deepEqual(db.data.get("settings/later").items, []);
+});
+test("Interessen aus den Einstellungen gehen in neue Lektionen ein", async () => {
+  const db = fakeDb(); const sample = fakeSample([JSON.stringify(sampleLesson())]);
+  const { $, submit, win } = await boot({ caps: { db, sample }, hash: "#profil" });
+  $("#set-interests").value = "Modelleisenbahn, Netzwerke"; submit($("#settings-form")); await tick(30);
+  assert.equal(db.data.get("settings/main").interests, "Modelleisenbahn, Netzwerke");
+  win.location.hash = "#karte"; await tick(30);
+  $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
+  assert.match(sample.calls[0].input, /Besondere Interessen: Modelleisenbahn, Netzwerke/);
+});
