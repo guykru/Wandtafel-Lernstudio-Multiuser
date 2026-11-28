@@ -273,7 +273,7 @@ test("onProgress meldet jeden Teil einer langen Lektion", async () => {
   const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), JSON.stringify({ steps: four }), JSON.stringify({ steps: four, terms: [], cards: [] })]);
   const seen = [];
   await generateQuick(sample, { ...args, length: "long", onProgress: (p) => seen.push(p) });
-  assert.deepEqual(seen, [{ part: 1, of: null }, { part: 2, of: 3 }, { part: 3, of: 3 }]);
+  assert.deepEqual(seen, [{ part: 1, of: null }, { part: 2, of: 3, steps: 4 }, { part: 3, of: 3, steps: 8 }]);
 });
 test("onProgress bleibt still, wenn ein Aufruf reicht", async () => {
   const seen = [];
@@ -337,7 +337,7 @@ test("bringt der letzte Teil Schritte, aber keine Begriffe und Karten, holt sie 
 // ---------- Sprache ----------
 test("Sprache Englisch: Prompts verlangen englische Inhalte und language en", () => {
   const p = buildLessonPrompt({ ...args, language: "en" });
-  assert.match(p, /auf Englisch/); assert.match(p, /"language" ist "en"/);
+  assert.match(p, /auf Englisch/); assert.match(p, /in der Lektion und ist "en"/);
   assert.doesNotMatch(p, /auf Deutsch in Schweizer Schreibweise/);
   assert.match(buildLessonPrompt(args), /auf Deutsch in Schweizer Schreibweise/);
   const lesson = validateLesson(sampleLesson()).lesson;
@@ -463,4 +463,74 @@ test("später Teil: «wiederhole nichts» nimmt die Zusammenfassung aus; überla
   await generateQuick(sample, { ...args, length: "long", clear: true });
   assert.match(sample.calls[1].input, /ausser in der Zusammenfassung/);
   assert.ok(!sample.calls[1].input.includes("T".repeat(200)));
+});
+
+// ---------- Effizienz ----------
+test("Auftrag verlangt kompakte Antworten: Standardwerte weglassen, Sprache einmal oben, JSON ohne Einrückung", () => {
+  const p = buildLessonPrompt(args);
+  assert.match(p, /Lass weg, was dem Standard entspricht/);
+  assert.match(p, /ohne Einrückung/);
+  assert.match(p, /"language": "de",\n  "steps"/);
+  assert.doesNotMatch(p, /"colSpan": 1, "rowSpan": 1/);
+  assert.match(p, /"cards": \[ \{ "front": "Frage", "back": "Antwort" \} \]/);
+  assert.match(buildLessonPrompt({ ...args, language: "en" }), /"language": "en",\n  "steps"/);
+});
+test("Teile einer langen Lektion bekommen nur die Regeln, die sie brauchen", () => {
+  const outline = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+  const whole = buildLessonPrompt({ ...args, length: "long" });
+  const first = buildLessonPrompt({ ...args, length: "long", part: 1 });
+  const mid = buildLessonPrompt({ ...args, length: "long", part: { outline, done: 4, to: 8, last: false } });
+  const last = buildLessonPrompt({ ...args, length: "long", part: { outline, done: 8, to: 10, last: true } });
+  const tail = buildLessonPrompt({ ...args, length: "long", part: { outline, tail: true } });
+  for (const p of [first, mid]) { assert.doesNotMatch(p, /Karteikarten in "cards"/); assert.doesNotMatch(p, /"practice" beschreibt/); assert.doesNotMatch(p, /"pitfalls"/); assert.match(p, /Raster mit 6 Spalten/); assert.match(p, /"type": "slider"/); }
+  assert.match(last, /Karteikarten in "cards"/); assert.match(last, /"practice" beschreibt/);
+  assert.match(tail, /Karteikarten in "cards"/); assert.doesNotMatch(tail, /Raster mit 6 Spalten/); assert.doesNotMatch(tail, /"type": "slider"/);
+  assert.ok(mid.length < whole.length * 0.85, `Teil ${mid.length} gegen ganz ${whole.length}`);
+  assert.ok(tail.length < whole.length * 0.5, `Schluss ${tail.length} gegen ganz ${whole.length}`);
+});
+test("abgeschnittene Antwort: die fertigen Schritte bleiben, nur der Rest wird nachgeholt", async () => {
+  const l = sampleLesson();
+  const full = JSON.stringify({ title: "T", topic: "T", cloud: true, steps: l.steps, terms: l.terms, cards: l.cards });
+  const cut = full.slice(0, full.indexOf('"title":"' + l.steps[3].title) + 30);
+  const rest = JSON.stringify({ steps: l.steps.slice(3), terms: l.terms, cards: l.cards, next: [], issues: [] });
+  const sample = fakeSample([{ text: cut, truncated: true }, rest]);
+  const r = await generateQuick(sample, { ...args });
+  assert.equal(sample.calls.length, 2);
+  assert.equal(r.lesson.steps.length, 5);
+  assert.equal(r.incomplete, false);
+  assert.match(sample.calls[1].input, /Die Schritte 1 bis 3 gibt es schon/);
+  assert.match(sample.calls[1].input, /Bisher erklärt/);
+});
+test("Antworten in der Lektionssprache: fehlt die Angabe pro Zeile, gilt die gewählte Sprache", async () => {
+  const l = sampleLesson(); for (const s of l.steps) for (const x of s.lines) delete x.language;
+  const r = await generateQuick(fakeSample([JSON.stringify(l)]), { ...args, language: "en" });
+  assert.equal(r.lesson.language, "en");
+  assert.equal(r.lesson.steps[0].lines[0].language, "en");
+});
+test("Fortschritt beim Schreiben: gemeldet wird, wie viele Schritte schon entstanden sind", async () => {
+  const l = sampleLesson(); const text = JSON.stringify(l);
+  const seen = [];
+  const sample = async (input, opts) => { for (const cut of [0.2, 0.6, 1]) opts.onText?.({ text: text.slice(0, Math.floor(text.length * cut)) }); return { text, truncated: false }; };
+  await generateQuick(sample, { ...args, onProgress: (p) => seen.push(p) });
+  const steps = seen.filter((p) => typeof p.steps === "number").map((p) => p.steps);
+  assert.ok(steps.length >= 2);
+  assert.equal(Math.max(...steps), 5);
+  assert.deepEqual([...steps].sort((a, b) => a - b), steps); // steigt nur
+});
+test("Tipps laufen auf der schnellen Stufe, Lektionen auf der gründlichen", async () => {
+  const { generateTips } = await import("../src/generate.js");
+  const s1 = fakeSample([JSON.stringify({ tips: [{ topic: "X", why: "y" }] })]);
+  await generateTips(s1, { titles: ["A"], profile: "" });
+  assert.equal(s1.calls[0].opts.modelTier, "quick");
+  const s2 = fakeSample([JSON.stringify(sampleLesson())]);
+  await generateQuick(s2, { ...args });
+  assert.equal(s2.calls[0].opts.modelTier, "complex");
+});
+
+test("progressNote: sagt, welcher Schritt gerade entsteht, bei langen Lektionen mit dem Teil", async () => {
+  const { progressNote } = await import("../src/generate.js");
+  assert.equal(progressNote({ steps: 3 }), "Schritt 3 wird geschrieben");
+  assert.equal(progressNote({ part: 2, of: 4, steps: 6 }), "Teil 2 von 4, Schritt 6 wird geschrieben");
+  assert.equal(progressNote({ part: 1, of: null }), "Teil 1");
+  assert.equal(progressNote({}), "");
 });

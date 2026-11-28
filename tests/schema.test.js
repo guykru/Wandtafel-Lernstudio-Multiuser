@@ -308,3 +308,36 @@ test("practice: überlange Texte werden gekürzt", () => {
   assert.ok(p.pitfalls[0].symptom.length <= 300 && p.pitfalls[0].cause.length <= 400 && p.pitfalls[0].fix.length <= 400);
   assert.ok(p.guide[0].title.length <= 120 && p.guide[0].action.length <= 800 && p.guide[0].check.length <= 300);
 });
+
+// ---------- Effizienz: kompakte Antworten ----------
+test("Sprache der Lektion gilt für Zeilen und Karten ohne eigene Angabe; Karten dürfen blosser Text sein", () => {
+  const raw = sampleLesson(); raw.language = "en";
+  for (const s of raw.steps) for (const l of s.lines) delete l.language;
+  raw.steps[0].lines[0].language = "it";
+  raw.cards = [{ front: "Question?", back: "Answer" }, { front: { text: "Domanda?", language: "it" }, back: "Answer" }];
+  const { lesson } = validateLesson(raw);
+  assert.equal(lesson.language, "en");
+  assert.equal(lesson.steps[0].lines[0].language, "it");
+  assert.equal(lesson.steps[0].lines[1].language, "en");
+  assert.equal(lesson.steps[2].lines[0].language, "en");
+  assert.deepEqual(lesson.cards[0], { front: { text: "Question?", language: "en" }, back: { text: "Answer", language: "en" } });
+  assert.equal(lesson.cards[1].front.language, "it");
+  assert.equal(validateLesson(sampleLesson()).lesson.language, "de");
+});
+test("parsePartial: rettet aus einer abgeschnittenen Antwort die vollständigen Schritte und die Felder davor", async () => {
+  const { parsePartial } = await import("../src/schema.js");
+  const l = sampleLesson();
+  const full = JSON.stringify({ title: "T", topic: "X", cloud: true, outline: ["a", "b"], steps: l.steps, terms: l.terms });
+  const cut = full.slice(0, full.indexOf('"title":"' + l.steps[3].title) + 40);
+  const p = parsePartial(cut);
+  assert.equal(p.title, "T");
+  assert.deepEqual(p.outline, ["a", "b"]);
+  assert.equal(p.steps.length, 3);
+  assert.equal(p.steps[2].title, l.steps[2].title);
+  assert.equal(parsePartial("Entschuldigung, das geht nicht."), null);
+  assert.equal(parsePartial('{"title":"T","steps":[{"title":"halb'), null);
+  assert.equal(parsePartial("```json\n" + cut).steps.length, 3);
+  // Eine geschweifte Klammer in einem Text bringt die Zählung nicht durcheinander
+  const tricky = JSON.stringify({ steps: [{ title: "A } { \\" }, { title: "B" }] });
+  assert.equal(parsePartial(tricky.slice(0, tricky.length - 12)).steps.length, 1);
+});

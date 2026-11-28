@@ -1,7 +1,7 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from "./schema.js";
 import { createPlayer } from "./player.js";
-import { generateQuick, generateImageStep } from "./generate.js";
+import { generateQuick, generateImageStep, progressNote } from "./generate.js";
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askQuestion } from "./ask.js";
@@ -352,7 +352,7 @@ export function showLesson(ctx) {
     try {
       let partial = false;
       const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-        onProgress: ({ part, of }) => { if (onLesson(cur)) report(`«${term}» wird vorbereitet … Teil ${part}${of ? " von " + of : ""}`); } }); partial = !!r.incomplete; return r.lesson; };
+        onProgress: (p) => { if (onLesson(cur)) report(`«${term}» wird vorbereitet … ${progressNote(p)}`); } }); partial = !!r.incomplete; return r.lesson; };
       let targetId;
       if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
       else {
@@ -377,7 +377,7 @@ export function showLesson(ctx) {
           regenBox.replaceChildren(); player.stop(); updatePlay(); say("Die Lektion wird neu erzeugt …");
           try {
             const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-              onProgress: ({ part, of }) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … Teil ${part}${of ? " von " + of : ""}`); } });
+              onProgress: (p) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … ${progressNote(p)}`); } });
             // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht.
             if (r.incomplete) { if (onLesson(cur)) say("Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals."); return; }
             const full = { ...r.lesson, id: cur.id };

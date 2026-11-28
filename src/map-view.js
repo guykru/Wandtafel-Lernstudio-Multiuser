@@ -1,6 +1,6 @@
 // Ansicht «Landkarte» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { normalizeTitle, imageAssetIds } from "./schema.js";
-import { generateQuick, generateTips, generateFromImages, cleanLength } from "./generate.js";
+import { generateQuick, generateTips, generateFromImages, cleanLength, progressNote } from "./generate.js";
 import { deleteImages } from "./images.js";
 import { classifyInput, extractPdfText } from "./sources.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
@@ -445,7 +445,7 @@ export function createMapView(ctx) {
       }
       say("Die Tafel wird vorbereitet …");
       const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-        onProgress: ({ part, of }) => say(`Die Tafel wird vorbereitet … Teil ${part}${of ? " von " + of : ""}`) });
+        onProgress: (p) => say(`Die Tafel wird vorbereitet … ${progressNote(p)}`) });
       const id = await keepLesson(lesson);
       say("");
       if (mapParts === p) {

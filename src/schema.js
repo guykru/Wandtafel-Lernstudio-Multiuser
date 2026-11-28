@@ -14,6 +14,33 @@ export function normalizeTitle(s) {
 }
 
 // Nimmt das erste vollständige JSON-Objekt aus einem Text. null, wenn keines.
+// Rettet aus einer abgeschnittenen oder kaputten Antwort, was vollständig ist: die Felder vor "steps" und jeden ganz
+// geschriebenen Schritt. Liefert null, wenn kein einziger Schritt fertig ist.
+export function parsePartial(text) {
+  if (typeof text !== "string") return null;
+  const key = text.search(/"steps"\s*:\s*\[/);
+  if (key < 0) return null;
+  const open = text.indexOf("[", key);
+  const steps = [];
+  let depth = 0, inString = false, escaped = false, from = -1;
+  for (let i = open + 1; i < text.length; i++) {
+    const c = text[i];
+    if (inString) { if (escaped) escaped = false; else if (c === "\\") escaped = true; else if (c === '"') inString = false; continue; }
+    if (c === '"') inString = true;
+    else if (c === "{") { if (depth === 0) from = i; depth++; }
+    else if (c === "}") {
+      depth--;
+      if (depth === 0 && from >= 0) { try { steps.push(JSON.parse(text.slice(from, i + 1))); } catch { break; } from = -1; }
+      else if (depth < 0) break;
+    } else if (c === "]" && depth === 0) break;
+  }
+  if (!steps.length) return null;
+  let head = {};
+  const start = text.indexOf("{");
+  if (start >= 0 && start < key) { try { head = JSON.parse(text.slice(start, key).replace(/,\s*$/, "") + "}"); } catch { head = {}; } }
+  return { ...(isObj(head) ? head : {}), steps };
+}
+
 export function parseLessonText(text) {
   if (typeof text !== "string") return null;
   const start = text.indexOf("{");
@@ -119,9 +146,9 @@ function cleanDemo(raw, ids) {
   return null;
 }
 
-function cleanLines(rawLines, ids, all = ids) {
+function cleanLines(rawLines, ids, all = ids, lang = "de") {
   return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => ({
-    text: l.text, language: str(l.language, "de") || "de",
+    text: l.text, language: str(l.language, lang) || lang,
     reveal: arr(l.reveal).filter((id) => ids.has(id)),
     ...(all.has(l.focus) ? { focus: l.focus } : {}),
   }));
@@ -183,7 +210,7 @@ function cleanPractice(raw) {
 }
 
 // board: die Tafel, auf der ein Schritt mit "builds" weiterzeichnet ({ ids, stations }), sonst null.
-function cleanStep(raw, index, problems, board = null) {
+function cleanStep(raw, index, problems, board = null, lang = "de") {
   const where = `Schritt ${index + 1}`;
   if (!isObj(raw)) { problems.push(`${where}: unbrauchbar`); return null; }
   let elements = [], ids = new Set();
@@ -191,7 +218,7 @@ function cleanStep(raw, index, problems, board = null) {
   if (image) {
     // Bildschritt: keine Szene, keine Demo; Zeilen dürfen Markierungen aufblinken lassen.
     ids = new Set(image.spots.map((sp) => sp.id));
-    let imgLines = cleanLines(raw.lines, ids);
+    let imgLines = cleanLines(raw.lines, ids, ids, lang);
     const imgTitle = str(raw.title, where);
     if (!imgLines.length) imgLines = [{ text: image.alt || imgTitle, language: "de", reveal: [] }];
     return { title: imgTitle, scene: { elements: [] }, lines: imgLines, demo: null, image, ...cleanCommands(raw.commands) };
@@ -202,7 +229,7 @@ function cleanStep(raw, index, problems, board = null) {
     problems.push(`${where}: Szene fehlt, wird als Textschritt gezeigt`);
   }
   const all = board ? new Set([...board.ids, ...ids]) : ids;
-  let lines = cleanLines(raw.lines, ids, all);
+  let lines = cleanLines(raw.lines, ids, all, lang);
   const title = str(raw.title, where);
   if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
   // Ablauf: Stationen (Kästen, keine Pfeile) in Besuchsreihenfolge
@@ -236,7 +263,8 @@ function fallbackLesson(base = {}) {
   };
 }
 
-const side = (v) => ({ text: str(isObj(v) ? v.text : v), language: (isObj(v) && str(v.language)) || "de" });
+// Eine Kartenseite ist ein blosser Text oder { text, language }; ohne Angabe gilt die Sprache der Lektion.
+const side = (v, lang = "de") => ({ text: str(isObj(v) ? v.text : v), language: (isObj(v) && str(v.language)) || lang });
 
 // Tipps zum Weiterlernen: [{ topic, why }]
 export function cleanTips(raw, max = 6) {
@@ -247,9 +275,12 @@ export function cleanTips(raw, max = 6) {
 export function validateLesson(raw) {
   const problems = [];
   const r = isObj(raw) ? raw : {};
+  // Sprache der Lektion: gilt für jede Zeile und Kartenseite, die keine eigene nennt.
+  const lang = /^[a-z]{2}(-[A-Za-z]{2})?$/.test(str(r.language)) ? r.language : "de";
   const base = {
     schemaVersion: 1,
     id: str(r.id),
+    language: lang,
     title: str(r.title, "Ohne Titel") || "Ohne Titel",
     topic: str(r.topic, str(r.title)),
     status: r.status === "researched" ? "researched" : "quick",
@@ -264,7 +295,7 @@ export function validateLesson(raw) {
     next: cleanTips(r.next, 5),
     // Bekannte aktuelle Probleme der Technologie: [{ title, text }]
     issues: arr(r.issues).filter((x) => isObj(x) && str(x.title).trim()).slice(0, 4).map((x) => ({ title: x.title.trim(), text: str(x.text).trim() })),
-    cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front), back: side(c.back) }))
+    cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front, lang), back: side(c.back, lang) }))
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
   };
@@ -272,7 +303,7 @@ export function validateLesson(raw) {
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   let board = null;
   let steps = arr(r.steps).map((s, i) => {
-    const st = cleanStep(s, i, problems, isObj(s) && s.builds === true ? board : null);
+    const st = cleanStep(s, i, problems, isObj(s) && s.builds === true ? board : null, lang);
     if (st && !st.image) {
       const own = st.scene.elements;
       board = {
