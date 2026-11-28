@@ -35,6 +35,15 @@ export async function showSettings(ctx) {
       h("span", { class: "meta", text: " Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo." }))),
     h("label", { class: "mode" }, modeNormal, h("span", {}, h("strong", { text: "Standard" }),
       h("span", { class: "meta", text: " Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen." }))));
+  // Zweck: frei entdecken oder gezielt lernen (mit Wiederholen nach Abstand und Lernbegleiter)
+  const purposeExplore = h("input", { id: "purpose-explore", type: "radio", name: "purpose", value: "explore" });
+  const purposeLearn = h("input", { id: "purpose-learn", type: "radio", name: "purpose", value: "learn" });
+  (s.purpose === "learn" ? purposeLearn : purposeExplore).checked = true;
+  const purposeBox = h("fieldset", { class: "modes" }, h("legend", { text: "Modus" }),
+    h("label", { class: "mode" }, purposeExplore, h("span", {}, h("strong", { text: "Entdecken" }),
+      h("span", { class: "meta", text: " Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern." }))),
+    h("label", { class: "mode" }, purposeLearn, h("span", {}, h("strong", { text: "Lernen" }),
+      h("span", { class: "meta", text: " Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder, die Landkarte zeigt, was fällig ist, und bei Fragen stellt der Lernbegleiter eine Rückfrage." }))));
   const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false" });
   const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
     onclick: () => { if (reload) reload(); else win.location.reload(); } });
@@ -64,7 +73,7 @@ export async function showSettings(ctx) {
     if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
     const task = taskId.value.trim();
     if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
-    const next = { ...state.settings, queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
+    const next = { ...state.settings, purpose: purposeLearn.checked ? "learn" : "explore", queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
     state.settings = next; applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
     try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   } },
@@ -74,6 +83,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("label", {}, "Sprache der Bedienoberfläche", uiSel)),
     h("fieldset", { class: "group" }, h("legend", { text: "Lernen" }),
+      purposeBox,
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),

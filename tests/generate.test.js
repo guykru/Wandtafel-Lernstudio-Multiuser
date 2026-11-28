@@ -399,3 +399,11 @@ test("generateGuide: unbrauchbare Antwort ist ein Fehler", async () => {
   const { generateGuide } = await import("../src/generate.js");
   await assert.rejects(() => generateGuide(fakeSample(["kein json"]), { lesson: sampleLesson(), via: "portal" }), (e) => e.code === "failed");
 });
+
+test("Lernbegleiter: der Auftrag verlangt einen Denkanstoss und genau eine Rückfrage statt der fertigen Antwort", () => {
+  const plain = buildAnswerPrompt({ lesson: sampleLesson(), stepIndex: 0, question: "Was ist ein Host Pool?", profile: "" });
+  const tutor = buildAnswerPrompt({ lesson: sampleLesson(), stepIndex: 0, question: "Was ist ein Host Pool?", profile: "", tutor: true });
+  assert.doesNotMatch(plain, /Rückfrage/);
+  assert.match(tutor, /Lernbegleiter/);
+  assert.match(tutor, /genau eine .*Rückfrage/);
+});

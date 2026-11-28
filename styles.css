@@ -330,3 +330,24 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
   #print-root svg.board rect, #print-root svg.board path, #print-root svg.board line, #print-root svg.board circle, #print-root svg.board ellipse, #print-root svg.board polyline { stroke: #000 !important; }
   #print-root svg.board text { fill: #000 !important; stroke: none !important; }
 }
+
+/* In der Praxis, Regler, Modus, Wiederholen, Lernpfade */
+.practice { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.practice summary { cursor: pointer; font-weight: 600; }
+.practice h4 { margin: 14px 0 4px; font-size: 0.95rem; }
+.practice ul, .practice ol { margin: 0; padding-left: 1.3em; }
+.practice .pitfall { border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; margin: 8px 0; }
+.practice .pitfall p { margin: 2px 0; }
+.practice .guide li { margin: 0 0 12px; }
+.practice .guide p { margin: 3px 0; }
+.practice pre { margin: 4px 0; padding: 8px 10px; background: var(--board-dark); border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
+.practice #guide-via { max-width: 100%; }
+.demo .slider { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; }
+.demo .slider input[type="range"] { flex: 1; min-width: 160px; padding: 0; border: 0; background: none; accent-color: var(--accent); }
+.demo .slider .slider-value { min-width: 5em; text-align: right; font-variant-numeric: tabular-nums; }
+.purpose { margin: 10px 0 0; }
+.purpose .meta { margin: 0; }
+.purpose button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#due p, #paths .path { margin: 6px 0; }
+.check.tutor { margin: 8px 0 0; font-size: 0.9rem; }
+#all-cards { margin-top: 14px; }

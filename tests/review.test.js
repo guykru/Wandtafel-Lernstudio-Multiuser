@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { rate, dueCards, dueSummary, INTERVALS } from "../src/review.js";
+import { buildPaths } from "../src/paths.js";
+import { backlinks } from "../src/paths.js";
+
+const NOW = new Date("2026-11-28T11:00:00Z");
+const DAY = 86400000;
+const cards = [1, 2, 3].map((n) => ({ front: { text: "F" + n }, back: { text: "B" + n } }));
+
+test("rate: gewusst rückt ein Fach weiter mit wachsendem Abstand, nicht gewusst zurück ins erste Fach und gleich wieder fällig", () => {
+  assert.deepEqual(INTERVALS, [1, 3, 7, 14, 30]);
+  const a = rate(undefined, true, NOW);
+  assert.equal(a.box, 1);
+  assert.equal(Date.parse(a.due) - NOW.getTime(), 1 * DAY);
+  const b = rate(a, true, NOW);
+  assert.equal(b.box, 2);
+  assert.equal(Date.parse(b.due) - NOW.getTime(), 3 * DAY);
+  const top = rate({ box: 5, due: "" }, true, NOW);
+  assert.equal(top.box, 5);
+  assert.equal(Date.parse(top.due) - NOW.getTime(), 30 * DAY);
+  const c = rate(b, false, NOW);
+  assert.equal(c.box, 0);
+  assert.equal(c.due, NOW.toISOString());
+});
+test("dueCards: neue Karten und abgelaufene sind fällig, künftige nicht; Zustände zu Karten, die es nicht mehr gibt, zählen nicht", () => {
+  const st = { 0: { box: 2, due: "2026-11-27T00:00:00Z" }, 1: { box: 1, due: "2026-12-05T00:00:00Z" }, 9: { box: 1, due: "2026-01-01T00:00:00Z" } };
+  assert.deepEqual(dueCards(cards, st, NOW), [0, 2]);
+  assert.deepEqual(dueCards([], st, NOW), []);
+});
+test("dueSummary: fällige Karten pro Lektion, Lektionen ohne Fälliges fehlen", () => {
+  const lessons = [{ id: "a", title: "A", cards }, { id: "b", title: "B", cards: cards.slice(0, 1) }, { id: "c", title: "C", cards: [] }];
+  const progress = { b: { cards: { 0: { box: 1, due: "2026-12-05T00:00:00Z" } } } };
+  assert.deepEqual(dueSummary(lessons, progress, NOW), [{ id: "a", title: "A", due: 3 }]);
+});
+test("buildPaths: jede Wurzel mit Unterlektionen ist ein Pfad in Baumreihenfolge, mit Stand und nächster Lektion", () => {
+  const L = (id, steps = 2) => ({ id, title: id.toUpperCase(), steps: Array(steps).fill({}) });
+  const lessons = [L("a"), L("b"), L("c"), L("d"), L("solo")];
+  const edges = [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "a", to: "d" }, { from: "c", to: "a" }];
+  const progress = { a: { seen: [0, 1] }, b: { seen: [0] } };
+  const paths = buildPaths(lessons, edges, progress);
+  assert.equal(paths.length, 1);
+  assert.deepEqual(paths[0].lessons.map((l) => l.id), ["a", "b", "c", "d"]);
+  assert.equal(paths[0].done, 1);
+  assert.equal(paths[0].next.id, "b");
+  assert.equal(paths[0].title, "A");
+});
+test("backlinks: Lektionen, die auf diese verweisen – über eine Verbindung, einen Begriff oder einen Tipp", () => {
+  const lessons = [
+    { id: "hp", title: "Host Pool", terms: [], next: [] },
+    { id: "avd", title: "AVD", terms: [{ term: "host pool" }], next: [] },
+    { id: "sc", title: "Scaling", terms: [], next: [{ topic: "Host Pool" }] },
+    { id: "fs", title: "FSLogix", terms: [], next: [] },
+    { id: "x", title: "Anderes", terms: [{ term: "Drain" }], next: [] },
+  ];
+  const edges = [{ from: "fs", to: "hp" }, { from: "hp", to: "x" }];
+  assert.deepEqual(backlinks(lessons, edges, "hp").map((l) => l.id).sort(), ["avd", "fs", "sc"]);
+});

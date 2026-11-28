@@ -1651,3 +1651,101 @@ test("In der Praxis: eine gespeicherte Anleitung steht gleich da; ein Fehler bei
   assert.ok(bad.$("#guide-msg").textContent.length > 5);
   assert.equal(bad.$("#guide-steps"), null);
 });
+
+// ---------- Entdecken / Lernen, Wiederholen, Lernbegleiter, Pfade, Rückverweise, am Stück anhören ----------
+async function learnSetup(settings = {}, more = () => {}, answers = []) {
+  const db = fakeDb();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("lessons/hp", { ...sampleLesson(), id: "hp", title: "Host Pool", topic: "Host Pool", terms: [{ term: "Azure Virtual Desktop", hint: "" }] });
+  db.data.set("edges/l1_hp", { from: "l1", to: "hp", term: "Host Pool" });
+  db.data.set("settings/main", { autoPlay: false, ...settings });
+  more(db);
+  const sample = fakeSample(answers);
+  const ctx = await boot({ caps: { db, sample } });
+  return { ...ctx, db, sample };
+}
+test("Modus: Entdecken ist Standard; der Schalter auf der Landkarte wechselt zu Lernen und speichert das", async () => {
+  const { $, db } = await learnSetup();
+  assert.equal($('#purpose [data-purpose="explore"]').getAttribute("aria-pressed"), "true");
+  assert.ok($("#due").hidden);
+  $('#purpose [data-purpose="learn"]').click(); await tick(40);
+  assert.equal($('#purpose [data-purpose="learn"]').getAttribute("aria-pressed"), "true");
+  assert.equal(db.data.get("settings/main").purpose, "learn");
+  assert.ok(!$("#due").hidden);
+  assert.match($("#due").textContent, /2 Karten fällig/);
+});
+test("Modus Lernen: fällige Karten einer Lektion wiederholen; die Bewertung wird gespeichert und die Karte ist nicht mehr fällig", async () => {
+  const { $, win, db } = await learnSetup({ purpose: "learn" });
+  $('#due [data-act="review"]').click(); await tick(40);
+  assert.equal(win.location.hash, "#karten");
+  assert.match($("#view").textContent, /Noch 1 fällig/);
+  $(".card").click();
+  [...win.document.querySelectorAll("button")].find((b) => b.textContent === "Gewusst").click(); await tick(30);
+  const first = Object.keys(db.data).length; void first;
+  const saved = [...db.data.entries()].filter(([k]) => k.startsWith("progress/"));
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0][1].cards[0].box, 1);
+  assert.match($("#view").textContent, /Für heute ist alles wiederholt/);
+  win.location.hash = "#karte"; await tick(40);
+  assert.match($("#due").textContent, /1 Karte fällig/);
+});
+test("Modus Entdecken: Karteikarten ohne Bewertung wie bisher", async () => {
+  const { $, win } = await learnSetup();
+  await openL1($, win);
+  win.location.hash = "#karten"; await tick(40);
+  assert.equal([...win.document.querySelectorAll("button")].some((b) => b.textContent === "Gewusst"), false);
+  assert.match($(".count").textContent, /Karte 1 von 1/);
+});
+test("Einstellungen: der Modus lässt sich dort umstellen", async () => {
+  const { $, win, db, submit } = await learnSetup();
+  win.location.hash = "#profil"; await tick(40);
+  assert.ok($("#purpose-explore").checked);
+  $("#purpose-learn").checked = true; $("#purpose-explore").checked = false;
+  submit($("#settings-form")); await tick(40);
+  assert.equal(db.data.get("settings/main").purpose, "learn");
+});
+test("Lernbegleiter: im Modus Lernen eingeschaltet, im Modus Entdecken aus; eingeschaltet verlangt die Frage eine Rückfrage", async () => {
+  const off = await learnSetup({}, () => {}, [JSON.stringify({ answer: "Eine Gruppe von Hosts." })]);
+  await openL1(off.$, off.win);
+  assert.equal(off.$("#tutor").checked, false);
+  off.$("#ask-input").value = "Was ist ein Host Pool?"; off.$('[data-act="ask-send"]').click(); await tick(60);
+  assert.doesNotMatch(off.sample.calls[0].input, /Lernbegleiter/);
+  const on = await learnSetup({ purpose: "learn" }, () => {}, [JSON.stringify({ answer: "Überleg: Wer verteilt die Benutzer? Was vermutest du?" })]);
+  await openL1(on.$, on.win);
+  assert.equal(on.$("#tutor").checked, true);
+  on.$("#ask-input").value = "Was ist ein Host Pool?"; on.$('[data-act="ask-send"]').click(); await tick(60);
+  assert.match(on.sample.calls[0].input, /Lernbegleiter/);
+  on.$("#tutor").checked = false; on.$("#tutor").dispatchEvent(new on.win.Event("change", { bubbles: true })); await tick(30);
+  assert.equal(on.db.data.get("settings/main").tutor, false);
+});
+test("Lernpfad: eine Lektion mit Unterlektionen erscheint als Pfad mit Stand; «Weiter» öffnet die nächste offene Lektion", async () => {
+  const { $, win } = await learnSetup({}, (db) => { db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2, 3, 4], lastVisit: "2026-11-27T10:00:00.000Z" }); });
+  assert.match($("#paths").textContent, /Azure Virtual Desktop/);
+  assert.match($("#paths").textContent, /1 von 2 Lektionen/);
+  $('#paths [data-act="path-next"]').click(); await tick(40);
+  assert.equal(win.location.hash, "#lektion");
+  assert.match($(".frame h2").textContent, /Host Pool/);
+});
+test("Ohne Unterlektionen gibt es keinen Lernpfad", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
+  assert.ok($("#paths").hidden);
+});
+test("Rückverweise: die Lektion zeigt, wo sie erwähnt wird; ein Klick öffnet die andere Lektion", async () => {
+  const { $, $$, win } = await learnSetup();
+  $('svg.map [data-id="hp"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(60);
+  assert.deepEqual($$("#backlinks button").map((b) => b.textContent), ["Azure Virtual Desktop"]);
+  $("#backlinks button").click(); await tick(60);
+  assert.match($(".frame h2").textContent, /Azure Virtual Desktop/);
+  assert.deepEqual($$("#backlinks button").map((b) => b.textContent), ["Host Pool"]); // Host Pool nennt AVD als Begriff
+});
+test("Am Stück anhören: die Lektion läuft ohne Klick von Schritt zu Schritt bis zum Ende", async () => {
+  const db = seeded(); const synth = fakeSynth();
+  db.data.set("settings/main", { profile: "", profileOn: false, voice: "system", autoPlay: false, systemVoice: "com.apple.voice.compact.de-DE.Anna" });
+  const { $, win } = await boot({ caps: { db }, prepare: withSynth(synth) });
+  await openL1($, win); await tick(40);
+  const before = synth.spoken.length;
+  $('[data-act="listen-all"]').click(); await tick(200);
+  assert.match($(".count").textContent, /Schritt 5 \/ 5/);
+  assert.ok(synth.spoken.length - before >= 10);
+});

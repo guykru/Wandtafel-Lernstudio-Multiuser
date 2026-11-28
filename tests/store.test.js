@@ -10,7 +10,7 @@ test("leere DB: listLessons → [], getSettings → Standard", async () => {
   const s = createStore(fakeDb());
   assert.equal(s.ready, true);
   assert.deepEqual(await s.listLessons(), []);
-  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" });
+  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" });
   assert.deepEqual(DEFAULT_SETTINGS.voice, "claude");
 });
 test("saveLesson vergibt eine id und getLesson liest sie", async () => {
@@ -233,4 +233,30 @@ test("markSeen: ein erneuter Besuch eines schon gesehenen Schritts aktualisiert 
   const writes = db.writes;
   await s.markSeen("a", 0); // gleich nochmals: kein weiterer Schreibvorgang
   assert.equal(db.writes, writes);
+});
+
+test("Karten-Zustand: rateCard speichert Fach und Fälligkeit; gesehene Schritte und Karten überschreiben sich nicht gegenseitig", async () => {
+  const s = createStore(fakeDb(), { now: () => new Date("2026-11-28T11:00:00Z") });
+  await s.markSeen("a", 0);
+  await s.rateCard("a", 1, true);
+  await s.markSeen("a", 2);
+  await s.setSeen("a", [0, 2, 3]);
+  const p = (await s.listProgress()).a;
+  assert.deepEqual(p.seen, [0, 2, 3]);
+  assert.equal(p.cards[1].box, 1);
+  assert.equal(p.cards[1].due, "2026-11-29T11:00:00.000Z");
+  await s.rateCard("a", 1, false);
+  assert.equal((await s.listProgress()).a.cards[1].box, 0);
+});
+test("Sicherung nimmt den Karten-Zustand mit, unbrauchbare Einträge fallen weg", async () => {
+  const a = createStore(fakeDb());
+  await a.saveLesson({ ...sampleLesson(), id: "l1" });
+  await a.rateCard("l1", 0, true);
+  const dump = JSON.parse(JSON.stringify(await a.exportAll()));
+  dump.progress[0].cards["x"] = { box: 99, due: "kaputt" };
+  const b = createStore(fakeDb());
+  await b.importAll(dump);
+  const p = (await b.listProgress()).l1;
+  assert.equal(p.cards[0].box, 1);
+  assert.equal("x" in p.cards, false);
 });

@@ -135,7 +135,7 @@ ${LESSON_RULES.replace(STEP_RULE, stepRule(length))}
 ${task}`, language, !clear ? false : !part ? true : part === 1 ? { first: true, last: false } : part.tail ? "language" : { first: false, last: part.last !== false });
 }
 
-export function buildAnswerPrompt({ lesson, stepIndex, question, profile, language, clear }) {
+export function buildAnswerPrompt({ lesson, stepIndex, question, profile, language, clear, tutor }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0];
   const said = step.lines.map((l) => l.text).join(" ");
   return localize(`Jemand lernt gerade mit der Lektion «${lesson.title}» und ist bei Schritt ${stepIndex + 1} («${step.title}»). Dort wurde erklärt: ${said}
@@ -144,7 +144,8 @@ Frage: ${question}
 
 Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
 { "answer": "die Antwort", "scene": { "elements": [ ... ] } }
-- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), höchstens 4 Sätze, reiner Text ohne Aufzählung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.
+- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), höchstens 4 Sätze, reiner Text ohne Aufzählung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.${tutor ? `
+- Du bist Lernbegleiter: Verrate die Lösung nicht vollständig. Gib in ein bis zwei Sätzen einen Denkanstoss, der an das schon Erklärte anknüpft, und stelle am Schluss genau eine konkrete Rückfrage, die sich in einem Satz beantworten lässt (keine Ja/Nein-Frage, keine vage Frage wie "Was denkst du?"). Beantwortet die Person eine frühere Rückfrage, sag zuerst klar, ob das stimmt, und ergänze, was fehlt.` : ""}
 - "scene": ein kleines Tafelbild, das die Antwort zeigt, mit höchstens 5 Elementen. Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3); nutze nur die Zeilen 0 und 1. Elemente wie in diesem Beispiel:
   { "type": "box", "id": "a", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "label": "kurz", "sub": "optional", "icon": "server" }
   { "type": "arrow", "id": "p", "from": "a", "to": "b", "label": "optional" }

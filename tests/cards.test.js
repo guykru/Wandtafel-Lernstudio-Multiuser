@@ -41,3 +41,32 @@ test("0 Karten zeigt Leerzustand", () => {
   assert.match(el.textContent, /noch keine Karteikarten/);
   assert.equal(el.querySelector(".card"), null);
 });
+
+// ---------- Wiederholen nach Abstand ----------
+test("Wiederholen: nur fällige Karten; erst nach dem Umdrehen bewerten; «Nochmals» kommt am Schluss wieder, am Ende steht die Zusammenfassung", async () => {
+  const { renderReview } = await import("../src/cards.js");
+  const w = makeDom(); const el = w.document.createElement("div");
+  const three = [...cards, { front: { text: "Drain Mode?", language: "de" }, back: { text: "Keine neuen Sitzungen", language: "de" } }];
+  const rated = [];
+  renderReview(el, three, { due: [0, 2], onRate: (i, known) => rated.push([i, known]) });
+  assert.match(el.querySelector(".count").textContent, /Noch 2 fällig/);
+  assert.equal(el.querySelector(".card").textContent, "Host Pool?");
+  assert.equal(btn(el, "Gewusst").hidden, true);
+  el.querySelector(".card").click();
+  assert.equal(btn(el, "Gewusst").hidden, false);
+  btn(el, "Nochmals").click();
+  assert.deepEqual(rated, [[0, false]]);
+  assert.equal(el.querySelector(".card").textContent, "Drain Mode?");
+  el.querySelector(".card").click(); btn(el, "Gewusst").click();
+  assert.equal(el.querySelector(".card").textContent, "Host Pool?");
+  el.querySelector(".card").click(); btn(el, "Gewusst").click();
+  assert.deepEqual(rated, [[0, false], [2, true], [0, true]]);
+  assert.equal(el.querySelector(".card"), null);
+  assert.match(el.textContent, /Für heute ist alles wiederholt/);
+});
+test("Wiederholen ohne fällige Karten sagt das gleich", async () => {
+  const { renderReview } = await import("../src/cards.js");
+  const w = makeDom(); const el = w.document.createElement("div");
+  renderReview(el, cards, { due: [], onRate: () => {} });
+  assert.match(el.textContent, /Für heute ist alles wiederholt/);
+});

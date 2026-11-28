@@ -1,3 +1,47 @@
+// Wiederholen nach Abstand (Modus «Lernen»): nur fällige Karten, nach dem Umdrehen «Gewusst» oder «Nochmals».
+// due: Indizes der fälligen Karten; onRate(index, known) speichert die Bewertung; after: Text für danach (z. B. nächster Termin).
+export function renderReview(el, cards, { due = [], onRate = () => {}, speak, after = "" } = {}) {
+  const doc = el.ownerDocument;
+  el.replaceChildren();
+  const list = Array.isArray(cards) ? cards : [];
+  const queue = due.filter((i) => list[i]);
+  const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  const finish = () => {
+    el.replaceChildren(mk("p", "empty", "Für heute ist alles wiederholt."));
+    if (after) el.appendChild(mk("p", "meta", after));
+  };
+  if (!queue.length) { finish(); return; }
+  let back = false;
+  const card = mk("button", "card"); card.type = "button"; card.setAttribute("translate", "no");
+  const count = mk("span", "count");
+  const bar = mk("div", "controls");
+  const btn = (label, fn) => { const b = mk("button", "", label); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; };
+  const side = () => (back ? list[queue[0]].back : list[queue[0]].front);
+  const show = () => {
+    card.textContent = side().text; card.lang = side().language || "de";
+    card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
+    count.textContent = `Noch ${queue.length} fällig`;
+    known.hidden = again.hidden = !back;
+    hint.hidden = back;
+  };
+  const answer = (ok) => {
+    const i = queue.shift();
+    onRate(i, ok);
+    if (!ok) queue.push(i); // kommt in dieser Runde nochmals
+    back = false;
+    if (!queue.length) { finish(); return; }
+    show(); card.focus();
+  };
+  card.addEventListener("click", () => { back = !back; show(); });
+  const known = btn("Gewusst", () => answer(true));
+  const again = btn("Nochmals", () => answer(false));
+  if (speak) btn("Vorlesen", () => speak({ text: side().text, language: side().language || "de" }));
+  bar.appendChild(count);
+  const hint = mk("p", "meta", "Überleg dir die Antwort, dann dreh die Karte um.");
+  el.append(card, hint, bar);
+  show();
+}
+
 // Karteikarten: umdrehen, blättern, vorlesen. Ohne Bewertung und ohne Zähler für richtig/falsch.
 export function renderCards(el, cards, { speak } = {}) {
   const doc = el.ownerDocument;

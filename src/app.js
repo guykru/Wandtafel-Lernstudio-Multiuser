@@ -12,11 +12,13 @@ import { effectiveStatus, queueLabel } from "./queue.js";
 import { createTranslator } from "./i18n.js";
 import { EN, EN_PATTERNS } from "./i18n-en.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
+import { dueCards, dueSummary, nextDue, rate } from "./review.js";
+import { buildPaths, backlinks } from "./paths.js";
 import { buildPractice } from "./practice-view.js";
 import { showSettings as showSettingsView } from "./settings-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
 import { buildList, LIST_SORTS } from "./listview.js";
-import { renderCards } from "./cards.js";
+import { renderCards, renderReview } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderScene, revealAll } from "./scene.js";
 
@@ -105,7 +107,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [], progress: {} };
+  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [], progress: {}, edges: [] };
   // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
   const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
   const settingsLoaded = !!loadedSettings;
@@ -147,6 +149,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
   const clearMode = () => state.settings.mode !== "normal"; // «Klar strukturiert» oder «Standard»
   const contentLanguage = () => cleanLanguage(state.settings.language);
+  // Zweck: «Entdecken» (frei, ohne Bewertung) oder «Lernen» (Wiederholen nach Abstand, Lernbegleiter)
+  const learnMode = () => state.settings.purpose === "learn";
+  const tutorOn = () => state.settings.tutor ?? learnMode();
   const languageOf = (lesson) => cleanLanguage(lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
   const speechRate = () => { const r = Number(state.settings.rate); return RATES.some(([v]) => Number(v) === r) ? r : 1; };
@@ -229,7 +234,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const lessons = allLessons();
     const [edges, positions, progress] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {})]);
     if (!mapParts) return;
-    state.progress = progress;
+    state.progress = progress; state.edges = edges;
     mapParts.empty.hidden = lessons.length > 0;
     mapParts.svg.style.display = lessons.length ? "" : "none";
     if (!lessons.length) mapParts.tidy = false;
@@ -513,8 +518,40 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("a", { href: "#profil", text: "Zu den Einstellungen" })),
       h("div", { class: "controls" }, h("button", { type: "button", "data-act": "backup-later", text: "Später erinnern", onclick: () => { keepSetting({ backupSnooze: now().toISOString() }); refreshExtras(); } })));
     backupHint.hidden = true;
+    // Modus: Entdecken oder Lernen, direkt umschaltbar
+    const purposeBtn = (id, label) => h("button", { type: "button", "data-purpose": id, "aria-pressed": "false", text: label, onclick: () => { keepSetting({ purpose: id }); refreshExtras(); } });
+    const purposeBox = h("div", { id: "purpose", class: "controls purpose", role: "group", "aria-label": "Modus" }, h("span", { class: "meta", text: "Modus" }), purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
+    // Fällige Karteikarten (nur im Modus Lernen)
+    const dueBox = h("section", { id: "due", class: "note", "aria-label": "Fällige Karteikarten" });
+    dueBox.hidden = true;
+    const reviewLesson = async (id) => {
+      const lesson = await loadLesson(id);
+      if (!lesson) return;
+      stopCurrent();
+      state.current = { id, lesson, play: false, player: null };
+      remember(id);
+      if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten";
+    };
+    // Lernpfade: Lektion mit ihren Unterlektionen in fester Reihenfolge
+    const pathsBox = h("section", { id: "paths", "aria-label": "Lernpfade" });
+    pathsBox.hidden = true;
     const refreshExtras = () => {
       const lessons = allLessons();
+      for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false");
+      const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
+      const total = due.reduce((n, d) => n + d.due, 0);
+      dueBox.hidden = !learnMode() || lessons.length === 0;
+      if (!dueBox.hidden) dueBox.replaceChildren(
+        h("p", { text: total ? `${total} ${total === 1 ? "Karte" : "Karten"} fällig` : "Heute ist keine Karte fällig." }),
+        ...due.slice(0, 6).map((d) => h("p", {}, h("button", { type: "button", "data-act": "review", onclick: () => reviewLesson(d.id) }, h("span", { text: "Wiederholen: " }), h("span", { translate: "no", text: d.title })),
+          h("span", { class: "meta", text: ` ${d.due}` }))),
+        due.length > 6 ? h("p", { class: "meta", text: `und ${due.length - 6} weitere Lektionen` }) : null);
+      const paths = buildPaths(lessons, state.edges, state.progress);
+      pathsBox.hidden = paths.length === 0;
+      pathsBox.replaceChildren(h("h3", { class: "hand", text: "Lernpfade" }), ...paths.map((p) => h("p", { class: "path" },
+        h("strong", { translate: "no", text: p.title }), h("span", { class: "meta", text: ` ${p.done} von ${p.lessons.length} Lektionen abgeschlossen ` }),
+        p.next ? h("button", { type: "button", "data-act": "path-next", onclick: () => openLesson(p.next.id, { play: true }) }, h("span", { text: "Weiter: " }), h("span", { translate: "no", text: p.next.title }))
+          : h("span", { class: "meta", text: "Pfad abgeschlossen" }))));
       const r = resumeLesson();
       resumeBox.hidden = !r;
       if (r) {
@@ -536,9 +573,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       // Sicherung
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);
       const last = Date.parse(state.settings.lastBackup || "");
-      const due = store.ready && settingsLoaded && lessons.length >= 3 && (!ref.length || now().getTime() - Math.max(...ref) > BACKUP_DAYS * DAY);
-      backupHint.hidden = !due;
-      if (due) backupText.textContent = Number.isFinite(last)
+      const backupDue = store.ready && settingsLoaded && lessons.length >= 3 && (!ref.length || now().getTime() - Math.max(...ref) > BACKUP_DAYS * DAY);
+      backupHint.hidden = !backupDue;
+      if (backupDue) backupText.textContent = Number.isFinite(last)
         ? `Deine letzte Sicherung ist ${Math.floor((now().getTime() - last) / DAY)} Tage her. Die Lektionen liegen sonst nur in dieser App.`
         : "Du hast noch keine Sicherung gemacht. Die Lektionen liegen sonst nur in dieser App.";
     };
@@ -548,7 +585,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
     mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
-    view.replaceChildren(form, resumeBox, backupHint, mapTools, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    view.replaceChildren(form, purposeBox, resumeBox, dueBox, backupHint, mapTools, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 
@@ -878,7 +915,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const question = typeof asked === "string" ? asked : askInput.value;
       try {
         if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
-        const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+        const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked });
         if (!onLesson(cur)) return;
         say("");
         let drawing = null;
@@ -894,6 +931,26 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
       } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
     };
+    // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
+    const tutorBox = h("input", { id: "tutor", type: "checkbox" }); tutorBox.checked = tutorOn();
+    tutorBox.addEventListener("change", () => keepSetting({ tutor: tutorBox.checked }));
+    const tutorRow = h("label", { class: "check tutor" }, tutorBox, "Lernbegleiter: Denkanstoss und Rückfrage statt fertiger Antwort");
+    // Rückverweise: wo diese Lektion erwähnt wird
+    const backBox = h("section", { id: "backlinks", "aria-label": "Rückverweise" });
+    backBox.hidden = true;
+    safe(() => store.listEdges(), []).then((edges) => {
+      if (!onLesson(cur)) return;
+      const from = backlinks(allLessons(), edges, cur.id);
+      backBox.hidden = from.length === 0;
+      backBox.replaceChildren(h("h3", { class: "hand", text: "Wird erwähnt in" }), h("div", { class: "chips" }, ...from.map((l) => h("button", { type: "button", class: "chip", translate: "no", text: l.title, onclick: () => openLesson(l.id, { play: false }) }))));
+    });
+    // Am Stück anhören: von vorn bis zum Schluss ohne Klick
+    const listenBtn = h("button", { type: "button", "data-act": "listen-all", text: "Am Stück anhören", onclick: () => {
+      if (editing()) return;
+      if (state.settings.voice === "off") { say("Die Stimme ist ausgeschaltet. Wähl im Menü «Mehr» eine Stimme."); return; }
+      player.setAutoPlay(true); player.go(0); updatePlay();
+      say("Die Lektion läuft bis zum Schluss durch. «Pause» hält sie an.");
+    } });
     const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
     mic.hidden = !dictation.available;
     dictTarget = {
@@ -1058,17 +1115,17 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
             h("div", { class: "moremenu-items" },
               h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
-              research, regenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+              research, regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
         regenBox, sheetBox, nextUp, overviewBox,
         spoken, commandsBox, demo, moreBox, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
-        msg),
+        tutorRow, msg),
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
       lesson.terms.some((t) => t.hint) ? h("dl", { id: "glossary", class: "glossary", translate: "no" }, ...lesson.terms.filter((t) => t.hint).flatMap((t) => [h("dt", { text: t.term }), h("dd", { text: t.hint })])) : null,
       lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
         ...lesson.next.map((t) => h("p", { translate: "no" }, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
           t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
-      addBox, h("p", {}, deleteBtn), deleteBox].filter(Boolean));
+      backBox, addBox, h("p", {}, deleteBtn), deleteBox].filter(Boolean));
     // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
     const moreMenu = view.querySelector("#lesson-more");
     if (moreMenu) {
@@ -1092,7 +1149,23 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const quizFrame = h("div", { class: "frame", id: "quiz" }, h("h2", { class: "hand", text: `Zeig mir, wo: ${cur.lesson.title}` }), quizBox);
     view.replaceChildren(quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${cur.lesson.title}` }), box), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
     if (!renderQuiz(quizBox, cur.lesson, { imageUrl })) quizFrame.remove();
-    renderCards(box, cur.lesson.cards, { speak: (line) => voice.speak([line], {}) });
+    const speak = (line) => voice.speak([line], {});
+    if (!learnMode() || !store.ready) { renderCards(box, cur.lesson.cards, { speak }); return; }
+    // Modus Lernen: zuerst die fälligen Karten, darunter alle zum Durchblättern
+    const all = h("div", {});
+    box.after(h("details", { id: "all-cards" }, h("summary", { text: "Alle Karten ansehen" }), all));
+    renderCards(all, cur.lesson.cards, { speak });
+    safe(() => store.listProgress(), {}).then((progress) => {
+      if (state.current !== cur || !box.isConnected) return;
+      const states = { ...(progress[cur.id]?.cards ?? {}) };
+      const lesson = cur.lesson;
+      const after = () => { const t = nextDue(lesson.cards, states, now()); return t ? `Die nächste Karte dieser Lektion ist am ${t.slice(0, 10).split("-").reverse().join(".")} fällig.` : ""; };
+      const afterEl = h("p", { class: "meta" });
+      renderReview(box, lesson.cards, { speak, due: dueCards(lesson.cards, states, now()),
+        onRate: (i, known) => { states[i] = rate(states[i], known, now()); afterEl.textContent = after(); store.rateCard(cur.id, i, known).catch(() => {}); } });
+      afterEl.textContent = dueCards(lesson.cards, states, now()).length ? "" : after();
+      box.after(afterEl);
+    });
   }
 
   // ---------- Profil ----------

@@ -1,11 +1,26 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
+import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 export const TEXT_PART = 20000;
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const newId = () => globalThis.crypto.randomUUID();
+
+// Zustand der Karteikarten: { "<Index>": { box, due } }, nur brauchbare Einträge.
+const cleanCards = (raw) => {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!/^\d{1,3}$/.test(k) || !v || typeof v !== "object") continue;
+    if (!Number.isInteger(v.box) || v.box < 0 || v.box > 5 || !Number.isFinite(Date.parse(v.due))) continue;
+    out[k] = { box: v.box, due: new Date(v.due).toISOString() };
+  }
+  return out;
+};
+// Was beim Schreiben der gesehenen Schritte erhalten bleibt
+const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(cards).length ? { cards } : {}; };
 
 export function createStore(db, { now = () => new Date() } = {}) {
   const ready = !!db;
@@ -113,7 +128,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
       for (const m of list(dump.map)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.round(m.x), y: Math.round(m.y) });
       for (const pr of list(dump.progress)) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
-        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "") });
+        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? ""), ...keep(pr) });
       }
       // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
       if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
@@ -122,7 +137,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
           if (["queueTask", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
-          if (key === "calm" ? (v === null || typeof v === "boolean") : typeof v === typeof d) next[key] = v;
+          if (["calm", "tutor"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d) next[key] = v;
         }
         await db.doc("settings/main").set(clone(next));
       }
@@ -134,7 +149,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
     // Fortschritt aller Lektionen auf einmal (für Landkarte und Liste)
     async listProgress() {
       if (!ready) return {};
-      return Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? "") }]));
+      return Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards: cleanCards(p.cards) }]));
     },
     async getProgress(lessonId) {
       const p = await one(`progress/${lessonId}`);
@@ -147,15 +162,24 @@ export function createStore(db, { now = () => new Date() } = {}) {
       if (seen.includes(stepIndex)) {
         // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde
         if (now().getTime() - Date.parse(p?.lastVisit || "") < 3600000) return;
-        await db.doc(`progress/${lessonId}`).set({ lessonId, seen, lastVisit: now().toISOString() });
+        await db.doc(`progress/${lessonId}`).set({ ...keep(p), lessonId, seen, lastVisit: now().toISOString() });
         return;
       }
-      await db.doc(`progress/${lessonId}`).set({ lessonId, seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
+      await db.doc(`progress/${lessonId}`).set({ ...keep(p), lessonId, seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
     },
     async setSeen(lessonId, seen) {
       if (!ready) return;
       const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
-      await db.doc(`progress/${lessonId}`).set({ lessonId, seen: clean, lastVisit: now().toISOString() });
+      await db.doc(`progress/${lessonId}`).set({ ...keep(await one(`progress/${lessonId}`)), lessonId, seen: clean, lastVisit: now().toISOString() });
+    },
+    // Wiederholen nach Abstand: Bewertung einer Karteikarte (Fach und nächster Termin)
+    async rateCard(lessonId, index, known) {
+      if (!ready || !Number.isInteger(index) || index < 0) return null;
+      const p = (await one(`progress/${lessonId}`)) ?? {};
+      const cards = cleanCards(p.cards);
+      cards[index] = rate(cards[index], known, now());
+      await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
+      return cards[index];
     },
     async resetProgress(lessonId) { if (ready) await db.doc(`progress/${lessonId}`).delete(); },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
