@@ -305,6 +305,8 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 .lessonlist .linklike { background: none; border: 0; padding: 0; color: var(--chalk); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .lessonlist .linklike:hover, .lessonlist .linklike:focus-visible { color: var(--accent); }
 #lesson-list { overflow-x: auto; }
+.seekbar { flex-wrap: wrap; }
+.seekbar input[type="range"] { min-width: 140px; }
 .seekbar button { white-space: nowrap; }
 .sheet { border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 10px 0; }
 .sheet h3 { margin: 14px 0 4px; font-size: 1rem; }
@@ -314,14 +316,17 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 .sheet pre { margin: 2px 0; padding: 8px 10px; background: var(--board-dark); border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
 .sheet svg.board { width: 100%; max-width: 520px; height: auto; min-width: 0; display: block; margin: 8px 0; }
 @media (max-width: 600px) { .lessonlist th:nth-child(2), .lessonlist td:nth-child(2) { display: none; } }
-/* Druck: ist der Spickzettel offen, wird nur er gedruckt – schwarz auf weiss */
+#print-root { display: none; }
+/* Druck: gibt es eine Druckkopie des Spickzettels, wird nur sie gedruckt – schwarz auf weiss, ohne leere Seiten */
 @media print {
-  :root:has(#sheet), :root:has(#sheet) body { background: #fff !important; }
-  :root:has(#sheet) body * { visibility: hidden; }
-  :root:has(#sheet) #sheet, :root:has(#sheet) #sheet * { visibility: visible; color: #000 !important; }
-  :root:has(#sheet) #sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; background: #fff; }
-  :root:has(#sheet) #sheet pre { background: #eee; }
-  #sheet svg.board { background: #fff !important; }
-  #sheet svg.board rect, #sheet svg.board path, #sheet svg.board line, #sheet svg.board circle, #sheet svg.board ellipse, #sheet svg.board polyline { stroke: #000 !important; fill: none !important; }
-  #sheet svg.board text { fill: #000 !important; stroke: none !important; }
+  :root:has(#print-root), :root:has(#print-root) body { background: #fff !important; }
+  body:has(#print-root) > :not(#print-root) { display: none !important; }
+  #print-root { display: block; color: #000; }
+  #print-root * { color: #000 !important; }
+  #print-root .sheet { border: 0; padding: 0; margin: 0; }
+  #print-root pre { background: #eee; }
+  #print-root svg.board { background: #fff !important; }
+  #print-root svg.board rect { fill: none !important; }
+  #print-root svg.board rect, #print-root svg.board path, #print-root svg.board line, #print-root svg.board circle, #print-root svg.board ellipse, #print-root svg.board polyline { stroke: #000 !important; }
+  #print-root svg.board text { fill: #000 !important; stroke: none !important; }
 }

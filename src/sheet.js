@@ -18,12 +18,12 @@ export function buildSheet(doc, lesson) {
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const root = el("section", "sheet"); root.id = "sheet"; root.setAttribute("aria-label", "Spickzettel");
   const title = el("h2", "hand", d.title); title.setAttribute("translate", "no"); root.appendChild(title);
-  if (d.asOf) root.appendChild(el("p", "meta", `Stand ${d.asOf}`));
+  if (d.asOf) root.appendChild(el("p", "meta", `Stand ${dateOf(d.asOf)}`));
   // Tafelbild: der Schritt mit den meisten Elementen (bei Gleichstand der spätere), alles aufgedeckt
   let best = -1, most = 0;
   (lesson.steps ?? []).forEach((st, i) => { if (st.image) return; const n = sceneOf(lesson, i).elements.length; if (n >= most && n > 0) { most = n; best = i; } });
   if (best >= 0) {
-    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild der Lektion");
+    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild der Lektion"); svg.setAttribute("translate", "no");
     renderScene(svg, sceneOf(lesson, best)); revealAll(svg);
     root.appendChild(svg);
   }
@@ -41,10 +41,13 @@ export function buildSheet(doc, lesson) {
   if (d.commands.length) {
     const box = part("sheet-commands", "Befehle");
     for (const c of d.commands) {
-      const row = el("div", "sheet-command"); row.setAttribute("translate", "no");
-      row.appendChild(el("p", "meta", `Schritt ${c.step}${c.shell ? " · " + c.shell : ""}`));
-      const pre = el("pre"); pre.appendChild(el("code", "", c.code)); row.appendChild(pre);
-      if (c.note) row.appendChild(el("p", "", c.note));
+      // Inhalte der Lektion bleiben unübersetzt, die eigene Beschriftung «Schritt N» nicht
+      const row = el("div", "sheet-command");
+      const label = el("p", "meta"); label.appendChild(doc.createTextNode(`Schritt ${c.step}`));
+      if (c.shell) { label.appendChild(doc.createTextNode(" · ")); const sh = el("span", "", c.shell); sh.setAttribute("translate", "no"); label.appendChild(sh); }
+      row.appendChild(label);
+      const pre = el("pre"); pre.setAttribute("translate", "no"); pre.appendChild(el("code", "", c.code)); row.appendChild(pre);
+      if (c.note) { const note = el("p", "", c.note); note.setAttribute("translate", "no"); row.appendChild(note); }
       box.appendChild(row);
     }
   }
@@ -55,15 +58,17 @@ export function buildSheet(doc, lesson) {
   return root;
 }
 
+// 2026-11-28 → 28.11.2026; alles andere bleibt, wie es ist
+const dateOf = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join(".") : iso);
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Eigenständige Datei ohne Skripte; alle Inhalte sind maskiert. labels: Überschriften in der Sprache der Oberfläche.
-export function sheetHtml(lesson, labels = {}) {
+export function sheetHtml(lesson, labels = {}, lang = "de") {
   const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", ...labels };
   const d = sheetData(lesson);
-  const out = [`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>${esc(d.title)}</title>`,
+  const out = [`<!DOCTYPE html><html lang="${lang === "en" ? "en" : "de"}"><head><meta charset="utf-8"><title>${esc(d.title)}</title>`,
     "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;color:#111}h1{font-size:1.5em;margin:0 0 .2em}h2{font-size:1.05em;margin:1.2em 0 .3em;border-bottom:1px solid #999}pre{background:#f2f2f2;padding:.5em .7em;white-space:pre-wrap;word-break:break-word;margin:.2em 0}dt{font-weight:600}dd{margin:0 0 .4em 1em}.m{color:#555;font-size:.85em;margin:.6em 0 0}</style></head><body>",
-    `<h1>${esc(d.title)}</h1>`, d.asOf ? `<p class="m">${esc(L.asOf)} ${esc(d.asOf)}</p>` : "",
+    `<h1>${esc(d.title)}</h1>`, d.asOf ? `<p class="m">${esc(L.asOf)} ${esc(dateOf(d.asOf))}</p>` : "",
     `<h2>${esc(L.steps)}</h2><ol>${d.steps.map((s) => `<li>${esc(s.title)}</li>`).join("")}</ol>`];
   if (d.terms.length) out.push(`<h2>${esc(L.terms)}</h2><dl>${d.terms.map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.hint)}</dd>`).join("")}</dl>`);
   if (d.commands.length) out.push(`<h2>${esc(L.commands)}</h2>${d.commands.map((c) => `<p class="m">${esc(L.step)} ${c.step}${c.shell ? " · " + esc(c.shell) : ""}</p><pre>${esc(c.code)}</pre>${c.note ? `<p>${esc(c.note)}</p>` : ""}`).join("")}`);
@@ -73,4 +78,4 @@ export function sheetHtml(lesson, labels = {}) {
 }
 
 // Dateiname aus dem Titel: nur Kleinbuchstaben, Ziffern und Bindestriche.
-export const sheetFilename = (title) => `spickzettel-${String(title).toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "lektion"}.html`;
+export const sheetFilename = (title) => `spickzettel-${String(title ?? "").toLowerCase().replace(/ß/g, "ss").normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "lektion"}.html`;

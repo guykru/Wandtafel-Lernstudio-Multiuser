@@ -219,3 +219,18 @@ test("listProgress liefert den Fortschritt aller Lektionen auf einmal", async ()
   assert.deepEqual(p.b.seen, [1]);
   assert.ok(p.a.lastVisit);
 });
+
+test("markSeen: ein erneuter Besuch eines schon gesehenen Schritts aktualisiert «zuletzt gelernt»", async () => {
+  let t = new Date("2026-10-01T10:00:00Z");
+  const db = fakeDb();
+  const s = createStore(db, { now: () => t });
+  await s.markSeen("a", 0);
+  t = new Date("2026-11-28T10:00:00Z");
+  await s.markSeen("a", 0);
+  const p = await s.getProgress("a");
+  assert.deepEqual(p.seen, [0]);
+  assert.equal(p.lastVisit, "2026-11-28T10:00:00.000Z");
+  const writes = db.writes;
+  await s.markSeen("a", 0); // gleich nochmals: kein weiterer Schreibvorgang
+  assert.equal(db.writes, writes);
+});

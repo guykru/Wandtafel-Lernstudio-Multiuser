@@ -104,6 +104,7 @@ export async function showSettings(ctx) {
       state.lessons = await store.listLessons();
       // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
       state.settings = await store.getSettings();
+      keepSetting({ lastBackup: now().toISOString() }); // die eingelesene Datei ist die Sicherung
       applyTheme(state.settings.theme); applyCalm(calmOn()); applyUiLanguage(state.settings.uiLanguage);
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
       await again();

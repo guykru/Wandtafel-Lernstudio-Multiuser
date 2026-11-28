@@ -14,7 +14,7 @@ import { EN, EN_PATTERNS } from "./i18n-en.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { showSettings as showSettingsView } from "./settings-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
-import { buildList, LIST_SORTS, seenCount } from "./listview.js";
+import { buildList, LIST_SORTS } from "./listview.js";
 import { renderCards } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderScene, revealAll } from "./scene.js";
@@ -500,8 +500,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
     listSel.value = listSort;
     listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
-    const listBtn = h("button", { type: "button", "data-act": "list-view", "aria-pressed": "false", text: "Als Liste", onclick: () => {
-      listOn = !listOn; try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ }
+    const listBtn = h("button", { type: "button", "data-act": "list-view", text: "Als Liste", onclick: () => {
+      listOn = !listOn; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ }
       if (listOn && mapParts?.tidy) { mapParts.tidy = false; deleteBox.replaceChildren(); refreshMap(); return; }
       refreshExtras();
     } });
@@ -517,14 +517,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const r = resumeLesson();
       resumeBox.hidden = !r;
       if (r) {
-        const total = r.steps?.length ?? 0, seen = seenCount(r, state.progress);
+        const total = r.steps?.length ?? 0;
         const firstOpen = (r.steps ?? []).findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(
           h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }),
           h("span", { class: "resume-title", translate: "no", text: r.title }),
-          h("span", { class: "meta", text: firstOpen < 0 ? `Alle ${total} Schritte gesehen` : `Schritt ${firstOpen + 1} von ${total}` }));
+          h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }));
       }
-      listBtn.setAttribute("aria-pressed", listOn ? "true" : "false");
       listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
       listSel.hidden = !listOn;
       listBox.hidden = !listOn || lessons.length === 0;
@@ -743,7 +742,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
             catch { copied.textContent = "Kopieren geht hier nicht. Markiere den Befehl von Hand."; }
           } });
           return h("div", { class: "command" },
-            h("div", { class: "command-head" }, h("span", { class: "shell", text: c.shell || "Befehl" }), copy, copied),
+            h("div", { class: "command-head" }, h("span", { class: "shell", translate: c.shell ? "no" : null, text: c.shell || "Befehl" }), copy, copied),
             h("pre", { translate: "no" }, h("code", { text: c.code })), c.note ? h("p", { class: "meta", translate: "no", text: c.note }) : null);
         })] : []));
     };
@@ -805,16 +804,20 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const sheetMsg = h("span", { id: "sheet-msg", class: "msg", role: "status" });
       const tools = h("div", { class: "controls sheet-tools" },
         h("button", { type: "button", "data-act": "sheet-print", text: "Drucken", onclick: () => {
+          // Eine Kopie direkt unter body: beim Drucken ist nur sie sichtbar (siehe @media print).
+          doc.getElementById("print-root")?.remove();
+          const copy = sheetBox.querySelector("#sheet")?.cloneNode(true);
+          if (copy) { copy.removeAttribute("id"); doc.body.appendChild(h("div", { id: "print-root" }, copy)); }
           try { if (typeof win.print !== "function") throw new Error("no print"); win.print(); sheetMsg.textContent = "Öffnet sich kein Druckdialog, lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
           catch { sheetMsg.textContent = "Drucken ist in diesem Fenster nicht möglich. Lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
         } }),
         h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
           if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
           const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand" }).map(([k, v]) => [k, translator.text(v)]));
-          try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L) }); sheetMsg.textContent = "Spickzettel übergeben."; }
+          try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage) }); sheetMsg.textContent = "Spickzettel übergeben."; }
           catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
         } }),
-        h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); sheetBtn.focus(); } }), sheetMsg);
+        h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); doc.getElementById("print-root")?.remove(); view.querySelector("#lesson-more summary")?.focus(); } }), sheetMsg);
       sheetBox.replaceChildren(tools, buildSheet(doc, lesson));
       sheetBtn.setAttribute("aria-pressed", "true");
     } });

@@ -1564,9 +1564,12 @@ test("Spickzettel drucken ruft den Druckdialog auf und meldet, wenn es hier nich
   let printed = 0;
   const { $, win } = await lessonOpen();
   $('[data-act="sheet"]').click(); await tick();
-  win.print = () => { printed++; };
+  let seen = "";
+  win.print = () => { printed++; seen = win.document.querySelector("body > #print-root")?.textContent ?? ""; };
   $('[data-act="sheet-print"]').click(); await tick();
   assert.equal(printed, 1);
+  assert.match(seen, /Azure Virtual Desktop/);
+  assert.match(seen, /Scaling Plan/);
   win.print = () => { throw new Error("blocked"); };
   $('[data-act="sheet-print"]').click(); await tick();
   assert.match($("#sheet-msg").textContent, /nicht möglich/);
@@ -1576,4 +1579,28 @@ test("Einstellungen speichern behält den Zeitpunkt der letzten Sicherung", asyn
   win.location.hash = "#profil"; await tick(40);
   submit($("#settings-form")); await tick(40);
   assert.equal(db.data.get("settings/main").lastBackup, "2026-11-20T10:00:00.000Z");
+});
+test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Karte aufräumen»; das Datum ist lesbar", async () => {
+  const { $ } = await threeLessons();
+  $('[data-act="arrange"]').click(); await tick();
+  assert.ok($("#map-arrange-box").firstChild);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($("#map-arrange-box").firstChild, null);
+  assert.match($("#lesson-list").textContent, /27\.11\.2026/);
+  assert.equal($('[data-act="list-view"]').hasAttribute("aria-pressed"), false);
+});
+test("Sicherung einlesen gilt als Sicherung: die Erinnerung bleibt danach weg", async () => {
+  const { $, win, db } = await threeLessons();
+  win.location.hash = "#profil"; await tick(40);
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80);
+  assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
+});
+test("Befehlsliste: der Name der Shell ist vor dem Übersetzen geschützt", async () => {
+  const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
+  l.steps[0].commands = [{ shell: "Art", code: "dir", note: "" }];
+  db.data.set("lessons/l1", l); db.data.set("settings/main", { uiLanguage: "en", autoPlay: false });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win); await tick(20);
+  assert.equal($("#commands .shell").textContent, "Art");
 });

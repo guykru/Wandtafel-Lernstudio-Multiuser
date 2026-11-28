@@ -144,7 +144,12 @@ export function createStore(db, { now = () => new Date() } = {}) {
       if (!ready) return;
       const p = await one(`progress/${lessonId}`);
       const seen = Array.isArray(p?.seen) ? p.seen : [];
-      if (seen.includes(stepIndex)) return;
+      if (seen.includes(stepIndex)) {
+        // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde
+        if (now().getTime() - Date.parse(p?.lastVisit || "") < 3600000) return;
+        await db.doc(`progress/${lessonId}`).set({ lessonId, seen, lastVisit: now().toISOString() });
+        return;
+      }
       await db.doc(`progress/${lessonId}`).set({ lessonId, seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
     },
     async setSeen(lessonId, seen) {

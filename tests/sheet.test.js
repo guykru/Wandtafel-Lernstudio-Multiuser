@@ -43,3 +43,21 @@ test("Spickzettel zeigt das vollste Tafelbild, nicht einfach das letzte", () => 
   assert.ok(el.querySelector('svg.board [data-el="b"]'));
   assert.equal(el.querySelector('svg.board [data-el="z"]'), null);
 });
+test("Dateiname: Umlaute bleiben lesbar, ohne Titel ein neutraler Name", async () => {
+  const { sheetFilename } = await import("../src/sheet.js");
+  assert.equal(sheetFilename("Über Größe"), "spickzettel-uber-grosse.html");
+  assert.equal(sheetFilename(undefined), "spickzettel-lektion.html");
+});
+test("Spickzettel schützt Inhalte vor dem Übersetzen, die eigene Beschriftung nicht", () => {
+  const win = makeDom("<body></body>");
+  const el = buildSheet(win.document, lesson());
+  assert.equal(el.querySelector("svg.board").getAttribute("translate"), "no");
+  assert.equal(el.querySelector(".sheet-command pre").getAttribute("translate"), "no");
+  const label = el.querySelector(".sheet-command .meta");
+  assert.equal(label.closest('[translate="no"]'), null);
+  assert.equal(label.textContent, "Schritt 2 · PowerShell");
+  assert.equal(label.querySelector('[translate="no"]').textContent, "PowerShell");
+});
+test("Spickzettel als Datei trägt die Sprache der Oberfläche", () => {
+  assert.match(sheetHtml(lesson(), {}, "en"), /<html lang="en">/);
+});
