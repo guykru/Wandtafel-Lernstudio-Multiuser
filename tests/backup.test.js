@@ -115,3 +115,23 @@ test("importAll: Notizen nur zu eingelesenen Lektionen, unbrauchbare werden bere
   assert.deepEqual(Object.keys(await b.listExtras({ fresh: true })), ["l1"]);
   assert.equal((await b.getExtras("l1")).notes.length, 1);
 });
+test("collectImages: über der Gesamtgrenze kommen weitere Bilder nicht mehr in die Datei und werden gezählt", async () => {
+  const lessons = [withImage("a", "img1"), withImage("b", "img2")];
+  const r = await collectImages(lessons, async () => new Blob([bytes(60)], { type: "image/png" }), 100);
+  assert.equal(r.images.length, 1); assert.equal(r.missing, 1);
+});
+test("restoreImages: kaputte Lektionsliste wirft nicht; hochgeladene Kennungen werden gemeldet", async () => {
+  assert.equal((await restoreImages({ lessons: "x", images: [{ id: "a", type: "image/png", data: "AAAA" }] }, fakeAssets())).restored, 0);
+  const assets = fakeAssets();
+  const r = await restoreImages({ lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "image/png", data: "AAAA" }] }, assets);
+  assert.deepEqual(r.uploaded, [assets.uploads[0].id]);
+});
+test("importAll: Warteschlange aus der Datei ist begrenzt und geprüft (Adresse, Text nur bei PDF, Prüfauftrag nur mit Lektion)", async () => {
+  const db = fakeDb(), b = createStore(db);
+  await b.importAll({ app: "wandtafel-lernstudio", version: 2, lessons: [{ ...sampleLesson(), id: "l1" }],
+    queue: [{ id: "u1", type: "url", url: "javascript:alert(1)", status: "open" }, { id: "u2", type: "url", url: "https://learn.microsoft.com/x", status: "open" },
+      { id: "c1", type: "check", topic: "ohne Lektion", status: "open" }, { id: "r1", type: "research", topic: "mit Text", status: "open" }, { id: "c2", type: "check", lessonId: "l1", topic: "AVD", status: "open" }],
+    queueText: Array.from({ length: 300 }, (_, i) => ({ queueId: "r1", part: i, text: "x" })) });
+  assert.deepEqual((await b.listQueue()).map((q) => q.id).sort(), ["c2", "r1", "u2"]);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("queueText/")).length, 0);
+});

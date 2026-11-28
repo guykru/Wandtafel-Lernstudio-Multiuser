@@ -3,6 +3,7 @@ import { imageAssetIds } from "./schema.js";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_IMAGE = 20 * 1024 * 1024;
+export const MAX_TOTAL = 100 * 1024 * 1024; // alle Bilder zusammen: die Datei soll sich wieder einlesen lassen
 
 export function toBase64(buffer) {
   const b = new Uint8Array(buffer);
@@ -18,13 +19,14 @@ export function fromBase64(text) {
 }
 
 // fetchBlob(assetId) liefert das Bild. Jedes Bild kommt einmal in die Liste; was sich nicht lesen lässt, wird gezählt.
-export async function collectImages(lessons, fetchBlob) {
-  const ids = [...new Set((lessons ?? []).flatMap(imageAssetIds))];
-  const images = []; let missing = 0;
+export async function collectImages(lessons, fetchBlob, maxTotal = MAX_TOTAL) {
+  const ids = [...new Set((Array.isArray(lessons) ? lessons : []).flatMap(imageAssetIds))];
+  const images = []; let missing = 0, total = 0;
   for (const id of ids) {
     try {
       const blob = await fetchBlob(id);
-      if (!blob || !TYPES.includes(blob.type) || blob.size > MAX_IMAGE) { missing++; continue; }
+      if (!blob || !TYPES.includes(blob.type) || blob.size > MAX_IMAGE || total + blob.size > maxTotal) { missing++; continue; }
+      total += blob.size;
       images.push({ id, type: blob.type, data: toBase64(await blob.arrayBuffer()) });
     } catch { missing++; }
   }
@@ -34,10 +36,10 @@ export async function collectImages(lessons, fetchBlob) {
 // Lädt Bilder der Sicherung hoch, die es in der App nicht mehr gibt, und gibt eine Sicherung zurück, deren Lektionen auf die neuen Kennungen zeigen.
 export async function restoreImages(dump, assets) {
   const list = Array.isArray(dump?.images) ? dump.images : [];
-  if (!list.length) return { dump, restored: 0, failed: 0 };
-  const needed = new Set((dump.lessons ?? []).flatMap(imageAssetIds));
+  if (!list.length || !Array.isArray(dump.lessons)) return { dump, restored: 0, failed: 0, uploaded: [] };
+  const needed = new Set(dump.lessons.flatMap(imageAssetIds));
   const usable = list.filter((x) => x && typeof x === "object" && needed.has(x.id) && TYPES.includes(x.type) && typeof x.data === "string" && /^[A-Za-z0-9+/]+=*$/.test(x.data) && x.data.length <= MAX_IMAGE * 1.4);
-  if (!assets) return { dump, restored: 0, failed: usable.length };
+  if (!assets) return { dump, restored: 0, failed: usable.length, uploaded: [] };
   let have = new Set();
   try { have = new Set(((await assets.list())?.assets ?? []).map((a) => a.id)); } catch { /* dann wird alles neu hochgeladen */ }
   const moved = new Map(); let failed = 0;
@@ -45,8 +47,8 @@ export async function restoreImages(dump, assets) {
     if (have.has(x.id) || moved.has(x.id)) continue;
     try { moved.set(x.id, (await assets.upload(new Blob([fromBase64(x.data)], { type: x.type }))).id); } catch { failed++; }
   }
-  if (!moved.size) return { dump, restored: 0, failed };
+  if (!moved.size) return { dump, restored: 0, failed, uploaded: [] };
   const lessons = dump.lessons.map((l) => (l && Array.isArray(l.steps) && l.steps.some((st) => moved.has(st?.image?.assetId))
     ? { ...l, steps: l.steps.map((st) => (moved.has(st?.image?.assetId) ? { ...st, image: { ...st.image, assetId: moved.get(st.image.assetId) } } : st)) } : l));
-  return { dump: { ...dump, lessons }, restored: moved.size, failed };
+  return { dump: { ...dump, lessons }, restored: moved.size, failed, uploaded: [...moved.values()] };
 }

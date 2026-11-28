@@ -61,3 +61,8 @@ test("renderWeek: ohne Besuch ein ruhiger Hinweis", () => {
   const box = renderWeek(makeDom().document, weekSummary(lessons, {}, [], now));
   assert.match(box.textContent, /keine Lektion geöffnet/);
 });
+test("weekSummary: Stände von Karten, die es nicht mehr gibt, zählen nicht", () => {
+  const p = { a: { seen: [0], lastVisit: ago(1), cards: { ...progress.a.cards, c_0000dead: { box: 0, due: ago(1) }, c_0000beef: { box: 1, due: new Date(now.getTime() + 2 * 86400000).toISOString() } } } };
+  const s = weekSummary(lessons, p, [], now);
+  assert.equal(s.reviewed, 2); assert.equal(s.dueSoon, 2);
+});

@@ -29,13 +29,20 @@ test("cleanExtras: behält brauchbare Notizen, Karten und ausgeblendete Schlüss
   assert.deepEqual(x.cards, [{ front: "Vorne", back: "Hinten" }]);
   assert.deepEqual(x.hidden, ["c_0123abcd"]);
 });
-test("addNote: neueste zuerst, eigene Kennung, höchstens MAX_NOTES", () => {
+test("addNote: neueste zuerst, eigene Kennung; bei MAX_NOTES wird abgelehnt statt die älteste still zu verlieren", () => {
   let x = cleanExtras(null);
-  for (let i = 0; i < MAX_NOTES + 3; i++) x = addNote(x, { step: 1, stepTitle: "S", question: `Frage ${i}`, answer: "A" }, new Date("2026-11-28T10:00:00Z"));
+  for (let i = 0; i < MAX_NOTES; i++) x = addNote(x, { step: 1, stepTitle: "S", question: `Frage ${i}`, answer: "A" }, new Date("2026-11-28T10:00:00Z"));
   assert.equal(x.notes.length, MAX_NOTES);
-  assert.equal(x.notes[0].question, `Frage ${MAX_NOTES + 2}`);
+  assert.equal(x.notes[0].question, `Frage ${MAX_NOTES - 1}`);
   assert.equal(new Set(x.notes.map((n) => n.id)).size, MAX_NOTES);
   assert.equal(x.notes[0].at, "2026-11-28T10:00:00.000Z");
+  assert.throws(() => addNote(x, { step: 1, question: "Eine zu viel", answer: "A" }, new Date()), (e) => e.code === "too_many_notes");
+  assert.equal(x.notes.at(-1).question, "Frage 0");
+});
+test("cleanExtras: doppelte Kennungen von Notizen und doppelte Vorderseiten eigener Karten werden aufgelöst", () => {
+  const x = cleanExtras({ notes: [{ id: "n1", question: "A", answer: "a" }, { id: "n1", question: "B", answer: "b" }], cards: [{ front: "Gleich?", back: "1" }, { front: "gleich?", back: "2" }] });
+  assert.equal(new Set(x.notes.map((n) => n.id)).size, 2);
+  assert.deepEqual(x.cards, [{ front: "Gleich?", back: "1" }]);
 });
 test("addNote: dieselbe Frage mit derselben Antwort kommt nicht doppelt", () => {
   let x = addNote(cleanExtras(null), { step: 0, question: "Q", answer: "A" }, new Date());

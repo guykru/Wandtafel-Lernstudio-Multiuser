@@ -189,14 +189,17 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       const have = new Set((await all("lessons")).map((l) => l.id));
       const texts = list(dump.queueText).filter((t) => okId(t.queueId) && Number.isInteger(t.part) && t.part >= 0 && typeof t.text === "string");
       let queued = 0;
-      for (const q of list(dump.queue)) {
+      for (const q of list(dump.queue).slice(0, 50)) {
         if (!okId(q.id) || !["research", "refresh", "check", "url", "pdf"].includes(q.type) || q.status === "done") continue;
+        if (["refresh", "check"].includes(q.type) && typeof q.lessonId !== "string") continue;
+        if (q.type === "url" && !/^https:\/\/\S+$/.test(typeof q.url === "string" ? q.url : "")) continue;
         if (q.lessonId !== undefined ? !ids.has(q.lessonId) : have.has(q.id)) continue;
-        const parts = texts.filter((t) => t.queueId === q.id).sort((a, b) => a.part - b.part);
-        if (q.type === "pdf" && (!parts.length || parts.some((t, i) => t.part !== i))) continue; // ohne vollständigen Text wäre der Eintrag wertlos
+        // Text gehört nur zu einem PDF-Eintrag, lückenlos und begrenzt
+        const parts = q.type === "pdf" ? texts.filter((t) => t.queueId === q.id).sort((a, b) => a.part - b.part) : [];
+        if (q.type === "pdf" && (!parts.length || parts.length > 60 || parts.some((t, i) => t.part !== i))) continue;
         for (const t of parts) await db.doc(`queueText/${q.id}_${t.part}`).set({ queueId: q.id, part: t.part, text: t.text.slice(0, TEXT_PART) });
         const item = { id: q.id, type: q.type, status: q.status === "error" ? "error" : "open", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
-        for (const k of ["topic", "url", "lessonId", "profile", "length", "language", "mode", "error"]) if (typeof q[k] === "string") item[k] = q[k].slice(0, 2000);
+        for (const k of ["topic", "url", "lessonId", "profile", "length", "language", "mode", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, 2000);
         if (item.status !== "error") delete item.error;
         if (parts.length) item.textParts = parts.length;
         await db.doc(`queue/${q.id}`).set(item);
@@ -327,19 +330,26 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         if (!ready) return [];
         const done = [];
         for (const q of (await all("queue")).filter((x) => x.type === "check" && x.status === "done")) {
-          const r = q.result, fresh = typeof q.lessonId === "string" ? await one(`lessons/${q.lessonId}`) : null;
-          if (fresh && r && typeof r === "object" && !Array.isArray(r)) {
-            const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
-            const seen = new Set();
-            const v = validateLesson({ ...fresh, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
-              sources: [...(Array.isArray(fresh.sources) ? fresh.sources : []), ...(Array.isArray(r.sources) ? r.sources : [])] }).lesson;
-            const sources = v.sources.filter((x) => x.url && !seen.has(x.url) && seen.add(x.url)).slice(0, 12);
-            const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
-            const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
-            const local = now(), two = (n) => String(n).padStart(2, "0");
-            await db.doc(`lessons/${q.lessonId}`).set({ ...fresh, issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}` });
-            done.push(q.lessonId);
+          const r = q.result, okLesson = typeof q.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId);
+          const fresh = okLesson ? await one(`lessons/${q.lessonId}`) : null;
+          if (!fresh) { await db.doc(`queue/${q.id}`).delete(); continue; } // die Lektion gibt es nicht mehr
+          // Ohne brauchbares Ergebnis bleibt die Lektion, wie sie ist, und der Eintrag zeigt den Fehler.
+          if (!r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues)) {
+            const { result, ...rest } = q;
+            await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: "Das Ergebnis der Prüfung war unbrauchbar." });
+            continue;
           }
+          const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
+          // Neue Quellen zuerst: sie belegen die neuen Angaben. Bisherige füllen auf, auch solche ohne Adresse.
+          const v = validateLesson({ ...fresh, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
+            sources: [...(Array.isArray(r.sources) ? r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "")) : []), ...(Array.isArray(fresh.sources) ? fresh.sources : [])] }).lesson;
+          const seen = new Set();
+          const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 12);
+          const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
+          const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
+          const local = now(), two = (n) => String(n).padStart(2, "0");
+          await db.doc(`lessons/${q.lessonId}`).set({ ...fresh, issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}` });
+          done.push(q.lessonId);
           await db.doc(`queue/${q.id}`).delete();
         }
         return done;

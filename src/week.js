@@ -1,5 +1,5 @@
 // Wochenrückblick auf der Landkarte: was in den letzten 7 Tagen gelernt wurde und was ansteht. Alles aus dem gespeicherten Fortschritt abgeleitet.
-import { INTERVALS, dueSummary } from "./review.js";
+import { INTERVALS, dueSummary, cardKey } from "./review.js";
 
 const DAY = 86400000;
 const allSeen = (l, p) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return n > 0 && new Set((p?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size >= n; };
@@ -11,12 +11,13 @@ export function weekSummary(lessons, progress = {}, paths = [], now = new Date()
   const list = Array.isArray(lessons) ? lessons : [];
   const visited = list.map((l) => ({ l, at: Date.parse(progress?.[l.id]?.lastVisit ?? "") })).filter((x) => Number.isFinite(x.at) && x.at >= from && x.at <= t + DAY)
     .sort((a, b) => b.at - a.at);
-  const ids = new Set(list.map((l) => l.id));
+  const keys = new Map(list.map((l) => [l.id, new Set((Array.isArray(l.cards) ? l.cards : []).map(cardKey))])); // Stände gelöschter Karten zählen nicht
   let reviewed = 0, dueSoon = 0;
   const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   for (const [id, p] of Object.entries(progress ?? {})) {
-    if (!ids.has(id)) continue;
-    for (const st of Object.values(p?.cards ?? {})) {
+    if (!keys.has(id)) continue;
+    for (const [key, st] of Object.entries(p?.cards ?? {})) {
+      if (!keys.get(id).has(key)) continue;
       const r = ratedAt(st), due = Date.parse(st?.due ?? "");
       if (Number.isFinite(r) && r >= from && r <= t) reviewed++;
       if (Number.isFinite(due) && due >= tomorrow && due < tomorrow + 7 * DAY) dueSoon++;

@@ -47,8 +47,11 @@ test("Abbrechen zeigt die Karte wieder unverändert", () => {
 });
 test("Löschen übergibt den Schlüssel; ein Fehler erscheint als Meldung", async () => {
   const { el } = setup({ onRemove: async () => { throw { message: "Speichern ist hier nicht möglich." }; } });
-  el.querySelectorAll('[data-act="card-remove"]')[1].click();
-  await tick();
+  const del = el.querySelectorAll('[data-act="card-remove"]')[1];
+  del.click(); await tick();
+  assert.equal(del.textContent, "Wirklich löschen", "eine eigene Karte verschwindet erst beim zweiten Klick");
+  assert.equal(el.querySelector(".msg").textContent, "");
+  del.click(); await tick();
   assert.equal(el.querySelector(".msg").textContent, "Speichern ist hier nicht möglich.");
 });
 test("ausgeblendete Karten lassen sich zurückholen; ohne ausgeblendete fehlt der Knopf", async () => {
@@ -63,4 +66,9 @@ test("ohne Karten steht ein Hinweis und das Formular", () => {
   const { el } = setup({ cards: [] });
   assert.match(el.textContent, /Noch keine Karten/);
   assert.ok(el.querySelector(".card-new"));
+});
+test("Ausblenden einer Karte der Lektion geht mit einem Klick (lässt sich zurückholen)", async () => {
+  const { el, calls } = setup();
+  el.querySelectorAll('[data-act="card-remove"]')[0].click(); await tick();
+  assert.deepEqual(calls, [["remove", cardKey(cards[0])]]);
 });

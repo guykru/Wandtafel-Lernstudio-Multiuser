@@ -32,7 +32,7 @@ test("applyChecks: Probleme und Praxis werden ersetzt, Quellen ergänzt, das Dat
   assert.deepEqual(l.practice.requirements, ["Neue Voraussetzung."]);
   assert.equal(l.practice.pitfalls[0].symptom, "S2");
   assert.equal(l.checkedAt, "2026-11-28");
-  assert.deepEqual(l.sources.map((x) => x.url), ["https://learn.microsoft.com/a", "https://learn.microsoft.com/b"]);
+  assert.deepEqual(l.sources.map((x) => x.url), ["https://learn.microsoft.com/b", "https://learn.microsoft.com/a"], "neue Quellen zuerst, keine doppelt, nichts ohne https");
   assert.equal(db.data.has("queue/q1"), false);
 });
 test("applyChecks: Schritte, Stand, Karten und die Anleitung bleiben unverändert", async () => {
@@ -54,14 +54,37 @@ test("applyChecks: keine Probleme mehr → die Liste wird leer; leere Praxis-Lis
   assert.equal(l.practice.pitfalls.length, 1);
   assert.equal(l.checkedAt, "2026-11-28");
 });
-test("applyChecks: ohne Datum im Ergebnis gilt heute; ein unbrauchbares Ergebnis ändert die Lektion nicht und der Eintrag verschwindet", async () => {
+test("applyChecks: ohne Datum im Ergebnis gilt heute", async () => {
   const a = await setup({ issues: [] });
   await a.s.applyChecks();
   assert.equal(a.db.data.get("lessons/l1").checkedAt, "2026-11-28");
-  const b = await setup("kaputt");
-  assert.deepEqual(await b.s.applyChecks(), []);
-  assert.equal(b.db.data.get("lessons/l1").issues[0].title, "Altes Problem");
-  assert.equal(b.db.data.has("queue/q1"), false);
+});
+test("applyChecks: ein unbrauchbares oder leeres Ergebnis ändert die Lektion nicht; der Eintrag zeigt den Fehler", async () => {
+  for (const bad of ["kaputt", {}, { issues: "x" }, null, [1]]) {
+    const b = await setup(bad);
+    assert.deepEqual(await b.s.applyChecks(), []);
+    const l = b.db.data.get("lessons/l1");
+    assert.equal(l.issues[0].title, "Altes Problem"); assert.equal(l.checkedAt, undefined);
+    const q = b.db.data.get("queue/q1");
+    assert.equal(q.status, "error"); assert.match(q.error, /unbrauchbar/); assert.equal(q.result, undefined);
+    assert.equal(q.type, "check"); assert.equal(q.lessonId, "l1");
+  }
+});
+test("applyChecks: neue Quellen kommen auch bei voller Liste hinein; Quellen ohne Adresse bleiben", async () => {
+  const { db, s } = await setup();
+  db.data.set("lessons/l1", { ...base(), sources: [{ title: "Eigenes PDF", url: "" }, ...Array.from({ length: 12 }, (_, i) => ({ title: `Alt${i}`, url: `https://example.com/alt${i}` }))] });
+  await s.applyChecks();
+  const src = db.data.get("lessons/l1").sources;
+  assert.equal(src.length, 12);
+  assert.ok(src.some((x) => x.url === "https://learn.microsoft.com/b"));
+  assert.ok(src.some((x) => x.title === "Eigenes PDF"));
+});
+test("applyChecks: eine Kennung mit Pfadzeichen wird nicht gelesen, der Eintrag verschwindet", async () => {
+  const { db, s } = await setup(result, { lessonId: "../settings/main" });
+  db.data.set("settings/main", { profile: "x" });
+  assert.deepEqual(await s.applyChecks(), []);
+  assert.deepEqual(db.data.get("settings/main"), { profile: "x" });
+  assert.equal(db.data.has("queue/q1"), false);
 });
 test("applyChecks: offene, laufende und fehlgeschlagene Einträge sowie andere Typen bleiben liegen", async () => {
   const { db, s } = await setup(result, { status: "working" });
@@ -146,4 +169,31 @@ test("Task-Text beschreibt die Teil-Aktualisierung: Ergebnis im Eintrag, Lektion
   assert.match(md, /im Feld "result"/);
   assert.match(md, /ändere weder lessons\/\{lessonId\} noch progress\/\{lessonId\}/);
   assert.match(md, /behält dabei alle bisherigen Felder/);
+});
+test("zweite Prüfung am selben Tag: die offene Lektion zeigt das neue Ergebnis", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...base(), checkedAt: "2026-11-28" });
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  await db.doc("queue/q1").set({ id: "q1", type: "check", lessonId: "l1", status: "done", result: { ...result, issues: [{ title: "Zweites Problem", text: "neu" }] } }); await tick(80);
+  assert.match($("#issues").textContent, /Zweites Problem/);
+});
+test("Ergebnis kommt an, während eine Frage getippt wird: nichts geht verloren, ein Hinweis erscheint", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  $("#ask-input").value = "Halb getippt";
+  await db.doc("queue/q1").set({ id: "q1", type: "check", lessonId: "l1", status: "done", result }); await tick(80);
+  assert.equal($("#ask-input").value, "Halb getippt");
+  assert.match($("#lesson-msg").textContent, /wurden geprüft\. Du siehst sie, sobald du die Lektion neu öffnest/);
+  assert.equal(db.data.get("lessons/l1").issues[0].title, "Neues Problem");
+});
+test("Ergebnis kommt an, während «Karteikarten» offen ist: die Ansicht bleibt bedienbar", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const { $, win } = await boot(db);
+  await openL1($, win); win.location.hash = "#karten"; await tick(30);
+  await db.doc("queue/q1").set({ id: "q1", type: "check", lessonId: "l1", status: "done", result }); await tick(80);
+  const [f, b] = win.document.querySelectorAll(".card-new input");
+  f.value = "Neu?"; b.value = "Ja";
+  $(".card-new").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  assert.equal(win.document.querySelectorAll(".card-row").length, 2);
 });

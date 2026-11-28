@@ -12,15 +12,19 @@ const fail = (code, message) => { throw { code, message }; };
 
 export function cleanExtras(raw) {
   const r = isObj(raw) ? raw : {};
+  const noteIds = new Set();
+  const noteId = (n, i) => { let id = /^[A-Za-z0-9_-]{1,40}$/.test(str(n.id)) ? n.id : `n${i}`; while (noteIds.has(id)) id += "x"; noteIds.add(id); return id.slice(0, 60); };
   const notes = arr(r.notes).filter((n) => isObj(n) && str(n.question).trim() && str(n.answer).trim()).slice(0, MAX_NOTES).map((n, i) => ({
-    id: /^[A-Za-z0-9_-]{1,40}$/.test(str(n.id)) ? n.id : `n${i}`,
+    id: noteId(n, i),
     step: Number.isInteger(n.step) && n.step >= 0 ? n.step : 0,
     stepTitle: str(n.stepTitle).trim().slice(0, 200),
     question: n.question.trim().slice(0, 500), answer: n.answer.trim().slice(0, NOTE_TEXT),
     at: Number.isFinite(Date.parse(str(n.at))) ? new Date(n.at).toISOString() : "",
   }));
-  const cards = arr(r.cards).filter((c) => isObj(c) && str(c.front).trim() && str(c.back).trim()).slice(0, MAX_OWN_CARDS)
-    .map((c) => ({ front: c.front.trim().slice(0, CARD_TEXT), back: c.back.trim().slice(0, CARD_TEXT) }));
+  const cardKeys = new Set(); // zwei eigene Karten mit gleicher Vorderseite teilten sich Stand und Löschen: nur die erste bleibt
+  const cards = arr(r.cards).filter((c) => isObj(c) && str(c.front).trim() && str(c.back).trim())
+    .map((c) => ({ front: c.front.trim().slice(0, CARD_TEXT), back: c.back.trim().slice(0, CARD_TEXT) }))
+    .filter((c) => { const k = cardKey(c); if (cardKeys.has(k)) return false; cardKeys.add(k); return true; }).slice(0, MAX_OWN_CARDS);
   const hidden = [...new Set(arr(r.hidden).filter((k) => typeof k === "string" && /^c_[0-9a-f]{8}$/.test(k)))].slice(0, 200);
   return { notes, cards, hidden };
 }
@@ -41,6 +45,7 @@ export function addNote(extras, note, now) {
   const question = str(note?.question).trim(), answer = str(note?.answer).trim();
   if (!question || !answer) return x;
   if (x.notes.some((n) => n.question === question.slice(0, 500) && n.answer === answer.slice(0, NOTE_TEXT))) return x;
+  if (x.notes.length >= MAX_NOTES) fail("too_many_notes", `Eine Lektion hat höchstens ${MAX_NOTES} Notizen. Lösch zuerst eine.`); // sonst fiele die älteste still weg
   let n = 0; const ids = new Set(x.notes.map((k) => k.id));
   while (ids.has(`n${now.getTime().toString(36)}${n || ""}`)) n++;
   return cleanExtras({ ...x, notes: [{ id: `n${now.getTime().toString(36)}${n || ""}`, step: note.step, stepTitle: note.stepTitle, question, answer, at: now.toISOString() }, ...x.notes] });

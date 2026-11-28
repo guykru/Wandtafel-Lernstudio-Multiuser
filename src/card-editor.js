@@ -18,7 +18,8 @@ export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdi
         mk("p", { translate: "no" }, mk("strong", { text: c.front.text }), doc.createTextNode(" – " + c.back.text)),
         mk("div", { class: "controls" },
           btn("Bearbeiten", "card-edit", edit),
-          btn(c.own ? "Löschen" : "Ausblenden", "card-remove", () => run(() => onRemove(key))),
+          // Ausblenden lässt sich zurückholen, Löschen nicht: darum braucht Löschen einen zweiten Klick.
+          btn(c.own ? "Löschen" : "Ausblenden", "card-remove", (ev) => { const b = ev.currentTarget; if (c.own && b.getAttribute("data-sure") !== "1") { b.setAttribute("data-sure", "1"); b.textContent = "Wirklich löschen"; return; } run(() => onRemove(key)); }),
           c.own ? mk("span", { class: "meta", text: "eigene Karte" }) : null));
     };
     const edit = () => {

@@ -226,3 +226,14 @@ test("Sicherung: ein Bild, das sich nicht lesen lässt, wird gemeldet statt vers
   $('[data-act="backup-save"]').click(); await tick(60);
   assert.match($("#backup-msg").textContent, /1 Bild liess sich nicht lesen und fehlt in der Datei/);
 });
+test("eine fremde Datei lädt keine Bilder hoch", async () => {
+  const { fakeAssets } = await import("./fakes.js");
+  const assets = fakeAssets();
+  const { $, win } = await boot({ caps: { db: fakeDb(), assets }, hash: "#profil" });
+  const data = JSON.stringify({ app: "etwas-anderes", lessons: [{ id: "a", steps: [{ image: { assetId: "x" } }] }], images: [{ id: "x", type: "image/png", data: "AAAA" }] });
+  const input = $("#backup-file");
+  Object.defineProperty(input, "files", { value: [new win.File([data], "s.json", { type: "application/json" })], configurable: true });
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  assert.equal(assets.uploads.length, 0);
+  assert.match($("#backup-msg").textContent, /keine Sicherung dieser App/);
+});

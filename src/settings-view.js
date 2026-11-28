@@ -1,6 +1,7 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { collectImages, restoreImages } from "./backup.js";
+import { deleteImages } from "./images.js";
 
 let offVoices = null;
 
@@ -122,11 +123,12 @@ export async function showSettings(ctx) {
       const text = await (file.text ? file.text() : new Promise((res, rej) => { const r = new win.FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(file); }));
       let dump; try { dump = JSON.parse(text); } catch { throw { code: "bad_backup", message: "Die Datei ist keine gültige Sicherung." }; }
       // Während des Einlesens setzt die App keinen Fortschritt zurück: er kommt aus der Datei.
+      if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." }; // vor dem ersten Hochladen prüfen
       state.importing = true;
       let res, pics;
       try {
         pics = await restoreImages(dump, assets); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
-        res = await store.importAll(pics.dump);
+        try { res = await store.importAll(pics.dump); } catch (e) { await deleteImages(assets, pics.uploaded); throw e; } // nichts Verwaistes zurücklassen
         state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();
         state.lessons = await store.listLessons();
         for (const l of state.lessons) state.signatures.set(l.id, signature(l));
