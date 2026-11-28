@@ -124,6 +124,12 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
     const t = mk("text", { x: MAP.nodeW / 2, y: MAP.nodeH / 2 + 7 - (rows.length - 1) * 10, "text-anchor": "middle" });
     rows.forEach((row, k) => { const ts = mk("tspan", { x: MAP.nodeW / 2, dy: k ? 20 : 0 }); ts.textContent = row; t.appendChild(ts); });
     g.appendChild(t);
+    if (node.status === "researched") { // Häkchen oben rechts: mit Quellen recherchiert
+      const mark = mk("g", { class: "mark", transform: `translate(${MAP.nodeW - 6} 6)`, "aria-hidden": "true" });
+      mark.appendChild(mk("circle", { r: 11 }));
+      mark.appendChild(mk("path", { d: "M-5 0.5 L-1.5 4 L5.5 -3.5" }));
+      g.appendChild(mark);
+    }
     let drag = null, moved = false;
     const toSvg = (ev) => { const r = svg.getBoundingClientRect(); const s = r.width ? W / r.width : 1; return { x: (ev.clientX - r.left) * s, y: (ev.clientY - r.top) * s }; };
     g.addEventListener("pointerdown", (ev) => { const p = toSvg(ev); drag = { dx: p.x - node.x, dy: p.y - node.y, sx: p.x, sy: p.y }; moved = false; g.setPointerCapture?.(ev.pointerId); });

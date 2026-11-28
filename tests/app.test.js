@@ -1345,3 +1345,13 @@ test("gespeicherte englische Oberfläche gilt beim Start; Lektionsinhalte bleibe
   assert.match($(".count").textContent, /Step 1 \/ 5/);
   assert.equal($("#steps button span").textContent.trim(), "Speichern", "Titel aus der Lektion bleibt");
 });
+
+test("die Landkarte erklärt mit einer Legende, woran man recherchierte Lektionen erkennt, und zählt sie", async () => {
+  const db = fakeDb();
+  db.data.set("lessons/a", { ...sampleLesson(), id: "a", title: "A", status: "researched" });
+  db.data.set("lessons/b", { ...sampleLesson(), id: "b", title: "B" });
+  db.data.set("lessons/c", { ...sampleLesson(), id: "c", title: "C" });
+  const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
+  assert.match($("#map-legend").textContent, /Recherchiert \(1\)/);
+  assert.match($("#map-legend").textContent, /Schnellversion \(2\)/);
+});

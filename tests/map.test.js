@@ -98,3 +98,10 @@ test("renderMap: lange Titel stehen auf zwei Zeilen, der volle Titel ist immer a
   assert.equal(svg.querySelector('[data-id="b"] title').textContent, "FSLogix");
   assert.equal(svg.getAttribute("viewBox"), "0 0 1400 900");
 });
+
+test("recherchierte Lektionen tragen ein Häkchen-Zeichen, Schnellversionen keines", () => {
+  const w = makeDom(); const svg = makeSvg(w);
+  renderMap(svg, layoutMap([{ id: "a", title: "A", status: "researched" }, { id: "b", title: "B", status: "quick" }], [], {}), {});
+  assert.ok(svg.querySelector('[data-id="a"] .mark'));
+  assert.equal(svg.querySelector('[data-id="b"] .mark'), null);
+});

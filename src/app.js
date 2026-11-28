@@ -228,6 +228,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (!lessons.length) mapParts.tidy = false;
     mapParts.tidyBtn.hidden = lessons.length === 0;
     mapParts.mapTools.hidden = lessons.length === 0;
+    const done = lessons.filter((l) => l.status === "researched").length;
+    mapParts.legend.hidden = lessons.length === 0;
+    mapParts.legendDone.textContent = `Recherchiert (${done})`;
+    mapParts.legendQuick.textContent = `Schnellversion (${lessons.length - done})`;
     mapParts.tidyBtn.textContent = mapParts.tidy ? "Fertig" : "Lektionen löschen";
     mapParts.tidyBtn.setAttribute("aria-pressed", mapParts.tidy ? "true" : "false");
     mapParts.tidyHint.hidden = !mapParts.tidy;
@@ -461,12 +465,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         refreshTips();
       } catch (e) { tipsMsg.textContent = messageOf(e); } finally { moreTips.disabled = false; }
     });
+    // Legende: woran man recherchierte Lektionen erkennt
+    const legendDone = h("span", { class: "legend-item researched" });
+    const legendQuick = h("span", { class: "legend-item quick" });
+    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick);
     const laterList = h("div", {});
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, mapW: MAP.w, queueBar, laterBox, laterList };
-    view.replaceChildren(form, mapTools, arrangeBox, h("div", { class: "frame" }, empty, h("div", { class: "mapwrap" }, svg)), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
+    view.replaceChildren(form, mapTools, arrangeBox, h("div", { class: "frame" }, empty, h("div", { class: "mapwrap" }, svg)), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

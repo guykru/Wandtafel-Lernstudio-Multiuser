@@ -268,3 +268,16 @@ svg.board [role="button"]:focus-visible rect, svg.board [role="button"]:focus-vi
 .modes legend { padding: 0 6px; font-size: 0.85rem; color: var(--chalk-dim); }
 .modes .mode { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .modes .mode input { width: auto; margin-top: 5px; }
+
+/* Recherchierte Lektionen auf der Landkarte: gefüllter Rand-Akzent, Häkchen und Legende */
+svg.map .node.researched rect { stroke: var(--accent); stroke-width: 3; fill: color-mix(in srgb, var(--accent) 18%, var(--board-dark)); }
+svg.map .node .mark circle { fill: var(--accent); }
+svg.map .node .mark path { fill: none; stroke: var(--accent-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.map .node.quick rect { stroke: var(--chalk-dim); }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; margin: 8px 0 0; font-size: 0.85rem; color: var(--chalk-dim); }
+.legend-item::before { content: ""; display: inline-block; width: 22px; height: 12px; margin-right: 8px; vertical-align: -1px; border-radius: 4px; }
+.legend-item.researched::before { border: 2px solid var(--accent); background: var(--accent-soft); }
+.legend-item.quick::before { border: 2px dashed var(--chalk-dim); }
+svg.map .node.hit rect { stroke: var(--accent); stroke-width: 5; stroke-dasharray: none; }
+svg.map.tidy .node rect { stroke: #F09595; stroke-dasharray: 6 3; fill: var(--board-dark); }
+svg.map.tidy .node .mark { display: none; }

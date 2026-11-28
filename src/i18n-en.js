@@ -1261,4 +1261,4 @@ export const EN_PATTERNS = [
 "^nächster Lauf kurz nach (.+)$",
 "next run shortly after $1"
 ]
-].map(([re, to]) => [new RegExp(re, "u"), to]);
+].concat([["^Recherchiert \\((\\d+)\\)$", "Researched ($1)"], ["^Schnellversion \\((\\d+)\\)$", "Quick version ($1)"]]).map(([re, to]) => [new RegExp(re, "u"), to]);
