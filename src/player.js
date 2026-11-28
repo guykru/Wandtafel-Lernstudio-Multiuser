@@ -1,5 +1,5 @@
 // Schritt-Ablauf einer Lektion: zeichnen, sprechen, Auto-Play, «gesehen» melden.
-import { renderScene, reveal, revealAll, highlight } from "./scene.js";
+import { renderScene, reveal, revealAll, highlight, pointAt, playFlow } from "./scene.js";
 import { renderDemo } from "./demo.js";
 import { renderImageStep, pulseSpots } from "./imageview.js";
 
@@ -49,8 +49,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     setPlaying(true);
     voice.speak(step.lines, { onLine: (k) => {
       if (my !== token) return;
-      if (isImage) pulseSpots(imageEl, step.lines[k]?.reveal ?? []);
-      else reveal(svg, step.lines[k]?.reveal ?? []);
+      const shown = step.lines[k]?.reveal ?? [];
+      if (isImage) pulseSpots(imageEl, shown);
+      else { reveal(svg, shown); pointAt(svg, step.lines[k]?.focus ?? shown.at(-1) ?? null); }
       showLines(step, k);
     } }).then(async (result) => {
       if (my !== token) return;
@@ -58,7 +59,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
       if (result !== "done") { setPlaying(false); return; }
       revealAll(svg);
+      pointAt(svg, null);
       if (isImage) pulseSpots(imageEl, []);
+      else if (step.flow) { await playFlow(svg, step.flow, { wait: () => wait(750) }); if (my !== token) return; }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
       if (auto && playing && !waitsForUser(step) && index < last) {
         await wait(800);
@@ -74,6 +77,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const step = lesson.steps[index];
     draw(step);
     revealAll(svg);
+    pointAt(svg, null);
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) });
     speaking = false;
@@ -91,6 +95,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     },
     pause() { if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
+    hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
+    replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
     stop() { token++; speaking = false; voice.stop(); setPlaying(false); },
     state: () => ({ index, playing }),
   };

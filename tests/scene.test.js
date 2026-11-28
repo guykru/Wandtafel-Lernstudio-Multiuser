@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layoutScene, renderScene, reveal, revealAll, highlight, BOARD } from "../src/scene.js";
+import { layoutScene, renderScene, reveal, revealAll, highlight, BOARD, pointAt, playFlow } from "../src/scene.js";
 import { makeDom, makeSvg } from "./dom.js";
 
 const scene = () => ({ elements: [
@@ -109,4 +109,50 @@ test("Kasten ohne Symbol bleibt wie bisher", () => {
   const win = makeDom(); const svg = makeSvg(win);
   renderScene(svg, { elements: [{ type: "box", id: "a", col: 0, row: 0, colSpan: 1, rowSpan: 1, label: "A" }] });
   assert.equal(svg.querySelector("g.icon"), null);
+});
+test("pointAt hebt genau ein Element hervor und bewegt den Zeiger dorthin; null räumt auf", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, scene()); revealAll(svg);
+  pointAt(svg, "b");
+  const ptr = svg.querySelector("g.pointer");
+  assert.ok(ptr && !ptr.classList.contains("hidden"));
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("focus"), true);
+  const b = layoutScene(scene()).boxes.find((x) => x.id === "b");
+  const [, x, y] = /translate\(([\d.]+) ([\d.]+)\)/.exec(ptr.getAttribute("transform")).map(Number);
+  assert.ok(x > b.x && x < b.x + b.w + 30 && y > b.y && y < b.y + b.h + 30, "Zeiger steht am Element");
+  pointAt(svg, "a");
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("focus"), false);
+  assert.equal(svg.querySelector('[data-el="a"]').classList.contains("focus"), true);
+  pointAt(svg, null);
+  assert.equal(svg.querySelectorAll(".focus").length, 0);
+  assert.ok(svg.querySelector("g.pointer").classList.contains("hidden"));
+});
+test("pointAt auf einen Pfeil zeigt auf dessen Mitte; unbekannte id räumt auf", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, scene()); revealAll(svg);
+  pointAt(svg, "ab");
+  assert.equal(svg.querySelector('[data-el="ab"]').classList.contains("focus"), true);
+  pointAt(svg, "gibtsnicht");
+  assert.equal(svg.querySelectorAll(".focus").length, 0);
+});
+test("playFlow lässt einen Punkt die Stationen der Reihe nach besuchen", async () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, scene()); revealAll(svg);
+  const visited = [];
+  const wait = async () => { const st = svg.querySelector(".station"); visited.push(st ? st.getAttribute("data-el") : null); };
+  const r = await playFlow(svg, ["a", "b", "a"], { wait });
+  assert.equal(r, "done");
+  assert.deepEqual(visited, ["a", "b", "a"]);
+  assert.equal(svg.querySelector(".flowdot"), null, "der Punkt verschwindet am Ende");
+  assert.equal(svg.querySelectorAll(".station").length, 0);
+});
+test("playFlow bricht ab, wenn ein neuer Ablauf startet oder die Szene neu gezeichnet wird", async () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, scene()); revealAll(svg);
+  let release; const gate = () => new Promise((r) => { release = r; });
+  const p = playFlow(svg, ["a", "b"], { wait: gate });
+  await Promise.resolve();
+  renderScene(svg, scene());
+  release();
+  assert.equal(await p, "stopped");
 });

@@ -109,3 +109,20 @@ svg.board .draw .icon { animation: fade .6s ease-out; }
 .spot-row .check { display: flex; gap: 8px; align-items: center; }
 .spot-row .check input, #image-list .check input, .newtopic .check input { width: auto; }
 #image-list .check, .newtopic .check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+svg.board .pointer path { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; }
+svg.board .pointer { transition: transform .45s ease-out; }
+svg.board .pointer.hidden { display: none; }
+svg.board .focus .stroke { stroke: var(--accent); stroke-width: 4; }
+svg.board .focus text { fill: var(--accent); }
+svg.board .focus .icon * { stroke: var(--accent); }
+svg.board .flowdot { fill: var(--accent); stroke: var(--board); stroke-width: 3; transition: transform .6s ease-in-out; }
+svg.board .station .stroke { stroke: var(--accent); stroke-width: 4; }
+@media (prefers-reduced-motion: reduce) { svg.board .pointer, svg.board .flowdot { transition: none; } }
+svg.board.mini { max-width: 640px; }
+svg.board.quiz [role="button"] { cursor: pointer; }
+svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:focus-visible .stroke { stroke: var(--accent); }
+.shot .spot.quiet { border-color: transparent; background: transparent; }
+.shot .spot.quiet:focus-visible { border-color: var(--accent); }
+.quiz-task { font-size: 28px; margin: 4px 0 8px; }
+.quiz-result { min-height: 1.6em; color: var(--accent); }
+#quiz { margin-bottom: 16px; }

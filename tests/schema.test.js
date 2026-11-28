@@ -163,3 +163,14 @@ test("winzige Markierung am Rand wird entfernt statt unsichtbar zu bleiben", () 
   const raw = sampleLesson(); raw.steps[0] = imgStep({ spots: [{ id: "a", x: 99.96, y: 10, w: 5, h: 0.04, label: "A" }, { id: "b", x: 10, y: 10, w: 5, h: 5, label: "B" }] });
   assert.deepEqual(validateLesson(raw).lesson.steps[0].image.spots.map((sp) => sp.id), ["b"]);
 });
+test("focus einer Zeile bleibt, wenn es das Element gibt; sonst fällt es weg", () => {
+  const raw = sampleLesson(); raw.steps[0].lines[0].focus = "b"; raw.steps[0].lines[1].focus = "gibtsnicht";
+  const st = validateLesson(raw).lesson.steps[0];
+  assert.equal(st.lines[0].focus, "b"); assert.equal("focus" in st.lines[1], false);
+});
+test("flow: Stationen in Reihenfolge, nur vorhandene Kästen, mindestens zwei", () => {
+  const raw = sampleLesson(); raw.steps[0].flow = ["a", "ab", "x", "b", "a"]; raw.steps[1].flow = ["a"]; raw.steps[2].flow = "kaputt";
+  const { lesson } = validateLesson(raw);
+  assert.deepEqual(lesson.steps[0].flow, ["a", "b", "a"]);
+  assert.equal("flow" in lesson.steps[1], false); assert.equal("flow" in lesson.steps[2], false);
+});

@@ -1,5 +1,5 @@
 // Bildschritt: Screenshot mit anklickbaren Markierungen. Texte nur über textContent.
-export function renderImageStep(el, image, { url = "", onNext = () => {}, canNext = false } = {}) {
+export function renderImageStep(el, image, { url = "", onNext = () => {}, canNext = false, quiz = null } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const info = doc.createElement("div");
@@ -25,19 +25,21 @@ export function renderImageStep(el, image, { url = "", onNext = () => {}, canNex
   const main = image.spots.find((s) => s.next);
   image.spots.forEach((s, i) => {
     const b = doc.createElement("button");
-    b.type = "button"; b.className = "spot" + (s.next ? " next" : "");
+    b.type = "button"; b.className = quiz ? "spot quiet" : "spot" + (s.next ? " next" : "");
     b.dataset.spot = s.id;
     b.style.left = s.x + "%"; b.style.top = s.y + "%"; b.style.width = s.w + "%"; b.style.height = s.h + "%";
-    b.setAttribute("aria-label", s.label || `Markierung ${i + 1}`);
-    const n = doc.createElement("span"); n.className = "num"; n.textContent = String(i + 1); n.setAttribute("aria-hidden", "true");
-    b.appendChild(n);
+    // In einer Aufgabe verrät nichts die Lösung: keine Nummer, keine Beschriftung.
+    b.setAttribute("aria-label", quiz ? `Stelle ${i + 1}` : s.label || `Markierung ${i + 1}`);
+    if (!quiz) { const n = doc.createElement("span"); n.className = "num"; n.textContent = String(i + 1); n.setAttribute("aria-hidden", "true"); b.appendChild(n); }
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
+      if (quiz) { quiz.onPick(s.id); return; }
       if (s.next && canNext) onNext(); else say(s.label || `Markierung ${i + 1}`, s.text);
     });
     shot.appendChild(b);
   });
   shot.addEventListener("click", () => {
+    if (quiz) { quiz.onPick(null); return; }
     if (main && canNext) say("", `Die markierte Stelle «${main.label || "Weiter"}» führt weiter.`);
   });
   el.appendChild(shot); el.appendChild(info);

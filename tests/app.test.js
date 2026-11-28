@@ -633,3 +633,29 @@ test("ohne Bildspeicher gibt es kein «Markierungen bearbeiten»", async () => {
   $('[data-act="prev"]').click(); await tick();
   assert.equal($('[data-act="edit-spots"]').hidden, true);
 });
+test("Antwort mit Skizze: das kleine Tafelbild steht in der Notiz", async () => {
+  const reply = JSON.stringify({ answer: "Der Host Pool gruppiert Session Hosts.", scene: { elements: [{ type: "box", id: "hp", col: 0, row: 0, label: "Host Pool" }, { type: "box", id: "sh", col: 2, row: 0, label: "Session Host" }] } });
+  const { $, win } = await boot({ caps: { db: seeded(), sample: fakeSample([reply]) } });
+  await openL1($, win);
+  $("#ask-input").value = "Was ist ein Host Pool?"; $('[data-act="ask-send"]').click(); await tick(30);
+  assert.equal($(".note .answer").textContent, "Der Host Pool gruppiert Session Hosts.");
+  assert.equal($(".note svg.mini").querySelectorAll("[data-el]").length, 2);
+});
+test("«Ablauf abspielen» erscheint nur bei Schritten mit Ablauf", async () => {
+  const db = quiet(fakeDb()); const l = sampleLesson(); l.steps[0].flow = ["a", "b"]; db.data.set("lessons/l1", { ...l, id: "l1" });
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  assert.equal($('[data-act="flow"]').hidden, false);
+  $('[data-act="next"]').click(); await tick();
+  assert.equal($('[data-act="flow"]').hidden, true);
+});
+test("Karteikarten-Ansicht zeigt «Zeig mir, wo», wenn die Lektion Aufgaben hergibt", async () => {
+  const a = await boot({ caps: { db: seededImage(), assets: fakeAssets() } });
+  await openL1(a.$, a.win); a.win.location.hash = "#karten"; await tick(30);
+  assert.equal(a.$("#quiz"), null, "ein Bild mit nur einer Markierung gibt keine Aufgabe");
+  const db = fakeDb(); const l = imageLesson(); l.steps[0].image.spots.push({ id: "s2", x: 50, y: 50, w: 10, h: 10, label: "Refresh", text: "", next: false });
+  db.data.set("lessons/l1", l);
+  const b = await boot({ caps: { db, assets: fakeAssets() } });
+  await openL1(b.$, b.win); b.win.location.hash = "#karten"; await tick(30);
+  assert.match(b.$("#quiz .quiz-task").textContent, /Klick auf die Stelle: «Create»/);
+});

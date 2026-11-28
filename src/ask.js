@@ -1,5 +1,6 @@
 // Fragen während der Lektion: per Mikrofon (dictation) oder Tastatur.
 import { buildAnswerPrompt } from "./generate.js";
+import { parseLessonText, validateLesson } from "./schema.js";
 
 export async function askQuestion({ sample, question, lesson, stepIndex, profile }) {
   const q = String(question ?? "").trim();
@@ -7,7 +8,13 @@ export async function askQuestion({ sample, question, lesson, stepIndex, profile
   if (!sample) throw { code: "no_sample", message: "Fragen ist hier nicht möglich." };
   try {
     const r = await sample(buildAnswerPrompt({ lesson, stepIndex, question: q, profile }), { modelTier: "default", cache: false });
-    return String(r?.text ?? "").trim();
+    const raw = String(r?.text ?? "").trim();
+    const parsed = parseLessonText(raw);
+    if (!parsed) return { text: raw, scene: null }; // reine Textantwort
+    const text = typeof parsed.answer === "string" ? parsed.answer.trim() : "";
+    if (!text) throw { code: "failed" };
+    const scene = validateLesson({ steps: [{ title: "Antwort", scene: parsed.scene, lines: [{ text }] }] }).lesson.steps[0].scene;
+    return { text, scene: scene.elements.some((e) => e.type !== "arrow") ? scene : null };
   } catch (e) {
     throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" };
   }

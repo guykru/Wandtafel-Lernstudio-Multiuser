@@ -139,3 +139,27 @@ test("Bildschritt: Auto-Play wartet, die Hauptstelle führt weiter", async () =>
   imageEl.querySelector('[data-spot="s2"]').click(); await tick(); await tick();
   assert.equal(steps[2], 2);
 });
+test("beim Sprechen wird auf das Element des Satzes gezeigt: focus, sonst das zuletzt erschienene", async () => {
+  let release; const gate = () => new Promise((r) => { release = r; });
+  const { player, svg } = setup({ wait: gate, mutate: (raw) => { raw.steps[0].lines[1].focus = "a"; } });
+  player.go(0); await tick();
+  assert.equal(svg.querySelector('[data-el="a"]').classList.contains("focus"), true, "Zeile 1 hat kein focus: zuletzt erschienenes Element");
+  release(); await tick();
+  assert.equal(svg.querySelector('[data-el="a"]').classList.contains("focus"), true, "Zeile 2 zeigt ausdrücklich auf a");
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("focus"), false);
+});
+test("nach dem Schritt ist der Zeiger weg", async () => {
+  const { player, svg } = setup();
+  player.go(0); await tick();
+  assert.equal(svg.querySelectorAll(".focus").length, 0);
+});
+test("ein Schritt mit Ablauf spielt ihn nach dem Sprechen ab und lässt ihn wiederholen", async () => {
+  const flows = [];
+  const { player } = setup({ mutate: (raw) => { raw.steps[0].flow = ["a", "b"]; } });
+  player.onFlow = (ids) => flows.push(ids);
+  player.go(0); await tick();
+  assert.equal(player.hasFlow(), true);
+  assert.equal(await player.replayFlow(), "done");
+  player.show(1); await tick();
+  assert.equal(player.hasFlow(), false);
+});

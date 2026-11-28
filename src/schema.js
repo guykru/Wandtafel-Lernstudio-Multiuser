@@ -109,6 +109,7 @@ function cleanLines(rawLines, ids) {
   return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => ({
     text: l.text, language: str(l.language, "de") || "de",
     reveal: arr(l.reveal).filter((id) => ids.has(id)),
+    ...(ids.has(l.focus) ? { focus: l.focus } : {}),
   }));
 }
 
@@ -162,7 +163,10 @@ function cleanStep(raw, index, problems) {
   let lines = cleanLines(raw.lines, ids);
   const title = str(raw.title, where);
   if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
-  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, ids) };
+  // Ablauf: Stationen (Kästen, keine Pfeile) in Besuchsreihenfolge
+  const stations = new Set(elements.filter((e) => e.type !== "arrow").map((e) => e.id));
+  const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
+  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, ids), ...(flow.length >= 2 ? { flow } : {}) };
 }
 
 function fallbackLesson(base = {}) {

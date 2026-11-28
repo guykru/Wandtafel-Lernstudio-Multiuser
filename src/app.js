@@ -11,6 +11,8 @@ import { askQuestion, createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { layoutMap, renderMap } from "./map.js";
 import { renderCards } from "./cards.js";
+import { renderQuiz } from "./quiz.js";
+import { renderScene, revealAll } from "./scene.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Profil" };
@@ -396,8 +398,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const editBox = h("div", { id: "edit-box" });
     const editBtn = h("button", { type: "button", "data-act": "edit-spots", text: "Markierungen bearbeiten" });
     editBtn.hidden = true;
+    const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
+    flowBtn.hidden = true;
     const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait,
-      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren(); },
+      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+        flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
       onState: () => updatePlay() });
     cur.player = player;
@@ -414,10 +419,17 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile() });
         if (!onLesson(cur)) return;
         say("");
-        noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: question.trim() }), h("p", { class: "answer", text: answer }),
+        let drawing = null;
+        if (answer.scene) { // die Antwort als kleines Tafelbild
+          drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort");
+          renderScene(drawing, answer.scene); revealAll(drawing);
+          const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
+          drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
+        }
+        noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: question.trim() }), drawing, h("p", { class: "answer", text: answer.text }),
           h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) })));
         askInput.value = "";
-        voice.speak([{ text: answer, language: "de" }], {});
+        voice.speak([{ text: answer.text, language: "de" }], {});
       } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
     };
     const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
@@ -542,7 +554,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { player.next(); updatePlay(); } }),
-          count, h("span", { class: "grow" }), editBtn, voiceSel, research,
+          count, h("span", { class: "grow" }), flowBtn, editBtn, voiceSel, research,
           h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
         spoken, demo, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
@@ -564,7 +576,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const cur = state.current;
     if (!cur) { view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
     const box = h("div", {});
-    view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${cur.lesson.title}` }), box), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
+    const quizBox = h("div", {});
+    const quizFrame = h("div", { class: "frame", id: "quiz" }, h("h2", { class: "hand", text: `Zeig mir, wo: ${cur.lesson.title}` }), quizBox);
+    view.replaceChildren(quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${cur.lesson.title}` }), box), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
+    if (!renderQuiz(quizBox, cur.lesson, { imageUrl })) quizFrame.remove();
     renderCards(box, cur.lesson.cards, { speak: (line) => voice.speak([line], {}) });
   }
 

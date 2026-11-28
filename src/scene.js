@@ -84,8 +84,12 @@ function addIcon(doc, g, name, cx, cy, size) {
   return ico;
 }
 
+const flowRuns = new WeakMap(); // svg -> Laufnummer; jede neue Zeichnung und jeder neue Ablauf macht alte ungültig
+const bump = (svg) => { const n = (flowRuns.get(svg) ?? 0) + 1; flowRuns.set(svg, n); return n; };
+
 export function renderScene(svg, scene) {
   const doc = svg.ownerDocument;
+  bump(svg);
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   svg.setAttribute("viewBox", `0 0 ${BOARD.w} ${BOARD.h}`);
   const defs = el(doc, "defs");
@@ -95,8 +99,9 @@ export function renderScene(svg, scene) {
   const { boxes, arrows } = layoutScene(scene);
   const order = { group: 0, box: 1, icon: 1, label: 2 };
   for (const b of [...boxes].sort((p, q) => order[p.type] - order[q.type])) {
-    const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}` });
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}`,
+      "data-cx": cx, "data-cy": cy, "data-tx": b.x + b.w * 0.82, "data-ty": b.y + b.h * 0.82 });
     const maxChars = Math.max(6, Math.floor(b.w / 11));
     if (b.type === "label") {
       addText(doc, g, wrapText(b.text, maxChars), cx, cy + 6, "lbl", 24);
@@ -123,11 +128,54 @@ export function renderScene(svg, scene) {
     svg.appendChild(g);
   }
   for (const a of arrows) {
-    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden" });
+    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden",
+      "data-cx": (a.x1 + a.x2) / 2, "data-cy": (a.y1 + a.y2) / 2, "data-tx": (a.x1 + a.x2) / 2, "data-ty": (a.y1 + a.y2) / 2 });
     g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": "url(#chalk-arrow)" }));
     if (a.label) addText(doc, g, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
     svg.appendChild(g);
   }
+}
+
+const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
+
+// Zeigt mit dem Kreide-Zeiger auf ein Element und hebt es hervor. null oder unbekannt: aufräumen.
+export function pointAt(svg, id) {
+  const doc = svg.ownerDocument;
+  for (const n of svg.querySelectorAll(".focus")) n.classList.remove("focus");
+  let ptr = svg.querySelector("g.pointer");
+  const target = id ? byId(svg, id) : null;
+  if (!target) { if (ptr) ptr.classList.add("hidden"); return; }
+  if (!ptr) {
+    ptr = el(doc, "g", { class: "pointer hidden", "aria-hidden": "true" });
+    ptr.appendChild(el(doc, "path", { d: "M0 0 L26 26 M0 0 L13 2 M0 0 L2 13" }));
+  }
+  svg.appendChild(ptr); // immer zuoberst
+  target.classList.add("focus");
+  ptr.setAttribute("transform", `translate(${target.getAttribute("data-tx")} ${target.getAttribute("data-ty")})`);
+  ptr.style.transform = `translate(${target.getAttribute("data-tx")}px, ${target.getAttribute("data-ty")}px)`; // CSS-Variante, damit die Bewegung weich läuft
+  ptr.classList.remove("hidden");
+}
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+// Lässt einen Punkt die Stationen der Reihe nach besuchen. "done" oder "stopped".
+export async function playFlow(svg, ids, { wait = () => pause(750) } = {}) {
+  const doc = svg.ownerDocument;
+  const my = bump(svg);
+  for (const n of svg.querySelectorAll(".flowdot")) n.remove();
+  const clear = () => { for (const n of svg.querySelectorAll(".station")) n.classList.remove("station"); };
+  const dot = el(doc, "circle", { class: "flowdot", r: 10, cx: 0, cy: 0, "aria-hidden": "true" });
+  let placed = false;
+  for (const id of Array.isArray(ids) ? ids : []) {
+    const target = byId(svg, id);
+    if (!target) continue;
+    if (!placed) { svg.appendChild(dot); placed = true; }
+    clear(); target.classList.add("station");
+    dot.style.transform = `translate(${target.getAttribute("data-cx")}px, ${target.getAttribute("data-cy")}px)`;
+    await wait();
+    if (flowRuns.get(svg) !== my) { dot.remove(); return "stopped"; }
+  }
+  dot.remove(); clear();
+  return "done";
 }
 
 function each(svg, ids, fn) {

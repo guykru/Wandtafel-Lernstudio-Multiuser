@@ -71,6 +71,7 @@ test("Prompt nennt Thema, Datum, Format und Regeln; kein ß", () => {
 test("Antwort-Prompt enthält Frage, Schritt und Begrenzung", () => {
   const p = buildAnswerPrompt({ lesson: sampleLesson(), stepIndex: 1, question: "Was ist ein Host Pool?", profile: "" });
   assert.ok(p.includes("Was ist ein Host Pool?")); assert.ok(p.includes("Schritt 2")); assert.match(p, /höchstens 4 Sätze/);
+  assert.ok(p.includes('"answer"')); assert.ok(p.includes('"scene"'));
 });
 test("title-Vorgabe gewinnt gegen den Titel aus der Antwort", async () => {
   const { lesson } = await generateQuick(fakeSample([good()]), { ...args, topic: "Scaling Plan", title: "Scaling Plan" });
@@ -209,4 +210,8 @@ test("generateQuick übernimmt kein Bild, das Claude von sich aus nennt", async 
   const { lesson } = await generateQuick(fakeSample([JSON.stringify(sneaky)]), args);
   assert.equal(lesson.steps.some((st) => st.image), false);
   assert.equal(lesson.steps[0].scene.elements.length, 3);
+});
+test("Prompt erklärt focus und flow", () => {
+  const p = buildLessonPrompt(args);
+  assert.ok(p.includes('"focus"')); assert.ok(p.includes('"flow"'));
 });
