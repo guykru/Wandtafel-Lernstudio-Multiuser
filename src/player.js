@@ -7,7 +7,7 @@ import { renderImageStep, pulseSpots } from "./imageview.js";
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false,
-  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {} }) {
+  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {} }) {
   const last = lesson.steps.length - 1;
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
@@ -15,11 +15,32 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let line = -1;   // zuletzt begonnener Satz des Schritts
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
+  // Begriffe der Lektion werden im Text anklickbar (längere zuerst, nur ganze Wörter).
+  const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const words = [...new Set(terms.map((t) => String(t ?? "").trim()).filter((t) => t.length >= 3))].sort((a, b) => b.length - a.length);
+  let termRe = null;
+  try { termRe = words.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${words.map(esc).join("|")})(?![\\p{L}\\p{N}])`, "giu") : null; } catch { termRe = null; } // ältere Browser: Text bleibt einfach Text
+  function fill(p, text) {
+    if (!termRe) { p.textContent = text; return; }
+    const doc = textEl.ownerDocument;
+    let at = 0;
+    for (const m of text.matchAll(termRe)) {
+      if (m.index > at) p.appendChild(doc.createTextNode(text.slice(at, m.index)));
+      const b = doc.createElement("button");
+      b.type = "button"; b.className = "term"; b.textContent = m[0];
+      const term = words.find((w) => w.toLowerCase() === m[0].toLowerCase()) ?? m[0];
+      b.addEventListener("click", () => onTerm(term));
+      p.appendChild(b);
+      at = m.index + m[0].length;
+    }
+    if (at < text.length) p.appendChild(doc.createTextNode(text.slice(at)));
+  }
+
   function showLines(step, current) {
     textEl.replaceChildren();
     step.lines.forEach((l, k) => {
       const p = textEl.ownerDocument.createElement("p");
-      p.textContent = l.text;
+      fill(p, l.text);
       if (l.language && l.language !== "de") p.lang = l.language;
       if (k === current) p.className = "now";
       textEl.appendChild(p);

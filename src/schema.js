@@ -143,6 +143,14 @@ export function cleanImage(raw) {
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).filter((st) => st?.image?.assetId).map((st) => st.image.assetId))];
 
+// Befehle eines Schritts (cmd, PowerShell, CLI …): wörtlich, getrennt vom gesprochenen Text.
+export const MAX_COMMANDS = 6;
+function cleanCommands(raw) {
+  const list = arr(raw).filter((c) => isObj(c) && str(c.code).trim()).slice(0, MAX_COMMANDS)
+    .map((c) => ({ code: c.code.trim().slice(0, 800), shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim() }));
+  return list.length ? { commands: list } : {};
+}
+
 // board: die Tafel, auf der ein Schritt mit "builds" weiterzeichnet ({ ids, stations }), sonst null.
 function cleanStep(raw, index, problems, board = null) {
   const where = `Schritt ${index + 1}`;
@@ -155,7 +163,7 @@ function cleanStep(raw, index, problems, board = null) {
     let imgLines = cleanLines(raw.lines, ids);
     const imgTitle = str(raw.title, where);
     if (!imgLines.length) imgLines = [{ text: image.alt || imgTitle, language: "de", reveal: [] }];
-    return { title: imgTitle, scene: { elements: [] }, lines: imgLines, demo: null, image };
+    return { title: imgTitle, scene: { elements: [] }, lines: imgLines, demo: null, image, ...cleanCommands(raw.commands) };
   }
   if (isObj(raw.scene) && Array.isArray(raw.scene.elements)) {
     ({ elements, ids } = cleanElements(raw.scene.elements, problems, where, board?.ids));
@@ -169,7 +177,7 @@ function cleanStep(raw, index, problems, board = null) {
   // Ablauf: Stationen (Kästen, keine Pfeile) in Besuchsreihenfolge
   const stations = new Set([...(board?.stations ?? []), ...elements.filter((e) => e.type !== "arrow").map((e) => e.id)]);
   const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
-  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, all), ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}) };
+  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, all), ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands) };
 }
 
 // Das ganze Tafelbild eines Schritts: bei "builds" samt allem, was davor schon stand.
@@ -223,6 +231,8 @@ export function validateLesson(raw) {
     cloud: r.cloud === true,
     terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).map((t) => ({ term: t.term.trim(), hint: str(t.hint) })),
     next: cleanTips(r.next, 5),
+    // Bekannte aktuelle Probleme der Technologie: [{ title, text }]
+    issues: arr(r.issues).filter((x) => isObj(x) && str(x.title).trim()).slice(0, 4).map((x) => ({ title: x.title.trim(), text: str(x.text).trim() })),
     cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front), back: side(c.back) }))
       .filter((c) => c.front.text && c.back.text),
   };

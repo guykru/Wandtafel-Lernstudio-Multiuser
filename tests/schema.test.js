@@ -225,3 +225,23 @@ test("eine Kette über drei Schritte sammelt alles", () => {
   assert.deepEqual(sceneOf(lesson, 2).elements.map((e) => e.id), ["a", "b", "ab", "c", "bc", "d", "cd"]);
   assert.deepEqual(sceneOf(lesson, 2).inherited, ["a", "b", "ab", "c", "bc"]);
 });
+
+// ---------- Befehle und aktuelle Probleme ----------
+test("commands pro Schritt: Code bleibt wörtlich, leere fallen weg, höchstens 6", () => {
+  const raw = sampleLesson();
+  raw.steps[0].commands = [{ code: "Get-MpComputerStatus | Select AMRunningMode", shell: "PowerShell", note: "Zeigt den Modus." }, { code: "  " }, "kaputt",
+    { code: "sc query sense", shell: 5 }, ...Array.from({ length: 9 }, (_, i) => ({ code: "echo " + i }))];
+  const st = validateLesson(raw).lesson.steps[0];
+  assert.equal(st.commands.length, 6);
+  assert.deepEqual(st.commands[0], { code: "Get-MpComputerStatus | Select AMRunningMode", shell: "PowerShell", note: "Zeigt den Modus." });
+  assert.deepEqual(st.commands[1], { code: "sc query sense", shell: "", note: "" });
+  assert.equal(validateLesson(sampleLesson()).lesson.steps[0].commands, undefined);
+});
+test("issues der Lektion: Titel nötig, höchstens 4", () => {
+  const raw = sampleLesson();
+  raw.issues = [{ title: "Anmeldung hängt nach Update", text: "Seit dem Update vom Oktober." }, { text: "ohne Titel" }, ...Array.from({ length: 6 }, (_, i) => ({ title: "P" + i }))];
+  const { lesson } = validateLesson(raw);
+  assert.equal(lesson.issues.length, 4);
+  assert.deepEqual(lesson.issues[0], { title: "Anmeldung hängt nach Update", text: "Seit dem Update vom Oktober." });
+  assert.deepEqual(validateLesson(sampleLesson()).lesson.issues, []);
+});

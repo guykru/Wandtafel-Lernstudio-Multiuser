@@ -911,3 +911,54 @@ test("schlägt das Laden der Einstellungen fehl, überschreibt der Design-Knopf 
   assert.equal(db.data.get("settings/main").profile, "Mein Profil");
   assert.equal(db.data.get("settings/main").theme, undefined);
 });
+
+// ---------- Befehle, aktuelle Probleme, anklickbare Themen ----------
+async function richLesson(answers = []) {
+  const db = fakeDb(); const raw = sampleLesson();
+  raw.steps[0].commands = [{ code: "Get-MpComputerStatus", shell: "PowerShell", note: "Zeigt den Status." }];
+  raw.issues = [{ title: "Onboarding hängt", text: "Betrifft nicht persistente Maschinen." }];
+  db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+  const sample = fakeSample(answers);
+  const ctx = await boot({ caps: { db, sample } });
+  await openL1(ctx.$, ctx.win);
+  return { ...ctx, db, sample };
+}
+test("Befehle stehen pro Schritt als eigene Liste mit Kopier-Knopf; ohne Befehle ist die Liste weg", async () => {
+  const { $, $$ } = await richLesson();
+  assert.equal($("#commands").hidden, false);
+  assert.equal($("#commands code").textContent, "Get-MpComputerStatus");
+  assert.match($("#commands").textContent, /PowerShell/); assert.match($("#commands").textContent, /Zeigt den Status/);
+  assert.ok($('#commands [data-act="copy"]'));
+  $$("#steps button")[1].click(); await tick();
+  assert.equal($("#commands").hidden, true);
+});
+test("aktuelle Probleme werden ausdrücklich genannt; der Knopf erklärt den Troubleshooting-Weg als Unterlektion", async () => {
+  const sub = JSON.stringify({ ...sampleLesson(), title: "x", topic: "x" });
+  const { $, sample } = await richLesson([sub]);
+  assert.match($("#issues").textContent, /Aktuelles Problem mit dieser Technologie/);
+  assert.match($("#issues").textContent, /Onboarding hängt/);
+  assert.match($("#issues").textContent, /Claude-Wissen/, "Schnellversion ist gekennzeichnet");
+  $('#issues [data-act="troubleshoot"]').click(); await tick(40);
+  assert.match(sample.calls[0].input, /Thema: Troubleshooting: Onboarding hängt/);
+});
+test("Klick auf einen Kasten der Tafel bietet «Kurz erklären» und «Als Lektion vertiefen» an", async () => {
+  const { $, win, sample } = await richLesson([JSON.stringify({ answer: "Der Host Pool gruppiert Hosts." })]);
+  $('svg.board [data-el="b"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick();
+  assert.match($("#more-box").textContent, /Mehr zu «Host Pool»/);
+  $('#more-box [data-act="explain"]').click(); await tick(40);
+  assert.match(sample.calls[0].input, /Host Pool/);
+  assert.match($(".note .answer").textContent, /gruppiert Hosts/);
+  assert.equal($("#more-box").childNodes.length, 0);
+});
+test("Klick auf einen Begriff im Text öffnet dieselbe Wahl; «Als Lektion vertiefen» verzweigt", async () => {
+  const sub = JSON.stringify({ ...sampleLesson(), title: "x", topic: "x" });
+  const db = fakeDb(); const raw = sampleLesson(); raw.terms = [{ term: "Host Pool", hint: "" }];
+  db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+  const sample = fakeSample([sub]);
+  const { $, win } = await boot({ caps: { db, sample } });
+  await openL1($, win);
+  $(".spoken button.term").click(); await tick();
+  assert.match($("#more-box").textContent, /Mehr zu «Host Pool»/);
+  $('#more-box [data-act="deepen-term"]').click(); await tick(40);
+  assert.match(sample.calls[0].input, /Thema: Host Pool/);
+});

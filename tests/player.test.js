@@ -243,3 +243,18 @@ test("go() meldet über onLine zuerst -1 und dann jeden Satz; seek ausserhalb wi
   player.seek(99); await tick();
   assert.deepEqual(marks.filter((m) => m[1] >= 0), [[0, 1, 2]]);
 });
+
+test("Begriffe im gesprochenen Text sind anklickbar und melden sich über onTerm", async () => {
+  const { lesson } = validateLesson(sampleLesson());
+  const win = makeDom(); const svg = makeSvg(win);
+  const textEl = win.document.createElement("div"); const d = () => win.document.createElement("div");
+  const picked = [];
+  const player = createPlayer({ lesson, svg, textEl, demoEl: d(), imageEl: d(), voice: createVoice({ mode: "off", wait: noWait }), wait: noWait,
+    terms: ["Host Pool", "host"], onTerm: (t) => picked.push(t) });
+  player.show(0);
+  const btns = [...textEl.querySelectorAll("button.term")];
+  assert.deepEqual(btns.map((b) => b.textContent), ["Host Pool"]);
+  assert.equal(textEl.querySelectorAll("p")[1].textContent, "Er landet im Host Pool.");
+  btns[0].click();
+  assert.deepEqual(picked, ["Host Pool"]);
+});

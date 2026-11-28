@@ -19,12 +19,14 @@ export const LESSON_FORMAT = `{
       "lines": [ { "text": "Ein gesprochener Satz.", "language": "de", "reveal": ["a"], "focus": "a" } ],
       "flow": ["u", "a", "g"],
       "builds": false,
+      "commands": [ { "shell": "PowerShell", "code": "Get-Service sense", "note": "ein Satz, was der Befehl tut" } ],
       "demo": null
     }
   ],
   "terms": [ { "term": "Fachbegriff", "hint": "ein Satz dazu" } ],
   "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ],
-  "next": [ { "topic": "verwandtes Thema", "why": "ein Satz, warum es sich als Nächstes lohnt" } ]
+  "next": [ { "topic": "verwandtes Thema", "why": "ein Satz, warum es sich als Nächstes lohnt" } ],
+  "issues": [ { "title": "bekanntes aktuelles Problem", "text": "ein bis zwei Sätze: was betroffen ist und seit wann" } ]
 }`;
 
 export const DEMO_FORMAT = `Demo-Formen (statt "demo": null):
@@ -41,6 +43,8 @@ export const LESSON_RULES = `Regeln:
 - "focus" nennt das eine Element, auf das beim Sprechen dieses Satzes gezeigt wird. Es darf ein schon sichtbares Element sein. Setze es bei jedem Satz, der von einem bestimmten Element handelt.
 - "flow" ist optional: Beschreibt der Schritt einen Ablauf (eine Anmeldung, einen Datenweg, eine Reihenfolge), nenne die Stationen als ids von Kästen oder Symbolen in der Reihenfolge, in der sie durchlaufen werden. Ein Punkt wandert dann von Station zu Station. Lass es weg, wenn nichts abläuft.
 - "builds": true ist optional und lässt einen Schritt auf dem Tafelbild des vorherigen Schritts weiterzeichnen: Alles Bisherige bleibt stehen, "elements" nennt dann nur die neuen Elemente (neue ids, noch freie Rasterfelder); Pfeile, "focus" und "flow" dürfen auf frühere Elemente zeigen. Nutze das, wenn ein Bild Stück für Stück wächst (eine Architektur, ein Ablauf über mehrere Schritte). Insgesamt stehen höchstens 12 Elemente auf der Tafel. Beginnt ein neuer Gedanke, starte ohne "builds" mit leerer Tafel. Der erste Schritt hat nie "builds".
+- "commands" ist optional: Kommt in einem Schritt ein Befehl vor (cmd, PowerShell, Bash, CLI, Registry-Pfad, Skriptzeile), steht er wörtlich und vollständig in "commands" dieses Schritts, einer pro Eintrag, mit "shell" (z. B. "PowerShell", "cmd", "Azure CLI") und einem Satz in "note". Befehle werden nicht vorgelesen: Die gesprochene Zeile sagt nur, was der Befehl bewirkt. Erfinde keine Befehle; lass "commands" weg, wenn der Schritt keinen braucht.
+- "issues": Gibt es bei dieser Technologie bekannte aktuelle Probleme (ein fehlerhaftes Update, ein offener Bug, eine Störung, eine angekündigte Abschaltung), nenne sie ausdrücklich, höchstens 4, jeweils mit kurzem Titel und ein bis zwei Sätzen. Nenne nur, was du sicher weisst; sonst ist "issues" eine leere Liste. Der Troubleshooting-Weg gehört nicht hierher, er wird auf Wunsch als eigene Lektion erklärt.
 - Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: ${ICON_NAMES.join(", ")}. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt; nicht jeder Kasten braucht eines. "icon" ist optional.
 - Beschriftungen auf der Tafel sind kurz (höchstens 3 Wörter); die Erklärung steht in den gesprochenen Zeilen.
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
@@ -77,12 +81,12 @@ export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, tod
     : "";
   const parent = parentTitle ? `\nDie Lektion vertieft einen Begriff aus der Lektion «${parentTitle}». Wiederhole deren Überblick nicht.\n` : "";
   let task = "Liefere die ganze Lektion.";
-  if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms" und "cards" weg.`;
+  if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms", "cards", "next" und "issues" weg.`;
   if (part && part !== 1 && part.tail) {
-    task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Alle Schritte gibt es schon. Liefere nur {"terms": [...], "cards": [...], "next": [...]}.`;
+    task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Alle Schritte gibt es schon. Liefere nur {"terms": [...], "cards": [...], "next": [...], "issues": [...]}.`;
   } else if (part && part !== 1) {
     const to = part.to ?? (part.outline.length || "Ende");
-    const rest = part.last === false ? "" : ', "terms": [...], "cards": [...], "next": [...]';
+    const rest = part.last === false ? "" : ', "terms": [...], "cards": [...], "next": [...], "issues": [...]';
     task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Die Schritte 1 bis ${part.done} gibt es schon. Liefere nur {"steps": [die Schritte ${part.done + 1} bis ${to}]${rest}}. Schritt ${part.done + 1} beginnt mit leerer Tafel (ohne "builds").`;
   }
   return `Du erstellst eine Lektion für eine Lern-App, die Inhalte an einer animierten Wandtafel erklärt und vorliest.
@@ -155,14 +159,14 @@ export async function generateQuick(sample, args) {
       const two = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last } }))).text) ?? {};
       const more = Array.isArray(two.steps) ? two.steps : [];
       steps.push(...more.slice(0, MAX_STEPS - done));
-      if (last && (more.length || two.terms || two.cards)) { raw.terms = two.terms; raw.cards = two.cards; raw.next = two.next; closed = true; }
+      if (last && (more.length || two.terms || two.cards)) { raw.terms = two.terms; raw.cards = two.cards; raw.next = two.next; raw.issues = two.issues; closed = true; }
       if (last || !more.length) break;
     }
     incomplete = outline.length > 0 && steps.length < outline.length;
     // Kam kein Schlussteil an, holt ein eigener Aufruf Begriffe, Karten und Tipps nach.
     if (!closed && steps.length && outline.length && calls < MAX_CALLS) {
       const tail = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline: outline.slice(0, steps.length), tail: true } }))).text) ?? {};
-      raw.terms = tail.terms; raw.cards = tail.cards; raw.next = tail.next;
+      raw.terms = tail.terms; raw.cards = tail.cards; raw.next = tail.next; raw.issues = tail.issues;
     }
   }
   if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };

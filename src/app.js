@@ -1,5 +1,5 @@
 // Verdrahtung: Fähigkeiten laden, Ansichten zeichnen, Aktionen ausführen.
-import { validateLesson, normalizeTitle, hasImages, imageAssetIds, MAX_STEPS } from "./schema.js";
+import { validateLesson, normalizeTitle, hasImages, imageAssetIds, MAX_STEPS, sceneOf } from "./schema.js";
 import { createVoice } from "./voice.js";
 import { createPlayer } from "./player.js";
 import { createStore } from "./store.js";
@@ -437,6 +437,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const own = lesson.sourceType === "document";
     if (!own && (quick || lesson.cloud)) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
 
+    // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
+    const issuesBox = lesson.issues?.length ? h("section", { id: "issues", class: "issues", "aria-label": "Aktuelle Probleme" },
+      h("h3", { text: lesson.issues.length > 1 ? "Aktuelle Probleme mit dieser Technologie" : "Aktuelles Problem mit dieser Technologie" }),
+      h("p", { class: "meta", text: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft den aktuellen Stand.` : `Recherchiert am ${formatDate(lesson.asOf)}.` }),
+      ...lesson.issues.map((x) => h("div", { class: "issue" }, h("strong", { text: x.title }), x.text ? h("p", { text: x.text }) : null,
+        h("button", { type: "button", "data-act": "troubleshoot", text: "Troubleshooting-Weg erklären", onclick: () => branch(`Troubleshooting: ${x.title}`) })))) : null;
     const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
     const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
     const research = h("button", { type: "button", "data-act": "research" });
@@ -476,6 +482,42 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`;
       stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); });
     };
+    // Befehle des Schritts als eigene Liste
+    const commandsBox = h("section", { id: "commands", class: "commands", "aria-label": "Befehle in diesem Schritt" });
+    commandsBox.hidden = true;
+    const showCommands = (i) => {
+      const list = lesson.steps[i].commands ?? [];
+      commandsBox.hidden = !list.length;
+      commandsBox.replaceChildren(...(list.length ? [h("h4", { text: list.length > 1 ? "Befehle in diesem Schritt" : "Befehl in diesem Schritt" }),
+        ...list.map((c) => {
+          const copied = h("span", { class: "meta", role: "status" });
+          const copy = h("button", { type: "button", "data-act": "copy", text: "Kopieren", onclick: async () => {
+            try { await win.navigator.clipboard.writeText(c.code); copied.textContent = "Kopiert"; }
+            catch { copied.textContent = "Kopieren geht hier nicht. Markiere den Befehl von Hand."; }
+          } });
+          return h("div", { class: "command" },
+            h("div", { class: "command-head" }, h("span", { class: "shell", text: c.shell || "Befehl" }), copy, copied),
+            h("pre", {}, h("code", { text: c.code })), c.note ? h("p", { class: "meta", text: c.note }) : null);
+        })] : []));
+    };
+    // Mehr zu einem Thema: Kasten auf der Tafel oder Begriff im Text
+    const moreBox = h("div", { id: "more-box" });
+    const offerMore = (topic) => {
+      const t = String(topic ?? "").trim();
+      if (!t || editing()) return;
+      player.pause(); updatePlay();
+      moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
+        h("div", { class: "controls" },
+          h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => { moreBox.replaceChildren(); sendQuestion(`Was ist «${t}» und welche Rolle spielt es hier?`); } }),
+          h("button", { type: "button", "data-act": "deepen-term", text: "Als Lektion vertiefen", onclick: () => { moreBox.replaceChildren(); branch(t); } }),
+          h("button", { type: "button", text: "Schliessen", onclick: () => moreBox.replaceChildren() }))));
+    };
+    svg.addEventListener("click", (ev) => {
+      const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el");
+      if (!id) return;
+      const e = sceneOf(lesson, player.state().index).elements.find((x) => x.id === id);
+      if (e && (e.type === "box" || e.type === "icon") && String(e.label ?? "").trim()) offerMore(e.label);
+    });
     // Spul-Balken: von Satz zu Satz innerhalb des Schritts
     const seek = h("input", { id: "seek", type: "range", min: "0", max: "0", step: "1", value: "0", "aria-label": "Im Schritt spulen" });
     const seekLabel = h("span", { id: "seek-label", class: "meta" });
@@ -504,7 +546,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
     flowBtn.hidden = true;
     const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait, rate: speechRate, onLine: showLine,
-      onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+      terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
+      onStep: (i) => { showCount(i); showCommands(i); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
         flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
       onState: () => updatePlay() });
@@ -521,8 +564,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     // Fragen
     const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Was ist ein Host Pool?", "aria-label": "Frage zur Lektion" });
     const noteBox = h("div", {});
-    const sendQuestion = async () => {
-      const question = askInput.value;
+    const sendQuestion = async (asked) => {
+      const question = typeof asked === "string" ? asked : askInput.value;
       try {
         if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
         const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile() });
@@ -663,15 +706,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     view.replaceChildren(...[
       h("div", { class: "frame" },
         h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
-        meta, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+        meta, issuesBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
         h("div", { class: "seekbar" }, seek, seekLabel),
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
           count, h("span", { class: "grow" }), flowBtn, editBtn, voiceSel, rateSel, focusBtn, research,
           h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
-        spoken, demo, noteBox,
-        h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
+        spoken, commandsBox, demo, moreBox, noteBox,
+        h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
         msg),
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
       lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),

@@ -305,3 +305,9 @@ test("höchstens 6 Aufrufe, auch wenn jeder Teil nur einen Schritt bringt", asyn
   assert.ok(sample.calls.length <= 6, String(sample.calls.length));
   assert.equal(r.incomplete, true);
 });
+
+test("Prompt verlangt Befehle getrennt und aktuelle Probleme ausdrücklich", () => {
+  const p = buildLessonPrompt(args);
+  assert.match(p, /"commands"/); assert.match(p, /"issues"/);
+  assert.match(p, /nie in den gesprochenen Zeilen buchstabieren|nicht vorgelesen/);
+});
