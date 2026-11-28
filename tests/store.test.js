@@ -135,3 +135,10 @@ test("deleteLesson ohne db wirft 'no_db'; unbekannte id ist kein Fehler", async 
   await assert.rejects(createStore(null).deleteLesson("x"), { code: "no_db" });
   await createStore(fakeDb()).deleteLesson("gibtsnicht");
 });
+test("Tipps werden gespeichert und gelesen; ohne Eintrag leer", async () => {
+  const s = createStore(fakeDb());
+  assert.deepEqual(await s.getTips(), []);
+  await s.saveTips([{ topic: "Windows 365", why: "w" }]);
+  assert.deepEqual(await s.getTips(), [{ topic: "Windows 365", why: "w" }]);
+  assert.deepEqual(await createStore(null).getTips(), []);
+});

@@ -137,6 +137,12 @@ function fallbackLesson(base = {}) {
 
 const side = (v) => ({ text: str(isObj(v) ? v.text : v), language: (isObj(v) && str(v.language)) || "de" });
 
+// Tipps zum Weiterlernen: [{ topic, why }]
+export function cleanTips(raw, max = 6) {
+  return arr(raw).filter((t) => isObj(t) && str(t.topic).trim()).slice(0, max)
+    .map((t) => ({ topic: t.topic.trim(), why: str(t.why).trim() }));
+}
+
 export function validateLesson(raw) {
   const problems = [];
   const r = isObj(raw) ? raw : {};
@@ -154,6 +160,7 @@ export function validateLesson(raw) {
     usedProfile: r.usedProfile === true,
     cloud: r.cloud === true,
     terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).map((t) => ({ term: t.term.trim(), hint: str(t.hint) })),
+    next: cleanTips(r.next, 5),
     cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front), back: side(c.back) }))
       .filter((c) => c.front.text && c.back.text),
   };

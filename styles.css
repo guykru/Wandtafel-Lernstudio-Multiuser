@@ -86,3 +86,6 @@ svg.map.tidy .node text { fill: #F7C1C1; }
 svg.board .icon * { fill: none; stroke: var(--chalk); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 svg.board .accent .icon *, svg.board .lit .icon * { stroke: var(--accent); }
 svg.board .draw .icon { animation: fade .6s ease-out; }
+.tips p { margin: 6px 0; }
+.tips .meta { margin-left: 6px; }
+#next p { margin: 6px 0; }

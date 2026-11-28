@@ -1,5 +1,5 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
-import { normalizeTitle } from "./schema.js";
+import { normalizeTitle, cleanTips } from "./schema.js";
 
 export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "" };
 export const TEXT_PART = 20000;
@@ -103,6 +103,8 @@ export function createStore(db, { now = () => new Date() } = {}) {
     },
     async resetProgress(lessonId) { if (ready) await db.doc(`progress/${lessonId}`).delete(); },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
+    async getTips() { return cleanTips((await one("settings/tips"))?.items, 6); },
+    async saveTips(items) { if (!ready) NO_DB(); await db.doc("settings/tips").set({ items: cleanTips(items, 6), asOf: now().toISOString() }); },
     async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); },
     async enqueue(item, text) {
       if (!ready) NO_DB();

@@ -1,5 +1,5 @@
 // Prompts und Schnellversion über `sample`. Höchstens 3 Aufrufe pro Lektion.
-import { parseLessonText, validateLesson, ICON_NAMES } from "./schema.js";
+import { parseLessonText, validateLesson, cleanTips, normalizeTitle, ICON_NAMES } from "./schema.js";
 
 export const LESSON_FORMAT = `{
   "schemaVersion": 1,
@@ -21,7 +21,8 @@ export const LESSON_FORMAT = `{
     }
   ],
   "terms": [ { "term": "Fachbegriff", "hint": "ein Satz dazu" } ],
-  "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ]
+  "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ],
+  "next": [ { "topic": "verwandtes Thema", "why": "ein Satz, warum es sich als Nächstes lohnt" } ]
 }`;
 
 export const DEMO_FORMAT = `Demo-Formen (statt "demo": null):
@@ -39,6 +40,7 @@ export const LESSON_RULES = `Regeln:
 - Beschriftungen auf der Tafel sind kurz (höchstens 3 Wörter); die Erklärung steht in den gesprochenen Zeilen.
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
+- 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Keine Einleitung über die Lektion selbst.
@@ -57,7 +59,7 @@ export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, tod
   const parent = parentTitle ? `\nDie Lektion vertieft einen Begriff aus der Lektion «${parentTitle}». Wiederhole deren Überblick nicht.\n` : "";
   let task = "Liefere die ganze Lektion.";
   if (part === 1) task = 'Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller 5 bis 8 Schritt-Titel) und in "steps" nur die Schritte 1 bis 4. Lass "terms" und "cards" weg.';
-  if (part && part !== 1) task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Die Schritte 1 bis ${part.done} gibt es schon. Liefere nur {"steps": [die Schritte ${part.done + 1} bis ${part.outline.length || "Ende"}], "terms": [...], "cards": [...]}.`;
+  if (part && part !== 1) task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Die Schritte 1 bis ${part.done} gibt es schon. Liefere nur {"steps": [die Schritte ${part.done + 1} bis ${part.outline.length || "Ende"}], "terms": [...], "cards": [...], "next": [...]}.`;
   return `Du erstellst eine Lektion für eine Lern-App, die Inhalte an einer animierten Wandtafel erklärt und vorliest.
 Thema: ${topic}
 Heutiges Datum: ${today}
@@ -105,7 +107,7 @@ export async function generateQuick(sample, args) {
     const stepsA = Array.isArray(one.steps) ? one.steps : [];
     const outline = Array.isArray(one.outline) ? one.outline.filter((t) => typeof t === "string") : [];
     const two = parseLessonText((await ask(sample, buildLessonPrompt({ ...a, part: { outline, done: stepsA.length } }))).text) ?? {};
-    raw = { ...one, steps: [...stepsA, ...(Array.isArray(two.steps) ? two.steps : [])], terms: two.terms, cards: two.cards };
+    raw = { ...one, steps: [...stepsA, ...(Array.isArray(two.steps) ? two.steps : [])], terms: two.terms, cards: two.cards, next: two.next };
   }
   if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
   const { lesson, problems } = validateLesson({
@@ -115,4 +117,27 @@ export async function generateQuick(sample, args) {
     usedProfile: !!String(a.profile ?? "").trim(),
   });
   return { lesson, problems };
+}
+
+export function buildTipsPrompt({ titles, profile }) {
+  return `Jemand lernt mit einer Lern-App und hat bisher diese Lektionen angeschaut:
+${titles.map((t) => "- " + t).join("\n")}
+${profileBlock(profile)}
+Schlage 5 Themen vor, die sich als Nächstes lohnen: Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative oder eine Lücke, die zwischen den bisherigen Lektionen auffällt. Keines der bisherigen Themen wiederholen.
+
+Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
+{ "tips": [ { "topic": "kurzer Titel", "why": "ein Satz, warum es sich lohnt" } ] }
+Deutsch in Schweizer Schreibweise (immer "ss"), Fachbegriffe bleiben englisch.`;
+}
+
+// Fragt Claude einmal nach Tipps zum Weiterlernen. Bereits vorhandene Themen fallen weg.
+export async function generateTips(sample, { titles = [], profile } = {}) {
+  if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
+  let reply;
+  try { reply = await sample(buildTipsPrompt({ titles, profile }), { modelTier: "default", cache: false }); }
+  catch (e) { throw fail(e); }
+  const raw = parseLessonText(reply?.text);
+  if (!raw || !Array.isArray(raw.tips)) throw { code: "failed", message: "" };
+  const have = new Set(titles.map(normalizeTitle));
+  return cleanTips(raw.tips, 12).filter((t) => !have.has(normalizeTitle(t.topic))).slice(0, 6);
 }

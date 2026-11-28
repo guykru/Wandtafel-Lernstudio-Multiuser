@@ -351,3 +351,48 @@ test("Landkarte: die offene Lektion zu löschen leert auch die Lektionsansicht",
   win.location.hash = "#lektion"; await tick(30);
   assert.match($("#view").textContent, /Öffne zuerst eine Lektion/);
 });
+const NEXT = [{ topic: "Windows 365", why: "Cloud-PC als Alternative" }, { topic: "Scaling Plan", why: "gibt es schon" }];
+test("Landkarte zeigt Tipps aus den Lektionen, ohne schon vorhandene Themen", async () => {
+  const db = seeded({ next: NEXT }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
+  const { $, $$ } = await boot({ caps: { db, sample: fakeSample([]) } });
+  assert.deepEqual($$("#tips .tip").map((b) => b.textContent), ["Windows 365"]);
+  assert.match($("#tips").textContent, /Cloud-PC als Alternative/);
+});
+test("Klick auf einen Tipp erzeugt die Lektion und verbindet sie mit ihrer Herkunft", async () => {
+  const db = seeded({ next: NEXT });
+  const w365 = JSON.stringify({ ...sampleLesson(), title: "Irgendwas" });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([w365]) } });
+  $("#tips .tip").click(); await tick(40);
+  assert.equal(win.location.hash, "#lektion");
+  assert.equal($(".frame h2").textContent, "Windows 365");
+  const edge = [...db.data.entries()].find(([k]) => k.startsWith("edges/"))[1];
+  assert.equal(edge.from, "l1"); assert.equal(edge.term, "Windows 365");
+});
+test("«Neue Tipps holen» fragt Claude, zeigt die Tipps und speichert sie", async () => {
+  const db = seeded();
+  const sample = fakeSample([JSON.stringify({ tips: [{ topic: "Intune", why: "Geräteverwaltung" }] })]);
+  const { $, $$ } = await boot({ caps: { db, sample } });
+  assert.equal($$("#tips .tip").length, 0);
+  $('[data-act="more-tips"]').click(); await tick(30);
+  assert.deepEqual($$("#tips .tip").map((b) => b.textContent), ["Intune"]);
+  assert.deepEqual(db.data.get("settings/tips").items, [{ topic: "Intune", why: "Geräteverwaltung" }]);
+});
+test("ohne Lektionen oder ohne Claude gibt es keinen Tipps-Knopf", async () => {
+  const a = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) } });
+  assert.equal(a.$('[data-act="more-tips"]').hidden, true);
+  const b = await boot({ caps: { db: seeded() } });
+  assert.equal(b.$('[data-act="more-tips"]').hidden, true);
+});
+test("Lektion zeigt «Wie weiter?» mit den Tipps der Lektion", async () => {
+  const db = seeded({ next: NEXT });
+  const { $, $$, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  assert.deepEqual($$("#next .tip").map((b) => b.textContent), ["Windows 365", "Scaling Plan"]);
+  assert.match($("#next").textContent, /Cloud-PC als Alternative/);
+});
+test("Lektion ohne Tipps zeigt den Abschnitt nicht", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ caps: { db } });
+  await openL1($, win);
+  assert.equal($("#next"), null);
+});

@@ -32,7 +32,8 @@ Format der Lektion (JSON-Dokument):
     {
       "title": "Titel des Schritts",
       "scene": { "elements": [
-        { "type": "box", "id": "a", "col": 0, "row": 1, "colSpan": 1, "rowSpan": 1, "label": "Text", "sub": "optional", "accent": false },
+        { "type": "box", "id": "a", "col": 0, "row": 1, "colSpan": 1, "rowSpan": 1, "label": "Text", "sub": "optional", "icon": "server", "accent": false },
+        { "type": "icon", "id": "u", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "icon": "user", "label": "Benutzer" },
         { "type": "group", "id": "g", "col": 2, "row": 0, "colSpan": 3, "rowSpan": 3, "label": "Rahmen um mehrere Kästen" },
         { "type": "label", "id": "n", "col": 0, "row": 3, "colSpan": 3, "rowSpan": 1, "text": "freie Notiz" },
         { "type": "arrow", "id": "p1", "from": "a", "to": "g", "label": "optional" }
@@ -42,7 +43,8 @@ Format der Lektion (JSON-Dokument):
     }
   ],
   "terms": [ { "term": "Fachbegriff", "hint": "ein Satz dazu" } ],
-  "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ]
+  "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ],
+  "next": [ { "topic": "verwandtes Thema", "why": "ein Satz, warum es sich als Nächstes lohnt" } ]
 }
 
 Demo-Formen (statt "demo": null):
@@ -56,9 +58,11 @@ Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
 - 5 bis 8 Schritte. Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Elemente. Jede id ist innerhalb eines Schritts eindeutig.
 - Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile. Ein Pfeil erscheint frühestens mit seinem Ziel.
+- Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: user, users, server, cloud, database, disk, lock, key, shield, network, clock, desktop, laptop, mobile, folder, file, globe, gear, mail, app, warning, check. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt; nicht jeder Kasten braucht eines. "icon" ist optional.
 - Beschriftungen auf der Tafel sind kurz (höchstens 3 Wörter); die Erklärung steht in den gesprochenen Zeilen.
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
+- 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Keine Einleitung über die Lektion selbst.

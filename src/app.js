@@ -1,9 +1,9 @@
 // Verdrahtung: Fähigkeiten laden, Ansichten zeichnen, Aktionen ausführen.
-import { validateLesson } from "./schema.js";
+import { validateLesson, normalizeTitle } from "./schema.js";
 import { createVoice } from "./voice.js";
 import { createPlayer } from "./player.js";
 import { createStore } from "./store.js";
-import { generateQuick } from "./generate.js";
+import { generateQuick, generateTips } from "./generate.js";
 import { classifyInput, extractPdfText } from "./sources.js";
 import { askQuestion, createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
@@ -56,7 +56,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: await safe(() => store.getSettings(), { profile: "", profileOn: false, voice: "claude", autoPlay: true }), current: null, signatures: new Map(), local: new Map() };
+  const state = { lessons: [], queue: [], settings: await safe(() => store.getSettings(), { profile: "", profileOn: false, voice: "claude", autoPlay: true }), current: null, signatures: new Map(), local: new Map(), tips: [] };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait });
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
@@ -138,6 +138,44 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       onMove: (id, pos) => { store.savePosition(id, pos).catch(() => {}); },
     });
     refreshQueue();
+    refreshTips();
+  }
+
+  // Tipps: aus den Lektionen (neueste zuerst) und aus der letzten Abfrage, ohne vorhandene Themen.
+  function currentTips() {
+    const lessons = allLessons();
+    const have = new Set(lessons.flatMap((l) => [normalizeTitle(l.title), normalizeTitle(l.topic)]));
+    const seen = new Set(), out = [];
+    const add = (t, from) => {
+      const key = normalizeTitle(t?.topic);
+      if (!key || have.has(key) || seen.has(key)) return;
+      seen.add(key); out.push({ topic: String(t.topic).trim(), why: String(t.why ?? ""), from });
+    };
+    for (const l of [...lessons].sort((a, b) => String(b.asOf).localeCompare(String(a.asOf)))) for (const t of Array.isArray(l.next) ? l.next : []) add(t, l);
+    for (const t of state.tips) add(t, null);
+    return out.slice(0, 6);
+  }
+  function refreshTips() {
+    const p = mapParts;
+    if (!p) return;
+    const lessons = allLessons();
+    const tips = currentTips();
+    p.moreTips.hidden = !sample || lessons.length === 0;
+    p.tipsBox.hidden = lessons.length === 0;
+    p.tipsList.replaceChildren(...tips.map((t) => h("p", {},
+      h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => createTip(t) }),
+      t.why ? h("span", { class: "meta", text: " " + t.why }) : null)));
+  }
+  let tipBusy = false;
+  async function createTip(t) {
+    const p = mapParts;
+    if (!p || tipBusy) return;
+    tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
+    try {
+      const make = async () => (await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today() })).lesson;
+      const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
+      if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true }); }
+    } catch (e) { if (mapParts === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
   }
   function refreshQueue() {
     if (!mapParts) return;
@@ -168,8 +206,24 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
     tidyBtn.addEventListener("click", () => { mapParts.tidy = !mapParts.tidy; deleteBox.replaceChildren(); refreshMap(); });
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox };
-    view.replaceChildren(form, h("div", { class: "frame" }, empty, svg), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, queueTitle, queue);
+    const tipsList = h("div", { class: "tips" });
+    const tipsMsg = h("span", { class: "msg", role: "status" });
+    const moreTips = h("button", { type: "button", "data-act": "more-tips", text: "Neue Tipps holen" });
+    moreTips.hidden = true;
+    moreTips.addEventListener("click", async () => {
+      if (moreTips.disabled) return;
+      moreTips.disabled = true; tipsMsg.textContent = "Tipps werden gesucht …";
+      try {
+        state.tips = await generateTips(sample, { titles: allLessons().map((l) => l.title), profile: profile() });
+        tipsMsg.textContent = state.tips.length ? "" : "Im Moment gibt es keine neuen Tipps.";
+        store.saveTips(state.tips).catch(() => {});
+        refreshTips();
+      } catch (e) { tipsMsg.textContent = messageOf(e); } finally { moreTips.disabled = false; }
+    });
+    const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
+      h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg };
+    view.replaceChildren(form, h("div", { class: "frame" }, empty, svg), h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, tipsBox, queueTitle, queue);
     refreshMap();
   }
 
@@ -343,6 +397,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
         msg),
       h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
+      lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
+        ...lesson.next.map((t) => h("p", {}, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
+          t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
       h("p", {}, deleteBtn), deleteBox);
     updateResearch();
     if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);
@@ -438,6 +495,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // ---------- Daten ----------
   state.lessons = await safe(() => store.listLessons(), []);
   state.queue = await safe(() => store.listQueue(), []);
+  state.tips = await safe(() => store.getTips(), []);
   for (const l of state.lessons) state.signatures.set(l.id, signature(l));
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {

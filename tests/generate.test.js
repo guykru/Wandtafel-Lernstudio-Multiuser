@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildLessonPrompt, generateQuick, buildAnswerPrompt } from "../src/generate.js";
+import { buildLessonPrompt, generateQuick, buildAnswerPrompt, generateTips } from "../src/generate.js";
 import { fakeSample } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
@@ -79,4 +79,25 @@ test("title-Vorgabe gewinnt gegen den Titel aus der Antwort", async () => {
 test("Prompt erklärt die Symbole und nennt die erlaubten Namen", () => {
   const p = buildLessonPrompt(args);
   for (const needle of ['"icon"', "server", "cloud", "database", '"type": "icon"']) assert.ok(p.includes(needle), needle);
+});
+test("Prompt verlangt Tipps zum Weiterlernen", () => {
+  assert.ok(buildLessonPrompt(args).includes('"next"'));
+});
+test("geteilte Erzeugung übernimmt next aus dem zweiten Teil", async () => {
+  const full = sampleLesson();
+  const part1 = JSON.stringify({ title: full.title, steps: full.steps.slice(0, 4) });
+  const part2 = JSON.stringify({ steps: full.steps.slice(4), terms: full.terms, cards: full.cards, next: [{ topic: "Windows 365", why: "w" }] });
+  const { lesson } = await generateQuick(fakeSample(["Müll", part1, part2]), args);
+  assert.deepEqual(lesson.next, [{ topic: "Windows 365", why: "w" }]);
+});
+test("generateTips liefert Tipps ohne bereits vorhandene Themen", async () => {
+  const sample = fakeSample([JSON.stringify({ tips: [{ topic: "Windows 365", why: "Cloud-PC statt Host Pool" }, { topic: "azure virtual desktop", why: "x" }, { topic: "", why: "y" }, { topic: "Intune", why: "z" }] })]);
+  const tips = await generateTips(sample, { titles: ["Azure Virtual Desktop", "Scaling Plan"], profile: "Citrix-/FSLogix-Admin" });
+  assert.deepEqual(tips.map((t) => t.topic), ["Windows 365", "Intune"]);
+  assert.ok(sample.calls[0].input.includes("Scaling Plan"));
+  assert.ok(sample.calls[0].input.includes("Citrix-/FSLogix-Admin"));
+});
+test("generateTips: ohne sample 'no_sample', unbrauchbare Antwort 'failed'", async () => {
+  await assert.rejects(generateTips(null, { titles: [] }), { code: "no_sample" });
+  await assert.rejects(generateTips(fakeSample(["kein json"]), { titles: ["A"] }), { code: "failed" });
 });

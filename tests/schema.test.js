@@ -111,3 +111,12 @@ test("freistehendes Symbol: gültig bleibt es, mit unbekanntem Namen wird es ein
   assert.ok(els.find((e) => e.id === "bc"), "Pfeil auf ein Symbol ist erlaubt");
   assert.ok(ICON_NAMES.includes("server") && ICON_NAMES.length >= 20);
 });
+test("next: Tipps bleiben erhalten, höchstens 5, Leeres fällt weg", () => {
+  const raw = sampleLesson();
+  raw.next = [{ topic: " Windows 365 ", why: "Alternative zu AVD" }, { topic: "" }, "kaputt", ...Array.from({ length: 6 }, (_, i) => ({ topic: "T" + i }))];
+  const { lesson } = validateLesson(raw);
+  assert.equal(lesson.next.length, 5);
+  assert.deepEqual(lesson.next[0], { topic: "Windows 365", why: "Alternative zu AVD" });
+  assert.deepEqual(lesson.next[1], { topic: "T0", why: "" });
+  assert.deepEqual(validateLesson(sampleLesson()).lesson.next, []);
+});
