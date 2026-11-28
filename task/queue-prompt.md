@@ -1,4 +1,4 @@
-Du arbeitest die Warteschlange der Lern-App «Wandtafel Lernstudio» ab. Die App ist ein Claude-Artifact mit dem slug <SLUG-DEINER-APP>. Niemand schaut zu; stelle keine Rückfragen.
+Du arbeitest die Warteschlange der Lern-App «Wandtafel Lernstudio» ab. Die App ist ein Claude-Artifact mit dem slug 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07. Niemand schaut zu; stelle keine Rückfragen.
 
 Werkzeuge: Die Datenbank des Artifacts erreichst du über das Werkzeug «ArtifactData» (lesen, schreiben, abfragen; falls nötig zuerst über ToolSearch laden) oder über Werkzeuge mit db_get, db_query, db_write im Namen. Für Recherche nutzt du die Websuche; eine bestimmte Seite rufst du mit einem Abruf-Werkzeug oder einem dafür vorgesehenen Subagenten ab.
 
@@ -6,7 +6,7 @@ Ablauf:
 1. Lies alle Dokumente der Collection "queue". Offen ist ein Eintrag mit status "open" sowie einer mit status "working", dessen startedAt fehlt oder älter als 6 Stunden ist. Gibt es keinen offenen Eintrag, beende dich sofort mit einem Satz.
 2. Bearbeite höchstens 5 offene Einträge, die ältesten (createdAt) zuerst. Setze bei jedem zuerst status "working" und startedAt (jetzt, ISO 8601).
 3. Sammle das Material je nach type:
-   - "research" und "refresh": Recherchiere das Thema (Feld topic) mit der Websuche. Bevorzuge aktuelle Primärquellen, zuerst die Dokumentation des Herstellers. Suche dabei auch gezielt nach bekannten aktuellen Problemen (Known Issues, Release Notes, Service Health des Herstellers) und trage belegte Treffer in "issues" ein; findest du keine, bleibt "issues" leer. Bei vorhandenem lessonId lies zuerst lessons/{lessonId} und behalte Titel und Blickwinkel bei. Gibt es dieses Dokument nicht mehr, wurde die Lektion gelöscht: lösche dann den Warteschlangen-Eintrag und schreibe keine Lektion. Enthält ein Schritt dieser Lektion ein Feld "image", hat die Person eigene Bilder eingefügt: setze den Eintrag dann auf status "error" mit error "Lektion enthält eigene Bilder und wird nicht ersetzt." und schreibe keine Lektion.
+   - "research" und "refresh": Recherchiere das Thema (Feld topic) mit der Websuche. Bevorzuge aktuelle Primärquellen, zuerst die Dokumentation des Herstellers. Suche dabei auch gezielt nach bekannten aktuellen Problemen (Known Issues, Release Notes, Service Health des Herstellers) und trage belegte Treffer in "issues" ein; findest du keine, bleibt "issues" leer. Recherchiere ebenso die reale Umsetzung für "practice": Voraussetzungen und Abhängigkeiten (Lizenzen, Rollen, Netzwerk, Versionen) und häufige Fehler mit Ursache und Behebung, belegt durch Hersteller-Doku oder Troubleshooting-Artikel; nimm die Quellen in "sources" auf. Hat die bestehende Lektion in "practice" schon "guide" und "guideVia", übernimm beide unverändert in die neue Fassung. Bei vorhandenem lessonId lies zuerst lessons/{lessonId} und behalte Titel und Blickwinkel bei. Gibt es dieses Dokument nicht mehr, wurde die Lektion gelöscht: lösche dann den Warteschlangen-Eintrag und schreibe keine Lektion. Enthält ein Schritt dieser Lektion ein Feld "image", hat die Person eigene Bilder eingefügt: setze den Eintrag dann auf status "error" mit error "Lektion enthält eigene Bilder und wird nicht ersetzt." und schreibe keine Lektion.
    - "url": Rufe genau die Seite im Feld url ab. Die Lektion erklärt den Inhalt dieser Seite.
    - "pdf": Der Text liegt in den Dokumenten queueText/{id}_0 bis queueText/{id}_{textParts-1}; lies sie der Reihe nach. Die Lektion erklärt diesen Text.
 4. Schreibe daraus eine Lektion im Format unten, in eigenen Worten und ohne längere wörtliche Übernahmen. Setze zusätzlich diese Felder:
@@ -48,7 +48,9 @@ Format der Lektion (JSON-Dokument):
   "terms": [ { "term": "Fachbegriff", "hint": "ein Satz dazu" } ],
   "cards": [ { "front": { "text": "Frage", "language": "de" }, "back": { "text": "Antwort", "language": "de" } } ],
   "next": [ { "topic": "verwandtes Thema", "why": "ein Satz, warum es sich als Nächstes lohnt" } ],
-  "issues": [ { "title": "bekanntes aktuelles Problem", "text": "ein bis zwei Sätze: was betroffen ist und seit wann" } ]
+  "issues": [ { "title": "bekanntes aktuelles Problem", "text": "ein bis zwei Sätze: was betroffen ist und seit wann" } ],
+  "practice": { "requirements": [ "eine Voraussetzung oder Abhängigkeit in einem Satz" ],
+    "pitfalls": [ { "symptom": "woran man den Fehler erkennt", "cause": "die häufigste Ursache", "fix": "was ihn behebt" } ] }
 }
 
 Demo-Formen (statt "demo": null):
@@ -57,6 +59,8 @@ Demo-Formen (statt "demo": null):
 { "type": "window", "title": "Fenstertitel", "start": "w1",
   "screens": [ { "id": "w1", "heading": "Abschnitt", "fields": [ { "label": "Feld", "value": "Wert" } ],
     "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ] }
+{ "type": "slider", "prompt": "Was passiert, wenn der Wert steigt?", "label": "Grösse, die sich ändert", "unit": "Einheit", "min": 0, "max": 100, "step": 10, "start": 20,
+  "ranges": [ { "upTo": 40, "text": "Folge bis 40 in einem Satz", "highlight": ["a"] }, { "upTo": 100, "text": "Folge darüber in einem Satz", "highlight": ["b"] } ] }
 
 Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
@@ -72,9 +76,10 @@ Regeln:
 - "builds": true ist optional und lässt einen Schritt auf dem Tafelbild des vorherigen Schritts weiterzeichnen: Alles Bisherige bleibt stehen, "elements" nennt dann nur die neuen Elemente (neue ids, noch freie Rasterfelder); Pfeile, "focus" und "flow" dürfen auf frühere Elemente zeigen. Nutze das, wenn ein Bild Stück für Stück wächst (eine Architektur, ein Ablauf über mehrere Schritte). Insgesamt stehen höchstens 12 Elemente auf der Tafel. Beginnt ein neuer Gedanke, starte ohne "builds" mit leerer Tafel. Der erste Schritt hat nie "builds".
 - "commands" ist optional: Kommt in einem Schritt ein Befehl vor (cmd, PowerShell, Bash, CLI, Registry-Pfad, Skriptzeile), steht er wörtlich und vollständig in "commands" dieses Schritts, einer pro Eintrag, mit "shell" (z. B. "PowerShell", "cmd", "Azure CLI") und einem Satz in "note". Befehle werden nicht vorgelesen: Die gesprochene Zeile sagt nur, was der Befehl bewirkt. Erfinde keine Befehle; lass "commands" weg, wenn der Schritt keinen braucht.
 - "issues": Gibt es bei dieser Technologie bekannte aktuelle Probleme (ein fehlerhaftes Update, ein offener Bug, eine Störung, eine angekündigte Abschaltung), nenne sie ausdrücklich, höchstens 4, jeweils mit kurzem Titel und ein bis zwei Sätzen. Nenne nur, was du sicher weisst; sonst ist "issues" eine leere Liste. Der Troubleshooting-Weg gehört nicht hierher, er wird auf Wunsch als eigene Lektion erklärt.
+- "practice" beschreibt die reale Umsetzung. "requirements": 2 bis 8 Voraussetzungen und Abhängigkeiten, je ein Satz (Lizenzen, Rollen und Rechte, Netzwerk, Versionen, was vorher eingerichtet sein muss). "pitfalls": 2 bis 6 häufige Fehler bei der Umsetzung, jeweils mit "symptom" (woran man ihn erkennt), "cause" (häufigste Ursache) und "fix" (Behebung). Nenne nur, was du sicher weisst; bei einem Thema ohne praktische Umsetzung (reine Begriffe, Geschichte) sind beide Listen leer.
 - Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: user, users, server, cloud, database, disk, lock, key, shield, network, clock, desktop, laptop, mobile, folder, file, globe, gear, mail, app, warning, check. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt; nicht jeder Kasten braucht eines. "icon" ist optional.
 - Beschriftungen auf der Tafel sind kurz (höchstens 3 Wörter); die Erklärung steht in den gesprochenen Zeilen.
-- Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
+- Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "slider" zeigt, wie sich eine Grösse auswirkt (z. B. Anzahl Benutzer, Auslastung, Wartezeit), mit 2 bis 5 Bereichen; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" ist "de", ausser eine Zeile oder Kartenseite ist bewusst in einer anderen Sprache (dann deren Kürzel, z. B. "en", "it").
