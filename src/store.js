@@ -23,6 +23,14 @@ const cleanCards = (raw) => {
 const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(cards).length ? { cards } : {}; };
 
 export function createStore(db, { now = () => new Date() } = {}) {
+  const turns = new Map();
+  const inTurn = (key, fn) => {
+    const run = (turns.get(key) ?? Promise.resolve()).then(fn, fn);
+    const tail = run.catch(() => {});
+    turns.set(key, tail);
+    tail.then(() => { if (turns.get(key) === tail) turns.delete(key); });
+    return run;
+  };
   const ready = !!db;
   const pending = new Map(); // normalisierter Titel -> Promise<{id, created}>
 
@@ -155,7 +163,21 @@ export function createStore(db, { now = () => new Date() } = {}) {
       const p = await one(`progress/${lessonId}`);
       return { lessonId, seen: Array.isArray(p?.seen) ? p.seen : [], lastVisit: p?.lastVisit ?? "" };
     },
-    async markSeen(lessonId, stepIndex) {
+    // Alle Schreibvorgänge am Fortschritt einer Lektion laufen nacheinander: sonst überschreibt der zweite, was der erste gelesen hat.
+    markSeen(lessonId, stepIndex) { return inTurn(lessonId, () => this.markSeenNow(lessonId, stepIndex)); },
+    setSeen(lessonId, seen) { return inTurn(lessonId, () => this.setSeenNow(lessonId, seen)); },
+    rateCard(lessonId, index, known) { return inTurn(lessonId, () => this.rateCardNow(lessonId, index, known)); },
+    resetProgress(lessonId) { return inTurn(lessonId, async () => { if (ready) await db.doc(`progress/${lessonId}`).delete(); }); },
+    // Die Anleitung «In der Praxis» kommt in die Fassung, die jetzt gespeichert ist – nicht in die, die beim Öffnen galt.
+    async saveGuide(id, guide, via) {
+      if (!ready) NO_DB();
+      const fresh = await one(`lessons/${id}`);
+      if (!fresh) throw { code: "not_found", message: "Die Lektion gibt es nicht mehr." };
+      const practice = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
+      await db.doc(`lessons/${id}`).set({ ...fresh, practice: { requirements: [], pitfalls: [], ...practice, guide, guideVia: via === "cli" ? "cli" : "portal" } });
+      return fresh;
+    },
+    async markSeenNow(lessonId, stepIndex) {
       if (!ready) return;
       const p = await one(`progress/${lessonId}`);
       const seen = Array.isArray(p?.seen) ? p.seen : [];
@@ -167,13 +189,13 @@ export function createStore(db, { now = () => new Date() } = {}) {
       }
       await db.doc(`progress/${lessonId}`).set({ ...keep(p), lessonId, seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
     },
-    async setSeen(lessonId, seen) {
+    async setSeenNow(lessonId, seen) {
       if (!ready) return;
       const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
       await db.doc(`progress/${lessonId}`).set({ ...keep(await one(`progress/${lessonId}`)), lessonId, seen: clean, lastVisit: now().toISOString() });
     },
     // Wiederholen nach Abstand: Bewertung einer Karteikarte (Fach und nächster Termin)
-    async rateCard(lessonId, index, known) {
+    async rateCardNow(lessonId, index, known) {
       if (!ready || !Number.isInteger(index) || index < 0) return null;
       const p = (await one(`progress/${lessonId}`)) ?? {};
       const cards = cleanCards(p.cards);
@@ -181,7 +203,6 @@ export function createStore(db, { now = () => new Date() } = {}) {
       await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
       return cards[index];
     },
-    async resetProgress(lessonId) { if (ready) await db.doc(`progress/${lessonId}`).delete(); },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
     async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, 30) : []; },

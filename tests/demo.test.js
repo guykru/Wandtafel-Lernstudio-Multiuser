@@ -111,3 +111,9 @@ test("Regler: zeigt Wert und Folge, Ziehen ändert beides und hebt Elemente herv
   assert.equal(input.value, "5");
   assert.equal(el.querySelector(".outcome").textContent, "Der Host hat Reserve.");
 });
+
+test("Regler: die Beschriftung für Vorlesehilfen ist vor dem Übersetzen geschützt", () => {
+  const w = makeDom("<div id='d'></div>"); const el = w.document.getElementById("d");
+  renderDemo(el, slider(), {});
+  assert.equal(el.querySelector('input[type="range"]').getAttribute("translate"), "no");
+});

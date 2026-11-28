@@ -260,3 +260,21 @@ test("Sicherung nimmt den Karten-Zustand mit, unbrauchbare Einträge fallen weg"
   assert.equal(p.cards[0].box, 1);
   assert.equal("x" in p.cards, false);
 });
+
+test("Fortschritt: gleichzeitige Schreibvorgänge derselben Lektion gehen nicht verloren", async () => {
+  const s = createStore(fakeDb(), { now: () => new Date("2026-11-28T11:00:00Z") });
+  await Promise.all([s.rateCard("a", 0, true), s.rateCard("a", 1, true), s.markSeen("a", 3), s.rateCard("a", 2, false), s.markSeen("a", 1)]);
+  const p = (await s.listProgress()).a;
+  assert.deepEqual(Object.keys(p.cards).sort(), ["0", "1", "2"]);
+  assert.deepEqual(p.seen, [1, 3]);
+});
+test("saveGuide schreibt nur die Anleitung in die aktuelle Fassung; ohne Lektion ein Fehler", async () => {
+  const db = fakeDb(); const s = createStore(db);
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", practice: { requirements: ["R"], pitfalls: [] } });
+  await s.saveGuide("l1", [{ title: "T", action: "A", check: "", commands: [] }], "cli");
+  const doc = db.data.get("lessons/l1");
+  assert.equal(doc.status, "researched");
+  assert.deepEqual(doc.practice.requirements, ["R"]);
+  assert.equal(doc.practice.guideVia, "cli");
+  await assert.rejects(() => s.saveGuide("weg", [], "cli"), (e) => e.code === "not_found");
+});

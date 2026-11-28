@@ -111,8 +111,10 @@ function cleanDemo(raw, ids) {
       .map((r) => ({ upTo: r.upTo, text: r.text, highlight: arr(r.highlight).filter((id) => ids.has(id)) }))
       .sort((a, b) => a.upTo - b.upTo).slice(0, 5);
     if (!ranges.length) return null;
-    const step = Math.max(1, Math.min(max - min, num(raw.step, 1)));
-    return { type: "slider", prompt: str(raw.prompt), label: str(raw.label, "Wert"), unit: str(raw.unit).slice(0, 20), min, max, step, start: Math.max(min, Math.min(max, num(raw.start, min))), ranges };
+    const step = raw.step > 0 && raw.step <= max - min ? raw.step : 1;
+    // Der Startwert liegt auf einer Stufe: sonst rückt ihn der Browser zurecht und «Zurücksetzen» stimmt nie.
+    const snap = (v) => Number((min + Math.round((Math.max(min, Math.min(max, v)) - min) / step) * step).toFixed(6));
+    return { type: "slider", prompt: str(raw.prompt), label: str(raw.label).trim() || "Wert", unit: str(raw.unit).slice(0, 20), min, max, step, start: Math.min(max, snap(num(raw.start, min))), ranges };
   }
   return null;
 }

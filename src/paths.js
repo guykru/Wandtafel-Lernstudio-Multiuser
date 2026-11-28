@@ -26,6 +26,7 @@ export function buildPaths(lessons, edges, progress = {}) {
   return paths;
 }
 
+const list = (v) => (Array.isArray(v) ? v : []);
 // Lektionen, die auf die Lektion mit dieser ID verweisen: über eine Verbindung, einen Begriff oder einen Tipp.
 export function backlinks(lessons, edges, id) {
   const me = lessons.find((l) => l.id === id);
@@ -33,6 +34,6 @@ export function backlinks(lessons, edges, id) {
   const keys = new Set([normalizeTitle(me.title), normalizeTitle(me.topic ?? "")].filter(Boolean));
   const linked = new Set(edges.filter((e) => e.to === id).map((e) => e.from));
   return lessons.filter((l) => l.id !== id && (linked.has(l.id)
-    || (l.terms ?? []).some((t) => keys.has(normalizeTitle(t.term)))
-    || (l.next ?? []).some((t) => keys.has(normalizeTitle(t.topic)))));
+    || list(l.terms).some((t) => keys.has(normalizeTitle(t?.term ?? "")))
+    || list(l.next).some((t) => keys.has(normalizeTitle(t?.topic ?? "")))));
 }

@@ -63,6 +63,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     revealQuiet(svg, full.inherited); // bei einem aufbauenden Schritt steht das Bisherige schon
     return isImage;
   }
+  let through = false;
   const waitsForUser = (step) => !!step.demo || !!step.image;
 
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
@@ -108,7 +109,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      if (auto && playing && !waitsForUser(step) && index < last) {
+      if (through && index >= last) through = false; // am Stück angehört: am Schluss gilt wieder die normale Einstellung
+      if ((through || (auto && !waitsForUser(step))) && playing && index < last) {
         gap = true;
         await wait(800);
         if (my === token && playing) go(index + 1);
@@ -137,13 +139,15 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   return {
     go, show,
     seek(k) { go(index, k); },
-    next() { if (index < last) go(index + 1); },
-    prev() { if (index > 0) go(index - 1); },
+    next() { through = false; if (index < last) go(index + 1); },
+    prev() { through = false; if (index > 0) go(index - 1); },
+    // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
+    listenAll() { through = true; go(0); },
     play() {
       if (speaking && !playing) { setPlaying(true); voice.resume(); }
       else if (!playing) { if (gap && index < last) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
-    pause() { if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
+    pause() { through = false; if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),

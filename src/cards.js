@@ -6,11 +6,17 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   const list = Array.isArray(cards) ? cards : [];
   const queue = due.filter((i) => list[i]);
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  let started; // eslint: wird unten gesetzt
   const finish = () => {
-    el.replaceChildren(mk("p", "empty", "Für heute ist alles wiederholt."));
-    if (after) el.appendChild(mk("p", "meta", after));
+    const done = mk("p", "empty", "Für heute ist alles wiederholt."); done.setAttribute("role", "status"); done.tabIndex = -1;
+    el.replaceChildren(done);
+    const more = typeof after === "function" ? after() : after;
+    if (more) el.appendChild(mk("p", "meta", more));
+    if (started) done.focus?.();
   };
+  started = false;
   if (!queue.length) { finish(); return; }
+  started = true;
   let back = false;
   const card = mk("button", "card"); card.type = "button"; card.setAttribute("translate", "no");
   const count = mk("span", "count");

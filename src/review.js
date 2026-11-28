@@ -11,7 +11,9 @@ export function rate(state, known, now) {
 // Indizes der fälligen Karten: neue Karten und solche, deren Termin erreicht ist.
 export function dueCards(cards, states, now) {
   const list = Array.isArray(cards) ? cards : [];
-  return list.map((_, i) => i).filter((i) => { const t = Date.parse(states?.[i]?.due ?? ""); return !Number.isFinite(t) || t <= now.getTime(); });
+  // Fällig am Tag des Termins (Zeit des Geräts), nicht erst zur Uhrzeit.
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  return list.map((_, i) => i).filter((i) => { const t = Date.parse(states?.[i]?.due ?? ""); return !Number.isFinite(t) || t < endOfToday; });
 }
 
 // Fällige Karten pro Lektion, nur Lektionen mit Fälligem.
@@ -23,6 +25,6 @@ export function dueSummary(lessons, progress, now) {
 
 // Der früheste künftige Termin einer Lektion (ISO) oder "".
 export function nextDue(cards, states, now) {
-  const times = (Array.isArray(cards) ? cards : []).map((_, i) => Date.parse(states?.[i]?.due ?? "")).filter((t) => Number.isFinite(t) && t > now.getTime());
+  const times = (Array.isArray(cards) ? cards : []).map((_, i) => Date.parse(states?.[i]?.due ?? "")).filter((t) => Number.isFinite(t) && t >= new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime());
   return times.length ? new Date(Math.min(...times)).toISOString() : "";
 }

@@ -1682,7 +1682,6 @@ test("Modus Lernen: fällige Karten einer Lektion wiederholen; die Bewertung wir
   assert.match($("#view").textContent, /Noch 1 fällig/);
   $(".card").click();
   [...win.document.querySelectorAll("button")].find((b) => b.textContent === "Gewusst").click(); await tick(30);
-  const first = Object.keys(db.data).length; void first;
   const saved = [...db.data.entries()].filter(([k, v]) => k.startsWith("progress/") && v.cards);
   assert.equal(saved.length, 1);
   assert.equal(saved[0][1].cards[0].box, 1);
@@ -1750,4 +1749,76 @@ test("Am Stück anhören: die Lektion läuft ohne Klick von Schritt zu Schritt b
   $('[data-act="listen-all"]').click(); await tick(200);
   assert.match($(".count").textContent, /Schritt 5 \/ 5/);
   assert.ok(synth.spoken.length - before >= 10);
+});
+
+// ---------- Befunde der Prüfung ----------
+test("Anleitung erzeugen: Fortschritt und Kartenstand bleiben, auch wenn die gespeicherte Lektion nicht in bereinigter Form vorliegt", async () => {
+  const db = fakeDb(); const raw = sampleLesson();
+  raw.practice = { requirements: ["Rolle Contributor"], pitfalls: [] };
+  raw.steps[0].scene.elements[0] = { type: "box", id: "a", col: 0, row: 0, label: "Benutzer", unbekannt: 1 }; // so schreibt es der Task
+  db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "2026-11-27T10:00:00.000Z", cards: { 0: { box: 2, due: "2026-12-01T10:00:00.000Z" } } });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([guideReply()]) } });
+  await openL1($, win);
+  $('[data-act="guide"]').click(); await tick(80);
+  assert.deepEqual(db.data.get("progress/l1").seen.slice(0, 2), [0, 1]); // nichts zurückgesetzt
+  assert.equal(db.data.get("progress/l1").cards[0].box, 2);
+  assert.match($("#guide-msg").textContent, /Prüf Namen und Befehle/);
+  assert.equal(db.data.get("lessons/l1").steps[0].scene.elements[0].unbekannt, 1); // nur das Feld practice wurde geschrieben
+});
+test("Anleitung erzeugen überschreibt keine neuere Fassung und holt keine gelöschte Lektion zurück", async () => {
+  const mk = async (during) => {
+    const db = fakeDb(); const raw = sampleLesson(); raw.practice = { requirements: ["Rolle Contributor"], pitfalls: [] };
+    db.data.set("lessons/l1", { ...raw, id: "l1" }); db.data.set("settings/main", { autoPlay: false });
+    const sample = async () => { during(db); return { text: guideReply(), truncated: false }; };
+    const ctx = await boot({ caps: { db, sample } });
+    await openL1(ctx.$, ctx.win);
+    ctx.$('[data-act="guide"]').click(); await tick(80);
+    return { ...ctx, db };
+  };
+  const newer = await mk((db) => { db.data.set("lessons/l1", { ...db.data.get("lessons/l1"), status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/x" }], practice: { requirements: ["Neu recherchiert"], pitfalls: [] } }); });
+  const doc = newer.db.data.get("lessons/l1");
+  assert.equal(doc.status, "researched");
+  assert.equal(doc.sources.length, 1);
+  assert.deepEqual(doc.practice.requirements, ["Neu recherchiert"]);
+  assert.equal(doc.practice.guide.length, 1);
+  const gone = await mk((db) => { db.data.delete("lessons/l1"); });
+  assert.equal(gone.db.data.has("lessons/l1"), false);
+});
+test("Fällige Karten: im Kasten steht kein «null»; Wiederholen von der Karte aus behält die gesehenen Schritte", async () => {
+  const { $, win } = await learnSetup({ purpose: "learn" }, (db) => { db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-27T10:00:00.000Z" }); });
+  assert.doesNotMatch($("#due").textContent, /null/);
+  $('#due [data-act="review"]').click(); await tick(40);
+  win.location.hash = "#lektion"; await tick(60);
+  assert.match($(".count").textContent, /3 gesehen/);
+});
+test("Lernbegleiter folgt nach einem Moduswechsel wieder dem Modus", async () => {
+  const { $, win, db } = await learnSetup({ purpose: "learn", tutor: false });
+  $('#purpose [data-purpose="explore"]').click(); await tick(30);
+  $('#purpose [data-purpose="learn"]').click(); await tick(30);
+  assert.equal(db.data.get("settings/main").tutor, null);
+  await openL1($, win);
+  assert.equal($("#tutor").checked, true);
+});
+test("Am Stück anhören läuft auch über Schritte mit Demo hinweg und lässt danach das automatische Weiterlaufen aus", async () => {
+  const db = fakeDb(); const synth = fakeSynth(); const l = { ...sampleLesson(), id: "l1" };
+  l.steps[1].demo = { type: "toggle", prompt: "Was passiert?", switches: [{ id: "s", label: "Schalter", on: false }], outcomes: [{ when: { s: true }, text: "Folge", highlight: [] }], fallback: "Normal" };
+  db.data.set("lessons/l1", l);
+  db.data.set("settings/main", { profile: "", profileOn: false, voice: "system", autoPlay: false, systemVoice: "com.apple.voice.compact.de-DE.Anna" });
+  const { $, win } = await boot({ caps: { db }, prepare: withSynth(synth) });
+  await openL1($, win); await tick(40);
+  $('[data-act="listen-all"]').click(); await tick(250);
+  assert.match($(".count").textContent, /Schritt 5 \/ 5/);
+  $('[data-act="prev"]').click(); await tick(120);
+  assert.match($(".count").textContent, /Schritt 4 \/ 5/);
+});
+test("Neu erzeugen behält eine gespeicherte Anleitung", async () => {
+  const fresh = JSON.stringify({ ...sampleLesson(), practice: { requirements: ["Neue Voraussetzung"], pitfalls: [] } });
+  const { $, db } = await practiceLesson([fresh], { guideVia: "cli", guide: [{ title: "Pool anlegen", action: "Befehl ausführen.", check: "Pool da.", commands: [] }] });
+  $('[data-act="regenerate"]').click(); await tick(20);
+  $('[data-act="regenerate-confirm"]').click(); await tick(120);
+  const pr = db.data.get("lessons/l1").practice;
+  assert.deepEqual(pr.requirements, ["Neue Voraussetzung"]);
+  assert.equal(pr.guide.length, 1);
+  assert.equal(pr.guideVia, "cli");
 });

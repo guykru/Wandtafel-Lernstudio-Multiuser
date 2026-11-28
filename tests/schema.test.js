@@ -289,3 +289,13 @@ test("Demo «slider»: Bereiche werden sortiert, Grenzen bereinigt; ohne Bereich
   assert.equal(d.start, 20);
   assert.equal(lesson.steps[1].demo, null);
 });
+
+test("Regler: der Startwert liegt auf einer Stufe; Dezimalschritte bleiben erhalten", () => {
+  const raw = sampleLesson();
+  raw.steps[0].demo = { type: "slider", label: "Last", min: 0, max: 1, step: 0.1, start: 0.25, ranges: [{ upTo: 0.5, text: "wenig" }, { upTo: 1, text: "viel" }] };
+  raw.steps[1].demo = { type: "slider", label: "Benutzer", min: 0, max: 20, step: 5, start: 7, ranges: [{ upTo: 10, text: "a" }, { upTo: 20, text: "b" }] };
+  const { lesson } = validateLesson(raw);
+  assert.equal(lesson.steps[0].demo.step, 0.1);
+  assert.ok(Math.abs(lesson.steps[0].demo.start - 0.3) < 1e-9 || Math.abs(lesson.steps[0].demo.start - 0.2) < 1e-9);
+  assert.equal(lesson.steps[1].demo.start, 5);
+});

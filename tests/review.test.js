@@ -58,3 +58,12 @@ test("backlinks: Lektionen, die auf diese verweisen – über eine Verbindung, e
   const edges = [{ from: "fs", to: "hp" }, { from: "hp", to: "x" }];
   assert.deepEqual(backlinks(lessons, edges, "hp").map((l) => l.id).sort(), ["avd", "fs", "sc"]);
 });
+
+test("fällig ist eine Karte am Tag ihres Termins, nicht erst zur Uhrzeit", () => {
+  const morning = new Date("2026-11-29T07:00:00Z");
+  assert.deepEqual(dueCards(cards.slice(0, 1), { 0: { box: 1, due: "2026-11-29T19:00:00Z" } }, morning), [0]);
+  assert.deepEqual(dueCards(cards.slice(0, 1), { 0: { box: 1, due: "2026-11-30T19:00:00Z" } }, morning), []);
+});
+test("backlinks verträgt unsaubere Dokumente", () => {
+  assert.deepEqual(backlinks([{ id: "a", title: "A" }, { id: "b", title: "B", terms: [null, "x"], next: "kaputt" }], [], "a"), []);
+});

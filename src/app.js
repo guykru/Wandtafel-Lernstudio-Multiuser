@@ -519,7 +519,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("div", { class: "controls" }, h("button", { type: "button", "data-act": "backup-later", text: "Später erinnern", onclick: () => { keepSetting({ backupSnooze: now().toISOString() }); refreshExtras(); } })));
     backupHint.hidden = true;
     // Modus: Entdecken oder Lernen, direkt umschaltbar
-    const purposeBtn = (id, label) => h("button", { type: "button", "data-purpose": id, "aria-pressed": "false", text: label, onclick: () => { keepSetting({ purpose: id }); refreshExtras(); } });
+    const purposeBtn = (id, label) => h("button", { type: "button", "data-purpose": id, "aria-pressed": "false", text: label, onclick: () => { if (state.settings.purpose !== id) keepSetting({ purpose: id, tutor: null }); refreshExtras(); } });
     const purposeBox = h("div", { id: "purpose", class: "controls purpose", role: "group", "aria-label": "Modus" }, h("span", { class: "meta", text: "Modus" }), purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
     // Fällige Karteikarten (nur im Modus Lernen)
     const dueBox = h("section", { id: "due", class: "note", "aria-label": "Fällige Karteikarten" });
@@ -528,7 +528,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const lesson = await loadLesson(id);
       if (!lesson) return;
       stopCurrent();
-      state.current = { id, lesson, play: false, player: null };
+      state.current = { id, lesson, play: false, player: null, seen: new Set((state.progress[id]?.seen ?? []).filter((i) => i < lesson.steps.length)) };
       remember(id);
       if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten";
     };
@@ -544,8 +544,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (!dueBox.hidden) dueBox.replaceChildren(
         h("p", { text: total ? `${total} ${total === 1 ? "Karte" : "Karten"} fällig` : "Heute ist keine Karte fällig." }),
         ...due.slice(0, 3).map((d) => h("p", {}, h("button", { type: "button", "data-act": "review", onclick: () => reviewLesson(d.id) }, h("span", { text: "Wiederholen: " }), h("span", { translate: "no", text: d.title })),
-          h("span", { class: "meta", text: ` ${d.due}` }))),
-        due.length > 3 ? h("p", { class: "meta", text: `und ${due.length - 3} weitere Lektionen` }) : null);
+          h("span", { class: "meta", text: d.due === 1 ? " 1 Karte" : ` ${d.due} Karten` }))),
+        ...(due.length > 3 ? [h("p", { class: "meta", text: due.length === 4 ? "und 1 weitere Lektion" : `und ${due.length - 3} weitere Lektionen` })] : []));
       const paths = buildPaths(lessons, state.edges, state.progress);
       pathsBox.hidden = paths.length === 0;
       pathsBox.replaceChildren(h("h3", { class: "hand", text: "Lernpfade" }), ...paths.map((p) => h("p", { class: "path" },
@@ -717,10 +717,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       canGenerate: !!sample, messageOf,
       onGenerate: async (via) => {
         const guide = await generateGuide(sample, { lesson, via, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+        // Nur die Anleitung speichern, und zwar in die Fassung, die jetzt gilt (die Lektion kann inzwischen ersetzt oder gelöscht sein).
+        if (store.ready) await store.saveGuide(cur.id, guide, via);
+        else if (state.local.has(cur.id)) state.local.set(cur.id, { ...state.local.get(cur.id), practice: { ...lesson.practice, guide, guideVia: via } });
         lesson.practice = { ...lesson.practice, guide, guideVia: via };
-        const full = { ...lesson, id: cur.id };
-        if (store.ready) await store.saveLesson(full); else state.local.set(cur.id, full);
-        state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
         return guide;
       },
     });
@@ -933,7 +933,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     };
     // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
     const tutorBox = h("input", { id: "tutor", type: "checkbox" }); tutorBox.checked = tutorOn();
-    tutorBox.addEventListener("change", () => keepSetting({ tutor: tutorBox.checked }));
+    tutorBox.addEventListener("change", () => keepSetting({ tutor: tutorBox.checked })); // gilt, bis der Modus wechselt
     const tutorRow = h("label", { class: "check tutor" }, tutorBox, "Lernbegleiter: Denkanstoss und Rückfrage statt fertiger Antwort");
     // Rückverweise: wo diese Lektion erwähnt wird
     const backBox = h("section", { id: "backlinks", "aria-label": "Rückverweise" });
@@ -948,7 +948,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const listenBtn = h("button", { type: "button", "data-act": "listen-all", text: "Am Stück anhören", onclick: () => {
       if (editing()) return;
       if (state.settings.voice === "off") { say("Die Stimme ist ausgeschaltet. Wähl im Menü «Mehr» eine Stimme."); return; }
-      player.setAutoPlay(true); player.go(0); updatePlay();
+      player.listenAll(); updatePlay();
       say("Die Lektion läuft bis zum Schluss durch. «Pause» hält sie an.");
     } });
     const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
@@ -1090,6 +1090,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
               // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht.
               if (r.incomplete) { if (onLesson(cur)) say("Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals."); return; }
               const full = { ...r.lesson, id: cur.id };
+              // Eine schon erzeugte Anleitung bleibt erhalten.
+              if (lesson.practice?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: lesson.practice.guide, guideVia: lesson.practice.guideVia };
               state.signatures.set(cur.id, signature(full));
               if (store.ready) { await store.saveLesson(full); await store.resetProgress(cur.id); } else state.local.set(cur.id, full);
               state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
@@ -1150,7 +1152,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     view.replaceChildren(quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${cur.lesson.title}` }), box), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
     if (!renderQuiz(quizBox, cur.lesson, { imageUrl })) quizFrame.remove();
     const speak = (line) => voice.speak([line], {});
-    if (!learnMode() || !store.ready) { renderCards(box, cur.lesson.cards, { speak }); return; }
+    if (!learnMode() || !store.ready || !cur.lesson.cards?.length) { renderCards(box, cur.lesson.cards, { speak }); return; }
     // Modus Lernen: zuerst die fälligen Karten, darunter alle zum Durchblättern
     const all = h("div", {});
     box.after(h("details", { id: "all-cards" }, h("summary", { text: "Alle Karten ansehen" }), all));
@@ -1159,12 +1161,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (state.current !== cur || !box.isConnected) return;
       const states = { ...(progress[cur.id]?.cards ?? {}) };
       const lesson = cur.lesson;
-      const after = () => { const t = nextDue(lesson.cards, states, now()); return t ? `Die nächste Karte dieser Lektion ist am ${t.slice(0, 10).split("-").reverse().join(".")} fällig.` : ""; };
-      const afterEl = h("p", { class: "meta" });
-      renderReview(box, lesson.cards, { speak, due: dueCards(lesson.cards, states, now()),
-        onRate: (i, known) => { states[i] = rate(states[i], known, now()); afterEl.textContent = after(); store.rateCard(cur.id, i, known).catch(() => {}); } });
-      afterEl.textContent = dueCards(lesson.cards, states, now()).length ? "" : after();
-      box.after(afterEl);
+      const two = (n) => String(n).padStart(2, "0");
+      const after = () => { const t = nextDue(lesson.cards, states, now()); if (!t) return ""; const d = new Date(t); return `Die nächste Karte dieser Lektion ist am ${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} fällig.`; };
+      renderReview(box, lesson.cards, { speak, due: dueCards(lesson.cards, states, now()), after,
+        onRate: (i, known) => { states[i] = rate(states[i], known, now()); store.rateCard(cur.id, i, known).catch(() => {}); } });
     });
   }
 

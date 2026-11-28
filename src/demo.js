@@ -79,7 +79,7 @@ function renderSlider(el, demo, onHighlight) {
   head(el, demo.prompt, "Zieh den Regler und schau, was sich unten ändert.");
   const input = doc.createElement("input");
   input.type = "range"; input.min = String(demo.min); input.max = String(demo.max); input.step = String(demo.step); input.value = String(demo.start);
-  input.setAttribute("aria-label", demo.label);
+  input.setAttribute("aria-label", demo.label); input.setAttribute("translate", "no");
   const name = node(doc, "span", "name", demo.label); name.setAttribute("translate", "no");
   const value = node(doc, "span", "slider-value"); value.setAttribute("translate", "no");
   const row = node(doc, "label", "slider"); row.append(name, input, value);
