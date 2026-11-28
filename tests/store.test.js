@@ -10,7 +10,7 @@ test("leere DB: listLessons → [], getSettings → Standard", async () => {
   const s = createStore(fakeDb());
   assert.equal(s.ready, true);
   assert.deepEqual(await s.listLessons(), []);
-  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de" });
+  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" });
   assert.deepEqual(DEFAULT_SETTINGS.voice, "claude");
 });
 test("saveLesson vergibt eine id und getLesson liest sie", async () => {
@@ -209,4 +209,13 @@ test("die Merkliste ist Teil der Sicherung und wird beim Einlesen mit der besteh
   await b.saveLater(["Drain Mode", "FSLogix"]);
   await b.importAll(JSON.parse(JSON.stringify(dump)));
   assert.deepEqual(await b.getLater(), ["Drain Mode", "FSLogix", "Cloud Cache"]);
+});
+
+test("listProgress liefert den Fortschritt aller Lektionen auf einmal", async () => {
+  const s = createStore(fakeDb());
+  await s.markSeen("a", 0); await s.markSeen("a", 2); await s.markSeen("b", 1);
+  const p = await s.listProgress();
+  assert.deepEqual(p.a.seen, [0, 2]);
+  assert.deepEqual(p.b.seen, [1]);
+  assert.ok(p.a.lastVisit);
 });

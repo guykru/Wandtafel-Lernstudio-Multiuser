@@ -1,7 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, systemVoice: "", theme: "chalk", lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 export const TEXT_PART = 20000;
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -120,7 +120,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
         const mine = (await one("settings/main")) ?? {};
         const next = { ...DEFAULT_SETTINGS, ...mine };
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
-          if (key === "queueTask" || !Object.hasOwn(dump.settings, key)) continue;
+          if (["queueTask", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
           if (key === "calm" ? (v === null || typeof v === "boolean") : typeof v === typeof d) next[key] = v;
         }
@@ -131,6 +131,11 @@ export function createStore(db, { now = () => new Date() } = {}) {
       return { lessons: ids.size, skipped };
     },
     async listPositions() { return Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }])); },
+    // Fortschritt aller Lektionen auf einmal (für Landkarte und Liste)
+    async listProgress() {
+      if (!ready) return {};
+      return Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? "") }]));
+    },
     async getProgress(lessonId) {
       const p = await one(`progress/${lessonId}`);
       return { lessonId, seen: Array.isArray(p?.seen) ? p.seen : [], lastVisit: p?.lastVisit ?? "" };

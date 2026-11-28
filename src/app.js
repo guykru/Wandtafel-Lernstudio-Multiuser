@@ -12,6 +12,8 @@ import { effectiveStatus, queueLabel } from "./queue.js";
 import { createTranslator } from "./i18n.js";
 import { EN, EN_PATTERNS } from "./i18n-en.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
+import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
+import { buildList, LIST_SORTS, seenCount } from "./listview.js";
 import { renderCards } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderScene, revealAll } from "./scene.js";
@@ -101,7 +103,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [] };
+  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [], progress: {} };
   // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
   const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
   const settingsLoaded = !!loadedSettings;
@@ -223,12 +225,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   async function refreshMap() {
     if (!mapParts) return;
     const lessons = allLessons();
-    const [edges, positions] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {})]);
+    const [edges, positions, progress] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {})]);
     if (!mapParts) return;
+    state.progress = progress;
     mapParts.empty.hidden = lessons.length > 0;
     mapParts.svg.style.display = lessons.length ? "" : "none";
     if (!lessons.length) mapParts.tidy = false;
-    mapParts.tidyBtn.hidden = lessons.length === 0;
+    mapParts.tidyBtn.hidden = lessons.length === 0; // die Liste blendet ihn in refreshExtras aus
     mapParts.mapTools.hidden = lessons.length === 0;
     const done = lessons.filter((l) => l.status === "researched").length;
     mapParts.legend.hidden = lessons.length === 0;
@@ -239,7 +242,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     mapParts.tidyHint.hidden = !mapParts.tidy;
     mapParts.svg.classList.toggle("tidy", mapParts.tidy);
     const parts = mapParts;
-    const layout = layoutMap(lessons, edges, positions);
+    const layout = layoutMap(lessons, edges, positions, progress);
     parts.mapW = layout.w;
     renderMap(mapParts.svg, layout, {
       onOpen: (id) => {
@@ -259,6 +262,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       },
     });
     parts.applyZoom(); parts.applySearch();
+    parts.refreshExtras();
     refreshQueue();
     refreshTips();
   }
@@ -453,10 +457,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           } }),
           h("button", { type: "button", text: "Abbrechen", onclick: () => arrangeBox.replaceChildren() }))));
     } });
-    const mapTools = h("div", { class: "controls maptools" }, search, searchMsg, h("span", { class: "grow" }),
+    const mapOnly = [search, searchMsg,
       h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
       h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Karte vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
-      h("button", { type: "button", "data-act": "zoom-fit", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn);
+      h("button", { type: "button", "data-act": "zoom-fit", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn];
+    const mapTools = h("div", { class: "controls maptools" }, mapOnly[0], mapOnly[1], h("span", { class: "grow" }), mapOnly[2], mapOnly[3], mapOnly[4], mapOnly[5]);
+    const mapWrap = h("div", { class: "mapwrap" }, svg);
     tidyBtn.addEventListener("click", () => { mapParts.tidy = !mapParts.tidy; deleteBox.replaceChildren(); refreshMap(); });
     const tipsList = h("div", { class: "tips" });
     const tipsMsg = h("span", { class: "msg", role: "status" });
@@ -476,12 +482,72 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const legendDone = h("span", { class: "legend-item researched" });
     const legendQuick = h("span", { class: "legend-item quick" });
     const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick);
+    // Weiterlernen: die zuletzt gelernte Lektion, ein Klick führt zurück
+    const resumeBox = h("section", { id: "resume", class: "note resume", "aria-label": "Weiterlernen" });
+    resumeBox.hidden = true;
+    const resumeLesson = () => {
+      const lessons = allLessons();
+      const last = recall();
+      const byVisit = [...lessons].filter((l) => state.progress[l.id]?.lastVisit).sort((a, b) => String(state.progress[b.id].lastVisit).localeCompare(String(state.progress[a.id].lastVisit)))[0];
+      return lessons.find((l) => l.id === last && state.progress[l.id]?.lastVisit) ?? byVisit ?? null;
+    };
+    // Liste statt Karte
+    let listOn = false, listSort = "title";
+    try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort") || "title"; } catch { /* Standard */ }
+    if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "title";
+    const listBox = h("div", { id: "lesson-list" });
+    const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
+    listSel.value = listSort;
+    listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
+    const listBtn = h("button", { type: "button", "data-act": "list-view", "aria-pressed": "false", text: "Als Liste", onclick: () => {
+      listOn = !listOn; try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ }
+      if (listOn && mapParts?.tidy) { mapParts.tidy = false; deleteBox.replaceChildren(); refreshMap(); return; }
+      refreshExtras();
+    } });
+    // Erinnerung an die Sicherung: die Lektionen liegen sonst nur an einem Ort
+    const BACKUP_DAYS = 14, DAY = 86400000;
+    const backupText = h("span", {});
+    const backupHint = h("div", { id: "backup-hint", class: "note", role: "status" }, h("p", {}, backupText, " ",
+      h("a", { href: "#profil", text: "Zu den Einstellungen" })),
+      h("div", { class: "controls" }, h("button", { type: "button", "data-act": "backup-later", text: "Später erinnern", onclick: () => { keepSetting({ backupSnooze: now().toISOString() }); refreshExtras(); } })));
+    backupHint.hidden = true;
+    const refreshExtras = () => {
+      const lessons = allLessons();
+      const r = resumeLesson();
+      resumeBox.hidden = !r;
+      if (r) {
+        const total = r.steps?.length ?? 0, seen = seenCount(r, state.progress);
+        const firstOpen = (r.steps ?? []).findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
+        resumeBox.replaceChildren(
+          h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }),
+          h("span", { class: "resume-title", translate: "no", text: r.title }),
+          h("span", { class: "meta", text: firstOpen < 0 ? `Alle ${total} Schritte gesehen` : `Schritt ${firstOpen + 1} von ${total}` }));
+      }
+      listBtn.setAttribute("aria-pressed", listOn ? "true" : "false");
+      listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
+      listSel.hidden = !listOn;
+      listBox.hidden = !listOn || lessons.length === 0;
+      mapWrap.hidden = listOn;
+      for (const b of mapOnly) b.hidden = listOn;
+      tidyBtn.hidden = listOn || lessons.length === 0;
+      if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: (id) => openLesson(id, { play: true }) }));
+      else listBox.replaceChildren();
+      // Sicherung
+      const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);
+      const last = Date.parse(state.settings.lastBackup || "");
+      const due = store.ready && settingsLoaded && lessons.length >= 3 && (!ref.length || now().getTime() - Math.max(...ref) > BACKUP_DAYS * DAY);
+      backupHint.hidden = !due;
+      if (due) backupText.textContent = Number.isFinite(last)
+        ? `Deine letzte Sicherung ist ${Math.floor((now().getTime() - last) / DAY)} Tage her. Die Lektionen liegen sonst nur in dieser App.`
+        : "Du hast noch keine Sicherung gemacht. Die Lektionen liegen sonst nur in dieser App.";
+    };
     const laterList = h("div", {});
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
-    view.replaceChildren(form, mapTools, arrangeBox, h("div", { class: "frame" }, empty, h("div", { class: "mapwrap" }, svg)), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
+    mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
+    view.replaceChildren(form, resumeBox, backupHint, mapTools, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 
@@ -729,6 +795,28 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const seekTo = () => { if (editing()) return; player.seek(Number(seek.value)); updatePlay(); };
     seek.addEventListener("change", seekTo);
     seek.addEventListener("input", () => { seekLabel.textContent = `Satz ${Number(seek.value) + 1} / ${Number(seek.max) + 1}`; });
+    // Den laufenden Schritt nochmals von vorn
+    const replayBtn = h("button", { type: "button", "data-act": "replay", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
+    // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
+    const sheetBox = h("div", { id: "sheet-box" });
+    const sheetBtn = h("button", { type: "button", "data-act": "sheet", "aria-pressed": "false", text: "Spickzettel", onclick: () => {
+      if (sheetBox.firstChild) { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); return; }
+      const sheetMsg = h("span", { id: "sheet-msg", class: "msg", role: "status" });
+      const tools = h("div", { class: "controls sheet-tools" },
+        h("button", { type: "button", "data-act": "sheet-print", text: "Drucken", onclick: () => {
+          try { if (typeof win.print !== "function") throw new Error("no print"); win.print(); sheetMsg.textContent = "Öffnet sich kein Druckdialog, lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
+          catch { sheetMsg.textContent = "Drucken ist in diesem Fenster nicht möglich. Lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
+        } }),
+        h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
+          if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
+          const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand" }).map(([k, v]) => [k, translator.text(v)]));
+          try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L) }); sheetMsg.textContent = "Spickzettel übergeben."; }
+          catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
+        } }),
+        h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); sheetBtn.focus(); } }), sheetMsg);
+      sheetBox.replaceChildren(tools, buildSheet(doc, lesson));
+      sheetBtn.setAttribute("aria-pressed", "true");
+    } });
     const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
     rateSel.value = String(speechRate());
     rateSel.addEventListener("change", () => {
@@ -943,7 +1031,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       h("div", { class: "frame" },
         h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
         meta, plan, issuesBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
-        h("div", { class: "seekbar" }, seek, seekLabel),
+        h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
@@ -951,8 +1039,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
             h("div", { class: "moremenu-items" },
               h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
-              research, regenBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-        regenBox, nextUp, overviewBox,
+              research, regenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+        regenBox, sheetBox, nextUp, overviewBox,
         spoken, commandsBox, demo, moreBox, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
         msg),
@@ -1051,7 +1139,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
       const task = taskId.value.trim();
       if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
-      const next = { queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
+      const next = { ...state.settings, queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
       state.settings = next; applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
@@ -1105,6 +1193,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       try {
         const dump = await store.exportAll();
         await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
+        keepSetting({ lastBackup: now().toISOString() });
         backupMsg.textContent = `Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"} übergeben.`;
       } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
     } });

@@ -82,3 +82,12 @@ test("Einzahl und Mehrzahl bei Lektionen; text() übersetzt nur bei englischer O
   assert.equal(ps[2], "Backup with 1 lesson handed over.");
   assert.equal(tr.text("Mehr zu Host Pool"), "More about Host Pool");
 });
+
+test("neue Texte: Weiterlernen, Sicherungs-Erinnerung und Fortschritt auf der Karte sind übersetzt", () => {
+  const { root, tr } = setup('<p>Schritt 3 von 5</p><p>Deine letzte Sicherung ist 27 Tage her. Die Lektionen liegen sonst nur in dieser App.</p><button>Schritt wiederholen</button><g aria-label="Host Pool – Schnellversion – 2 von 5 Schritten gesehen"></g>');
+  tr.enable();
+  assert.equal(root.querySelectorAll("p")[0].textContent, "Step 3 of 5");
+  assert.match(root.querySelectorAll("p")[1].textContent, /^Your last backup was 27 days ago\./);
+  assert.equal(root.querySelector("button").textContent, "Repeat step");
+  assert.equal(root.querySelector("g").getAttribute("aria-label"), "Host Pool – quick version – 2 of 5 steps seen");
+});

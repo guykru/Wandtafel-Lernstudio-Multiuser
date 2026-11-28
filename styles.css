@@ -291,3 +291,36 @@ details.issues[open] > summary { margin-bottom: 6px; }
 :root.focus-mode .frame > #next-up:not([hidden]) { display: block; }
 /* Menü «Mehr» auf schmalen Bildschirmen: nie über den Rand hinaus */
 @media (max-width: 600px) { .moremenu { position: static; } .moremenu-items { left: 16px; right: 16px; min-width: 0; } .frame { position: relative; } }
+
+/* Weiterlernen, Fortschritt, Liste, Spickzettel */
+.resume { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.resume .resume-title { font-weight: 600; }
+.resume .meta { margin: 0; }
+svg.map .node rect.bar { fill: var(--accent); stroke: none; }
+svg.map .node.dim rect.bar { opacity: 0.4; }
+.lessonlist { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.lessonlist th { text-align: left; font-weight: 600; color: var(--chalk-dim); font-size: 0.8rem; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.lessonlist td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.lessonlist td:nth-child(n+2) { white-space: nowrap; color: var(--chalk-dim); }
+.lessonlist .linklike { background: none; border: 0; padding: 0; color: var(--chalk); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.lessonlist .linklike:hover, .lessonlist .linklike:focus-visible { color: var(--accent); }
+#lesson-list { overflow-x: auto; }
+.seekbar button { white-space: nowrap; }
+.sheet { border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 10px 0; }
+.sheet h3 { margin: 14px 0 4px; font-size: 1rem; }
+.sheet ol, .sheet dl { margin: 0; }
+.sheet dt { font-weight: 600; }
+.sheet dd { margin: 0 0 6px 16px; }
+.sheet pre { margin: 2px 0; padding: 8px 10px; background: var(--board-dark); border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
+.sheet svg.board { max-width: 520px; display: block; margin: 8px 0; }
+@media (max-width: 600px) { .lessonlist th:nth-child(2), .lessonlist td:nth-child(2) { display: none; } }
+/* Druck: ist der Spickzettel offen, wird nur er gedruckt – schwarz auf weiss */
+@media print {
+  :root:has(#sheet) body * { visibility: hidden; }
+  :root:has(#sheet) #sheet, :root:has(#sheet) #sheet * { visibility: visible; color: #000 !important; }
+  :root:has(#sheet) #sheet { position: absolute; left: 0; top: 0; width: 100%; border: 0; background: #fff; }
+  :root:has(#sheet) #sheet pre { background: #eee; }
+  #sheet svg.board { background: #fff !important; }
+  #sheet svg.board rect, #sheet svg.board path, #sheet svg.board line, #sheet svg.board circle, #sheet svg.board ellipse, #sheet svg.board polyline { stroke: #000 !important; fill: none !important; }
+  #sheet svg.board text { fill: #000 !important; stroke: none !important; }
+}

@@ -1458,3 +1458,122 @@ test("englische Oberfläche: Kästen der Tafel sind englisch beschriftet", async
   await openL1($, win); await tick(20);
   assert.equal($('svg.board [data-el="b"]').getAttribute("aria-label"), "More about Host Pool");
 });
+
+// ---------- Paket: Weiterlernen, Fortschritt, Liste, Sicherungs-Erinnerung, Schritt wiederholen, Spickzettel ----------
+async function threeLessons(settings = {}, more = () => {}) {
+  const db = fakeDb();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("lessons/hp", { ...sampleLesson(), id: "hp", title: "Host Pool", topic: "Host Pool" });
+  db.data.set("lessons/fs", { ...sampleLesson(), id: "fs", title: "FSLogix", topic: "FSLogix" });
+  db.data.set("progress/hp", { lessonId: "hp", seen: [0, 1], lastVisit: "2026-11-27T10:00:00.000Z" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-20T10:00:00.000Z" });
+  db.data.set("settings/main", { autoPlay: false, ...settings });
+  more(db);
+  const saved = [];
+  const ctx = await boot({ caps: { db, sample: fakeSample([]), downloads: { save: async (f) => { saved.push(f); } } } });
+  return { ...ctx, db, saved };
+}
+test("Weiterlernen: die zuletzt gelernte Lektion steht auf der Landkarte, ein Klick öffnet sie", async () => {
+  const { $, win } = await threeLessons();
+  assert.match($("#resume").textContent, /Host Pool/);
+  assert.match($("#resume").textContent, /Schritt 3 von 5/);
+  $('[data-act="resume"]').click(); await tick(40);
+  assert.equal(win.location.hash, "#lektion");
+  assert.match($(".frame h2").textContent, /Host Pool/);
+});
+test("Weiterlernen bleibt weg, solange noch nichts gelernt wurde", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
+  assert.ok($("#resume").hidden);
+});
+test("Landkarte zeigt den Fortschritt als Balken im Punkt", async () => {
+  const { $ } = await threeLessons();
+  assert.ok($('svg.map [data-id="hp"] rect.bar'));
+  assert.equal($('svg.map [data-id="fs"] rect.bar'), null);
+});
+test("Liste: Lektionen als sortierbare Liste statt Karte; Klick öffnet die Lektion", async () => {
+  const { $, $$, win } = await threeLessons();
+  assert.ok($("#lesson-list").hidden);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.ok(!$("#lesson-list").hidden);
+  assert.ok($(".mapwrap").hidden);
+  const titles = () => $$("#lesson-list tbody tr").map((r) => r.querySelector("button").textContent);
+  assert.deepEqual(titles(), ["Azure Virtual Desktop", "FSLogix", "Host Pool"]);
+  const sort = $("#list-sort");
+  sort.value = "progress"; sort.dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.deepEqual(titles(), ["Host Pool", "Azure Virtual Desktop", "FSLogix"]);
+  sort.value = "recent"; sort.dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.deepEqual(titles(), ["Host Pool", "Azure Virtual Desktop", "FSLogix"]);
+  assert.match($$("#lesson-list tbody tr")[0].textContent, /2 \/ 5/);
+  $$("#lesson-list tbody tr")[2].querySelector("button").click(); await tick(40);
+  assert.equal(win.location.hash, "#lektion");
+  assert.match($(".frame h2").textContent, /FSLogix/);
+});
+test("Sicherungs-Erinnerung: ohne Sicherung erscheint ein Hinweis; «Später erinnern» blendet ihn aus", async () => {
+  const { $, db } = await threeLessons();
+  assert.ok(!$("#backup-hint").hidden);
+  assert.match($("#backup-hint").textContent, /noch keine Sicherung/);
+  $('[data-act="backup-later"]').click(); await tick(30);
+  assert.ok($("#backup-hint").hidden);
+  assert.equal(db.data.get("settings/main").backupSnooze, NOW.toISOString());
+});
+test("Sicherungs-Erinnerung: nach 14 Tagen wieder, bei frischer Sicherung und wenigen Lektionen nicht", async () => {
+  const old = await threeLessons({ lastBackup: "2026-11-01T10:00:00.000Z" });
+  assert.ok(!old.$("#backup-hint").hidden);
+  assert.match(old.$("#backup-hint").textContent, /27 Tage/);
+  const fresh = await threeLessons({ lastBackup: "2026-11-20T10:00:00.000Z" });
+  assert.ok(fresh.$("#backup-hint").hidden);
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const few = await boot({ caps: { db, sample: fakeSample([]) } });
+  assert.ok(few.$("#backup-hint").hidden);
+});
+test("Sicherung herunterladen merkt sich den Zeitpunkt", async () => {
+  const { $, win, db } = await threeLessons();
+  win.location.hash = "#profil"; await tick(40);
+  $('[data-act="backup-save"]').click(); await tick(40);
+  assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
+});
+test("Schritt wiederholen: der laufende Schritt beginnt nochmals beim ersten Satz", async () => {
+  const db = seeded(); const synth = fakeSynth(); synth.auto = false;
+  db.data.set("settings/main", { profile: "", profileOn: false, voice: "system", autoPlay: false, systemVoice: "com.apple.voice.compact.de-DE.Anna" });
+  const { $, win } = await boot({ caps: { db }, prepare: withSynth(synth) });
+  await openL1($, win);
+  const bar = $("#seek");
+  bar.value = "1"; bar.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
+  assert.equal(synth.spoken.at(-1).text, "Er landet im Host Pool.");
+  $('[data-act="replay"]').click(); await tick(30);
+  assert.equal(synth.spoken.at(-1).text, "Der Benutzer meldet sich an.");
+  assert.match($("#seek-label").textContent, /Satz 1 \/ 2/);
+  assert.match($(".count").textContent, /Schritt 1 \/ 5/);
+});
+test("Spickzettel: ein- und ausblenden, als Datei herunterladen", async () => {
+  const saved = [];
+  const { $ } = await lessonOpen({ downloads: { save: async (f) => { saved.push(f); } } });
+  assert.equal($("#sheet"), null);
+  $('[data-act="sheet"]').click(); await tick();
+  assert.match($("#sheet").textContent, /Azure Virtual Desktop/);
+  assert.match($("#sheet").textContent, /Scaling Plan/);
+  $('[data-act="sheet-save"]').click(); await tick(30);
+  assert.equal(saved.length, 1);
+  assert.match(saved[0].filename, /^spickzettel-azure-virtual-desktop\.html$/);
+  assert.match(saved[0].data, /^<!DOCTYPE html>/);
+  $('[data-act="sheet"]').click(); await tick();
+  assert.equal($("#sheet"), null);
+});
+test("Spickzettel drucken ruft den Druckdialog auf und meldet, wenn es hier nicht geht", async () => {
+  let printed = 0;
+  const { $, win } = await lessonOpen();
+  $('[data-act="sheet"]').click(); await tick();
+  win.print = () => { printed++; };
+  $('[data-act="sheet-print"]').click(); await tick();
+  assert.equal(printed, 1);
+  win.print = () => { throw new Error("blocked"); };
+  $('[data-act="sheet-print"]').click(); await tick();
+  assert.match($("#sheet-msg").textContent, /nicht möglich/);
+});
+test("Einstellungen speichern behält den Zeitpunkt der letzten Sicherung", async () => {
+  const { $, win, db, submit } = await threeLessons({ lastBackup: "2026-11-20T10:00:00.000Z" });
+  win.location.hash = "#profil"; await tick(40);
+  submit($("#settings-form")); await tick(40);
+  assert.equal(db.data.get("settings/main").lastBackup, "2026-11-20T10:00:00.000Z");
+});

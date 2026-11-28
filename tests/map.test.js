@@ -105,3 +105,16 @@ test("recherchierte Lektionen tragen ein Häkchen-Zeichen, Schnellversionen kein
   assert.ok(svg.querySelector('[data-id="a"] .mark'));
   assert.equal(svg.querySelector('[data-id="b"] .mark'), null);
 });
+
+test("Fortschritt: ein Balken im Punkt zeigt den Anteil gesehener Schritte, ohne Fortschritt keiner", () => {
+  const lessons = [{ id: "a", title: "A", steps: [1, 2, 3, 4] }, { id: "b", title: "B", steps: [1, 2] }];
+  const layout = layoutMap(lessons, [], {}, { a: { seen: [0, 1, 9] }, b: { seen: [] } });
+  assert.equal(layout.nodes.find((n) => n.id === "a").progress, 0.5);
+  assert.equal(layout.nodes.find((n) => n.id === "b").progress, 0);
+  const win = makeDom("<svg></svg>"); const svg = win.document.querySelector("svg");
+  renderMap(svg, layout);
+  const bar = svg.querySelector('[data-id="a"] rect.bar');
+  assert.equal(Number(bar.getAttribute("width")), Math.round((MAP.nodeW - 20) * 0.5));
+  assert.equal(svg.querySelector('[data-id="b"] rect.bar'), null);
+  assert.match(svg.querySelector('[data-id="a"]').getAttribute("aria-label"), /2 von 4 Schritten gesehen/);
+});

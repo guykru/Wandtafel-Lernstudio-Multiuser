@@ -47,7 +47,7 @@ export function tidyPositions(lessons, edges) {
   return pos;
 }
 
-export function layoutMap(lessons, edges, positions = {}) {
+export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   const { list, links, parentOf } = tree(lessons, edges);
   const pos = new Map();
   // Ein neuer Punkt weicht aus, bis er keinen anderen mehr berührt: zuerst nach unten, dann eine Spalte weiter.
@@ -81,7 +81,9 @@ export function layoutMap(lessons, edges, positions = {}) {
     pendingNodes = list.filter((l) => !pos.has(l.id));
   }
   for (const l of pendingNodes) place(l.id, 20, 20);
-  const nodes = list.map((l) => ({ id: l.id, title: String(l.title ?? ""), status: l.status === "researched" ? "researched" : "quick", ...pos.get(l.id) }));
+  // Fortschritt: Anteil der gesehenen Schritte (nur Schritte, die es noch gibt)
+  const seenOf = (l) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return { steps: n, seen: new Set((progress[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size }; };
+  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: l.status === "researched" ? "researched" : "quick", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
   const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
@@ -119,6 +121,10 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
     const g = mk("g", { class: `node ${node.status}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
     g.setAttribute("aria-label", `${node.title} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
+    if (node.progress > 0) { // schmaler Balken unten im Punkt: so viel ist schon gesehen
+      g.setAttribute("aria-label", `${g.getAttribute("aria-label")} – ${node.seen} von ${node.steps} Schritten gesehen`);
+      g.appendChild(mk("rect", { class: "bar", x: 10, y: MAP.nodeH - 9, width: Math.round((MAP.nodeW - 20) * node.progress), height: 4, rx: 2, "aria-hidden": "true" }));
+    }
     const tip = mk("title", { translate: "no" }); tip.textContent = node.title; g.appendChild(tip); // voller Titel beim Überfahren
     const rows = titleLines(node.title);
     const t = mk("text", { x: MAP.nodeW / 2, y: MAP.nodeH / 2 + 7 - (rows.length - 1) * 10, "text-anchor": "middle", translate: "no" });
