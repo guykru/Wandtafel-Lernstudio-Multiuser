@@ -181,3 +181,37 @@ test("ein Bildschritt ohne Markierungen wartet bei Auto-Play ebenfalls", async (
   player.go(0); await tick(); await tick();
   assert.deepEqual(steps, [0, 1]);
 });
+
+// ---------- Wachsendes Tafelbild, Tempo ----------
+const grow = (raw) => { raw.steps[1] = { title: "Wächst", builds: true,
+  scene: { elements: [{ type: "box", id: "c", col: 4, row: 0, label: "Profil" }, { type: "arrow", id: "bc", from: "b", to: "c" }] },
+  lines: [{ text: "Vorweg.", language: "de", reveal: [] }, { text: "Dazu kommt das Profil.", language: "de", reveal: ["c", "bc"] }], demo: null }; };
+test("aufbauender Schritt: das Bisherige steht sofort und ohne Zeichen-Animation, Neues erscheint erst mit seiner Zeile", async () => {
+  let release; const gate = () => new Promise((r) => { release = r; });
+  const { player, svg } = setup({ wait: gate, mutate: grow });
+  player.go(1); await tick();
+  for (const id of ["a", "b", "ab"]) {
+    assert.equal(svg.querySelector(`[data-el="${id}"]`).classList.contains("hidden"), false, id);
+    assert.equal(svg.querySelector(`[data-el="${id}"]`).classList.contains("draw"), false, id);
+  }
+  assert.equal(svg.querySelector('[data-el="c"]').classList.contains("hidden"), true);
+  release(); await tick();
+  assert.equal(svg.querySelector('[data-el="c"]').classList.contains("hidden"), false);
+  assert.equal(svg.querySelector('[data-el="c"]').classList.contains("draw"), true);
+});
+test("show() auf einem aufbauenden Schritt zeigt das ganze Bild", () => {
+  const { player, svg } = setup({ mutate: grow });
+  player.show(1);
+  assert.equal(svg.querySelectorAll("[data-el]").length, 5);
+  assert.equal(svg.querySelectorAll("[data-el].hidden").length, 0);
+});
+test("das Tempo geht bei jedem Schritt an die Stimme", async () => {
+  const raw = sampleLesson(); const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win);
+  const d = () => win.document.createElement("div");
+  const rates = []; let rate = 1.15;
+  const voice = { speak: async (_l, o) => { rates.push(o.rate); return "done"; }, stop() {}, pause() {}, resume() {} };
+  const player = createPlayer({ lesson, svg, textEl: d(), demoEl: d(), imageEl: d(), voice, wait: noWait, rate: () => rate });
+  player.go(0); await tick(); rate = 0.85; player.go(1); await tick();
+  assert.deepEqual(rates, [1.15, 0.85]);
+});

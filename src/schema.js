@@ -39,12 +39,13 @@ export function parseLessonText(text) {
   return null;
 }
 
-function cleanElements(rawElements, problems, where) {
+function cleanElements(rawElements, problems, where, known = new Set()) {
   const out = [];
   const ids = new Set();
+  const has = (id) => ids.has(id) || known.has(id);
   const placed = [];
   for (const e of arr(rawElements)) {
-    if (!isObj(e) || !str(e.id) || ids.has(e.id)) { problems.push(`${where}: Element ohne gültige id entfernt`); continue; }
+    if (!isObj(e) || !str(e.id) || has(e.id)) { problems.push(`${where}: Element ohne gültige id entfernt`); continue; }
     if (e.type === "arrow") { placed.push(e); continue; }
     if (!["box", "group", "label", "icon"].includes(e.type)) { problems.push(`${where}: unbekannter Elementtyp entfernt`); continue; }
     const col = int(e.col), row = int(e.row);
@@ -65,7 +66,7 @@ function cleanElements(rawElements, problems, where) {
     out.push(clean);
   }
   for (const e of placed) {
-    if (!ids.has(e.from) || !ids.has(e.to) || e.from === e.to || ids.has(e.id)) {
+    if (!has(e.from) || !has(e.to) || e.from === e.to || has(e.id) || out.some((o) => o.id === e.id)) {
       problems.push(`${where}: Pfeil «${e.id}» ohne gültiges Ziel entfernt`); continue;
     }
     const clean = { type: "arrow", id: e.id, from: e.from, to: e.to };
@@ -105,11 +106,11 @@ function cleanDemo(raw, ids) {
   return null;
 }
 
-function cleanLines(rawLines, ids) {
+function cleanLines(rawLines, ids, all = ids) {
   return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => ({
     text: l.text, language: str(l.language, "de") || "de",
     reveal: arr(l.reveal).filter((id) => ids.has(id)),
-    ...(ids.has(l.focus) ? { focus: l.focus } : {}),
+    ...(all.has(l.focus) ? { focus: l.focus } : {}),
   }));
 }
 
@@ -142,7 +143,8 @@ export function cleanImage(raw) {
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).filter((st) => st?.image?.assetId).map((st) => st.image.assetId))];
 
-function cleanStep(raw, index, problems) {
+// board: die Tafel, auf der ein Schritt mit "builds" weiterzeichnet ({ ids, stations }), sonst null.
+function cleanStep(raw, index, problems, board = null) {
   const where = `Schritt ${index + 1}`;
   if (!isObj(raw)) { problems.push(`${where}: unbrauchbar`); return null; }
   let elements = [], ids = new Set();
@@ -156,17 +158,35 @@ function cleanStep(raw, index, problems) {
     return { title: imgTitle, scene: { elements: [] }, lines: imgLines, demo: null, image };
   }
   if (isObj(raw.scene) && Array.isArray(raw.scene.elements)) {
-    ({ elements, ids } = cleanElements(raw.scene.elements, problems, where));
+    ({ elements, ids } = cleanElements(raw.scene.elements, problems, where, board?.ids));
   } else {
     problems.push(`${where}: Szene fehlt, wird als Textschritt gezeigt`);
   }
-  let lines = cleanLines(raw.lines, ids);
+  const all = board ? new Set([...board.ids, ...ids]) : ids;
+  let lines = cleanLines(raw.lines, ids, all);
   const title = str(raw.title, where);
   if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
   // Ablauf: Stationen (Kästen, keine Pfeile) in Besuchsreihenfolge
-  const stations = new Set(elements.filter((e) => e.type !== "arrow").map((e) => e.id));
+  const stations = new Set([...(board?.stations ?? []), ...elements.filter((e) => e.type !== "arrow").map((e) => e.id)]);
   const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
-  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, ids), ...(flow.length >= 2 ? { flow } : {}) };
+  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, all), ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}) };
+}
+
+// Das ganze Tafelbild eines Schritts: bei "builds" samt allem, was davor schon stand.
+export function sceneOf(lesson, index) {
+  const steps = arr(lesson?.steps);
+  const step = steps[index];
+  if (!step || step.image) return { elements: [], inherited: [] };
+  const chain = [];
+  let j = index;
+  while (steps[j]?.builds) {
+    let k = j - 1;
+    while (k >= 0 && steps[k].image) k--;
+    if (k < 0) break;
+    chain.unshift(steps[k]); j = k;
+  }
+  const before = chain.flatMap((st) => st.scene.elements);
+  return { elements: [...before, ...step.scene.elements], inherited: before.map((e) => e.id) };
 }
 
 function fallbackLesson(base = {}) {
@@ -207,7 +227,19 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
   };
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
-  let steps = arr(r.steps).map((s, i) => cleanStep(s, i, problems)).filter(Boolean);
+  // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
+  let board = null;
+  let steps = arr(r.steps).map((s, i) => {
+    const st = cleanStep(s, i, problems, isObj(s) && s.builds === true ? board : null);
+    if (st && !st.image) {
+      const own = st.scene.elements;
+      board = {
+        ids: new Set([...(st.builds ? board.ids : []), ...own.map((e) => e.id)]),
+        stations: new Set([...(st.builds ? board.stations : []), ...own.filter((e) => e.type !== "arrow").map((e) => e.id)]),
+      };
+    }
+    return st;
+  }).filter(Boolean);
   if (steps.length > MAX_STEPS) steps = steps.slice(0, MAX_STEPS);
   if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson(base), problems }; }
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);

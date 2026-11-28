@@ -149,3 +149,18 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 :root[data-theme="modern"] .spotinfo .label, :root[data-theme="modern"] .note .hand, :root[data-theme="modern"] .demo .outcome, :root[data-theme="modern"] .win .bar { font-size: 17px; }
 :root[data-theme="modern"] .empty .hand { font-size: 24px; }
 :root[data-theme="modern"] .badge.researched { background: var(--accent); color: var(--accent-ink); }
+
+/* Schrittübersicht */
+.steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0; }
+.steps button { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; font-size: 0.85rem; opacity: 0.75; }
+.steps button.seen { opacity: 1; }
+.steps button[aria-current="step"] { opacity: 1; border-color: var(--accent); color: var(--accent); }
+.steps button b { font-weight: 600; }
+
+/* Vollbild: nur Tafel, gesprochener Text und Bedienung */
+:root.focus-mode .topbar, :root.focus-mode #bands, :root.focus-mode #view > :not(.frame),
+:root.focus-mode .frame > .head, :root.focus-mode .frame > .meta, :root.focus-mode .frame > .steps,
+:root.focus-mode .frame > .ask, :root.focus-mode [data-act="research"], :root.focus-mode [data-act="cards"] { display: none; }
+:root.focus-mode .app { max-width: none; padding: 8px 16px; }
+:root.focus-mode .frame { border-width: 0; padding: 0; background: none; box-shadow: none; }
+:root.focus-mode svg.board { max-height: calc(100vh - 190px); }

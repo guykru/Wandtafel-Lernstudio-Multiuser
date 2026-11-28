@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateLesson, parseLessonText, normalizeTitle, GRID, ICON_NAMES, hasImages, imageAssetIds } from "../src/schema.js";
+import { validateLesson, parseLessonText, normalizeTitle, GRID, ICON_NAMES, hasImages, imageAssetIds, sceneOf } from "../src/schema.js";
 import { sampleLesson } from "./helpers.js";
 
 test("gültige Lektion bleibt unverändert", () => {
@@ -176,4 +176,52 @@ test("flow: Stationen in Reihenfolge, nur vorhandene Kästen, mindestens zwei", 
   const { lesson } = validateLesson(raw);
   assert.deepEqual(lesson.steps[0].flow, ["a", "b", "a"]);
   assert.equal("flow" in lesson.steps[1], false); assert.equal("flow" in lesson.steps[2], false);
+});
+
+// ---------- Wachsendes Tafelbild ----------
+const growing = () => {
+  const raw = sampleLesson();
+  raw.steps[1] = { title: "Wächst", builds: true,
+    scene: { elements: [
+      { type: "box", id: "c", col: 4, row: 0, label: "Profil" },
+      { type: "arrow", id: "bc", from: "b", to: "c" },
+      { type: "box", id: "a", col: 0, row: 2, label: "doppelt" },
+    ] },
+    lines: [{ text: "Dazu kommt das Profil.", language: "de", reveal: ["c", "bc", "a", "b"], focus: "b" }],
+    flow: ["a", "b", "c"], demo: null };
+  return raw;
+};
+test("builds: Pfeile und focus dürfen auf frühere Elemente zeigen, doppelte ids fallen weg, reveal nennt nur Neues", () => {
+  const { lesson } = validateLesson(growing());
+  const st = lesson.steps[1];
+  assert.equal(st.builds, true);
+  assert.deepEqual(st.scene.elements.map((e) => e.id), ["c", "bc"]);
+  assert.deepEqual(st.lines[0].reveal, ["c", "bc"]);
+  assert.equal(st.lines[0].focus, "b");
+  assert.deepEqual(st.flow, ["a", "b", "c"]);
+});
+test("sceneOf liefert das ganze Bild und nennt die übernommenen ids", () => {
+  const { lesson } = validateLesson(growing());
+  const full = sceneOf(lesson, 1);
+  assert.deepEqual(full.elements.map((e) => e.id), ["a", "b", "ab", "c", "bc"]);
+  assert.deepEqual(full.inherited, ["a", "b", "ab"]);
+  assert.deepEqual(sceneOf(lesson, 0).inherited, []);
+  assert.deepEqual(sceneOf(lesson, 2).elements.map((e) => e.id), ["a", "b", "ab"]);
+});
+test("builds im ersten Schritt wird ignoriert; über einen Bildschritt hinweg baut der Schritt auf der letzten Tafel auf", () => {
+  const raw = growing(); raw.steps[0].builds = true;
+  raw.steps.splice(1, 0, { title: "Bild", image: { assetId: "asset001", alt: "x", spots: [] }, lines: [{ text: "Bild", language: "de", reveal: [] }] });
+  const { lesson } = validateLesson(raw);
+  assert.equal(lesson.steps[0].builds, undefined);
+  assert.equal(lesson.steps[2].builds, true);
+  assert.deepEqual(sceneOf(lesson, 2).inherited, ["a", "b", "ab"]);
+  assert.deepEqual(sceneOf(lesson, 1).elements, []);
+});
+test("eine Kette über drei Schritte sammelt alles", () => {
+  const raw = growing();
+  raw.steps[2] = { title: "Noch mehr", builds: true, scene: { elements: [{ type: "box", id: "d", col: 4, row: 2, label: "Disk" }, { type: "arrow", id: "cd", from: "c", to: "d" }] },
+    lines: [{ text: "Und die Disk.", language: "de", reveal: ["d", "cd"] }], demo: null };
+  const { lesson } = validateLesson(raw);
+  assert.deepEqual(sceneOf(lesson, 2).elements.map((e) => e.id), ["a", "b", "ab", "c", "bc", "d", "cd"]);
+  assert.deepEqual(sceneOf(lesson, 2).inherited, ["a", "b", "ab", "c", "bc"]);
 });

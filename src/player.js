@@ -1,12 +1,13 @@
 // Schritt-Ablauf einer Lektion: zeichnen, sprechen, Auto-Play, «gesehen» melden.
-import { renderScene, reveal, revealAll, highlight, pointAt, playFlow } from "./scene.js";
+import { renderScene, reveal, revealQuiet, revealAll, highlight, pointAt, playFlow } from "./scene.js";
+import { sceneOf } from "./schema.js";
 import { renderDemo } from "./demo.js";
 import { renderImageStep, pulseSpots } from "./imageview.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false,
-  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait }) {
+  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined }) {
   const last = lesson.steps.length - 1;
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
@@ -33,7 +34,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (isImage) renderImageStep(imageEl, step.image, { url: imageUrl(step.image.assetId), canNext: index < last, onNext: () => go(index + 1) });
       else imageEl.replaceChildren();
     }
-    renderScene(svg, isImage ? { elements: [] } : step.scene);
+    const full = sceneOf(lesson, index);
+    renderScene(svg, full);
+    revealQuiet(svg, full.inherited); // bei einem aufbauenden Schritt steht das Bisherige schon
     return isImage;
   }
   const waitsForUser = (step) => !!step.demo || !!step.image;
@@ -49,7 +52,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     speaking = true;
     onStep(index);
     setPlaying(true);
-    voice.speak(step.lines, { onLine: (k) => {
+    voice.speak(step.lines, { rate: rate(), onLine: (k) => {
       if (my !== token) return;
       const shown = step.lines[k]?.reveal ?? [];
       if (isImage) pulseSpots(imageEl, shown);

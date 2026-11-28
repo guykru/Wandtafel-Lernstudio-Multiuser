@@ -828,3 +828,61 @@ test("gespeicherte Länge ist vorgewählt und geht mit in die Warteschlange", as
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.length, "long");
 });
+
+// ---------- Schrittübersicht, Tastatur, Tempo, Vollbild ----------
+const key = (win, k, target = win.document.body) => target.dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+async function lessonOpen(extra = {}) {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { autoPlay: false });
+  const ctx = await boot({ caps: { db, sample: fakeSample([]), ...extra } });
+  await openL1(ctx.$, ctx.win);
+  return { ...ctx, db };
+}
+test("Schrittübersicht: ein Knopf pro Schritt, der aktuelle ist markiert, Klick springt", async () => {
+  const { $, $$ } = await lessonOpen();
+  const btns = $$("#steps button");
+  assert.equal(btns.length, 5);
+  assert.match(btns[0].textContent, /1.*Schritt 1/);
+  assert.equal(btns[0].getAttribute("aria-current"), "step");
+  btns[3].click(); await tick();
+  assert.match($(".count").textContent, /Schritt 4 \/ 5/);
+  assert.equal($$("#steps button")[3].getAttribute("aria-current"), "step");
+  assert.equal($$("#steps button")[0].getAttribute("aria-current"), null);
+  assert.ok($$("#steps button")[0].classList.contains("seen") || $$("#steps button")[3].classList.contains("seen"));
+});
+test("Tastatur: Pfeile blättern, Leertaste startet und pausiert; in Eingabefeldern passiert nichts", async () => {
+  const { $, win } = await lessonOpen();
+  key(win, "ArrowRight"); await tick();
+  assert.match($(".count").textContent, /Schritt 2 \/ 5/);
+  key(win, "ArrowLeft"); await tick();
+  assert.match($(".count").textContent, /Schritt 1 \/ 5/);
+  key(win, "ArrowRight", $("#ask-input")); await tick();
+  assert.match($(".count").textContent, /Schritt 1 \/ 5/);
+  const ev = new win.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+  win.document.body.dispatchEvent(ev);
+  assert.equal(ev.defaultPrevented, true);
+  win.location.hash = "#profil"; await tick(30);
+  key(win, "ArrowRight"); await tick(); // keine Lektion offen: kein Fehler
+});
+test("Tempo: Auswahl in der Lektion wird gespeichert und ist beim nächsten Öffnen gewählt", async () => {
+  const { $, win, db } = await lessonOpen();
+  const sel = $("#rate");
+  assert.equal(sel.value, "1");
+  sel.value = "1.15"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
+  assert.equal(db.data.get("settings/main").rate, 1.15);
+  win.location.hash = "#karte"; await tick(30);
+  await openL1($, win);
+  assert.equal($("#rate").value, "1.15");
+});
+test("Vollbild: Knopf blendet alles ausser der Tafel aus, Escape beendet es, Ansichtswechsel auch", async () => {
+  const { $, win } = await lessonOpen();
+  const root = win.document.documentElement;
+  $('[data-act="focus"]').click();
+  assert.equal(root.classList.contains("focus-mode"), true);
+  assert.equal($('[data-act="focus"]').getAttribute("aria-pressed"), "true");
+  key(win, "Escape");
+  assert.equal(root.classList.contains("focus-mode"), false);
+  $('[data-act="focus"]').click();
+  win.location.hash = "#karte"; await tick(30);
+  assert.equal(root.classList.contains("focus-mode"), false);
+});

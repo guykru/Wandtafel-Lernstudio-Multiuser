@@ -109,6 +109,25 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const profile = () => (state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "");
   const today = () => now().toISOString().slice(0, 10);
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
+  const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
+  const speechRate = () => { const r = Number(state.settings.rate); return RATES.some(([v]) => Number(v) === r) ? r : 1; };
+  // Vollbild: nur Tafel, Text und Bedienung; ein Ansichtswechsel oder Escape beendet es.
+  let focusBtn = null;
+  const setFocusMode = (on) => {
+    doc.documentElement.classList.toggle("focus-mode", !!on);
+    if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; }
+  };
+  // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
+  doc.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { setFocusMode(false); return; }
+    const keys = state.current?.keys;
+    if (!keys || (win.location.hash || "#karte") !== "#lektion" || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.defaultPrevented) return;
+    const t = ev.target;
+    if (t?.closest?.("input, textarea, select, button, a, summary, [contenteditable], #edit-box")) return;
+    const act = { ArrowRight: keys.next, ArrowLeft: keys.prev, " ": keys.toggle }[ev.key];
+    if (!act) return;
+    ev.preventDefault(); act();
+  });
 
   async function safe(fn, fallback) {
     let timer;
@@ -359,7 +378,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         return;
       }
       say("Die Tafel wird vorbereitet …");
-      const { lesson } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength() });
+      const { lesson } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(),
+        onProgress: ({ part, of }) => say(`Die Tafel wird vorbereitet … Teil ${part}${of ? " von " + of : ""}`) });
       const id = await keepLesson(lesson);
       say("");
       if (mapParts === p) await openLesson(id, { play: true }); else if (mapParts) refreshMap();
@@ -436,7 +456,26 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     voiceSel.addEventListener("change", () => voice.setMode(voiceSel.value));
 
     const seenSet = cur.seen ?? (cur.seen = new Set());
-    const showCount = (i) => { count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`; };
+    const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte" });
+    const stepBtns = lesson.steps.map((st, i) => {
+      const b = h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } },
+        h("b", { text: String(i + 1) }), h("span", { text: " " + st.title }));
+      stepList.appendChild(h("li", {}, b));
+      return b;
+    });
+    const showCount = (i) => {
+      count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`;
+      stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); });
+    };
+    const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
+    rateSel.value = String(speechRate());
+    rateSel.addEventListener("change", () => {
+      state.settings = { ...state.settings, rate: Number(rateSel.value) };
+      if (store.ready) store.saveSettings(state.settings).catch(() => {});
+    });
+    focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
+      onclick: () => setFocusMode(!doc.documentElement.classList.contains("focus-mode")) });
+    setFocusMode(doc.documentElement.classList.contains("focus-mode"));
     const firstUnseen = lesson.steps.findIndex((_, i) => !seenSet.has(i));
     const startAt = Number.isInteger(cur.startAt) ? Math.min(cur.startAt, lesson.steps.length - 1) : firstUnseen < 0 ? 0 : firstUnseen;
     cur.startAt = undefined;
@@ -446,12 +485,17 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     editBtn.hidden = true;
     const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
     flowBtn.hidden = true;
-    const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait,
+    const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, wait, rate: speechRate,
       onStep: (i) => { showCount(i); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
         flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
       onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {}); },
       onState: () => updatePlay() });
     cur.player = player;
+    cur.keys = {
+      next: () => { if (!editing()) { player.next(); updatePlay(); } },
+      prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
+      toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
+    };
     const stepTitle = h("h3", { class: "hand" });
     const editing = () => { if (!editBox.firstChild) return false; say("Speichere die Markierungen oder brich ab."); return true; };
     playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
@@ -601,11 +645,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     view.replaceChildren(...[
       h("div", { class: "frame" },
         h("div", { class: "head" }, h("h2", { class: "hand", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
-        meta, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+        meta, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
         h("div", { class: "controls" },
           h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
           h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
-          count, h("span", { class: "grow" }), flowBtn, editBtn, voiceSel, research,
+          count, h("span", { class: "grow" }), flowBtn, editBtn, voiceSel, rateSel, focusBtn, research,
           h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
         spoken, demo, noteBox,
         h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: sendQuestion })),
@@ -668,7 +712,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
       ev.preventDefault();
-      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: lessonLength() };
+      const next = { profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: lessonLength(), rate: speechRate() };
       state.settings = next; voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
       try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
     } },
@@ -703,7 +747,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const name = (win.location.hash || "#karte").slice(1);
     const id = VIEWS[name] ? name : "karte";
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-    if (id !== "lektion") stopCurrent();
+    if (id !== "lektion") { stopCurrent(); setFocusMode(false); }
     if (id === "karte") showMap();
     else if (id === "lektion") showLesson();
     else if (id === "karten") showCards();

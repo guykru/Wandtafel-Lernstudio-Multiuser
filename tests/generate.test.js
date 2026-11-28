@@ -259,3 +259,22 @@ test("lange Lektion: eine Gliederung mit mehr als 16 Titeln wird auf 16 begrenzt
   assert.equal(lesson.steps.length, 16);
   assert.match(sample.calls[3].input, /die Schritte 13 bis 16\], "terms"/);
 });
+
+// ---------- Wachsendes Tafelbild, Fortschritt ----------
+test("Prompt erklärt builds; ein Teil beginnt immer mit leerer Tafel", () => {
+  assert.match(buildLessonPrompt(args), /"builds": true/);
+  assert.match(buildLessonPrompt({ ...args, part: { outline: ["1", "2", "3", "4", "5", "6"], done: 4, to: 6, last: true } }), /Schritt 5 beginnt mit leerer Tafel/);
+});
+test("onProgress meldet jeden Teil einer langen Lektion", async () => {
+  const five = sampleLesson().steps; const four = five.slice(0, 4);
+  const outline = Array.from({ length: 12 }, (_, i) => "S" + i);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), JSON.stringify({ steps: four }), JSON.stringify({ steps: four, terms: [], cards: [] })]);
+  const seen = [];
+  await generateQuick(sample, { ...args, length: "long", onProgress: (p) => seen.push(p) });
+  assert.deepEqual(seen, [{ part: 1, of: null }, { part: 2, of: 3 }, { part: 3, of: 3 }]);
+});
+test("onProgress bleibt still, wenn ein Aufruf reicht", async () => {
+  const seen = [];
+  await generateQuick(fakeSample([good()]), { ...args, onProgress: (p) => seen.push(p) });
+  assert.deepEqual(seen, []);
+});
