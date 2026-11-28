@@ -51,7 +51,12 @@ Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
 
 | Datei | Aufgabe |
 |---|---|
-| `src/app.js` | Ansichten, Bedienung, Verdrahtung aller Teile |
+| `src/app.js` | Start, Zustand, Wechsel zwischen den Ansichten, Landkarte, Verdrahtung aller Teile |
+| `src/lesson-view.js`, `src/lesson-parts.js` | Ansicht «Lektion»; für sich stehende Teile (aktuelle Probleme, «In der Praxis», Spickzettel, Rückverweise) |
+| `src/settings-view.js` | Ansicht «Einstellungen» |
+| `src/listview.js`, `src/paths.js` | Lektionen als Liste; Lernpfade und Rückverweise |
+| `src/practice-view.js`, `src/sheet.js` | Kasten «In der Praxis»; Spickzettel |
+| `src/review.js` | Wiederholen nach Abstand (Fächer und Fälligkeit) |
 | `src/schema.js` | Lektionsformat prüfen und bereinigen (`validateLesson`, `sceneOf`) |
 | `src/generate.js` | Prompts und Erzeugung von Lektionen, Tipps und Bildschritten |
 | `src/scene.js`, `src/icons.js` | Tafelbild zeichnen, Zeiger, Ablauf-Animation |
@@ -80,6 +85,8 @@ npm test
 ```
 
 - Tests laufen mit Node 22 und jsdom (`node --test tests/*.test.js`).
+- `npm run lint` prüft mit ESLint (global installiert) auf unbekannte Namen. Nach dem Verschieben von Code zwingend, weil die Tests nicht jeden Pfad ausführen.
+- Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests; `src/app.js` verdrahtet nur. Ansichten bekommen alles, was sie brauchen, als ein Paket (`ctx`); Werte, die sich ändern, als Abfrage- oder Setzfunktion, nie als Kopie. `tests/structure.test.js` hält die Grösse von `app.js` und `lesson-view.js` fest: Wird die Grenze erreicht, wird ausgelagert, nicht die Grenze erhöht.
 - `tests/smoke/` enthält Durchläufe im Browser (Playwright mit Chrome), mit nachgestellten Claude-Fähigkeiten.
 - Nach Änderungen an `src/generate.js` den Task-Text neu erzeugen: `node task/build-prompt.js <slug> > task/queue-prompt.md`, dann den geplanten Task aktualisieren.
 

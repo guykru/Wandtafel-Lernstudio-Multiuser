@@ -1,0 +1,85 @@
+// Teile der Lektionsansicht, die für sich stehen: aktuelle Probleme, «In der Praxis», Spickzettel, Rückverweise.
+import { generateGuide } from "./generate.js";
+import { backlinks } from "./paths.js";
+import { buildPractice } from "./practice-view.js";
+import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
+
+export function issuesPart(ctx, lesson, quick, branch) {
+  const { h, formatDate } = ctx;
+  // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
+  const issuesBox = lesson.issues?.length ? h("details", { id: "issues", class: "issues" },
+    h("summary", { text: lesson.issues.length > 1 ? `${lesson.issues.length} aktuelle Probleme mit dieser Technologie` : "1 aktuelles Problem mit dieser Technologie" }),
+    h("p", { class: "meta", text: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft den aktuellen Stand.` : `Recherchiert am ${formatDate(lesson.asOf)}.` }),
+    ...lesson.issues.map((x) => {
+      // Rückmeldung direkt beim Knopf: die Meldezeile der Lektion liegt weit unten.
+      const status = h("span", { class: "msg", role: "status" });
+      const b = h("button", { type: "button", "data-act": "troubleshoot", text: "Troubleshooting-Weg erklären", onclick: async () => {
+        b.disabled = true;
+        try { await branch(`Troubleshooting: ${x.title}`, (t) => { status.textContent = t; }); } finally { b.disabled = false; }
+      } });
+      return h("div", { class: "issue" }, h("strong", { translate: "no", text: x.title }), x.text ? h("p", { translate: "no", text: x.text }) : null, h("div", { class: "controls" }, b, status));
+    })) : null;
+  return issuesBox;
+}
+
+export function practicePart(ctx, cur, lesson, quick) {
+  const { doc, sample, messageOf, profile, languageOf, clearMode, store, state, formatDate } = ctx;
+  // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
+  const practiceBox = buildPractice(doc, {
+    practice: lesson.practice,
+    note: quick ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. «Gründlich recherchieren» prüft gegen aktuelle Quellen.` : `Recherchiert am ${formatDate(lesson.asOf)}.`,
+    canGenerate: !!sample, messageOf,
+    onGenerate: async (via) => {
+      const guide = await generateGuide(sample, { lesson, via, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+      // Nur die Anleitung speichern, und zwar in die Fassung, die jetzt gilt (die Lektion kann inzwischen ersetzt oder gelöscht sein).
+      if (store.ready) await store.saveGuide(cur.id, guide, via);
+      else if (state.local.has(cur.id)) state.local.set(cur.id, { ...state.local.get(cur.id), practice: { ...lesson.practice, guide, guideVia: via } });
+      lesson.practice = { ...lesson.practice, guide, guideVia: via };
+      return guide;
+    },
+  });
+  return practiceBox;
+}
+
+export function sheetPart(ctx, lesson) {
+  const { h, doc, win, downloads, translator, state, view } = ctx;
+  // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
+  const sheetBox = h("div", { id: "sheet-box" });
+  const sheetBtn = h("button", { type: "button", "data-act": "sheet", "aria-pressed": "false", text: "Spickzettel", onclick: () => {
+    if (sheetBox.firstChild) { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); return; }
+    const sheetMsg = h("span", { id: "sheet-msg", class: "msg", role: "status" });
+    const tools = h("div", { class: "controls sheet-tools" },
+      h("button", { type: "button", "data-act": "sheet-print", text: "Drucken", onclick: () => {
+        // Eine Kopie direkt unter body: beim Drucken ist nur sie sichtbar (siehe @media print).
+        doc.getElementById("print-root")?.remove();
+        const copy = sheetBox.querySelector("#sheet")?.cloneNode(true);
+        if (copy) { copy.removeAttribute("id"); doc.body.appendChild(h("div", { id: "print-root" }, copy)); }
+        try { if (typeof win.print !== "function") throw new Error("no print"); win.print(); sheetMsg.textContent = "Öffnet sich kein Druckdialog, lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
+        catch { sheetMsg.textContent = "Drucken ist in diesem Fenster nicht möglich. Lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
+      } }),
+      h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
+        if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
+        const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung" }).map(([k, v]) => [k, translator.text(v)]));
+        try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage) }); sheetMsg.textContent = "Spickzettel übergeben."; }
+        catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
+      } }),
+      h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); doc.getElementById("print-root")?.remove(); view.querySelector("#lesson-more summary")?.focus(); } }), sheetMsg);
+    sheetBox.replaceChildren(tools, buildSheet(doc, lesson));
+    sheetBtn.setAttribute("aria-pressed", "true");
+  } });
+  return { sheetBox, sheetBtn };
+}
+
+export function backlinksPart(ctx, cur) {
+  const { h, safe, store, onLesson, allLessons, openLesson } = ctx;
+  // Rückverweise: wo diese Lektion erwähnt wird
+  const backBox = h("section", { id: "backlinks", "aria-label": "Rückverweise" });
+  backBox.hidden = true;
+  safe(() => store.listEdges(), []).then((edges) => {
+    if (!onLesson(cur)) return;
+    const from = backlinks(allLessons(), edges, cur.id);
+    backBox.hidden = from.length === 0;
+    backBox.replaceChildren(h("h3", { class: "hand", text: "Wird erwähnt in" }), h("div", { class: "chips" }, ...from.map((l) => h("button", { type: "button", class: "chip", translate: "no", text: l.title, onclick: () => openLesson(l.id, { play: false }) }))));
+  });
+  return backBox;
+}
