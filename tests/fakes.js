@@ -1,0 +1,65 @@
+// Attrappen für tts, speechSynthesis, sample, db
+export function fakeTts({ fail } = {}) {
+  let onLine = () => {};
+  const t = {
+    calls: [], stopped: 0, paused: 0, resumed: 0,
+    onLine(cb) { onLine = cb; }, onState() {},
+    async speak(lines) {
+      t.calls.push(lines);
+      if (fail) throw { code: fail };
+      for (const l of lines) { onLine({ line: 0, id: l.id }); await Promise.resolve(); }
+    },
+    stop() { t.stopped++; }, pause() { t.paused++; }, resume() { t.resumed++; },
+  };
+  return t;
+}
+export function fakeSynth() {
+  const s = {
+    spoken: [], cancelled: 0, auto: true, pending: [],
+    speak(u) { s.spoken.push(u); if (s.auto) queueMicrotask(() => u.onend && u.onend()); else s.pending.push(u); },
+    cancel() { s.cancelled++; }, pause() {}, resume() {},
+  };
+  return s;
+}
+export class FakeUtterance { constructor(text) { this.text = text; this.lang = ""; this.rate = 1; } }
+export const noWait = () => Promise.resolve();
+
+export function fakeSample(answers) {
+  const queue = [...answers];
+  const fn = async (input, opts) => {
+    fn.calls.push({ input, opts });
+    const a = queue.shift();
+    if (a === undefined) throw { code: "failed" };
+    if (a && a.throw) throw { code: a.throw };
+    return typeof a === "string" ? { text: a, truncated: false } : a;
+  };
+  fn.calls = [];
+  return fn;
+}
+
+export function fakeDb() {
+  const data = new Map();
+  const listeners = [];
+  const notify = () => listeners.forEach((l) => l());
+  const db = {
+    data, writes: 0,
+    doc(path) {
+      return {
+        async get() { const d = data.get(path); return { exists: d !== undefined, data: () => (d === undefined ? undefined : structuredClone(d)), id: path.split("/").pop() }; },
+        async set(v) { db.writes++; data.set(path, structuredClone(v)); notify(); },
+        async update(v) { db.writes++; if (!data.has(path)) throw { code: "not_found" }; data.set(path, { ...data.get(path), ...structuredClone(v) }); notify(); },
+        async delete() { db.writes++; data.delete(path); notify(); },
+      };
+    },
+    collection(name) {
+      const read = () => ({ docs: [...data.entries()].filter(([k]) => k.startsWith(name + "/") && k.split("/").length === name.split("/").length + 1)
+        .map(([k, v]) => ({ id: k.split("/").pop(), data: () => structuredClone(v) })) });
+      return {
+        async get() { return read(); },
+        doc(id) { return db.doc(name + "/" + id); },
+        onSnapshot(cb) { const l = () => cb(read()); listeners.push(l); queueMicrotask(l); return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); }; },
+      };
+    },
+  };
+  return db;
+}
