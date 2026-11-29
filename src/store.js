@@ -1,7 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
 import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
-import { cleanExtras, isEmpty } from "./extras.js";
+import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 
 export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 export const TEXT_PART = 20000;
@@ -182,8 +182,9 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string")]);
       // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
       for (const x of list(dump.extras)) {
-        const next = cleanExtras(x);
-        if (ids.has(x.id) && !isEmpty(next)) await db.doc(`extras/${x.id}`).set({ lessonId: x.id, ...next });
+        if (!ids.has(x.id)) continue;
+        const next = mergeExtras(await one(`extras/${x.id}`), x); // Vorhandenes bleibt, die Datei ergänzt
+        if (!isEmpty(next)) await db.doc(`extras/${x.id}`).set({ lessonId: x.id, ...next });
       }
       // Warteschlange: was beim Sichern offen war, ist wieder offen. Ein neues Thema, dessen Lektion es schon gibt, wurde inzwischen erledigt.
       const have = new Set((await all("lessons")).map((l) => l.id));
@@ -346,7 +347,8 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     // Erledigte Einträge bleiben nicht liegen.
     async pruneQueue() {
       if (!ready) return;
-      for (const q of (await all("queue")).filter((x) => x.status === "done")) await db.doc(`queue/${q.id}`).delete();
+      // Prüfaufträge («check») räumt applyChecks selbst weg, sobald ihr Ergebnis in der Lektion steht – sonst ginge es hier verloren.
+      for (const q of (await all("queue")).filter((x) => x.status === "done" && x.type !== "check")) await db.doc(`queue/${q.id}`).delete();
     },
     // Teil-Aktualisierung: Der Task legt sein Ergebnis im Warteschlangen-Eintrag ab; hier kommt es in die Lektion.
     // Schritte, Stand und Karten der Lektion bleiben unberührt – so bleibt auch der Fortschritt.

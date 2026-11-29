@@ -1137,7 +1137,7 @@ test("Sicherung: herunterladen übergibt eine JSON-Datei, einlesen stellt Lektio
   const file = new win.File([saved[0].data], "sicherung.json", { type: "application/json" });
   const input = $("#backup-file");
   Object.defineProperty(input, "files", { value: [file], configurable: true });
-  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60); $('[data-act="import-yes"]')?.click(); await tick(120);
   assert.ok(db.data.has("lessons/l1"));
   assert.match($("#backup-msg").textContent, /1 Lektion/);
 });
@@ -1432,7 +1432,7 @@ test("eingelesene Einstellungen gelten sofort und werden nicht vom nächsten Spe
   const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { theme: "slate", mode: "clear" } });
   const input = $("#backup-file");
   Object.defineProperty(input, "files", { value: [new win.File([dump], "s.json", { type: "application/json" })], configurable: true });
-  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(80);
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(80); $('[data-act="import-yes"]')?.click(); await tick(120);
   assert.equal(win.document.documentElement.getAttribute("data-theme"), "slate");
   assert.equal($("#mode-clear").checked, true);
   assert.match($("#backup-msg").textContent, /eingelesen/);
@@ -1621,7 +1621,7 @@ test("Sicherung einlesen gilt als Sicherung: die Erinnerung bleibt danach weg", 
   const { $, win, db } = await threeLessons();
   win.location.hash = "#profil"; await tick(40);
   const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
-  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80);
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click(); await tick(120);
   assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
 });
 test("Befehlsliste: der Name der Shell ist vor dem Übersetzen geschützt", async () => {
@@ -2016,7 +2016,7 @@ test("Sicherung einlesen behält den eingelesenen Fortschritt, auch wenn die Lek
   win.location.hash = "#profil"; await tick(40);
   const changed = { ...raw, steps: [...raw.steps].reverse() }; // die Datei enthält eine andere Fassung
   const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [changed], progress: [{ lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-27T10:00:00.000Z", cards: { c_0000000a: { box: 2, due: "2026-12-01T10:00:00.000Z" } } }] });
-  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(150);
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(150); $('[data-act="import-yes"]')?.click(); await tick(120);
   assert.deepEqual(db.data.get("progress/l1").seen, [0, 1, 2]);
   assert.equal(db.data.get("progress/l1").cards.c_0000000a.box, 2);
 });
@@ -2130,7 +2130,7 @@ test("nach dem Einlesen einer Sicherung zeigt die Lektion die eingelesene Fassun
   await openL1($, win);
   win.location.hash = "#profil"; await tick(40);
   const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...l, title: "Neue Fassung", steps: l.steps.slice(0, 2) }] });
-  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(150);
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(150); $('[data-act="import-yes"]')?.click(); await tick(120);
   win.location.hash = "#lektion"; await tick(60);
   assert.doesNotMatch($("#view").textContent, /Schritt \d \/ 5/);
 });
@@ -2147,4 +2147,12 @@ test("Stopp während «Am Stück anhören» beendet das Durchlaufen: «Wiedergab
   $('[data-act="listen-all"]').click(); await tick(60);   // die Plattform beendet das Vorlesen sofort
   $('[data-act="play"]').click(); await tick(250);
   assert.match($(".count").textContent, /Schritt [12] \/ 5/); // läuft nicht bis zum Schluss durch
+});
+
+// ---------- Befunde der App-Prüfung ----------
+test("Zweites Fenster: ändert ein anderes Fenster die Schritte einer Lektion, löscht dieses Fenster deren Fortschritt nicht", async () => {
+  const { db } = await threeLessons();
+  const l = db.data.get("lessons/hp");
+  await db.doc("lessons/hp").set({ ...l, steps: [...l.steps.slice(0, -1), { ...l.steps.at(-1), title: "Geändert im anderen Fenster" }], editedAt: "2026-11-29T11:00:00.000Z" }); await tick(80);
+  assert.deepEqual(db.data.get("progress/hp")?.seen, [0, 1]);
 });

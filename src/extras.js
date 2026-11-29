@@ -46,6 +46,13 @@ export function cleanExtras(raw) {
   const quiz = cleanQuiz(r.quiz);
   return { notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "" };
 }
+// Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
+export function mergeExtras(mine, theirs) {
+  const a = cleanExtras(mine), b = cleanExtras(theirs);
+  const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
+  return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
+    quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig });
+}
 export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length);
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.

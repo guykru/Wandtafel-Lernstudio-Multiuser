@@ -105,7 +105,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {}, mixed: false };
+  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), edits: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {}, mixed: false };
   // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
   const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
   const settingsLoaded = !!loadedSettings;
@@ -329,7 +329,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const fetchBlob = async (id) => { const r = await win.fetch("/_blob/" + id); if (!r.ok) throw new Error("image"); return r.blob(); };
   // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } });
-  const settingsCtx = { jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  const settingsCtx = { reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
   const mapCtx = { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
@@ -361,7 +361,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   state.tips = await safe(() => store.getTips(), []);
   later = await safe(() => store.getLater(), []);
   state.extras = await safe(() => store.listExtras(), {});
-  for (const l of state.lessons) state.signatures.set(l.id, signature(l));
+  for (const l of state.lessons) { state.signatures.set(l.id, signature(l)); state.edits.set(l.id, String(l.editedAt ?? "")); }
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {
     const lesson = lastId ? await safe(() => loadLesson(lastId), null) : null;
@@ -409,7 +409,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         }
       }
       if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
-      store.resetProgress(l.id).catch(() => {});
+      // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
+      const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id); state.edits.set(l.id, edit);
+      if (edit === (wasEdit ?? "")) store.resetProgress(l.id).catch(() => {});
       if (state.current?.id === l.id) {
         const fresh = { ...validateLesson(l).lesson, id: l.id };
         stopCurrent();
