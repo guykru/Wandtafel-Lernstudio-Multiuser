@@ -147,7 +147,9 @@ test("Moduswechsel zu «Entdecken» beendet die gemischte Wiederholung und entfe
 
 // ---------- Multiple Choice ----------
 const QUIZ = { questions: [{ q: "Was ist ein Host Pool?", options: ["Ein Profil", "Eine Gruppe von Session Hosts", "Ein Netzwerk", "Eine Lizenz"], correct: 1, why: "Er bündelt Session Hosts." },
-  { q: "Wer betreibt die Control Plane?", options: ["Microsoft", "Du selbst", "Citrix", "Niemand"], correct: 0, why: "Sie ist ein Dienst von Microsoft." }] };
+  { q: "Wer betreibt die Control Plane?", options: ["Microsoft", "Du selbst", "Citrix", "Niemand"], correct: 0, why: "Sie ist ein Dienst von Microsoft." },
+  { q: "Wozu dient FSLogix?", options: ["Profile auslagern", "Lizenzen zählen", "Hosts starten", "Netze trennen"], correct: 0, why: "" }] };
+const FRESH = { questions: ["Neue Frage?", "Neue Frage 2?", "Neue Frage 3?"].map((q) => ({ q, options: ["A", "B", "C", "D"], correct: 2, why: "" })) };
 const openMc = async ($, win) => { toggle($("#mc"), win); await tick(60); };
 test("Multiple Choice: beim ersten Aufklappen schreibt Claude die Fragen einmal; sie werden gespeichert und beim nächsten Mal ohne Aufruf gezeigt", async () => {
   const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ)]);
@@ -157,16 +159,15 @@ test("Multiple Choice: beim ersten Aufklappen schreibt Claude die Fragen einmal;
   assert.equal(sample.calls.length, 0, "vor dem Aufklappen kein Aufruf");
   await openMc(a.$, a.win);
   assert.equal(sample.calls.length, 1);
-  assert.match(a.$("#mc").textContent, /Frage 1 von 2/);
-  assert.equal(db.data.get("extras/l1").quiz.length, 2);
+  assert.match(a.$("#mc").textContent, /Frage 1 von 3/);
+  assert.equal(db.data.get("extras/l1").quiz.length, 3);
   const b = await boot({ db, sample });
   await openL1(b.$, b.win); await openMc(b.$, b.win);
   assert.equal(sample.calls.length, 1, "gespeicherte Fragen brauchen keinen neuen Aufruf");
   assert.equal(b.$(".mc-q").textContent, "Was ist ein Host Pool?");
 });
 test("Multiple Choice: Antwort wählen zeigt die Rückmeldung; am Schluss das Ergebnis und «Neue Fragen erzeugen» ersetzt die gespeicherten", async () => {
-  const fresh = { questions: [{ q: "Neue Frage?", options: ["A", "B", "C", "D"], correct: 2, why: "" }] };
-  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ), JSON.stringify(fresh)]);
+  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ), JSON.stringify(FRESH)]);
   const { $, $$, win } = await boot({ db, sample });
   await openL1($, win); await openMc($, win);
   $$(".mc-option").find((b) => b.textContent === "Eine Gruppe von Session Hosts").click();
@@ -175,10 +176,12 @@ test("Multiple Choice: Antwort wählen zeigt die Rückmeldung; am Schluss das Er
   $$(".mc-option").find((b) => b.textContent === "Citrix").click();
   assert.match($(".mc-feedback").textContent, /^Nicht richtig\. Richtig ist: Microsoft/);
   $('[data-act="mc-next"]').click();
-  assert.match($("#mc").textContent, /1 von 2 richtig/);
+  $$(".mc-option").find((b) => b.textContent === "Profile auslagern").click();
+  $('[data-act="mc-next"]').click();
+  assert.match($("#mc").textContent, /2 von 3 richtig/);
   $('[data-act="mc-new"]').click(); await tick(60);
   assert.equal(sample.calls.length, 2);
-  assert.deepEqual(db.data.get("extras/l1").quiz.map((q) => q.q), ["Neue Frage?"]);
+  assert.deepEqual(db.data.get("extras/l1").quiz.map((q) => q.q), ["Neue Frage?", "Neue Frage 2?", "Neue Frage 3?"]);
   assert.equal($(".mc-q").textContent, "Neue Frage?");
 });
 test("Multiple Choice: im Modus Entdecken und abgeschaltet ist der Bereich versteckt und Claude wird nicht gefragt", async () => {
@@ -225,7 +228,7 @@ test("Multiple Choice lässt sich in den Einstellungen abschalten", async () => 
 
 // ---------- Multiple Choice: Befunde aus der Prüfung ----------
 test("Multiple Choice: hat ein zweites Fenster die Fragen schon erzeugt, werden sie übernommen statt neu geschrieben", async () => {
-  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ), JSON.stringify({ questions: [{ q: "Zweite?", options: ["A", "B", "C", "D"], correct: 0, why: "" }] })]);
+  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ), JSON.stringify(FRESH)]);
   const a = await boot({ db, sample }), b = await boot({ db, sample });
   await openL1(a.$, a.win); await openL1(b.$, b.win);
   await openMc(a.$, a.win);
@@ -250,17 +253,15 @@ test("Multiple Choice: scheitert «Neue Fragen erzeugen», bleiben die bisherige
   const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions });
   const { $, $$, win } = await boot({ db, sample: fakeSample(["Unsinn"]) });
   await openL1($, win); await openMc($, win);
-  for (let i = 0; i < 2; i++) { $(".mc-option").click(); $('[data-act="mc-next"]').click(); }
   $('[data-act="mc-new"]').click(); await tick(60);
   assert.match($("#mc .msg").textContent, /nicht geklappt/);
   assert.equal($(".mc-q").textContent, "Was ist ein Host Pool?");
-  assert.equal(db.data.get("extras/l1").quiz.length, 2);
+  assert.equal(db.data.get("extras/l1").quiz.length, 3);
   assert.equal($$(".mc-option").length, 4);
 });
 test("Multiple Choice: «Nochmals» und fertig erzeugte Fragen setzen den Fokus auf die erste Antwort", async () => {
   const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions });
-  const fresh = { questions: [{ q: "Neue Frage?", options: ["A", "B", "C", "D"], correct: 2, why: "" }] };
-  const { $, win } = await boot({ db, sample: fakeSample([JSON.stringify(fresh)]) });
+  const { $, win } = await boot({ db, sample: fakeSample([JSON.stringify(FRESH)]) });
   await openL1($, win); await openMc($, win);
   const finish = () => { while ($(".mc-option")) { $(".mc-option").click(); $('[data-act="mc-next"]').click(); } };
   finish(); $('[data-act="mc-again"]').focus(); $('[data-act="mc-again"]').click();
@@ -276,9 +277,76 @@ test("Multiple Choice: eine Teil-Aktualisierung der Lektion unterbricht angefang
   const { $, win } = await boot({ db });
   await openL1($, win); await openMc($, win);
   $(".mc-option").click(); $('[data-act="mc-next"]').click();
-  assert.match($("#mc").textContent, /Frage 2 von 2/);
+  assert.match($("#mc").textContent, /Frage 2 von 3/);
   await db.doc("lessons/l1").set({ ...db.data.get("lessons/l1"), issues: [{ title: "Neues Problem", text: "neu" }], checkedAt: "2026-11-29" }); await tick(80);
   assert.equal($("#mc").open, true);
-  assert.match($("#mc").textContent, /Frage 2 von 2/);
+  assert.match($("#mc").textContent, /Frage 2 von 3/);
   assert.match($("#lesson-msg").textContent, /sobald du die Lektion neu öffnest/);
+});
+
+// ---------- Multiple Choice: kleine Befunde ----------
+test("Multiple Choice: ohne Claude und ohne gespeicherte Fragen fehlt der Bereich; mit gespeicherten gibt es ihn ohne «Neue Fragen erzeugen»", async () => {
+  const a = await boot({ db: seeded(), sample: null });
+  await openL1(a.$, a.win);
+  assert.equal(a.$("#mc"), null);
+  const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions });
+  const b = await boot({ db, sample: null });
+  await openL1(b.$, b.win); await openMc(b.$, b.win);
+  assert.equal(b.$(".mc-q").textContent, "Was ist ein Host Pool?");
+  assert.equal(b.$('[data-act="mc-new"]'), null);
+});
+test("Multiple Choice: abgeschaltet wird Claude auch beim Aufklappen nicht gefragt; ein Doppelklick löst nur einen Aufruf aus", async () => {
+  const s1 = fakeSample([JSON.stringify(QUIZ)]);
+  const a = await boot({ db: seeded({ purpose: "learn", autoPlay: false, voice: "off", aidQuiz: false }), sample: s1 });
+  await openL1(a.$, a.win); await openMc(a.$, a.win);
+  assert.equal(s1.calls.length, 0);
+  const s2 = fakeSample([JSON.stringify(QUIZ), JSON.stringify(FRESH), JSON.stringify(FRESH)]);
+  const b = await boot({ db: seeded(), sample: s2 });
+  await openL1(b.$, b.win); await openMc(b.$, b.win);
+  b.$('[data-act="mc-new"]').click(); b.$('[data-act="mc-new"]').click(); await tick(60);
+  assert.equal(s2.calls.length, 2);
+});
+test("Multiple Choice: «Neue Fragen erzeugen» steht schon unter der ersten Frage", async () => {
+  const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions });
+  const { $, win } = await boot({ db, sample: fakeSample([JSON.stringify(FRESH)]) });
+  await openL1($, win);
+  await openMc($, win);
+  assert.match($("#mc").textContent, /Frage 1 von 3/);
+  $('[data-act="mc-new"]').click(); await tick(60);
+  assert.equal($(".mc-q").textContent, "Neue Frage?");
+});
+test("Multiple Choice: scheitert das Speichern, fragt «Nochmals versuchen» Claude nicht ein zweites Mal", async () => {
+  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ), JSON.stringify(FRESH)]);
+  const { $, win } = await boot({ db, sample });
+  await openL1($, win);
+  const doc = db.doc.bind(db); let fail = true;
+  db.doc = (path) => { const d = doc(path); if (path !== "extras/l1") return d; const set = d.set; return { ...d, async set(v) { if (fail) throw { code: "unavailable" }; return set(v); } }; };
+  await openMc($, win);
+  assert.ok($('[data-act="mc-retry"]'));
+  fail = false;
+  $('[data-act="mc-retry"]').click(); await tick(60);
+  assert.equal(sample.calls.length, 1);
+  assert.equal($(".mc-q").textContent, "Was ist ein Host Pool?");
+  assert.equal(db.data.get("extras/l1").quiz.length, 3);
+});
+test("Multiple Choice: wird die Lektion gelöscht, während Claude schreibt, entsteht kein verwaister Eintrag", async () => {
+  let release; const db = seeded();
+  const sample = async () => new Promise((r) => { release = () => r({ text: JSON.stringify(QUIZ) }); });
+  const { $, win } = await boot({ db, sample });
+  await openL1($, win);
+  toggle($("#mc"), win); await tick(20);
+  await db.doc("lessons/l1").delete(); await tick(40);
+  release(); await tick(60);
+  assert.equal(db.data.has("extras/l1"), false);
+});
+test("Multiple Choice: sind die Fragen älter als die Lektion, steht ein Hinweis dabei; frisch erzeugte haben keinen", async () => {
+  const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions, quizSig: "alt|x|y" });
+  const { $, win } = await boot({ db, sample: fakeSample([JSON.stringify(FRESH)]) });
+  await openL1($, win); await openMc($, win);
+  assert.match($("#mc-stale").textContent, /Lektion wurde seither geändert/);
+  assert.equal($("#mc-stale").hidden, false);
+  $('[data-act="mc-new"]').click(); await tick(60);
+  assert.equal($("#mc-stale").hidden, true);
+  assert.ok(db.data.get("extras/l1").quizSig.length > 3);
+  assert.notEqual(db.data.get("extras/l1").quizSig, "alt|x|y");
 });

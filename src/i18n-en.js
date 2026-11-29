@@ -1117,6 +1117,8 @@ export const EN = new Map([
 ["Neue Fragen erzeugen", "Generate new questions"],
 ["Fragen von Claude sind hier nicht möglich.", "Questions from Claude are not possible here."],
 ["Multiple Choice: Auswahlfragen von Claude zur Lektion (ein Aufruf pro Lektion)", "Multiple choice: questions from Claude about the lesson (one call per lesson)"]
+,
+["Die Lektion wurde seither geändert. Die Fragen passen vielleicht nicht mehr ganz.", "The lesson has changed since then. The questions may no longer fit exactly."]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]

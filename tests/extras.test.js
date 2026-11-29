@@ -12,7 +12,7 @@ const gen = [{ front: { text: "Was ist ein Host Pool?", language: "de" }, back: 
 test("cleanExtras: aus Unbrauchbarem wird ein leeres Paket", () => {
   for (const raw of [null, 3, "x", [], { notes: "x", cards: 5, hidden: {} }]) {
     const x = cleanExtras(raw);
-    assert.deepEqual(x, { notes: [], cards: [], hidden: [], quiz: [] });
+    assert.deepEqual(x, { notes: [], cards: [], hidden: [], quiz: [], quizSig: "" });
     assert.equal(isEmpty(x), true);
   }
 });

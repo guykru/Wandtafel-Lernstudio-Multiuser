@@ -91,6 +91,13 @@ test("neue Texte: Weiterlernen, Sicherungs-Erinnerung und Fortschritt auf der Ka
   assert.equal(root.querySelector("button").textContent, "Repeat step");
   assert.equal(root.querySelector("g").getAttribute("aria-label"), "Host Pool – quick version – 2 of 5 steps seen");
 });
+test("neue Texte: Multiple Choice ist übersetzt", async () => {
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean) ?? null;
+  for (const t of ["Multiple Choice", "Auswahlfragen zur Lektion. Claude schreibt sie einmal; danach bleiben sie gespeichert.", "Claude schreibt die Fragen …", "Nochmals versuchen", "Frage 1 von 5", "Richtig.", "Nicht richtig.", "Richtig ist:",
+    "Nächste Frage", "Ergebnis zeigen", "3 von 5 richtig.", "Nochmals", "Neue Fragen erzeugen", "Die Lektion wurde seither geändert. Die Fragen passen vielleicht nicht mehr ganz.",
+    "Multiple Choice: Auswahlfragen von Claude zur Lektion (ein Aufruf pro Lektion)"]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
+});
 test("neue Texte: Notizen, Selbsttest, eigene Karten, Rückblick, Sicherung und Teil-Aktualisierung sind übersetzt", async () => {
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
   const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean) ?? null;

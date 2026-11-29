@@ -1,5 +1,4 @@
 // Multiple Choice (Lernhilfe im Modus «Lernen»): Claude schreibt pro Lektion einmal Auswahlfragen; sie werden bei der Lektion gespeichert.
-import { parseLessonText } from "./schema.js";
 import { cleanQuiz } from "./extras.js";
 import { flat } from "./explain.js";
 
@@ -19,18 +18,51 @@ export function buildQuizPrompt({ lesson, language = "de", clear = false }) {
   ].filter(Boolean).join("\n");
 }
 
+const MIN_QUIZ = 3; // weniger brauchbare Fragen gelten als misslungen
+// Claude schreibt Zahlen manchmal als Zahl und den Index als Ziffer in Anführungszeichen: beides annehmen, gespeichert wird streng.
+const lenient = (list) => (Array.isArray(list) ? list : []).map((x) => (x && typeof x === "object" && !Array.isArray(x) ? {
+  ...x,
+  options: Array.isArray(x.options) ? x.options.map((o) => (typeof o === "number" && Number.isFinite(o) ? String(o) : o)) : x.options,
+  correct: typeof x.correct === "string" && /^[0-3]$/.test(x.correct.trim()) ? Number(x.correct) : x.correct,
+} : x));
+// Das Ende der Klammer, die bei start beginnt (Zeichenketten beachtet); -1, wenn sie nicht schliesst.
+function closing(text, start) {
+  let depth = 0, inString = false, escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) { if (escaped) escaped = false; else if (c === "\\") escaped = true; else if (c === '"') inString = false; continue; }
+    if (c === '"') inString = true;
+    else if (c === "[" || c === "{") depth++;
+    else if ((c === "]" || c === "}") && --depth === 0) return i;
+  }
+  return -1;
+}
+// Sucht in der Antwort das erste JSON-Stück, das brauchbare Fragen enthält: Objekt mit "questions", blosse Liste oder einzelne Frage.
+// Begleittext, Code-Blöcke und Klammern im Begleittext stören nicht.
+export function parseQuiz(text) {
+  let best = [];
+  for (let i = 0, tries = 0; i < text.length && tries < 40; i++) {
+    if (text[i] !== "[" && text[i] !== "{") continue;
+    const end = closing(text, i);
+    if (end < 0) continue;
+    tries++;
+    let parsed;
+    try { parsed = JSON.parse(text.slice(i, end + 1)); } catch { continue; }
+    const quiz = cleanQuiz(lenient(Array.isArray(parsed) ? parsed : parsed?.questions ?? (parsed?.q ? [parsed] : null)));
+    if (quiz.length >= MIN_QUIZ) return quiz;
+    if (quiz.length > best.length) best = quiz;
+    i = end; // dieses Stück ist geprüft; dahinter weitersuchen
+  }
+  return best;
+}
+
 export async function generateQuiz(sample, { lesson, language = "de", clear = false }) {
   if (!sample) throw { code: "no_sample", message: "Fragen von Claude sind hier nicht möglich." };
   let r;
   try { r = await sample(buildQuizPrompt({ lesson, language, clear }), { modelTier: "default", cache: false }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
-  // Erwartet ist ein Objekt mit "questions"; eine blosse Liste oder eine einzelne Frage wird auch angenommen.
-  const raw = String(r?.text ?? "").trim(), a = raw.indexOf("["), o = raw.indexOf("{");
-  let parsed = null;
-  if (a >= 0 && (o < 0 || a < o)) { try { parsed = JSON.parse(raw.slice(a, raw.lastIndexOf("]") + 1)); } catch { parsed = null; } }
-  parsed ??= parseLessonText(raw);
-  const quiz = cleanQuiz(Array.isArray(parsed) ? parsed : parsed?.questions ?? (parsed?.q ? [parsed] : null));
-  if (!quiz.length) throw { code: "failed", message: "" };
+  const quiz = parseQuiz(String(r?.text ?? ""));
+  if (quiz.length < MIN_QUIZ) throw { code: "failed", message: "" };
   return quiz;
 }
 

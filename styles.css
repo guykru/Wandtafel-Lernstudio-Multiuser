@@ -464,3 +464,4 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .mc-option[data-state="right"]::after { content: "  ✓"; } .mc-option[data-state="wrong"]::after { content: "  ✗"; }
 .mc-feedback { min-height: 1.4em; margin: 6px 0; }
 .mc-feedback:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mc-foot { margin-top: 10px; } .mc-foot button { font-size: 13px; }

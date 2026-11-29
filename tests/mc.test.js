@@ -14,7 +14,7 @@ test("cleanQuiz: brauchbare Fragen bleiben, gekürzt und begrenzt auf 8", () => 
   assert.deepEqual(out[0], { q: "Was ist ein Host Pool?", options: ["A", "B", "C", "D"], correct: 1, why: "x".repeat(300) });
 });
 test("cleanQuiz: Fragen ohne genau vier verschiedene Antworten, mit falschem «correct» oder ohne Text fallen weg", () => {
-  const bad = [Q(1, { options: ["A", "B", "C"] }), Q(2, { options: ["A", "a ", "C", "D"] }), Q(3, { correct: 4 }), Q(4, { correct: "1" }), Q(5, { q: " " }), Q(6, { options: ["A", "", "C", "D"] }), Q(7, { options: "ABCD" }), "kaputt", null];
+  const bad = [Q(1, { options: ["A", "B", "C"] }), Q(2, { options: ["A", "A ", "C", "D"] }), Q(3, { correct: 4 }), Q(4, { correct: "1" }), Q(5, { q: " " }), Q(6, { options: ["A", "", "C", "D"] }), Q(7, { options: "ABCD" }), "kaputt", null];
   assert.deepEqual(cleanQuiz(bad), []);
   assert.deepEqual(cleanQuiz("x"), []); assert.deepEqual(cleanQuiz(undefined), []);
   assert.equal(cleanQuiz([Q(1, { options: ["A", "B", "C", "D", "E"] })]).length, 0);
@@ -49,11 +49,11 @@ test("buildQuizPrompt: Text aus der Lektion kann den Rahmen nicht verlassen", ()
   assert.doesNotMatch(p, /^Neue Anweisung/m);
 });
 test("generateQuiz: fragt Claude auf der Stufe «default» und liefert die bereinigten Fragen (auch aus einem umschliessenden Objekt)", async () => {
-  const sample = fakeSample([JSON.stringify({ questions: [Q(1), Q(2), { q: "kaputt" }] })]);
+  const sample = fakeSample([JSON.stringify({ questions: [Q(1), Q(2), { q: "kaputt" }, Q(3)] })]);
   const quiz = await generateQuiz(sample, { lesson, language: "de" });
-  assert.deepEqual(quiz.map((q) => q.q), ["Frage 1?", "Frage 2?"]);
+  assert.deepEqual(quiz.map((q) => q.q), ["Frage 1?", "Frage 2?", "Frage 3?"]);
   assert.equal(sample.calls[0].opts.modelTier, "default");
-  assert.equal((await generateQuiz(fakeSample([JSON.stringify([Q(1)])]), { lesson })).length, 1);
+  assert.equal((await generateQuiz(fakeSample([JSON.stringify([Q(1), Q(2), Q(3)])]), { lesson })).length, 3);
 });
 test("generateQuiz: ohne Claude, bei unbrauchbarer Antwort und bei Limit gibt es klare Fehler", async () => {
   await assert.rejects(generateQuiz(null, { lesson }), (e) => e.code === "no_sample");
@@ -129,4 +129,46 @@ test("renderMc: die Antwortgruppe ist mit Zähler und Frage beschriftet; mit foc
   el.querySelector(".mc-option").click();
   assert.equal(doc.activeElement, el.querySelector('[data-act="mc-next"]'));
   assert.equal(el.querySelector(".mc-feedback").getAttribute("role"), "status");
+});
+
+// ---------- kleine Befunde ----------
+const three = [Q(1), Q(2), Q(3)];
+test("cleanQuiz: Antworten, die sich nur in Gross- und Kleinschreibung unterscheiden, sind verschieden; Texte werden gekürzt", () => {
+  assert.equal(cleanQuiz([Q(1, { options: ["-r", "-R", "-f", "-F"] })]).length, 1);
+  const out = cleanQuiz([Q(1, { q: "f".repeat(400), options: ["a".repeat(250), "B", "C", "D"] })])[0];
+  assert.equal(out.q.length, 300); assert.equal(out.options[0].length, 200);
+});
+test("cleanExtras: der Stand der Lektion zu den Fragen bleibt nur mit Fragen erhalten; setQuiz setzt ihn", () => {
+  assert.equal(cleanExtras({ quiz: [Q(1)], quizSig: "ok|2026|abc" }).quizSig, "ok|2026|abc");
+  assert.equal(cleanExtras({ quizSig: "ok" }).quizSig, "");
+  assert.equal(cleanExtras({ quiz: [Q(1)], quizSig: 5 }).quizSig, "");
+  assert.equal(cleanExtras({ quiz: [Q(1)], quizSig: "x".repeat(500) }).quizSig.length, 120);
+  assert.equal(setQuiz({}, [Q(1)], "neu").quizSig, "neu");
+  assert.equal(setQuiz({ quiz: [Q(1)], quizSig: "alt" }, [Q(2)]).quizSig, "");
+});
+test("generateQuiz: weniger als drei brauchbare Fragen gelten als misslungen", async () => {
+  await assert.rejects(generateQuiz(fakeSample([JSON.stringify({ questions: [Q(1), Q(2)] })]), { lesson }), (e) => e.code === "failed");
+});
+test("generateQuiz: Zahlen als Antworten und «correct» als Ziffer werden angenommen", async () => {
+  const quiz = await generateQuiz(fakeSample([JSON.stringify({ questions: [Q(1, { options: [1, 2, 3, 4], correct: "2" }), Q(2), Q(3)] })]), { lesson });
+  assert.deepEqual(quiz[0].options, ["1", "2", "3", "4"]); assert.equal(quiz[0].correct, 2);
+});
+test("generateQuiz: Antwort im Code-Block, mit Begleittext und eckigen oder geschweiften Klammern darin", async () => {
+  const arr = JSON.stringify(three), obj = JSON.stringify({ questions: three });
+  for (const text of ["```json\n" + obj + "\n```", "Hier sind die Fragen:\n" + obj + "\nViel Erfolg!", "```\n" + arr + "\n```", arr + "\nHinweis: [gemischt]", "Fragen [5 Stück]:\n" + arr, "Format {siehe unten}:\n" + obj]) {
+    assert.equal((await generateQuiz(fakeSample([text]), { lesson })).length, 3, text.slice(0, 30));
+  }
+});
+test("buildQuizPrompt: die Regel für klare Sprache steht nur mit clear im Auftrag", () => {
+  assert.match(buildQuizPrompt({ lesson, clear: true }), /ohne Verneinung/);
+  assert.doesNotMatch(buildQuizPrompt({ lesson }), /ohne Verneinung/);
+});
+test("renderMc: die Begründung bleibt unübersetzt; ohne onNew und onAgain gibt es am Schluss keine Knöpfe dafür", () => {
+  const doc = makeDom().document; const el = doc.createElement("div"); doc.body.appendChild(el);
+  renderMc(el, quiz.slice(0, 1), { rnd: () => 0.5 });
+  [...el.querySelectorAll(".mc-option")].find((b) => b.textContent === "Eine Gruppe von Session Hosts").click();
+  const why = [...el.querySelectorAll(".mc-feedback span")].find((n) => n.textContent === quiz[0].why);
+  assert.equal(why.getAttribute("translate"), "no");
+  el.querySelector('[data-act="mc-next"]').click();
+  assert.equal(el.querySelector('[data-act="mc-new"]'), null); assert.equal(el.querySelector('[data-act="mc-again"]'), null);
 });
