@@ -9,7 +9,7 @@ import { jumpLogLines } from "./jump-log.js";
 let offVoices = null;
 
 export async function showSettings(ctx) {
-  const { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
+  const { reroute, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
@@ -174,6 +174,8 @@ export async function showSettings(ctx) {
       keepSetting({ lastBackup: now().toISOString() }); // die eingelesene Datei ist die Sicherung
       applyTheme(state.settings.theme); applyCalm(calmOn()); applyPurpose(); applyUiLanguage(state.settings.uiLanguage);
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+      // Inzwischen in einer anderen Ansicht: die Einstellungen nicht darüberzeichnen, sondern jene Ansicht mit dem neuen Stand zeigen.
+      if ((win.location.hash || "#karte") !== "#profil") { reroute(); return; }
       await again();
       const m = doc.getElementById("backup-msg");
       if (m) sentences(m, [`${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`,

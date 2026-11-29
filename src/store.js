@@ -347,7 +347,8 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     // Erledigte Einträge bleiben nicht liegen.
     async pruneQueue() {
       if (!ready) return;
-      for (const q of (await all("queue")).filter((x) => x.status === "done")) await db.doc(`queue/${q.id}`).delete();
+      // Prüfaufträge («check») räumt applyChecks selbst weg, sobald ihr Ergebnis in der Lektion steht – sonst ginge es hier verloren.
+      for (const q of (await all("queue")).filter((x) => x.status === "done" && x.type !== "check")) await db.doc(`queue/${q.id}`).delete();
     },
     // Teil-Aktualisierung: Der Task legt sein Ergebnis im Warteschlangen-Eintrag ab; hier kommt es in die Lektion.
     // Schritte, Stand und Karten der Lektion bleiben unberührt – so bleibt auch der Fortschritt.

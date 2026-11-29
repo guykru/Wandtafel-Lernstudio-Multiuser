@@ -217,7 +217,9 @@ export function showLesson(ctx) {
     const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo;
     tabs.enable("commands", hasCmd); tabs.dot("commands", hasCmd); tabs.enable("demo", hasDemo); tabs.dot("demo", hasDemo);
     tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
-    tabs.pick("text", { silent: true });
+    // Zurück auf «Erklärung» – ausser im offenen Reiter wird gerade getippt oder geübt (die Wiedergabe soll einem nichts unter den Händen wegnehmen).
+    const tab = tabs.current(), here = doc.getElementById(`panel-${tab}`);
+    if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
   };
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
@@ -384,6 +386,7 @@ export function showLesson(ctx) {
             if (store.ready) { await store.saveLesson(full); await store.resetProgress(cur.id); } else state.local.set(cur.id, full);
             state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
             if (onLesson(cur)) await openLesson(cur.id, { play: true });
+            else if (state.current === cur) state.current = { id: cur.id, lesson: full, play: false, player: null }; // inzwischen in einer anderen Ansicht: beim Zurückkehren gilt die neue Fassung
           } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { regenerating = false; regenBtn.disabled = false; cur.busy = null; }
         } }),
         h("button", { type: "button", text: "Abbrechen", onclick: () => regenBox.replaceChildren() }))));

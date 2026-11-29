@@ -71,3 +71,63 @@ test("Sicherung einlesen scheitert mittendrin: Bilder schon geschriebener Lektio
   assert.equal(assets.deleted.includes(kept), false, "das Bild der geschriebenen Lektion bleibt");
   assert.equal(assets.deleted.length, 1);
 });
+
+const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+// ---------- 3: «Neu erzeugen» und währenddessen weggehen ----------
+test("«Neu erzeugen»: wer währenddessen zur Landkarte wechselt, sieht beim Zurückkehren die neue Fassung", async () => {
+  const db = seeded();
+  const fresh = sampleLesson(); fresh.steps[0].title = "Neu gebaut";
+  let release; const sample = async () => new Promise((r) => { release = () => r({ text: JSON.stringify(fresh) }); });
+  const { $, win } = await boot({ db, sample });
+  await openL1($, win);
+  $('[data-act="regenerate"]').click(); $('[data-act="regenerate-confirm"]').click(); await tick(20);
+  win.location.hash = "#karte"; await tick(40);
+  release(); await tick(80);
+  assert.equal(db.data.get("lessons/l1").steps[0].title, "Neu gebaut");
+  win.location.hash = "#lektion"; await tick(60);
+  assert.match($("#steps button").textContent, /Neu gebaut/);
+});
+// ---------- 5: Prüfergebnis darf nicht verloren gehen ----------
+test("pruneQueue lässt erledigte Prüfaufträge stehen: ihr Ergebnis übernimmt applyChecks, nicht der Besen", async () => {
+  const db = fakeDb(), s = createStore(db);
+  db.data.set("queue/q1", { id: "q1", type: "check", lessonId: "l1", status: "done", result: { issues: [] } });
+  db.data.set("queue/q2", { id: "q2", type: "research", status: "done" });
+  await s.pruneQueue();
+  assert.equal(db.data.has("queue/q1"), true);
+  assert.equal(db.data.has("queue/q2"), false);
+});
+// ---------- 6: Reiter springt nicht unter den Händen weg ----------
+test("Schrittwechsel lässt den Reiter «Fragen und Notizen» stehen, solange dort getippt wird; sonst gilt wieder «Erklärung»", async () => {
+  const { $, win } = await boot({ db: seeded() });
+  await openL1($, win);
+  $("#tab-ask").click();
+  $("#ask-input").value = "Halb getippt"; $("#ask-input").focus();
+  $('[data-act="next"]').click(); await tick(30);
+  assert.equal($("#tab-ask").getAttribute("aria-selected"), "true");
+  assert.equal($("#panel-ask").hidden, false);
+  $("#ask-input").value = ""; $('[data-act="next"]').focus();
+  $('[data-act="next"]').click(); await tick(30);
+  assert.equal($("#tab-text").getAttribute("aria-selected"), "true");
+});
+test("Schrittwechsel lässt den Reiter «Üben» stehen, solange Auswahlfragen angefangen sind", async () => {
+  const db = seeded({ autoPlay: false, voice: "off", purpose: "learn" });
+  db.data.set("extras/l1", { quiz: [1, 2, 3].map((n) => ({ ...Q, q: `Frage ${n}?` })) });
+  const { $, win } = await boot({ db });
+  await openL1($, win);
+  $("#tab-test").click(); $("#mc").open = true; $("#mc").dispatchEvent(new win.Event("toggle")); await tick(40);
+  assert.ok($(".mc-q"));
+  $('[data-act="next"]').click(); await tick(30);
+  assert.equal($("#tab-test").getAttribute("aria-selected"), "true");
+});
+// ---------- 2: Einlesen endet nach dem Verlassen der Einstellungen ----------
+test("Sicherung einlesen: wer währenddessen zur Landkarte wechselt, behält die Landkarte", async () => {
+  const db = seeded();
+  const doc = db.doc.bind(db); // das Schreiben der Lektion dauert: so endet das Einlesen sicher erst nach dem Wechsel
+  db.doc = (path) => { const d = doc(path); return path === "lessons/neu" ? { ...d, async set(v) { await tick(80); return d.set(v); } } : d; };
+  const { $, win } = await boot({ db, hash: "#profil" });
+  pick(win, $("#backup-file"), fileOf(win, { app: "wandtafel-lernstudio", version: 2, lessons: [{ ...sampleLesson(), id: "neu", title: "Neu" }] })); await tick(30);
+  win.location.hash = "#karte"; await tick(250);
+  assert.ok(db.data.has("lessons/neu"));
+  assert.equal($("#backup-file"), null, "die Einstellungen liegen nicht über der Landkarte");
+  assert.ok($("svg.map"));
+});
