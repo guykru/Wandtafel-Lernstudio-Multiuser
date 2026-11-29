@@ -2,8 +2,18 @@
 // Dient der Fehlersuche (sichtbar unter Einstellungen → «In diesem Fenster»); ändert am Verhalten nichts.
 const two = (n) => String(n).padStart(2, "0");
 
-export function createJumpLog(win, { clock = () => Date.now(), context = () => "" } = {}) {
-  const entries = [];
+// storage (z. B. sessionStorage): das Protokoll übersteht damit ein Neuladen der Seite – ein Neuladen ist selbst ein Eintrag («App geladen»).
+// every(fn, ms) und visible(): für den Wächter, der bemerkt, wenn die Seite mehrere Sekunden nicht reagiert hat.
+const KEY = "wandtafel.jumps", MAX = 30;
+export function createJumpLog(win, { clock = () => Date.now(), context = () => "", storage = null, every = null, visible = () => true } = {}) {
+  let entries = [];
+  try { const old = JSON.parse(storage?.getItem(KEY) ?? "[]"); if (Array.isArray(old)) entries = old.filter((e) => e && typeof e === "object" && Number.isFinite(e.at)).slice(-MAX); } catch { /* dann ohne Früheres */ }
+  const keep = () => { if (entries.length > MAX) entries = entries.slice(-MAX); try { storage?.setItem(KEY, JSON.stringify(entries)); } catch { /* nur Komfort */ } };
+  const event = (text) => { entries.push({ at: clock(), text: String(text), context: String(context() ?? "") }); keep(); };
+  if (storage) event("App geladen");
+  // Wächter: Kommt der Sekundentakt viel zu spät, hat die Seite solange nichts getan (Hänger). Verborgene Fenster drosselt der Browser: das zählt nicht.
+  let beat = clock(), wasVisible = visible();
+  every?.(() => { const t = clock(), vis = visible(); if (vis && wasVisible && t - beat > 4000) event(`Seite hat ${Math.round((t - beat) / 1000)} s nicht reagiert`); beat = t; wasVisible = vis; }, 1000);
   let lastY = win.scrollY ?? 0, lastH = win.innerHeight ?? 0, lastInput = -Infinity;
   const touched = () => { lastInput = clock(); };
   for (const ev of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) win.addEventListener(ev, touched, { passive: true, capture: true });
@@ -29,17 +39,18 @@ export function createJumpLog(win, { clock = () => Date.now(), context = () => "
       entries.push({ at: t, from: Math.round(lastY), to: Math.round(y), height: [Math.round(lastH), Math.round(h)], focus: a?.id || a?.getAttribute?.("data-act") || a?.tagName || "", context: String(context() ?? ""),
         cause: lastCall && t - lastCall.at <= 400 ? lastCall.text : "", mark: lastMark ? { name: lastMark.name, ago: Math.round(t - lastMark.at) } : null,
         page: Math.round(win.document.documentElement?.scrollHeight ?? 0) });
-      if (entries.length > 20) entries.shift();
+      keep();
     }
     lastY = y; lastH = h;
   }, { passive: true });
   // mark(name): die App meldet, was gerade geschah (neuer Schritt, neue Zeile der Stimme); der nächste Sprung nennt es mit dem Abstand.
-  return { list: () => entries.map((e) => ({ ...e })), mark: (n) => { lastMark = { name: String(n), at: clock() }; } };
+  return { event, list: () => entries.map((e) => ({ ...e })), mark: (n) => { lastMark = { name: String(n), at: clock() }; } };
 }
 
 export function jumpLogLines(list) {
   return (Array.isArray(list) ? list : []).slice().reverse().map((e) => {
     const d = new Date(e.at);
+    if (e.text) return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())} · ${e.text}${e.context ? ` · ${e.context}` : ""}`;
     const size = e.height?.[0] !== e.height?.[1] ? `, Fensterhöhe ${e.height[0]} → ${e.height[1]}` : "";
     const cause = e.cause === undefined ? "" : ` · Auslöser: ${e.cause || "kein Aufruf aus der App (Browser oder Umgebung)"}`;
     const mark = e.mark ? ` · ${e.mark.ago} ms nach: ${e.mark.name}` : "";

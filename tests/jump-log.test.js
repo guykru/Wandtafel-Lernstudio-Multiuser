@@ -27,10 +27,10 @@ test("Scrollen kurz nach Mausrad, Taste oder Klick zählt nicht; kleine Bewegung
   tick(2000); scroll(900);
   assert.equal(log.list().length, 1);
 });
-test("höchstens 20 Einträge; die Zeilen sind lesbar und die neueste steht zuerst", () => {
+test("höchstens 30 Einträge; die Zeilen sind lesbar und die neueste steht zuerst", () => {
   const { log, scroll, tick } = setup();
-  for (let i = 1; i <= 25; i++) { tick(1000); scroll(i % 2 ? 500 : 0); }
-  assert.equal(log.list().length, 20);
+  for (let i = 1; i <= 35; i++) { tick(1000); scroll(i % 2 ? 500 : 0); }
+  assert.equal(log.list().length, 30);
   const lines = jumpLogLines(log.list());
   assert.match(lines[0], /^\d{2}:\d{2}:\d{2} · von 0 nach 500 · Fokus: .+ · Schritt 2, Claude-Stimme · Auslöser: kein Aufruf aus der App \(Browser oder Umgebung\)$/);
   assert.deepEqual(jumpLogLines(null), []);
@@ -67,4 +67,37 @@ test("mark() hält das letzte Ereignis fest (Schritt, Zeile der Stimme): die Zei
   assert.deepEqual(e.mark, { name: "neue Zeile der Stimme", ago: 120 });
   assert.match(jumpLogLines(log.list())[0], /120 ms nach: neue Zeile der Stimme/);
   assert.match(jumpLogLines(log.list())[0], /Seitenhöhe \d+/);
+});
+
+// ---------- Ereignisse, Hänger und Neuladen ----------
+function setup2({ stored = null } = {}) {
+  const win = makeDom(); let t = 100000, tickFn = null, visible = true; const mem = new Map(stored ? [["wandtafel.jumps", stored]] : []);
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const log = createJumpLog(win, { clock: () => t, context: () => "#karte", storage, every: (fn) => { tickFn = fn; }, visible: () => visible });
+  return { log, mem, tick: (ms) => { t += ms; tickFn?.(); }, hide: (v) => { visible = !v; } };
+}
+test("event() hält ein Ereignis mit Zeit und Zusammenhang fest; die Zeile nennt es", () => {
+  const { log } = setup2();
+  log.event("Browser-Vollbild von aussen beendet");
+  const e = log.list().at(-1);
+  assert.equal(e.text, "Browser-Vollbild von aussen beendet"); assert.equal(e.context, "#karte");
+  assert.match(jumpLogLines(log.list())[0], /^\d{2}:\d{2}:\d{2} · Browser-Vollbild von aussen beendet · #karte$/);
+});
+test("das Protokoll übersteht ein Neuladen: beim Start steht «App geladen», Früheres bleibt davor", () => {
+  const a = setup2();
+  assert.equal(a.log.list().at(-1).text, "App geladen");
+  a.log.event("etwas");
+  const b = setup2({ stored: a.mem.get("wandtafel.jumps") });
+  assert.deepEqual(b.log.list().map((e) => e.text), ["App geladen", "etwas", "App geladen"]);
+  const c = setup2({ stored: "kaputt{" });
+  assert.deepEqual(c.log.list().map((e) => e.text), ["App geladen"]);
+});
+test("reagiert die Seite mehrere Sekunden nicht, steht das im Protokoll – nicht aber, wenn das Fenster verborgen war", () => {
+  const { log, tick, hide } = setup2();
+  tick(1000); tick(1000);
+  assert.equal(log.list().filter((e) => /nicht reagiert/.test(e.text ?? "")).length, 0);
+  tick(6000);
+  assert.match(log.list().at(-1).text, /^Seite hat 6 s nicht reagiert$/);
+  hide(true); tick(60000); hide(false); tick(1000); tick(1000);
+  assert.equal(log.list().filter((e) => /nicht reagiert/.test(e.text ?? "")).length, 1, "verborgene Fenster werden gedrosselt: das ist kein Hänger");
 });
