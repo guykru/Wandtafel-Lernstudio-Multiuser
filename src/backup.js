@@ -55,3 +55,16 @@ export async function restoreImages(dump, assets, known = {}) {
     ? { ...l, steps: l.steps.map((st) => (moved.has(st?.image?.assetId) ? { ...st, image: { ...st.image, assetId: moved.get(st.image.assetId) } } : st)) } : l));
   return { dump: { ...dump, lessons }, restored: uploaded.length, failed, uploaded, moved: Object.fromEntries(moved) };
 }
+
+// Sicherung zusammenstellen und dem Browser zum Speichern übergeben. Liefert, was drin ist (für die Meldung).
+export async function saveBackup({ store, downloads, fetchBlob, today }) {
+  if (!downloads) throw { code: "no_downloads" };
+  const dump = await store.exportAll();
+  const pics = await collectImages(dump.lessons, fetchBlob);
+  dump.images = pics.images;
+  await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
+  return { lessons: dump.lessons.length, images: pics.images.length, missing: pics.missing };
+}
+// Die Meldung dazu, Satz für Satz (jeder lässt sich für sich übersetzen).
+export const backupSentences = (r) => [`Sicherung mit ${r.lessons} ${r.lessons === 1 ? "Lektion" : "Lektionen"}${r.images ? ` und ${r.images === 1 ? "1 Bild" : `${r.images} Bildern`}` : ""} übergeben.`,
+  r.missing ? `${r.missing === 1 ? "1 Bild liess sich nicht lesen und fehlt" : `${r.missing} Bilder liessen sich nicht lesen und fehlen`} in der Datei.` : ""].filter(Boolean);

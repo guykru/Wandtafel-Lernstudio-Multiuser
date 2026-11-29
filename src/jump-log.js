@@ -5,15 +5,23 @@ const two = (n) => String(n).padStart(2, "0");
 // storage (z. B. sessionStorage): das Protokoll übersteht damit ein Neuladen der Seite – ein Neuladen ist selbst ein Eintrag («App geladen»).
 // every(fn, ms) und visible(): für den Wächter, der bemerkt, wenn die Seite mehrere Sekunden nicht reagiert hat.
 const KEY = "wandtafel.jumps", MAX = 30;
-export function createJumpLog(win, { clock = () => Date.now(), context = () => "", storage = null, every = null, visible = () => true } = {}) {
+// navType(): Art des Seitenaufrufs laut Browser ("reload", "navigate", …), für den Eintrag «App geladen».
+export function createJumpLog(win, { clock = () => Date.now(), context = () => "", storage = null, every = null, visible = () => true, navType = () => "" } = {}) {
   let entries = [];
   try { const old = JSON.parse(storage?.getItem(KEY) ?? "[]"); if (Array.isArray(old)) entries = old.filter((e) => e && typeof e === "object" && Number.isFinite(e.at)).slice(-MAX); } catch { /* dann ohne Früheres */ }
   const keep = () => { if (entries.length > MAX) entries = entries.slice(-MAX); try { storage?.setItem(KEY, JSON.stringify(entries)); } catch { /* nur Komfort */ } };
   const event = (text) => { entries.push({ at: clock(), text: String(text), context: String(context() ?? "") }); keep(); };
-  if (storage) event("App geladen");
+  if (storage) {
+    // Endete die vorherige Seite ohne «Seite wird entladen», ist sie abgestürzt oder wurde vom Browser beendet (z. B. nach «Seite antwortet nicht»).
+    const last = entries.at(-1), beatAt = Number(storage.getItem(KEY + ".beat"));
+    if (last && last.text !== "Seite wird entladen") { const d = new Date(Number.isFinite(beatAt) && beatAt ? beatAt : last.at); event(`Vorherige Seite endete ohne Abmeldung (abgestürzt oder vom Browser beendet); letztes Lebenszeichen ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`); }
+    const kind = { reload: " (neu geladen)", navigate: " (erster Aufruf)", back_forward: " (vor/zurück)" }[navType()] ?? "";
+    event(`App geladen${kind}`);
+    win.addEventListener("pagehide", () => event("Seite wird entladen"));
+  }
   // Wächter: Kommt der Sekundentakt viel zu spät, hat die Seite solange nichts getan (Hänger). Verborgene Fenster drosselt der Browser: das zählt nicht.
   let beat = clock(), wasVisible = visible();
-  every?.(() => { const t = clock(), vis = visible(); if (vis && wasVisible && t - beat > 4000) event(`Seite hat ${Math.round((t - beat) / 1000)} s nicht reagiert`); beat = t; wasVisible = vis; }, 1000);
+  every?.(() => { const t = clock(), vis = visible(); if (vis && wasVisible && t - beat > 4000) event(`Seite hat ${Math.round((t - beat) / 1000)} s nicht reagiert`); beat = t; wasVisible = vis; try { storage?.setItem(KEY + ".beat", String(t)); } catch { /* nur Komfort */ } }, 1000);
   let lastY = win.scrollY ?? 0, lastH = win.innerHeight ?? 0, lastInput = -Infinity;
   const touched = () => { lastInput = clock(); };
   for (const ev of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) win.addEventListener(ev, touched, { passive: true, capture: true });

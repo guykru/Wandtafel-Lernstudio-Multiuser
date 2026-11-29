@@ -3,7 +3,8 @@
 //
 // Gesteuert wird über einen Soll-Zustand (goal), nicht über einzelne Ein/Aus-Aufrufe: Klicks kurz hintereinander ändern nur das Soll,
 // und die Schritte laufen nacheinander ab, bis Ist und Soll übereinstimmen. So bleibt nach «aus, gleich wieder ein» nichts hängen.
-export function createFullscreen(doc, { onExit = () => {} } = {}) {
+// onChange(an): jeder Wechsel, für das Protokoll.
+export function createFullscreen(doc, { onExit = () => {}, onChange = () => {} } = {}) {
   const root = doc.documentElement;
   const request = root.requestFullscreen ?? root.webkitRequestFullscreen, leave = doc.exitFullscreen ?? doc.webkitExitFullscreen;
   const enabled = () => !!(doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled) && typeof request === "function" && typeof leave === "function";
@@ -25,8 +26,10 @@ export function createFullscreen(doc, { onExit = () => {} } = {}) {
     draw();
   }));
   const draw = () => { if (!btn) return; btn.hidden = !enabled(); btn.setAttribute("aria-pressed", active() ? "true" : "false"); }; // fester Name, der Zustand steht in aria-pressed (und ist hervorgehoben)
+  let was = active();
   const changed = () => {
     draw(); waiting.splice(0).forEach((f) => f());
+    if (active() !== was) { was = active(); try { onChange(was); } catch { /* das Protokoll darf nie stören */ } }
     // Von aussen beendet (Escape, Browser): die App zieht nach. Ein eigenes Beenden meldet sich nicht.
     if (!active() && !own && goal) { goal = false; byLesson = false; onExit(); }
   };

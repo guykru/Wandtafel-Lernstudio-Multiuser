@@ -459,3 +459,24 @@ test("Einstellungen: der Kopfbereich der Landkarte steht auf «Kompakt» und lä
   win.location.hash = "#karte"; await tick(60);
   assert.equal($("#new-form").hidden, false);
 });
+
+// ---------- ganze Landkarte löschen ----------
+test("Löschmodus: «Alle Lektionen löschen» bietet die Sicherung an, lädt sie herunter und löscht erst nach der Rückfrage alles", async () => {
+  const db = seeded(); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zweite" }); db.data.set("progress/l2", { lessonId: "l2", seen: [0], lastVisit: "x" });
+  const saved = [];
+  const { $, win } = await boot({ db, caps: { downloads: { save: async (f) => { saved.push(f); } } } });
+  assert.equal($('[data-act="delete-all"]').hidden, true, "nur im Löschmodus");
+  $('[data-act="tidy"]').click(); await tick();
+  assert.equal($('[data-act="delete-all"]').hidden, false);
+  $('[data-act="delete-all"]').click(); await tick();
+  assert.match($("#map-delete-box").textContent, /Alle 2 Lektionen löschen\?/);
+  $('[data-act="delete-all-backup"]').click(); await tick(120);
+  assert.equal(saved.length, 1);
+  assert.equal(JSON.parse(saved[0].data).lessons.length, 2);
+  assert.ok(db.data.get("settings/main").lastBackup, "die Sicherung zählt als Sicherung");
+  assert.equal(db.data.has("lessons/l1"), true, "noch nichts gelöscht");
+  assert.match($("#map-delete-box").textContent, /Sicherung mit 2 Lektionen übergeben\./);
+  $('[data-act="delete-confirm"]').click(); await tick(150);
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("lessons/") || k.startsWith("progress/")).length, 0);
+  assert.equal(win.document.querySelectorAll("svg.map .node").length, 0);
+});
