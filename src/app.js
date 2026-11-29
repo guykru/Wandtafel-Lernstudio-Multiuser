@@ -14,7 +14,7 @@ import { showLesson as showLessonView } from "./lesson-view.js";
 import { showSettings as showSettingsView } from "./settings-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
-import { createJumpLog } from "./jump-log.js";
+import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -53,7 +53,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const recall = () => { try { return win.localStorage.getItem("wandtafel.lesson"); } catch { return null; } };
 
   // Gerüst
-  const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
+  const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, logoSvg(doc), h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
   // Designs zur Auswahl; die Wahl gilt sofort und wird gespeichert.
   const THEMES = [["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["flexunite", "fleXunite"], ["modern", "Dunkel"]];
   const applyTheme = (t) => {
@@ -204,8 +204,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let focusBtn = null;
   const setFocusMode = (on) => {
     doc.documentElement.classList.toggle("focus-mode", !!on);
-    if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; }
+    if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
+  const fullscreen = createFullscreen(doc, { onExit: () => { if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); } }); nav.appendChild(fullscreen.button(h));
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
@@ -329,7 +330,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const fetchBlob = async (id) => { const r = await win.fetch("/_blob/" + id); if (!r.ok) throw new Error("image"); return r.blob(); };
   // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } });
-  const settingsCtx = { reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  const settingsCtx = { fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
   const mapCtx = { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
@@ -433,16 +434,6 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.current?.updateResearch?.();
   }, watchFailed);
 
-  // Eigenes Symbol im Fenster der installierten App
-  try {
-    if (desktop?.app?.dock) {
-      const c = doc.createElement("canvas"); c.width = c.height = 256;
-      const g = c.getContext("2d");
-      g.fillStyle = "#6b4a2b"; g.fillRect(0, 0, 256, 256);
-      g.fillStyle = "#2f4636"; g.fillRect(22, 22, 212, 212);
-      g.strokeStyle = "#F1EFE8"; g.lineWidth = 12; g.lineCap = "round"; g.lineJoin = "round";
-      g.beginPath(); g.moveTo(64, 84); g.lineTo(96, 176); g.lineTo(128, 112); g.lineTo(160, 176); g.lineTo(192, 84); g.stroke();
-      desktop.app.dock.setIcon(c.toDataURL("image/png")).catch(() => {});
-    }
-  } catch { /* Symbol ist nur Zierde */ }
+  // Eigenes Symbol im Fenster der installierten App (nur Zierde)
+  const icon = desktop?.app?.dock ? dockIcon(doc) : null; if (icon) { try { desktop.app.dock.setIcon(icon).catch(() => {}); } catch { /* egal */ } }
 }

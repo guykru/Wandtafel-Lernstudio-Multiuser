@@ -86,3 +86,16 @@ export function fakeAssets() {
   return a;
 }
 export const withImages = (sample, maxCount = 5) => { sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount, maxInputBytes: 20971520, mediaTypes: ["image/png", "image/jpeg", "image/webp"] } }); return sample; };
+
+// Browser-Vollbild nachgestellt: enabled = erlaubt, deny = der Browser lehnt ab (änderbar über fake.deny), delay = Millisekunden bis zum Wechsel (wie im echten Browser).
+export function fakeFullscreen(win, { enabled = true, deny = false, delay = 0 } = {}) {
+  const doc = win.document, root = doc.documentElement; let el = null;
+  const fake = { calls: { enter: 0, exit: 0 }, deny, leave: () => change(null) };
+  Object.defineProperty(doc, "fullscreenEnabled", { get: () => enabled, configurable: true });
+  Object.defineProperty(doc, "fullscreenElement", { get: () => el, configurable: true });
+  const change = (to) => { el = to; doc.dispatchEvent(new win.Event("fullscreenchange")); };
+  const later = () => (delay ? new Promise((r) => setTimeout(r, delay)) : Promise.resolve());
+  root.requestFullscreen = async () => { fake.calls.enter++; if (fake.deny) throw new TypeError("not allowed"); await later(); change(root); };
+  doc.exitFullscreen = async () => { fake.calls.exit++; await later(); change(null); };
+  return fake;
+}
