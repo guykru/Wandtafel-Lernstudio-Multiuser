@@ -351,3 +351,21 @@ test("K9: Kommt der Abgleich doch noch, verschwindet die Meldung über nicht gel
 test("Sicherung: die Rückfrage mit genau einer vorhandenen Lektion ist auch auf Englisch richtig", () => {
   assert.equal(tr("1 davon gibt es schon: Inhalt und Fortschritt werden durch den Stand aus der Datei ersetzt."), "1 of them already exists: content and progress will be replaced by the state from the file.");
 });
+
+// ---------- Liste nach Thema: gespeicherte alte Wahl ----------
+test("Liste: eine vor «Nach Thema» gespeicherte Sortierung gilt nicht mehr; eine danach gewählte bleibt", async () => {
+  const start = async (prep) => {
+    const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/" });
+    prep(win.localStorage);
+    await startApp({ claude: { use: async (n) => ({ db: seeded(), sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+    await tick();
+    return win;
+  };
+  const a = await start((ls) => { ls.setItem("wandtafel.mapview", "list"); ls.setItem("wandtafel.listsort", "title"); });
+  assert.equal(a.document.querySelector("#list-sort").value, "topic");
+  assert.ok(a.document.querySelector("#lesson-list ul.topiclist"));
+  const sel = a.document.querySelector("#list-sort"); sel.value = "progress"; sel.dispatchEvent(new a.Event("change", { bubbles: true }));
+  const saved = Object.fromEntries(Object.keys(a.localStorage).map((k) => [k, a.localStorage.getItem(k)]));
+  const b = await start((ls) => { for (const [k, v] of Object.entries(saved)) ls.setItem(k, v); });
+  assert.equal(b.document.querySelector("#list-sort").value, "progress");
+});

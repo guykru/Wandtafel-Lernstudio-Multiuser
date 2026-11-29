@@ -284,12 +284,12 @@ export function createMapView(ctx) {
     };
     // Liste statt Karte
     let listOn = false, listSort = "topic";
-    try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort") || "topic"; } catch { /* Standard */ }
-    if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "topic";
+    try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort2") || "topic"; } catch { /* Standard */ }
+    if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "topic"; // Schlüssel «listsort2»: eine Wahl aus der Zeit vor «Nach Thema» gilt nicht mehr
     const listBox = h("div", { id: "lesson-list" });
     const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
     listSel.value = listSort;
-    listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
+    listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort2", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
     const listBtn = h("button", { type: "button", "data-act": "list-view", text: "Als Liste", onclick: () => {
       listOn = !listOn; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ }
       if (listOn && mapParts?.tidy) { mapParts.tidy = false; deleteBox.replaceChildren(); refreshMap(); return; }
