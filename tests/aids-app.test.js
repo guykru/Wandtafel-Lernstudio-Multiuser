@@ -26,7 +26,8 @@ test("Modus Entdecken: keine Lernhilfen – der Reiter heisst «Selbsttest», we
   const { $, win } = await boot({ db: seeded({ purpose: "explore", autoPlay: false, voice: "off" }) });
   await openL1($, win);
   assert.equal($("#tab-test").textContent, "Selbsttest");
-  assert.equal($("#trouble"), null); assert.equal($("#explain"), null);
+  assert.equal($("#trouble").hidden, true); assert.equal($("#explain").hidden, true);
+  assert.ok($("#panel-test").classList.contains("single"));
 });
 test("Modus Lernen: der Reiter heisst «Üben» und enthält Selbsttest, Fehlersuche und «Erklär es selbst»", async () => {
   const { $, win } = await boot({ db: seeded() });
@@ -50,7 +51,7 @@ test("Lernhilfen lassen sich in den Einstellungen einzeln abschalten", async () 
   assert.equal(db.data.get("settings/main").aidMixed, true);
   a.win.location.hash = "#karte"; await tick(30);
   await openL1(a.$, a.win);
-  assert.equal(a.$("#trouble"), null); assert.equal(a.$("#explain"), null);
+  assert.equal(a.$("#trouble").hidden, true); assert.equal(a.$("#explain").hidden, true);
   assert.equal(a.$("#tab-test").textContent, "Selbsttest");
 });
 test("Erklär es selbst: Rückmeldung in drei Listen, der Knopf springt zum genannten Schritt; zu kurzer Text gibt einen Hinweis ohne Aufruf", async () => {
@@ -110,4 +111,36 @@ test("Gemischte Wiederholung fehlt mit nur einer Lektion, im Modus Entdecken und
     for (const id of ["l1", "l2"]) db.data.set(`progress/${id}`, { lessonId: id, seen: [0], lastVisit: NOW.toISOString() }); return db; };
   assert.equal((await boot({ db: two({ purpose: "learn", aidMixed: false }) })).$('[data-act="review-all"]'), null);
   assert.equal((await boot({ db: two({ purpose: "explore" }) })).$('[data-act="review-all"]'), null);
+});
+test("Moduswechsel bei offener Lektion gilt sofort: in «Entdecken» verschwinden die Lernhilfen und Claude wird nicht mehr gefragt; zurück in «Lernen» sind sie wieder da", async () => {
+  const sample = fakeSample([JSON.stringify({ right: ["ok"], gaps: [], wrong: [], step: 0 })]);
+  const { $, win } = await boot({ db: seeded(), sample });
+  await openL1($, win);
+  assert.equal($("#tab-test").textContent, "Üben");
+  $('#purpose [data-purpose="explore"]').click(); await tick(30);
+  assert.equal($("#tab-test").textContent, "Selbsttest");
+  assert.equal($("#trouble").hidden, true); assert.equal($("#explain").hidden, true);
+  assert.ok($("#panel-test").classList.contains("single"));
+  $("#explain-input").value = "Ein Host Pool ist eine Gruppe von Session Hosts für die Benutzer.";
+  $('[data-act="explain-send"]').click(); await tick(30);
+  assert.equal(sample.calls.length, 0, "kein Aufruf im Modus «Entdecken»");
+  $('#purpose [data-purpose="learn"]').click(); await tick(30);
+  assert.equal($("#tab-test").textContent, "Üben");
+  assert.equal($("#trouble").hidden, false); assert.equal($("#explain").hidden, false);
+});
+test("Moduswechsel zu «Entdecken» beendet die gemischte Wiederholung und entfernt die Liste schwieriger Karten", async () => {
+  const mk = () => { const db = seeded();
+    db.data.set("lessons/l2", lessonWith("l2", "Zweite"));
+    db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 0, due: NOW.toISOString(), misses: 3 } } });
+    db.data.set("progress/l2", { lessonId: "l2", seen: [0], lastVisit: NOW.toISOString() }); return db; };
+  const a = await boot({ db: mk() });
+  a.$('[data-act="review-all"]').click(); await tick(60);
+  assert.match(a.$(".frame h2").textContent, /Gemischte Wiederholung/);
+  a.$('#purpose [data-purpose="explore"]').click(); await tick(40);
+  assert.doesNotMatch(a.win.document.querySelector("#view").textContent, /Gemischte Wiederholung/);
+  const b = await boot({ db: mk() });
+  await openL1(b.$, b.win); b.win.location.hash = "#karten"; await tick(60);
+  assert.ok(b.$("#hard-cards"));
+  b.$('#purpose [data-purpose="explore"]').click(); await tick(40);
+  assert.equal(b.$("#hard-cards"), null);
 });

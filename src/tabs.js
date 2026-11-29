@@ -42,6 +42,8 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
     b.classList.toggle("has", !!on);
     if (on) b.setAttribute("aria-label", `${b.textContent} (mit Inhalt)`); else b.removeAttribute("aria-label");
   };
+  // Beschriftung eines Reiters ändern (ein Punkt für «mit Inhalt» bleibt)
+  const rename = (id, text) => { const b = buttons.get(id); if (!b || b.textContent === text) return; const had = b.classList.contains("has"); b.textContent = text; if (had) dot(id, true); };
   draw();
-  return { bar, panel, pick, enable, dot, current: () => now };
+  return { bar, panel, pick, enable, dot, rename, current: () => now };
 }

@@ -207,12 +207,13 @@ export function showLesson(ctx) {
   function toStep(i) { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); }
   // Lernhilfen (nur Modus «Lernen»): mit ihnen heisst der Reiter «Üben» und zeigt mehrere aufklappbare Bereiche.
   const aids = aidsPart(ctx, cur, lesson, { goStep: toStep });
-  const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", aids.length ? "Üben" : "Selbsttest"]],
-    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aids.length) selfBox.open = true; } });
+  const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", "Selbsttest"]],
+    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aidCount) selfBox.open = true; } });
+  let aidCount = 0;
   const showTabs = (i) => {
     const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo;
     tabs.enable("commands", hasCmd); tabs.dot("commands", hasCmd); tabs.enable("demo", hasDemo); tabs.dot("demo", hasDemo);
-    tabs.enable("test", !!selfBox || aids.length > 0); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
+    tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
     tabs.pick("text", { silent: true });
   };
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
@@ -386,8 +387,16 @@ export function showLesson(ctx) {
   } });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
   regenBtn.hidden = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
-  const testPanel = tabs.panel("test", selfBox, ...aids);
-  testPanel.classList.toggle("single", !aids.length); // nur der Selbsttest: ohne Aufklappen direkt zeigen
+  const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
+  // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
+  cur.applyMode = () => {
+    aidCount = aids.sync();
+    tabs.rename("test", aidCount ? "Üben" : "Selbsttest");
+    testPanel.classList.toggle("single", !aidCount); // nur der Selbsttest: ohne Aufklappen direkt zeigen
+    tabs.enable("test", !!selfBox || aidCount > 0);
+    const t = doc.getElementById("tutor"); if (t) t.checked = tutorOn();
+  };
+  cur.applyMode();
   // Begriffe: eine Liste, Knopf zum Vertiefen mit der Erklärung daneben
   const chips = h("dl", { id: "glossary", class: "chips glossary", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
     ...lesson.terms.flatMap((t) => [h("dt", {}, h("button", { type: "button", class: "chip", text: t.term, onclick: () => branch(t.term) })), h("dd", { text: t.hint || "" })]));

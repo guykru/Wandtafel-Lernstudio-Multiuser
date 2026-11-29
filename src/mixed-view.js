@@ -4,11 +4,14 @@ import { renderReview } from "./cards.js";
 import { rate } from "./review.js";
 
 export function showMixed(ctx) {
-  const { allLessons, cardsOf, h, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
+  const { again, allLessons, cardsOf, h, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
   stopCurrent();
   const box = h("div", {});
-  const from = h("p", { id: "mixed-from", class: "meta" });
-  const back = h("p", {}, h("a", { href: "#karte", text: "Zur Landkarte" }));
+  const from = h("p", { id: "mixed-from", class: "meta", "aria-live": "polite" });
+  // Zurück: zur Landkarte, oder zu den Karten der offenen Lektion (der Reiter «Karteikarten» zeigt sonst weiter diese Sitzung)
+  const leave = () => { state.mixed = false; again(); };
+  const back = h("p", { class: "controls" }, h("a", { href: "#karte", text: "Zur Landkarte" }),
+    state.current ? h("button", { type: "button", "data-act": "mixed-leave", text: "Karten der offenen Lektion", onclick: leave }) : null);
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Gemischte Wiederholung" }),
     h("p", { class: "meta", text: "Fällige Karten aus allen angefangenen Lektionen, bunt gemischt." }), from, box), back);
   const onView = () => state.mixed && (win.location.hash || "") === "#karten" && box.isConnected;

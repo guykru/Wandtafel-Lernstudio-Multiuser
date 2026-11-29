@@ -180,12 +180,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (where === "karten") {
       // Eine laufende Wiederholung läuft zu Ende; der neue Modus gilt danach.
       const running = view.querySelector('[data-review="running"]');
-      if (!running) { showCards(); return; }
+      // Die gemischte Wiederholung ist selbst eine Lernhilfe: sie endet mit dem Wechsel zu «Entdecken».
+      if (!running || (state.mixed && id !== "learn")) { showCards(); return; }
       if (id === "learn") { doc.getElementById("review-note")?.remove(); return; }
+      doc.getElementById("hard-cards")?.remove(); // Lernhilfe: gehört nicht in den Modus «Entdecken»
       if (!doc.getElementById("review-note")) running.after(h("p", { id: "review-note", class: "meta", role: "status", text: "Der Modus «Entdecken» gilt, sobald diese Wiederholung fertig ist." }));
     }
     else if (where === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
-    else if (where === "lektion") { const t = doc.getElementById("tutor"); if (t) t.checked = tutorOn(); }
+    else if (where === "lektion") state.current?.applyMode?.();
   } });
   const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
   const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false"); };

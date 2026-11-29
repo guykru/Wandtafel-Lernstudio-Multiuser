@@ -2,7 +2,10 @@
 import { cardKey } from "./review.js";
 
 const textOf = (side) => (typeof side === "string" ? side : typeof side?.text === "string" ? side.text : "");
-const words = (t) => new Set(String(t).toLowerCase().match(/[a-zäöüàéèêç0-9][a-zäöüàéèêç0-9-]{3,}/g) ?? []);
+// Wörter, die fast überall vorkommen und nichts über den Inhalt sagen
+const STOP = new Set("aber alle allem allen aller alles also auch beim dabei dafür damit dann darf dass dein deine dem denn der des dich dies diese diesem diesen dieser dieses doch dort durch eine einem einen einer eines etwas euch für gibt haben hast hatte hier ihre ihrem ihren ihrer immer jede jedem jeden jeder jedes kann kein keine können mehr mein meine muss nach nicht noch oder ohne sein seine sich sind soll über unter viel vom von warum weil welche welcher welches wenn werden wird wurde zwischen heisst macht wozu wofür what when where which with that this from have does into your their they them then than will would about there these those".split(" "));
+// Wörter ab vier Buchstaben; ein Wort mit Bindestrich zählt auch in seinen Teilen (VHDX-Datei → vhdx, datei).
+const words = (t) => new Set((String(t).toLowerCase().match(/[a-zäöüàéèêç0-9]+/g) ?? []).filter((w) => w.length >= 4 && !STOP.has(w)));
 
 // min: so oft nicht gewusst. Eine Karte verlässt die Liste, sobald sie im dritten Fach angekommen ist.
 export function hardCards(cards, states, min = 2) {
