@@ -484,3 +484,4 @@ button.topic-toggle { cursor: pointer; border-radius: 6px; min-height: 28px; } b
 @media (max-width: 600px) { svg.map { min-width: calc(720px * var(--zoom, 1)); } } /* schmale Fenster: Karte bleibt lesbar und lässt sich im Rahmen verschieben, statt auf Briefmarkengrösse zu schrumpfen */
 .topbar [data-act="fullscreen"] { font-size: 13px; }
 :fullscreen, :root:fullscreen { background: var(--page); overflow: auto; } /* im Browser-Vollbild bleibt der Hintergrund der App und die Seite scrollbar */
+.topbar .logo { width: 34px; height: 34px; flex: none; border-radius: 6px; }

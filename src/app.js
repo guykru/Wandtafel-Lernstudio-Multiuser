@@ -14,7 +14,7 @@ import { showLesson as showLessonView } from "./lesson-view.js";
 import { showSettings as showSettingsView } from "./settings-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
-import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js";
+import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -53,7 +53,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const recall = () => { try { return win.localStorage.getItem("wandtafel.lesson"); } catch { return null; } };
 
   // Gerüst
-  const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
+  const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, logoSvg(doc), h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
   // Designs zur Auswahl; die Wahl gilt sofort und wird gespeichert.
   const THEMES = [["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["flexunite", "fleXunite"], ["modern", "Dunkel"]];
   const applyTheme = (t) => {
@@ -434,16 +434,6 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.current?.updateResearch?.();
   }, watchFailed);
 
-  // Eigenes Symbol im Fenster der installierten App
-  try {
-    if (desktop?.app?.dock) {
-      const c = doc.createElement("canvas"); c.width = c.height = 256;
-      const g = c.getContext("2d");
-      g.fillStyle = "#6b4a2b"; g.fillRect(0, 0, 256, 256);
-      g.fillStyle = "#2f4636"; g.fillRect(22, 22, 212, 212);
-      g.strokeStyle = "#F1EFE8"; g.lineWidth = 12; g.lineCap = "round"; g.lineJoin = "round";
-      g.beginPath(); g.moveTo(64, 84); g.lineTo(96, 176); g.lineTo(128, 112); g.lineTo(160, 176); g.lineTo(192, 84); g.stroke();
-      desktop.app.dock.setIcon(c.toDataURL("image/png")).catch(() => {});
-    }
-  } catch { /* Symbol ist nur Zierde */ }
+  // Eigenes Symbol im Fenster der installierten App (nur Zierde)
+  const icon = desktop?.app?.dock ? dockIcon(doc) : null; if (icon) { try { desktop.app.dock.setIcon(icon).catch(() => {}); } catch { /* egal */ } }
 }
