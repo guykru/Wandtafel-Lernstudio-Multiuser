@@ -15,7 +15,7 @@ import { aidsPart } from "./aids-view.js";
 let offMenu = null;
 
 export function showLesson(ctx) {
-  const { setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf } = ctx;
+  const { setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -70,6 +70,9 @@ export function showLesson(ctx) {
       const id = await store.enqueue(item);
       state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
       updateResearch();
+      // Sofort ausführen statt auf den nächsten Lauf zu warten
+      const started = await startQueue();
+      if (onLesson(cur)) say(`Der Auftrag steht in der Warteschlange. ${started}`);
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
 

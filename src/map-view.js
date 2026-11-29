@@ -10,13 +10,13 @@ import { buildPaths } from "./paths.js";
 import { weekSummary, renderWeek } from "./week.js";
 import { searchContent, renderSearch } from "./search.js";
 import { renderDue } from "./due-box.js";
+import { runText } from "./queue-run.js";
 import { buildList, LIST_SORTS } from "./listview.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll } = ctx;
+  const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText } = ctx;
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
-  let queueFiredAt = 0;
   let mapParts = null;
   async function refreshMap() {
     if (!mapParts) return;
@@ -176,26 +176,10 @@ export function createMapView(ctx) {
     const queueTitle = h("h3", { class: "hand", text: "Warteschlange" });
     const queue = h("ul", { class: "queue" });
     const queueMsg = h("span", { id: "queue-msg", class: "msg", role: "status" });
-    const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – /, "");
     const runQueue = h("button", { type: "button", "data-act": "run-queue", text: "Jetzt abarbeiten", onclick: async () => {
       if (runQueue.disabled) return;
-      if (now().getTime() - queueFiredAt < 120000) { queueMsg.textContent = "Der Lauf wurde eben gestartet. Gib ihm ein paar Minuten."; return; }
-      if (!queueTaskId()) { queueMsg.textContent = "Es ist noch kein geplanter Task eingetragen. Trag seine ID in den Einstellungen unter «Geplanter Task» ein."; return; }
-      if (!mcp) { queueMsg.textContent = `Sofort starten ist in diesem Fenster nicht möglich. Der nächste Lauf: ${nextRunText()}.`; return; }
       runQueue.disabled = true; queueMsg.textContent = "Der Lauf wird gestartet …";
-      try {
-        await mcp.callTool(QUEUE_TASK.server, QUEUE_TASK.tool, { trigger_id: queueTaskId() });
-        queueFiredAt = now().getTime();
-        queueMsg.textContent = "Der Lauf ist gestartet. Recherchierte Lektionen erscheinen in einigen Minuten von selbst.";
-      } catch (e) {
-        const code = e?.code;
-        queueMsg.textContent =
-          ["server_not_connected", "needs_reauth", "selection_required", "server_not_found"].includes(code) ? `Der Connector «${QUEUE_TASK.server}» ist in diesem Fenster nicht verbunden. Der nächste Lauf: ${nextRunText()}.`
-          : ["approval_required", "not_in_manifest", "consent_required", "not_granted", "blocked_by_policy"].includes(code) ? "Der Start braucht deine Freigabe. Öffne die App im Hauptfenster von Claude und klick nochmals; dort fragt Claude nach."
-          : ["server_unavailable", "upstream_error"].includes(code) ? "Unklar, ob der Lauf gestartet ist. Warte ein paar Minuten, bevor du es nochmals versuchst."
-          : `Sofort starten hat nicht geklappt. Der nächste Lauf: ${nextRunText()}.`;
-        if (["server_unavailable", "upstream_error"].includes(code)) queueFiredAt = now().getTime();
-      } finally { runQueue.disabled = false; }
+      try { queueMsg.textContent = runText(await queueRun.fire(), nextRunText()); } finally { runQueue.disabled = false; }
     } });
     const queueBar = h("div", { class: "controls" }, runQueue, queueMsg);
     const tidyBtn = h("button", { type: "button", "data-act": "tidy", text: "Lektionen löschen", "aria-pressed": "false" });
@@ -449,7 +433,7 @@ export function createMapView(ctx) {
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();
-        say(`In der Warteschlange. ${queueLabel({ status: "open" }, now())}.`);
+        say("In der Warteschlange."); say(`In der Warteschlange. ${await startQueue()}`); // gleich anstossen statt auf den nächsten Lauf zu warten
         p.url.value = ""; p.text.value = ""; p.topic.value = ""; p.pdf.value = "";
         return;
       }

@@ -118,7 +118,7 @@ export function selftestPart(ctx, cur, lesson) {
 
 // Teil-Aktualisierung: nur «Aktuelle Probleme» und «In der Praxis» neu recherchieren. Schritte, Bilder und Fortschritt bleiben.
 export function checkPart(ctx, cur, lesson, say) {
-  const { h, store, state, pendingFor, languageOf, clearMode, now, messageOf } = ctx;
+  const { h, store, state, pendingFor, languageOf, clearMode, now, messageOf, startQueue } = ctx;
   const b = h("button", { type: "button", "data-act": "check", text: "Nur Probleme und Praxis prüfen", onclick: async () => {
     if (b.disabled) return;
     if (pendingFor(cur.id)) { say("Für diese Lektion wartet schon ein Auftrag in der Warteschlange."); return; }
@@ -129,6 +129,8 @@ export function checkPart(ctx, cur, lesson, say) {
       state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
       cur.updateResearch?.();
       say("Der Auftrag steht in der Warteschlange. Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben.");
+      const started = await startQueue(); // sofort ausführen statt auf den nächsten Lauf zu warten
+      say(`Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben. ${started}`);
     } catch (e) { say(messageOf(e)); } finally { b.disabled = false; }
   } });
   b.hidden = !store.ready || lesson.sourceType === "document";
