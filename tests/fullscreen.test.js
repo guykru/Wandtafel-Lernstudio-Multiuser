@@ -14,9 +14,9 @@ test("enabled/active; der Knopf schaltet das Browser-Vollbild ein und aus und ze
   const b = fs.button(h(win.document)); win.document.body.appendChild(b);
   assert.equal(b.getAttribute("data-act"), "fullscreen"); assert.equal(b.textContent, "Ganzer Bildschirm"); assert.equal(b.getAttribute("aria-pressed"), "false");
   b.click(); await tick();
-  assert.equal(fs.active(), true); assert.equal(b.textContent, "Ganzen Bildschirm verlassen"); assert.equal(b.getAttribute("aria-pressed"), "true");
+  assert.equal(fs.active(), true); assert.equal(b.textContent, "Ganzer Bildschirm"); assert.equal(b.getAttribute("aria-pressed"), "true");
   b.click(); await tick();
-  assert.equal(fs.active(), false); assert.equal(b.textContent, "Ganzer Bildschirm");
+  assert.equal(fs.active(), false); assert.equal(b.getAttribute("aria-pressed"), "false");
   assert.deepEqual(fake.calls, { enter: 1, exit: 1 });
 });
 test("ohne Erlaubnis: enabled ist false, der Knopf ist versteckt, follow() tut nichts", async () => {
@@ -52,29 +52,52 @@ test("endet das Browser-Vollbild von aussen (Escape), meldet onExit das; lehnt d
   assert.equal(f2.active(), false);
   f2.follow(false); await tick();
 });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 test("lehnt der Browser das Vollbild der Lektion ab, beendet sie später kein Vollbild, das die Kopfzeile eingeschaltet hat", async () => {
-  const win = makeDom(); const doc = win.document, root = doc.documentElement; let el = null, deny = true; const calls = { enter: 0, exit: 0 };
-  Object.defineProperty(doc, "fullscreenEnabled", { get: () => true, configurable: true });
-  Object.defineProperty(doc, "fullscreenElement", { get: () => el, configurable: true });
-  const change = (to) => { el = to; doc.dispatchEvent(new win.Event("fullscreenchange")); };
-  root.requestFullscreen = async () => { calls.enter++; if (deny) throw new TypeError("ohne Klick"); change(root); };
-  doc.exitFullscreen = async () => { calls.exit++; change(null); };
-  const fs = createFullscreen(doc); const b = fs.button(h(doc));
-  fs.follow(true); await tick();           // abgelehnt (z. B. ohne Klick beim Neuaufbau)
-  deny = false; b.click(); await tick();   // jetzt über die Kopfzeile
+  const win = makeDom(); const fake = fakeFullscreen(win, { deny: true });
+  const fs = createFullscreen(win.document); const b = fs.button(h(win.document));
+  fs.follow(true); await tick();              // abgelehnt (z. B. ohne Klick beim Neuaufbau)
+  fake.deny = false; b.click(); await tick(); // jetzt über die Kopfzeile
   assert.equal(fs.active(), true);
   fs.follow(false); await tick();
-  assert.equal(fs.active(), true); assert.equal(calls.exit, 0);
+  assert.equal(fs.active(), true); assert.equal(fake.calls.exit, 0);
 });
 test("schnell ein und wieder aus: am Schluss ist das Vollbild der Lektion beendet", async () => {
-  // wie im echten Browser: das Vollbild beginnt erst einen Moment nach dem Aufruf
+  const win = makeDom(); fakeFullscreen(win, { delay: 8 });
+  const fs = createFullscreen(win.document);
+  fs.follow(true); fs.follow(false); await wait(60);
+  assert.equal(fs.active(), false);
+});
+test("aus und gleich wieder ein, während das Beenden noch läuft: das Vollbild ist am Schluss an, und onExit meldet das eigene Beenden nicht", async () => {
+  const win = makeDom(); fakeFullscreen(win, { delay: 8 }); let exits = 0;
+  const fs = createFullscreen(win.document, { onExit: () => exits++ });
+  fs.follow(true); await wait(30); assert.equal(fs.active(), true);
+  fs.follow(false); fs.follow(true); await wait(80);
+  assert.equal(fs.active(), true);
+  assert.equal(exits, 0, "nur ein Beenden von aussen wird gemeldet");
+  fs.follow(false); await wait(40);
+  assert.equal(fs.active(), false, "die Lektion besitzt das Vollbild weiterhin und beendet es");
+});
+test("ein, aus, ein kurz hintereinander: am Schluss an, ohne dass onExit dazwischenfunkt", async () => {
+  const win = makeDom(); fakeFullscreen(win, { delay: 8 }); let exits = 0;
+  const fs = createFullscreen(win.document, { onExit: () => exits++ });
+  fs.follow(true); fs.follow(false); fs.follow(true); await wait(100);
+  assert.equal(fs.active(), true); assert.equal(exits, 0);
+});
+test("Doppelklick auf den Knopf der Kopfzeile schaltet ein und wieder aus", async () => {
+  const win = makeDom(); fakeFullscreen(win, { delay: 8 });
+  const fs = createFullscreen(win.document); const b = fs.button(h(win.document));
+  b.click(); b.click(); await wait(80);
+  assert.equal(fs.active(), false);
+});
+test("ältere Browser ohne Promise (webkit-Schreibweise): aus direkt nach ein lässt das Vollbild nicht stehen", async () => {
   const win = makeDom(); const doc = win.document, root = doc.documentElement; let el = null;
-  Object.defineProperty(doc, "fullscreenEnabled", { get: () => true, configurable: true });
-  Object.defineProperty(doc, "fullscreenElement", { get: () => el, configurable: true });
-  const change = (to) => { el = to; doc.dispatchEvent(new win.Event("fullscreenchange")); };
-  root.requestFullscreen = async () => { await tick(); change(root); };
-  doc.exitFullscreen = async () => { await tick(); change(null); };
+  Object.defineProperty(doc, "webkitFullscreenEnabled", { get: () => true, configurable: true });
+  Object.defineProperty(doc, "webkitFullscreenElement", { get: () => el, configurable: true });
+  const change = (to) => setTimeout(() => { el = to; doc.dispatchEvent(new win.Event("webkitfullscreenchange")); }, 8);
+  root.webkitRequestFullscreen = () => { change(root); }; doc.webkitExitFullscreen = () => { change(null); };
   const fs = createFullscreen(doc);
-  fs.follow(true); fs.follow(false); await new Promise((r) => setTimeout(r, 40));
+  assert.equal(fs.enabled(), true);
+  fs.follow(true); fs.follow(false); await wait(80);
   assert.equal(fs.active(), false);
 });

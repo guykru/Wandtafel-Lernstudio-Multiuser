@@ -9,7 +9,7 @@ import { jumpLogLines } from "./jump-log.js";
 let offVoices = null;
 
 export async function showSettings(ctx) {
-  const { screen, reroute, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
+  const { fullscreen, reroute, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
@@ -225,7 +225,7 @@ export async function showSettings(ctx) {
     h("li", { text: `Mikrofon: ${yes(dictation.available)}` }),
     h("li", { text: `Lektionen erzeugen: ${yes(!!sample)}` }),
     h("li", { text: `Speichern: ${yes(store.ready)}` }),
-    h("li", { text: `Browser-Vollbild: ${yes(screen.enabled())}` }),
+    h("li", { text: `Browser-Vollbild: ${yes(fullscreen.enabled())}` }),
     h("li", { text: `Bilder speichern: ${yes(!!assets)}` }),
     h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
   // Warum hat die Claude-Stimme nicht gesprochen? Die letzten Abbrüche dieser Sitzung, neueste zuerst.

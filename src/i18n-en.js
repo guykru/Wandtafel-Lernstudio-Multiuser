@@ -1166,7 +1166,6 @@ export const EN = new Map([
 ["angehalten", "halted"]
 ,
 ["Ganzer Bildschirm", "Full screen"],
-["Ganzen Bildschirm verlassen", "Leave full screen"],
 ["Browser-Vollbild: verfügbar", "Browser full screen: available"],
 ["Browser-Vollbild: nicht verfügbar", "Browser full screen: not available"]
 ]);

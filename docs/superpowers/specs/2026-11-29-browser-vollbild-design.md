@@ -9,7 +9,7 @@
 
 ## Verhalten
 - **A:** «Vollbild» in der Lektion schaltet wie bisher die ruhige Ansicht ein und zusätzlich das Browser-Vollbild. «Vollbild beenden» oder Escape beendet beides.
-- **B:** Knopf «Ganzer Bildschirm» in der Kopfzeile, gilt in jeder Ansicht; zeigt als «Ganzen Bildschirm verlassen» den Zustand (`aria-pressed`).
+- **B:** Knopf «Ganzer Bildschirm» in der Kopfzeile, gilt in jeder Ansicht; der Zustand steht in `aria-pressed` und ist hervorgehoben (fester Name, damit die Kopfzeile nicht springt).
 - Hat die Lektion das Browser-Vollbild selbst eingeschaltet, beendet sie es auch. War es schon über die Kopfzeile an, bleibt es beim Beenden der Lektions-Ansicht an.
 - Endet das Browser-Vollbild auf anderem Weg (Escape, Browser), endet auch die Vollbild-Ansicht der Lektion.
 - Erlaubt das Fenster kein Browser-Vollbild (`fullscreenEnabled` falsch, z. B. vom einbettenden Rahmen verboten) oder lehnt der Browser ab: Der Knopf in der Kopfzeile fehlt, die Lektion verhält sich wie bisher, keine Fehlermeldung.

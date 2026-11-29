@@ -482,6 +482,7 @@ button.topic-toggle { cursor: pointer; border-radius: 6px; min-height: 28px; } b
 @media (max-width: 600px) { .topiclist ul { margin-left: 6px; padding-left: 8px; } }
 .steps button.seen b::after { content: "✓"; font-size: 0.7em; margin-left: 2px; } /* gesehen: nicht nur über die Deckkraft erkennbar */
 @media (max-width: 600px) { svg.map { min-width: calc(720px * var(--zoom, 1)); } } /* schmale Fenster: Karte bleibt lesbar und lässt sich im Rahmen verschieben, statt auf Briefmarkengrösse zu schrumpfen */
-.topbar [data-act="fullscreen"] { font-size: 13px; }
-:fullscreen, :root:fullscreen { background: var(--page); overflow: auto; } /* im Browser-Vollbild bleibt der Hintergrund der App und die Seite scrollbar */
+.topbar [data-act="fullscreen"] { font-size: 13px; order: 99; margin-left: auto; } /* ganz rechts, nach dem Umschalter; auch wenn die Zeile umbricht */
+.topbar [data-act="fullscreen"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+:fullscreen { background: var(--page); overflow: auto; } /* im Browser-Vollbild bleibt der Hintergrund der App und die Seite scrollbar */
 .topbar .logo { width: 34px; height: 34px; flex: none; border-radius: 6px; }

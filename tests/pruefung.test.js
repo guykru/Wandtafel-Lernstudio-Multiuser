@@ -405,3 +405,17 @@ test("Kopfzeile: «Ganzer Bildschirm» gilt in jeder Ansicht; ohne Erlaubnis feh
   b.win.location.hash = "#profil"; await tick(40);
   assert.match(b.$("#status").textContent, /Browser-Vollbild: nicht verfügbar/);
 });
+test("Browser-Vollbild: Besitz – die Lektion beendet beim Verlassen nur ihr eigenes; das aus der Kopfzeile bleibt", async () => {
+  const a = await bootFs();
+  await openL1(a.$, a.win);
+  a.$('[data-act="focus"]').click(); await tick();
+  a.win.location.hash = "#karte"; await tick(60);
+  assert.equal(a.fake.calls.exit, 1, "Ansichtswechsel beendet das Vollbild der Lektion");
+  const b = await bootFs();
+  b.$('.topbar [data-act="fullscreen"]').click(); await tick();
+  await openL1(b.$, b.win);
+  b.$('[data-act="focus"]').click(); await tick(); b.$('[data-act="focus"]').click(); await tick();
+  b.$('[data-act="focus"]').click(); await tick(); b.win.location.hash = "#karte"; await tick(60);
+  assert.deepEqual(b.fake.calls, { enter: 1, exit: 0 });
+  assert.equal(b.win.document.fullscreenElement !== null, true);
+});
