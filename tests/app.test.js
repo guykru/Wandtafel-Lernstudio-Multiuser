@@ -360,6 +360,24 @@ test("Landkarte: mehrere Lektionen markieren und mit einer Rückfrage zusammen l
   assert.match($("#new-msg").textContent, /2 Lektionen gelöscht/);
   assert.equal($$("svg.map .node").length, 1);
 });
+test("Löschmodus: die Markierung auf der Karte folgt der Auswahl aus der Liste; ein Klick auf den Titel markiert auch dort", async () => {
+  const { $, win, db } = await threeLessons();
+  $('[data-act="tidy"]').click(); await tick();
+  $('svg.map [data-id="hp"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($("#list-sort").disabled, true, "im Löschmodus gilt immer die Liste nach Thema");
+  const box = (id) => $(`#lesson-list li[data-id="${id}"] > .topic-row input[data-act="pick"]`);
+  box("hp").checked = false; box("hp").dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
+  $('#lesson-list li[data-id="fs"] button.linklike').click(); await tick(40); // Titel: markiert, öffnet nicht
+  assert.notEqual(win.location.hash, "#lektion");
+  assert.equal(box("fs").checked, true);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($('svg.map [data-id="hp"]').getAttribute("aria-pressed"), "false");
+  assert.equal($('svg.map [data-id="fs"]').getAttribute("aria-pressed"), "true");
+  $('[data-act="tidy"]').click(); await tick(); $('[data-act="list-view"]').click(); await tick();
+  assert.equal($("#list-sort").disabled, false);
+  assert.equal(db.data.has("lessons/l1") && db.data.has("lessons/hp") && db.data.has("lessons/fs"), true);
+});
 test("Liste nach Thema: im Löschmodus hat jede Zeile ein Kästchen; markierte Lektionen werden zusammen gelöscht", async () => {
   const { $, $$, win, db } = await threeLessons({}, (d) => d.data.set("edges/l1_hp", { from: "l1", to: "hp", term: "Host Pool" }));
   $('[data-act="list-view"]').click(); await tick();
@@ -373,6 +391,7 @@ test("Liste nach Thema: im Löschmodus hat jede Zeile ein Kästchen; markierte L
   assert.equal($('#lesson-list li[data-id="hp"] > .topic-row input[data-act="pick"]').checked, true, "die Auswahl übersteht das Neuzeichnen");
   $('[data-act="delete-picked"]').click(); await tick(); $('[data-act="delete-confirm"]').click(); await tick(120);
   assert.equal(db.data.has("lessons/hp"), false); assert.equal(db.data.has("lessons/fs"), false);
+  assert.equal(db.data.has("lessons/l1"), true, "die nicht markierte Lektion bleibt");
   assert.equal($$("#lesson-list li[data-id]").length, 1);
 });
 test("Landkarte ohne Lektionen bietet keinen Löschmodus an", async () => {
