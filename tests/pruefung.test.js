@@ -490,3 +490,11 @@ test("ausführlicher Kopf ohne Lektionen: die Landkarte zeichnet ohne Fehler", a
   assert.deepEqual(errs.map((e) => e?.message), []);
   assert.equal($("#new-form").hidden, false);
 });
+
+// ---------- zurückgestellte Befunde ----------
+test("die Kennzeichnung des kompakten Kopfs gilt nur auf der Landkarte", async () => {
+  const { win, $ } = await boot({ db: seeded() });
+  assert.ok($("#view").classList.contains("compact-head"));
+  win.location.hash = "#profil"; await tick(40);
+  assert.equal($("#view").classList.contains("compact-head"), false);
+});

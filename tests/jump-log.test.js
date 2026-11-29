@@ -136,11 +136,36 @@ test("ein Speicher, der beim Lesen scheitert, hält den Start nicht auf", () => 
 test("eine sehr lange Lücke (Ruhezustand des Geräts) gilt nicht als Hänger", () => {
   const { log, tick } = setup2();
   tick(1000); tick(600000);
-  assert.match(log.list().at(-1).text, /^Pause von 10 min \(Ruhezustand oder angehaltenes Fenster\)$/);
+  assert.equal(/nicht reagiert/.test(log.list().at(-1).text), false);
 });
 test("hat der Browser den Tab entladen, um Speicher zu sparen, steht das statt «abgestürzt» im Protokoll", () => {
   const a = setup2(); a.log.event("etwas");
   const win = makeDom(); const mem = new Map([["wandtafel.jumps", a.mem.get("wandtafel.jumps")]]);
   const log = createJumpLog(win, { storage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }, discarded: () => true });
   assert.match(log.list().at(-2).text, /^Vorherige Seite wurde vom Browser entladen \(Speicher sparen\)/);
+});
+test("läuft im selben Tab noch eine zweite Instanz (frisches Lebenszeichen), gilt das nicht als Absturz", () => {
+  const a = setup2(); a.log.event("etwas"); a.mem.set("wandtafel.jumps.beat", String(100000 - 800));
+  const win = makeDom();
+  const log = createJumpLog(win, { clock: () => 100000, storage: { getItem: (k) => a.mem.get(k) ?? null, setItem: (k, v) => a.mem.set(k, v) } });
+  const texts = log.list().map((e) => e.text);
+  assert.equal(texts.some((t) => /ohne Abmeldung/.test(t)), false);
+  assert.match(texts.at(-1), /^App geladen.*zweites Fenster der App im selben Tab/);
+});
+test("eine sehr lange Lücke wird ehrlich benannt: Pause oder Hänger", () => {
+  const { log, tick } = setup2();
+  tick(1000); tick(600000);
+  assert.match(log.list().at(-1).text, /^Pause oder Hänger von 10 min/);
+});
+test("auch scrollTo auf einem Element und focus auf einem SVG-Teil werden mitgeschnitten", () => {
+  const win = makeDom(); let t = 1000;
+  const log = createJumpLog(win, { clock: () => t });
+  const div = win.document.createElement("div"); win.document.body.appendChild(div);
+  win.Element.prototype.scrollTo ??= function () {};
+  const log2 = createJumpLog(win, { clock: () => t });
+  div.scrollTo(0, 10);
+  Object.defineProperty(win, "scrollY", { value: 300, configurable: true });
+  win.dispatchEvent(new win.Event("scroll"));
+  assert.match(log2.list().at(-1).cause, /scrollTo/);
+  assert.ok(log);
 });

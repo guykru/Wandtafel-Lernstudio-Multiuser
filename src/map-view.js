@@ -354,5 +354,5 @@ export function createMapView(ctx) {
 
   const createFromInput = createMapCreate(ctx, { parts: () => mapParts, refreshMap, refreshQueue });
 
-  return { show: showMap, refresh: refreshMap, refreshQueue, active: () => !!mapParts, clear: () => { mapParts = null; } };
+  return { show: showMap, refresh: refreshMap, refreshQueue, active: () => !!mapParts, clear: () => { mapParts = null; view.classList.remove("compact-head"); } };
 }

@@ -36,3 +36,13 @@ test("ein Feld, das schon etwas enthält, bleibt sichtbar: nichts Eingegebenes v
   chip("url").click();
   assert.equal(url.hidden, false); assert.equal(chip("url").getAttribute("aria-expanded"), "true");
 });
+test("lässt sich eine Auswahl nicht schliessen, weil ihr Feld Inhalt hat, sagt ein Hinweis warum; er verschwindet, sobald es geht", () => {
+  const { s, url, chip } = setup();
+  chip("url").click(); url.value = "https://example.org";
+  chip("url").click();
+  const hint = s.node.querySelector(".source-hint");
+  assert.equal(hint.textContent, "Das Feld hat Inhalt. Leere es, um es zu schliessen.");
+  assert.equal(hint.getAttribute("role"), "status");
+  url.value = ""; chip("url").click();
+  assert.equal(hint.textContent, ""); assert.equal(url.hidden, true);
+});
