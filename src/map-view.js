@@ -11,7 +11,7 @@ import { weekSummary, renderWeek } from "./week.js";
 import { searchContent, renderSearch } from "./search.js";
 import { renderDue } from "./due-box.js";
 import { runText } from "./queue-run.js";
-import { buildList, LIST_SORTS } from "./listview.js";
+import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
@@ -282,9 +282,10 @@ export function createMapView(ctx) {
       return lessons.find((l) => l.id === last && state.progress[l.id]?.lastVisit) ?? byVisit ?? null;
     };
     // Liste statt Karte
-    let listOn = false, listSort = "title";
-    try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort") || "title"; } catch { /* Standard */ }
-    if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "title";
+    let listOn = false, listSort = "topic";
+    try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort") || "topic"; } catch { /* Standard */ }
+    if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "topic";
+    const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema, solange das Fenster offen ist
     const listBox = h("div", { id: "lesson-list" });
     const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
     listSel.value = listSort;
@@ -368,7 +369,10 @@ export function createMapView(ctx) {
       for (const b of mapOnly) b.hidden = listOn; searchBox.hidden = listOn;
       arrangeBtn.hidden = listOn || !store.ready; // ohne Speicher lässt sich keine Anordnung behalten
       tidyBtn.hidden = listOn || lessons.length === 0;
-      if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: (id) => openLesson(id, { play: true }) }));
+      const openIt = (id) => openLesson(id, { play: true });
+      if (listOn && listSort === "topic") listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, onOpen: openIt,
+        due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null }));
+      else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt }));
       else listBox.replaceChildren();
       // Sicherung
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);

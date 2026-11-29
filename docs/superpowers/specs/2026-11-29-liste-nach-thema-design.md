@@ -17,5 +17,7 @@
 - Zu Beginn alles offen; Zugeklapptes bleibt, solange das Fenster offen ist (auch wenn die Liste neu gezeichnet wird).
 - Titel `translate="no"`, alles über `textContent`.
 
+- Nachtrag (Guy): Erwähnt ein weiteres Thema eine Lektion, die schon anderswo hängt, steht sie dort als markierter Verweis («↪ Titel – steht schon unter: Elternthema»), kursiv und ohne eigene Unterthemen. Verweise zählen nicht als Unterthema.
+
 ## Dem Bauenden überlassen
 CSS, genaue Wortlaute der Knopf-Beschriftungen.

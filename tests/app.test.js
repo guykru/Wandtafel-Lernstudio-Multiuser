@@ -1498,8 +1498,10 @@ test("Liste: Lektionen als sortierbare Liste statt Karte; Klick öffnet die Lekt
   assert.ok(!$("#lesson-list").hidden);
   assert.ok($(".mapwrap").hidden);
   const titles = () => $$("#lesson-list tbody tr").map((r) => r.querySelector("button").textContent);
-  assert.deepEqual(titles(), ["Azure Virtual Desktop", "FSLogix", "Host Pool"]);
   const sort = $("#list-sort");
+  assert.equal(sort.value, "topic", "Standard ist die Liste nach Thema");
+  sort.value = "title"; sort.dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.deepEqual(titles(), ["Azure Virtual Desktop", "FSLogix", "Host Pool"]);
   sort.value = "progress"; sort.dispatchEvent(new win.Event("change", { bubbles: true }));
   assert.deepEqual(titles(), ["Host Pool", "Azure Virtual Desktop", "FSLogix"]);
   sort.value = "recent"; sort.dispatchEvent(new win.Event("change", { bubbles: true }));
@@ -1508,6 +1510,22 @@ test("Liste: Lektionen als sortierbare Liste statt Karte; Klick öffnet die Lekt
   $$("#lesson-list tbody tr")[2].querySelector("button").click(); await tick(40);
   assert.equal(win.location.hash, "#lektion");
   assert.match($(".frame h2").textContent, /FSLogix/);
+});
+test("Liste nach Thema: Unterthemen stehen eingerückt unter dem Hauptthema; im Modus Lernen mit fälligen Karten", async () => {
+  const { $, win } = await threeLessons({ purpose: "learn" }, (db) => { db.data.set("edges/l1_hp", { from: "l1", to: "hp", term: "Host Pool" }); db.data.set("edges/fs_hp", { from: "fs", to: "hp", term: "Host Pool" }); });
+  $('[data-act="list-view"]').click(); await tick();
+  assert.ok($('#lesson-list ul.topiclist > li[data-id="l1"] > ul > li[data-id="hp"]') || $('#lesson-list ul.topiclist > li[data-id="fs"] > ul > li[data-id="hp"]'));
+  assert.equal(win.document.querySelectorAll('#lesson-list li[data-id="hp"]').length, 1);
+  assert.equal(win.document.querySelectorAll("#lesson-list li.topic-ref").length, 1);
+  assert.match($('#lesson-list li[data-id="hp"] > .topic-row').textContent, /Karten? fällig/);
+  $('#lesson-list li[data-id="hp"] button.linklike').click(); await tick(40);
+  assert.match($(".frame h2").textContent, /Host Pool/);
+});
+test("Liste nach Thema: im Modus Entdecken stehen keine fälligen Karten dabei", async () => {
+  const { $ } = await threeLessons({}, (db) => db.data.set("edges/l1_hp", { from: "l1", to: "hp", term: "Host Pool" }));
+  $('[data-act="list-view"]').click(); await tick();
+  assert.ok($("#lesson-list ul.topiclist"));
+  assert.doesNotMatch($("#lesson-list").textContent, /fällig/);
 });
 test("Sicherungs-Erinnerung: ohne Sicherung erscheint ein Hinweis; «Später erinnern» blendet ihn aus", async () => {
   const { $, db } = await threeLessons();
@@ -1581,11 +1599,12 @@ test("Einstellungen speichern behält den Zeitpunkt der letzten Sicherung", asyn
   assert.equal(db.data.get("settings/main").lastBackup, "2026-11-20T10:00:00.000Z");
 });
 test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Karte aufräumen»; das Datum ist lesbar", async () => {
-  const { $ } = await threeLessons();
+  const { $, win } = await threeLessons();
   $('[data-act="arrange"]').click(); await tick();
   assert.ok($("#map-arrange-box").firstChild);
   $('[data-act="list-view"]').click(); await tick();
   assert.equal($("#map-arrange-box").firstChild, null);
+  $("#list-sort").value = "title"; $("#list-sort").dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
   assert.match($("#lesson-list").textContent, /27\.11\.2026/);
   assert.equal($('[data-act="list-view"]').hasAttribute("aria-pressed"), false);
 });
@@ -1861,7 +1880,7 @@ test("Ohne Datum steht kein «unbekannt» in den Hinweisen zu aktuellen Probleme
 test("Tastaturfokus bleibt auf dem Listeneintrag, wenn die Landkarte im Hintergrund neu zeichnet", async () => {
   const { $, $$, win, db } = await threeLessons();
   $('[data-act="list-view"]').click(); await tick();
-  const row = $$("#lesson-list tbody button")[1]; row.focus();
+  const row = $$("#lesson-list button.linklike")[1]; row.focus();
   const id = row.getAttribute("data-id");
   await db.doc("lessons/l1").set({ ...db.data.get("lessons/l1"), topic: "AVD neu" }); await tick(60);
   assert.equal(win.document.activeElement.getAttribute("data-id"), id);
@@ -1924,7 +1943,7 @@ test("Fokus behalten verträgt Kennungen mit Sonderzeichen", async () => {
   db.data.set("settings/main", { autoPlay: false });
   const { $, $$, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   $('[data-act="list-view"]').click(); await tick();
-  const row = $$("#lesson-list tbody button").find((b) => b.getAttribute("data-id") === 'we"ird'); row.focus();
+  const row = $$("#lesson-list button.linklike").find((b) => b.getAttribute("data-id") === 'we"ird'); row.focus();
   await db.doc("lessons/ok").set({ ...db.data.get("lessons/ok"), topic: "neu" }); await tick(60);
   assert.equal(win.document.activeElement.getAttribute("data-id"), 'we"ird');
 });
@@ -2026,7 +2045,7 @@ test("«Am Stück anhören» richtet sich nach der Stimme, die gerade gilt, nich
 test("Ein kaputtes Lektions-Dokument (steps kein Array) lässt Liste und Kästen der Landkarte heil", async () => {
   const { $, $$ } = await threeLessons({}, (db) => { db.data.set("lessons/bad", { id: "bad", title: "Kaputt", steps: "falsch" }); db.data.set("progress/bad", { lessonId: "bad", seen: [0], lastVisit: "2026-11-28T10:00:00.000Z" }); });
   $('[data-act="list-view"]').click(); await tick();
-  assert.equal($$("#lesson-list tbody tr").length, 4);
+  assert.equal($$("#lesson-list li[data-id]").length, 4);
   assert.ok(!$("#backup-hint").hidden);
 });
 test("«Am Stück anhören» endet beim Sprung über die Schrittübersicht und bei «Schritt wiederholen»", async () => {
