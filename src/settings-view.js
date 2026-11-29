@@ -132,8 +132,9 @@ export async function showSettings(ctx) {
       state.importing = true;
       let res, pics;
       try {
-        pics = await restoreImages(dump, assets); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
+        pics = await restoreImages(dump, assets, await store.getImageMap().catch(() => ({}))); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
         try { res = await store.importAll(pics.dump); } catch (e) { await deleteImages(assets, pics.uploaded); throw e; } // nichts Verwaistes zurücklassen
+        if (pics.moved) await store.saveImageMap(pics.moved).catch(() => {}); // beim nächsten Einlesen derselben Datei nichts doppelt hochladen
         state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();
         state.lessons = await store.listLessons();
         for (const l of state.lessons) state.signatures.set(l.id, signature(l));

@@ -18,9 +18,15 @@ export function showCards(ctx) {
   // Karten bearbeiten: eigene Karten und Änderungen liegen neben der Lektion und überstehen eine neue Fassung.
   const editBox = h("div", {});
   const editor = h("details", { id: "card-edit" }, h("summary", { text: "Karten bearbeiten" }), h("p", { class: "meta", text: "Eigene Karten und Änderungen bleiben erhalten, auch wenn die Lektion neu recherchiert wird." }), editBox);
-  const change = async (fn) => { await changeExtras(cur.id, fn); if (state.current === cur && (win.location.hash || "") === "#karten") { again(); const d = view.querySelector("#card-edit"); if (d) { d.open = true; d.querySelector("summary")?.focus?.(); } } };
+  const redraw = () => { if (state.current === cur && (win.location.hash || "") === "#karten") { again(); const d = view.querySelector("#card-edit"); if (d) { d.open = true; d.querySelector("summary")?.focus?.(); } } };
+  const change = async (fn) => { await changeExtras(cur.id, fn); redraw(); };
   renderCardEditor(editBox, { cards, hiddenCount: extrasOf(cur.id).hidden.length, messageOf,
-    onAdd: (f, b) => change((x) => addCard(x, lesson.cards, f, b)), onEdit: (key, f, b) => change((x) => editCard(x, lesson.cards, key, f, b)),
+    onAdd: (f, b) => change((x) => addCard(x, lesson.cards, f, b)), onEdit: async (key, f, b) => {
+      const to = cardKey({ front: String(f).trim() });
+      await changeExtras(cur.id, (x) => editCard(x, lesson.cards, key, f, b));
+      if (to !== key) await store.moveCardState(cur.id, key, to).catch(() => {}); // neue Vorderseite: der Wiederholungsstand kommt mit
+      redraw();
+    },
     onRemove: (key) => change((x) => removeCard(x, lesson.cards, key)), onRestore: () => change(restoreHidden) });
   view.replaceChildren(quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
   if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();

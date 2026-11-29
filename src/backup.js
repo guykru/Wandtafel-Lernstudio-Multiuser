@@ -34,7 +34,8 @@ export async function collectImages(lessons, fetchBlob, maxTotal = MAX_TOTAL) {
 }
 
 // Lädt Bilder der Sicherung hoch, die es in der App nicht mehr gibt, und gibt eine Sicherung zurück, deren Lektionen auf die neuen Kennungen zeigen.
-export async function restoreImages(dump, assets) {
+// known: Zuordnung aus früherem Einlesen (alte Kennung → hochgeladene). Was davon noch im Bildspeicher liegt, wird wiederverwendet.
+export async function restoreImages(dump, assets, known = {}) {
   const list = Array.isArray(dump?.images) ? dump.images : [];
   if (!list.length || !Array.isArray(dump.lessons)) return { dump, restored: 0, failed: 0, uploaded: [] };
   const needed = new Set(dump.lessons.flatMap(imageAssetIds));
@@ -43,12 +44,14 @@ export async function restoreImages(dump, assets) {
   let have = new Set();
   try { have = new Set(((await assets.list())?.assets ?? []).map((a) => a.id)); } catch { /* dann wird alles neu hochgeladen */ }
   const moved = new Map(); let failed = 0;
+  const uploaded = [];
   for (const x of usable) {
     if (have.has(x.id) || moved.has(x.id)) continue;
-    try { moved.set(x.id, (await assets.upload(new Blob([fromBase64(x.data)], { type: x.type }))).id); } catch { failed++; }
+    if (typeof known?.[x.id] === "string" && have.has(known[x.id])) { moved.set(x.id, known[x.id]); continue; }
+    try { const id = (await assets.upload(new Blob([fromBase64(x.data)], { type: x.type }))).id; moved.set(x.id, id); uploaded.push(id); } catch { failed++; }
   }
   if (!moved.size) return { dump, restored: 0, failed, uploaded: [] };
   const lessons = dump.lessons.map((l) => (l && Array.isArray(l.steps) && l.steps.some((st) => moved.has(st?.image?.assetId))
     ? { ...l, steps: l.steps.map((st) => (moved.has(st?.image?.assetId) ? { ...st, image: { ...st.image, assetId: moved.get(st.image.assetId) } } : st)) } : l));
-  return { dump: { ...dump, lessons }, restored: moved.size, failed, uploaded: [...moved.values()] };
+  return { dump: { ...dump, lessons }, restored: uploaded.length, failed, uploaded, moved: Object.fromEntries(moved) };
 }

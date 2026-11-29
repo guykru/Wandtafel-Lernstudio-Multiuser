@@ -135,3 +135,14 @@ test("importAll: Warteschlange aus der Datei ist begrenzt und geprüft (Adresse,
   assert.deepEqual((await b.listQueue()).map((q) => q.id).sort(), ["c2", "r1", "u2"]);
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("queueText/")).length, 0);
 });
+test("restoreImages: ein Bild, das bei einem früheren Einlesen schon hochgeladen wurde, wird wiederverwendet statt nochmals hochgeladen", async () => {
+  const assets = fakeAssets(); assets.list = async () => ({ assets: [{ id: "neu1" }], usage: {} });
+  const dump = { lessons: [withImage("a", "old1"), withImage("b", "old2")], images: [{ id: "old1", type: "image/png", data: "AAAA" }, { id: "old2", type: "image/png", data: "AAAA" }] };
+  const r = await restoreImages(dump, assets, { old1: "neu1", old2: "gibtsnichtmehr" });
+  assert.equal(assets.uploads.length, 1, "nur old2 wird hochgeladen");
+  assert.equal(r.dump.lessons[0].steps.at(-1).image.assetId, "neu1");
+  assert.equal(r.dump.lessons[1].steps.at(-1).image.assetId, assets.uploads[0].id);
+  assert.deepEqual(r.uploaded, [assets.uploads[0].id]);
+  assert.deepEqual(r.moved, { old1: "neu1", old2: assets.uploads[0].id });
+  assert.equal(r.restored, 1);
+});

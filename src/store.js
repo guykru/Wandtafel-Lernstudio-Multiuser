@@ -260,6 +260,30 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       await db.doc(`progress/${lessonId}`).set({ ...keep(await one(`progress/${lessonId}`)), lessonId, seen: clean, lastVisit: now().toISOString() });
     },
     // Wiederholen nach Abstand: Bewertung einer Karteikarte (Fach und nächster Termin)
+    // Eine Karte hat eine neue Vorderseite bekommen: ihr Wiederholungsstand zieht auf den neuen Schlüssel um.
+    moveCardState(lessonId, from, to) {
+      return inTurn(lessonId, async () => {
+        const ok = (k) => /^c_[0-9a-f]{8}$/.test(String(k));
+        if (!ready || !ok(from) || !ok(to) || from === to) return false;
+        const p = await one(`progress/${lessonId}`);
+        const cards = cleanCards(p?.cards);
+        if (!cards[from] || cards[to]) return false;
+        cards[to] = cards[from]; delete cards[from];
+        await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
+        return true;
+      });
+    },
+    // Welche Bilder einer Sicherung schon hochgeladen wurden (alte Kennung → neue), damit ein zweites Einlesen sie nicht verdoppelt.
+    async getImageMap() {
+      const m = (await one("settings/images"))?.map, okKey = (k) => typeof k === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(k);
+      return m && typeof m === "object" && !Array.isArray(m) ? Object.fromEntries(Object.entries(m).filter(([k, v]) => okKey(k) && okKey(v)).slice(-500)) : {};
+    },
+    async saveImageMap(more) {
+      if (!ready) return;
+      const okKey = (k) => typeof k === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(k);
+      const next = { ...(await this.getImageMap()), ...Object.fromEntries(Object.entries(more ?? {}).filter(([k, v]) => okKey(k) && okKey(v))) };
+      await db.doc("settings/images").set({ map: Object.fromEntries(Object.entries(next).slice(-500)) });
+    },
     async rateCardNow(lessonId, key, known) {
       if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
       const p = (await one(`progress/${lessonId}`)) ?? {};

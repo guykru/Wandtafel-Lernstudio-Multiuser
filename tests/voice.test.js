@@ -296,3 +296,20 @@ test("blocked(): solange die Claude-Stimme aussetzt, nennt die Stimme Grund und 
   v.setMode("claude");
   assert.equal(v.blocked(), null);
 });
+test("setRate: während die Claude-Stimme spricht, wird das Tempo ohne Neustart gesetzt; sonst meldet es false", async () => {
+  const rates = []; let release;
+  const tts = { onLine() {}, onState() {}, stop() {}, pause() {}, resume() {}, setRate(r) { rates.push(r); }, calls: 0, speak() { tts.calls++; return new Promise((r) => { release = r; }); } };
+  const v = mk({ tts, synth: fakeSynth(), mode: "claude" });
+  assert.equal(v.setRate(1.2), false, "nichts läuft");
+  const p = v.speak(lines, { onLine() {} });
+  await new Promise((r) => setTimeout(r, 2));
+  assert.equal(v.setRate(1.2), true);
+  assert.deepEqual(rates, [1.2]);
+  assert.equal(tts.calls, 1, "kein neuer Start");
+  release(); await p;
+  const sys = mk({ tts: null, synth: fakeSynth(), mode: "system" });
+  assert.equal(sys.setRate(1.2), false);
+  const old = mk({ tts: { onLine() {}, onState() {}, stop() {}, speak: () => new Promise(() => {}) }, synth: null, mode: "claude" });
+  old.speak(lines, { onLine() {} }); await new Promise((r) => setTimeout(r, 2));
+  assert.equal(old.setRate(1.2), false, "ältere Plattform ohne setRate");
+});

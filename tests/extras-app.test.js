@@ -237,3 +237,18 @@ test("eine fremde Datei lädt keine Bilder hoch", async () => {
   assert.equal(assets.uploads.length, 0);
   assert.match($("#backup-msg").textContent, /keine Sicherung dieser App/);
 });
+test("Karte mit neuer Vorderseite behält ihren Wiederholungsstand", async () => {
+  const db = seeded();
+  const oldKey = cardKey({ front: "Host Pool?" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [oldKey]: { box: 3, due: "2026-12-20T00:00:00.000Z" } } });
+  const { $, $$, win } = await boot({ caps: { db } });
+  await toCards($, win);
+  $('[data-act="card-edit"]').click();
+  const [f] = $$(".card-row input");
+  f.value = "Was ist ein Host Pool?";
+  $('[data-act="card-save"]').click(); await tick(60);
+  const cards = db.data.get("progress/l1").cards;
+  assert.equal(cards[cardKey({ front: "Was ist ein Host Pool?" })].box, 3);
+  assert.equal(cards[oldKey], undefined);
+  assert.equal($$(".card-row").length, 1);
+});

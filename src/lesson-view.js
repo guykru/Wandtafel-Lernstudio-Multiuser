@@ -182,8 +182,8 @@ export function showLesson(ctx) {
   rateSel.value = String(speechRate());
   rateSel.addEventListener("change", () => {
     keepSetting({ rate: Number(rateSel.value) });
-    // Gilt sofort: der laufende Satz beginnt im neuen Tempo noch einmal.
-    if (player.state().playing) player.seek(Math.max(0, player.position().line));
+    // Gilt sofort. Die Claude-Stimme ändert das Tempo ohne Neustart (schont ihr Kontingent); sonst beginnt der laufende Satz noch einmal.
+    if (!voice.setRate(Number(rateSel.value)) && player.state().playing) player.seek(Math.max(0, player.position().line));
   });
   const focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
     onclick: () => setFocusMode(!doc.documentElement.classList.contains("focus-mode")) });

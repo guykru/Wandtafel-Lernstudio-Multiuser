@@ -129,6 +129,12 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     mode: effective,
     setMode(m) { wanted = m; if (m === "claude") { blockedUntil = 0; denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
     wanted: () => wanted,
+    // Tempo der laufenden Claude-Lesung ändern, ohne sie neu zu starten (ein Neustart zählt zum Kontingent). false: der Aufrufer muss neu starten.
+    setRate(r) {
+      if (active !== "claude" || typeof tts?.setRate !== "function") return false;
+      try { Promise.resolve(tts.setRate(r)).catch(() => {}); } catch { return false; }
+      return true;
+    },
     // Setzt die gewählte Claude-Stimme gerade aus? Dann Grund und Ende (für einen dauerhaften Hinweis), sonst null.
     blocked: () => (wanted === "claude" && claudeOk && clock() < blockedUntil ? { code: blockCode, until: blockedUntil, known: blockKnown } : null),
     log: () => events.map((e) => ({ ...e })),
