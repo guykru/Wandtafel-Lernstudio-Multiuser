@@ -12,10 +12,11 @@ import { searchContent, renderSearch } from "./search.js";
 import { renderDue } from "./due-box.js";
 import { runText } from "./queue-run.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
+import { createBulkDelete } from "./bulk-delete.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText } = ctx;
+  const { removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
@@ -29,7 +30,7 @@ export function createMapView(ctx) {
     mapParts.empty.hidden = lessons.length > 0;
     mapParts.svg.style.display = lessons.length ? "" : "none";
     if (!lessons.length) mapParts.tidy = false;
-    mapParts.tidyBtn.hidden = lessons.length === 0; // die Liste blendet ihn in refreshExtras aus
+    mapParts.tidyBtn.hidden = lessons.length === 0;
     mapParts.mapTools.hidden = lessons.length === 0;
     const done = lessons.filter((l) => l.status === "researched").length;
     mapParts.legend.hidden = lessons.length === 0;
@@ -39,14 +40,14 @@ export function createMapView(ctx) {
     mapParts.tidyBtn.setAttribute("aria-pressed", mapParts.tidy ? "true" : "false");
     mapParts.tidyHint.hidden = !mapParts.tidy;
     mapParts.svg.classList.toggle("tidy", mapParts.tidy);
+    mapParts.bulk.keep(new Set(lessons.map((l) => l.id)));
     const parts = mapParts;
     const layout = layoutMap(lessons, edges, positions, progress);
     parts.mapW = layout.w;
     renderMap(mapParts.svg, layout, {
       onOpen: (id) => {
         if (!parts.tidy) { openLesson(id, { play: true }); return; }
-        const title = lessons.find((l) => l.id === id)?.title ?? "Lektion";
-        confirmDelete(parts.deleteBox, { id, title, say: (t) => { parts.msg.textContent = t; }, after: () => { if (mapParts === parts) refreshMap(); }, returnFocus: parts.tidyBtn });
+        parts.bulk.toggle(id); // im Löschmodus: markieren; gelöscht wird unten, nach einer Rückfrage für alle
       },
       onMove: (id, pos) => {
         // Am Rand abgelegt: die Karte wächst, sobald die Position gespeichert ist.
@@ -59,7 +60,7 @@ export function createMapView(ctx) {
         }).catch(() => {});
       },
     });
-    parts.applyZoom(); parts.applySearch();
+    parts.applyZoom(); parts.applySearch(); parts.bulk.mark(parts.svg, parts.tidy);
     parts.refreshExtras();
     refreshQueue();
     refreshTips();
@@ -184,9 +185,11 @@ export function createMapView(ctx) {
     } });
     const queueBar = h("div", { class: "controls" }, runQueue, queueMsg);
     const tidyBtn = h("button", { type: "button", "data-act": "tidy", text: "Lektionen löschen", "aria-pressed": "false" });
-    const tidyHint = h("span", { class: "meta", text: "Klick auf eine Lektion, um sie zu löschen." });
+    const tidyHint = h("span", { class: "meta", text: "Klick auf Lektionen, um sie zu markieren. Gelöscht wird erst nach einer Rückfrage." });
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
+    const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); }, messageOf, returnFocus: tidyBtn,
+      onChange: () => { if (mapParts) bulk.mark(svg, mapParts.tidy); } }); // die Markierung auf der Karte folgt jeder Änderung, auch aus der Liste
     // Suche, Zoom und Aufräumen für volle Karten
     const search = h("input", { id: "map-search", type: "search", placeholder: "Lektion oder Inhalt suchen", "aria-label": "Lektionen und ihren Inhalt durchsuchen" });
     const searchMsg = h("span", { id: "map-search-msg", class: "meta", role: "status" });
@@ -254,7 +257,7 @@ export function createMapView(ctx) {
       h("button", { type: "button", "data-act": "zoom-fit", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn];
     const mapTools = h("div", { class: "controls maptools" }, mapOnly[0], mapOnly[1], h("span", { class: "grow" }), mapOnly[2], mapOnly[3], mapOnly[4], mapOnly[5]);
     const mapWrap = h("div", { class: "mapwrap" }, svg);
-    tidyBtn.addEventListener("click", () => { mapParts.tidy = !mapParts.tidy; deleteBox.replaceChildren(); refreshMap(); });
+    tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
     const tipsList = h("div", { class: "tips" });
     const tipsMsg = h("span", { class: "msg", role: "status" });
     const moreTips = h("button", { type: "button", "data-act": "more-tips", text: "Neue Tipps holen" });
@@ -292,7 +295,6 @@ export function createMapView(ctx) {
     listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort2", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
     const listBtn = h("button", { type: "button", "data-act": "list-view", text: "Als Liste", onclick: () => {
       listOn = !listOn; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ }
-      if (listOn && mapParts?.tidy) { mapParts.tidy = false; deleteBox.replaceChildren(); refreshMap(); return; }
       refreshExtras();
     } });
     // Erinnerung an die Sicherung: die Lektionen liegen sonst nur an einem Ort
@@ -363,14 +365,16 @@ export function createMapView(ctx) {
           h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }));
       }
       listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
-      listSel.hidden = !listOn;
+      listSel.hidden = !listOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
       listBox.hidden = !listOn || lessons.length === 0;
       mapWrap.hidden = listOn;
       for (const b of mapOnly) b.hidden = listOn; searchBox.hidden = listOn;
       arrangeBtn.hidden = listOn || !store.ready; // ohne Speicher lässt sich keine Anordnung behalten
-      tidyBtn.hidden = listOn || lessons.length === 0;
+      tidyBtn.hidden = lessons.length === 0;
       const openIt = (id) => openLesson(id, { play: true });
-      if (listOn && listSort === "topic") listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, onOpen: openIt,
+      // Im Löschmodus immer die Liste nach Thema, mit einem Kästchen pro Zeile.
+      if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null,
+        onOpen: mapParts?.tidy ? (id) => { bulk.toggle(id); refreshExtras(); } : openIt, // im Löschmodus markiert auch der Titel, wie auf der Karte
         due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null }));
       else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt }));
       else listBox.replaceChildren();
@@ -387,7 +391,7 @@ export function createMapView(ctx) {
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
     view.replaceChildren(form, todayBox, mapTools, searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();

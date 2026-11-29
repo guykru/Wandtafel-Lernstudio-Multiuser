@@ -42,7 +42,8 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
 
 // Liste nach Thema: Hauptthema, darunter eingerückt die Unterthemen – dieselbe Zuordnung wie auf der Karte.
 // due: Map Lektion → Zahl fälliger Karten (nur Modus «Lernen»). closed: Set zugeklappter Themen; es gehört dem Aufrufer und überlebt so das Neuzeichnen.
-export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {} }) {
+// pick: { has(id), toggle(id) } – im Löschmodus bekommt jede Zeile ein Kästchen zum Markieren.
+export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {}, pick = null }) {
   const el = (tag, text, attrs = {}) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
   let n = 0; const uid = () => `topic-${++n}`; // Kennungen für aria-labelledby / aria-describedby, eindeutig innerhalb der Liste
   const subList = () => el("ul", undefined, { role: "list" }); // role: Safari lässt die Listen-Ansage sonst weg, sobald list-style fehlt
@@ -61,6 +62,12 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
       toggle.addEventListener("click", () => { if (closed.has(l.id)) closed.delete(l.id); else closed.add(l.id); set(); });
       set(); row.appendChild(toggle);
     } else { closed.delete(l.id); row.appendChild(el("span", undefined, { class: "topic-toggle", "aria-hidden": "true" })); } // ohne Unterthemen nichts zuklappen: kommt später eines dazu, ist es sichtbar
+    if (pick) {
+      const box = el("input", undefined, { type: "checkbox", "data-act": "pick", "data-id": `pick:${l.id}`, id: uid(), "aria-label": "Zum Löschen markieren" });
+      box.setAttribute("aria-labelledby", `${box.id} ${title.id}`); box.checked = pick.has(l.id);
+      box.addEventListener("change", () => pick.toggle(l.id));
+      main.appendChild(box);
+    }
     main.appendChild(title);
     main.appendChild(el("span", `${seenCount(l, progress)} / ${stepsOf(l)} gesehen`, { class: "meta" }));
     if (node.children.length) main.appendChild(el("span", node.children.length === 1 ? "1 Unterthema" : `${node.children.length} Unterthemen`, { class: "meta" }));

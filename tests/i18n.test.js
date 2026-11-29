@@ -91,6 +91,12 @@ test("neue Texte: Weiterlernen, Sicherungs-Erinnerung und Fortschritt auf der Ka
   assert.equal(root.querySelector("button").textContent, "Repeat step");
   assert.equal(root.querySelector("g").getAttribute("aria-label"), "Host Pool – quick version – 2 of 5 steps seen");
 });
+test("neue Texte: mehrere Lektionen löschen ist übersetzt", async () => {
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean) ?? null;
+  for (const t of ["1 Lektion markiert.", "3 Lektionen markiert.", "1 Lektion löschen", "3 Lektionen löschen", "Auswahl aufheben", "3 Lektionen wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.",
+    "1 Lektion gelöscht.", "3 Lektionen gelöscht.", "Zum Löschen markieren", "Klick auf Lektionen, um sie zu markieren. Gelöscht wird erst nach einer Rückfrage."]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
+});
 test("neue Texte: Liste nach Thema ist übersetzt", async () => {
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
   const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean) ?? null;
