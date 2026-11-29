@@ -2,8 +2,8 @@
 import { askQuestion } from "./ask.js";
 import { renderScene, revealAll } from "./scene.js";
 
-// say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
-export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex }) {
+// onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
+export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, onAnswer = () => {} }) {
   const { SVG_NS, clearMode, dictation, doc, h, keepSetting, languageOf, messageOf, onLesson, profile, sample, setDictTarget, tutorOn, voice } = ctx;
   // Fragen
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
@@ -27,6 +27,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", translate: "no", text: question.trim() }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
         h("div", { class: "controls" }, h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) }),
           notes.keepButton(question.trim(), answer.text, stepIndex()))));
+      onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       askInput.value = "";
       voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
     } catch (e) { if (onLesson(cur)) say(messageOf(e)); }

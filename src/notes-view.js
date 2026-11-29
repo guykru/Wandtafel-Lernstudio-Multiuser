@@ -1,13 +1,14 @@
 // «Meine Notizen» in der Lektion: Antworten auf eigene Fragen, am Schritt gespeichert. Sie bleiben, wenn die Lektion neu gefasst wird.
 import { addNote, removeNote } from "./extras.js";
 
-export function notesPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
+export function notesPart(ctx, cur, lesson, { goStep = () => {}, onChange = () => {} } = {}) {
   const { h, extrasOf, changeExtras, messageOf, now, onLesson } = ctx;
   const box = h("section", { id: "notes", "aria-label": "Meine Notizen" });
   const msg = h("p", { class: "msg", role: "status" });
   const draw = () => {
     const notes = extrasOf(cur.id).notes;
     box.hidden = notes.length === 0;
+    onChange(notes.length);
     box.replaceChildren(h("h3", { class: "hand", tabindex: "-1", text: "Meine Notizen" }), ...notes.map((n) => {
       const inRange = n.step < lesson.steps.length;
       const del = h("button", { type: "button", "data-act": "note-delete", text: "Notiz löschen", onclick: async () => {

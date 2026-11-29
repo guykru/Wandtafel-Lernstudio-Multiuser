@@ -1,0 +1,47 @@
+// Reiter: mehrere Bereiche an derselben Stelle, immer nur einer sichtbar. Bedienbar mit Maus und Tastatur (Pfeile, Pos1, Ende).
+// names: [[id, Beschriftung], …]. h: der Element-Helfer der App.
+export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
+  const panels = new Map(), buttons = new Map();
+  let now = names[0]?.[0] ?? null;
+  const usable = () => names.map(([id]) => id).filter((id) => !buttons.get(id).disabled);
+  const draw = () => {
+    for (const [id, p] of panels) p.hidden = id !== now;
+    for (const [id, b] of buttons) { b.setAttribute("aria-selected", String(id === now)); b.tabIndex = id === now ? 0 : -1; }
+  };
+  const pick = (id, { focus = false, silent = false } = {}) => {
+    if (!buttons.has(id) || buttons.get(id).disabled) return false;
+    const changed = id !== now;
+    now = id; draw();
+    if (focus) buttons.get(id).focus?.();
+    if (changed && !silent) onPick(id);
+    return true;
+  };
+  const bar = h("div", { class: "tabs", role: "tablist", "aria-label": label || null }, ...names.map(([id, text]) => {
+    const b = h("button", { type: "button", role: "tab", id: `tab-${id}`, "aria-controls": `panel-${id}`, text, onclick: () => pick(id) });
+    buttons.set(id, b); return b;
+  }));
+  bar.addEventListener("keydown", (ev) => {
+    const list = usable(), at = list.indexOf(now);
+    const to = ev.key === "ArrowRight" ? list[(at + 1) % list.length] : ev.key === "ArrowLeft" ? list[(at - 1 + list.length) % list.length] : ev.key === "Home" ? list[0] : ev.key === "End" ? list.at(-1) : null;
+    if (!to) return;
+    ev.preventDefault(); pick(to, { focus: true });
+  });
+  const panel = (id, ...kids) => {
+    const p = h("div", { class: "tabpanel", role: "tabpanel", id: `panel-${id}`, "aria-labelledby": `tab-${id}`, tabindex: "0" }, ...kids.filter(Boolean));
+    panels.set(id, p); draw(); return p;
+  };
+  // Reiter sperren oder freigeben. Wird der gewählte gesperrt, gilt wieder der erste wählbare.
+  const enable = (id, on) => {
+    const b = buttons.get(id); if (!b) return;
+    b.disabled = !on;
+    if (!on && now === id) { now = usable()[0] ?? now; draw(); }
+  };
+  // Punkt am Reiter: dieser Bereich hat gerade Inhalt.
+  const dot = (id, on) => {
+    const b = buttons.get(id); if (!b) return;
+    b.classList.toggle("has", !!on);
+    if (on) b.setAttribute("aria-label", `${b.textContent} (mit Inhalt)`); else b.removeAttribute("aria-label");
+  };
+  draw();
+  return { bar, panel, pick, enable, dot, current: () => now };
+}

@@ -9,11 +9,12 @@ import { queueLabel } from "./queue.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js";
 import { notesPart } from "./notes-view.js";
+import { createTabs } from "./tabs.js";
 
 let offMenu = null;
 
 export function showLesson(ctx) {
-  const { setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win } = ctx;
+  const { setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -199,12 +200,21 @@ export function showLesson(ctx) {
   editBtn.hidden = true;
   const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
   flowBtn.hidden = true;
+  // Reiter unter der Tafel: Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest. Bei jedem Schritt gilt wieder «Erklärung».
+  const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", "Selbsttest"]],
+    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox) selfBox.open = true; } });
+  const showTabs = (i) => {
+    const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo;
+    tabs.enable("commands", hasCmd); tabs.dot("commands", hasCmd); tabs.enable("demo", hasDemo); tabs.dot("demo", hasDemo);
+    tabs.enable("test", !!selfBox); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
+    tabs.pick("text", { silent: true });
+  };
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
-    onStep: (i) => { showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+    onStep: (i) => { showTabs(i); showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {});
-      if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Unter der Tafel wartet ein Selbsttest."); } },
+      if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
     onState: () => updatePlay() });
   cur.player = player;
   cur.keys = {
@@ -217,9 +227,9 @@ export function showLesson(ctx) {
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
   // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
-  const notes = notesPart(ctx, cur, lesson, { goStep: (i) => { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); } });
+  const notes = notesPart(ctx, cur, lesson, { onChange: (n) => tabs.dot("ask", n > 0), goStep: (i) => { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); } });
   const selfBox = selftestPart(ctx, cur, lesson);
-  const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, branch: (q) => branch(q), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index });
+  const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index });
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick
@@ -387,11 +397,10 @@ export function showLesson(ctx) {
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
             flowBtn, overviewBtn, research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-      regenBox, sheetBox, nextUp, overviewBox,
-      spoken, commandsBox, demo, moreBox, noteBox,
-      askRow,
-      tutorRow, msg),
-    notes.box, selfBox,
+      regenBox, sheetBox, overviewBox, moreBox, tabs.bar,
+      tabs.panel("text", nextUp, spoken), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
+      tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), tabs.panel("test", selfBox),
+      msg),
     lesson.terms.length ? h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }) : null, lesson.terms.length ? chips : null,
     lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
       ...lesson.next.map((t) => h("p", { translate: "no" }, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),

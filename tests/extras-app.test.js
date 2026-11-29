@@ -315,3 +315,55 @@ test("nach dem Löschen der letzten Notiz liegt der Fokus auf dem Fragefeld", as
   del.click(); del.click(); await tick(40);
   assert.equal(win.document.activeElement, $("#ask-input"));
 });
+
+// ---------- Reiter unter der Tafel ----------
+const withExtras = () => { const l = { ...sampleLesson(), id: "l1" };
+  l.steps[0].commands = [{ shell: "PowerShell", code: "Get-Service frxsvc", note: "prüft den Dienst" }];
+  l.steps[1].demo = { type: "toggle", prompt: "Was passiert?", switches: [{ id: "s", label: "Schalter", on: false }], outcomes: [{ when: { s: true }, text: "Folge", highlight: [] }], fallback: "Normal" };
+  const db = fakeDb(); db.data.set("lessons/l1", l); db.data.set("settings/main", { autoPlay: false, voice: "off" }); return db; };
+test("Reiter: «Erklärung» ist gewählt; Befehle und Ausprobieren sind nur wählbar, wenn der Schritt sie hat", async () => {
+  const { $, win } = await boot({ caps: { db: withExtras(), sample: fakeSample([]) } });
+  await openL1($, win);
+  assert.equal($("#tab-text").getAttribute("aria-selected"), "true");
+  assert.equal($("#panel-text").hidden, false); assert.equal($("#panel-commands").hidden, true);
+  assert.equal($("#tab-commands").disabled, false); assert.ok($("#tab-commands").classList.contains("has"));
+  assert.equal($("#tab-demo").disabled, true);
+  $("#tab-commands").click();
+  assert.equal($("#panel-commands").hidden, false);
+  assert.match($("#panel-commands").textContent, /Get-Service frxsvc/);
+});
+test("Reiter: beim nächsten Schritt springt die Ansicht zurück auf «Erklärung»", async () => {
+  const { $, win } = await boot({ caps: { db: withExtras(), sample: fakeSample([]) } });
+  await openL1($, win);
+  $("#tab-commands").click();
+  $('[data-act="next"]').click(); await tick(30);
+  assert.equal($("#tab-text").getAttribute("aria-selected"), "true");
+  assert.equal($("#panel-text").hidden, false);
+  assert.equal($("#tab-commands").disabled, true, "Schritt 2 hat keine Befehle");
+  assert.equal($("#tab-demo").disabled, false);
+});
+test("Reiter: eine Antwort öffnet «Fragen und Notizen»; eine gespeicherte Notiz setzt dort den Punkt", async () => {
+  const { $, win } = await boot({ caps: { db: withExtras(), sample: fakeSample([ANSWER]) } });
+  await openL1($, win);
+  assert.equal($("#tab-ask").classList.contains("has"), false);
+  await ask($);
+  assert.equal($("#tab-ask").getAttribute("aria-selected"), "true");
+  assert.equal($("#panel-ask").hidden, false);
+  $('[data-act="note-keep"]').click(); await tick(30);
+  assert.ok($("#tab-ask").classList.contains("has"));
+});
+test("Reiter: «Selbsttest» zeigt den Test gleich an; ohne Karten ist der Reiter gesperrt", async () => {
+  const a = await boot({ caps: { db: withExtras(), sample: fakeSample([]) } });
+  await openL1(a.$, a.win);
+  a.$("#tab-test").click();
+  assert.equal(a.$("#selftest").open, true);
+  const b = await boot({ caps: { db: seeded({ cards: [] }), sample: fakeSample([]) } });
+  await openL1(b.$, b.win);
+  assert.equal(b.$("#tab-test").disabled, true);
+});
+test("Reiter: die Auswahl zu einem angeklickten Begriff steht ausserhalb der Reiter und ist immer sichtbar", async () => {
+  const { $, win } = await boot({ caps: { db: withExtras(), sample: fakeSample([]) } });
+  await openL1($, win);
+  assert.equal($(".tabpanel #more-box, .tabpanel .morebox"), null);
+  assert.ok([...win.document.querySelectorAll(".tabpanel")].every((p) => !p.contains($('[data-act="explain"]') ?? win.document.body)));
+});
