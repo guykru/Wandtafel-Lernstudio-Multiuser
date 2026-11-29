@@ -486,3 +486,5 @@ button.topic-toggle { cursor: pointer; border-radius: 6px; min-height: 28px; } b
 .topbar [data-act="fullscreen"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 :fullscreen { background: var(--page); overflow: auto; } /* im Browser-Vollbild bleibt der Hintergrund der App und die Seite scrollbar */
 .topbar .logo { width: 34px; height: 34px; flex: none; border-radius: 6px; }
+svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; }
+.picked-list { margin: 4px 0 8px 1.2em; padding: 0; } .topic-row input[data-act="pick"] { width: 18px; height: 18px; align-self: center; }
