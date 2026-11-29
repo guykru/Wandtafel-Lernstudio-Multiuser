@@ -3,11 +3,12 @@ import { cleanLength, cleanLanguage } from "./generate.js";
 import { collectImages, restoreImages } from "./backup.js";
 import { deleteImages } from "./images.js";
 import { voiceLogLines } from "./voice-log.js";
+import { jumpLogLines } from "./jump-log.js";
 
 let offVoices = null;
 
 export async function showSettings(ctx) {
-  const { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
+  const { signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win } = ctx;
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
@@ -193,6 +194,10 @@ export async function showSettings(ctx) {
   const voiceLog = voiceLogLines(voice.log());
   extra.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Abbruch in dieser Sitzung" : `Stimme: ${voiceLog.length} Abbrüche in dieser Sitzung` }),
     voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((t) => h("li", { text: t }))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
+  // Fehlersuche: Ist die Ansicht gesprungen, ohne dass du gescrollt hast? (Steht hier nichts, obwohl sie gesprungen ist, bewegt das Fenster ausserhalb der App.)
+  const jumpLines = jumpLogLines(jumps.list());
+  extra.appendChild(h("details", { id: "jump-log" }, h("summary", { text: jumpLines.length === 1 ? "Ansicht: 1 Sprung in dieser Sitzung" : `Ansicht: ${jumpLines.length} Sprünge in dieser Sitzung` }),
+    jumpLines.length ? h("ul", { class: "queue" }, ...jumpLines.map((t) => h("li", { translate: "no", text: t }))) : h("p", { class: "meta", text: "Die App hat keinen Sprung der Ansicht bemerkt." })));
   if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
   if (hasSystem) extra.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
   try {

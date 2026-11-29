@@ -13,6 +13,7 @@ import { showLesson as showLessonView } from "./lesson-view.js";
 import { showSettings as showSettingsView } from "./settings-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
+import { createJumpLog } from "./jump-log.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
@@ -314,7 +315,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Die Ansicht liegt in settings-view.js; hier nur das Paket mit allem, was sie braucht.
   // Ein gespeichertes Bild als Datei holen (für die Sicherung)
   const fetchBlob = async (id) => { const r = await win.fetch("/_blob/" + id); if (!r.ok) throw new Error("image"); return r.blob(); };
-  const settingsCtx = { fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
+  const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } });
+  const settingsCtx = { jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
   const mapCtx = { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf };
