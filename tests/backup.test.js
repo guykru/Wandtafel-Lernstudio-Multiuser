@@ -146,3 +146,19 @@ test("restoreImages: ein Bild, das bei einem früheren Einlesen schon hochgelade
   assert.deepEqual(r.moved, { old1: "neu1", old2: assets.uploads[0].id });
   assert.equal(r.restored, 1);
 });
+
+test("Sicherung: Auswahlfragen überstehen Export und Import; Unbrauchbares fällt beim Einlesen weg", async () => {
+  const { setQuiz } = await import("../src/extras.js");
+  const good = { q: "Frage?", options: ["A", "B", "C", "D"], correct: 1, why: "weil" };
+  const a = createStore(fakeDb());
+  await a.saveLesson({ ...sampleLesson(), id: "l1" });
+  await a.changeExtras("l1", (x) => setQuiz(x, [good], "sig"));
+  const dump = JSON.parse(JSON.stringify(await a.exportAll()));
+  const entry = Array.isArray(dump.extras) ? dump.extras.find((e) => e.quiz) : dump.extras.l1;
+  entry.quiz.push({ q: "kaputt", options: ["A"], correct: 9 });
+  const b = createStore(fakeDb());
+  await b.importAll(dump);
+  const got = await b.getExtras("l1");
+  assert.deepEqual(got.quiz, [good]);
+  assert.equal(got.quizSig, "sig");
+});

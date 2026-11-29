@@ -1,11 +1,13 @@
-// Lernhilfen im Reiter «Üben» der Lektion (nur Modus «Lernen», einzeln abschaltbar): «Fehlersuche üben» und «Erklär es selbst».
+// Lernhilfen im Reiter «Üben» der Lektion (nur Modus «Lernen», einzeln abschaltbar): «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice».
 import { renderTrouble } from "./trouble.js";
 import { explainFeedback } from "./explain.js";
+import { generateQuiz, renderMc } from "./mc.js";
+import { setQuiz } from "./extras.js";
 
 // goStep(i): öffnet Schritt i der Lektion. Liefert { nodes, sync }: die aufklappbaren Bereiche und sync(), das sie nach Modus und Einstellungen
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
 export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
-  const { h, aid, sample, languageOf, clearMode, messageOf, onLesson } = ctx;
+  const { h, aid, sample, languageOf, clearMode, messageOf, onLesson, extrasOf, changeExtras } = ctx;
   const out = [], keys = new Map();
   // Fehlersuche üben: aus den häufigen Fehlern in «In der Praxis», ohne Aufruf von Claude
   const pitfalls = (lesson.practice?.pitfalls ?? []).filter((p) => p?.symptom && (p.cause || p.fix));
@@ -36,6 +38,55 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       h("p", { class: "meta", text: "Schreib in eigenen Worten, was du aus der Lektion mitnimmst. Claude sagt dir, was stimmt, was fehlt und was nicht stimmt." }),
       input, h("div", { class: "controls" }, send), msg, result);
     out.push(box); keys.set(box, "aidExplain");
+  }
+  // Multiple Choice: Claude schreibt die Fragen beim ersten Aufklappen einmal; danach kommen sie aus dem Speicher.
+  if (sample || extrasOf(cur.id).quiz.length) {
+    const { store, state, doc, signature, allLessons } = ctx;
+    const body = h("div", {}), msg = h("p", { class: "msg", role: "status", tabindex: "-1" });
+    let busy = false, box = null, unsaved = null;
+    // «Neue Fragen erzeugen» steht immer unter den Fragen, nicht erst beim Ergebnis; der Hinweis zeigt, wenn die Lektion seither geändert wurde.
+    const fresh = h("button", { type: "button", class: "quiet", "data-act": "mc-new", text: "Neue Fragen erzeugen", onclick: () => make(true) });
+    const stale = h("p", { id: "mc-stale", class: "meta", text: "Die Lektion wurde seither geändert. Die Fragen passen vielleicht nicht mehr ganz." });
+    const foot = h("div", { class: "controls mc-foot" }, fresh);
+    const tidy = () => { const x = extrasOf(cur.id); foot.hidden = !sample || !x.quiz.length || busy; stale.hidden = busy || !x.quiz.length || !x.quizSig || x.quizSig === signature(lesson); };
+    const stored = () => extrasOf(cur.id).quiz;
+    // Fokus nur setzen, wenn er im Bereich liegt oder verloren ging (der Knopf, der ihn hatte, ist weg) – nie jemandem wegnehmen, der anderswo tippt.
+    const mayFocus = () => !doc.activeElement || doc.activeElement === doc.body || box.contains(doc.activeElement);
+    const show = (focus = false) => { msg.textContent = ""; renderMc(body, stored(), { focus, onAgain: () => show(true) }); tidy(); };
+    // Ein anderes Fenster kann die Fragen inzwischen erzeugt haben: vor dem ersten Aufruf frisch nachsehen.
+    const refresh = async () => {
+      if (!store?.ready) return;
+      try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* dann gilt der bekannte Stand */ }
+    };
+    const make = async (replace = false) => {
+      if (busy || !aid("aidQuiz")) return; // nur im Modus «Lernen»
+      busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Fragen …"; tidy();
+      if (mayFocus() && replace) msg.focus?.();
+      try {
+        if (!replace) { await refresh(); if (stored().length) { if (onLesson(cur) && aid("aidQuiz")) show(mayFocus()); return; } }
+        // Kam die Antwort schon, nur das Speichern nicht: nicht nochmals fragen.
+        const quiz = unsaved ?? await generateQuiz(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
+        if (!aid("aidQuiz")) { if (onLesson(cur)) { msg.textContent = ""; box.open = false; } return; } // inzwischen im Modus «Entdecken»: nichts speichern, nichts zeigen
+        if (!allLessons().some((l) => l.id === cur.id)) return; // inzwischen gelöscht: keinen verwaisten Eintrag anlegen
+        unsaved = quiz;
+        await changeExtras(cur.id, (x) => setQuiz(x, quiz, signature(lesson)));
+        unsaved = null;
+        if (onLesson(cur) && body.isConnected) show(mayFocus());
+      } catch (e) {
+        if (!onLesson(cur)) return;
+        // Die bisherigen Fragen bleiben benutzbar, wenn neue nicht zustande kommen.
+        if (stored().length) show(mayFocus());
+        else body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "mc-retry", text: "Nochmals versuchen", onclick: () => make(true) })));
+        msg.textContent = messageOf(e);
+      } finally { busy = false; tidy(); }
+    };
+    box = h("details", { id: "mc", class: "selftest" }, h("summary", { text: "Multiple Choice" }),
+      h("p", { class: "meta", text: "Auswahlfragen zur Lektion. Claude schreibt sie einmal; danach bleiben sie gespeichert." }), body, msg, stale, ...(sample ? [foot] : []));
+    tidy(); foot.hidden = true; stale.hidden = true; // erst mit den Fragen zeigen
+    box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidQuiz")) return; if (stored().length) show(); else make(); });
+    // Solange Claude schreibt oder Fragen angefangen sind, wird die Lektion nicht unter den Händen neu aufgebaut.
+    cur.aidBusy = () => busy || (box.open && !box.hidden && !!body.querySelector(".mc-q"));
+    out.push(box); keys.set(box, "aidQuiz");
   }
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };
   sync();

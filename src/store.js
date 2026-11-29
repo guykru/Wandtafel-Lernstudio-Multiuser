@@ -3,7 +3,7 @@ import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 import { cleanExtras, isEmpty } from "./extras.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 export const TEXT_PART = 20000;
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -180,7 +180,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
       if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string")]);
-      // Notizen und eigene Karten: nur zu Lektionen aus der Datei
+      // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
       for (const x of list(dump.extras)) {
         const next = cleanExtras(x);
         if (ids.has(x.id) && !isEmpty(next)) await db.doc(`extras/${x.id}`).set({ lessonId: x.id, ...next });
@@ -293,7 +293,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
       return cards[key];
     },
-    // Notizen und eigene Karten pro Lektion (siehe extras.js)
+    // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
     listExtras({ fresh = false } = {}) {
       if (!ready) return Promise.resolve({});
       if (fresh) memo.delete("extras");

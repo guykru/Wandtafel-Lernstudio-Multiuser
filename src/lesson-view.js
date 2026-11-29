@@ -60,7 +60,7 @@ export function showLesson(ctx) {
   };
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
-  cur.canRefresh = () => !cur.player?.state().playing && !askInput.value.trim() && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
   let queuing = false;
   research.addEventListener("click", async () => {
     if (pendingFor(cur.id) || queuing) return;

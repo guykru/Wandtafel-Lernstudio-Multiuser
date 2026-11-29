@@ -454,3 +454,14 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 #hard-cards { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 14px 0; }
 #hard-cards > summary { cursor: pointer; font-weight: 600; }
 #mixed-from { min-height: 1.4em; }
+
+/* Multiple Choice */
+.mc-q { font-size: 22px; margin: 4px 0 10px; }
+.mc-options { display: grid; gap: 8px; margin: 0 0 10px; }
+.mc-option { text-align: left; padding: 10px 14px; white-space: normal; }
+.mc-option[data-state="right"] { border-color: #7CC08A; box-shadow: inset 4px 0 0 #7CC08A; opacity: 1; }
+.mc-option[data-state="wrong"] { border-color: #E07A6A; box-shadow: inset 4px 0 0 #E07A6A; opacity: 1; }
+.mc-option[data-state="right"]::after { content: "  ✓"; } .mc-option[data-state="wrong"]::after { content: "  ✗"; }
+.mc-feedback { min-height: 1.4em; margin: 6px 0; }
+.mc-feedback:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mc-foot { margin-top: 10px; } .mc-foot button { font-size: 13px; }

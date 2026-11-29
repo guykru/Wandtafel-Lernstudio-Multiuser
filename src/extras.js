@@ -10,6 +10,23 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const fail = (code, message) => { throw { code, message }; };
 
+export const MAX_QUIZ = 8;
+// Auswahlfragen zu einer Lektion (von Claude geschrieben): Frage, genau vier verschiedene Antworten, Index der richtigen, kurze Begründung.
+export function cleanQuiz(raw) {
+  const out = [];
+  for (const x of arr(raw)) {
+    if (!isObj(x) || !str(x.q).trim() || !Array.isArray(x.options) || x.options.length !== 4) continue;
+    const options = x.options.map((o) => str(o).trim().slice(0, 200));
+    if (options.some((o) => !o) || new Set(options).size !== 4) continue;
+    if (!Number.isInteger(x.correct) || x.correct < 0 || x.correct > 3) continue;
+    out.push({ q: x.q.trim().slice(0, 300), options, correct: x.correct, why: str(x.why).trim().slice(0, 300) });
+    if (out.length >= MAX_QUIZ) break;
+  }
+  return out;
+}
+// sig: Stand der Lektion, zu dem die Fragen geschrieben wurden (für den Hinweis, wenn sie sich seither geändert hat).
+export const setQuiz = (extras, quiz, sig = "") => cleanExtras({ ...cleanExtras(extras), quiz, quizSig: sig });
+
 export function cleanExtras(raw) {
   const r = isObj(raw) ? raw : {};
   const noteIds = new Set();
@@ -26,9 +43,10 @@ export function cleanExtras(raw) {
     .map((c) => ({ front: c.front.trim().slice(0, CARD_TEXT), back: c.back.trim().slice(0, CARD_TEXT) }))
     .filter((c) => { const k = cardKey(c); if (cardKeys.has(k)) return false; cardKeys.add(k); return true; }).slice(0, MAX_OWN_CARDS);
   const hidden = [...new Set(arr(r.hidden).filter((k) => typeof k === "string" && /^c_[0-9a-f]{8}$/.test(k)))].slice(0, 200);
-  return { notes, cards, hidden };
+  const quiz = cleanQuiz(r.quiz);
+  return { notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "" };
 }
-export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length);
+export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length);
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
 export function mergeCards(lessonCards, extras, language = "de") {
