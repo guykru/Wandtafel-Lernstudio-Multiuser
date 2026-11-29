@@ -369,3 +369,39 @@ test("Liste: eine vor «Nach Thema» gespeicherte Sortierung gilt nicht mehr; ei
   const b = await start((ls) => { for (const [k, v] of Object.entries(saved)) ls.setItem(k, v); });
   assert.equal(b.document.querySelector("#list-sort").value, "progress");
 });
+
+// ---------- Browser-Vollbild ----------
+import { fakeFullscreen } from "./fakes.js";
+async function bootFs(opts) {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>'); const fake = fakeFullscreen(win, opts);
+  await startApp({ claude: { use: async (n) => ({ db: seeded(), sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  return { win, fake, $: (s) => win.document.querySelector(s) };
+}
+test("Vollbild der Lektion schaltet auch das Browser-Vollbild ein; endet es von aussen, endet auch die Vollbild-Ansicht", async () => {
+  const { win, fake, $ } = await bootFs();
+  await openL1($, win);
+  $('[data-act="focus"]').click(); await tick();
+  assert.equal(fake.calls.enter, 1);
+  assert.ok(win.document.documentElement.classList.contains("focus-mode"));
+  fake.leave(); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
+  assert.equal($('[data-act="focus"]').textContent, "Vollbild");
+  $('[data-act="focus"]').click(); await tick(); $('[data-act="focus"]').click(); await tick();
+  assert.equal(fake.calls.exit, 1);
+});
+test("Kopfzeile: «Ganzer Bildschirm» gilt in jeder Ansicht; ohne Erlaubnis fehlt der Knopf und die Lektion verhält sich wie bisher", async () => {
+  const a = await bootFs();
+  a.$('.topbar [data-act="fullscreen"]').click(); await tick();
+  assert.equal(a.fake.calls.enter, 1);
+  a.win.location.hash = "#profil"; await tick(40);
+  assert.match(a.$("#status").textContent, /Browser-Vollbild: verfügbar/);
+  const b = await bootFs({ enabled: false });
+  assert.equal(b.$('.topbar [data-act="fullscreen"]').hidden, true);
+  await openL1(b.$, b.win);
+  b.$('[data-act="focus"]').click(); await tick();
+  assert.ok(b.win.document.documentElement.classList.contains("focus-mode"));
+  assert.equal(b.fake.calls.enter, 0);
+  b.win.location.hash = "#profil"; await tick(40);
+  assert.match(b.$("#status").textContent, /Browser-Vollbild: nicht verfügbar/);
+});

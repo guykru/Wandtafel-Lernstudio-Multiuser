@@ -1164,6 +1164,11 @@ export const EN = new Map([
 ["Lektion läuft ohne Ton weiter", "lesson continues without sound"],
 ["eingebaute Stimme ist eingesprungen", "built-in voice took over"],
 ["angehalten", "halted"]
+,
+["Ganzer Bildschirm", "Full screen"],
+["Ganzen Bildschirm verlassen", "Leave full screen"],
+["Browser-Vollbild: verfügbar", "Browser full screen: available"],
+["Browser-Vollbild: nicht verfügbar", "Browser full screen: not available"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
