@@ -60,7 +60,7 @@ const PLAY = {
     for (const n of g.querySelectorAll("rect.countbar")) n.remove();
     const x = Number(rect.getAttribute("x")), y = Number(rect.getAttribute("y")), w = Number(rect.getAttribute("width")), h = Number(rect.getAttribute("height"));
     const ratio = Math.max(0, Math.min(1, a.max > 0 ? a.to / a.max : 0));
-    g.appendChild(make(svg, "rect", { class: `countbar${quiet ? "" : " grow"}`, x: x + 8, y: y + h - 14, width: (w - 16) * ratio, height: 6, rx: 3, "aria-hidden": "true" }));
+    g.appendChild(make(svg, "rect", { class: `countbar${quiet ? "" : " grow"}`, x: x + 8, y: y + h - 11, width: (w - 16) * ratio, height: 5, rx: 3, "aria-hidden": "true" }));
     setSub(svg, g, `${a.to}${a.unit ? ` ${a.unit}` : ""}`);
   },
 };
