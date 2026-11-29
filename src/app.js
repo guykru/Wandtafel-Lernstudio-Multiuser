@@ -81,7 +81,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const queueTaskId = () => { const v = String(state.settings.queueTask ?? "").trim(); return TASK_ID.test(v) ? v : ""; };
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
-  const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – /, "");
+  const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – nächster Lauf /, "");
   const startQueue = async () => runText(await queueRun.soon(), nextRunText()); // liefert die Meldung dazu
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
