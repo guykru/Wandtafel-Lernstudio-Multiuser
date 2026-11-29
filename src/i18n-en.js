@@ -1160,6 +1160,7 @@ export const EN = new Map([
 ["noch kein Klick in der Seite, oder kurz nach Stopp oder Escape", "no click in the page yet, or shortly after Stop or Escape"],
 ["Text wurde abgelehnt", "text was rejected"],
 ["Wiedergabe angehalten", "playback halted"],
+["geht nach «Wiedergabe» beim Satz weiter", "continues at the sentence after «Play»"],
 ["neu versucht", "tried again"],
 ["Lektion läuft ohne Ton weiter", "lesson continues without sound"],
 ["eingebaute Stimme ist eingesprungen", "built-in voice took over"],
