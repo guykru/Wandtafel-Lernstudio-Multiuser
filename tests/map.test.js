@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layoutMap, renderMap, MAP, tidyPositions } from "../src/map.js";
+import { layoutMap, renderMap, MAP, tidyPositions, topicTree } from "../src/map.js";
 import { makeDom, makeSvg } from "./dom.js";
 
 const lessons = [
@@ -123,4 +123,25 @@ test("Fortschritt: ein Balken im Punkt zeigt den Anteil gesehener Schritte, ohne
   assert.equal(Number(bar.getAttribute("width")), Math.round((MAP.nodeW - 20) * 0.5));
   assert.equal(svg.querySelector('[data-id="b"] rect.bar'), null);
   assert.match(svg.querySelector('[data-id="a"]').getAttribute("aria-label"), /2 von 4 Schritten gesehen/);
+});
+
+// ---------- Baum für die Liste nach Thema ----------
+const shape = (nodes) => nodes.map((n) => [n.lesson.id, shape(n.children), n.refs.map((r) => `${r.lesson.id}<${r.home?.id ?? "-"}`)]);
+test("topicTree: Hauptthemen und Unterthemen wie auf der Karte, nach Titel sortiert; weitere Erwähnungen als Verweise", () => {
+  // b hängt unter a (erste Verbindung); c erwähnt b auch -> Verweis unter c
+  assert.deepEqual(shape(topicTree(lessons, edges)), [["a", [["c", [], ["b<a"]], ["b", [], []]], []], ["d", [], []]]);
+});
+test("topicTree: Kreise, Verbindungen auf Gelöschtes und leere Eingaben", () => {
+  const two = [{ id: "x", title: "X" }, { id: "y", title: "Y" }];
+  const t = topicTree(two, [{ from: "x", to: "y" }, { from: "y", to: "x" }, { from: "x", to: "weg" }, { from: "x", to: "x" }]);
+  const ids = []; const walk = (ns) => ns.forEach((n) => { ids.push(n.lesson.id); walk(n.children); }); walk(t);
+  assert.deepEqual(ids.sort(), ["x", "y"], "jede Lektion genau einmal");
+  assert.deepEqual(topicTree([], []), []); assert.deepEqual(topicTree(null, null), []);
+  assert.equal(topicTree([{ id: "o" }], [])[0].lesson.id, "o");
+});
+test("topicTree: doppelte Verbindungen ergeben einen Verweis; kein Verweis auf das eigene Elternthema oder einen Vorfahren", () => {
+  const ls = [{ id: "a", title: "A" }, { id: "x", title: "X" }, { id: "y", title: "Y" }, { id: "z", title: "Z" }];
+  // a->x, x->y; y->x und y->a zeigen auf Vorfahren; z->y doppelt
+  const t = topicTree(ls, [{ from: "a", to: "x" }, { from: "x", to: "y" }, { from: "y", to: "x" }, { from: "y", to: "a" }, { from: "z", to: "y" }, { from: "z", to: "y", term: "nochmal" }]);
+  assert.deepEqual(shape(t), [["a", [["x", [["y", [], []]], []]], []], ["z", [], ["y<x"]]]);
 });

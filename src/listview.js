@@ -1,5 +1,7 @@
 // Lektionen als Liste: bei vielen Lektionen übersichtlicher als das Netz der Landkarte.
-export const LIST_SORTS = [["title", "Titel"], ["recent", "Zuletzt gelernt"], ["progress", "Fortschritt"]];
+import { topicTree } from "./map.js";
+
+export const LIST_SORTS = [["topic", "Nach Thema"], ["title", "Titel"], ["recent", "Zuletzt gelernt"], ["progress", "Fortschritt"]];
 
 const stepsOf = (l) => (Array.isArray(l.steps) ? l.steps.length : 0);
 // Gesehene Schritte, begrenzt auf die Schritte, die es noch gibt.
@@ -36,4 +38,56 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
   }
   table.appendChild(body);
   return table;
+}
+
+// Liste nach Thema: Hauptthema, darunter eingerückt die Unterthemen – dieselbe Zuordnung wie auf der Karte.
+// due: Map Lektion → Zahl fälliger Karten (nur Modus «Lernen»). closed: Set zugeklappter Themen; es gehört dem Aufrufer und überlebt so das Neuzeichnen.
+export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {} }) {
+  const el = (tag, text, attrs = {}) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  let n = 0; const uid = () => `topic-${++n}`; // Kennungen für aria-labelledby / aria-describedby, eindeutig innerhalb der Liste
+  const subList = () => el("ul", undefined, { role: "list" }); // role: Safari lässt die Listen-Ansage sonst weg, sobald list-style fehlt
+  // data-id auf jedem Knopf (eindeutig): daran findet die Landkarte nach dem Neuzeichnen den Knopf mit dem Tastaturfokus wieder.
+  const titleBtn = (l, key = l.id) => { const b = el("button", String(l.title ?? "").trim() || String(l.topic ?? "").trim() || "(ohne Titel)", { type: "button", class: "linklike", translate: "no", "data-id": key, id: uid() }); b.addEventListener("click", () => onOpen(l.id)); return b; };
+  const item = (node) => {
+    const l = node.lesson, li = el("li", undefined, { "data-id": l.id });
+    const row = el("div", undefined, { class: "topic-row" }), main = el("div", undefined, { class: "topic-main" });
+    const sub = node.children.length || node.refs.length ? subList() : null;
+    const title = titleBtn(l);
+    if (sub) {
+      const toggle = el("button", undefined, { type: "button", class: "topic-toggle", "data-act": "topic-toggle", "data-id": `toggle:${l.id}`, id: uid() });
+      toggle.setAttribute("aria-labelledby", `${toggle.id} ${title.id}`); // «Unterthemen verbergen» + Titel: so ist klar, zu welchem Thema der Knopf gehört
+      const what = node.children.length ? "Unterthemen" : "Verweise";
+      const set = () => { const shut = closed.has(l.id); sub.hidden = shut; toggle.setAttribute("aria-expanded", shut ? "false" : "true"); toggle.setAttribute("aria-label", `${what} ${shut ? "zeigen" : "verbergen"}`); toggle.textContent = shut ? "▸" : "▾"; };
+      toggle.addEventListener("click", () => { if (closed.has(l.id)) closed.delete(l.id); else closed.add(l.id); set(); });
+      set(); row.appendChild(toggle);
+    } else { closed.delete(l.id); row.appendChild(el("span", undefined, { class: "topic-toggle", "aria-hidden": "true" })); } // ohne Unterthemen nichts zuklappen: kommt später eines dazu, ist es sichtbar
+    main.appendChild(title);
+    main.appendChild(el("span", `${seenCount(l, progress)} / ${stepsOf(l)} gesehen`, { class: "meta" }));
+    if (node.children.length) main.appendChild(el("span", node.children.length === 1 ? "1 Unterthema" : `${node.children.length} Unterthemen`, { class: "meta" }));
+    const d = due?.get(l.id) ?? 0;
+    if (d > 0) main.appendChild(el("span", d === 1 ? "1 Karte fällig" : `${d} Karten fällig`, { class: "meta topic-due" }));
+    row.appendChild(main); li.appendChild(row);
+    if (sub) {
+      for (const k of node.children) sub.appendChild(item(k));
+      // Verweise: das Thema hängt schon an anderer Stelle – hier nur markiert, damit man es nicht für ein zweites hält.
+      for (const r of node.refs) {
+        const ref = el("li", undefined, { class: "topic-ref", "data-ref": r.lesson.id });
+        const line = el("div", undefined, { class: "topic-row" }), inner = el("div", undefined, { class: "topic-main" });
+        const btn = titleBtn(r.lesson, `ref:${l.id}:${r.lesson.id}`), note = el("span", undefined, { class: "meta", id: uid() });
+        btn.setAttribute("aria-describedby", note.id); // die Markierung ist nicht nur Kursivschrift: der Knopf sagt, wo das Thema steht
+        if (r.home) { const home = el("span", String(r.home.title ?? ""), { translate: "no" }); note.append(el("span", "steht schon unter:"), " ", home); }
+        else note.textContent = "ist schon ein eigenes Hauptthema";
+        inner.append(btn, note);
+        line.append(el("span", "↪", { class: "topic-toggle", "aria-hidden": "true" }), inner);
+        ref.appendChild(line); sub.appendChild(ref);
+      }
+      li.appendChild(sub);
+    }
+    return li;
+  };
+  const ids = new Set((lessons ?? []).map((l) => l.id));
+  for (const id of [...closed]) if (!ids.has(id)) closed.delete(id); // gelöschte Lektionen vergessen
+  const top = el("ul", undefined, { class: "topiclist", role: "list", "aria-label": "Lektionen nach Thema" });
+  for (const t of topicTree(lessons, edges)) top.appendChild(item(t));
+  return top;
 }

@@ -465,3 +465,18 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .mc-feedback { min-height: 1.4em; margin: 6px 0; }
 .mc-feedback:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mc-foot { margin-top: 10px; } .mc-foot button { font-size: 13px; }
+
+/* Liste nach Thema */
+.topiclist, .topiclist ul { list-style: none; margin: 0; padding: 0; }
+.topiclist ul { margin-left: 13px; padding-left: 14px; border-left: 1px solid var(--line); }
+.topic-row { display: flex; align-items: baseline; gap: 4px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.topic-main { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; } /* lange Titel brechen neben dem Pfeil um, nicht darunter */
+.topiclist > li > .topic-row { font-weight: 600; }
+.topic-row .meta { font-weight: 400; font-size: 0.85rem; white-space: nowrap; }
+.topic-toggle { flex: 0 0 26px; width: 26px; text-align: center; background: none; border: 0; padding: 0; color: var(--chalk-dim); font: inherit; }
+button.topic-toggle { cursor: pointer; border-radius: 6px; min-height: 28px; } button.topic-toggle:hover, button.topic-toggle:focus-visible { color: var(--accent); }
+.topic-row .linklike { background: none; border: 0; padding: 0; color: var(--chalk); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.topic-row .linklike:hover, .topic-row .linklike:focus-visible { color: var(--accent); }
+.topic-ref .topic-row { font-style: italic; } .topic-ref .linklike { color: var(--chalk-dim); text-decoration-style: dashed; }
+.topic-due { color: var(--accent); }
+@media (max-width: 600px) { .topiclist ul { margin-left: 6px; padding-left: 8px; } }
