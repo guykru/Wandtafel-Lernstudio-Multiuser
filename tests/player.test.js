@@ -335,3 +335,43 @@ test("Pause während des Ablaufs, der Ablauf endet in der Pause: «Wiedergabe» 
   player.play(); await tick();
   assert.deepEqual(steps.slice(0, 2), [0, 1]);
 });
+
+// ---------- Animationen ----------
+const animScene = { elements: [{ type: "box", id: "a", col: 0, row: 1, label: "A" }, { type: "box", id: "b", col: 2, row: 1, label: "B" }, { type: "arrow", id: "p", from: "a", to: "b" }] };
+function animSetup(steps) {
+  const raw = sampleLesson(); raw.steps = steps;
+  const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win); const d = () => win.document.createElement("div");
+  let release; const gate = () => new Promise((r) => { release = r; });
+  const player = createPlayer({ lesson, svg, textEl: d(), demoEl: d(), imageEl: d(), voice: createVoice({ mode: "off", wait: gate }), wait: noWait });
+  return { player, svg, next: async () => { release(); await tick(); } };
+}
+test("die Animation einer Zeile startet mit ihrem Satz, mit Bewegung", async () => {
+  const { player, svg, next } = animSetup([{ title: "S", scene: animScene, lines: [{ text: "Eins.", reveal: ["a", "b", "p"] }, { text: "Zwei.", reveal: [], anim: { type: "state", el: "b", sub: "offen" } }] }]);
+  player.go(0); await tick();
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("state-on"), false);
+  await next();
+  assert.ok(svg.querySelector('[data-el="b"]').classList.contains("state-pulse"));
+});
+test("beim Spulen gilt der Endzustand früherer Animationen, ohne Bewegung", async () => {
+  const { player, svg } = animSetup([{ title: "S", scene: animScene, lines: [{ text: "Eins.", reveal: ["a", "b", "p"], anim: { type: "state", el: "b", sub: "offen" } }, { text: "Zwei.", reveal: [] }, { text: "Drei.", reveal: [] }] }]);
+  player.go(0, 2); await tick();
+  const b = svg.querySelector('[data-el="b"]');
+  assert.ok(b.classList.contains("state-on")); assert.equal(b.classList.contains("state-pulse"), false);
+});
+test("ein weiterzeichnender Schritt übernimmt den Endzustand; ein Zoom endet mit dem Schritt", async () => {
+  const { player, svg } = animSetup([
+    { title: "A", scene: animScene, lines: [{ text: "Eins.", reveal: ["a", "b", "p"], anim: { type: "count", el: "a", to: 5, max: 10 } }, { text: "Zwei.", reveal: [], anim: { type: "zoom", el: "b" } }] },
+    { title: "B", builds: true, scene: { elements: [{ type: "box", id: "c", col: 4, row: 1, label: "C" }] }, lines: [{ text: "Drei.", reveal: ["c"] }] }]);
+  player.go(0, 1); await tick();
+  assert.ok(svg.classList.contains("zoomed"));
+  player.go(1); await tick();
+  assert.equal(svg.classList.contains("zoomed"), false);
+  assert.ok(svg.querySelector('[data-el="a"] rect.countbar'));
+  assert.equal(svg.querySelector('[data-el="a"] rect.countbar').classList.contains("grow"), false);
+});
+test("show() zeigt einen Schritt fertig, mit dem Endzustand seiner Animationen", () => {
+  const { player, svg } = animSetup([{ title: "S", scene: animScene, lines: [{ text: "Eins.", reveal: ["a", "b", "p"], anim: { type: "swap", hide: ["p"], show: [] } }] }]);
+  player.show(0);
+  assert.ok(svg.querySelector('[data-el="p"]').classList.contains("gone"));
+});

@@ -152,7 +152,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (en) translator.enable(); else translator.disable();
   };
   applyUiLanguage(state.settings.uiLanguage);
-  const applyCalm = (on) => doc.documentElement.classList.toggle("calm", !!on); // ruhige Darstellung: keine Animationen
+  // Animationen in Lektionen: jede Art lässt sich abschalten (Klasse am Wurzelelement, den Rest erledigt das CSS).
+  const applyAnims = () => { for (const k of ["Flow", "State", "Swap", "Zoom", "Count", "Feedback"]) doc.documentElement.classList.toggle(`no-anim-${k.toLowerCase()}`, state.settings.anim === false || state.settings[`anim${k}`] === false); };
+  const applyCalm = (on) => { doc.documentElement.classList.toggle("calm", !!on); applyAnims(); }; // ruhige Darstellung: keine Animationen; die Schalter der Animationen gehen mit
   // Ohne ausdrückliche Wahl folgt die ruhige Darstellung der Version.
   const calmOn = () => state.settings.calm ?? (state.settings.mode !== "normal");
   applyCalm(calmOn());
@@ -272,9 +274,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function confirmDelete(box, { id, title, say, after, returnFocus }) {
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
     const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { box.replaceChildren(); returnFocus?.focus(); } });
-    const shown = Date.now();
+    const shown = now().getTime();
     confirmBtn.addEventListener("click", async (ev) => {
-      if (ev.detail > 1 && Date.now() - shown < 700) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
+      if (ev.detail > 1 && now().getTime() - shown < 700) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
       confirmBtn.disabled = true;
       try { await removeLesson(id); box.replaceChildren(); after(); }
       catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }

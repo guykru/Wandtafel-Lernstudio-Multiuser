@@ -7,7 +7,7 @@ import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
 import { queueLabel } from "./queue.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
-import { renderScene, revealAll } from "./scene.js";
+import { renderScene, revealAll } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { aidsPart } from "./aids-view.js";
@@ -111,7 +111,7 @@ export function showLesson(ctx) {
     if (overviewBox.firstChild) { overviewBox.replaceChildren(); overviewBtn.setAttribute("aria-pressed", "false"); overviewBtn.textContent = "Gesamtbild zeigen"; return; }
     const first = lesson.steps.findIndex((st) => !st.image);
     const mini = doc.createElementNS(SVG_NS, "svg"); mini.setAttribute("class", "board mini"); mini.setAttribute("role", "img"); mini.setAttribute("aria-label", "Gesamtbild der Lektion"); mini.setAttribute("translate", "no");
-    renderScene(mini, sceneOf(lesson, first)); revealAll(mini);
+    renderScene(mini, sceneOf(lesson, first)); revealAll(mini); settle(mini, lesson, first);
     overviewBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "meta", text: `Gesamtbild aus Schritt ${first + 1}: ${lesson.steps[first].title}` }), mini));
     overviewBtn.setAttribute("aria-pressed", "true"); overviewBtn.textContent = "Gesamtbild ausblenden";
   } });
@@ -228,7 +228,7 @@ export function showLesson(ctx) {
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); showTabs(i); showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
-    onSeen: (i) => { seenSet.add(i); showCount(i); store.markSeen(cur.id, i).catch(() => {});
+    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
     onState: () => updatePlay() });
   cur.player = player;

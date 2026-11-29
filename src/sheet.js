@@ -1,6 +1,7 @@
 // Spickzettel: das Wichtigste einer Lektion auf einer Seite – in der App zum Drucken, als Datei zum Mitnehmen.
 import { renderScene, revealAll } from "./scene.js";
 import { sceneOf } from "./schema.js";
+import { settle } from "./anim.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -28,7 +29,7 @@ export function buildSheet(doc, lesson, extras = null) {
   (lesson.steps ?? []).forEach((st, i) => { if (st.image) return; const n = sceneOf(lesson, i).elements.length; if (n >= most && n > 0) { most = n; best = i; } });
   if (best >= 0) {
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild der Lektion"); svg.setAttribute("translate", "no");
-    renderScene(svg, sceneOf(lesson, best)); revealAll(svg);
+    renderScene(svg, sceneOf(lesson, best)); revealAll(svg); settle(svg, lesson, best);
     root.appendChild(svg);
   }
   const part = (cls, heading) => { const s = el("div", cls); s.appendChild(el("h3", "", heading)); root.appendChild(s); return s; };

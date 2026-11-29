@@ -527,7 +527,7 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 .compact-head #new-form > label.hand { display: none; } /* der Knopf «Neue Lektion» sagt schon, worum es geht; das Feld behält seinen Namen */
 .compact-head .today .resume { flex: 1 1 100%; background: var(--board-dark); border-radius: 12px; padding: 6px 6px 6px 16px; font-size: 14px; }
 .compact-head .today .resume [data-act="resume"] { margin-left: auto; }
-.compact-head #new-msg:empty { min-height: 0; margin: 0; padding: 0; } /* nicht display:none: ein Statusbereich, der erscheint, wird sonst nicht angesagt */
+.compact-head #new-msg:empty { min-height: 0; margin: -8px 0 0; padding: 0; } /* nicht display:none: ein Statusbereich, der erscheint, wird sonst nicht angesagt */
 
 /* Zweite Prüfung: Häkchen vor «Alle löschen»; Symbolknöpfe bleiben im Kontrastmodus des Systems lesbar */
 .note .check { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .note .check input { width: auto; }
@@ -535,6 +535,31 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 .note .warn { color: var(--accent); font-weight: 700; }
 
 /* Zurückgestellte Befunde: Reihenfolge der Eingabe auf schmalen Fenstern, leerer Hinweis, niedrige Fenster */
-@media (max-width: 640px) { #new-form > .row > input { order: 1; } #new-form > .row > select { order: 2; } #new-form > .row > .primary { order: 3; flex: 1; } }
+#new-form > .row > .primary { order: -1; } /* breit: Knopf optisch links, im Quelltext zuletzt */
+@media (max-width: 640px) { #new-form > .row > .primary { order: 0; flex: 1; } }
 .source-hint { margin: 4px 0 0; } .source-hint:empty { margin: 0; }
 @media (max-height: 520px) { .frame > .playbar { position: relative; } } /* relative: das Menü «Mehr» bleibt an der Leiste verankert */
+
+/* ---------- Animationen in Lektionen (anim.js). Grundzustand = Endzustand: ohne Animation steht alles richtig da. ---------- */
+svg.board .packet { fill: var(--accent); opacity: 0; pointer-events: none; transform: translate(var(--x2), var(--y2)); animation: packet .9s ease-in-out both; }
+@keyframes packet { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x2), var(--y2)); } }
+svg.board .state-on .stroke { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 14%, transparent); } svg.board .state-on text { fill: var(--accent); }
+svg.board .state-pulse { animation: state-pulse .9s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes state-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+svg.board .gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s ease-out, visibility 0s .6s; } /* visibility: auch mit der Tastatur nicht mehr erreichbar */
+svg.board .countbar { fill: var(--accent); } svg.board .countbar.grow { animation: countbar 1.2s ease-out; transform-box: fill-box; transform-origin: left center; }
+@keyframes countbar { from { transform: scaleX(.02); } to { transform: scaleX(1); } }
+svg.board.zoomed { transform-origin: var(--zx, 50%) var(--zy, 50%); animation: zoom-in 1.1s ease-in-out forwards; }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim-zoom) .boardwrap:has(> svg.zoomed) { overflow: hidden; } }
+@keyframes zoom-in { from { transform: scale(1); } to { transform: scale(1.9); } }
+.mc-option[data-state="right"] { animation: right-glow .9s ease-out; } @keyframes right-glow { 0% { background: transparent; } 35% { background: color-mix(in srgb, #7CC08A 35%, transparent); } 100% { background: transparent; } }
+.steps button.fresh b::after { display: inline-block; animation: fresh-check .5s ease-out; } @keyframes fresh-check { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
+/* Abschalten je Art (Einstellungen → Darstellung → Animationen) */
+:root.no-anim-flow svg.board .packet { display: none; }
+:root.no-anim-state svg.board .state-pulse { animation: none; }
+:root.no-anim-swap svg.board .gone { transition: none; }
+:root.no-anim-zoom svg.board.zoomed { animation: none; }
+:root.no-anim-count svg.board .countbar.grow { animation: none; }
+:root.no-anim-feedback .mc-option[data-state="right"], :root.no-anim-feedback .steps button.fresh b::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { svg.board .packet { display: none; } svg.board .state-pulse, svg.board .countbar.grow, svg.board.zoomed, .mc-option[data-state="right"], .steps button.fresh b::after { animation: none; } svg.board .gone { transition: none; } }
+.form .check.sub { margin-left: 28px; }

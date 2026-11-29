@@ -1079,6 +1079,8 @@ export const EN = new Map([
 ["1 schwierige Karte", "1 difficult card"],
 ["Diese Karten hast du mehrmals nicht gewusst. Sie verschwinden hier, sobald sie sitzen.", "You missed these cards several times. They disappear from here once you know them."],
 ["Lernhilfen (nur im Modus «Lernen»)", "Learning aids (only in “Learn” mode)"],
+["Animationen", "Animations"], ["Animationen in Lektionen", "Animations in lessons"], ["Datenfluss auf Pfeilen", "Data flow along arrows"], ["Zustandswechsel", "State changes"], ["Vorher / Nachher", "Before / after"], ["Hineinzoomen", "Zooming in"], ["Zähler und Balken", "Counters and bars"], ["Rückmeldung beim Üben", "Feedback while practising"],
+["Bewegung zeigt Abläufe, Zustände und Mengen. «Ruhige Darstellung» schaltet alle Animationen ab.", "Motion shows processes, states and quantities. “Calm display” turns all animations off."],
 ["Fehlersuche üben: Fälle aus «In der Praxis» (im Reiter «Üben»)", "Practise troubleshooting: cases from “In practice” (in the “Practise” tab)"],
 ["Gemischte Wiederholung: alle fälligen Karten quer über die Lektionen", "Mixed review: all due cards across the lessons"],
 ["Erklär es selbst: Rückmeldung von Claude auf deine eigenen Worte (ein kurzer Aufruf)", "Explain it yourself: feedback from Claude on your own words (one short call)"],

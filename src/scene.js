@@ -144,7 +144,7 @@ export function pointAt(svg, id) {
   for (const n of svg.querySelectorAll(".focus")) n.classList.remove("focus");
   let ptr = svg.querySelector("g.pointer");
   const target = id ? byId(svg, id) : null;
-  if (!target || target.classList.contains("hidden")) { if (ptr) ptr.classList.add("hidden"); return; } // nie auf etwas zeigen, das noch nicht dasteht
+  if (!target || target.classList.contains("hidden") || target.classList.contains("gone")) { if (ptr) ptr.classList.add("hidden"); return; } // nie auf etwas zeigen, das noch nicht dasteht
   if (!ptr) {
     ptr = el(doc, "g", { class: "pointer hidden", "aria-hidden": "true" });
     ptr.appendChild(el(doc, "path", { d: "M0 0 L26 26 M0 0 L13 2 M0 0 L2 13" }));
@@ -185,7 +185,7 @@ function each(svg, ids, fn) {
 }
 
 export function reveal(svg, ids) {
-  each(svg, Array.isArray(ids) ? ids : [], (n) => { n.classList.remove("hidden"); n.classList.add("draw"); });
+  each(svg, Array.isArray(ids) ? ids : [], (n) => { n.classList.remove("hidden", "gone"); n.classList.add("draw"); });
 }
 // Zeigt Elemente sofort, ohne Zeichen-Animation (was schon an der Tafel stand).
 export function revealQuiet(svg, ids) {

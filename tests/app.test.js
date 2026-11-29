@@ -231,6 +231,9 @@ test("gespeicherter Fortschritt: Lektion öffnet beim ersten ungesehenen Schritt
   assert.match($(".count").textContent, /Schritt 3 \/ 5/);
   assert.match($(".count").textContent, /3 gesehen/, "Schritt 3 wurde abgespielt und zählt dazu");
   assert.deepEqual(db.data.get("progress/l1").seen, [0, 1, 2]);
+  // Nur das Häkchen des eben gesehenen Schritts erscheint mit Bewegung, nicht die von früher
+  const btns = [...win.document.querySelectorAll(".steps button")];
+  assert.deepEqual(btns.slice(0, 3).map((b) => [b.classList.contains("seen"), b.classList.contains("fresh")]), [[true, false], [true, false], [true, true]]);
 });
 test("Wiedergabe-Knopf zeigt nach dem Ende eines Schritts wieder «Wiedergabe»", async () => {
   const db = seeded(); db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false });
@@ -2219,4 +2222,25 @@ test("Zweites Fenster: ändert ein anderes Fenster die Schritte einer Lektion, l
   const l = db.data.get("lessons/hp");
   await db.doc("lessons/hp").set({ ...l, steps: [...l.steps.slice(0, -1), { ...l.steps.at(-1), title: "Geändert im anderen Fenster" }], editedAt: "2026-11-29T11:00:00.000Z" }); await tick(80);
   assert.deepEqual(db.data.get("progress/hp")?.seen, [0, 1]);
+});
+
+// ---------- Animationen: Einstellungen ----------
+test("Animationen: Standard ist alles ein; der Hauptschalter und jede Art lassen sich abschalten, gespeichert und beim nächsten Start wirksam", async () => {
+  const KINDS = ["flow", "state", "swap", "zoom", "count", "feedback"];
+  const db = fakeDb(); db.data.set("settings/main", { mode: "normal" });
+  const { $, submit, win } = await boot({ caps: { db }, hash: "#profil" });
+  const has = (w, k) => w.document.documentElement.classList.contains(`no-anim-${k}`);
+  assert.deepEqual(KINDS.map((k) => has(win, k)), [false, false, false, false, false, false]);
+  assert.equal($("#set-anim").checked, true); assert.equal($("#set-animZoom").checked, true);
+  $("#set-animZoom").checked = false; submit($("#settings-form")); await tick(30);
+  assert.deepEqual(KINDS.map((k) => has(win, k)), [false, false, false, true, false, false]);
+  assert.equal(db.data.get("settings/main").animZoom, false);
+  assert.equal($("#set-animFlow").disabled, false);
+  $("#set-anim").checked = false; $("#set-anim").dispatchEvent(new win.Event("change", { bubbles: true })); submit($("#settings-form")); await tick(30);
+  assert.deepEqual(KINDS.map((k) => has(win, k)), [true, true, true, true, true, true]);
+  assert.equal($("#set-animFlow").disabled, true, "ohne Hauptschalter wirken die einzelnen nicht: gesperrt, ihr Wert bleibt");
+  assert.equal(db.data.get("settings/main").animFlow ?? true, true);
+  assert.equal(db.data.get("settings/main").anim, false);
+  const again = await boot({ caps: { db } });
+  assert.equal(has(again.win, "flow"), true);
 });
