@@ -2148,3 +2148,11 @@ test("Stopp während «Am Stück anhören» beendet das Durchlaufen: «Wiedergab
   $('[data-act="play"]').click(); await tick(250);
   assert.match($(".count").textContent, /Schritt [12] \/ 5/); // läuft nicht bis zum Schluss durch
 });
+
+// ---------- Befunde der App-Prüfung ----------
+test("Zweites Fenster: ändert ein anderes Fenster die Schritte einer Lektion, löscht dieses Fenster deren Fortschritt nicht", async () => {
+  const { db } = await threeLessons();
+  const l = db.data.get("lessons/hp");
+  await db.doc("lessons/hp").set({ ...l, steps: [...l.steps.slice(0, -1), { ...l.steps.at(-1), title: "Geändert im anderen Fenster" }], editedAt: "2026-11-29T11:00:00.000Z" }); await tick(80);
+  assert.deepEqual(db.data.get("progress/hp")?.seen, [0, 1]);
+});

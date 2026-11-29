@@ -105,7 +105,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {}, mixed: false };
+  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), edits: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {}, mixed: false };
   // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
   const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
   const settingsLoaded = !!loadedSettings;
@@ -361,7 +361,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   state.tips = await safe(() => store.getTips(), []);
   later = await safe(() => store.getLater(), []);
   state.extras = await safe(() => store.listExtras(), {});
-  for (const l of state.lessons) state.signatures.set(l.id, signature(l));
+  for (const l of state.lessons) { state.signatures.set(l.id, signature(l)); state.edits.set(l.id, String(l.editedAt ?? "")); }
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {
     const lesson = lastId ? await safe(() => loadLesson(lastId), null) : null;
@@ -409,7 +409,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
         }
       }
       if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
-      store.resetProgress(l.id).catch(() => {});
+      // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
+      const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id); state.edits.set(l.id, edit);
+      if (edit === (wasEdit ?? "")) store.resetProgress(l.id).catch(() => {});
       if (state.current?.id === l.id) {
         const fresh = { ...validateLesson(l).lesson, id: l.id };
         stopCurrent();

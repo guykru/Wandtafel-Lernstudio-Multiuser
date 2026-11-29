@@ -253,7 +253,7 @@ export function showLesson(ctx) {
   // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
   async function saveEdited(steps, startAt, remap = (i) => i) {
     const next = validateLesson({ ...lesson, steps }).lesson;
-    const full = { ...next, id: cur.id };
+    const full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
     const before = state.signatures.get(cur.id);
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
     try { if (store.ready) await store.saveLesson(full); else state.local.set(cur.id, full); }

@@ -148,7 +148,7 @@ export async function showSettings(ctx) {
         if (pics.moved) await store.saveImageMap(pics.moved).catch(() => {}); // beim nächsten Einlesen derselben Datei nichts doppelt hochladen
         state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();
         state.lessons = await store.listLessons();
-        for (const l of state.lessons) state.signatures.set(l.id, signature(l));
+        for (const l of state.lessons) { state.signatures.set(l.id, signature(l)); state.edits?.set(l.id, String(l.editedAt ?? "")); }
         stopCurrent(); state.current = null; // eine offene Lektion könnte jetzt eine andere Fassung haben: neu öffnen statt die alte weiterzeigen
       } finally { state.importing = false; }
       // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
