@@ -30,7 +30,7 @@ const MESSAGES = {
   image_rejected: "Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
   images_unavailable: "In diesem Fenster kann die App keine Bilder an Claude senden.",
 };
-const INPUT_CODES = ["empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "too_many_notes", "bad_backup", "explain_short"];
+const INPUT_CODES = ["too_long", "empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "too_many_notes", "bad_backup", "explain_short"];
 const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
@@ -112,7 +112,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   state.settings = loadedSettings ?? { profile: "", profileOn: false, voice: "claude", autoPlay: true };
   const keepSetting = (patch) => {
     state.settings = { ...state.settings, ...patch };
-    if (store.ready && settingsLoaded) store.saveSettings(state.settings).catch(() => {});
+    if (store.ready && settingsLoaded) store.patchSettings(patch).catch(() => {}); // nur das Geänderte: ein anderes Fenster behält seine Änderungen
   };
   // Fällt die Claude-Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
   let voiceNotice = null;
@@ -289,7 +289,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // ---------- Lektion ----------
   function stopCurrent() {
     voiceNotice = null;
-    if (state.current?.player) state.current.player.stop();
+    if (state.current?.player) state.current.player.stop(); else voice.stop(); // auch ohne offene Lektion (Karteikarten, gemischte Wiederholung) verstummt die Stimme
     if (dictation.listening) { dictation.listening = false; dictation.stop(); }
     dictTarget = null;
   }
@@ -355,7 +355,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Daten ----------
   await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
-  state.lessons = await safe(() => store.listLessons(), []);
+  const loaded = await safe(() => store.listLessons(), null); state.lessons = loaded ?? [];
+  const loadBand = !loaded && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
   await safe(() => store.pruneQueue(), null);
   state.queue = await safe(() => store.listQueue(), []);
   state.tips = await safe(() => store.getTips(), []);
@@ -379,12 +380,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." }));
   }
   store.watchLessons((list) => {
-    state.lessons = list;
+    state.lessons = list; loadBand?.remove(); // der Abgleich hat die Lektionen doch gebracht
     // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
     const ids = new Set(list.map((l) => l.id));
     // Nur eine Lektion, die schon einmal in der Liste stand, gilt als gelöscht (eine eben erzeugte kann noch unterwegs sein).
     const wasListed = !!state.current && state.signatures.has(state.current.id);
-    for (const id of [...state.signatures.keys()]) if (!ids.has(id)) state.signatures.delete(id);
+    for (const id of [...state.signatures.keys()]) if (!ids.has(id)) { state.signatures.delete(id); state.edits.delete(id); }
     if (state.current && wasListed && !ids.has(state.current.id) && !state.local.has(state.current.id) && !state.importing) {
       stopCurrent(); state.current = null;
       const where = win.location.hash || "#karte";
@@ -393,6 +394,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     for (const l of list) {
       const sig = signature(l), old = state.signatures.get(l.id);
       state.signatures.set(l.id, sig);
+      const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id) ?? ""; state.edits.set(l.id, edit);
       // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
       const open = state.current?.id === l.id ? state.current : null;
       if (open && old === sig && !state.importing) {
@@ -410,9 +412,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       }
       if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
-      const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id); state.edits.set(l.id, edit);
-      if (edit === (wasEdit ?? "")) store.resetProgress(l.id).catch(() => {});
-      if (state.current?.id === l.id) {
+      // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
+      const edited = !!edit && edit !== wasEdit;
+      if (!edited) store.resetProgress(l.id).catch(() => {});
+      if (edited && state.current?.id === l.id && (win.location.hash || "#karte") === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
+      else if (state.current?.id === l.id) {
         const fresh = { ...validateLesson(l).lesson, id: l.id };
         stopCurrent();
         state.current = { id: l.id, lesson: fresh, play: false, player: null, flash: fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert." };

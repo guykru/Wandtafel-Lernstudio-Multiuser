@@ -20,6 +20,7 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
     const b = h("button", { type: "button", role: "tab", id: `tab-${id}`, "aria-controls": `panel-${id}`, text, onclick: () => pick(id) });
     buttons.set(id, b); return b;
   }));
+  const hint = h("span", { id: "tabs-hint", text: "mit Inhalt" }); hint.hidden = true; bar.appendChild(hint); // Beschreibung für Reiter mit Punkt
   bar.addEventListener("keydown", (ev) => {
     const list = usable(), at = list.indexOf(now);
     const to = ev.key === "ArrowRight" ? list[(at + 1) % list.length] : ev.key === "ArrowLeft" ? list[(at - 1 + list.length) % list.length] : ev.key === "Home" ? list[0] : ev.key === "End" ? list.at(-1) : null;
@@ -40,7 +41,8 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   const dot = (id, on) => {
     const b = buttons.get(id); if (!b) return;
     b.classList.toggle("has", !!on);
-    if (on) b.setAttribute("aria-label", `${b.textContent} (mit Inhalt)`); else b.removeAttribute("aria-label");
+    // Beschreibung statt zusammengesetztem Etikett: der Name des Reiters und «mit Inhalt» werden je für sich übersetzt.
+    if (on) b.setAttribute("aria-describedby", hint.id); else b.removeAttribute("aria-describedby");
   };
   // Beschriftung eines Reiters ändern (ein Punkt für «mit Inhalt» bleibt)
   const rename = (id, text) => { const b = buttons.get(id); if (!b || b.textContent === text) return; const had = b.classList.contains("has"); b.textContent = text; if (had) dot(id, true); };

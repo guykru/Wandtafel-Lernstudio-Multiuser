@@ -69,8 +69,9 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
   }
   function watch(name, cb, onError = () => {}) {
     if (!ready) return () => {};
-    return db.collection(name).onSnapshot(
-      (snap) => cb(snap.docs.map((d) => ({ ...clone(d.data()), id: d.id }))), onError);
+    // Wirft schon das Anmelden, gilt das wie ein Fehler des Abgleichs – die App läuft mit dem geladenen Stand weiter.
+    try { return db.collection(name).onSnapshot((snap) => cb(snap.docs.map((d) => ({ ...clone(d.data()), id: d.id }))), onError); }
+    catch (e) { onError(e); return () => {}; }
   }
 
   async function saveLesson(lesson) {
@@ -317,17 +318,22 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     async getTips() { return cleanTips((await one("settings/tips"))?.items, 6); },
     async saveTips(items) { if (!ready) NO_DB(); await db.doc("settings/tips").set({ items: cleanTips(items, 6), asOf: now().toISOString() }); },
     async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); },
+    // Einzelne Felder ändern, auf dem frisch gelesenen Stand: so überschreiben sich zwei Fenster nicht gegenseitig.
+    // Nacheinander (inTurn): zwei Änderungen kurz hintereinander lesen sonst denselben alten Stand und die zweite verschluckt die erste.
+    patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => { const next = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}), ...patch }; await db.doc("settings/main").set(clone(next)); return next; }); },
     async enqueue(item, text) {
       if (!ready) NO_DB();
       const id = newId();
       let textParts = 0;
-      if (typeof text === "string" && text) {
-        for (let i = 0; i * TEXT_PART < text.length; i++) {
-          await db.doc(`queueText/${id}_${i}`).set({ queueId: id, part: i, text: text.slice(i * TEXT_PART, (i + 1) * TEXT_PART) });
-          textParts++;
+      try {
+        if (typeof text === "string" && text) {
+          for (let i = 0; i * TEXT_PART < text.length; i++) {
+            await db.doc(`queueText/${id}_${i}`).set({ queueId: id, part: i, text: text.slice(i * TEXT_PART, (i + 1) * TEXT_PART) });
+            textParts++;
+          }
         }
-      }
-      await db.doc(`queue/${id}`).set(clone({ ...item, id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+        await db.doc(`queue/${id}`).set(clone({ ...item, id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+      } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       return id;
     },
     listQueue: () => all("queue"),
@@ -348,7 +354,10 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     async pruneQueue() {
       if (!ready) return;
       // Prüfaufträge («check») räumt applyChecks selbst weg, sobald ihr Ergebnis in der Lektion steht – sonst ginge es hier verloren.
-      for (const q of (await all("queue")).filter((x) => x.status === "done" && x.type !== "check")) await db.doc(`queue/${q.id}`).delete();
+      for (const q of (await all("queue")).filter((x) => x.status === "done" && x.type !== "check")) {
+        for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
+        await db.doc(`queue/${q.id}`).delete();
+      }
     },
     // Teil-Aktualisierung: Der Task legt sein Ergebnis im Warteschlangen-Eintrag ab; hier kommt es in die Lektion.
     // Schritte, Stand und Karten der Lektion bleiben unberührt – so bleibt auch der Fortschritt.

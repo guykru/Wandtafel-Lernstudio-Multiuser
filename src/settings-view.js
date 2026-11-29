@@ -3,7 +3,7 @@ import { cleanLength, cleanLanguage } from "./generate.js";
 import { collectImages, restoreImages } from "./backup.js";
 import { deleteImages } from "./images.js";
 import { imageAssetIds } from "./schema.js";
-import { voiceLogLines } from "./voice-log.js";
+import { voiceLogParts } from "./voice-log.js";
 import { jumpLogLines } from "./jump-log.js";
 
 let offVoices = null;
@@ -94,11 +94,21 @@ export async function showSettings(ctx) {
     if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
     const task = taskId.value.trim();
     if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
-    const purpose = purposeLearn.checked ? "learn" : "explore";
-    const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked, ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
-    state.settings = next; applyPurpose(); applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
-    try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
+    // Verglichen wird mit dem, was das Formular zuletzt zeigte – nicht mit dem Stand im Speicher: sonst schriebe die nächste Änderung
+    // die noch angezeigten alten Werte über das, was ein anderes Fenster inzwischen geändert hat.
+    const now = read();
+    const patch = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(shown[k])));
+    if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
+    shown = now;
+    // Nur eine neu gewählte Stimme hebt deren Sperre auf.
+    state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+    try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
+  // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
+  const read = () => ({ purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
+  let shown = null;
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); }, onchange: () => { save(); } },
     h("p", { class: "meta wide", text: "Änderungen werden sofort gespeichert." }),
     h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
@@ -126,6 +136,7 @@ export async function showSettings(ctx) {
   const extra = h("div", {});
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
     form, extra));
+  shown = read(); // Ausgangsstand des Formulars
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
   // Jeder Satz als eigenes Stück: so lässt sich jeder für sich übersetzen.
@@ -217,9 +228,9 @@ export async function showSettings(ctx) {
     h("li", { text: `Bilder speichern: ${yes(!!assets)}` }),
     h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
   // Warum hat die Claude-Stimme nicht gesprochen? Die letzten Abbrüche dieser Sitzung, neueste zuerst.
-  const voiceLog = voiceLogLines(voice.log());
+  const voiceLog = voiceLogParts(voice.log()); // jedes Stück für sich: so lässt es sich übersetzen
   extra.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Abbruch in dieser Sitzung" : `Stimme: ${voiceLog.length} Abbrüche in dieser Sitzung` }),
-    voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((t) => h("li", { text: t }))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
+    voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((parts) => h("li", {}, ...parts.flatMap((t, i) => [...(i ? [" · "] : []), h("span", { text: t })])))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
   // Fehlersuche: Ist die Ansicht gesprungen, ohne dass du gescrollt hast? (Steht hier nichts, obwohl sie gesprungen ist, bewegt das Fenster ausserhalb der App.)
   const jumpLines = jumpLogLines(jumps.list());
   extra.appendChild(h("details", { id: "jump-log" }, h("summary", { text: jumpLines.length === 1 ? "Ansicht: 1 Sprung in dieser Sitzung" : `Ansicht: ${jumpLines.length} Sprünge in dieser Sitzung` }),

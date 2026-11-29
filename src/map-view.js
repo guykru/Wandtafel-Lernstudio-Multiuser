@@ -2,7 +2,7 @@
 import { normalizeTitle, imageAssetIds } from "./schema.js";
 import { generateQuick, generateTips, generateFromImages, cleanLength, progressNote } from "./generate.js";
 import { deleteImages } from "./images.js";
-import { classifyInput, extractPdfText } from "./sources.js";
+import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
@@ -219,7 +219,7 @@ export function createMapView(ctx) {
       if (found.length === 1) openLesson(found[0].getAttribute("data-id"), { play: true });
       else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });
-    const applyZoom = () => { svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * mapZoom)}%`; };
+    const applyZoom = () => { svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * mapZoom)}%`; svg.style.setProperty("--zoom", String(mapZoom)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
     const zoomBy = (f) => { mapZoom = Math.max(0.3, Math.min(3, mapZoom * f)); applyZoom(); };
     const zoomFit = () => { mapZoom = MAP.w / (mapParts?.mapW ?? MAP.w); applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });
@@ -246,7 +246,7 @@ export function createMapView(ctx) {
               if (mapParts) refreshMap();
             } catch (e) { msg.textContent = messageOf(e); }
           } }),
-          h("button", { type: "button", text: "Abbrechen", onclick: () => arrangeBox.replaceChildren() }))));
+          h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); arrangeBtn.focus?.(); } }))));
     } });
     const mapOnly = [search, searchMsg,
       h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
@@ -431,6 +431,7 @@ export function createMapView(ctx) {
       const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
       const route = classifyInput(input);
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
+      if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 300 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       if (route.route === "queue") {
         const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
@@ -441,6 +442,16 @@ export function createMapView(ctx) {
         p.url.value = ""; p.text.value = ""; p.topic.value = ""; p.pdf.value = "";
         return;
       }
+      // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.
+      const key = normalizeTitle(title), twin = !body && p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
+      if (twin) {
+        p.msg.replaceChildren(h("span", { text: "Zu diesem Thema gibt es schon eine Lektion." }), " ",
+          h("button", { type: "button", class: "primary", "data-act": "dup-open", text: "Vorhandene öffnen", onclick: () => { p.msg.replaceChildren(); p.topic.value = ""; openLesson(twin.id, { play: true }); } }), " ",
+          h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem neu erzeugen", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
+        p.msg.querySelector("button")?.focus?.();
+        return;
+      }
+      p.dupOk = null;
       say("Die Tafel wird vorbereitet …");
       const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
         onProgress: (p) => say(`Die Tafel wird vorbereitet … ${progressNote(p)}`) });

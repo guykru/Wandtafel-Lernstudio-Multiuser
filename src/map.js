@@ -168,6 +168,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
       }
     });
     g.addEventListener("pointerup", () => { if (drag && moved) onMove(node.id, { x: node.x, y: node.y }); drag = null; });
+    g.addEventListener("pointercancel", () => { drag = null; moved = false; }); // System hat das Ziehen abgebrochen (z. B. Geste): nichts speichern, nicht weiter folgen
     g.addEventListener("click", () => { if (moved) { moved = false; return; } onOpen(node.id); });
     g.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(node.id); return; }

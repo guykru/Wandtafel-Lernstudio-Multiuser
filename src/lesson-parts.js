@@ -102,8 +102,9 @@ export function selftestPart(ctx, cur, lesson) {
   if (!cards.length) return null;
   const body = h("div", {});
   let states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
-  const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: learnMode() && store.ready, onAgain: () => start(true), focusFirst: again,
-    onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = { box: known ? (states[key]?.box ?? 0) + 1 : 0 }; store.rateCard(cur.id, key, known).catch(() => {}); } });
+  let asLearn = null; // mit welchem Modus der laufende Test begonnen hat
+  const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again,
+    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); states[key] = { box: known ? (states[key]?.box ?? 0) + 1 : 0 }; store.rateCard(cur.id, key, known).catch(() => {}); } });
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Landkarte kann ihn vor längerer Zeit geladen haben.
   const first = async () => {
     // höchstens 1.5 Sekunden warten: antwortet der Speicher nicht, beginnt der Test mit dem bekannten Stand
@@ -113,6 +114,8 @@ export function selftestPart(ctx, cur, lesson) {
   const box = h("details", { id: "selftest", class: "selftest" }, h("summary", { text: cards.length >= 3 ? "Selbsttest: 3 Fragen zur Lektion" : cards.length === 1 ? "Selbsttest: 1 Frage zur Lektion" : `Selbsttest: ${cards.length} Fragen zur Lektion` }), body);
   let asked = false;
   box.addEventListener("toggle", () => { if (box.open && !body.firstChild && !asked) { asked = true; first(); } });
+  // Moduswechsel mitten im Test: neu beginnen, damit «Gewusst/Nochmals» nur im Modus «Lernen» erscheint und zählt.
+  box.syncMode = () => { if (body.firstChild && asLearn !== (learnMode() && store.ready)) start(); };
   return box;
 }
 

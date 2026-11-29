@@ -63,8 +63,8 @@ test("dot() markiert einen Reiter mit Inhalt, sichtbar und für Vorleseprogramme
   const { tabs, tab } = setup();
   tabs.dot("commands", true);
   assert.ok(tab("commands").classList.contains("has"));
-  assert.match(tab("commands").getAttribute("aria-label"), /Befehle.*mit Inhalt/);
+  assert.equal(tab("commands").getAttribute("aria-describedby"), "tabs-hint");
   tabs.dot("commands", false);
   assert.equal(tab("commands").classList.contains("has"), false);
-  assert.equal(tab("commands").getAttribute("aria-label"), null);
+  assert.equal(tab("commands").getAttribute("aria-describedby"), null);
 });
