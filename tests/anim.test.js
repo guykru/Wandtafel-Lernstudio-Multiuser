@@ -4,7 +4,7 @@ import { makeDom, makeSvg } from "./dom.js";
 import { renderScene, revealAll } from "../src/scene.js";
 import { playAnim, resetAnim } from "../src/anim.js";
 import { validateLesson, sceneOf } from "../src/schema.js";
-import { sampleLesson } from "./fixtures.js";
+import { sampleLesson } from "./helpers.js";
 
 const scene = { elements: [
   { type: "box", id: "a", col: 0, row: 1, label: "Client" },

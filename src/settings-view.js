@@ -22,6 +22,8 @@ export async function showSettings(ctx) {
   const AIDS = [["aidTrouble", "Fehlersuche üben: Fälle aus «In der Praxis» (im Reiter «Üben»)"], ["aidMixed", "Gemischte Wiederholung: alle fälligen Karten quer über die Lektionen"],
     ["aidExplain", "Erklär es selbst: Rückmeldung von Claude auf deine eigenen Worte (ein kurzer Aufruf)"], ["aidHard", "Schwierige Karten: eigene Liste mit Sprung zum passenden Schritt"],
     ["aidQuiz", "Multiple Choice: Auswahlfragen von Claude zur Lektion (ein Aufruf pro Lektion)"]];
+  const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
+  const animBoxes = ANIMS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;
@@ -108,7 +110,7 @@ export async function showSettings(ctx) {
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const read = () => ({ mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); }, onchange: () => { save(); } },
@@ -118,6 +120,8 @@ export async function showSettings(ctx) {
       h("label", {}, "Kopfbereich der Landkarte", headSel),
       modeBox,
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
+      h("fieldset", { class: "modes", id: "anim-set" }, h("legend", { text: "Animationen" }), ...animBoxes.map(([, label, box], i) => h("label", { class: i ? "check sub" : "check" }, box, label)),
+        h("p", { class: "meta", text: "Bewegung zeigt Abläufe, Zustände und Mengen. «Ruhige Darstellung» schaltet alle Animationen ab." })),
       h("label", {}, "Sprache der Bedienoberfläche", uiSel)),
     h("fieldset", { class: "group" }, h("legend", { text: "Lernen" }),
       purposeBox,

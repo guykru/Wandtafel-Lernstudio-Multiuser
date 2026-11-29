@@ -152,7 +152,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (en) translator.enable(); else translator.disable();
   };
   applyUiLanguage(state.settings.uiLanguage);
-  const applyCalm = (on) => doc.documentElement.classList.toggle("calm", !!on); // ruhige Darstellung: keine Animationen
+  // Animationen in Lektionen: jede Art lässt sich abschalten (Klasse am Wurzelelement, den Rest erledigt das CSS).
+  const applyAnims = () => { for (const k of ["Flow", "State", "Swap", "Zoom", "Count", "Feedback"]) doc.documentElement.classList.toggle(`no-anim-${k.toLowerCase()}`, state.settings.anim === false || state.settings[`anim${k}`] === false); };
+  const applyCalm = (on) => { doc.documentElement.classList.toggle("calm", !!on); applyAnims(); }; // ruhige Darstellung: keine Animationen; die Schalter der Animationen gehen mit
   // Ohne ausdrückliche Wahl folgt die ruhige Darstellung der Version.
   const calmOn = () => state.settings.calm ?? (state.settings.mode !== "normal");
   applyCalm(calmOn());

@@ -146,12 +146,34 @@ function cleanDemo(raw, ids) {
   return null;
 }
 
-function cleanLines(rawLines, ids, all = ids, lang = "de") {
-  return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => ({
-    text: l.text, language: str(l.language, lang) || lang,
-    reveal: arr(l.reveal).filter((id) => ids.has(id)),
-    ...(all.has(l.focus) ? { focus: l.focus } : {}),
-  }));
+// Animation zu einer Zeile (siehe anim.js). kinds: { all, solid (keine Pfeile), boxes (nur Kästen) } – ids, die an der Tafel stehen.
+export const ANIM_TYPES = ["flow", "state", "swap", "zoom", "count"];
+function cleanAnim(raw, kinds) {
+  if (!isObj(raw) || !kinds) return null;
+  const { all, solid, boxes } = kinds;
+  const uniq = (v, ok) => [...new Set(arr(v).filter((id) => typeof id === "string" && ok(id)))];
+  if (raw.type === "flow") { const along = uniq(raw.along, (id) => all.has(id) && !solid.has(id)).slice(0, 4); return along.length ? { type: "flow", along } : null; }
+  if (raw.type === "state") return boxes.has(raw.el) ? { type: "state", el: raw.el, sub: str(raw.sub).trim().slice(0, 30) } : null;
+  if (raw.type === "swap") { const hide = uniq(raw.hide, (id) => all.has(id)), show = uniq(raw.show, (id) => all.has(id) && !hide.includes(id)); return hide.length || show.length ? { type: "swap", hide, show } : null; }
+  if (raw.type === "zoom") return solid.has(raw.el) ? { type: "zoom", el: raw.el } : null;
+  if (raw.type === "count") {
+    const to = num(raw.to);
+    if (!boxes.has(raw.el) || to === null || to < 0 || to > 1e9) return null;
+    return { type: "count", el: raw.el, to, max: Math.max(to, num(raw.max) ?? 0) || 1, unit: str(raw.unit).trim().slice(0, 16) };
+  }
+  return null;
+}
+
+function cleanLines(rawLines, ids, all = ids, lang = "de", kinds = null) {
+  return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => {
+    const anim = cleanAnim(l.anim, kinds);
+    return {
+      text: l.text, language: str(l.language, lang) || lang,
+      reveal: arr(l.reveal).filter((id) => ids.has(id)),
+      ...(all.has(l.focus) ? { focus: l.focus } : {}),
+      ...(anim ? { anim } : {}),
+    };
+  });
 }
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -229,11 +251,12 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
     problems.push(`${where}: Szene fehlt, wird als Textschritt gezeigt`);
   }
   const all = board ? new Set([...board.ids, ...ids]) : ids;
-  let lines = cleanLines(raw.lines, ids, all, lang);
-  const title = str(raw.title, where);
-  if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
   // Ablauf: Stationen (Kästen, keine Pfeile) in Besuchsreihenfolge
   const stations = new Set([...(board?.stations ?? []), ...elements.filter((e) => e.type !== "arrow").map((e) => e.id)]);
+  const boxes = new Set([...(board?.boxes ?? []), ...elements.filter((e) => e.type === "box").map((e) => e.id)]);
+  let lines = cleanLines(raw.lines, ids, all, lang, { all, solid: stations, boxes });
+  const title = str(raw.title, where);
+  if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
   const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
   return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, all), ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands) };
 }
@@ -242,7 +265,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
 export function sceneOf(lesson, index) {
   const steps = arr(lesson?.steps);
   const step = steps[index];
-  if (!step || step.image) return { elements: [], inherited: [] };
+  if (!step || step.image) return { elements: [], inherited: [], carried: [] };
   const chain = [];
   let j = index;
   while (steps[j]?.builds) {
@@ -252,7 +275,8 @@ export function sceneOf(lesson, index) {
     chain.unshift(steps[k]); j = k;
   }
   const before = chain.flatMap((st) => st.scene.elements);
-  return { elements: [...before, ...step.scene.elements], inherited: before.map((e) => e.id) };
+  // carried: Animationen der Schritte davor – ihr Endzustand gilt auf der geerbten Tafel weiter.
+  return { elements: [...before, ...step.scene.elements], inherited: before.map((e) => e.id), carried: chain.flatMap((st) => arr(st.lines).map((l) => l.anim).filter(Boolean)) };
 }
 
 function fallbackLesson(base = {}) {
@@ -311,6 +335,7 @@ export function validateLesson(raw) {
       board = {
         ids: new Set([...(st.builds ? board.ids : []), ...own.map((e) => e.id)]),
         stations: new Set([...(st.builds ? board.stations : []), ...own.filter((e) => e.type !== "arrow").map((e) => e.id)]),
+        boxes: new Set([...(st.builds ? board.boxes : []), ...own.filter((e) => e.type === "box").map((e) => e.id)]),
       };
     }
     return st;

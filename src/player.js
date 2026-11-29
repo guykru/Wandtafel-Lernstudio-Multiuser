@@ -1,6 +1,7 @@
 // Schritt-Ablauf einer Lektion: zeichnen, sprechen, Auto-Play, «gesehen» melden.
 import { renderScene, reveal, revealQuiet, revealAll, highlight, pointAt, playFlow } from "./scene.js";
 import { sceneOf } from "./schema.js";
+import { playAnim, resetAnim } from "./anim.js";
 import { renderDemo } from "./demo.js";
 import { renderImageStep, pulseSpots } from "./imageview.js";
 
@@ -60,8 +61,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       else imageEl.replaceChildren();
     }
     const full = sceneOf(lesson, index);
-    renderScene(svg, full);
+    resetAnim(svg); renderScene(svg, full);
     revealQuiet(svg, full.inherited); // bei einem aufbauenden Schritt steht das Bisherige schon
+    for (const a of full.carried) playAnim(svg, a, { quiet: true }); // … samt dem Endzustand seiner Animationen
     return isImage;
   }
   let through = false;
@@ -79,7 +81,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const same = prevIndex === index && start > 0 && demoShown === index; // Spulen im selben Schritt: die Demo behält ihren Zustand
     line = start - 1; finished = false;
     const isImage = draw(step);
-    if (start > 0 && !isImage) revealQuiet(svg, step.lines.slice(0, start).flatMap((l) => l.reveal));
+    if (start > 0 && !isImage) { revealQuiet(svg, step.lines.slice(0, start).flatMap((l) => l.reveal)); for (const l of step.lines.slice(0, start)) playAnim(svg, l.anim, { quiet: true }); }
     showLines(step, -1);
     if (start === 0) onLine(index, -1, step.lines.length);
     if (!same) { renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); demoShown = index; }
@@ -93,7 +95,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       onLine(index, k, step.lines.length);
       const shown = step.lines[k]?.reveal ?? [];
       if (isImage) pulseSpots(imageEl, shown);
-      else { reveal(svg, shown); pointAt(svg, step.lines[k]?.focus ?? shown.at(-1) ?? null); }
+      else { reveal(svg, shown); playAnim(svg, step.lines[k]?.anim); pointAt(svg, step.lines[k]?.focus ?? shown.at(-1) ?? null); }
       showLines(step, k);
     } }).then(async (result) => {
       if (my !== token) return;
@@ -133,6 +135,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const step = lesson.steps[index];
     draw(step);
     revealAll(svg);
+    for (const l of step.lines) playAnim(svg, l.anim, { quiet: true });
     pointAt(svg, null);
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); demoShown = index;

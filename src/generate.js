@@ -17,7 +17,7 @@ export const LESSON_FORMAT = `{
         { "type": "label", "id": "n", "col": 0, "row": 3, "colSpan": 3, "text": "freie Notiz" },
         { "type": "arrow", "id": "p1", "from": "a", "to": "g", "label": "optional" }
       ] },
-      "lines": [ { "text": "Ein gesprochener Satz.", "reveal": ["a"], "focus": "a" } ],
+      "lines": [ { "text": "Ein gesprochener Satz.", "reveal": ["a"], "focus": "a", "anim": { eine der Animationen unten } } ],
       "flow": ["u", "a", "g"],
       "builds": true,
       "commands": [ { "shell": "PowerShell", "code": "Get-Service sense", "note": "ein Satz, was der Befehl tut" } ],
@@ -47,6 +47,12 @@ export const LESSON_RULES = `Regeln:
 - Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile. "reveal" darf leer sein, wenn ein Satz nichts Neues zeigt. Ein Pfeil erscheint erst, wenn Anfang und Ziel sichtbar sind.
 - "focus" nennt das eine Element, auf das beim Sprechen dieses Satzes gezeigt wird. Es darf ein schon sichtbares Element sein. Setze es bei jedem Satz, der von einem bestimmten Element handelt.
 - "flow" ist optional: Beschreibt der Schritt einen Ablauf (eine Anmeldung, einen Datenweg, eine Reihenfolge), nenne die Stationen als ids von Kästen oder Symbolen in der Reihenfolge, in der sie durchlaufen werden. Ein Punkt wandert dann von Station zu Station. Lass es weg, wenn nichts abläuft.
+- "anim" ist optional und gehört zu genau einer Zeile: eine kleine Animation, die mit diesem Satz startet. Setze sie nur, wo Bewegung etwas erklärt, höchstens bei zwei bis drei Sätzen pro Schritt, und nur auf Elemente, die bei diesem Satz schon sichtbar sind oder mit ihm erscheinen. Formen:
+  { "type": "flow", "along": ["p1", "p2"] }: ein Paket wandert über die genannten Pfeile (ids von Pfeilen, in Reihenfolge). Für: etwas wird geschickt, übertragen, weitergeleitet.
+  { "type": "state", "el": "a", "sub": "eingehängt" }: der Kasten wechselt sichtbar seinen Zustand; "sub" ist die neue Unterzeile (höchstens 30 Zeichen). Für: gesperrt wird offen, leer wird gefüllt, aus wird ein.
+  { "type": "swap", "hide": ["x"], "show": ["y"] }: Vorher/Nachher. Die Elemente in "hide" verblassen, die in "show" erscheinen; Elemente in "show" stehen dann in keinem "reveal". Für: so ist es ohne die Lösung, so mit ihr.
+  { "type": "zoom", "el": "a" }: die Tafel zoomt auf dieses Element. Nur beim letzten Satz eines Schritts und nur, wenn der nächste Schritt das Innere dieses Elements zeigt.
+  { "type": "count", "el": "a", "to": 18, "max": 20, "unit": "Sitzungen" }: im Kasten wächst ein Balken auf "to" von "max", die Zahl steht als Unterzeile. Für: Mengen, Auslastung, Grenzen.
 - "builds": true ist optional und lässt einen Schritt auf dem Tafelbild des vorherigen Schritts weiterzeichnen: Alles Bisherige bleibt stehen, "elements" nennt dann nur die neuen Elemente (neue ids, noch freie Rasterfelder); Pfeile, "focus" und "flow" dürfen auf frühere Elemente zeigen. Nutze das, wenn ein Bild Stück für Stück wächst (eine Architektur, ein Ablauf über mehrere Schritte). Insgesamt stehen höchstens 12 Kästen, Symbole, Rahmen und Notizen auf der Tafel (Pfeile zählen nicht mit). Beginnt ein neuer Gedanke, starte ohne "builds" mit leerer Tafel. Der erste Schritt hat nie "builds".
 - "commands" ist optional: Kommt in einem Schritt ein Befehl vor (cmd, PowerShell, Bash, CLI, Registry-Pfad, Skriptzeile), steht er wörtlich und vollständig in "commands" dieses Schritts, einer pro Eintrag, mit "shell" (z. B. "PowerShell", "cmd", "Azure CLI") und einem Satz in "note". Befehle werden nicht vorgelesen: Die gesprochene Zeile sagt nur, was der Befehl bewirkt. Erfinde keine Befehle; lass "commands" weg, wenn der Schritt keinen braucht.
 - "issues": Gibt es bei dieser Technologie bekannte aktuelle Probleme (ein fehlerhaftes Update, ein offener Bug, eine Störung, eine angekündigte Abschaltung), nenne sie ausdrücklich, höchstens 4, jeweils mit kurzem Titel und ein bis zwei Sätzen. Nenne nur, was du sicher weisst; sonst ist "issues" eine leere Liste. Der Troubleshooting-Weg gehört nicht hierher, er wird auf Wunsch als eigene Lektion erklärt.
@@ -57,7 +63,7 @@ export const LESSON_RULES = `Regeln:
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" steht einmal oben in der Lektion und ist "de"; eine Zeile oder Kartenseite bekommt nur dann ein eigenes "language" (Kartenseite dann als { "text": …, "language": … }), wenn sie bewusst in einer anderen Sprache ist (z. B. "en", "it").
-- Lass weg, was dem Standard entspricht: "colSpan" und "rowSpan" mit Wert 1, "accent", "builds" und "demo", wenn sie nicht zutreffen, sowie leere Listen ("flow", "commands", "reveal"). Das Format oben zeigt alle Felder, die es gibt, nicht die, die jeder Schritt braucht.
+- Lass weg, was dem Standard entspricht: "colSpan" und "rowSpan" mit Wert 1, "accent", "builds", "anim" und "demo", wenn sie nicht zutreffen, sowie leere Listen ("flow", "commands", "reveal"). Das Format oben zeigt alle Felder, die es gibt, nicht die, die jeder Schritt braucht.
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
 - Erkläre anschaulich und Schritt für Schritt, wie jemand, der an der Wandtafel etwas zeigt. Beginne mit dem Inhalt: höchstens ein Satz darf sagen, worum es geht.
 - Jeder Schritt hat ein Tafelbild mit mindestens zwei Elementen: Was gesagt wird, ist auch zu sehen. Kein Schritt besteht nur aus Text.
