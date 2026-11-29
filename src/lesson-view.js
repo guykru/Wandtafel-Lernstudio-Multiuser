@@ -222,7 +222,7 @@ export function showLesson(ctx) {
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
   };
-  const stepTitle = h("h3", { class: "hand", translate: "no" });
+  const stepTitle = h("h3", { class: "hand step-title", translate: "no" });
   const editing = () => { if (!editBox.firstChild) return false; say("Speichere die Markierungen oder brich ab."); return true; };
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
@@ -387,7 +387,8 @@ export function showLesson(ctx) {
   view.replaceChildren(...[
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
-      meta, plan, voiceHint, issuesBox, practiceBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
+      h("div", { class: "lesson-info" }, meta, plan), voiceHint, h("div", { class: "lesson-flags" }, issuesBox, practiceBox), stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
       h("div", { class: "controls playbar" },
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,

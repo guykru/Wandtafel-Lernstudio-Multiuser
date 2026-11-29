@@ -291,3 +291,14 @@ test("Lektion: «Ablauf abspielen» und «Gesamtbild zeigen» liegen im Menü «
   assert.equal($("#glossary dt .chip").tagName, "BUTTON");
   assert.equal(win.document.querySelectorAll("#glossary dt").length, win.document.querySelectorAll("#glossary dd").length);
 });
+test("Kopf der Lektion: Angaben stehen in einer Zeile, Hinweise nebeneinander; nichts fehlt", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  const info = $(".lesson-info");
+  assert.ok(info.contains($("#lesson-plan")));
+  assert.match(info.textContent, /Quelle:/);
+  const flags = $(".lesson-flags");
+  assert.ok(flags.contains($("#issues")) && flags.contains($("#practice")));
+  assert.ok($(".step-title").textContent.length > 0);
+});

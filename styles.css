@@ -417,3 +417,17 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .tabpanel details.selftest > summary { display: none; }
 :root.focus-mode .frame #next-up:not([hidden]) { display: block; }
 @media (max-width: 600px) { .tabs [role="tab"] { padding: 8px 10px; } }
+
+/* Kopf der Lektion: knapp, damit die Tafel weit oben beginnt */
+.lesson-info { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin: 2px 0 6px; }
+.lesson-info > .meta { margin: 0; }
+.lesson-info > #lesson-plan:not([hidden])::before { content: "· "; }
+.lesson-flags { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; align-items: flex-start; }
+.lesson-flags:empty { display: none; }
+.lesson-flags > details { margin: 0; padding: 4px 12px; border-left-width: 3px; }
+.lesson-flags > details > summary { font-size: 0.9rem; }
+.lesson-flags > details[open] { flex-basis: 100%; padding: 10px 14px; }
+.frame > .steps { margin: 6px 0 4px; }
+.frame > h3.step-title { margin: 6px 0 2px; font-size: 1.05rem; }
+.frame > .voice-hint { margin: 6px 0; padding: 6px 12px; }
+:root.focus-mode .frame > .lesson-info, :root.focus-mode .frame > .lesson-flags { display: none; }
