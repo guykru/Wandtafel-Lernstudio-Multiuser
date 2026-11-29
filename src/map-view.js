@@ -171,7 +171,7 @@ export function createMapView(ctx) {
       keepSetting({ lessonLength: cleanLength(length.value) });
     });
     const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
-      h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, go, length), more, msg);
+      h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, go, topic, length), more, msg); // Knopf ganz links (Wunsch vom 29.11.2026)
     const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
       h("p", { text: "Jede Lektion wird ein Punkt auf deiner Landkarte. Von dort verzweigst du weiter." }));
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
