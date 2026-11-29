@@ -1183,6 +1183,11 @@ export const EN = new Map([
 ["Zuletzt:", "Last:"],
 ["Bildern", "Images"],
 ["Lektion aus einer Quelle", "Lesson from a source"]
+,
+["Neue Lektion", "New lesson"],
+["Kopfbereich der Landkarte", "Top area of the map"],
+["Ausführlich: Eingabe immer sichtbar", "Full: input always visible"],
+["Kompakt: Eingabe auf Klick, mehr Platz für die Karte", "Compact: input on click, more room for the map"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]

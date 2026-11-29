@@ -492,7 +492,7 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 /* ---------- Kopfbereich der Landkarte (Variante A, 29.11.2026) ---------- */
 /* Eine Eingabezeile: Thema, Länge und der Knopf in einem Rahmen; die Hauptaktion ist gefüllt. */
 #new-form > .row { gap: 0; flex-wrap: nowrap; align-items: center; border: 1px solid var(--line); border-radius: 14px; background: var(--board-dark); padding: 6px; }
-#new-form > .row:focus-within { border-color: var(--accent); }
+#new-form > .row:has(> input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; } #new-form > .row > input:focus-visible { outline: none; } /* ein Fokusrahmen für die ganze Zeile statt zwei ineinander */
 #new-form > .row > input, #new-form > .row > select { border: 0; background: none; min-height: 44px; }
 #new-form > .row > input { font-size: 18px; min-width: 0; padding-left: 14px; }
 #new-form > .row > select { color: var(--chalk-dim); font-size: 14px; max-width: 40%; }
@@ -514,5 +514,17 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 .maptools [data-act="zoom-out"], .maptools [data-act="zoom-in"] { width: 44px; min-height: 40px; padding: 0; font-size: 18px; }
 .maptools button { min-height: 40px; }
 .maptools #map-search { min-height: 40px; padding-left: 38px; }
-.maptools { position: relative; } .maptools:has(#map-search:not([hidden]))::before { content: ""; position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; background: var(--chalk-dim); -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%2711%27%20r%3D%277%27%2F%3E%3Cpath%20d%3D%27M20%2020l-3.5-3.5%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%2711%27%20r%3D%277%27%2F%3E%3Cpath%20d%3D%27M20%2020l-3.5-3.5%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; pointer-events: none; }
+.maptools #map-search { background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%23B8B6AC%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%2711%27%20r%3D%277%27%2F%3E%3Cpath%20d%3D%27M20%2020l-3.5-3.5%27%2F%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: 12px center; background-size: 18px; } /* Lupe im Feld selbst: stimmt in jeder Anordnung */
 #new-form #new-msg:empty { min-height: 0; margin: 0; } #new-form { margin-bottom: 14px; } /* keine leere Fläche unter der Eingabe */
+
+/* ---------- Kopfbereich «Kompakt» (Mockup C) ---------- */
+.compact-head .maptools { margin-top: 0; flex-wrap: wrap; }
+.compact-head .maptools [data-act="new-lesson"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 0 18px; white-space: nowrap; }
+.compact-head .maptools [data-act="new-lesson"]::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -2px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; }
+.compact-head .maptools #map-search { flex: 1 1 220px; width: auto; }
+.compact-head .maptools .grow { display: none; }
+.compact-head #new-form { margin-top: 10px; }
+.compact-head #new-form > label.hand { display: none; } /* der Knopf «Neue Lektion» sagt schon, worum es geht; das Feld behält seinen Namen */
+.compact-head .today .resume { flex: 1 1 100%; background: var(--board-dark); border-radius: 12px; padding: 6px 6px 6px 16px; font-size: 14px; }
+.compact-head .today .resume [data-act="resume"] { margin-left: auto; }
+.compact-head #new-msg:empty { display: none; }
