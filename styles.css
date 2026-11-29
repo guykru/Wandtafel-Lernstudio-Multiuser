@@ -494,7 +494,7 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 #new-form > .row { gap: 0; flex-wrap: nowrap; align-items: center; border: 1px solid var(--line); border-radius: 14px; background: var(--board-dark); padding: 6px; }
 #new-form > .row:focus-within { border-color: var(--accent); }
 #new-form > .row > input, #new-form > .row > select { border: 0; background: none; min-height: 44px; }
-#new-form > .row > input { font-size: 18px; min-width: 0; padding-left: 12px; }
+#new-form > .row > input { font-size: 18px; min-width: 0; padding-left: 14px; }
 #new-form > .row > select { color: var(--chalk-dim); font-size: 14px; max-width: 40%; }
 #new-form > .row > .primary { background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 9px 20px; min-height: 44px; border-radius: 10px; white-space: nowrap; }
 #new-form > .row > .primary:hover { filter: brightness(1.06); }
