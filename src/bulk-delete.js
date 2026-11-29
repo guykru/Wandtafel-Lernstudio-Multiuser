@@ -1,9 +1,10 @@
 // Mehrere Lektionen markieren und zusammen löschen (Landkarte und Liste im Modus «Lektionen löschen»).
 // box: hier stehen Zahl, Knöpfe und die Rückfrage. remove(id) löscht eine Lektion; after() zeichnet danach neu.
 // onChange(): die Auswahl hat sich geändert (die Karte zeichnet die Markierung nach). returnFocus: dorthin geht der Fokus, wenn alles gelöscht ist.
-export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null }) {
+export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, clock = () => Date.now(), limit = () => new Promise((r) => { globalThis.setTimeout(r, 30000).unref?.(); }) }) {
   const picked = new Set();
   const many = (n, one, more) => (n === 1 ? one : more.replace("%", String(n)));
+  const pending = new Map(); // Löschaufträge, die das Zeitlimit überschritten haben und noch laufen
   let busy = false, run = 0; // run: ein neuer Stand der Auswahl macht eine wartende Sicherung gegenstandslos
   const draw = () => {
     run++; onChange();
@@ -19,20 +20,30 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
   };
   // Eine Rückfrage für alle; die Titel stehen dabei, damit nichts aus Versehen mitgeht.
   // note: Zeilen, die über der Rückfrage stehen (z. B. das Ergebnis der Sicherung).
-  function ask(note = [], all = false) {
-    const ids = [...picked], n = ids.length;
+  // before: die Auswahl vor «Alle löschen»; «Abbrechen» stellt sie wieder her.
+  function ask(note = [], all = false, before = []) {
+    const ids = [...picked], n = ids.length, shown = clock();
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
     // Nach «Alle löschen» hebt «Abbrechen» die Auswahl wieder auf: sonst bliebe alles markiert, ohne dass man es gewählt hat.
-    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { if (all) { picked.clear(); draw(); after(); returnFocus?.focus?.(); } else { draw(); box.querySelector('[data-act="delete-picked"]')?.focus?.(); } } });
+    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { if (all) { picked.clear(); for (const id of before) picked.add(id); draw(); after(); returnFocus?.focus?.(); } else { draw(); box.querySelector('[data-act="delete-picked"]')?.focus?.(); } } });
     // Alle löschen braucht eine bewusste zweite Handlung: erst das Häkchen gibt den Knopf frei.
     const sure = all ? h("input", { type: "checkbox", "data-act": "delete-all-sure", onchange: () => { confirmBtn.disabled = !sure.checked; } }) : null;
     if (sure) confirmBtn.disabled = true;
     confirmBtn.addEventListener("click", async (ev) => {
-      if (busy || confirmBtn.disabled || ev.detail > 1) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
+      if (busy || confirmBtn.disabled || (ev.detail > 1 && clock() - shown < 700)) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
       busy = true; draw();
       let done = 0;
       try {
-        for (const id of ids) { await remove(id); picked.delete(id); done++; }
+        for (const id of ids) {
+          const job = pending.get(id) ?? remove(id);
+          try { await Promise.race([job, limit().then(() => { throw { code: "timeout" }; })]); }
+          catch (e) {
+            // Wird der Auftrag später doch fertig, zieht die Anzeige nach; ein neuer Versuch wartet auf denselben Auftrag.
+            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { draw(); after(); } }, () => { pending.delete(id); }); }
+            throw e;
+          }
+          pending.delete(id); picked.delete(id); done++;
+        } // limit: ein hängender Speicher blockiert nicht für immer
         say(many(done, "1 Lektion gelöscht.", "% Lektionen gelöscht."));
       } catch (e) { say(`${done} von ${n} gelöscht. ${messageOf(e)}`); }
       finally { busy = false; draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
@@ -54,7 +65,8 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     draw(); // ein früherer Ablauf ist damit erledigt
     const my = run;
     // Die Lektionen werden erst jetzt gezählt: was inzwischen dazukam oder verschwand, stimmt in der Rückfrage.
-    const go = (note) => { if (busy || my !== run) return; const ids = allIds(); picked.clear(); for (const id of ids) picked.add(id); onChange(); if (ids.length) ask(note, true); else box.replaceChildren(); };
+    const before = [...picked];
+    const go = (note) => { if (busy || my !== run) return; const ids = allIds(); picked.clear(); for (const id of ids) picked.add(id); onChange(); if (ids.length) ask(note, true, before); else box.replaceChildren(); };
     const status = h("p", { class: "msg", role: "status" });
     const skip = h("button", { type: "button", "data-act": "delete-all-skip", text: "Ohne Sicherung fortfahren", onclick: () => go(["Du fährst ohne Sicherung fort."]) });
     const save = backup ? h("button", { type: "button", class: "primary", "data-act": "delete-all-backup", text: "Sicherung herunterladen", onclick: async () => {

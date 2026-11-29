@@ -392,7 +392,7 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .frame > .playbar { position: sticky; bottom: 0; z-index: 4; background: var(--board); padding: 8px 0; margin-top: 4px; border-top: 1px solid var(--line); }
 .playbar > .seekbar { flex: 0 0 100%; margin: 0; } /* Satzleiste haftet mit der Bedienleiste am unteren Rand */
 .frame > .playbar [data-act="play"] { background: var(--accent); color: var(--accent-ink, #2a1c08); font-weight: 700; min-width: 7.5em; }
-.frame > .playbar .moremenu-items { top: auto; bottom: 100%; margin: 0 0 6px; max-height: 70vh; overflow: auto; }
+.frame > .playbar .moremenu-items { top: auto; bottom: 100%; margin: 0 0 6px; max-height: 55vh; overflow: auto; }
 :root.focus-mode .frame > .playbar { background: var(--board-dark, #1d2a22); }
 @media print { .frame > .playbar { position: static; } }
 /* Begriffe: Knopf links, Erklärung daneben */
@@ -527,9 +527,14 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 .compact-head #new-form > label.hand { display: none; } /* der Knopf «Neue Lektion» sagt schon, worum es geht; das Feld behält seinen Namen */
 .compact-head .today .resume { flex: 1 1 100%; background: var(--board-dark); border-radius: 12px; padding: 6px 6px 6px 16px; font-size: 14px; }
 .compact-head .today .resume [data-act="resume"] { margin-left: auto; }
-.compact-head #new-msg:empty { display: none; }
+.compact-head #new-msg:empty { min-height: 0; margin: 0; padding: 0; } /* nicht display:none: ein Statusbereich, der erscheint, wird sonst nicht angesagt */
 
 /* Zweite Prüfung: Häkchen vor «Alle löschen»; Symbolknöpfe bleiben im Kontrastmodus des Systems lesbar */
 .note .check { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .note .check input { width: auto; }
 @media (forced-colors: active) { .icon-btn { font-size: 14px; width: auto; padding: 0 10px; } .icon-btn::before { display: none; } }
 .note .warn { color: var(--accent); font-weight: 700; }
+
+/* Zurückgestellte Befunde: Reihenfolge der Eingabe auf schmalen Fenstern, leerer Hinweis, niedrige Fenster */
+@media (max-width: 640px) { #new-form > .row > input { order: 1; } #new-form > .row > select { order: 2; } #new-form > .row > .primary { order: 3; flex: 1; } }
+.source-hint { margin: 4px 0 0; } .source-hint:empty { margin: 0; }
+@media (max-height: 520px) { .frame > .playbar { position: relative; } } /* relative: das Menü «Mehr» bleibt an der Leiste verankert */

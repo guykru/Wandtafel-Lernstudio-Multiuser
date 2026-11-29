@@ -1,0 +1,60 @@
+// Tipps und Merkliste unter der Landkarte: Vorschläge aus den Lektionen («Wie weiter?») und von Claude; ein Klick erzeugt die Lektion.
+// parts(): die Teile der gerade gezeigten Landkarte (oder null).
+import { normalizeTitle } from "./schema.js";
+import { generateQuick } from "./generate.js";
+
+export function createMapTips(ctx, parts) {
+  const { INCOMPLETE, messageOf, allLessons, clearMode, contentLanguage, getLater, h, keepLater, keepLesson, lessonLength, openLesson, profile, safe, sample, state, store, today } = ctx;
+  function currentTips() {
+    const lessons = allLessons();
+    const have = new Set(lessons.flatMap((l) => [normalizeTitle(l.title), normalizeTitle(l.topic)]));
+    const seen = new Set(), out = [];
+    const add = (t, from) => {
+      const key = normalizeTitle(t?.topic);
+      if (!key || have.has(key) || seen.has(key)) return;
+      seen.add(key); out.push({ topic: String(t.topic).trim(), why: String(t.why ?? ""), from });
+    };
+    for (const l of [...lessons].sort((a, b) => String(b.asOf).localeCompare(String(a.asOf)))) for (const t of Array.isArray(l.next) ? l.next : []) add(t, l);
+    for (const t of state.tips) add(t, null);
+    return out.slice(0, 6);
+  }
+  function refreshTips() {
+    const p = parts();
+    if (!p) return;
+    p.laterBox.hidden = getLater().length === 0;
+    p.laterList.replaceChildren(...getLater().map((topic) => h("p", {},
+      h("button", { type: "button", class: "chip tip", translate: "no", "data-act": "later-create", text: topic, onclick: async () => {
+        // Gibt es zum Thema schon eine Lektion, wird sie geöffnet statt neu erzeugt.
+        const key = normalizeTitle(topic);
+        const known = store.ready ? await safe(() => store.findByTitle(topic), null)
+          : [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key)?.id ?? null;
+        if (known) { try { await keepLater(getLater().filter((x) => x !== topic)); } catch { /* bleibt stehen */ } await openLesson(known, { play: true }); return; }
+        await createTip({ topic, why: "", from: null }, async () => { await keepLater(getLater().filter((x) => x !== topic)); });
+      } }),
+      h("button", { type: "button", "data-act": "later-remove", "aria-label": `${topic} von der Merkliste entfernen`, text: "Entfernen", onclick: async () => {
+        try { await keepLater(getLater().filter((x) => x !== topic)); } catch { /* bleibt stehen */ }
+        refreshTips();
+      } }))));
+    const lessons = allLessons();
+    const tips = currentTips();
+    p.moreTips.hidden = !sample || lessons.length === 0;
+    p.tipsBox.hidden = lessons.length === 0;
+    p.tipsList.replaceChildren(...tips.map((t) => h("p", { translate: "no" },
+      h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => createTip(t) }),
+      t.why ? h("span", { class: "meta", text: " " + t.why }) : null)));
+  }
+  let tipBusy = false;
+  async function createTip(t, done = async () => {}) {
+    const p = parts();
+    if (!p || tipBusy) return;
+    tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
+    try {
+      let partial = false;
+      const make = async () => { const r = await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode() }); partial = !!r.incomplete; return r.lesson; };
+      const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
+      await done();
+      if (parts() === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
+    } catch (e) { if (parts() === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
+  }
+  return { currentTips, refreshTips, createTip };
+}

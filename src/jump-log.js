@@ -14,14 +14,15 @@ export function createJumpLog(win, { clock = () => Date.now(), context = () => "
   if (storage) {
     // Endete die vorherige Seite ohne «Seite wird entladen», ist sie abgestürzt oder wurde vom Browser beendet (z. B. nach «Seite antwortet nicht»).
     const last = entries.at(-1); let beatAt = NaN; try { beatAt = Number(storage.getItem(KEY + ".beat")); } catch { /* dann ohne Lebenszeichen */ }
-    if (last && last.text !== "Seite wird entladen") { const d = new Date(Number.isFinite(beatAt) && beatAt ? beatAt : last.at); event(`${discarded() ? "Vorherige Seite wurde vom Browser entladen (Speicher sparen)" : "Vorherige Seite endete ohne Abmeldung (abgestürzt oder vom Browser beendet)"}; letztes Lebenszeichen ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`); }
+    const twin = Number.isFinite(beatAt) && beatAt > 0 && Math.abs(clock() - beatAt) < 3000 && last?.text !== "Seite wird entladen"; // frisches Lebenszeichen: eine zweite Instanz läuft im selben Tab
+    if (!twin && last && last.text !== "Seite wird entladen") { const d = new Date(Number.isFinite(beatAt) && beatAt ? beatAt : last.at); event(`${discarded() ? "Vorherige Seite wurde vom Browser entladen (Speicher sparen)" : "Vorherige Seite endete ohne Abmeldung (abgestürzt oder vom Browser beendet)"}; letztes Lebenszeichen ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`); }
     const kind = { reload: " (neu geladen)", navigate: " (erster Aufruf)", back_forward: " (vor/zurück)" }[navType()] ?? "";
-    event(`App geladen${kind}`);
+    event(`App geladen${kind}${twin ? " – vermutlich zweites Fenster der App im selben Tab (oder Absturz direkt vor dem Neuladen)" : ""}`);
     win.addEventListener("pagehide", () => event("Seite wird entladen"));
   }
   // Wächter: Kommt der Sekundentakt viel zu spät, hat die Seite solange nichts getan (Hänger). Verborgene Fenster drosselt der Browser: das zählt nicht.
   let beat = clock(), wasVisible = visible();
-  every?.(() => { const t = clock(), vis = visible(); if (vis && wasVisible && t - beat > 120000) event(`Pause von ${Math.round((t - beat) / 60000)} min (Ruhezustand oder angehaltenes Fenster)`); else if (vis && wasVisible && t - beat > 4000) event(`Seite hat ${Math.round((t - beat) / 1000)} s nicht reagiert`); beat = t; wasVisible = vis; try { storage?.setItem(KEY + ".beat", String(t)); } catch { /* nur Komfort */ } }, 1000);
+  every?.(() => { const t = clock(), vis = visible(); if (vis && wasVisible && t - beat > 120000) event(`Pause oder Hänger von ${Math.round((t - beat) / 60000)} min (meist Ruhezustand oder angehaltenes Fenster)`); else if (vis && wasVisible && t - beat > 4000) event(`Seite hat ${Math.round((t - beat) / 1000)} s nicht reagiert`); beat = t; wasVisible = vis; try { storage?.setItem(KEY + ".beat", String(t)); } catch { /* nur Komfort */ } }, 1000);
   let lastY = win.scrollY ?? 0, lastH = win.innerHeight ?? 0, lastInput = -Infinity;
   const touched = () => { lastInput = clock(); };
   for (const ev of ["wheel", "touchstart", "touchmove", "keydown", "pointerdown"]) win.addEventListener(ev, touched, { passive: true, capture: true });
@@ -39,6 +40,8 @@ export function createJumpLog(win, { clock = () => Date.now(), context = () => "
   wrap(win.Element?.prototype, "scrollIntoView", (el) => note("scrollIntoView", el));
   wrap(win.HTMLElement?.prototype, "focus", (el, args) => { if (!args[0]?.preventScroll) note("focus", el); });
   for (const k of ["scrollTo", "scrollBy", "scroll"]) wrap(win, k, () => note(k, null));
+  for (const k of ["scrollTo", "scrollBy", "scroll", "scrollIntoViewIfNeeded"]) if (typeof win.Element?.prototype?.[k] === "function") wrap(win.Element.prototype, k, (el) => note(k, el));
+  wrap(win.SVGElement?.prototype, "focus", (el, args) => { if (!args[0]?.preventScroll) note("focus", el); });
   win.addEventListener("scroll", () => {
     const y = win.scrollY ?? 0, h = win.innerHeight ?? 0, t = clock();
     const jump = Math.abs(y - lastY) >= 60 && t - lastInput > 500; // kleine Bewegungen und alles kurz nach einer Eingabe zählen nicht

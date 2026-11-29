@@ -209,3 +209,45 @@ test("die Sicherung bekommt die Lektionen, die gelöscht werden sollen", async (
   btn.click(); $('[data-act="delete-all-backup"]').click(); await tick(); await tick();
   assert.deepEqual(got, ["l1", "l2", "l3"]);
 });
+test("«Abbrechen» nach «Alle löschen» stellt die Auswahl von vorher wieder her", () => {
+  const { btn, bulk, $ } = setupAll({ backup: null });
+  bulk.toggle("l2");
+  btn.click(); $('[data-act="delete-all-skip"]').click();
+  assert.equal(bulk.count(), 3);
+  $('[data-act="delete-cancel"]').click();
+  assert.equal(bulk.count(), 1); assert.equal(bulk.has("l2"), true);
+});
+test("ein zweiter Versuch nach einem Fehler wird nicht als Doppelklick verschluckt", async () => {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  let t = 0; const removed = [];
+  const bulk = createBulkDelete({ h, box, clock: () => t, remove: async (id) => { removed.push(id); } });
+  bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click();
+  t = 5000; // die Rückfrage steht schon lange da: ein schneller zweiter Klick an derselben Stelle ist gewollt
+  box.querySelector('[data-act="delete-confirm"]').dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 2, bubbles: true })); await tick(); await tick();
+  assert.deepEqual(removed, ["a"]);
+});
+test("hängt das Löschen, endet es mit einer Meldung statt für immer zu warten", async () => {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  const said = [];
+  const bulk = createBulkDelete({ h, box, remove: () => new Promise(() => {}), say: (t) => said.push(t), messageOf: (e) => `Fehler ${e.code}.`, limit: () => Promise.resolve() });
+  bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.equal(said.at(-1), "0 von 1 gelöscht. Fehler timeout.");
+  assert.equal(bulk.busy(), false);
+});
+
+test("wird ein hängendes Löschen später doch fertig, zieht die Anzeige nach; ein neuer Versuch startet es nicht doppelt", async () => {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  let finish, calls = 0, afters = 0;
+  const bulk = createBulkDelete({ h, box, remove: () => { calls++; return new Promise((r) => { finish = r; }); }, after: () => { afters++; }, limit: () => Promise.resolve() });
+  bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.equal(bulk.count(), 1);
+  box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.equal(calls, 1, "derselbe Auftrag läuft weiter");
+  const before = afters;
+  finish(); await tick(); await tick();
+  assert.equal(bulk.count(), 0);
+  assert.ok(afters > before);
+});

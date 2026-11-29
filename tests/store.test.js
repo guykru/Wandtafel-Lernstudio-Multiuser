@@ -345,3 +345,11 @@ test("Bild-Zuordnung aus früherem Einlesen wird gemerkt und bereinigt gelesen",
   await s.saveImageMap({ alt3: "neu3" });
   assert.deepEqual(await s.getImageMap(), { alt1: "neu1", alt3: "neu3" });
 });
+test("importAll begrenzt Positionen auf der Karte: ein riesiger Wert macht die Karte nicht unbrauchbar gross", async () => {
+  const a = createStore(fakeDb());
+  await a.saveLesson({ ...sampleLesson(), id: "l1" }); await a.savePosition("l1", { x: 10, y: 20 });
+  const dump = JSON.parse(JSON.stringify(await a.exportAll()));
+  dump.map = [{ id: "l1", x: 9e9, y: -9e9 }];
+  const b = createStore(fakeDb()); await b.importAll(dump);
+  assert.deepEqual((await b.listPositions()).l1, { x: 20000, y: -20000 });
+});
