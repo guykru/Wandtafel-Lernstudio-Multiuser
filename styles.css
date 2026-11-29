@@ -541,15 +541,16 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 @media (max-height: 520px) { .frame > .playbar { position: relative; } } /* relative: das Menü «Mehr» bleibt an der Leiste verankert */
 
 /* ---------- Animationen in Lektionen (anim.js). Grundzustand = Endzustand: ohne Animation steht alles richtig da. ---------- */
-svg.board .packet { fill: var(--accent); opacity: 0; transform: translate(var(--x2), var(--y2)); animation: packet .9s ease-in-out both; }
+svg.board .packet { fill: var(--accent); opacity: 0; pointer-events: none; transform: translate(var(--x2), var(--y2)); animation: packet .9s ease-in-out both; }
 @keyframes packet { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x2), var(--y2)); } }
 svg.board .state-on .stroke { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 14%, transparent); } svg.board .state-on text { fill: var(--accent); }
 svg.board .state-pulse { animation: state-pulse .9s ease-out; transform-box: fill-box; transform-origin: center; }
 @keyframes state-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
-svg.board .gone { opacity: 0; pointer-events: none; transition: opacity .6s ease-out; }
+svg.board .gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s ease-out, visibility 0s .6s; } /* visibility: auch mit der Tastatur nicht mehr erreichbar */
 svg.board .countbar { fill: var(--accent); } svg.board .countbar.grow { animation: countbar 1.2s ease-out; transform-box: fill-box; transform-origin: left center; }
 @keyframes countbar { from { transform: scaleX(.02); } to { transform: scaleX(1); } }
-svg.board.zoomed { transform-origin: var(--zx, 50%) var(--zy, 50%); animation: zoom-in 1.1s ease-in-out forwards; } .boardwrap:has(> svg.zoomed) { overflow: hidden; }
+svg.board.zoomed { transform-origin: var(--zx, 50%) var(--zy, 50%); animation: zoom-in 1.1s ease-in-out forwards; }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim-zoom) .boardwrap:has(> svg.zoomed) { overflow: hidden; } }
 @keyframes zoom-in { from { transform: scale(1); } to { transform: scale(1.9); } }
 .mc-option[data-state="right"] { animation: right-glow .9s ease-out; } @keyframes right-glow { 0% { background: transparent; } 35% { background: color-mix(in srgb, #7CC08A 35%, transparent); } 100% { background: transparent; } }
 .steps button.fresh b::after { display: inline-block; animation: fresh-check .5s ease-out; } @keyframes fresh-check { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }

@@ -37,12 +37,12 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
         for (const id of ids) {
           const job = pending.get(id) ?? remove(id);
           const timer = limit();
-          try { await Promise.race([job, timer.then(() => { throw { code: "timeout" }; })]); timer.cancel?.(); }
+          try { await Promise.race([job, timer.then(() => { throw { code: "timeout" }; })]); }
           catch (e) {
             // Wird der Auftrag später doch fertig, zieht die Anzeige nach; ein neuer Versuch wartet auf denselben Auftrag.
             if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { draw(); after(); } }, () => { pending.delete(id); }); }
             throw e;
-          }
+          } finally { timer.cancel?.(); }
           pending.delete(id); picked.delete(id); done++;
         } // limit: ein hängender Speicher blockiert nicht für immer
         say(many(done, "1 Lektion gelöscht.", "% Lektionen gelöscht."));

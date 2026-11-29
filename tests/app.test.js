@@ -2235,8 +2235,11 @@ test("Animationen: Standard ist alles ein; der Hauptschalter und jede Art lassen
   $("#set-animZoom").checked = false; submit($("#settings-form")); await tick(30);
   assert.deepEqual(KINDS.map((k) => has(win, k)), [false, false, false, true, false, false]);
   assert.equal(db.data.get("settings/main").animZoom, false);
-  $("#set-anim").checked = false; submit($("#settings-form")); await tick(30);
+  assert.equal($("#set-animFlow").disabled, false);
+  $("#set-anim").checked = false; $("#set-anim").dispatchEvent(new win.Event("change", { bubbles: true })); submit($("#settings-form")); await tick(30);
   assert.deepEqual(KINDS.map((k) => has(win, k)), [true, true, true, true, true, true]);
+  assert.equal($("#set-animFlow").disabled, true, "ohne Hauptschalter wirken die einzelnen nicht: gesperrt, ihr Wert bleibt");
+  assert.equal(db.data.get("settings/main").animFlow ?? true, true);
   assert.equal(db.data.get("settings/main").anim, false);
   const again = await boot({ caps: { db } });
   assert.equal(has(again.win, "flow"), true);

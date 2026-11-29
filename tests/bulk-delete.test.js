@@ -259,3 +259,11 @@ test("nach einem erfolgreichen Löschen bleibt kein Zeitlimit hängen", async ()
   bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
   assert.equal(cancelled, 1);
 });
+test("auch nach einem gescheiterten Löschen wird das Zeitlimit aufgeräumt", async () => {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  let cancelled = 0;
+  const bulk = createBulkDelete({ h, box, remove: async () => { throw { code: "x" }; }, limit: () => Object.assign(new Promise(() => {}), { cancel: () => { cancelled++; } }) });
+  bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.equal(cancelled, 1);
+});

@@ -24,6 +24,9 @@ export async function showSettings(ctx) {
     ["aidQuiz", "Multiple Choice: Auswahlfragen von Claude zur Lektion (ein Aufruf pro Lektion)"]];
   const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
   const animBoxes = ANIMS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
+  // Ohne Hauptschalter wirken die einzelnen Arten nicht: gesperrt, ihr Wert bleibt.
+  const lockAnims = () => { for (const [, , box] of animBoxes.slice(1)) box.disabled = !animBoxes[0][2].checked; };
+  animBoxes[0][2].addEventListener("change", lockAnims); lockAnims();
   const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;

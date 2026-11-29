@@ -89,3 +89,11 @@ test("Notizen stehen auf dem Spickzettel, in der Ansicht und in der Datei, maski
   const html = sheetHtml(lesson, {}, "de", extras);
   assert.match(html, /<h2>Meine Notizen<\/h2><p class="m">Was ist &lt;b&gt;\?<\/p><p>Ein &amp; Zeichen\.<\/p>/);
 });
+test("Spickzettel: das Tafelbild zeigt den Endzustand der Animationen", async () => {
+  const { validateLesson } = await import("../src/schema.js");
+  const raw = sampleLesson();
+  raw.steps = [{ title: "S", scene: { elements: [{ type: "box", id: "a", col: 0, row: 1, label: "A" }, { type: "box", id: "b", col: 2, row: 1, label: "B" }] }, lines: [{ text: "Eins.", reveal: ["a", "b"], anim: { type: "swap", hide: ["a"], show: [] } }] }];
+  const win = makeDom("<body></body>");
+  const root = buildSheet(win.document, validateLesson(raw).lesson);
+  assert.ok(root.querySelector('svg [data-el="a"]').classList.contains("gone"));
+});

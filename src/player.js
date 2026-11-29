@@ -135,7 +135,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const step = lesson.steps[index];
     draw(step);
     revealAll(svg);
-    for (const l of step.lines) playAnim(svg, l.anim, { quiet: true });
+    for (const l of step.lines) playAnim(svg, l.anim, { quiet: true }); // geerbte Zustände hat draw() schon gesetzt
     pointAt(svg, null);
     showLines(step, -1);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); demoShown = index;

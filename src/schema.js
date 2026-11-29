@@ -159,14 +159,17 @@ function cleanAnim(raw, kinds) {
   if (raw.type === "count") {
     const to = num(raw.to);
     if (!boxes.has(raw.el) || to === null || to < 0 || to > 1e9) return null;
-    return { type: "count", el: raw.el, to, max: Math.max(to, num(raw.max) ?? 0) || 1, unit: str(raw.unit).trim().slice(0, 16) };
+    const r2 = (v) => Math.round(v * 100) / 100; // ohne Rechenrauschen wie 0.30000000000000004
+    return { type: "count", el: raw.el, to: r2(to), max: r2(Math.max(to, num(raw.max) ?? 0)) || 1, unit: str(raw.unit).trim().slice(0, 16) };
   }
   return null;
 }
 
+// kinds.dropped zählt Animationen, die nicht brauchbar waren (für die Meldung).
 function cleanLines(rawLines, ids, all = ids, lang = "de", kinds = null) {
   return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => {
     const anim = cleanAnim(l.anim, kinds);
+    if (kinds && l.anim !== undefined && l.anim !== null && !anim) kinds.dropped = (kinds.dropped ?? 0) + 1;
     return {
       text: l.text, language: str(l.language, lang) || lang,
       reveal: arr(l.reveal).filter((id) => ids.has(id)),
@@ -254,11 +257,16 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   // Ablauf: Stationen (Kästen, keine Pfeile) in Besuchsreihenfolge
   const stations = new Set([...(board?.stations ?? []), ...elements.filter((e) => e.type !== "arrow").map((e) => e.id)]);
   const boxes = new Set([...(board?.boxes ?? []), ...elements.filter((e) => e.type === "box").map((e) => e.id)]);
-  let lines = cleanLines(raw.lines, ids, all, lang, { all, solid: stations, boxes });
+  const kinds = { all, solid: stations, boxes };
+  let lines = cleanLines(raw.lines, ids, all, lang, kinds);
   const title = str(raw.title, where);
   if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
   const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
-  return { title, scene: { elements }, lines, demo: cleanDemo(raw.demo, all), ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands) };
+  const demo = cleanDemo(raw.demo, all);
+  // Zoom verdeckt den Rest der Tafel: nur beim letzten Satz und nicht, wenn danach noch ein Ablauf oder eine Demo auf der Tafel spielt.
+  lines = lines.map((l, i) => { if (l.anim?.type !== "zoom" || (i === lines.length - 1 && flow.length < 2 && !demo)) return l; kinds.dropped = (kinds.dropped ?? 0) + 1; const { anim: _zoom, ...rest } = l; return rest; });
+  if (kinds.dropped) problems.push(`${where}: ${kinds.dropped === 1 ? "eine Animation" : `${kinds.dropped} Animationen`} ohne gültige Angaben entfernt`);
+  return { title, scene: { elements }, lines, demo, ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands) };
 }
 
 // Das ganze Tafelbild eines Schritts: bei "builds" samt allem, was davor schon stand.

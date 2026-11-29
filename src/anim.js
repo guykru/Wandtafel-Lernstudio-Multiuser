@@ -2,21 +2,27 @@
 // Grundsatz: Der Endzustand gilt immer. quiet = ohne Bewegung anwenden (Spulen, geerbte Tafel).
 // Ob sich etwas bewegt, entscheidet allein das CSS (Einstellungen, «Ruhige Darstellung», «Bewegung reduzieren»).
 import { BOARD } from "./scene.js";
+import { sceneOf } from "./schema.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
 const make = (svg, name, attrs) => { const n = svg.ownerDocument.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
 
-// Unterzeile eines Kastens setzen; fehlt sie, entsteht eine unter der Beschriftung.
-function setSub(svg, g, text) {
+// Unterzeile eines Kastens setzen, auf die Kastenbreite gekürzt; fehlt sie, entsteht eine unter der Beschriftung. y: feste Höhe (für den Zähler).
+function setSub(svg, g, text, y = null) {
   if (!text) return;
+  const w = Number(g.querySelector("rect.stroke")?.getAttribute("width")) || 136;
+  const max = Math.max(6, Math.floor(w / 11)) + 4;
+  const shown = String(text).length > max ? `${String(text).slice(0, max - 1)}…` : String(text);
   let sub = g.querySelector("text.sub");
   if (!sub) {
-    const last = [...g.querySelectorAll("text")].at(-1);
-    sub = make(svg, "text", { class: "sub", x: g.getAttribute("data-cx"), y: last ? Number(last.getAttribute("y")) + 22 : Number(g.getAttribute("data-cy")) + 28, "text-anchor": "middle" });
+    const lbl = [...g.querySelectorAll("text")].at(-1);
+    const rows = Math.max(1, lbl?.querySelectorAll("tspan").length ?? 1);
+    sub = make(svg, "text", { class: "sub", x: g.getAttribute("data-cx"), y: lbl ? Number(lbl.getAttribute("y")) + rows * 24 : Number(g.getAttribute("data-cy")) + 28, "text-anchor": "middle" });
     g.appendChild(sub);
   }
-  sub.textContent = text;
+  if (y !== null) sub.setAttribute("y", String(y));
+  sub.textContent = shown;
 }
 
 const PLAY = {
@@ -25,8 +31,8 @@ const PLAY = {
     for (const n of svg.querySelectorAll(".packet")) n.remove();
     if (quiet) return;
     (Array.isArray(a.along) ? a.along : []).forEach((id, i) => {
-      const line = byId(svg, id)?.querySelector("line");
-      if (!line) return;
+      const arrow = byId(svg, id), line = arrow?.querySelector("line");
+      if (!line || arrow.classList.contains("hidden")) return; // über einen Pfeil, der noch nicht dasteht, wandert nichts
       const dot = make(svg, "rect", { class: "packet", x: -9, y: -8, width: 18, height: 16, rx: 3, "aria-hidden": "true" });
       for (const k of ["x1", "y1", "x2", "y2"]) dot.style.setProperty(`--${k}`, `${line.getAttribute(k)}px`);
       dot.style.animationDelay = `${(i * 0.9).toFixed(1)}s`;
@@ -60,8 +66,9 @@ const PLAY = {
     for (const n of g.querySelectorAll("rect.countbar")) n.remove();
     const x = Number(rect.getAttribute("x")), y = Number(rect.getAttribute("y")), w = Number(rect.getAttribute("width")), h = Number(rect.getAttribute("height"));
     const ratio = Math.max(0, Math.min(1, a.max > 0 ? a.to / a.max : 0));
-    g.appendChild(make(svg, "rect", { class: `countbar${quiet ? "" : " grow"}`, x: x + 8, y: y + h - 11, width: (w - 16) * ratio, height: 5, rx: 3, "aria-hidden": "true" }));
-    setSub(svg, g, `${a.to}${a.unit ? ` ${a.unit}` : ""}`);
+    const barY = y + h - 9;
+    g.appendChild(make(svg, "rect", { class: `countbar${quiet ? "" : " grow"}`, x: x + 8, y: barY, width: (w - 16) * ratio, height: 5, rx: 3, "aria-hidden": "true" }));
+    setSub(svg, g, `${a.to}${a.unit ? ` ${a.unit}` : ""}`, barY - 6);
   },
 };
 
@@ -73,4 +80,9 @@ export function playAnim(svg, anim, { quiet = false } = {}) {
 export function resetAnim(svg) {
   svg.classList.remove("zoomed");
   svg.style.removeProperty("--zx"); svg.style.removeProperty("--zy");
+}
+// Endzustand eines fertig gezeigten Schritts: die Animationen der Schritte davor (geerbte Tafel) und seine eigenen, ohne Bewegung.
+export function settle(svg, lesson, index) {
+  for (const a of sceneOf(lesson, index).carried) playAnim(svg, a, { quiet: true });
+  for (const l of lesson?.steps?.[index]?.lines ?? []) playAnim(svg, l.anim, { quiet: true });
 }
