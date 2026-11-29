@@ -219,7 +219,7 @@ export function createMapView(ctx) {
       if (found.length === 1) openLesson(found[0].getAttribute("data-id"), { play: true });
       else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });
-    const applyZoom = () => { svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * mapZoom)}%`; };
+    const applyZoom = () => { svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * mapZoom)}%`; svg.style.setProperty("--zoom", String(mapZoom)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
     const zoomBy = (f) => { mapZoom = Math.max(0.3, Math.min(3, mapZoom * f)); applyZoom(); };
     const zoomFit = () => { mapZoom = MAP.w / (mapParts?.mapW ?? MAP.w); applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });
@@ -428,10 +428,10 @@ export function createMapView(ctx) {
       const file = p.pdf.files?.[0];
       let pdfText;
       if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
-      if (tooLong(pdfText)) throw { code: "too_long", message: "Das PDF ist zu gross (mehr als rund 300 Seiten Text). Teile es auf und lies die Teile einzeln ein." };
       const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
       const route = classifyInput(input);
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
+      if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 300 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       if (route.route === "queue") {
         const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };

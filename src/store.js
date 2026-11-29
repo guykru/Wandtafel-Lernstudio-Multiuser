@@ -325,14 +325,15 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       if (!ready) NO_DB();
       const id = newId();
       let textParts = 0;
-      if (typeof text === "string" && text) {
-        for (let i = 0; i * TEXT_PART < text.length; i++) {
-          await db.doc(`queueText/${id}_${i}`).set({ queueId: id, part: i, text: text.slice(i * TEXT_PART, (i + 1) * TEXT_PART) });
-          textParts++;
+      try {
+        if (typeof text === "string" && text) {
+          for (let i = 0; i * TEXT_PART < text.length; i++) {
+            await db.doc(`queueText/${id}_${i}`).set({ queueId: id, part: i, text: text.slice(i * TEXT_PART, (i + 1) * TEXT_PART) });
+            textParts++;
+          }
         }
-      }
-      try { await db.doc(`queue/${id}`).set(clone({ ...item, id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) })); }
-      catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
+        await db.doc(`queue/${id}`).set(clone({ ...item, id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+      } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       return id;
     },
     listQueue: () => all("queue"),

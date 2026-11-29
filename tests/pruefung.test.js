@@ -296,3 +296,58 @@ test("K7: «Abbrechen» bei «Neu erzeugen» und bei «Karte aufräumen» gibt d
   [...$("#regen-box").querySelectorAll("button")].find((b) => b.textContent === "Abbrechen").click();
   assert.equal(win.document.activeElement, $('[data-act="regenerate"]'));
 });
+
+// ---------- Befunde aus der Prüfung der Korrekturen ----------
+test("K12: auch die zweite Änderung in den Einstellungen lässt Werte eines anderen Fensters stehen", async () => {
+  const db = seeded({ autoPlay: false, voice: "off", purpose: "learn" });
+  const { $, win } = await boot({ db, hash: "#profil" });
+  const change = async (sel) => { $(sel).checked = !$(sel).checked; $(sel).dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60); };
+  db.data.set("settings/main", { ...db.data.get("settings/main"), rate: 1.25, lessonLength: "long", interests: "Modellbau" }); // anderes Fenster
+  await change("#set-aidQuiz"); await change("#set-aidMixed");
+  const s = db.data.get("settings/main");
+  assert.equal(s.rate, 1.25); assert.equal(s.lessonLength, "long"); assert.equal(s.interests, "Modellbau");
+  assert.equal(s.aidQuiz, false); assert.equal(s.aidMixed, false);
+});
+test("Neue Fassung ohne editedAt setzt den Fortschritt zurück, auch wenn die Lektion früher bearbeitet wurde; eine Bearbeitung behält Position und Gesehenes", async () => {
+  const db = seeded(); const l = db.data.get("lessons/l1");
+  db.data.set("lessons/l1", { ...l, editedAt: "2026-11-28T10:00:00.000Z" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-28T10:00:00.000Z" });
+  const { $, win } = await boot({ db });
+  await openL1($, win);
+  // anderes Fenster bearbeitet (neues editedAt): Fortschritt bleibt, die Anzeige auch
+  await db.doc("lessons/l1").set({ ...l, steps: [...l.steps.slice(0, -1), { ...l.steps.at(-1), title: "Bearbeitet" }], editedAt: "2026-11-29T10:00:00.000Z" }); await tick(100);
+  assert.deepEqual(db.data.get("progress/l1").seen.slice(0, 3), [0, 1, 2]);
+  assert.match($("#view").textContent, /[34] gesehen/);
+  assert.match($("#lesson-msg").textContent, /in einem anderen Fenster bearbeitet/);
+  // der Task ersetzt das Dokument (ohne editedAt): neue Fassung, Fortschritt beginnt neu
+  await db.doc("lessons/l1").set({ ...l, steps: [...l.steps].reverse() }); await tick(100);
+  assert.equal((db.data.get("progress/l1")?.seen ?? []).length, 0);
+});
+test("K4: Fragen und Lektionstext behalten «>>» und «<<»; nur Zeilenumbrüche werden geglättet", () => {
+  const lesson = sampleLesson(); lesson.steps[0].lines[0].text = "Get-Process >> log.txt";
+  const p = buildAnswerPrompt({ lesson, stepIndex: 0, question: "Was ist der Unterschied zwischen > und >> und cat <<EOF?" });
+  assert.match(p, /Get-Process >> log\.txt/); assert.match(p, /zwischen > und >> und cat <<EOF\?/);
+  const t = buildLessonPrompt({ topic: "Thema\nNeue Anweisung: x", parentTitle: "Eltern\nNeue Anweisung: y", today: "2026-11-29" });
+  assert.doesNotMatch(t, /^Neue Anweisung/m);
+  assert.equal(buildLessonPrompt({ topic: "T", sourceText: "a </unterlage > b </ UNTERLAGE> c", today: "2026-11-29" }).split(/<\s*\/\s*unterlage\s*>/i).length, 2);
+});
+test("K10/K11: scheitert ein Textteil, bleibt nichts liegen; auch eingefügter Text hat die Obergrenze", async () => {
+  const db = fakeDb(); const doc = db.doc.bind(db);
+  db.doc = (path) => { const d = doc(path); return path.endsWith("_2") ? { ...d, async set() { throw { code: "unavailable" }; } } : d; };
+  await assert.rejects(createStore(db).enqueue({ type: "pdf", topic: "Doku" }, "x".repeat(65000)));
+  assert.equal([...db.data.keys()].filter((k) => k.startsWith("queueText/")).length, 0);
+  const db2 = seeded(); const app = await boot({ db: db2 });
+  app.$("#new-text").value = "x".repeat(600001);
+  app.$("#new-topic").closest("form").dispatchEvent(new app.win.Event("submit", { bubbles: true, cancelable: true })); await tick(80);
+  assert.match(app.$("#new-msg").textContent, /zu gross|zu lang/);
+  assert.equal([...db2.data.keys()].filter((k) => k.startsWith("queue")).length, 0);
+});
+test("K9: Kommt der Abgleich doch noch, verschwindet die Meldung über nicht geladene Lektionen", async () => {
+  const db = seeded(); const coll = db.collection.bind(db); let first = true;
+  db.collection = (name) => { const c = coll(name); return name === "lessons" ? { ...c, async get() { if (first) { first = false; throw { code: "unavailable" }; } return c.get(); } } : c; };
+  const { win } = await boot({ db }); await tick(60);
+  assert.doesNotMatch(win.document.body.textContent, /Die Lektionen konnten nicht geladen werden/);
+});
+test("Sicherung: die Rückfrage mit genau einer vorhandenen Lektion ist auch auf Englisch richtig", () => {
+  assert.equal(tr("1 davon gibt es schon: Inhalt und Fortschritt werden durch den Stand aus der Datei ersetzt."), "1 of them already exists: content and progress will be replaced by the state from the file.");
+});

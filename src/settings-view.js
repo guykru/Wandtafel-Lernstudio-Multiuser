@@ -94,14 +94,21 @@ export async function showSettings(ctx) {
     if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
     const task = taskId.value.trim();
     if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
-    const purpose = purposeLearn.checked ? "learn" : "explore";
-    const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked, ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
-    // Nur was sich geändert hat, wird geschrieben (ein anderes Fenster behält seine Änderungen) – und nur eine neu gewählte Stimme hebt deren Sperre auf.
-    const patch = Object.fromEntries(Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(state.settings[k])));
-    const voiceChanged = "voice" in patch;
-    state.settings = next; applyPurpose(); applyUiLanguage(next.uiLanguage); applyCalm(next.calm); if (voiceChanged) voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
-    try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...patch }; msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
+    // Verglichen wird mit dem, was das Formular zuletzt zeigte – nicht mit dem Stand im Speicher: sonst schriebe die nächste Änderung
+    // die noch angezeigten alten Werte über das, was ein anderes Fenster inzwischen geändert hat.
+    const now = read();
+    const patch = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(shown[k])));
+    if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
+    shown = now;
+    // Nur eine neu gewählte Stimme hebt deren Sperre auf.
+    state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+    try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
+  // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
+  const read = () => ({ purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
+  let shown = null;
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); }, onchange: () => { save(); } },
     h("p", { class: "meta wide", text: "Änderungen werden sofort gespeichert." }),
     h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
@@ -129,6 +136,7 @@ export async function showSettings(ctx) {
   const extra = h("div", {});
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
     form, extra));
+  shown = read(); // Ausgangsstand des Formulars
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
   // Jeder Satz als eigenes Stück: so lässt sich jeder für sich übersetzen.
