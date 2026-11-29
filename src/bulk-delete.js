@@ -1,7 +1,7 @@
 // Mehrere Lektionen markieren und zusammen löschen (Landkarte und Liste im Modus «Lektionen löschen»).
 // box: hier stehen Zahl, Knöpfe und die Rückfrage. remove(id) löscht eine Lektion; after() zeichnet danach neu.
 // onChange(): die Auswahl hat sich geändert (die Karte zeichnet die Markierung nach). returnFocus: dorthin geht der Fokus, wenn alles gelöscht ist.
-export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, clock = () => Date.now(), limit = () => new Promise((r) => { globalThis.setTimeout(r, 30000).unref?.(); }) }) {
+export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, clock = () => Date.now(), limit = () => { let t; return Object.assign(new Promise((r) => { t = globalThis.setTimeout(r, 30000); t.unref?.(); }), { cancel: () => globalThis.clearTimeout(t) }); } }) {
   const picked = new Set();
   const many = (n, one, more) => (n === 1 ? one : more.replace("%", String(n)));
   const pending = new Map(); // Löschaufträge, die das Zeitlimit überschritten haben und noch laufen
@@ -36,7 +36,8 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
       try {
         for (const id of ids) {
           const job = pending.get(id) ?? remove(id);
-          try { await Promise.race([job, limit().then(() => { throw { code: "timeout" }; })]); }
+          const timer = limit();
+          try { await Promise.race([job, timer.then(() => { throw { code: "timeout" }; })]); timer.cancel?.(); }
           catch (e) {
             // Wird der Auftrag später doch fertig, zieht die Anzeige nach; ein neuer Versuch wartet auf denselben Auftrag.
             if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { draw(); after(); } }, () => { pending.delete(id); }); }

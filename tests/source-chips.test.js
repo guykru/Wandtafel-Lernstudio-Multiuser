@@ -46,3 +46,10 @@ test("lässt sich eine Auswahl nicht schliessen, weil ihr Feld Inhalt hat, sagt 
   url.value = ""; chip("url").click();
   assert.equal(hint.textContent, ""); assert.equal(url.hidden, true);
 });
+test("der Hinweis verschwindet, sobald im Feld etwas geändert wird", () => {
+  const { s, url, chip, doc } = setup();
+  chip("url").click(); url.value = "x"; chip("url").click();
+  assert.notEqual(s.node.querySelector(".source-hint").textContent, "");
+  url.value = ""; url.dispatchEvent(new (doc.defaultView.Event)("input", { bubbles: true }));
+  assert.equal(s.node.querySelector(".source-hint").textContent, "");
+});

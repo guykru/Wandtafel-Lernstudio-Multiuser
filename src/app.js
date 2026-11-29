@@ -274,9 +274,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function confirmDelete(box, { id, title, say, after, returnFocus }) {
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
     const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { box.replaceChildren(); returnFocus?.focus(); } });
-    const shown = Date.now();
+    const shown = now().getTime();
     confirmBtn.addEventListener("click", async (ev) => {
-      if (ev.detail > 1 && Date.now() - shown < 700) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
+      if (ev.detail > 1 && now().getTime() - shown < 700) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
       confirmBtn.disabled = true;
       try { await removeLesson(id); box.replaceChildren(); after(); }
       catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }

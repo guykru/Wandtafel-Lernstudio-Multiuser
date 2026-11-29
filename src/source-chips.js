@@ -20,5 +20,6 @@ export function sourceChips(h, items) {
     });
     row.appendChild(chip); panel.appendChild(node);
   }
+  panel.addEventListener("input", () => { hint.textContent = ""; });
   return { node: h("div", { class: "source-box" }, row, hint, panel), row };
 }
