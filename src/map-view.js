@@ -9,11 +9,12 @@ import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
 import { weekSummary, renderWeek } from "./week.js";
 import { searchContent, renderSearch } from "./search.js";
+import { renderDue } from "./due-box.js";
 import { buildList, LIST_SORTS } from "./listview.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf } = ctx;
+  const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll } = ctx;
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let queueFiredAt = 0;
   let mapParts = null;
@@ -347,18 +348,8 @@ export function createMapView(ctx) {
     const drawExtras = () => {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
-      const total = due.reduce((n, d) => n + d.due, 0);
       dueBox.hidden = !learnMode() || lessons.length === 0;
-      if (!dueBox.hidden) {
-        const row = (d) => h("p", {}, h("button", { type: "button", "data-act": "review", onclick: () => reviewLesson(d.id) }, h("span", { text: "Wiederholen: " }), h("span", { translate: "no", text: d.title })),
-          h("span", { class: "meta", text: d.due === 1 ? " 1 Karte" : ` ${d.due} Karten` }));
-        const wasOpen = !!dueBox.querySelector("details")?.open;
-        // Eine Lektion: der Knopf steht gleich da. Mehrere: aufklappbar, damit die Zeile kurz bleibt.
-        const list = due.length > 1 ? [h("details", {}, h("summary", { text: `${due.length} Lektionen zeigen` }), ...due.slice(0, 8).map(row),
-          ...(due.length > 8 ? [h("p", { class: "meta", text: due.length === 9 ? "und 1 weitere Lektion" : `und ${due.length - 8} weitere Lektionen` })] : []))] : due.map(row);
-        dueBox.replaceChildren(h("p", { class: "today-head", text: total ? `${total} ${total === 1 ? "Karte" : "Karten"} fällig` : "Heute ist keine Karte fällig." }), ...list);
-        if (wasOpen && dueBox.querySelector("details")) dueBox.querySelector("details").open = true;
-      }
+      if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Lernpfade: die zuletzt benutzten zuerst, höchstens drei offen
       const used = (p) => p.lessons.map((l) => String(state.progress[l.id]?.lastVisit ?? "")).sort().pop() ?? "";
       const paths = buildPaths(lessons, state.edges, state.progress).map((p) => ({ p, at: used(p) })).sort((a, b) => b.at.localeCompare(a.at)).map((x) => x.p);

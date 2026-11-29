@@ -1,6 +1,7 @@
 // Wiederholen nach Abstand (Modus «Lernen»): nur fällige Karten, nach dem Umdrehen «Gewusst» oder «Nochmals».
 // due: Indizes der fälligen Karten; onRate(index, known) speichert die Bewertung; after: Text für danach (z. B. nächster Termin).
-export function renderReview(el, cards, { due = [], onRate = () => {}, speak, after = "", onDone = () => {} } = {}) {
+// onShow(i): die Karte mit Index i steht jetzt vorn (z. B. um ihre Lektion anzuzeigen).
+export function renderReview(el, cards, { due = [], onRate = () => {}, speak, after = "", onDone = () => {}, onShow = () => {} } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const list = Array.isArray(cards) ? cards : [];
@@ -29,6 +30,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     card.textContent = side().text; card.lang = side().language || "de";
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
     count.textContent = `Noch ${queue.length} fällig`;
+    onShow(queue[0]);
     known.hidden = again.hidden = !back;
     hint.hidden = back;
   };

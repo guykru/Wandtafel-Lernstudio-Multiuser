@@ -17,6 +17,10 @@ export async function showSettings(ctx) {
   const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
   const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
   const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
+  // Lernhilfen: nur im Modus «Lernen», jede für sich abschaltbar
+  const AIDS = [["aidTrouble", "Fehlersuche üben: Fälle aus «In der Praxis» (im Reiter «Üben»)"], ["aidMixed", "Gemischte Wiederholung: alle fälligen Karten quer über die Lektionen"],
+    ["aidExplain", "Erklär es selbst: Rückmeldung von Claude auf deine eigenen Worte (ein kurzer Aufruf)"], ["aidHard", "Schwierige Karten: eigene Liste mit Sprung zum passenden Schritt"]];
+  const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;
   const voiceSel = h("select", { id: "set-voice" });
@@ -89,7 +93,7 @@ export async function showSettings(ctx) {
     const task = taskId.value.trim();
     if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
     const purpose = purposeLearn.checked ? "learn" : "explore";
-    const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked, pauseAtDemo: pauseDemo.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
+    const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked, ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
     state.settings = next; applyPurpose(); applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
     try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
@@ -102,6 +106,7 @@ export async function showSettings(ctx) {
       h("label", {}, "Sprache der Bedienoberfläche", uiSel)),
     h("fieldset", { class: "group" }, h("legend", { text: "Lernen" }),
       purposeBox,
+      h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))),
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),

@@ -13,7 +13,7 @@ for (const [file, max] of [["app.js", 450], ["lesson-view.js", 480], ["map-view.
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const keysOf = (name) => { const m = src("app.js").match(new RegExp(`const ${name} = \\{([^\\n]*)\\};`)); return new Set(m[1].split(",").map((k) => k.trim().split(":")[0].trim()).filter(Boolean)); };
 const taken = (file) => [...src(file).matchAll(/const \{([^}]*)\} = ctx;/g)].flatMap((m) => m[1].split(",").map((k) => k.trim()).filter(Boolean));
-for (const [ctx, files] of [["lessonCtx", ["lesson-view.js", "lesson-parts.js", "notes-view.js", "ask-view.js"]], ["settingsCtx", ["settings-view.js"]], ["mapCtx", ["map-view.js"]], ["cardsCtx", ["cards-view.js"]]]) {
+for (const [ctx, files] of [["lessonCtx", ["lesson-view.js", "lesson-parts.js", "notes-view.js", "ask-view.js", "aids-view.js"]], ["settingsCtx", ["settings-view.js"]], ["mapCtx", ["map-view.js"]], ["cardsCtx", ["cards-view.js", "mixed-view.js"]]]) {
   test(`${ctx} enthält alles, was ${files.join(" und ")} daraus nehmen`, () => {
     const keys = keysOf(ctx);
     const missing = files.flatMap(taken).filter((k) => !keys.has(k));

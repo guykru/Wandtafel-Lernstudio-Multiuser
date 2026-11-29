@@ -438,3 +438,19 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .lesson-info > details.sources > summary:hover, .lesson-info > details.sources[open] > summary { color: var(--accent); }
 .lesson-info > details.sources[open] { flex-basis: 100%; }
 .lesson-info > details.sources ul { margin: 4px 0 6px; padding-left: 20px; display: grid; gap: 3px; }
+
+/* Lernhilfen */
+.tabpanel details.selftest { border: 1px solid var(--line); padding: 10px 12px; margin: 0 0 10px; }
+.tabpanel details.selftest > summary { display: list-item; }
+.tabpanel.single details.selftest { border: 0; padding: 0; margin: 0; }
+.tabpanel.single details.selftest > summary { display: none; }
+.trouble-symptom { font-size: 22px; margin: 4px 0 8px; }
+.trouble-solution { border-left: 3px solid var(--accent); padding-left: 10px; }
+.trouble-solution p { margin: 4px 0; }
+#explain-input { display: block; width: 100%; margin: 6px 0; }
+.explain-list { margin: 8px 0; padding-left: 10px; border-left: 3px solid var(--line); }
+.explain-list.ok { border-left-color: #7CC08A; } .explain-list.gap { border-left-color: #F2B85C; } .explain-list.bad { border-left-color: #E07A6A; }
+.explain-list ul { margin: 2px 0 0; padding-left: 18px; }
+#hard-cards { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 14px 0; }
+#hard-cards > summary { cursor: pointer; font-weight: 600; }
+#mixed-from { min-height: 1.4em; }

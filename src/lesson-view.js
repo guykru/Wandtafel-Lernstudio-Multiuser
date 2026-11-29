@@ -10,6 +10,7 @@ import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, check
 import { renderScene, revealAll } from "./scene.js";
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
+import { aidsPart } from "./aids-view.js";
 
 let offMenu = null;
 
@@ -202,12 +203,16 @@ export function showLesson(ctx) {
   const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
   flowBtn.hidden = true;
   // Reiter unter der Tafel: Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest. Bei jedem Schritt gilt wieder «Erklärung».
-  const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", "Selbsttest"]],
-    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox) selfBox.open = true; } });
+  // Zu einem Schritt springen (aus Notizen und Lernhilfen)
+  function toStep(i) { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); }
+  // Lernhilfen (nur Modus «Lernen»): mit ihnen heisst der Reiter «Üben» und zeigt mehrere aufklappbare Bereiche.
+  const aids = aidsPart(ctx, cur, lesson, { goStep: toStep });
+  const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", aids.length ? "Üben" : "Selbsttest"]],
+    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aids.length) selfBox.open = true; } });
   const showTabs = (i) => {
     const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo;
     tabs.enable("commands", hasCmd); tabs.dot("commands", hasCmd); tabs.enable("demo", hasDemo); tabs.dot("demo", hasDemo);
-    tabs.enable("test", !!selfBox); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
+    tabs.enable("test", !!selfBox || aids.length > 0); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
     tabs.pick("text", { silent: true });
   };
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
@@ -228,7 +233,7 @@ export function showLesson(ctx) {
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
   // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
-  const notes = notesPart(ctx, cur, lesson, { onChange: (n) => tabs.dot("ask", n > 0), goStep: (i) => { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); } });
+  const notes = notesPart(ctx, cur, lesson, { onChange: (n) => tabs.dot("ask", n > 0), goStep: toStep });
   const selfBox = selftestPart(ctx, cur, lesson);
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index });
   // Rückverweise: wo diese Lektion erwähnt wird
@@ -381,6 +386,8 @@ export function showLesson(ctx) {
   } });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
   regenBtn.hidden = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
+  const testPanel = tabs.panel("test", selfBox, ...aids);
+  testPanel.classList.toggle("single", !aids.length); // nur der Selbsttest: ohne Aufklappen direkt zeigen
   // Begriffe: eine Liste, Knopf zum Vertiefen mit der Erklärung daneben
   const chips = h("dl", { id: "glossary", class: "chips glossary", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
     ...lesson.terms.flatMap((t) => [h("dt", {}, h("button", { type: "button", class: "chip", text: t.term, onclick: () => branch(t.term) })), h("dd", { text: t.hint || "" })]));
@@ -401,7 +408,7 @@ export function showLesson(ctx) {
             flowBtn, overviewBtn, research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
       regenBox, sheetBox, overviewBox, moreBox, tabs.bar,
       tabs.panel("text", nextUp, spoken), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
-      tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), tabs.panel("test", selfBox),
+      tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
     lesson.terms.length ? h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }) : null, lesson.terms.length ? chips : null,
     lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),

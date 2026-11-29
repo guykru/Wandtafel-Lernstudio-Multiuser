@@ -2,10 +2,14 @@
 export const INTERVALS = [1, 3, 7, 14, 30]; // Tage bis zur nächsten Wiederholung, pro Fach 1 bis 5
 const DAY = 86400000;
 
+// misses: wie oft die Karte nicht gewusst wurde (für die Liste «Schwierige Karten»); fehlt, solange es keinen Fehler gab.
 export function rate(state, known, now) {
-  if (!known) return { box: 0, due: now.toISOString() };
+  const before = Number.isInteger(state?.misses) && state.misses > 0 ? Math.min(99, state.misses) : 0;
+  const misses = known ? before : Math.min(99, before + 1);
+  const more = misses ? { misses } : {};
+  if (!known) return { box: 0, due: now.toISOString(), ...more };
   const box = Math.min(INTERVALS.length, (Number.isInteger(state?.box) ? Math.max(0, state.box) : 0) + 1);
-  return { box, due: new Date(now.getTime() + INTERVALS[box - 1] * DAY).toISOString() };
+  return { box, due: new Date(now.getTime() + INTERVALS[box - 1] * DAY).toISOString(), ...more };
 }
 
 // Schlüssel einer Karte: hängt am Text der Vorderseite, nicht an ihrer Position. So bleibt der Stand, wenn eine neue Fassung die Karten umstellt.

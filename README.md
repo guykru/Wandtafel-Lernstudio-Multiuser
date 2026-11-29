@@ -40,6 +40,7 @@ Die App läuft als Artifact innerhalb von Claude. Claude erzeugt die Lektionen, 
 - Eigene Karteikarten schreiben, Karten ändern oder ausblenden; das bleibt bei einer neuen Fassung der Lektion erhalten.
 - Rückblick auf die letzten 7 Tage auf der Landkarte.
 - Lektion mit Reitern unter der Tafel (Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest); die Bedienleiste bleibt beim Scrollen sichtbar.
+- Lernhilfen nur im Modus «Lernen», einzeln abschaltbar: Fehlersuche üben (aus «In der Praxis»), gemischte Wiederholung über alle Lektionen, «Erklär es selbst» mit Rückmeldung von Claude, Liste schwieriger Karten.
 - Suche im Inhalt aller Lektionen (Schritte, Befehle, Begriffe, Karten, Praxis, Notizen) über das Suchfeld der Landkarte.
 - Stimme: Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute ein (abschaltbar); der Grund steht oben in der Lektion. Ein Tempowechsel startet die Lesung nicht neu.
 - Teil-Aktualisierung: nur «Aktuelle Probleme» und «In der Praxis» neu recherchieren; Schritte, Bilder und Fortschritt bleiben.
