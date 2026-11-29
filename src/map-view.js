@@ -2,7 +2,7 @@
 import { normalizeTitle, imageAssetIds } from "./schema.js";
 import { generateQuick, generateTips, generateFromImages, cleanLength, progressNote } from "./generate.js";
 import { deleteImages } from "./images.js";
-import { classifyInput, extractPdfText } from "./sources.js";
+import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
@@ -246,7 +246,7 @@ export function createMapView(ctx) {
               if (mapParts) refreshMap();
             } catch (e) { msg.textContent = messageOf(e); }
           } }),
-          h("button", { type: "button", text: "Abbrechen", onclick: () => arrangeBox.replaceChildren() }))));
+          h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); arrangeBtn.focus?.(); } }))));
     } });
     const mapOnly = [search, searchMsg,
       h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
@@ -428,6 +428,7 @@ export function createMapView(ctx) {
       const file = p.pdf.files?.[0];
       let pdfText;
       if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
+      if (tooLong(pdfText)) throw { code: "too_long", message: "Das PDF ist zu gross (mehr als rund 300 Seiten Text). Teile es auf und lies die Teile einzeln ein." };
       const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
       const route = classifyInput(input);
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
@@ -441,6 +442,16 @@ export function createMapView(ctx) {
         p.url.value = ""; p.text.value = ""; p.topic.value = ""; p.pdf.value = "";
         return;
       }
+      // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.
+      const key = normalizeTitle(title), twin = !body && p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
+      if (twin) {
+        p.msg.replaceChildren(h("span", { text: "Zu diesem Thema gibt es schon eine Lektion." }), " ",
+          h("button", { type: "button", class: "primary", "data-act": "dup-open", text: "Vorhandene öffnen", onclick: () => { p.msg.replaceChildren(); p.topic.value = ""; openLesson(twin.id, { play: true }); } }), " ",
+          h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem neu erzeugen", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
+        p.msg.querySelector("button")?.focus?.();
+        return;
+      }
+      p.dupOk = null;
       say("Die Tafel wird vorbereitet …");
       const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
         onProgress: (p) => say(`Die Tafel wird vorbereitet … ${progressNote(p)}`) });

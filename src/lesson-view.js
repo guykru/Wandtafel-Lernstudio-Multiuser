@@ -86,7 +86,9 @@ export function showLesson(ctx) {
   showVoiceHint();
 
   const seenSet = cur.seen ?? (cur.seen = new Set());
-  const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte", translate: "no" });
+  const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
+  const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte", translate: "no", lang });
+  const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
   const stepBtns = lesson.steps.map((st, i) => {
     const b = h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } },
       h("b", { text: String(i + 1) }), h("span", { text: " " + st.title }));
@@ -95,7 +97,7 @@ export function showLesson(ctx) {
   });
   const showCount = (i) => {
     count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`;
-    stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); });
+    stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
   };
   // Vorhersehbar: immer sichtbar, was als Nächstes kommt
   const nextUp = h("p", { id: "next-up", class: "meta" });
@@ -389,14 +391,14 @@ export function showLesson(ctx) {
             else if (state.current === cur) state.current = { id: cur.id, lesson: full, play: false, player: null }; // inzwischen in einer anderen Ansicht: beim Zurückkehren gilt die neue Fassung
           } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { regenerating = false; regenBtn.disabled = false; cur.busy = null; }
         } }),
-        h("button", { type: "button", text: "Abbrechen", onclick: () => regenBox.replaceChildren() }))));
+        h("button", { type: "button", text: "Abbrechen", onclick: () => { regenBox.replaceChildren(); regenBtn.focus?.(); } }))));
   } });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
   regenBtn.hidden = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
   const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
   cur.applyMode = () => {
-    aidCount = aids.sync();
+    aidCount = aids.sync(); selfBox?.syncMode?.();
     tabs.rename("test", aidCount ? "Üben" : "Selbsttest");
     testPanel.classList.toggle("single", !aidCount); // nur der Selbsttest: ohne Aufklappen direkt zeigen
     tabs.enable("test", !!selfBox || aidCount > 0);
@@ -409,9 +411,9 @@ export function showLesson(ctx) {
 
   view.replaceChildren(...[
     h("div", { class: "frame" },
-      h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
+      h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, meta, plan, sourcesBox), voiceHint, h("div", { class: "lesson-flags" }, issuesBox, practiceBox), stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      h("div", { class: "lesson-info" }, meta, plan, sourcesBox), voiceHint, h("div", { class: "lesson-flags" }, issuesBox, practiceBox), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
       h("div", { class: "controls playbar" },
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,

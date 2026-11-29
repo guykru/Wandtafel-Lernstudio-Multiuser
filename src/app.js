@@ -112,7 +112,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   state.settings = loadedSettings ?? { profile: "", profileOn: false, voice: "claude", autoPlay: true };
   const keepSetting = (patch) => {
     state.settings = { ...state.settings, ...patch };
-    if (store.ready && settingsLoaded) store.saveSettings(state.settings).catch(() => {});
+    if (store.ready && settingsLoaded) store.patchSettings(patch).catch(() => {}); // nur das Geänderte: ein anderes Fenster behält seine Änderungen
   };
   // Fällt die Claude-Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
   let voiceNotice = null;
@@ -289,7 +289,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // ---------- Lektion ----------
   function stopCurrent() {
     voiceNotice = null;
-    if (state.current?.player) state.current.player.stop();
+    if (state.current?.player) state.current.player.stop(); else voice.stop(); // auch ohne offene Lektion (Karteikarten, gemischte Wiederholung) verstummt die Stimme
     if (dictation.listening) { dictation.listening = false; dictation.stop(); }
     dictTarget = null;
   }
@@ -355,7 +355,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Daten ----------
   await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
-  state.lessons = await safe(() => store.listLessons(), []);
+  const loaded = await safe(() => store.listLessons(), null); state.lessons = loaded ?? [];
+  if (!loaded && store.ready) bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." }));
   await safe(() => store.pruneQueue(), null);
   state.queue = await safe(() => store.listQueue(), []);
   state.tips = await safe(() => store.getTips(), []);

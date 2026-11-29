@@ -79,6 +79,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     }
     if (batch.length) batches.push(batch);
     for (const b of batches) {
+      await whilePaused(); // in der Pause beginnt kein neues Stück eines langen Schritts
       if (!alive()) return { ok: true };
       const now = liveRate ?? rate; // ein Tempowechsel während der Lesung gilt auch für ihre folgenden Stücke
       try { await tts.speak(b, now ? { rate: now } : undefined); }

@@ -145,3 +145,17 @@ test("topicTree: doppelte Verbindungen ergeben einen Verweis; kein Verweis auf d
   const t = topicTree(ls, [{ from: "a", to: "x" }, { from: "x", to: "y" }, { from: "y", to: "x" }, { from: "y", to: "a" }, { from: "z", to: "y" }, { from: "z", to: "y", term: "nochmal" }]);
   assert.deepEqual(shape(t), [["a", [["x", [["y", [], []]], []]], []], ["z", [], ["y<x"]]]);
 });
+test("renderMap: ein abgebrochenes Ziehen (pointercancel) lässt den Punkt nicht am Zeiger kleben", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  const layout = layoutMap(lessons, edges, {}, {}); const moves = [];
+  renderMap(svg, layout, { onMove: (id, p) => moves.push([id, p]) });
+  const g = svg.querySelector('.node[data-id="a"]'); const before = g.getAttribute("transform");
+  const ev = (type, x, y) => { const e = new win.MouseEvent(type, { bubbles: true, clientX: x, clientY: y }); g.dispatchEvent(e); };
+  ev("pointerdown", 10, 10); ev("pointermove", 80, 80);
+  ev("pointercancel", 80, 80);
+  const mid = g.getAttribute("transform");
+  ev("pointermove", 300, 300);
+  assert.equal(g.getAttribute("transform"), mid, "nach dem Abbruch folgt der Punkt dem Zeiger nicht mehr");
+  assert.equal(moves.length, 0);
+  assert.ok(before);
+});

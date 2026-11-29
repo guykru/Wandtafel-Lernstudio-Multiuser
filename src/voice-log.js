@@ -8,10 +8,12 @@ const WHY = {
 const THEN = { halted: "Wiedergabe angehalten", retried: "neu versucht", silent: "Lektion läuft ohne Ton weiter", system: "eingebaute Stimme ist eingesprungen" };
 const two = (n) => String(n).padStart(2, "0");
 
-export function voiceLogLines(log) {
+// Pro Eintrag drei Stücke: Uhrzeit, Grund, Folge (neueste zuerst).
+export function voiceLogParts(log) {
   return (Array.isArray(log) ? log : []).slice().reverse().map((e) => {
     const d = new Date(e.at);
     const why = WHY[e.code === "stopped" ? (e.reason || "stopped") : e.code] ?? `unbekannter Grund (${String(e.code).slice(0, 30)}${e.reason ? `, ${String(e.reason).slice(0, 30)}` : ""})`;
-    return `${two(d.getHours())}:${two(d.getMinutes())} Uhr · ${why} · ${THEN[e.outcome] ?? "angehalten"}`;
+    return [`${two(d.getHours())}:${two(d.getMinutes())} Uhr`, why, THEN[e.outcome] ?? "angehalten"];
   });
 }
+export const voiceLogLines = (log) => voiceLogParts(log).map((p) => p.join(" · "));
