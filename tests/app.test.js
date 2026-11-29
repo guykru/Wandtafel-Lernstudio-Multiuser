@@ -1978,7 +1978,12 @@ test("Zeile «Heute»: Weiterlernen, fällige Karten und Sicherungs-Hinweis steh
   const full = await threeLessons({ purpose: "learn" });
   const today = full.$("#today");
   assert.ok(!today.hidden);
-  for (const id of ["resume", "due", "backup-hint"]) assert.equal(full.$("#" + id).parentElement, today);
+  for (const id of ["due", "backup-hint"]) assert.equal(full.$("#" + id).parentElement, today);
+  // «Weiterlernen» steht in der Zeile der Quellen unter der Eingabe, nicht mehr als eigener Kasten
+  assert.equal(full.$("#resume").parentElement, full.$("#new-form .sources"));
+  assert.match(full.$("#resume").textContent, /^Zuletzt:/);
+  full.$('#new-form [data-source="url"]').click();
+  assert.equal(full.$("#new-url").hidden, false);
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
   const empty = await boot({ caps: { db, sample: fakeSample([]) } });
   assert.ok(empty.$("#today").hidden);

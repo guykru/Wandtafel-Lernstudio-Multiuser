@@ -34,7 +34,7 @@ export function createFullscreen(doc, { onExit = () => {} } = {}) {
   return {
     enabled, active,
     // Knopf für die Kopfzeile: gilt in jeder Ansicht.
-    button(h) { btn = h("button", { type: "button", "data-act": "fullscreen", text: "Ganzer Bildschirm", onclick: () => { if (!enabled()) return; goal = !goal; byLesson = false; reconcile(); } }); draw(); return btn; },
+    button(h) { btn = h("button", { type: "button", "data-act": "fullscreen", class: "icon-btn", title: "Ganzer Bildschirm", text: "Ganzer Bildschirm", onclick: () => { if (!enabled()) return; goal = !goal; byLesson = false; reconcile(); } }); draw(); return btn; },
     // Die Vollbild-Ansicht der Lektion nimmt das Browser-Vollbild mit – und beendet nur, was sie selbst eingeschaltet hat.
     follow(on) {
       if (!enabled()) return;
