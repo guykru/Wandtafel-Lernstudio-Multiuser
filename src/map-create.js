@@ -1,0 +1,81 @@
+// Neue Lektion aus der Eingabe der Landkarte: Thema, Bilder, Website, Text oder PDF. Entscheidet zwischen sofort erzeugen und Warteschlange.
+// parts(): die Teile der gerade gezeigten Landkarte (oder null).
+import { normalizeTitle, imageAssetIds } from "./schema.js";
+import { generateQuick, generateFromImages, progressNote } from "./generate.js";
+import { deleteImages } from "./images.js";
+import { classifyInput, extractPdfText, tooLong } from "./sources.js";
+
+export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
+  const { messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue } = ctx;
+  let creating = false;
+  async function createFromInput() {
+    const p = parts();
+    if (!p) return;
+    if (creating) { p.msg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
+    const say = (t) => { p.msg.textContent = t; };
+    creating = true;
+    try {
+      const picked = Array.from(p.images?.files ?? []);
+      if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
+      if (picked.length) {
+        if (picked.length > 1 && !p.topic.value.trim()) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
+        // Zurückhalten wird pro Datei-Objekt gemerkt; fehlt der Eintrag, wird nicht gesendet.
+        const boxes = [...p.imageList.querySelectorAll(".img-hold")];
+        const held = new Map(picked.map((f, i) => [f, boxes[i] ? boxes[i].checked : true]));
+        const { images: stored, problems } = await storeImages(picked, say);
+        const ids = stored.map((im) => im.assetId);
+        let id;
+        try {
+          say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
+          const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(), language: contentLanguage(), clear: clearMode(),
+            images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && held.get(im.file) === false })) });
+          id = await keepLesson(result.lesson);
+          // Bilder, die es nicht in die Lektion geschafft haben, bleiben nicht liegen.
+          const kept = new Set(imageAssetIds(result.lesson));
+          await deleteImages(assets, ids.filter((x) => !kept.has(x)));
+        } catch (e) { await deleteImages(assets, ids); throw e; }
+        p.images.value = ""; p.imageList.replaceChildren(); p.topic.value = "";
+        if (parts() === p) { await openLesson(id, { play: true }); if (problems.length && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = problems.join(" "); } }
+        else if (parts()) refreshMap();
+        return;
+      }
+      const file = p.pdf.files?.[0];
+      let pdfText;
+      if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
+      const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
+      const route = classifyInput(input);
+      const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
+      if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 300 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
+      const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
+      if (route.route === "queue") {
+        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
+        const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
+        state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
+        refreshQueue();
+        say("In der Warteschlange."); say(`In der Warteschlange. ${await startQueue()}`); // gleich anstossen statt auf den nächsten Lauf zu warten
+        p.url.value = ""; p.text.value = ""; p.topic.value = ""; p.pdf.value = "";
+        return;
+      }
+      // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.
+      const key = normalizeTitle(title), twin = !body && p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
+      if (twin) {
+        p.msg.replaceChildren(h("span", { text: "Zu diesem Thema gibt es schon eine Lektion." }), " ",
+          h("button", { type: "button", class: "primary", "data-act": "dup-open", text: "Vorhandene öffnen", onclick: () => { p.msg.replaceChildren(); p.topic.value = ""; openLesson(twin.id, { play: true }); } }), " ",
+          h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem neu erzeugen", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
+        p.msg.querySelector("button")?.focus?.();
+        return;
+      }
+      p.dupOk = null;
+      say("Die Tafel wird vorbereitet …");
+      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
+        onProgress: (p) => say(`Die Tafel wird vorbereitet … ${progressNote(p)}`) });
+      const id = await keepLesson(lesson);
+      say("");
+      if (parts() === p) {
+        await openLesson(id, { play: true });
+        if (incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
+      } else if (parts()) refreshMap();
+    } catch (e) { say(messageOf(e)); } finally { creating = false; }
+  }
+  return createFromInput;
+}

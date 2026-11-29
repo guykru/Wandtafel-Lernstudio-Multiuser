@@ -1,8 +1,5 @@
 // Ansicht «Landkarte» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
-import { normalizeTitle, imageAssetIds } from "./schema.js";
-import { generateQuick, generateTips, generateFromImages, cleanLength, progressNote } from "./generate.js";
-import { deleteImages } from "./images.js";
-import { classifyInput, extractPdfText, tooLong } from "./sources.js";
+import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
@@ -16,10 +13,12 @@ import { createBulkDelete } from "./bulk-delete.js";
 import { sourceChips } from "./source-chips.js";
 import { compactHead } from "./compact-head.js";
 import { saveBackup, backupSentences } from "./backup.js";
+import { createMapTips } from "./map-tips.js";
+import { createMapCreate } from "./map-create.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText } = ctx;
+  const { downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
@@ -70,57 +69,7 @@ export function createMapView(ctx) {
   }
 
   // Tipps: aus den Lektionen (neueste zuerst) und aus der letzten Abfrage, ohne vorhandene Themen.
-  function currentTips() {
-    const lessons = allLessons();
-    const have = new Set(lessons.flatMap((l) => [normalizeTitle(l.title), normalizeTitle(l.topic)]));
-    const seen = new Set(), out = [];
-    const add = (t, from) => {
-      const key = normalizeTitle(t?.topic);
-      if (!key || have.has(key) || seen.has(key)) return;
-      seen.add(key); out.push({ topic: String(t.topic).trim(), why: String(t.why ?? ""), from });
-    };
-    for (const l of [...lessons].sort((a, b) => String(b.asOf).localeCompare(String(a.asOf)))) for (const t of Array.isArray(l.next) ? l.next : []) add(t, l);
-    for (const t of state.tips) add(t, null);
-    return out.slice(0, 6);
-  }
-  function refreshTips() {
-    const p = mapParts;
-    if (!p) return;
-    p.laterBox.hidden = getLater().length === 0;
-    p.laterList.replaceChildren(...getLater().map((topic) => h("p", {},
-      h("button", { type: "button", class: "chip tip", translate: "no", "data-act": "later-create", text: topic, onclick: async () => {
-        // Gibt es zum Thema schon eine Lektion, wird sie geöffnet statt neu erzeugt.
-        const key = normalizeTitle(topic);
-        const known = store.ready ? await safe(() => store.findByTitle(topic), null)
-          : [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key)?.id ?? null;
-        if (known) { try { await keepLater(getLater().filter((x) => x !== topic)); } catch { /* bleibt stehen */ } await openLesson(known, { play: true }); return; }
-        await createTip({ topic, why: "", from: null }, async () => { await keepLater(getLater().filter((x) => x !== topic)); });
-      } }),
-      h("button", { type: "button", "data-act": "later-remove", "aria-label": `${topic} von der Merkliste entfernen`, text: "Entfernen", onclick: async () => {
-        try { await keepLater(getLater().filter((x) => x !== topic)); } catch { /* bleibt stehen */ }
-        refreshTips();
-      } }))));
-    const lessons = allLessons();
-    const tips = currentTips();
-    p.moreTips.hidden = !sample || lessons.length === 0;
-    p.tipsBox.hidden = lessons.length === 0;
-    p.tipsList.replaceChildren(...tips.map((t) => h("p", { translate: "no" },
-      h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => createTip(t) }),
-      t.why ? h("span", { class: "meta", text: " " + t.why }) : null)));
-  }
-  let tipBusy = false;
-  async function createTip(t, done = async () => {}) {
-    const p = mapParts;
-    if (!p || tipBusy) return;
-    tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
-    try {
-      let partial = false;
-      const make = async () => { const r = await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode() }); partial = !!r.incomplete; return r.lesson; };
-      const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
-      await done();
-      if (mapParts === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
-    } catch (e) { if (mapParts === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
-  }
+  const { refreshTips } = createMapTips(ctx, () => mapParts);
   function refreshQueue() {
     if (!mapParts) return;
     const items = state.queue.filter((q) => effectiveStatus(q, now()) !== "done")
@@ -403,76 +352,7 @@ export function createMapView(ctx) {
     refreshMap();
   }
 
-  let creating = false;
-  async function createFromInput() {
-    const p = mapParts;
-    if (!p) return;
-    if (creating) { p.msg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
-    const say = (t) => { p.msg.textContent = t; };
-    creating = true;
-    try {
-      const picked = Array.from(p.images?.files ?? []);
-      if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
-      if (picked.length) {
-        if (picked.length > 1 && !p.topic.value.trim()) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
-        // Zurückhalten wird pro Datei-Objekt gemerkt; fehlt der Eintrag, wird nicht gesendet.
-        const boxes = [...p.imageList.querySelectorAll(".img-hold")];
-        const held = new Map(picked.map((f, i) => [f, boxes[i] ? boxes[i].checked : true]));
-        const { images: stored, problems } = await storeImages(picked, say);
-        const ids = stored.map((im) => im.assetId);
-        let id;
-        try {
-          say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
-          const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(), language: contentLanguage(), clear: clearMode(),
-            images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && held.get(im.file) === false })) });
-          id = await keepLesson(result.lesson);
-          // Bilder, die es nicht in die Lektion geschafft haben, bleiben nicht liegen.
-          const kept = new Set(imageAssetIds(result.lesson));
-          await deleteImages(assets, ids.filter((x) => !kept.has(x)));
-        } catch (e) { await deleteImages(assets, ids); throw e; }
-        p.images.value = ""; p.imageList.replaceChildren(); p.topic.value = "";
-        if (mapParts === p) { await openLesson(id, { play: true }); if (problems.length && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = problems.join(" "); } }
-        else if (mapParts) refreshMap();
-        return;
-      }
-      const file = p.pdf.files?.[0];
-      let pdfText;
-      if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
-      const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
-      const route = classifyInput(input);
-      const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
-      if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 300 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
-      const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
-      if (route.route === "queue") {
-        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
-        const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
-        state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
-        refreshQueue();
-        say("In der Warteschlange."); say(`In der Warteschlange. ${await startQueue()}`); // gleich anstossen statt auf den nächsten Lauf zu warten
-        p.url.value = ""; p.text.value = ""; p.topic.value = ""; p.pdf.value = "";
-        return;
-      }
-      // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.
-      const key = normalizeTitle(title), twin = !body && p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
-      if (twin) {
-        p.msg.replaceChildren(h("span", { text: "Zu diesem Thema gibt es schon eine Lektion." }), " ",
-          h("button", { type: "button", class: "primary", "data-act": "dup-open", text: "Vorhandene öffnen", onclick: () => { p.msg.replaceChildren(); p.topic.value = ""; openLesson(twin.id, { play: true }); } }), " ",
-          h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem neu erzeugen", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
-        p.msg.querySelector("button")?.focus?.();
-        return;
-      }
-      p.dupOk = null;
-      say("Die Tafel wird vorbereitet …");
-      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-        onProgress: (p) => say(`Die Tafel wird vorbereitet … ${progressNote(p)}`) });
-      const id = await keepLesson(lesson);
-      say("");
-      if (mapParts === p) {
-        await openLesson(id, { play: true });
-        if (incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
-      } else if (mapParts) refreshMap();
-    } catch (e) { say(messageOf(e)); } finally { creating = false; }
-  }
+  const createFromInput = createMapCreate(ctx, { parts: () => mapParts, refreshMap, refreshQueue });
 
   return { show: showMap, refresh: refreshMap, refreshQueue, active: () => !!mapParts, clear: () => { mapParts = null; } };
 }
