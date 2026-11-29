@@ -212,7 +212,8 @@ test("Limit der Claude-Stimme mit ausgeschaltetem Einspringen: keine eingebaute 
   $('[data-act="play"]').click(); await tick(60);
   assert.equal(tts.calls, 1, "ein Versuch, danach kein neuer pro Schritt");
   assert.equal(synth.spoken.length, 0, "die eingebaute Stimme springt nicht ein");
-  assert.match($("#lesson-msg").textContent, /Limit erreicht und ist in etwa 25 Minuten wieder frei\. Bis dahin läuft die Lektion ohne Ton weiter/);
+  assert.match($("#voice-hint").textContent, /Limit erreicht und ist etwa um \d{2}:\d{2} Uhr wieder frei\. Bis dahin läuft die Lektion ohne Ton/);
+  assert.doesNotMatch($("#lesson-msg").textContent, /Limit erreicht/, "der Grund steht nur einmal da");
   assert.equal($("#voice-mode").value, "claude");
   assert.ok(db.data.get("progress/l1").seen.length >= 2, "die Schritte sind von selbst weitergegangen");
   win.location.hash = "#profil"; await tick(30);
@@ -230,7 +231,8 @@ test("Standard: bei Limit springt die eingebaute Stimme ein, mit Hinweis; der Sc
   await openL1($, win);
   $('[data-act="play"]').click(); await tick(40);
   assert.ok(synth.spoken.length >= 1, "die eingebaute Stimme spricht");
-  assert.match($("#lesson-msg").textContent, /in etwa 10 Minuten wieder frei\. Bis dahin spricht die eingebaute Stimme/);
+  assert.match($("#voice-hint").textContent, /Limit erreicht und ist etwa um \d{2}:\d{2} Uhr wieder frei\. Bis dahin spricht die eingebaute Stimme/);
+  assert.doesNotMatch($("#lesson-msg").textContent, /Limit erreicht/, "der Grund steht nur einmal da");
   win.location.hash = "#profil"; await tick(30);
   assert.equal($("#set-voice-fallback").checked, true, "Standard: ein");
   $("#set-voice-fallback").checked = false;
@@ -268,4 +270,24 @@ test("Hinweis zur Stimme steht dauerhaft unter den Bedienknöpfen – auch in de
   assert.equal($("#voice-hint").hidden, false, "auch in der nächsten Lektion sichtbar");
   $("#voice-mode").value = "system"; $("#voice-mode").dispatchEvent(new win.Event("change", { bubbles: true }));
   assert.equal($("#voice-hint").hidden, true, "bei ausdrücklich gewählter eingebauter Stimme kein Hinweis");
+});
+test("Einstellungen speichern sofort bei einer Änderung, ohne Knopf", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const { $, win } = await boot(db, "#profil");
+  assert.equal($('#settings-form button[type="submit"]'), null);
+  $("#set-autoplay").checked = false;
+  $("#set-autoplay").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
+  assert.equal(db.data.get("settings/main").autoPlay, false);
+  assert.equal($("#settings-msg").textContent, "Gespeichert");
+});
+test("Lektion: «Ablauf abspielen» und «Gesamtbild zeigen» liegen im Menü «Mehr», die Bedienleiste ist als solche markiert, Begriffe sind eine Liste", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  assert.ok($("#lesson-more .moremenu-items").contains($('[data-act="flow"]')));
+  assert.ok($("#lesson-more .moremenu-items").contains($('[data-act="overview"]')));
+  assert.ok($(".playbar").contains($('[data-act="play"]')));
+  assert.equal(win.document.querySelectorAll("#glossary").length, 1);
+  assert.equal($("#glossary dt .chip").tagName, "BUTTON");
+  assert.equal(win.document.querySelectorAll("#glossary dt").length, win.document.querySelectorAll("#glossary dd").length);
 });

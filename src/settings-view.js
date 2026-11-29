@@ -79,8 +79,10 @@ export async function showSettings(ctx) {
     } });
     sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview));
   }
-  const form = h("form", { id: "settings-form", class: "form", onsubmit: async (ev) => {
-    ev.preventDefault();
+  // Jede Änderung wird sofort gespeichert (kein Knopf): nacheinander, damit die letzte Eingabe gewinnt.
+  let saving = Promise.resolve();
+  const save = () => { saving = saving.then(saveNow, saveNow); return saving; };
+  const saveNow = async () => {
     // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
     if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
     const task = taskId.value.trim();
@@ -89,7 +91,9 @@ export async function showSettings(ctx) {
     const next = { ...state.settings, purpose, ...(purpose !== (state.settings.purpose === "learn" ? "learn" : "explore") ? { tutor: null } : {}), queueTask: task, interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked, pauseAtDemo: pauseDemo.checked, systemVoice: sysSel ? sysSel.value : (s.systemVoice ?? ""), theme: state.settings.theme ?? "chalk", lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value), language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" };
     state.settings = next; applyPurpose(); applyUiLanguage(next.uiLanguage); applyCalm(next.calm); voice.setMode(next.voice); voice.setSystemVoice(next.systemVoice);
     try { await store.saveSettings(next); msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
-  } },
+  };
+  const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); }, onchange: () => { save(); } },
+    h("p", { class: "meta wide", text: "Änderungen werden sofort gespeichert." }),
     h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
       h("label", {}, "Design", themeSel),
       modeBox,
@@ -110,7 +114,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
     h("fieldset", { class: "group" }, h("legend", { text: "Technik" }),
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId)),
-    h("button", { type: "submit", class: "primary", text: "Speichern" }), msg);
+    msg);
   const extra = h("div", {});
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
     form, extra));

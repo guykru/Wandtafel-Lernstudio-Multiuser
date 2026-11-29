@@ -31,7 +31,7 @@ test("Knoten liegen in der Fläche und nicht aufeinander", () => {
 });
 test("Kanten zu unbekannten Lektionen werden ignoriert; leere Eingabe geht", () => {
   assert.equal(layoutMap(lessons, [{ from: "a", to: "zzz" }], {}).links.length, 0);
-  assert.deepEqual(layoutMap([], [], {}), { nodes: [], links: [], w: 960, h: 560 });
+  assert.deepEqual(layoutMap([], [], {}), { nodes: [], links: [], w: 960, h: 320 });
 });
 test("renderMap: Klick und Enter öffnen, Titel wörtlich, Status als Klasse", () => {
   const win = makeDom(); const svg = makeSvg(win); const opened = [];
@@ -67,9 +67,15 @@ test("60 Lektionen: nichts überlappt, die Karte wächst statt zu stauchen", () 
   assert.ok(lay.h > 560, String(lay.h));
   for (const n of lay.nodes) { assert.ok(n.x >= 0 && n.y >= 0); assert.ok(n.x + MAP.nodeW <= lay.w && n.y + MAP.nodeH <= lay.h); }
 });
-test("wenige Lektionen: die Karte behält ihre Grundgrösse", () => {
+test("wenige Lektionen: die Karte ist so breit wie die Grundgrösse und nur so hoch wie nötig", () => {
   const lay = layoutMap(many(3), [], {});
-  assert.equal(lay.w, 960); assert.equal(lay.h, 560);
+  assert.equal(lay.w, 960); assert.equal(lay.h, 320);
+  const bottom = Math.max(...lay.nodes.map((n) => n.y + 56));
+  assert.ok(lay.h >= bottom + 100, "unter der letzten Reihe bleibt Platz zum Verschieben");
+});
+test("ein von Hand nach unten geschobener Punkt lässt die Karte mitwachsen", () => {
+  const lay = layoutMap(many(2), [], { l00: { x: 100, y: 500 } });
+  assert.equal(lay.h, 500 + 56 + 120);
 });
 test("ein neuer Punkt weicht einem von Hand platzierten aus, auch wenn er nur teilweise darüber läge", () => {
   const lessons = many(2);

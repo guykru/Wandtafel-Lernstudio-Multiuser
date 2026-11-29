@@ -26,7 +26,8 @@ export function showLesson(ctx) {
   const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
   cur.flash = "";
   const say = (t) => { msg.textContent = t; };
-  setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { say(t); showVoiceHint(); } }); // Ausfall der Claude-Stimme sichtbar machen
+  // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
+  setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
 
   // Vorhersehbar: vorab sagen, wie viel kommt und wie lange es etwa dauert (rund 2,3 Wörter pro Sekunde).
   const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
@@ -369,29 +370,29 @@ export function showLesson(ctx) {
   } });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
   regenBtn.hidden = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
-  const chips = h("div", { class: "chips", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
-    ...lesson.terms.map((t) => h("button", { type: "button", class: "chip", title: t.hint || null, text: t.term, onclick: () => branch(t.term) })));
+  // Begriffe: eine Liste, Knopf zum Vertiefen mit der Erklärung daneben
+  const chips = h("dl", { id: "glossary", class: "chips glossary", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
+    ...lesson.terms.flatMap((t) => [h("dt", {}, h("button", { type: "button", class: "chip", text: t.term, onclick: () => branch(t.term) })), h("dd", { text: t.hint || "" })]));
 
   view.replaceChildren(...[
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       meta, plan, voiceHint, issuesBox, practiceBox, stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
-      h("div", { class: "controls" },
+      h("div", { class: "controls playbar" },
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
-        count, h("span", { class: "grow" }), flowBtn, editBtn, overviewBtn, focusBtn,
+        count, h("span", { class: "grow" }), editBtn, focusBtn,
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
-            research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+            flowBtn, overviewBtn, research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
       regenBox, sheetBox, nextUp, overviewBox,
       spoken, commandsBox, demo, moreBox, noteBox,
       askRow,
       tutorRow, msg),
     notes.box, selfBox,
-    h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,
-    lesson.terms.some((t) => t.hint) ? h("dl", { id: "glossary", class: "glossary", translate: "no" }, ...lesson.terms.filter((t) => t.hint).flatMap((t) => [h("dt", { text: t.term }), h("dd", { text: t.hint })])) : null,
+    lesson.terms.length ? h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }) : null, lesson.terms.length ? chips : null,
     lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
       ...lesson.next.map((t) => h("p", { translate: "no" }, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
         t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,

@@ -1,5 +1,5 @@
 // Wissenslandkarte: Lektionen als Netz. Gespeicherte Positionen haben Vorrang.
-export const MAP = { w: 960, h: 560, nodeW: 180, nodeH: 56, gapX: 24, gapY: 18, margin: 120 };
+export const MAP = { w: 960, h: 560, minH: 320, nodeW: 180, nodeH: 56, gapX: 24, gapY: 18, margin: 120 };
 const NS = "http://www.w3.org/2000/svg";
 // Die Karte wächst nach rechts und unten mit; nur der linke und obere Rand ist fest.
 const clampX = (x) => Math.max(0, Math.round(x));
@@ -87,7 +87,7 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
   const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
-  const w = right <= MAP.w ? MAP.w : right + MAP.margin, h = bottom <= MAP.h ? MAP.h : bottom + MAP.margin;
+  const w = right <= MAP.w ? MAP.w : right + MAP.margin, h = Math.max(MAP.minH, bottom + MAP.margin); // so hoch wie nötig: mit wenigen Lektionen bleibt die Tafel niedrig
   return { nodes, links: links.map((e) => { const a = center(e.from), b = center(e.to); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, from: e.from, to: e.to }; }), w, h };
 }
 

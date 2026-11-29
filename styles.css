@@ -386,3 +386,20 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .search-item { margin: 6px 0 10px; }
 .search-hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-left: 2px solid var(--line); padding: 4px 10px; margin: 2px 0; color: inherit; font: inherit; cursor: pointer; }
 .search-hit:hover, .search-hit:focus-visible { border-left-color: var(--accent); background: rgba(255, 255, 255, 0.06); }
+
+/* --- UI-Runde: Bedienleiste, Suche, Begriffe, Einstellungen --- */
+.maptools #map-search { width: min(320px, 100%); }
+/* Bedienleiste der Lektion bleibt beim Scrollen am unteren Fensterrand */
+.frame > .playbar { position: sticky; bottom: 0; z-index: 4; background: var(--board); padding: 8px 0; margin-top: 4px; border-top: 1px solid var(--line); }
+.frame > .playbar [data-act="play"] { background: var(--accent); color: var(--accent-ink, #2a1c08); font-weight: 700; min-width: 7.5em; }
+.frame > .playbar .moremenu-items { top: auto; bottom: 100%; margin: 0 0 6px; max-height: 70vh; overflow: auto; }
+:root.focus-mode .frame > .playbar { background: var(--board-dark, #1d2a22); }
+@media print { .frame > .playbar { position: static; } }
+/* Begriffe: Knopf links, Erklärung daneben */
+#glossary { display: grid; grid-template-columns: minmax(120px, max-content) 1fr; gap: 8px 16px; align-items: center; margin: 12px 0; }
+#glossary dt { font-weight: 400; } #glossary dd { margin: 0; color: var(--chalk-dim); }
+@media (max-width: 600px) { #glossary { grid-template-columns: 1fr; gap: 2px; } #glossary dd { margin-bottom: 10px; } }
+/* Einstellungen: zwei Spalten auf breiten Fenstern */
+#settings-form { max-width: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+#settings-form > .wide, #settings-form > .msg { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 820px) { #settings-form { grid-template-columns: 1fr; } }

@@ -1038,6 +1038,8 @@ export const EN = new Map([
 ["und 1 weiterer Treffer", "and 1 more hit"]
 ,
 ["1 Treffer im Inhalt", "1 hit in the content"]
+,
+["Änderungen werden sofort gespeichert.", "Changes are saved immediately."]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
