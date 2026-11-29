@@ -236,3 +236,18 @@ test("hängt das Löschen, endet es mit einer Meldung statt für immer zu warten
   assert.equal(said.at(-1), "0 von 1 gelöscht. Fehler timeout.");
   assert.equal(bulk.busy(), false);
 });
+
+test("wird ein hängendes Löschen später doch fertig, zieht die Anzeige nach; ein neuer Versuch startet es nicht doppelt", async () => {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  let finish, calls = 0, afters = 0;
+  const bulk = createBulkDelete({ h, box, remove: () => { calls++; return new Promise((r) => { finish = r; }); }, after: () => { afters++; }, limit: () => Promise.resolve() });
+  bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.equal(bulk.count(), 1);
+  box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.equal(calls, 1, "derselbe Auftrag läuft weiter");
+  const before = afters;
+  finish(); await tick(); await tick();
+  assert.equal(bulk.count(), 0);
+  assert.ok(afters > before);
+});

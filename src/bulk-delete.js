@@ -4,6 +4,7 @@
 export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, clock = () => Date.now(), limit = () => new Promise((r) => { globalThis.setTimeout(r, 30000).unref?.(); }) }) {
   const picked = new Set();
   const many = (n, one, more) => (n === 1 ? one : more.replace("%", String(n)));
+  const pending = new Map(); // Löschaufträge, die das Zeitlimit überschritten haben und noch laufen
   let busy = false, run = 0; // run: ein neuer Stand der Auswahl macht eine wartende Sicherung gegenstandslos
   const draw = () => {
     run++; onChange();
@@ -33,7 +34,16 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
       busy = true; draw();
       let done = 0;
       try {
-        for (const id of ids) { await Promise.race([remove(id), limit().then(() => { throw { code: "timeout" }; })]); picked.delete(id); done++; } // limit: ein hängender Speicher blockiert nicht für immer
+        for (const id of ids) {
+          const job = pending.get(id) ?? remove(id);
+          try { await Promise.race([job, limit().then(() => { throw { code: "timeout" }; })]); }
+          catch (e) {
+            // Wird der Auftrag später doch fertig, zieht die Anzeige nach; ein neuer Versuch wartet auf denselben Auftrag.
+            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { draw(); after(); } }, () => { pending.delete(id); }); }
+            throw e;
+          }
+          pending.delete(id); picked.delete(id); done++;
+        } // limit: ein hängender Speicher blockiert nicht für immer
         say(many(done, "1 Lektion gelöscht.", "% Lektionen gelöscht."));
       } catch (e) { say(`${done} von ${n} gelöscht. ${messageOf(e)}`); }
       finally { busy = false; draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }

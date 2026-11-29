@@ -392,7 +392,7 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .frame > .playbar { position: sticky; bottom: 0; z-index: 4; background: var(--board); padding: 8px 0; margin-top: 4px; border-top: 1px solid var(--line); }
 .playbar > .seekbar { flex: 0 0 100%; margin: 0; } /* Satzleiste haftet mit der Bedienleiste am unteren Rand */
 .frame > .playbar [data-act="play"] { background: var(--accent); color: var(--accent-ink, #2a1c08); font-weight: 700; min-width: 7.5em; }
-.frame > .playbar .moremenu-items { top: auto; bottom: 100%; margin: 0 0 6px; max-height: 70vh; overflow: auto; }
+.frame > .playbar .moremenu-items { top: auto; bottom: 100%; margin: 0 0 6px; max-height: 55vh; overflow: auto; }
 :root.focus-mode .frame > .playbar { background: var(--board-dark, #1d2a22); }
 @media print { .frame > .playbar { position: static; } }
 /* Begriffe: Knopf links, Erklärung daneben */
@@ -537,5 +537,4 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 /* Zurückgestellte Befunde: Reihenfolge der Eingabe auf schmalen Fenstern, leerer Hinweis, niedrige Fenster */
 @media (max-width: 640px) { #new-form > .row > input { order: 1; } #new-form > .row > select { order: 2; } #new-form > .row > .primary { order: 3; flex: 1; } }
 .source-hint { margin: 4px 0 0; } .source-hint:empty { margin: 0; }
-@media (max-height: 520px) { .frame > .playbar { position: static; } }
-.frame > .playbar .moremenu-items { max-height: 55vh; }
+@media (max-height: 520px) { .frame > .playbar { position: relative; } } /* relative: das Menü «Mehr» bleibt an der Leiste verankert */

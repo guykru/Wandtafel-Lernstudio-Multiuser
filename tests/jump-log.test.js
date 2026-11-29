@@ -150,7 +150,7 @@ test("läuft im selben Tab noch eine zweite Instanz (frisches Lebenszeichen), gi
   const log = createJumpLog(win, { clock: () => 100000, storage: { getItem: (k) => a.mem.get(k) ?? null, setItem: (k, v) => a.mem.set(k, v) } });
   const texts = log.list().map((e) => e.text);
   assert.equal(texts.some((t) => /ohne Abmeldung/.test(t)), false);
-  assert.match(texts.at(-1), /^App geladen.*zweites Fenster der App im selben Tab/);
+  assert.match(texts.at(-1), /^App geladen.*vermutlich zweites Fenster der App im selben Tab \(oder Absturz direkt vor dem Neuladen\)/);
 });
 test("eine sehr lange Lücke wird ehrlich benannt: Pause oder Hänger", () => {
   const { log, tick } = setup2();
