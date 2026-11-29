@@ -36,10 +36,11 @@ export function showLesson(ctx) {
   const plan = h("p", { id: "lesson-plan", class: "meta", text: `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · etwa ${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · du bestimmst das Tempo` });
   plan.hidden = !clearMode();
   const meta = h("p", { class: "meta" }, `${/^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? `Stand: ${formatDate(lesson.asOf)} · ` : ""}Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
-  lesson.sources.forEach((s, i) => {
-    meta.appendChild(doc.createTextNode(i === 0 ? " · " : ", "));
-    meta.appendChild(s.url.startsWith("https://") ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", translate: "no", text: s.title || s.url }) : h("span", { translate: "no", text: s.title }));
-  });
+  // Quellen: zugeklappt nur die Anzahl; die Liste erscheint erst beim Aufklappen.
+  const n = lesson.sources.length;
+  const sourcesBox = n ? h("details", { id: "sources", class: "sources" }, h("summary", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }),
+    h("ul", {}, ...lesson.sources.map((s) => h("li", {}, s.url.startsWith("https://") ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", translate: "no", text: s.title || s.url }) : h("span", { translate: "no", text: s.title })))))
+    : null;
   const own = lesson.sourceType === "document";
   if (!own && (quick || lesson.cloud)) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
 
@@ -388,7 +389,7 @@ export function showLesson(ctx) {
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, meta, plan), voiceHint, h("div", { class: "lesson-flags" }, issuesBox, practiceBox), stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      h("div", { class: "lesson-info" }, meta, plan, sourcesBox), voiceHint, h("div", { class: "lesson-flags" }, issuesBox, practiceBox), stepList, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
       h("div", { class: "controls playbar" },
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,

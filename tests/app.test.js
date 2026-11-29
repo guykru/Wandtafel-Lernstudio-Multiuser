@@ -90,10 +90,10 @@ test("Quelle mit javascript:-URL wird als Text ohne Link gezeigt", async () => {
     sources: [{ title: "Böse", url: "javascript:alert(1)" }, { title: "Microsoft Learn", url: "https://learn.microsoft.com/x" }] });
   const { $, $$, win } = await boot({ caps: { db } });
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
-  const links = $$(".meta a");
+  const links = $$("#sources a");
   assert.equal(links.length, 1);
   assert.equal(links[0].getAttribute("href"), "https://learn.microsoft.com/x");
-  assert.match($(".meta").textContent, /Böse/);
+  assert.match($("#sources").textContent, /Böse/);
   assert.equal($(".badge").textContent, "Recherchiert");
 });
 test("Gründlich recherchieren legt einen Eintrag an und zeigt den Status", async () => {
@@ -708,8 +708,8 @@ test("Quellen-Links öffnen in einem neuen Fenster", async () => {
   const db = seeded({ status: "researched", sourceType: "research", sources: [{ title: "Microsoft Learn", url: "https://learn.microsoft.com/x" }] });
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win);
-  assert.equal($(".meta a").getAttribute("target"), "_blank");
-  assert.match($(".meta a").getAttribute("rel"), /noopener/);
+  assert.equal($("#sources a").getAttribute("target"), "_blank");
+  assert.match($("#sources a").getAttribute("rel"), /noopener/);
 });
 test("nach einem Ansichtswechsel liegt der Fokus auf der neuen Ansicht", async () => {
   const { $, win } = await boot({ caps: { db: fakeDb() } });

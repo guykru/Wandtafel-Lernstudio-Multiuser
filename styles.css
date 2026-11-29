@@ -431,3 +431,10 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .frame > h3.step-title { margin: 6px 0 2px; font-size: 1.05rem; }
 .frame > .voice-hint { margin: 6px 0; padding: 6px 12px; }
 :root.focus-mode .frame > .lesson-info, :root.focus-mode .frame > .lesson-flags { display: none; }
+
+/* Quellen: zugeklappt nur die Anzahl */
+.lesson-info > details.sources { font-size: 13px; color: var(--chalk-dim); }
+.lesson-info > details.sources > summary { cursor: pointer; list-style-position: inside; }
+.lesson-info > details.sources > summary:hover, .lesson-info > details.sources[open] > summary { color: var(--accent); }
+.lesson-info > details.sources[open] { flex-basis: 100%; }
+.lesson-info > details.sources ul { margin: 4px 0 6px; padding-left: 20px; display: grid; gap: 3px; }

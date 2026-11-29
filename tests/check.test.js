@@ -302,3 +302,18 @@ test("Kopf der Lektion: Angaben stehen in einer Zeile, Hinweise nebeneinander; n
   assert.ok(flags.contains($("#issues")) && flags.contains($("#practice")));
   assert.ok($(".step-title").textContent.length > 0);
 });
+test("Quellen sind zugeklappt: zu sehen ist nur die Anzahl, die Liste steht im aufklappbaren Teil; ohne Quellen gibt es ihn nicht", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...base(), sources: [{ title: "Doku A", url: "https://learn.microsoft.com/a" }, { title: "Doku B", url: "https://learn.microsoft.com/b" }] });
+  db.data.set("lessons/l2", { ...base(), id: "l2", title: "Ohne", sources: [] });
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  const box = $("#sources");
+  assert.equal(box.tagName, "DETAILS"); assert.equal(box.open, false);
+  assert.equal(box.querySelector("summary").textContent, "2 Quellen");
+  assert.equal(box.querySelectorAll("li a").length, 2);
+  assert.doesNotMatch($(".lesson-info > .meta").textContent, /Doku A/);
+  assert.match($(".lesson-info > .meta").textContent, /Quelle: Recherche|Quelle:/);
+  win.location.hash = "#karte"; await tick(30);
+  $('svg.map [data-id="l2"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  assert.equal($("#sources"), null);
+});
