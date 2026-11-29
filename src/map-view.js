@@ -14,6 +14,7 @@ import { runText } from "./queue-run.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 import { createBulkDelete } from "./bulk-delete.js";
 import { sourceChips } from "./source-chips.js";
+import { compactHead } from "./compact-head.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
@@ -329,7 +330,7 @@ export function createMapView(ctx) {
       const same = (el) => (at.getAttribute("data-id") !== null ? el.getAttribute("data-id") === at.getAttribute("data-id") : at.getAttribute("data-act") !== null && el.getAttribute("data-act") === at.getAttribute("data-act") && el.textContent === at.textContent);
       const mark = home ? { id: home.id } : null;
       drawExtras();
-      todayBox.hidden = dueBox.hidden && backupHint.hidden;
+      todayBox.hidden = [...todayBox.children].every((c) => c.hidden);
       if (mark && !view.contains(doc.activeElement)) [...(doc.getElementById(mark.id)?.querySelectorAll("button, a, summary") ?? [])].find(same)?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
@@ -392,7 +393,10 @@ export function createMapView(ctx) {
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
     mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
-    view.replaceChildren(form, todayBox, mapTools, searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
+    const compact = state.settings.mapHeader === "compact"; view.classList.toggle("compact-head", compact);
+    if (compact) compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
+    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

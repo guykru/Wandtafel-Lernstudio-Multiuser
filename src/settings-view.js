@@ -29,6 +29,8 @@ export async function showSettings(ctx) {
   for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = s.voice;
   const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
+  const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }), h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Karte" }));
+  headSel.value = s.mapHeader === "compact" ? "compact" : "full";
   const lenSel = h("select", { id: "set-length" },
     h("option", { value: "normal", text: "Normal (5–8 Schritte)" }), h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }), h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
   lenSel.value = lessonLength();
@@ -105,7 +107,7 @@ export async function showSettings(ctx) {
     try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
-  const read = () => ({ purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
+  const read = () => ({ mapHeader: headSel.value === "compact" ? "compact" : "full", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
@@ -113,6 +115,7 @@ export async function showSettings(ctx) {
     h("p", { class: "meta wide", text: "Änderungen werden sofort gespeichert." }),
     h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
       h("label", {}, "Design", themeSel),
+      h("label", {}, "Kopfbereich der Landkarte", headSel),
       modeBox,
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("label", {}, "Sprache der Bedienoberfläche", uiSel)),

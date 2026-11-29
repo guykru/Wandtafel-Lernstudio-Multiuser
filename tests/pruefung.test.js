@@ -419,3 +419,43 @@ test("Browser-Vollbild: Besitz – die Lektion beendet beim Verlassen nur ihr ei
   assert.deepEqual(b.fake.calls, { enter: 1, exit: 0 });
   assert.equal(b.win.document.fullscreenElement !== null, true);
 });
+
+// ---------- Kopfbereich der Landkarte: ausführlich oder kompakt ----------
+test("Kopfbereich: ohne Wahl ist die Eingabe immer sichtbar; «Kompakt» zeigt sie erst nach «Neue Lektion» und stellt Suche und Werkzeuge nach oben", async () => {
+  const a = await boot({ db: seeded() });
+  assert.equal(a.$("#new-form").hidden, false);
+  assert.equal(a.$('[data-act="new-lesson"]'), null);
+  const db = seeded({ autoPlay: false, voice: "off", mapHeader: "compact" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-28T10:00:00.000Z" });
+  const b = await boot({ db });
+  assert.equal(b.$("#new-form").hidden, true);
+  const btn = b.$('.maptools [data-act="new-lesson"]');
+  assert.equal(btn.textContent, "Neue Lektion"); assert.equal(btn.getAttribute("aria-expanded"), "false"); assert.equal(btn.getAttribute("aria-controls"), "new-form");
+  assert.equal(b.$(".maptools").firstElementChild, btn);
+  assert.ok(b.$(".maptools").compareDocumentPosition(b.$("#new-form")) & 4, "die Eingabe öffnet sich unter der Werkzeugzeile");
+  assert.equal(b.$("#resume").parentElement, b.$("#today"), "«Weiterlernen» steht kompakt in der Zeile «Heute»");
+  assert.equal(b.$("#today").hidden, false);
+  assert.ok(b.$("#view").classList.contains("compact-head"));
+  btn.click();
+  assert.equal(b.$("#new-form").hidden, false); assert.equal(btn.getAttribute("aria-expanded"), "true");
+  assert.equal(b.win.document.activeElement, b.$("#new-topic"));
+  btn.click();
+  assert.equal(b.$("#new-form").hidden, true);
+});
+test("Kopfbereich kompakt: ohne Lektionen ist die Eingabe offen; eine Meldung der Eingabe öffnet sie", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { autoPlay: false, voice: "off", mapHeader: "compact" });
+  const { $ } = await boot({ db });
+  assert.equal($("#new-form").hidden, false);
+  assert.equal($('[data-act="new-lesson"]').getAttribute("aria-expanded"), "true");
+});
+test("Einstellungen: der Kopfbereich der Landkarte lässt sich auf «Kompakt» umstellen", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ db, hash: "#profil" });
+  const sel = $("#set-mapHeader");
+  assert.deepEqual([...sel.options].map((o) => o.value), ["full", "compact"]);
+  assert.equal(sel.value, "full");
+  sel.value = "compact"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  assert.equal(db.data.get("settings/main").mapHeader, "compact");
+  win.location.hash = "#karte"; await tick(60);
+  assert.equal($("#new-form").hidden, true);
+});
