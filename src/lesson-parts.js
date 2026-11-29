@@ -101,11 +101,17 @@ export function selftestPart(ctx, cur, lesson) {
   const cards = cardsOf(lesson, cur.id);
   if (!cards.length) return null;
   const body = h("div", {});
-  const states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
-  const start = () => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: learnMode() && store.ready, onAgain: start,
+  let states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
+  const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: learnMode() && store.ready, onAgain: () => start(true), focusFirst: again,
     onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = { box: known ? (states[key]?.box ?? 0) + 1 : 0 }; store.rateCard(cur.id, key, known).catch(() => {}); } });
+  // Beim ersten Aufklappen den Kartenstand frisch lesen: die Landkarte kann ihn vor längerer Zeit geladen haben.
+  const first = async () => {
+    if (store.ready) { try { const p = (await store.listProgress({ fresh: true }))[cur.id]; if (p?.cards) states = { ...p.cards }; } catch { /* dann mit dem bekannten Stand */ } }
+    if (!body.firstChild) start();
+  };
   const box = h("details", { id: "selftest", class: "selftest" }, h("summary", { text: cards.length >= 3 ? "Selbsttest: 3 Fragen zur Lektion" : cards.length === 1 ? "Selbsttest: 1 Frage zur Lektion" : `Selbsttest: ${cards.length} Fragen zur Lektion` }), body);
-  box.addEventListener("toggle", () => { if (box.open && !body.firstChild) start(); });
+  let asked = false;
+  box.addEventListener("toggle", () => { if (box.open && !body.firstChild && !asked) { asked = true; first(); } });
   return box;
 }
 

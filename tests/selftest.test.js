@@ -64,3 +64,8 @@ test("Inhalte der Karten bleiben unübersetzt", () => {
   assert.equal(el.querySelector(".selftest-q").getAttribute("translate"), "no");
   assert.equal(el.querySelector(".selftest-a").getAttribute("translate"), "no");
 });
+test("nach «Neue Fragen» liegt der Fokus auf «Antwort zeigen»", () => {
+  const doc = makeDom().document; const el = doc.createElement("div"); doc.body.appendChild(el);
+  renderSelftest(el, cards, { picks: [0], focusFirst: true });
+  assert.equal(doc.activeElement, el.querySelector('[data-act="selftest-show"]'));
+});

@@ -271,3 +271,24 @@ test("Suche findet Text in den Schritten und in Notizen; ein Klick öffnet die L
   assert.equal($("#map-search-msg").textContent, "Kein Treffer");
   assert.equal($$(".search-hit").length, 0);
 });
+test("Selbsttest liest den Kartenstand beim Aufklappen frisch: die am wenigsten gefestigte Karte kommt zuerst", async () => {
+  const two = { ...sampleLesson(), id: "l1" };
+  two.cards = [{ front: { text: "Erste?", language: "de" }, back: { text: "1", language: "de" } }, { front: { text: "Zweite?", language: "de" }, back: { text: "2", language: "de" } }];
+  const db = fakeDb(); db.data.set("lessons/l1", two); db.data.set("settings/main", { purpose: "learn" });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  // nach dem Laden der Landkarte von anderswo bewertet: «Erste?» ist gefestigt (der Zwischenspeicher darf das nicht verdecken)
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Erste?" })]: { box: 4, due: "2026-12-30T00:00:00.000Z" } } });
+  const box = $("#selftest");
+  box.open = true; box.dispatchEvent(new win.Event("toggle")); await tick(40);
+  assert.equal(box.querySelector(".selftest-q").textContent, "Zweite?");
+});
+test("nach dem Löschen einer Notiz bleibt der Fokus in «Meine Notizen»", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 0, question: "A?", answer: "a", at: NOW.toISOString() }, { id: "n2", step: 0, question: "B?", answer: "b", at: NOW.toISOString() }] });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  const del = $('[data-act="note-delete"]');
+  del.click(); del.click(); await tick(40);
+  assert.ok($("#notes").contains(win.document.activeElement), "Fokus: " + win.document.activeElement?.tagName);
+});

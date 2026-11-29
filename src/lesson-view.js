@@ -4,7 +4,7 @@ import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
-import { askQuestion } from "./ask.js";
+import { askPart } from "./ask-view.js";
 import { queueLabel } from "./queue.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js";
@@ -215,38 +215,10 @@ export function showLesson(ctx) {
   const editing = () => { if (!editBox.firstChild) return false; say("Speichere die Markierungen oder brich ab."); return true; };
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
-  // Fragen
-  const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
-  const noteBox = h("div", {});
+  // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
   const notes = notesPart(ctx, cur, lesson, { goStep: (i) => { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); } });
   const selfBox = selftestPart(ctx, cur, lesson);
-  let lastExchange = null;
-  const sendQuestion = async (asked) => {
-    const question = typeof asked === "string" ? asked : askInput.value;
-    try {
-      if (question.trim()) { player.pause(); updatePlay(); say("Antwort wird geschrieben …"); }
-      const answer = await askQuestion({ sample, question, lesson, stepIndex: player.state().index, profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
-      lastExchange = tutorBox.checked ? { question: question.trim().slice(0, 500), answer: answer.text.slice(0, 1200) } : null; // nur eine Rückfrage des Lernbegleiters geht in die nächste Frage mit
-      if (!onLesson(cur) || !noteBox.isConnected) return; // die Ansicht wurde inzwischen neu aufgebaut
-      say("");
-      let drawing = null;
-      if (answer.scene) { // die Antwort als kleines Tafelbild
-        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort"); drawing.setAttribute("translate", "no");
-        renderScene(drawing, answer.scene); revealAll(drawing);
-        const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
-        drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
-      }
-      noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", translate: "no", text: question.trim() }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
-        h("div", { class: "controls" }, h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) }),
-          notes.keepButton(question.trim(), answer.text, player.state().index))));
-      askInput.value = "";
-      voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
-  };
-  // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
-  const tutorBox = h("input", { id: "tutor", type: "checkbox" }); tutorBox.checked = tutorOn();
-  tutorBox.addEventListener("change", () => keepSetting({ tutor: tutorBox.checked })); // gilt, bis der Modus wechselt
-  const tutorRow = h("label", { class: "check tutor" }, tutorBox, "Lernbegleiter: Denkanstoss und Rückfrage statt fertiger Antwort");
+  const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, branch: (q) => branch(q), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index });
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick
@@ -256,17 +228,6 @@ export function showLesson(ctx) {
     player.listenAll(); updatePlay();
     say("Die Lektion läuft bis zum Schluss durch. «Pause» hält sie an.");
   } });
-  const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
-  mic.hidden = !dictation.available;
-  setDictTarget({
-    text: (t) => { askInput.value = t; },
-    state: (st, reason) => {
-      mic.textContent = st === "listening" ? "Stopp" : "Mikrofon";
-      mic.hidden = !dictation.available;
-      if (reason === "not_granted") say("Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.");
-    } });
-  mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { player.pause(); dictation.start(); } });
-  askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
 
   // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
   async function saveEdited(steps, startAt, remap = (i) => i) {
@@ -426,7 +387,7 @@ export function showLesson(ctx) {
             research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
       regenBox, sheetBox, nextUp, overviewBox,
       spoken, commandsBox, demo, moreBox, noteBox,
-      h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() })),
+      askRow,
       tutorRow, msg),
     notes.box, selfBox,
     h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), chips,

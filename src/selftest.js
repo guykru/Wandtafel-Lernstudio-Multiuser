@@ -19,7 +19,8 @@ export function pickCards(cards, states = {}, n = 3, rnd = Math.random) {
 }
 
 // learn: mit «Gewusst» / «Nochmals» (onRate speichert); sonst nur aufdecken und weiter.
-export function renderSelftest(el, cards, { picks = [], learn = false, onRate = () => {}, onAgain = null } = {}) {
+// focusFirst: den Fokus gleich auf «Antwort zeigen» setzen (nach «Neue Fragen», damit er nicht verloren geht).
+export function renderSelftest(el, cards, { picks = [], learn = false, onRate = () => {}, onAgain = null, focusFirst = false } = {}) {
   const doc = el.ownerDocument;
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const btn = (label, act, fn) => { const b = mk("button", "", label); b.type = "button"; b.setAttribute("data-act", act); b.addEventListener("click", fn); return b; };
@@ -50,7 +51,7 @@ export function renderSelftest(el, cards, { picks = [], learn = false, onRate = 
     });
     bar.appendChild(reveal);
     el.replaceChildren(head, q, mk("p", "meta", "Überleg dir die Antwort, bevor du sie aufdeckst."), a, bar);
-    if (at > 0) reveal.focus?.();
+    if (at > 0 || focusFirst) reveal.focus?.();
   };
   show();
   return true;

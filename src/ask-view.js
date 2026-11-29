@@ -1,0 +1,51 @@
+// Fragen zur Lektion: Eingabefeld, Antwort (auf Wunsch mit kleiner Skizze), Lernbegleiter und Mikrofon.
+import { askQuestion } from "./ask.js";
+import { renderScene, revealAll } from "./scene.js";
+
+// say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
+export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex }) {
+  const { SVG_NS, clearMode, dictation, doc, h, keepSetting, languageOf, messageOf, onLesson, profile, sample, setDictTarget, tutorOn, voice } = ctx;
+  // Fragen
+  const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
+  const noteBox = h("div", {});
+  let lastExchange = null;
+  const sendQuestion = async (asked) => {
+    const question = typeof asked === "string" ? asked : askInput.value;
+    try {
+      if (question.trim()) { pause(); say("Antwort wird geschrieben …"); }
+      const answer = await askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
+      lastExchange = tutorBox.checked ? { question: question.trim().slice(0, 500), answer: answer.text.slice(0, 1200) } : null; // nur eine Rückfrage des Lernbegleiters geht in die nächste Frage mit
+      if (!onLesson(cur) || !noteBox.isConnected) return; // die Ansicht wurde inzwischen neu aufgebaut
+      say("");
+      let drawing = null;
+      if (answer.scene) { // die Antwort als kleines Tafelbild
+        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort"); drawing.setAttribute("translate", "no");
+        renderScene(drawing, answer.scene); revealAll(drawing);
+        const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
+        drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
+      }
+      noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", translate: "no", text: question.trim() }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
+        h("div", { class: "controls" }, h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) }),
+          notes.keepButton(question.trim(), answer.text, stepIndex()))));
+      askInput.value = "";
+      voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
+  };
+  // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
+  const tutorBox = h("input", { id: "tutor", type: "checkbox" }); tutorBox.checked = tutorOn();
+  tutorBox.addEventListener("change", () => keepSetting({ tutor: tutorBox.checked })); // gilt, bis der Modus wechselt
+  const tutorRow = h("label", { class: "check tutor" }, tutorBox, "Lernbegleiter: Denkanstoss und Rückfrage statt fertiger Antwort");
+  const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
+  mic.hidden = !dictation.available;
+  setDictTarget({
+    text: (t) => { askInput.value = t; },
+    state: (st, reason) => {
+      mic.textContent = st === "listening" ? "Stopp" : "Mikrofon";
+      mic.hidden = !dictation.available;
+      if (reason === "not_granted") say("Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.");
+    } });
+  mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { pause(); dictation.start(); } });
+  askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
+  const askRow = h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() }));
+  return { askInput, noteBox, askRow, tutorRow, sendQuestion };
+}

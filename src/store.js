@@ -211,8 +211,9 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     },
     listPositions({ fresh = false } = {}) { if (fresh) memo.delete("map"); return remembered("map", async () => Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }]))); },
     // Fortschritt aller Lektionen auf einmal (für Landkarte und Liste)
-    listProgress() {
+    listProgress({ fresh = false } = {}) {
       if (!ready) return Promise.resolve({});
+      if (fresh) memo.delete("progress");
       return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards: cleanCards(p.cards) }])));
     },
 
