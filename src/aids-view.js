@@ -1,11 +1,13 @@
-// Lernhilfen im Reiter «Üben» der Lektion (nur Modus «Lernen», einzeln abschaltbar): «Fehlersuche üben» und «Erklär es selbst».
+// Lernhilfen im Reiter «Üben» der Lektion (nur Modus «Lernen», einzeln abschaltbar): «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice».
 import { renderTrouble } from "./trouble.js";
 import { explainFeedback } from "./explain.js";
+import { generateQuiz, renderMc } from "./mc.js";
+import { setQuiz } from "./extras.js";
 
 // goStep(i): öffnet Schritt i der Lektion. Liefert { nodes, sync }: die aufklappbaren Bereiche und sync(), das sie nach Modus und Einstellungen
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
 export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
-  const { h, aid, sample, languageOf, clearMode, messageOf, onLesson } = ctx;
+  const { h, aid, sample, languageOf, clearMode, messageOf, onLesson, extrasOf, changeExtras } = ctx;
   const out = [], keys = new Map();
   // Fehlersuche üben: aus den häufigen Fehlern in «In der Praxis», ohne Aufruf von Claude
   const pitfalls = (lesson.practice?.pitfalls ?? []).filter((p) => p?.symptom && (p.cause || p.fix));
@@ -36,6 +38,30 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       h("p", { class: "meta", text: "Schreib in eigenen Worten, was du aus der Lektion mitnimmst. Claude sagt dir, was stimmt, was fehlt und was nicht stimmt." }),
       input, h("div", { class: "controls" }, send), msg, result);
     out.push(box); keys.set(box, "aidExplain");
+  }
+  // Multiple Choice: Claude schreibt die Fragen beim ersten Aufklappen einmal; danach kommen sie aus dem Speicher.
+  if (sample || extrasOf(cur.id).quiz.length) {
+    const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
+    let busy = false;
+    const show = () => { msg.textContent = ""; renderMc(body, extrasOf(cur.id).quiz, { onAgain: show, onNew: sample ? () => make() : null }); };
+    const make = async () => {
+      if (busy || !aid("aidQuiz")) return; // nur im Modus «Lernen»
+      busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Fragen …";
+      try {
+        const quiz = await generateQuiz(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
+        if (!aid("aidQuiz")) { if (onLesson(cur)) msg.textContent = ""; return; } // inzwischen im Modus «Entdecken»: nichts speichern, nichts zeigen
+        await changeExtras(cur.id, (x) => setQuiz(x, quiz));
+        if (onLesson(cur) && body.isConnected) show();
+      } catch (e) {
+        if (!onLesson(cur)) return;
+        msg.textContent = messageOf(e);
+        body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "mc-retry", text: "Nochmals versuchen", onclick: () => make() })));
+      } finally { busy = false; }
+    };
+    const box = h("details", { id: "mc", class: "selftest" }, h("summary", { text: "Multiple Choice" }),
+      h("p", { class: "meta", text: "Auswahlfragen zur Lektion. Claude schreibt sie beim ersten Öffnen einmal; danach bleiben sie gespeichert." }), body, msg);
+    box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidQuiz")) return; if (extrasOf(cur.id).quiz.length) show(); else make(); });
+    out.push(box); keys.set(box, "aidQuiz");
   }
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };
   sync();

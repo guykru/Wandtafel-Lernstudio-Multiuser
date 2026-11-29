@@ -45,7 +45,7 @@ test("Lernhilfen lassen sich in den Einstellungen einzeln abschalten", async () 
   const db = seeded();
   const a = await boot({ db, hash: "#profil" });
   assert.equal(a.$("#set-aidTrouble").checked, true);
-  a.$("#set-aidTrouble").checked = false; a.$("#set-aidExplain").checked = false;
+  a.$("#set-aidTrouble").checked = false; a.$("#set-aidExplain").checked = false; a.$("#set-aidQuiz").checked = false;
   a.$("#set-aidTrouble").dispatchEvent(new a.win.Event("change", { bubbles: true })); await tick(40);
   assert.equal(db.data.get("settings/main").aidTrouble, false); assert.equal(db.data.get("settings/main").aidExplain, false);
   assert.equal(db.data.get("settings/main").aidMixed, true);
@@ -143,4 +143,82 @@ test("Moduswechsel zu «Entdecken» beendet die gemischte Wiederholung und entfe
   assert.ok(b.$("#hard-cards"));
   b.$('#purpose [data-purpose="explore"]').click(); await tick(40);
   assert.equal(b.$("#hard-cards"), null);
+});
+
+// ---------- Multiple Choice ----------
+const QUIZ = { questions: [{ q: "Was ist ein Host Pool?", options: ["Ein Profil", "Eine Gruppe von Session Hosts", "Ein Netzwerk", "Eine Lizenz"], correct: 1, why: "Er bündelt Session Hosts." },
+  { q: "Wer betreibt die Control Plane?", options: ["Microsoft", "Du selbst", "Citrix", "Niemand"], correct: 0, why: "Sie ist ein Dienst von Microsoft." }] };
+const openMc = async ($, win) => { toggle($("#mc"), win); await tick(60); };
+test("Multiple Choice: beim ersten Aufklappen schreibt Claude die Fragen einmal; sie werden gespeichert und beim nächsten Mal ohne Aufruf gezeigt", async () => {
+  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ)]);
+  const a = await boot({ db, sample });
+  await openL1(a.$, a.win);
+  assert.ok(a.$("#panel-test").contains(a.$("#mc")));
+  assert.equal(sample.calls.length, 0, "vor dem Aufklappen kein Aufruf");
+  await openMc(a.$, a.win);
+  assert.equal(sample.calls.length, 1);
+  assert.match(a.$("#mc").textContent, /Frage 1 von 2/);
+  assert.equal(db.data.get("extras/l1").quiz.length, 2);
+  const b = await boot({ db, sample });
+  await openL1(b.$, b.win); await openMc(b.$, b.win);
+  assert.equal(sample.calls.length, 1, "gespeicherte Fragen brauchen keinen neuen Aufruf");
+  assert.equal(b.$(".mc-q").textContent, "Was ist ein Host Pool?");
+});
+test("Multiple Choice: Antwort wählen zeigt die Rückmeldung; am Schluss das Ergebnis und «Neue Fragen erzeugen» ersetzt die gespeicherten", async () => {
+  const fresh = { questions: [{ q: "Neue Frage?", options: ["A", "B", "C", "D"], correct: 2, why: "" }] };
+  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ), JSON.stringify(fresh)]);
+  const { $, $$, win } = await boot({ db, sample });
+  await openL1($, win); await openMc($, win);
+  $$(".mc-option").find((b) => b.textContent === "Eine Gruppe von Session Hosts").click();
+  assert.match($(".mc-feedback").textContent, /^Richtig\./);
+  $('[data-act="mc-next"]').click();
+  $$(".mc-option").find((b) => b.textContent === "Citrix").click();
+  assert.match($(".mc-feedback").textContent, /^Nicht richtig\. Richtig ist: Microsoft/);
+  $('[data-act="mc-next"]').click();
+  assert.match($("#mc").textContent, /1 von 2 richtig/);
+  $('[data-act="mc-new"]').click(); await tick(60);
+  assert.equal(sample.calls.length, 2);
+  assert.deepEqual(db.data.get("extras/l1").quiz.map((q) => q.q), ["Neue Frage?"]);
+  assert.equal($(".mc-q").textContent, "Neue Frage?");
+});
+test("Multiple Choice: im Modus Entdecken und abgeschaltet ist der Bereich versteckt und Claude wird nicht gefragt", async () => {
+  const s1 = fakeSample([JSON.stringify(QUIZ)]);
+  const a = await boot({ db: seeded({ purpose: "explore", autoPlay: false, voice: "off" }), sample: s1 });
+  await openL1(a.$, a.win);
+  assert.equal(a.$("#mc").hidden, true);
+  await openMc(a.$, a.win);
+  assert.equal(s1.calls.length, 0);
+  const s2 = fakeSample([JSON.stringify(QUIZ)]);
+  const b = await boot({ db: seeded({ purpose: "learn", autoPlay: false, voice: "off", aidQuiz: false }), sample: s2 });
+  await openL1(b.$, b.win);
+  assert.equal(b.$("#mc").hidden, true);
+  assert.equal(b.$("#tab-test").textContent, "Üben", "die anderen Lernhilfen bleiben");
+});
+test("Multiple Choice: wechselt der Modus, während Claude schreibt, wird nichts gespeichert und nichts gezeigt", async () => {
+  let release; const db = seeded();
+  const sample = async () => new Promise((r) => { release = () => r({ text: JSON.stringify(QUIZ) }); });
+  const { $, win } = await boot({ db, sample });
+  await openL1($, win);
+  toggle($("#mc"), win); await tick(20);
+  assert.match($("#mc").textContent, /Claude schreibt die Fragen/);
+  $('#purpose [data-purpose="explore"]').click(); await tick(20);
+  release(); await tick(60);
+  assert.equal(db.data.has("extras/l1"), false);
+  assert.equal($(".mc-q"), null);
+});
+test("Multiple Choice: eine unbrauchbare Antwort gibt eine Meldung und einen Knopf für einen neuen Versuch", async () => {
+  const sample = fakeSample(["Unsinn", JSON.stringify(QUIZ)]);
+  const { $, win } = await boot({ db: seeded(), sample });
+  await openL1($, win); await openMc($, win);
+  assert.match($("#mc .msg").textContent, /nicht geklappt/);
+  $('[data-act="mc-retry"]').click(); await tick(60);
+  assert.equal($(".mc-q").textContent, "Was ist ein Host Pool?");
+});
+test("Multiple Choice lässt sich in den Einstellungen abschalten", async () => {
+  const db = seeded();
+  const { $, win } = await boot({ db, hash: "#profil" });
+  assert.equal($("#set-aidQuiz").checked, true);
+  $("#set-aidQuiz").checked = false;
+  $("#set-aidQuiz").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
+  assert.equal(db.data.get("settings/main").aidQuiz, false);
 });
