@@ -5,7 +5,8 @@ const MIN_TEXT = 20, MAX_TEXT = 1500;
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 
 // Text aus Lektion oder Eingabe für den Auftrag: eine Zeile, ohne die Markierungen, die den Rahmen bilden.
-const flat = (v) => str(v).replace(/<<<|>>>/g, "").replace(/\s+/g, " ");
+// Wiederholt, bis nichts mehr zu entfernen ist: sonst setzt «><<<>>» nach dem ersten Durchgang eine neue Markierung zusammen.
+export const flat = (v) => { let s = str(v), before; do { before = s; s = s.replace(/<{2,}|>{2,}/g, ""); } while (s !== before); return s.replace(/\s+/g, " "); };
 
 export function buildExplainPrompt({ lesson, text, language = "de", clear = false }) {
   const steps = (lesson?.steps ?? []).map((st, i) => `${i + 1}. ${flat(st?.title)}: ${(st?.lines ?? []).map((l) => flat(l?.text)).filter(Boolean).join(" ")}`.slice(0, 600)).join("\n");

@@ -77,6 +77,7 @@ Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
 | `src/map.js` | Landkarte: Anordnung, Zeichnen, Verschieben |
 | `src/store.js` | Datenbank: Lektionen, Netz, Fortschritt, Einstellungen, Warteschlange, Sicherung, Eigenes pro Lektion, Teil-Aktualisierung |
 | `src/extras.js`, `src/notes-view.js`, `src/card-editor.js`, `src/cards-view.js` | Notizen und eigene Karteikarten (Sammlung `extras`) |
+| `src/mc.js` | Multiple Choice: Auftrag an Claude, Prüfung der Antwort, Anzeige (Fragen liegen in `extras/{lessonId}.quiz`) |
 | `src/selftest.js`, `src/week.js`, `src/backup.js` | Selbsttest, Wochenrückblick, Bilder in der Sicherung |
 | `src/images.js`, `src/imageview.js`, `src/editor.js` | eigene Bilder, Bildschritte, Markierungen bearbeiten |
 | `src/cards.js`, `src/quiz.js` | Karteikarten und «Zeig mir, wo» auf Screenshots |

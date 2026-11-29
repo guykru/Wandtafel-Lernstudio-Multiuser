@@ -222,3 +222,63 @@ test("Multiple Choice lässt sich in den Einstellungen abschalten", async () => 
   $("#set-aidQuiz").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
   assert.equal(db.data.get("settings/main").aidQuiz, false);
 });
+
+// ---------- Multiple Choice: Befunde aus der Prüfung ----------
+test("Multiple Choice: hat ein zweites Fenster die Fragen schon erzeugt, werden sie übernommen statt neu geschrieben", async () => {
+  const db = seeded(), sample = fakeSample([JSON.stringify(QUIZ), JSON.stringify({ questions: [{ q: "Zweite?", options: ["A", "B", "C", "D"], correct: 0, why: "" }] })]);
+  const a = await boot({ db, sample }), b = await boot({ db, sample });
+  await openL1(a.$, a.win); await openL1(b.$, b.win);
+  await openMc(a.$, a.win);
+  await openMc(b.$, b.win);
+  assert.equal(sample.calls.length, 1);
+  assert.equal(b.$(".mc-q").textContent, "Was ist ein Host Pool?");
+});
+test("Multiple Choice: nach einem Moduswechsel während des Schreibens ist der Bereich zu und lässt sich im Modus Lernen neu öffnen", async () => {
+  let release; let calls = 0;
+  const sample = async () => { calls++; return calls === 1 ? new Promise((r) => { release = () => r({ text: JSON.stringify(QUIZ) }); }) : { text: JSON.stringify(QUIZ) }; };
+  const { $, win } = await boot({ db: seeded(), sample });
+  await openL1($, win);
+  toggle($("#mc"), win); await tick(20);
+  $('#purpose [data-purpose="explore"]').click(); await tick(20);
+  release(); await tick(60);
+  assert.equal($("#mc").open, false);
+  $('#purpose [data-purpose="learn"]').click(); await tick(20);
+  await openMc($, win);
+  assert.equal($(".mc-q").textContent, "Was ist ein Host Pool?");
+});
+test("Multiple Choice: scheitert «Neue Fragen erzeugen», bleiben die bisherigen Fragen sichtbar und die Meldung steht dabei", async () => {
+  const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions });
+  const { $, $$, win } = await boot({ db, sample: fakeSample(["Unsinn"]) });
+  await openL1($, win); await openMc($, win);
+  for (let i = 0; i < 2; i++) { $(".mc-option").click(); $('[data-act="mc-next"]').click(); }
+  $('[data-act="mc-new"]').click(); await tick(60);
+  assert.match($("#mc .msg").textContent, /nicht geklappt/);
+  assert.equal($(".mc-q").textContent, "Was ist ein Host Pool?");
+  assert.equal(db.data.get("extras/l1").quiz.length, 2);
+  assert.equal($$(".mc-option").length, 4);
+});
+test("Multiple Choice: «Nochmals» und fertig erzeugte Fragen setzen den Fokus auf die erste Antwort", async () => {
+  const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions });
+  const fresh = { questions: [{ q: "Neue Frage?", options: ["A", "B", "C", "D"], correct: 2, why: "" }] };
+  const { $, win } = await boot({ db, sample: fakeSample([JSON.stringify(fresh)]) });
+  await openL1($, win); await openMc($, win);
+  const finish = () => { while ($(".mc-option")) { $(".mc-option").click(); $('[data-act="mc-next"]').click(); } };
+  finish(); $('[data-act="mc-again"]').focus(); $('[data-act="mc-again"]').click();
+  assert.equal(win.document.activeElement, $(".mc-option"));
+  finish(); $('[data-act="mc-new"]').focus(); $('[data-act="mc-new"]').click();
+  assert.equal(win.document.activeElement, $("#mc .msg"), "während des Schreibens liegt der Fokus auf der Meldung");
+  await tick(60);
+  assert.equal($(".mc-q").textContent, "Neue Frage?");
+  assert.equal(win.document.activeElement, $(".mc-option"));
+});
+test("Multiple Choice: eine Teil-Aktualisierung der Lektion unterbricht angefangene Fragen nicht", async () => {
+  const db = seeded(); db.data.set("extras/l1", { quiz: QUIZ.questions });
+  const { $, win } = await boot({ db });
+  await openL1($, win); await openMc($, win);
+  $(".mc-option").click(); $('[data-act="mc-next"]').click();
+  assert.match($("#mc").textContent, /Frage 2 von 2/);
+  await db.doc("lessons/l1").set({ ...db.data.get("lessons/l1"), issues: [{ title: "Neues Problem", text: "neu" }], checkedAt: "2026-11-29" }); await tick(80);
+  assert.equal($("#mc").open, true);
+  assert.match($("#mc").textContent, /Frage 2 von 2/);
+  assert.match($("#lesson-msg").textContent, /sobald du die Lektion neu öffnest/);
+});

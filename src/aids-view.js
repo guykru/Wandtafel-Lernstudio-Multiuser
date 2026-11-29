@@ -41,26 +41,41 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   }
   // Multiple Choice: Claude schreibt die Fragen beim ersten Aufklappen einmal; danach kommen sie aus dem Speicher.
   if (sample || extrasOf(cur.id).quiz.length) {
-    const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
-    let busy = false;
-    const show = () => { msg.textContent = ""; renderMc(body, extrasOf(cur.id).quiz, { onAgain: show, onNew: sample ? () => make() : null }); };
-    const make = async () => {
+    const { store, state, doc } = ctx;
+    const body = h("div", {}), msg = h("p", { class: "msg", role: "status", tabindex: "-1" });
+    let busy = false, box = null;
+    const stored = () => extrasOf(cur.id).quiz;
+    // Fokus nur setzen, wenn er im Bereich liegt oder verloren ging (der Knopf, der ihn hatte, ist weg) – nie jemandem wegnehmen, der anderswo tippt.
+    const mayFocus = () => !doc.activeElement || doc.activeElement === doc.body || box.contains(doc.activeElement);
+    const show = (focus = false) => { msg.textContent = ""; renderMc(body, stored(), { focus, onAgain: () => show(true), onNew: sample ? () => make(true) : null }); };
+    // Ein anderes Fenster kann die Fragen inzwischen erzeugt haben: vor dem ersten Aufruf frisch nachsehen.
+    const refresh = async () => {
+      if (!store?.ready) return;
+      try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* dann gilt der bekannte Stand */ }
+    };
+    const make = async (replace = false) => {
       if (busy || !aid("aidQuiz")) return; // nur im Modus «Lernen»
       busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Fragen …";
+      if (mayFocus() && replace) msg.focus?.();
       try {
+        if (!replace) { await refresh(); if (stored().length) { if (onLesson(cur) && aid("aidQuiz")) show(mayFocus()); return; } }
         const quiz = await generateQuiz(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
-        if (!aid("aidQuiz")) { if (onLesson(cur)) msg.textContent = ""; return; } // inzwischen im Modus «Entdecken»: nichts speichern, nichts zeigen
+        if (!aid("aidQuiz")) { if (onLesson(cur)) { msg.textContent = ""; box.open = false; } return; } // inzwischen im Modus «Entdecken»: nichts speichern, nichts zeigen
         await changeExtras(cur.id, (x) => setQuiz(x, quiz));
-        if (onLesson(cur) && body.isConnected) show();
+        if (onLesson(cur) && body.isConnected) show(mayFocus());
       } catch (e) {
         if (!onLesson(cur)) return;
+        // Die bisherigen Fragen bleiben benutzbar, wenn neue nicht zustande kommen.
+        if (stored().length) show(mayFocus());
+        else body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "mc-retry", text: "Nochmals versuchen", onclick: () => make(true) })));
         msg.textContent = messageOf(e);
-        body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "mc-retry", text: "Nochmals versuchen", onclick: () => make() })));
       } finally { busy = false; }
     };
-    const box = h("details", { id: "mc", class: "selftest" }, h("summary", { text: "Multiple Choice" }),
-      h("p", { class: "meta", text: "Auswahlfragen zur Lektion. Claude schreibt sie beim ersten Öffnen einmal; danach bleiben sie gespeichert." }), body, msg);
-    box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidQuiz")) return; if (extrasOf(cur.id).quiz.length) show(); else make(); });
+    box = h("details", { id: "mc", class: "selftest" }, h("summary", { text: "Multiple Choice" }),
+      h("p", { class: "meta", text: "Auswahlfragen zur Lektion. Claude schreibt sie einmal; danach bleiben sie gespeichert." }), body, msg);
+    box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidQuiz")) return; if (stored().length) show(); else make(); });
+    // Solange Claude schreibt oder Fragen angefangen sind, wird die Lektion nicht unter den Händen neu aufgebaut.
+    cur.aidBusy = () => busy || (box.open && !box.hidden && !!body.querySelector(".mc-q"));
     out.push(box); keys.set(box, "aidQuiz");
   }
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };

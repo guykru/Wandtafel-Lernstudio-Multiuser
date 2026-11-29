@@ -1105,7 +1105,7 @@ export const EN = new Map([
 ["In der Warteschlange. Unklar, ob der Lauf gestartet ist. Warte ein paar Minuten, bevor du es nochmals versuchst.", "In the queue. It is unclear whether the run has started. Wait a few minutes before you try again."]
 ,
 ["Multiple Choice", "Multiple choice"],
-["Auswahlfragen zur Lektion. Claude schreibt sie beim ersten Öffnen einmal; danach bleiben sie gespeichert.", "Multiple-choice questions about the lesson. Claude writes them once when you first open this; after that they stay saved."],
+["Auswahlfragen zur Lektion. Claude schreibt sie einmal; danach bleiben sie gespeichert.", "Multiple-choice questions about the lesson. Claude writes them once; after that they stay saved."],
 ["Claude schreibt die Fragen …", "Claude is writing the questions …"],
 ["Nochmals versuchen", "Try again"],
 ["Zu dieser Lektion gibt es noch keine Fragen.", "There are no questions for this lesson yet."],

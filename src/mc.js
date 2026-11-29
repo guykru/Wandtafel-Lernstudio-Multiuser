@@ -1,10 +1,8 @@
 // Multiple Choice (Lernhilfe im Modus «Lernen»): Claude schreibt pro Lektion einmal Auswahlfragen; sie werden bei der Lektion gespeichert.
 import { parseLessonText } from "./schema.js";
 import { cleanQuiz } from "./extras.js";
+import { flat } from "./explain.js";
 
-const str = (v) => (typeof v === "string" ? v.trim() : "");
-// Text aus der Lektion für den Auftrag: eine Zeile, ohne die Markierungen, die den Rahmen bilden.
-const flat = (v) => str(v).replace(/<<<|>>>/g, "").replace(/\s+/g, " ");
 
 export function buildQuizPrompt({ lesson, language = "de", clear = false }) {
   const steps = (lesson?.steps ?? []).map((st, i) => `${i + 1}. ${flat(st?.title)}: ${(st?.lines ?? []).map((l) => flat(l?.text)).filter(Boolean).join(" ")}`.slice(0, 600)).join("\n");
@@ -37,7 +35,8 @@ export async function generateQuiz(sample, { lesson, language = "de", clear = fa
 }
 
 // Zeigt die Fragen der Reihe nach. onAgain: nochmals dieselben; onNew: neue erzeugen lassen (beide optional).
-export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = null } = {}) {
+// focus: nach dem Aufbau liegt der Fokus auf der ersten Antwort (für «Nochmals» und frisch erzeugte Fragen).
+export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = null, focus = false } = {}) {
   const doc = el.ownerDocument;
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const btn = (label, act, fn) => { const b = mk("button", "", label); b.type = "button"; b.setAttribute("data-act", act); b.addEventListener("click", fn); return b; };
@@ -55,11 +54,12 @@ export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = 
       return;
     }
     const x = list[at];
-    const q = mk("p", "mc-q hand", x.q); q.setAttribute("translate", "no");
+    const count = mk("p", "meta", `Frage ${at + 1} von ${list.length}`); count.id = "mc-count";
+    const q = mk("p", "mc-q hand", x.q); q.setAttribute("translate", "no"); q.id = "mc-question";
     const feedback = mk("p", "mc-feedback"); feedback.setAttribute("role", "status"); feedback.tabIndex = -1;
     const bar = mk("div", "controls");
     const order = x.options.map((text, i) => ({ text, i, r: rnd() })).sort((a, b) => a.r - b.r);
-    const box = mk("div", "mc-options"); box.setAttribute("role", "group"); box.setAttribute("aria-label", "Antworten");
+    const box = mk("div", "mc-options"); box.setAttribute("role", "group"); box.setAttribute("aria-labelledby", "mc-count mc-question"); // so hört man beim Fokus auf einer Antwort auch die Frage
     const buttons = order.map((o) => {
       const b = mk("button", "mc-option", o.text); b.type = "button"; b.setAttribute("translate", "no");
       b.addEventListener("click", () => {
@@ -77,9 +77,9 @@ export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = 
       return b;
     });
     box.append(...buttons);
-    el.replaceChildren(mk("p", "meta", `Frage ${at + 1} von ${list.length}`), q, box, feedback, bar);
+    el.replaceChildren(count, q, box, feedback, bar);
     if (focus) buttons[0]?.focus?.();
   };
-  show(false);
+  show(focus);
   return true;
 }
