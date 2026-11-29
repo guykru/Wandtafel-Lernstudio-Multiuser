@@ -415,8 +415,7 @@ export function showLesson(ctx) {
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
       h("div", { class: "lesson-info" }, meta, plan, sourcesBox), voiceHint, h("div", { class: "lesson-flags" }, issuesBox, practiceBox), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
-      h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
-      h("div", { class: "controls playbar" },
+      h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
         count, h("span", { class: "grow" }), editBtn, focusBtn,
