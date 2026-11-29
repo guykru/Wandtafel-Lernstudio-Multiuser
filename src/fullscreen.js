@@ -7,8 +7,11 @@ export function createFullscreen(doc, { onExit = () => {} } = {}) {
   const active = () => !!(doc.fullscreenElement ?? doc.webkitFullscreenElement);
   let byLesson = false, btn = null;
   // Der Browser darf ablehnen (kein Klick, Rahmen verbietet es): dann bleibt die Ansicht, wie sie ist.
-  const enter = async () => { if (!enabled() || active()) return; try { await request.call(root); } catch { /* abgelehnt */ } };
-  const exit = async () => { if (!active()) return; try { await leave.call(doc); } catch { /* schon beendet */ } };
+  // Nacheinander (queue): ein «aus» direkt nach einem «ein» wartet, bis das Vollbild wirklich begonnen hat – sonst bliebe es stehen.
+  let queue = Promise.resolve();
+  const next = (fn) => (queue = queue.then(fn, fn));
+  const enter = () => next(async () => { if (!enabled() || active()) return; try { await request.call(root); } catch { /* abgelehnt */ } });
+  const exit = () => next(async () => { if (!active()) return; try { await leave.call(doc); } catch { /* schon beendet */ } });
   const draw = () => { if (!btn) return; btn.hidden = !enabled(); btn.setAttribute("aria-pressed", active() ? "true" : "false"); btn.textContent = active() ? "Ganzen Bildschirm verlassen" : "Ganzer Bildschirm"; };
   const changed = () => { draw(); if (!active()) { byLesson = false; onExit(); } }; // von aussen beendet (Escape, Browser): die App zieht nach
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) doc.addEventListener(ev, changed);

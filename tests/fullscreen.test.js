@@ -52,3 +52,29 @@ test("endet das Browser-Vollbild von aussen (Escape), meldet onExit das; lehnt d
   assert.equal(f2.active(), false);
   f2.follow(false); await tick();
 });
+test("lehnt der Browser das Vollbild der Lektion ab, beendet sie später kein Vollbild, das die Kopfzeile eingeschaltet hat", async () => {
+  const win = makeDom(); const doc = win.document, root = doc.documentElement; let el = null, deny = true; const calls = { enter: 0, exit: 0 };
+  Object.defineProperty(doc, "fullscreenEnabled", { get: () => true, configurable: true });
+  Object.defineProperty(doc, "fullscreenElement", { get: () => el, configurable: true });
+  const change = (to) => { el = to; doc.dispatchEvent(new win.Event("fullscreenchange")); };
+  root.requestFullscreen = async () => { calls.enter++; if (deny) throw new TypeError("ohne Klick"); change(root); };
+  doc.exitFullscreen = async () => { calls.exit++; change(null); };
+  const fs = createFullscreen(doc); const b = fs.button(h(doc));
+  fs.follow(true); await tick();           // abgelehnt (z. B. ohne Klick beim Neuaufbau)
+  deny = false; b.click(); await tick();   // jetzt über die Kopfzeile
+  assert.equal(fs.active(), true);
+  fs.follow(false); await tick();
+  assert.equal(fs.active(), true); assert.equal(calls.exit, 0);
+});
+test("schnell ein und wieder aus: am Schluss ist das Vollbild der Lektion beendet", async () => {
+  // wie im echten Browser: das Vollbild beginnt erst einen Moment nach dem Aufruf
+  const win = makeDom(); const doc = win.document, root = doc.documentElement; let el = null;
+  Object.defineProperty(doc, "fullscreenEnabled", { get: () => true, configurable: true });
+  Object.defineProperty(doc, "fullscreenElement", { get: () => el, configurable: true });
+  const change = (to) => { el = to; doc.dispatchEvent(new win.Event("fullscreenchange")); };
+  root.requestFullscreen = async () => { await tick(); change(root); };
+  doc.exitFullscreen = async () => { await tick(); change(null); };
+  const fs = createFullscreen(doc);
+  fs.follow(true); fs.follow(false); await new Promise((r) => setTimeout(r, 40));
+  assert.equal(fs.active(), false);
+});
