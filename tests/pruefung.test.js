@@ -421,11 +421,11 @@ test("Browser-Vollbild: Besitz – die Lektion beendet beim Verlassen nur ihr ei
 });
 
 // ---------- Kopfbereich der Landkarte: ausführlich oder kompakt ----------
-test("Kopfbereich: ohne Wahl ist die Eingabe immer sichtbar; «Kompakt» zeigt sie erst nach «Neue Lektion» und stellt Suche und Werkzeuge nach oben", async () => {
-  const a = await boot({ db: seeded() });
+test("Kopfbereich: «Ausführlich» zeigt die Eingabe immer; ohne Wahl gilt «Kompakt» – Eingabe erst nach «Neue Lektion», Suche und Werkzeuge zuoberst", async () => {
+  const a = await boot({ db: seeded({ autoPlay: false, voice: "off", mapHeader: "full" }) });
   assert.equal(a.$("#new-form").hidden, false);
   assert.equal(a.$('[data-act="new-lesson"]'), null);
-  const db = seeded({ autoPlay: false, voice: "off", mapHeader: "compact" });
+  const db = seeded({ autoPlay: false, voice: "off" }); // ohne Wahl gilt «Kompakt»
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-28T10:00:00.000Z" });
   const b = await boot({ db });
   assert.equal(b.$("#new-form").hidden, true);
@@ -448,14 +448,14 @@ test("Kopfbereich kompakt: ohne Lektionen ist die Eingabe offen; eine Meldung de
   assert.equal($("#new-form").hidden, false);
   assert.equal($('[data-act="new-lesson"]').getAttribute("aria-expanded"), "true");
 });
-test("Einstellungen: der Kopfbereich der Landkarte lässt sich auf «Kompakt» umstellen", async () => {
+test("Einstellungen: der Kopfbereich der Landkarte steht auf «Kompakt» und lässt sich auf «Ausführlich» umstellen", async () => {
   const db = seeded();
   const { $, win } = await boot({ db, hash: "#profil" });
   const sel = $("#set-mapHeader");
-  assert.deepEqual([...sel.options].map((o) => o.value), ["full", "compact"]);
-  assert.equal(sel.value, "full");
-  sel.value = "compact"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
-  assert.equal(db.data.get("settings/main").mapHeader, "compact");
+  assert.deepEqual([...sel.options].map((o) => o.value), ["compact", "full"]);
+  assert.equal(sel.value, "compact");
+  sel.value = "full"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  assert.equal(db.data.get("settings/main").mapHeader, "full");
   win.location.hash = "#karte"; await tick(60);
-  assert.equal($("#new-form").hidden, true);
+  assert.equal($("#new-form").hidden, false);
 });

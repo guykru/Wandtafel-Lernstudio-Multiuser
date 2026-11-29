@@ -1975,7 +1975,7 @@ test("Modus-Schalter steht in der Kopfzeile und ist in jeder Ansicht da", async 
   assert.ok($("#purpose-learn").checked); // die Einstellungen zeigen den neuen Stand
 });
 test("Zeile «Heute»: Weiterlernen, fällige Karten und Sicherungs-Hinweis stehen nebeneinander in einem Bereich; ohne Inhalt fehlt er", async () => {
-  const full = await threeLessons({ purpose: "learn" });
+  const full = await threeLessons({ purpose: "learn", mapHeader: "full" });
   const today = full.$("#today");
   assert.ok(!today.hidden);
   for (const id of ["due", "backup-hint"]) assert.equal(full.$("#" + id).parentElement, today);

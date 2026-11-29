@@ -29,8 +29,8 @@ export async function showSettings(ctx) {
   for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = s.voice;
   const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
-  const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }), h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Karte" }));
-  headSel.value = s.mapHeader === "compact" ? "compact" : "full";
+  const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Karte" }), h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }));
+  headSel.value = s.mapHeader === "full" ? "full" : "compact"; // Standard: kompakt
   const lenSel = h("select", { id: "set-length" },
     h("option", { value: "normal", text: "Normal (5–8 Schritte)" }), h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }), h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
   lenSel.value = lessonLength();
@@ -107,7 +107,7 @@ export async function showSettings(ctx) {
     try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
-  const read = () => ({ mapHeader: headSel.value === "compact" ? "compact" : "full", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
+  const read = () => ({ mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
@@ -237,7 +237,7 @@ export async function showSettings(ctx) {
     voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((parts) => h("li", {}, ...parts.flatMap((t, i) => [...(i ? [" · "] : []), h("span", { text: t })])))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
   // Fehlersuche: Ist die Ansicht gesprungen, ohne dass du gescrollt hast? (Steht hier nichts, obwohl sie gesprungen ist, bewegt das Fenster ausserhalb der App.)
   const jumpLines = jumpLogLines(jumps.list());
-  extra.appendChild(h("details", { id: "jump-log" }, h("summary", { text: jumpLines.length === 1 ? "Ansicht: 1 Sprung in dieser Sitzung" : `Ansicht: ${jumpLines.length} Sprünge in dieser Sitzung` }),
+  extra.appendChild(h("details", { id: "jump-log" }, h("summary", { text: jumpLines.length === 1 ? "Ansicht und Vollbild: 1 Eintrag in dieser Sitzung" : `Ansicht und Vollbild: ${jumpLines.length} Einträge in dieser Sitzung` }),
     jumpLines.length ? h("ul", { class: "queue" }, ...jumpLines.map((t) => h("li", { translate: "no", text: t }))) : h("p", { class: "meta", text: "Die App hat keinen Sprung der Ansicht bemerkt." })));
   if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
   if (hasSystem) extra.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
