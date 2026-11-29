@@ -106,3 +106,57 @@ test("ein Fehler nennt auch den Grund; danach liegt der Fokus auf dem Knopf für
   bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
   assert.equal(doc.activeElement, back, "nach vollständigem Löschen zurück zum auslösenden Knopf");
 });
+
+// ---------- ganze Landkarte löschen ----------
+function setupAll({ backup = async () => ["Sicherung mit 3 Lektionen übergeben."], n = 3 } = {}) {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  const ids = Array.from({ length: n }, (_, i) => `l${i + 1}`); const removed = []; const said = [];
+  const bulk = createBulkDelete({ h, box, titleOf: (id) => `Titel ${id}`, remove: async (id) => { removed.push(id); }, say: (t) => said.push(t), backup });
+  const btn = bulk.allButton(() => ids); doc.body.appendChild(btn);
+  return { doc, box, bulk, btn, removed, said, $: (s) => box.querySelector(s) };
+}
+test("«Alle Lektionen löschen» bietet zuerst die Sicherung an; gelöscht wird noch nichts", () => {
+  const { btn, box, $, removed } = setupAll();
+  assert.equal(btn.getAttribute("data-act"), "delete-all"); assert.equal(btn.textContent, "Alle Lektionen löschen");
+  btn.click();
+  assert.match(box.textContent, /Alle 3 Lektionen löschen\?/);
+  assert.match(box.textContent, /Sichere die Landkarte zuerst/);
+  assert.ok($('[data-act="delete-all-backup"]')); assert.ok($('[data-act="delete-all-skip"]')); assert.ok($('[data-act="delete-cancel"]'));
+  assert.equal($('[data-act="delete-confirm"]'), null, "die endgültige Rückfrage kommt erst danach");
+  assert.equal(removed.length, 0);
+  $('[data-act="delete-cancel"]').click();
+  assert.equal(box.children.length, 0);
+});
+test("nach der Sicherung folgt die Rückfrage; erst «Endgültig löschen» löscht alle", async () => {
+  let saved = 0;
+  const { btn, box, $, removed, said } = setupAll({ backup: async () => { saved++; return ["Sicherung mit 3 Lektionen und 2 Bildern übergeben."]; } });
+  btn.click(); $('[data-act="delete-all-backup"]').click(); await tick(); await tick();
+  assert.equal(saved, 1);
+  assert.match(box.textContent, /Sicherung mit 3 Lektionen und 2 Bildern übergeben\./);
+  assert.match(box.textContent, /Alle 3 Lektionen endgültig löschen\?/);
+  assert.equal(removed.length, 0);
+  $('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.deepEqual(removed, ["l1", "l2", "l3"]);
+  assert.equal(said.at(-1), "3 Lektionen gelöscht.");
+});
+test("scheitert die Sicherung, wird nicht weitergegangen; «Ohne Sicherung fortfahren» führt zur Rückfrage", async () => {
+  const { btn, box, $, removed } = setupAll({ backup: async () => { throw new Error("x"); } });
+  btn.click(); $('[data-act="delete-all-backup"]').click(); await tick(); await tick();
+  assert.match(box.textContent, /Die Sicherung wurde nicht gespeichert/);
+  assert.equal($('[data-act="delete-confirm"]'), null);
+  $('[data-act="delete-all-skip"]').click();
+  assert.match(box.textContent, /Alle 3 Lektionen endgültig löschen\?/);
+  assert.match(box.textContent, /ohne Sicherung/i);
+  $('[data-act="delete-cancel"]').click();
+  assert.equal(removed.length, 0);
+});
+test("ohne Möglichkeit zur Sicherung sagt die Rückfrage das; viele Titel werden gekürzt aufgezählt", () => {
+  const { btn, box, $ } = setupAll({ backup: null, n: 20 });
+  btn.click();
+  assert.equal($('[data-act="delete-all-backup"]'), null);
+  assert.match(box.textContent, /In diesem Fenster lässt sich keine Sicherung herunterladen/);
+  $('[data-act="delete-all-skip"]').click();
+  assert.equal(box.querySelectorAll("li").length, 13);
+  assert.match(box.querySelector("li:last-child").textContent, /und 8 weitere/);
+});

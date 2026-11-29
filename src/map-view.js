@@ -15,10 +15,11 @@ import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 import { createBulkDelete } from "./bulk-delete.js";
 import { sourceChips } from "./source-chips.js";
 import { compactHead } from "./compact-head.js";
+import { saveBackup, backupSentences } from "./backup.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText } = ctx;
+  const { downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
@@ -40,7 +41,7 @@ export function createMapView(ctx) {
     mapParts.legendQuick.textContent = `Schnellversion (${lessons.length - done})`;
     mapParts.tidyBtn.textContent = mapParts.tidy ? "Fertig" : "Lektionen löschen";
     mapParts.tidyBtn.setAttribute("aria-pressed", mapParts.tidy ? "true" : "false");
-    mapParts.tidyHint.hidden = !mapParts.tidy;
+    mapParts.tidyHint.hidden = !mapParts.tidy; mapParts.allBtn.hidden = !mapParts.tidy;
     mapParts.svg.classList.toggle("tidy", mapParts.tidy);
     mapParts.bulk.keep(new Set(lessons.map((l) => l.id)));
     const parts = mapParts;
@@ -190,7 +191,9 @@ export function createMapView(ctx) {
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
     const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); }, messageOf, returnFocus: tidyBtn,
+      backup: downloads && store.ready ? async () => { const r = await saveBackup({ store, downloads, fetchBlob, today }); keepSetting({ lastBackup: now().toISOString() }); return backupSentences(r); } : null,
       onChange: () => { if (mapParts) bulk.mark(svg, mapParts.tidy); } }); // die Markierung auf der Karte folgt jeder Änderung, auch aus der Liste
+    const allBtn = bulk.allButton(() => allLessons().map((l) => l.id)); allBtn.hidden = true;
     // Suche, Zoom und Aufräumen für volle Karten
     const search = h("input", { id: "map-search", type: "search", placeholder: "Lektion oder Inhalt suchen", "aria-label": "Lektionen und ihren Inhalt durchsuchen" });
     const searchMsg = h("span", { id: "map-search-msg", class: "meta", role: "status" });
@@ -391,12 +394,12 @@ export function createMapView(ctx) {
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     if (compact) compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

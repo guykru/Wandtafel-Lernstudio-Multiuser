@@ -88,7 +88,7 @@ test("das Protokoll übersteht ein Neuladen: beim Start steht «App geladen», F
   assert.equal(a.log.list().at(-1).text, "App geladen");
   a.log.event("etwas");
   const b = setup2({ stored: a.mem.get("wandtafel.jumps") });
-  assert.deepEqual(b.log.list().map((e) => e.text), ["App geladen", "etwas", "App geladen"]);
+  assert.deepEqual(b.log.list().map((e) => e.text.replace(/; letztes.*$/, "")), ["App geladen", "etwas", "Vorherige Seite endete ohne Abmeldung (abgestürzt oder vom Browser beendet)", "App geladen"]);
   const c = setup2({ stored: "kaputt{" });
   assert.deepEqual(c.log.list().map((e) => e.text), ["App geladen"]);
 });
@@ -100,4 +100,30 @@ test("reagiert die Seite mehrere Sekunden nicht, steht das im Protokoll – nich
   assert.match(log.list().at(-1).text, /^Seite hat 6 s nicht reagiert$/);
   hide(true); tick(60000); hide(false); tick(1000); tick(1000);
   assert.equal(log.list().filter((e) => /nicht reagiert/.test(e.text ?? "")).length, 1, "verborgene Fenster werden gedrosselt: das ist kein Hänger");
+});
+
+// ---------- Neuladen genauer: Art, Abmeldung, Lebenszeichen ----------
+function setup3({ stored = new Map(), navType = "reload" } = {}) {
+  const win = makeDom(); let t = 200000, tickFn = null;
+  const storage = { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) };
+  const log = createJumpLog(win, { clock: () => t, context: () => "#karte", storage, every: (fn) => { tickFn = fn; }, navType: () => navType });
+  return { win, log, stored, tick: (ms) => { t += ms; tickFn?.(); } };
+}
+test("«App geladen» nennt die Art (neu geladen oder erster Aufruf)", () => {
+  assert.equal(setup3({ navType: "reload" }).log.list().at(-1).text, "App geladen (neu geladen)");
+  assert.equal(setup3({ navType: "navigate" }).log.list().at(-1).text, "App geladen (erster Aufruf)");
+  assert.equal(setup3({ navType: "" }).log.list().at(-1).text, "App geladen");
+});
+test("wird die Seite ordentlich entladen, steht das im Protokoll; endet sie ohne Abmeldung, sagt der nächste Start das mit dem letzten Lebenszeichen", () => {
+  const a = setup3();
+  a.tick(1000); a.tick(1000);
+  a.win.dispatchEvent(new a.win.Event("pagehide"));
+  assert.equal(a.log.list().at(-1).text, "Seite wird entladen");
+  const b = setup3({ stored: a.stored });
+  assert.equal(b.log.list().filter((e) => /ohne Abmeldung/.test(e.text)).length, 0);
+  b.tick(1000); b.tick(1000); b.tick(1000); // läuft, dann stirbt die Seite ohne pagehide
+  const c = setup3({ stored: b.stored });
+  const texts = c.log.list().map((e) => e.text);
+  assert.match(texts.at(-2), /^Vorherige Seite endete ohne Abmeldung \(abgestürzt oder vom Browser beendet\); letztes Lebenszeichen \d{2}:\d{2}:\d{2}$/);
+  assert.match(texts.at(-1), /^App geladen/);
 });

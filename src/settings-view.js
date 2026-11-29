@@ -1,6 +1,6 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { cleanLength, cleanLanguage } from "./generate.js";
-import { collectImages, restoreImages } from "./backup.js";
+import { restoreImages, saveBackup, backupSentences } from "./backup.js";
 import { deleteImages } from "./images.js";
 import { imageAssetIds } from "./schema.js";
 import { voiceLogParts } from "./voice-log.js";
@@ -62,7 +62,7 @@ export async function showSettings(ctx) {
       h("span", { class: "meta", text: " Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder, die Landkarte zeigt, was fällig ist, und bei Fragen stellt der Lernbegleiter eine Rückfrage." }))));
   const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false" });
   const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
-    onclick: () => { if (reload) reload(); else win.location.reload(); } });
+    onclick: () => { jumps.event("«App aktualisieren» gedrückt"); if (reload) reload(); else win.location.reload(); } });
   // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
   const hasSystem = voice.available().includes("system");
   let sysSel = null, sysRow = null;
@@ -203,13 +203,9 @@ export async function showSettings(ctx) {
     if (!downloads) { backupMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
     try {
       backupMsg.textContent = "Die Sicherung wird zusammengestellt …";
-      const dump = await store.exportAll();
-      const pics = await collectImages(dump.lessons, fetchBlob);
-      dump.images = pics.images;
-      await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
+      const r = await saveBackup({ store, downloads, fetchBlob, today });
       keepSetting({ lastBackup: now().toISOString() });
-      sentences(backupMsg, [`Sicherung mit ${dump.lessons.length} ${dump.lessons.length === 1 ? "Lektion" : "Lektionen"}${pics.images.length ? ` und ${pics.images.length === 1 ? "1 Bild" : `${pics.images.length} Bildern`}` : ""} übergeben.`,
-        pics.missing ? `${pics.missing === 1 ? "1 Bild liess sich nicht lesen und fehlt" : `${pics.missing} Bilder liessen sich nicht lesen und fehlen`} in der Datei.` : ""]);
+      sentences(backupMsg, backupSentences(r));
     } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
   } });
   if (store.ready) {
