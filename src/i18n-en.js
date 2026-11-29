@@ -1178,6 +1178,11 @@ export const EN = new Map([
 ["Klick auf Lektionen, um sie zu markieren. Gelöscht wird erst nach einer Rückfrage.", "Click lessons to select them. Nothing is deleted until you confirm."]
 ,
 ["Die Lektionen werden gelöscht …", "The lessons are being deleted …"]
+,
+["Oder aus:", "Or from:"],
+["Zuletzt:", "Last:"],
+["Bildern", "Images"],
+["Lektion aus einer Quelle", "Lesson from a source"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]

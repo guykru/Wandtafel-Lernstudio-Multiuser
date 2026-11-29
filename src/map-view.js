@@ -13,6 +13,7 @@ import { renderDue } from "./due-box.js";
 import { runText } from "./queue-run.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 import { createBulkDelete } from "./bulk-delete.js";
+import { sourceChips } from "./source-chips.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
@@ -160,8 +161,7 @@ export function createMapView(ctx) {
       });
       imageBox = h("div", { class: "newtopic" }, h("span", { text: "Screenshots (bis zu 8)" }), images, imageList, hint);
     }
-    const more = h("details", {}, h("summary", { text: assets ? "Aus Bildern, Website, Text oder PDF" : "Aus Website, Text oder PDF" }),
-      h("div", { class: "newtopic" }, imageBox, url, text, pdf));
+    const sources = sourceChips(h, [["Bildern", "images", imageBox], ["Website", "url", url], ["Text", "text", text], ["PDF", "pdf", pdf]]), more = sources.node;
     const length = h("select", { id: "new-length", "aria-label": "Länge der Lektion" },
       h("option", { value: "normal", text: "Normal (5–8 Schritte)" }),
       h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }),
@@ -171,7 +171,7 @@ export function createMapView(ctx) {
       keepSetting({ lessonLength: cleanLength(length.value) });
     });
     const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
-      h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, length, go), more, msg);
+      h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, go, length), more, msg);
     const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
       h("p", { text: "Jede Lektion wird ein Punkt auf deiner Landkarte. Von dort verzweigst du weiter." }));
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
@@ -254,7 +254,7 @@ export function createMapView(ctx) {
     const mapOnly = [search, searchMsg,
       h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
       h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Karte vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
-      h("button", { type: "button", "data-act": "zoom-fit", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn];
+      h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Karte", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn];
     const mapTools = h("div", { class: "controls maptools" }, mapOnly[0], mapOnly[1], h("span", { class: "grow" }), mapOnly[2], mapOnly[3], mapOnly[4], mapOnly[5]);
     const mapWrap = h("div", { class: "mapwrap" }, svg);
     tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
@@ -277,8 +277,8 @@ export function createMapView(ctx) {
     const legendQuick = h("span", { class: "legend-item quick" });
     const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick);
     // Weiterlernen: die zuletzt gelernte Lektion, ein Klick führt zurück
-    const resumeBox = h("section", { id: "resume", class: "note resume", "aria-label": "Weiterlernen" });
-    resumeBox.hidden = true;
+    const resumeBox = h("section", { id: "resume", class: "resume", "aria-label": "Weiterlernen" });
+    resumeBox.hidden = true; sources.row.appendChild(resumeBox); // in der Zeile der Quellen, rechts: kein eigener Kasten mehr
     const resumeLesson = () => {
       const lessons = allLessons();
       const last = recall();
@@ -319,8 +319,8 @@ export function createMapView(ctx) {
     const pathsBox = h("section", { id: "paths", "aria-label": "Lernpfade" });
     pathsBox.hidden = true;
     const weekBox = h("div", { id: "week-box" });
-    // Zeile «Heute»: Weiterlernen, fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
-    const todayBox = h("div", { id: "today", class: "today" }, resumeBox, dueBox, backupHint);
+    // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
+    const todayBox = h("div", { id: "today", class: "today" }, dueBox, backupHint);
     todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
@@ -329,7 +329,7 @@ export function createMapView(ctx) {
       const same = (el) => (at.getAttribute("data-id") !== null ? el.getAttribute("data-id") === at.getAttribute("data-id") : at.getAttribute("data-act") !== null && el.getAttribute("data-act") === at.getAttribute("data-act") && el.textContent === at.textContent);
       const mark = home ? { id: home.id } : null;
       drawExtras();
-      todayBox.hidden = resumeBox.hidden && dueBox.hidden && backupHint.hidden;
+      todayBox.hidden = dueBox.hidden && backupHint.hidden;
       if (mark && !view.contains(doc.activeElement)) [...(doc.getElementById(mark.id)?.querySelectorAll("button, a, summary") ?? [])].find(same)?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
@@ -359,10 +359,9 @@ export function createMapView(ctx) {
         const rSteps = Array.isArray(r.steps) ? r.steps : []; // ein kaputtes Dokument darf die Landkarte nicht stören
         const total = rSteps.length;
         const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
-        resumeBox.replaceChildren(
-          h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }),
-          h("span", { class: "resume-title", translate: "no", text: r.title }),
-          h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }));
+        resumeBox.replaceChildren(h("span", { class: "meta", text: "Zuletzt:" }), h("span", { class: "resume-title", translate: "no", text: r.title }),
+          h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }),
+          h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }));
       }
       listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
       listSel.hidden = !listOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema

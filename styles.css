@@ -482,9 +482,37 @@ button.topic-toggle { cursor: pointer; border-radius: 6px; min-height: 28px; } b
 @media (max-width: 600px) { .topiclist ul { margin-left: 6px; padding-left: 8px; } }
 .steps button.seen b::after { content: "✓"; font-size: 0.7em; margin-left: 2px; } /* gesehen: nicht nur über die Deckkraft erkennbar */
 @media (max-width: 600px) { svg.map { min-width: calc(720px * var(--zoom, 1)); } } /* schmale Fenster: Karte bleibt lesbar und lässt sich im Rahmen verschieben, statt auf Briefmarkengrösse zu schrumpfen */
-.topbar [data-act="fullscreen"] { font-size: 13px; order: 99; margin-left: auto; } /* ganz rechts, nach dem Umschalter; auch wenn die Zeile umbricht */
+.topbar [data-act="fullscreen"] { order: 99; margin-left: auto; } /* ganz rechts, nach dem Umschalter; auch wenn die Zeile umbricht */
 .topbar [data-act="fullscreen"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 :fullscreen { background: var(--page); overflow: auto; } /* im Browser-Vollbild bleibt der Hintergrund der App und die Seite scrollbar */
 .topbar .logo { width: 34px; height: 34px; flex: none; border-radius: 6px; }
 svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; }
 .picked-list { margin: 4px 0 8px 1.2em; padding: 0; } .topic-row input[data-act="pick"] { width: 18px; height: 18px; align-self: center; }
+
+/* ---------- Kopfbereich der Landkarte (Variante A, 29.11.2026) ---------- */
+/* Eine Eingabezeile: Thema, Länge und der Knopf in einem Rahmen; die Hauptaktion ist gefüllt. */
+#new-form > .row { gap: 0; flex-wrap: nowrap; align-items: center; border: 1px solid var(--line); border-radius: 14px; background: var(--board-dark); padding: 6px; }
+#new-form > .row:focus-within { border-color: var(--accent); }
+#new-form > .row > input, #new-form > .row > select { border: 0; background: none; min-height: 44px; }
+#new-form > .row > input { font-size: 18px; min-width: 0; padding-left: 12px; }
+#new-form > .row > select { color: var(--chalk-dim); font-size: 14px; max-width: 40%; }
+#new-form > .row > .primary { background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 9px 20px; min-height: 44px; border-radius: 10px; white-space: nowrap; }
+#new-form > .row > .primary:hover { filter: brightness(1.06); }
+@media (max-width: 640px) { #new-form > .row { flex-wrap: wrap; gap: 6px; } #new-form > .row > input { flex: 1 1 100%; } #new-form > .row > select { max-width: none; flex: 1; } }
+/* Quellen als Auswahl, «Weiterlernen» rechts in derselben Zeile */
+.sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.sources .chip { font-family: inherit; font-size: 14px; min-height: 36px; padding: 4px 16px; border-color: var(--line); }
+.sources .chip[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.sources .resume { margin-left: auto; gap: 10px; font-size: 14px; }
+.sources .resume [data-act="resume"]::before, .icon-btn::before, [data-act="arrange"]::before, [data-act="list-view"]::before { content: ""; display: inline-block; width: 18px; height: 18px; background: currentColor; vertical-align: -4px; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.sources .resume [data-act="resume"]::before { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%205l12%207-12%207z%27%2F%3E%3C%2Fsvg%3E"); margin-right: 6px; width: 14px; height: 14px; vertical-align: -2px; }
+.source-fields { margin: 0; } .source-fields:not(:has(> :not([hidden]))) { display: none; }
+/* Knöpfe nur mit Symbol: der Name bleibt für Vorleseprogramme und als Tooltip */
+.icon-btn { font-size: 0; width: 44px; min-height: 40px; padding: 0; } .icon-btn::before { vertical-align: middle; width: 20px; height: 20px; }
+[data-act="fullscreen"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%203H3v5M16%203h5v5M8%2021H3v-5M16%2021h5v-5%27%2F%3E%3C%2Fsvg%3E"); } [data-act="zoom-fit"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%2716%27%20height%3D%2716%27%20rx%3D%272%27%2F%3E%3Cpath%20d%3D%27M9%209h6v6H9z%27%2F%3E%3C%2Fsvg%3E"); }
+[data-act="arrange"]::before { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%204v10M6%2020v-4a2%202%200%200%201%202-2h8a2%202%200%200%201%202%202v4M4%2020h4M10%2020h4M16%2020h4%27%2F%3E%3C%2Fsvg%3E"); margin-right: 7px; } [data-act="list-view"]::before { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%206h12M8%2012h12M8%2018h12M4%206h.01M4%2012h.01M4%2018h.01%27%2F%3E%3C%2Fsvg%3E"); margin-right: 7px; }
+.maptools [data-act="zoom-out"], .maptools [data-act="zoom-in"] { width: 44px; min-height: 40px; padding: 0; font-size: 18px; }
+.maptools button { min-height: 40px; }
+.maptools #map-search { min-height: 40px; padding-left: 38px; }
+.maptools { position: relative; } .maptools:has(#map-search:not([hidden]))::before { content: ""; position: absolute; left: 12px; top: 50%; width: 18px; height: 18px; margin-top: -9px; background: var(--chalk-dim); -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%2711%27%20r%3D%277%27%2F%3E%3Cpath%20d%3D%27M20%2020l-3.5-3.5%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%2711%27%20r%3D%277%27%2F%3E%3Cpath%20d%3D%27M20%2020l-3.5-3.5%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; pointer-events: none; }
+#new-form #new-msg:empty { min-height: 0; margin: 0; } #new-form { margin-bottom: 14px; } /* keine leere Fläche unter der Eingabe */
