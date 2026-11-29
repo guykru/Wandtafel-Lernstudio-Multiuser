@@ -113,9 +113,10 @@ function setupAll({ backup = async () => ["Sicherung mit 3 Lektionen übergeben.
   const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
   const ids = Array.from({ length: n }, (_, i) => `l${i + 1}`); const removed = []; const said = [];
   const bulk = createBulkDelete({ h, box, titleOf: (id) => `Titel ${id}`, remove: async (id) => { removed.push(id); }, say: (t) => said.push(t), backup });
-  const btn = bulk.allButton(() => ids); doc.body.appendChild(btn);
-  return { doc, box, bulk, btn, removed, said, $: (s) => box.querySelector(s) };
+  const btn = bulk.allButton(() => [...ids]); doc.body.appendChild(btn);
+  return { doc, box, bulk, btn, removed, said, ids, $: (s) => box.querySelector(s) };
 }
+const sure = ($) => { const c = $('[data-act="delete-all-sure"]'); c.checked = true; c.dispatchEvent(new (c.ownerDocument.defaultView.Event)("change", { bubbles: true })); };
 test("«Alle Lektionen löschen» bietet zuerst die Sicherung an; gelöscht wird noch nichts", () => {
   const { btn, box, $, removed } = setupAll();
   assert.equal(btn.getAttribute("data-act"), "delete-all"); assert.equal(btn.textContent, "Alle Lektionen löschen");
@@ -136,6 +137,10 @@ test("nach der Sicherung folgt die Rückfrage; erst «Endgültig löschen» lös
   assert.match(box.textContent, /Sicherung mit 3 Lektionen und 2 Bildern übergeben\./);
   assert.match(box.textContent, /Alle 3 Lektionen endgültig löschen\?/);
   assert.equal(removed.length, 0);
+  assert.equal($('[data-act="delete-confirm"]').disabled, true, "erst das Häkchen gibt den Knopf frei");
+  $('[data-act="delete-confirm"]').click(); await tick();
+  assert.equal(removed.length, 0);
+  sure($);
   $('[data-act="delete-confirm"]').click(); await tick(); await tick();
   assert.deepEqual(removed, ["l1", "l2", "l3"]);
   assert.equal(said.at(-1), "3 Lektionen gelöscht.");
@@ -159,4 +164,48 @@ test("ohne Möglichkeit zur Sicherung sagt die Rückfrage das; viele Titel werde
   $('[data-act="delete-all-skip"]').click();
   assert.equal(box.querySelectorAll("li").length, 13);
   assert.match(box.querySelector("li:last-child").textContent, /und 8 weitere/);
+});
+
+// ---------- Befunde der zweiten Prüfung ----------
+test("ein Doppelklick löst «Endgültig löschen» nicht aus; «Abbrechen» steht zuerst", async () => {
+  const { doc, box, bulk, removed, $ } = setupAll();
+  bulk.toggle("l1");
+  $('[data-act="delete-picked"]').click();
+  const btns = [...box.querySelectorAll(".controls button")].map((b) => b.getAttribute("data-act"));
+  assert.deepEqual(btns, ["delete-cancel", "delete-confirm"]);
+  $('[data-act="delete-confirm"]').dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 2, bubbles: true })); await tick(); await tick();
+  assert.equal(removed.length, 0);
+  $('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.deepEqual(removed, ["l1"]);
+});
+test("«Abbrechen» in der Rückfrage für alle hebt die Auswahl wieder auf", () => {
+  const { btn, bulk, $ } = setupAll({ backup: null });
+  btn.click(); $('[data-act="delete-all-skip"]').click();
+  assert.equal(bulk.count(), 3);
+  $('[data-act="delete-cancel"]').click();
+  assert.equal(bulk.count(), 0);
+});
+test("während die Sicherung läuft, ist «Ohne Sicherung fortfahren» gesperrt; nach «Abbrechen» kommt keine Rückfrage mehr", async () => {
+  let done; const { btn, box, bulk, $ } = setupAll({ backup: () => new Promise((r) => { done = r; }) });
+  btn.click(); $('[data-act="delete-all-backup"]').click();
+  assert.equal($('[data-act="delete-all-skip"]').disabled, true);
+  $('[data-act="delete-cancel"]').click();
+  done(["Sicherung mit 3 Lektionen übergeben."]); await tick(); await tick();
+  assert.equal($('[data-act="delete-confirm"]'), null);
+  assert.equal(box.children.length, 0);
+  assert.equal(bulk.count(), 0);
+});
+test("die Rückfrage für alle zählt die Lektionen neu: was inzwischen dazukam oder verschwand, stimmt", async () => {
+  const { btn, box, ids, removed, $ } = setupAll({ backup: null });
+  btn.click();
+  ids.splice(0, 1); ids.push("l9");
+  $('[data-act="delete-all-skip"]').click();
+  assert.match(box.textContent, /Alle 3 Lektionen endgültig löschen\?/);
+  sure($); $('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  assert.deepEqual(removed, ["l2", "l3", "l9"]);
+});
+test("die Sicherung bekommt die Lektionen, die gelöscht werden sollen", async () => {
+  let got; const { btn, $ } = setupAll({ backup: async (ids) => { got = ids; return []; } });
+  btn.click(); $('[data-act="delete-all-backup"]').click(); await tick(); await tick();
+  assert.deepEqual(got, ["l1", "l2", "l3"]);
 });

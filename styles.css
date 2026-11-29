@@ -529,3 +529,7 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 .compact-head .today .resume { flex: 1 1 100%; background: var(--board-dark); border-radius: 12px; padding: 6px 6px 6px 16px; font-size: 14px; }
 .compact-head .today .resume [data-act="resume"] { margin-left: auto; }
 .compact-head #new-msg:empty { display: none; }
+
+/* Zweite Prüfung: Häkchen vor «Alle löschen»; Symbolknöpfe bleiben im Kontrastmodus des Systems lesbar */
+.note .check { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .note .check input { width: auto; }
+@media (forced-colors: active) { .icon-btn { font-size: 14px; width: auto; padding: 0 10px; } .icon-btn::before { display: none; } }

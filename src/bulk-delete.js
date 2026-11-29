@@ -4,9 +4,9 @@
 export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null }) {
   const picked = new Set();
   const many = (n, one, more) => (n === 1 ? one : more.replace("%", String(n)));
-  let busy = false;
+  let busy = false, run = 0; // run: ein neuer Stand der Auswahl macht eine wartende Sicherung gegenstandslos
   const draw = () => {
-    onChange();
+    run++; onChange();
     // Während des Löschens gibt es nichts zu klicken: ein «Aufheben» könnte den bestätigten Lauf nicht mehr stoppen.
     if (busy) { box.replaceChildren(h("p", { class: "note", role: "status", text: "Die Lektionen werden gelöscht …" })); return; }
     if (!picked.size) { box.replaceChildren(); return; }
@@ -22,9 +22,13 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
   function ask(note = [], all = false) {
     const ids = [...picked], n = ids.length;
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
-    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { draw(); box.querySelector('[data-act="delete-picked"]')?.focus?.(); } });
-    confirmBtn.addEventListener("click", async () => {
-      if (busy) return;
+    // Nach «Alle löschen» hebt «Abbrechen» die Auswahl wieder auf: sonst bliebe alles markiert, ohne dass man es gewählt hat.
+    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { if (all) { picked.clear(); draw(); after(); returnFocus?.focus?.(); } else { draw(); box.querySelector('[data-act="delete-picked"]')?.focus?.(); } } });
+    // Alle löschen braucht eine bewusste zweite Handlung: erst das Häkchen gibt den Knopf frei.
+    const sure = all ? h("input", { type: "checkbox", "data-act": "delete-all-sure", onchange: () => { confirmBtn.disabled = !sure.checked; } }) : null;
+    if (sure) confirmBtn.disabled = true;
+    confirmBtn.addEventListener("click", async (ev) => {
+      if (busy || confirmBtn.disabled || ev.detail > 1) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
       busy = true; draw();
       let done = 0;
       try {
@@ -38,28 +42,34 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Lektionen löschen" }, what,
       ...note.map((t) => h("p", { class: "meta", text: t })),
       ...(n > 1 ? [h("ul", { class: "picked-list" }, ...ids.slice(0, 12).map((id) => h("li", { translate: "no", text: String(titleOf(id)) })), ...(n > 12 ? [h("li", { text: `und ${n - 12} weitere` })] : []))] : []),
-      h("div", { class: "controls" }, confirmBtn, cancelBtn)));
+      sure ? h("label", { class: "check" }, sure, h("span", { text: n === 1 ? "Ja, die Lektion löschen" : `Ja, alle ${n} Lektionen löschen` })) : null,
+      h("div", { class: "controls" }, cancelBtn, confirmBtn)));
     cancelBtn.focus?.();
   }
   // Ganze Landkarte löschen: zuerst die Sicherung anbieten, dann dieselbe Rückfrage wie sonst. backup(): lädt die Sicherung herunter und liefert die Sätze dazu.
-  function askAll(ids) {
-    if (busy || !ids.length) return;
-    const go = (note) => { picked.clear(); for (const id of ids) picked.add(id); onChange(); ask(note, true); };
+  function askAll(allIds) {
+    if (busy) return;
+    const first = allIds();
+    if (!first.length) return;
+    draw(); // ein früherer Ablauf ist damit erledigt
+    const my = run;
+    // Die Lektionen werden erst jetzt gezählt: was inzwischen dazukam oder verschwand, stimmt in der Rückfrage.
+    const go = (note) => { if (busy || my !== run) return; const ids = allIds(); picked.clear(); for (const id of ids) picked.add(id); onChange(); if (ids.length) ask(note, true); else box.replaceChildren(); };
     const status = h("p", { class: "msg", role: "status" });
+    const skip = h("button", { type: "button", "data-act": "delete-all-skip", text: "Ohne Sicherung fortfahren", onclick: () => go(["Du fährst ohne Sicherung fort."]) });
     const save = backup ? h("button", { type: "button", class: "primary", "data-act": "delete-all-backup", text: "Sicherung herunterladen", onclick: async () => {
-      save.disabled = true; status.textContent = "Die Sicherung wird zusammengestellt …";
-      try { go(await backup()); } catch { save.disabled = false; status.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
+      save.disabled = skip.disabled = true; status.textContent = "Die Sicherung wird zusammengestellt …";
+      try { go(await backup(allIds())); } catch { save.disabled = skip.disabled = false; status.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
     } }) : null;
     box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Alle Lektionen löschen" },
-      h("p", { text: ids.length === 1 ? "Die eine Lektion löschen?" : `Alle ${ids.length} Lektionen löschen?` }),
+      h("p", { text: first.length === 1 ? "Die eine Lektion löschen?" : `Alle ${first.length} Lektionen löschen?` }),
       h("p", { text: backup ? "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. Sichere die Landkarte zuerst: Aus der Datei lässt sich alles wieder einlesen." : "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. In diesem Fenster lässt sich keine Sicherung herunterladen." }),
-      status, h("div", { class: "controls" }, save,
-        h("button", { type: "button", "data-act": "delete-all-skip", text: "Ohne Sicherung fortfahren", onclick: () => go(["Du fährst ohne Sicherung fort."]) }),
+      status, h("div", { class: "controls" }, save, skip,
         h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { draw(); returnFocus?.focus?.(); } }))));
     (save ?? box.querySelector('[data-act="delete-cancel"]'))?.focus?.();
   }
   const api = {
-    allButton: (allIds) => h("button", { type: "button", "data-act": "delete-all", text: "Alle Lektionen löschen", onclick: () => askAll(allIds()) }),
+    allButton: (allIds) => h("button", { type: "button", "data-act": "delete-all", text: "Alle Lektionen löschen", onclick: () => askAll(allIds) }),
     has: (id) => picked.has(id), count: () => picked.size, busy: () => busy,
     toggle(id) { if (busy) return; if (picked.has(id)) picked.delete(id); else picked.add(id); draw(); },
     clear() { if (busy) return; picked.clear(); draw(); },

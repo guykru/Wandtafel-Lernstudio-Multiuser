@@ -272,14 +272,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function confirmDelete(box, { id, title, say, after, returnFocus }) {
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
     const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { box.replaceChildren(); returnFocus?.focus(); } });
-    confirmBtn.addEventListener("click", async () => {
+    confirmBtn.addEventListener("click", async (ev) => {
+      if (ev.detail > 1) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
       confirmBtn.disabled = true;
       try { await removeLesson(id); box.replaceChildren(); after(); }
       catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }
     });
     box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Lektion löschen" },
       h("p", { text: `«${title}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` }),
-      h("div", { class: "controls" }, confirmBtn, cancelBtn)));
+      h("div", { class: "controls" }, cancelBtn, confirmBtn)));
     cancelBtn.focus();
   }
 
@@ -329,7 +330,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Ein gespeichertes Bild als Datei holen (für die Sicherung)
   const fetchBlob = async (id) => { const r = await win.fetch("/_blob/" + id); if (!r.ok) throw new Error("image"); return r.blob(); };
   // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
-  const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "" });
+  const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   const settingsCtx = { fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
