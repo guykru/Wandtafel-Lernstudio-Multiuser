@@ -1521,6 +1521,15 @@ test("Liste nach Thema: Unterthemen stehen eingerückt unter dem Hauptthema; im 
   $('#lesson-list li[data-id="hp"] button.linklike').click(); await tick(40);
   assert.match($(".frame h2").textContent, /Host Pool/);
 });
+test("Liste nach Thema: Zugeklapptes bleibt zu, wenn man eine Lektion öffnet und zurückkommt", async () => {
+  const { $, win } = await threeLessons({}, (db) => db.data.set("edges/l1_hp", { from: "l1", to: "hp", term: "Host Pool" }));
+  $('[data-act="list-view"]').click(); await tick();
+  $('#lesson-list li[data-id="l1"] [data-act="topic-toggle"]').click();
+  $('#lesson-list li[data-id="fs"] button.linklike').click(); await tick(40);
+  win.location.hash = "#karte"; await tick(60);
+  if (!$("#lesson-list ul.topiclist")) { $('[data-act="list-view"]').click(); await tick(); }
+  assert.equal($('#lesson-list li[data-id="l1"] [data-act="topic-toggle"]').getAttribute("aria-expanded"), "false");
+});
 test("Liste nach Thema: im Modus Entdecken stehen keine fälligen Karten dabei", async () => {
   const { $ } = await threeLessons({}, (db) => db.data.set("edges/l1_hp", { from: "l1", to: "hp", term: "Host Pool" }));
   $('[data-act="list-view"]').click(); await tick();

@@ -16,6 +16,7 @@ import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
   const { INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, doc, getLater, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText } = ctx;
+  const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
   async function refreshMap() {
@@ -285,7 +286,6 @@ export function createMapView(ctx) {
     let listOn = false, listSort = "topic";
     try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort") || "topic"; } catch { /* Standard */ }
     if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "topic";
-    const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema, solange das Fenster offen ist
     const listBox = h("div", { id: "lesson-list" });
     const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
     listSel.value = listSort;

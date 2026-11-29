@@ -73,3 +73,49 @@ test("buildTopicList: fällige Karten stehen nur dabei, wenn es welche gibt; ohn
   const doc = makeDom().document;
   assert.equal(buildTopicList(doc, { lessons: [], edges: [] }).children.length, 0);
 });
+
+// ---------- Befunde aus der Prüfung ----------
+test("buildTopicList: jede Liste trägt role=list; der Klapp-Knopf nennt sein Thema, der Verweis seine Erklärung", () => {
+  const { $, $$, doc } = setup();
+  assert.ok($$("ul").length >= 3); assert.ok($$("ul").every((u) => u.getAttribute("role") === "list"));
+  const toggle = $('li[data-id="a"] > .topic-row [data-act="topic-toggle"]');
+  const names = toggle.getAttribute("aria-labelledby").split(" ").map((id) => doc.getElementById(id));
+  assert.equal(names[0], toggle); assert.equal(names[1].textContent, "Azure Virtual Desktop");
+  assert.equal(toggle.getAttribute("aria-label"), "Unterthemen verbergen");
+  toggle.click();
+  assert.equal(toggle.getAttribute("aria-label"), "Unterthemen zeigen");
+  const refBtn = $("li.topic-ref button");
+  assert.match(doc.getElementById(refBtn.getAttribute("aria-describedby")).textContent, /steht schon unter: Azure Virtual Desktop/);
+  assert.equal(new Set($$("[id]").map((n) => n.id)).size, $$("[id]").length, "ids sind eindeutig");
+});
+test("buildTopicList: doppelte Verbindungen zeigen die Lektion einmal; ein Thema nur mit Verweisen heisst «Verweise zeigen/verbergen»", () => {
+  const ls = [{ id: "a", title: "A", steps }, { id: "b", title: "B", steps }, { id: "c", title: "C", steps }];
+  const doc = makeDom().document;
+  doc.body.appendChild(buildTopicList(doc, { lessons: ls, edges: [{ from: "a", to: "b" }, { from: "a", to: "b", term: "x" }, { from: "c", to: "b" }, { from: "c", to: "b", term: "y" }] }));
+  assert.equal(doc.querySelectorAll('li[data-id="b"]').length, 1);
+  assert.equal(doc.querySelectorAll("li.topic-ref").length, 1);
+  const t = doc.querySelector('li[data-id="c"] [data-act="topic-toggle"]');
+  assert.equal(t.getAttribute("aria-label"), "Verweise verbergen");
+  t.click();
+  assert.equal(t.getAttribute("aria-label"), "Verweise zeigen");
+  assert.doesNotMatch(doc.querySelector('li[data-id="c"] > .topic-row').textContent, /Unterthem/);
+});
+test("buildTopicList: Verweis auf ein Hauptthema wird in Worten erklärt", () => {
+  // d ist Hauptthema (keine eingehende erste Verbindung ausser im Kreis); b erwähnt a, a ist Hauptthema und nicht Vorfahre von z
+  const ls = [{ id: "a", title: "A", steps }, { id: "z", title: "Z", steps }];
+  const doc = makeDom().document;
+  // z -> a wäre Eltern-Kind; darum zwei Hauptthemen und ein Verweis von z auf a über eine zweite Lektion
+  const three = [...ls, { id: "k", title: "K", steps }];
+  doc.body.appendChild(buildTopicList(doc, { lessons: three, edges: [{ from: "a", to: "k" }, { from: "k", to: "a" }, { from: "z", to: "a" }] }));
+  // a hängt unter z? Nein: erste Verbindung nach a ist k->a (sortiert «ka» vor «za»), der Kreis a<->k wird gebrochen: a wird Hauptthema, z verweist auf a.
+  const ref = doc.querySelector('li[data-id="z"] li.topic-ref');
+  assert.ok(ref);
+  assert.match(ref.textContent, /ist schon ein eigenes Hauptthema/);
+  assert.equal(doc.querySelector('li[data-id="k"] li.topic-ref'), null, "kein Verweis auf das eigene Elternthema");
+});
+test("buildTopicList: eine Lektion ohne Titel bekommt einen Platzhalter; zugeklappte Themen ohne Unterthemen werden vergessen", () => {
+  const doc = makeDom().document; const closed = new Set(["x", "weg"]);
+  doc.body.appendChild(buildTopicList(doc, { lessons: [{ id: "x", steps }], edges: [], closed }));
+  assert.equal(doc.querySelector('li[data-id="x"] button.linklike').textContent, "(ohne Titel)");
+  assert.equal(closed.size, 0);
+});

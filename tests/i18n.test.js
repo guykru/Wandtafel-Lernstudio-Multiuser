@@ -94,7 +94,7 @@ test("neue Texte: Weiterlernen, Sicherungs-Erinnerung und Fortschritt auf der Ka
 test("neue Texte: Liste nach Thema ist übersetzt", async () => {
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
   const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean) ?? null;
-  for (const t of ["Nach Thema", "Lektionen nach Thema", "1 Unterthema", "3 Unterthemen", "2 / 4 gesehen", "1 Karte fällig", "3 Karten fällig", "Unterthemen verbergen", "Unterthemen zeigen", "steht schon unter:", "ist schon ein eigenes Hauptthema"]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
+  for (const t of ["Nach Thema", "Lektionen nach Thema", "1 Unterthema", "3 Unterthemen", "2 / 4 gesehen", "1 Karte fällig", "3 Karten fällig", "Unterthemen verbergen", "Unterthemen zeigen", "steht schon unter:", "ist schon ein eigenes Hauptthema", "Verweise zeigen", "Verweise verbergen", "(ohne Titel)"]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
 });
 test("neue Texte: Multiple Choice ist übersetzt", async () => {
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");

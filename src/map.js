@@ -29,8 +29,9 @@ export function topicTree(lessons, edges) {
   const node = new Map(list.map((l) => [l.id, { lesson: l, children: [], refs: [] }]));
   for (const l of list) { const p = parentOf.get(l.id); if (p) node.get(p).children.push(node.get(l.id)); }
   const seen = new Set();
+  const above = (id) => { const up = new Set(); for (let p = parentOf.get(id); p && !up.has(p); p = parentOf.get(p)) up.add(p); return up; };
   for (const e of links) {
-    if (parentOf.get(e.to) === e.from || seen.has(e.from + "\u0000" + e.to)) continue;
+    if (seen.has(e.from + "\u0000" + e.to) || above(e.from).has(e.to) || parentOf.get(e.to) === e.from) continue; // kein Verweis auf das eigene Kind oder einen Vorfahren
     seen.add(e.from + "\u0000" + e.to);
     node.get(e.from).refs.push({ lesson: node.get(e.to).lesson, home: node.get(parentOf.get(e.to))?.lesson ?? null });
   }
