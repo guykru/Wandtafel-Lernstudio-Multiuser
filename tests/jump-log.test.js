@@ -32,7 +32,39 @@ test("höchstens 20 Einträge; die Zeilen sind lesbar und die neueste steht zuer
   for (let i = 1; i <= 25; i++) { tick(1000); scroll(i % 2 ? 500 : 0); }
   assert.equal(log.list().length, 20);
   const lines = jumpLogLines(log.list());
-  assert.match(lines[0], /^\d{2}:\d{2}:\d{2} · von 0 nach 500 · Fokus: .+ · Schritt 2, Claude-Stimme$/);
+  assert.match(lines[0], /^\d{2}:\d{2}:\d{2} · von 0 nach 500 · Fokus: .+ · Schritt 2, Claude-Stimme · Auslöser: kein Aufruf aus der App \(Browser oder Umgebung\)$/);
   assert.deepEqual(jumpLogLines(null), []);
   assert.match(jumpLogLines([{ at: 0, from: 1, to: 200, height: [600, 520], focus: "", context: "" }])[0], /Fensterhöhe 600 → 520 · Fokus: –$/);
+});
+
+// ---------- Ursache eingrenzen ----------
+test("ruft die Seite selbst scrollIntoView, focus oder scrollTo auf, nennt der Eintrag den Aufruf und das Ziel", () => {
+  const { win, log, scroll, tick } = setup();
+  const el = win.document.createElement("p"); el.id = "lesson-msg"; win.document.body.appendChild(el);
+  el.scrollIntoView = win.Element.prototype.scrollIntoView; // jsdom kennt es evtl. nicht: der Mitschnitt hängt am Prototyp
+  tick(5000);
+  el.scrollIntoView?.({ block: "nearest" }); tick(20); scroll(400);
+  assert.match(log.list()[0].cause, /^scrollIntoView auf p#lesson-msg/);
+  tick(5000);
+  const b = win.document.createElement("button"); b.setAttribute("data-act", "next"); win.document.body.appendChild(b);
+  b.focus(); tick(10); scroll(900);
+  assert.match(log.list()[1].cause, /^focus auf button\[next\]/);
+  tick(5000);
+  b.focus({ preventScroll: true }); tick(10); scroll(100);
+  assert.equal(log.list()[2].cause, "", "focus mit preventScroll scrollt nicht und zählt nicht als Ursache");
+});
+test("ohne Aufruf aus der Seite bleibt die Ursache leer; die Zeile sagt dann, dass Browser oder Umgebung gescrollt haben", () => {
+  const { log, scroll, tick } = setup();
+  tick(5000); scroll(434);
+  assert.equal(log.list()[0].cause, "");
+  assert.match(jumpLogLines(log.list())[0], /kein Aufruf aus der App \(Browser oder Umgebung\)/);
+});
+test("mark() hält das letzte Ereignis fest (Schritt, Zeile der Stimme): die Zeile nennt es mit Abstand in Millisekunden", () => {
+  const { win, log, scroll, tick } = setup();
+  Object.defineProperty(win.document.documentElement, "scrollHeight", { get: () => 1684, configurable: true });
+  tick(5000); log.mark("neue Zeile der Stimme"); tick(120); scroll(434);
+  const e = log.list()[0];
+  assert.deepEqual(e.mark, { name: "neue Zeile der Stimme", ago: 120 });
+  assert.match(jumpLogLines(log.list())[0], /120 ms nach: neue Zeile der Stimme/);
+  assert.match(jumpLogLines(log.list())[0], /Seitenhöhe \d+/);
 });
