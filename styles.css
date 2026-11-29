@@ -202,7 +202,6 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 .seekbar { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; }
 .seekbar input[type="range"] { flex: 1; padding: 0; border: 0; background: none; accent-color: var(--accent); height: 22px; }
 .seekbar .meta { margin: 0; min-width: 5.5em; text-align: right; }
-:root.focus-mode .frame > .seekbar { display: flex; }
 
 /* Befehle pro Schritt */
 .commands { margin-top: 12px; }
@@ -533,3 +532,4 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 /* Zweite Prüfung: Häkchen vor «Alle löschen»; Symbolknöpfe bleiben im Kontrastmodus des Systems lesbar */
 .note .check { display: flex; gap: 8px; align-items: center; margin: 8px 0; } .note .check input { width: auto; }
 @media (forced-colors: active) { .icon-btn { font-size: 14px; width: auto; padding: 0 10px; } .icon-btn::before { display: none; } }
+.note .warn { color: var(--accent); font-weight: 700; }

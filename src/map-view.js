@@ -190,7 +190,7 @@ export function createMapView(ctx) {
     const tidyHint = h("span", { class: "meta", text: "Klick auf Lektionen, um sie zu markieren. Gelöscht wird erst nach einer Rückfrage." });
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
-    const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); }, messageOf, returnFocus: tidyBtn,
+    const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); if (!allLessons().length) topic.focus?.(); }, messageOf, returnFocus: tidyBtn,
       backup: downloads && store.ready ? async (ids) => { const r = await saveBackup({ store, downloads, fetchBlob, today }); keepSetting({ lastBackup: now().toISOString() }); return backupSentences(r, ids); } : null,
       onChange: () => { if (mapParts) { bulk.mark(svg, mapParts.tidy); for (const c of listBox.querySelectorAll('input[data-act="pick"]')) c.checked = bulk.has(c.getAttribute("data-id").slice(5)); } } }); // die Markierung auf der Karte folgt jeder Änderung, auch aus der Liste
     const allBtn = bulk.allButton(() => allLessons().map((l) => l.id)); allBtn.hidden = true;
@@ -398,7 +398,7 @@ export function createMapView(ctx) {
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
-    mapParts.openForm = compact && compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
+    mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
     view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }

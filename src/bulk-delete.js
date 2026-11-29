@@ -40,7 +40,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     const what = all && n > 1 ? h("p", { text: `Alle ${n} Lektionen endgültig löschen? Das lässt sich nicht rückgängig machen.` }) : n === 1 ? h("p", { text: `«${titleOf(ids[0])}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` })
       : h("p", { text: `${n} Lektionen wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` });
     box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Lektionen löschen" }, what,
-      ...note.map((t) => h("p", { class: "meta", text: t })),
+      ...note.map((t) => h("p", t.startsWith("Achtung") ? { class: "warn", role: "alert", text: t } : { class: "meta", text: t })),
       ...(n > 1 ? [h("ul", { class: "picked-list" }, ...ids.slice(0, 12).map((id) => h("li", { translate: "no", text: String(titleOf(id)) })), ...(n > 12 ? [h("li", { text: `und ${n - 12} weitere` })] : []))] : []),
       sure ? h("label", { class: "check" }, sure, h("span", { text: n === 1 ? "Ja, die Lektion löschen" : `Ja, alle ${n} Lektionen löschen` })) : null,
       h("div", { class: "controls" }, cancelBtn, confirmBtn)));

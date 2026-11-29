@@ -229,7 +229,7 @@ export async function showSettings(ctx) {
     h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
   // Warum hat die Claude-Stimme nicht gesprochen? Die letzten Abbrüche dieser Sitzung, neueste zuerst.
   const voiceLog = voiceLogParts(voice.log()); // jedes Stück für sich: so lässt es sich übersetzen
-  extra.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Abbruch in dieser Sitzung" : `Stimme: ${voiceLog.length} Abbrüche in dieser Sitzung` }),
+  extra.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Eintrag in dieser Sitzung" : `Stimme: ${voiceLog.length} Einträge in dieser Sitzung` }),
     voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((parts) => h("li", {}, ...parts.flatMap((t, i) => [...(i ? [" · "] : []), h("span", { text: t })])))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
   // Fehlersuche: Ist die Ansicht gesprungen, ohne dass du gescrollt hast? (Steht hier nichts, obwohl sie gesprungen ist, bewegt das Fenster ausserhalb der App.)
   const jumpLines = jumpLogLines(jumps.list());
