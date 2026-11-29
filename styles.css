@@ -379,3 +379,10 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 /* Dauerhafter Hinweis zur Stimme */
 .voice-hint { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #F2B85C; background: rgba(242, 184, 92, 0.12); border-radius: 6px; font-size: 0.95rem; }
 .voice-hint[hidden] { display: none; }
+
+/* Suche im Inhalt */
+.search-results:empty { display: none; }
+.search-results { margin: 8px 0 12px; }
+.search-item { margin: 6px 0 10px; }
+.search-hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-left: 2px solid var(--line); padding: 4px 10px; margin: 2px 0; color: inherit; font: inherit; cursor: pointer; }
+.search-hit:hover, .search-hit:focus-visible { border-left-color: var(--accent); background: rgba(255, 255, 255, 0.06); }

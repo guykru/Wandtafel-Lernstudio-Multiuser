@@ -8,6 +8,7 @@ import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
 import { weekSummary, renderWeek } from "./week.js";
+import { searchContent, renderSearch } from "./search.js";
 import { buildList, LIST_SORTS } from "./listview.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
@@ -201,8 +202,9 @@ export function createMapView(ctx) {
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
     // Suche, Zoom und Aufräumen für volle Karten
-    const search = h("input", { id: "map-search", type: "search", placeholder: "Lektion suchen", "aria-label": "Lektion auf der Landkarte suchen" });
+    const search = h("input", { id: "map-search", type: "search", placeholder: "Lektion oder Inhalt suchen", "aria-label": "Lektionen und ihren Inhalt durchsuchen" });
     const searchMsg = h("span", { id: "map-search-msg", class: "meta", role: "status" });
+    const searchBox = h("div", { id: "search-box" });
     const applySearch = () => {
       const q = search.value.trim().toLowerCase();
       const nodes = [...svg.querySelectorAll(".node")];
@@ -212,7 +214,10 @@ export function createMapView(ctx) {
         g.classList.toggle("hit", hit); g.classList.toggle("dim", !!q && !hit);
         if (hit) { hitCount++; first ??= g; }
       }
-      searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : "Kein Treffer") : "";
+      // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen
+      const inside = searchContent(allLessons(), state.extras, q);
+      searchBox.replaceChildren(renderSearch(doc, inside, (id, step) => openLesson(id, { play: false, startAt: step ?? undefined })));
+      searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : inside.length ? "" : "Kein Treffer") : "";
       if (first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
       return nodes.filter((g) => g.classList.contains("hit"));
     };
@@ -400,7 +405,7 @@ export function createMapView(ctx) {
       h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
     mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, deleteBox, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
-    view.replaceChildren(form, todayBox, mapTools, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    view.replaceChildren(form, todayBox, mapTools, searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

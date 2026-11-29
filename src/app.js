@@ -286,7 +286,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
-  async function openLesson(id, { play = false, flash = "" } = {}) {
+  async function openLesson(id, { play = false, flash = "", startAt } = {}) {
     const mine = ++opening; // bei zwei schnellen Klicks zählt der letzte
     const lesson = await loadLesson(id);
     if (mine !== opening) return;
@@ -294,7 +294,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
     if (mine !== opening) return;
-    state.current = { id, lesson, play, flash, player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
+    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }

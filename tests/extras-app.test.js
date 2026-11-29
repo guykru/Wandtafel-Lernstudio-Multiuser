@@ -252,3 +252,22 @@ test("Karte mit neuer Vorderseite behält ihren Wiederholungsstand", async () =>
   assert.equal(cards[oldKey], undefined);
   assert.equal($$(".card-row").length, 1);
 });
+
+// ---------- Suche im Inhalt ----------
+test("Suche findet Text in den Schritten und in Notizen; ein Klick öffnet die Lektion beim Schritt", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 2, question: "Wozu Kerberos?", answer: "Für die Anmeldung.", at: NOW.toISOString() }] });
+  const { $, $$, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  const search = $("#map-search");
+  search.value = "kerberos"; search.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  assert.match($("#search-box").textContent, /Im Inhalt gefunden.*Notiz.*Wozu Kerberos\?/s);
+  assert.equal($("#map-search-msg").textContent, "");
+  $(".search-hit").click(); await tick(40);
+  assert.equal(win.location.hash, "#lektion");
+  assert.match($(".count").textContent, /Schritt 3 \//);
+  win.location.hash = "#karte"; await tick(30);
+  const s2 = $("#map-search");
+  s2.value = "gibtesnirgends"; s2.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  assert.equal($("#map-search-msg").textContent, "Kein Treffer");
+  assert.equal($$(".search-hit").length, 0);
+});
