@@ -326,3 +326,22 @@ test("setRate gilt auch für die folgenden Stücke derselben Lesung", async () =
   releases.shift()(); await p;
   assert.deepEqual(log, [["speak", 1], ["setRate", 1.5], ["speak", 1.5]]);
 });
+test("zu lange pausiert mitten im Schritt: nach «Wiedergabe» geht es beim angehaltenen Satz weiter, nicht am Anfang des Schritts", async () => {
+  const three = [{ text: "Eins.", language: "de" }, { text: "Zwei.", language: "de" }, { text: "Drei.", language: "de" }];
+  let onLine = () => {}; const calls = []; const heard = [];
+  const tts = { onLine(cb) { onLine = cb; }, onState() {}, stop() {}, pause() {}, resume() {},
+    async speak(batch) {
+      calls.push(batch.map((l) => l.id));
+      if (calls.length === 1) { onLine({ line: 0, id: "0" }); onLine({ line: 1, id: "1" }); throw { code: "stopped", reason: "time_limit" }; }
+      for (const l of batch) onLine({ line: 0, id: l.id });
+    } };
+  const v = mk({ tts, synth: null, mode: "claude" });
+  const p = v.speak(three, { onLine: (i) => heard.push(i) });
+  v.pause();
+  await new Promise((r) => setTimeout(r, 5));
+  v.resume();
+  assert.equal(await p, "done");
+  assert.deepEqual(calls[1], ["1", "2"]);
+  assert.deepEqual(heard, [0, 1, 1, 2]);
+  assert.equal(v.log().at(-1).outcome, "waited");
+});

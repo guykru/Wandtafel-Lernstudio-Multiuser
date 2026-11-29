@@ -287,6 +287,9 @@ test("Lektion: «Ablauf abspielen» und «Gesamtbild zeigen» liegen im Menü «
   assert.ok($("#lesson-more .moremenu-items").contains($('[data-act="flow"]')));
   assert.ok($("#lesson-more .moremenu-items").contains($('[data-act="overview"]')));
   assert.ok($(".playbar").contains($('[data-act="play"]')));
+  // Die Satzleiste gehört zur angehefteten Bedienleiste, sonst rutscht sie unter den Bildschirmrand
+  assert.ok($(".playbar").contains($(".seekbar")));
+  assert.equal($(".playbar").firstElementChild, $(".seekbar"));
   assert.equal(win.document.querySelectorAll("#glossary").length, 1);
   assert.equal($("#glossary dt .chip").tagName, "BUTTON");
   assert.equal(win.document.querySelectorAll("#glossary dt").length, win.document.querySelectorAll("#glossary dd").length);

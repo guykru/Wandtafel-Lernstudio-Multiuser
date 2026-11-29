@@ -34,7 +34,7 @@ export function createMapView(ctx) {
     mapParts.svg.style.display = lessons.length ? "" : "none";
     if (!lessons.length) mapParts.tidy = false;
     mapParts.tidyBtn.hidden = lessons.length === 0;
-    mapParts.mapTools.hidden = lessons.length === 0;
+    mapParts.mapTools.hidden = lessons.length === 0; if (!lessons.length) mapParts.openForm?.(true); // ohne Lektionen: die Eingabe ist offen, auch im kompakten Kopf
     const done = lessons.filter((l) => l.status === "researched").length;
     mapParts.legend.hidden = lessons.length === 0;
     mapParts.legendDone.textContent = `Recherchiert (${done})`;
@@ -190,9 +190,9 @@ export function createMapView(ctx) {
     const tidyHint = h("span", { class: "meta", text: "Klick auf Lektionen, um sie zu markieren. Gelöscht wird erst nach einer Rückfrage." });
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
-    const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); }, messageOf, returnFocus: tidyBtn,
-      backup: downloads && store.ready ? async () => { const r = await saveBackup({ store, downloads, fetchBlob, today }); keepSetting({ lastBackup: now().toISOString() }); return backupSentences(r); } : null,
-      onChange: () => { if (mapParts) bulk.mark(svg, mapParts.tidy); } }); // die Markierung auf der Karte folgt jeder Änderung, auch aus der Liste
+    const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); if (!allLessons().length) topic.focus?.(); }, messageOf, returnFocus: tidyBtn,
+      backup: downloads && store.ready ? async (ids) => { const r = await saveBackup({ store, downloads, fetchBlob, today }); keepSetting({ lastBackup: now().toISOString() }); return backupSentences(r, ids); } : null,
+      onChange: () => { if (mapParts) { bulk.mark(svg, mapParts.tidy); for (const c of listBox.querySelectorAll('input[data-act="pick"]')) c.checked = bulk.has(c.getAttribute("data-id").slice(5)); } } }); // die Markierung auf der Karte folgt jeder Änderung, auch aus der Liste
     const allBtn = bulk.allButton(() => allLessons().map((l) => l.id)); allBtn.hidden = true;
     // Suche, Zoom und Aufräumen für volle Karten
     const search = h("input", { id: "map-search", type: "search", placeholder: "Lektion oder Inhalt suchen", "aria-label": "Lektionen und ihren Inhalt durchsuchen" });
@@ -398,7 +398,7 @@ export function createMapView(ctx) {
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
-    if (compact) compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
+    mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
     view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }

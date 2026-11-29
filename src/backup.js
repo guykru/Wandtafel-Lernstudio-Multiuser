@@ -63,8 +63,10 @@ export async function saveBackup({ store, downloads, fetchBlob, today }) {
   const pics = await collectImages(dump.lessons, fetchBlob);
   dump.images = pics.images;
   await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
-  return { lessons: dump.lessons.length, images: pics.images.length, missing: pics.missing };
+  return { lessons: dump.lessons.length, images: pics.images.length, missing: pics.missing, ids: dump.lessons.map((l) => l?.id) };
 }
 // Die Meldung dazu, Satz für Satz (jeder lässt sich für sich übersetzen).
-export const backupSentences = (r) => [`Sicherung mit ${r.lessons} ${r.lessons === 1 ? "Lektion" : "Lektionen"}${r.images ? ` und ${r.images === 1 ? "1 Bild" : `${r.images} Bildern`}` : ""} übergeben.`,
+// want: Lektionen, die in der Datei sein müssen (vor dem Löschen); fehlt eine, steht das zuoberst.
+export const backupSentences = (r, want = []) => [((n) => (n ? `Achtung: ${n === 1 ? "1 Lektion fehlt" : `${n} Lektionen fehlen`} in der Sicherung.` : ""))(want.filter((id) => !(r.ids ?? []).includes(id)).length),
+  `Sicherung mit ${r.lessons} ${r.lessons === 1 ? "Lektion" : "Lektionen"}${r.images ? ` und ${r.images === 1 ? "1 Bild" : `${r.images} Bildern`}` : ""} übergeben.`,
   r.missing ? `${r.missing === 1 ? "1 Bild liess sich nicht lesen und fehlt" : `${r.missing} Bilder liessen sich nicht lesen und fehlen`} in der Datei.` : ""].filter(Boolean);

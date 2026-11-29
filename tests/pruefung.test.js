@@ -476,7 +476,17 @@ test("Löschmodus: «Alle Lektionen löschen» bietet die Sicherung an, lädt si
   assert.ok(db.data.get("settings/main").lastBackup, "die Sicherung zählt als Sicherung");
   assert.equal(db.data.has("lessons/l1"), true, "noch nichts gelöscht");
   assert.match($("#map-delete-box").textContent, /Sicherung mit 2 Lektionen übergeben\./);
+  const c = $('[data-act="delete-all-sure"]'); c.checked = true; c.dispatchEvent(new win.Event("change", { bubbles: true }));
   $('[data-act="delete-confirm"]').click(); await tick(150);
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("lessons/") || k.startsWith("progress/")).length, 0);
   assert.equal(win.document.querySelectorAll("svg.map .node").length, 0);
+  assert.equal($("#new-form").hidden, false, "ohne Lektionen ist die Eingabe offen, sonst gäbe es keinen Weg zu einer neuen");
+});
+test("ausführlicher Kopf ohne Lektionen: die Landkarte zeichnet ohne Fehler", async () => {
+  const errs = []; const onRej = (e) => errs.push(e); process.on("unhandledRejection", onRej);
+  const db = fakeDb(); db.data.set("settings/main", { autoPlay: false, voice: "off", mapHeader: "full" });
+  const { $ } = await boot({ db }); await tick(60);
+  process.off("unhandledRejection", onRej);
+  assert.deepEqual(errs.map((e) => e?.message), []);
+  assert.equal($("#new-form").hidden, false);
 });

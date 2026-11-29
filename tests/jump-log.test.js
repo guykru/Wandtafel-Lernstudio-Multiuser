@@ -127,3 +127,20 @@ test("wird die Seite ordentlich entladen, steht das im Protokoll; endet sie ohne
   assert.match(texts.at(-2), /^Vorherige Seite endete ohne Abmeldung \(abgestürzt oder vom Browser beendet\); letztes Lebenszeichen \d{2}:\d{2}:\d{2}$/);
   assert.match(texts.at(-1), /^App geladen/);
 });
+test("ein Speicher, der beim Lesen scheitert, hält den Start nicht auf", () => {
+  const win = makeDom();
+  const storage = { getItem: (k) => { if (k.endsWith(".beat")) throw new Error("gesperrt"); return null; }, setItem() {} };
+  const log = createJumpLog(win, { storage });
+  assert.equal(log.list().at(-1).text, "App geladen");
+});
+test("eine sehr lange Lücke (Ruhezustand des Geräts) gilt nicht als Hänger", () => {
+  const { log, tick } = setup2();
+  tick(1000); tick(600000);
+  assert.match(log.list().at(-1).text, /^Pause von 10 min \(Ruhezustand oder angehaltenes Fenster\)$/);
+});
+test("hat der Browser den Tab entladen, um Speicher zu sparen, steht das statt «abgestürzt» im Protokoll", () => {
+  const a = setup2(); a.log.event("etwas");
+  const win = makeDom(); const mem = new Map([["wandtafel.jumps", a.mem.get("wandtafel.jumps")]]);
+  const log = createJumpLog(win, { storage: { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }, discarded: () => true });
+  assert.match(log.list().at(-2).text, /^Vorherige Seite wurde vom Browser entladen \(Speicher sparen\)/);
+});

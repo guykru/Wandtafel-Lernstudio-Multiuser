@@ -8,5 +8,5 @@ export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, ope
   set(open);
   mapTools.prepend(btn);
   todayBox.prepend(resumeBox);
-  return btn;
+  return set; // set(true): Eingabe öffnen (z. B. wenn die letzte Lektion gelöscht wurde)
 }

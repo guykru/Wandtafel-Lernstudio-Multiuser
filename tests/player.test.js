@@ -303,3 +303,35 @@ test("mit ausgeschaltetem Warten läuft Auto-Play auch über einen Schritt mit D
   player.go(0); await tick(); await tick(); await tick();
   assert.deepEqual(steps, [0, 1]);
 });
+
+// ---------- Pause nach dem letzten Satz (Ablauf läuft noch) ----------
+function flowSetup() {
+  const waits = [];
+  const raw = sampleLesson(); raw.steps[0].flow = ["a", "b"]; const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win);
+  const textEl = win.document.createElement("div"), demoEl = win.document.createElement("div"); const steps = [], states = [];
+  const voice = createVoice({ mode: "off", wait: noWait });
+  const player = createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay: true, pauseAtDemo: () => false, wait: () => new Promise((r) => { waits.push(r); }), onStep: (i) => steps.push(i), onState: (st) => states.push(st.playing) });
+  const release = async () => { for (let i = 0; i < 12; i++) { waits.splice(0).forEach((r) => r()); await tick(); } };
+  return { player, steps, states, waits, release };
+}
+test("Pause während der Ablauf am Schluss eines Schritts läuft: «Wiedergabe» beginnt den Schritt nicht von vorn, sondern macht weiter", async () => {
+  const { player, steps, waits, release } = flowSetup();
+  player.go(0); await tick(); await tick();
+  assert.ok(waits.length > 0, "der Ablauf läuft (wartet zwischen zwei Stationen)");
+  player.pause();
+  player.play(); await tick();
+  assert.deepEqual(steps, [0], "kein Neustart des Schritts");
+  assert.equal(player.state().playing, true);
+  await release();
+  assert.deepEqual(steps.slice(0, 2), [0, 1], "nach dem Ablauf geht es zum nächsten Schritt");
+});
+test("Pause während des Ablaufs, der Ablauf endet in der Pause: «Wiedergabe» geht zum nächsten Schritt statt den alten zu wiederholen", async () => {
+  const { player, steps, release } = flowSetup();
+  player.go(0); await tick(); await tick();
+  player.pause();
+  await release();
+  assert.deepEqual(steps, [0]); assert.equal(player.state().playing, false);
+  player.play(); await tick();
+  assert.deepEqual(steps.slice(0, 2), [0, 1]);
+});
