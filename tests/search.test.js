@@ -45,3 +45,8 @@ test("der Ausschnitt ist kurz und zeigt die Fundstelle auch in langem Text", () 
   assert.match(h.text, /Zielwort/);
   assert.match(h.text, /^…/);
 });
+test("ausgeblendete Karten der Lektion werden nicht gefunden", async () => {
+  const { cardKey } = await import("../src/review.js");
+  const hidden = { a: { hidden: [cardKey({ front: "Was ist VHDX?" })] } };
+  assert.deepEqual(searchContent(lessons, hidden, "virtuelle datenträger"), []);
+});

@@ -49,6 +49,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   if (tts?.onLine) tts.onLine(({ id }) => { if (lineCb) lineCb(id); });
 
   let denied = false;        // Vorlesen wurde für die App ausgeschaltet: dann spricht keine andere Stimme an ihrer Stelle
+  let liveRate = null;       // während einer Lesung gewähltes Tempo
   let blockCode = "", blockKnown = false; // warum die Claude-Stimme aussetzt und ob das Ende bekannt ist
   let blockedUntil = 0;      // Limit oder Ausfall: bis dahin kein neuer Versuch pro Schritt (ohne Ton oder, wenn so eingestellt, mit der eingebauten Stimme)
   // Protokoll der Abbrüche der Claude-Stimme (für «In diesem Fenster»): so lässt sich nachsehen, warum sie nicht gesprochen hat.
@@ -79,7 +80,8 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     if (batch.length) batches.push(batch);
     for (const b of batches) {
       if (!alive()) return { ok: true };
-      try { await tts.speak(b, rate ? { rate } : undefined); }
+      const now = liveRate ?? rate; // ein Tempowechsel während der Lesung gilt auch für ihre folgenden Stücke
+      try { await tts.speak(b, now ? { rate: now } : undefined); }
       catch (e) {
         if (!alive()) return { ok: true };
         return { ok: false, resumeAt: Math.max(0, Number(b[0].id)), code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
@@ -132,6 +134,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     // Tempo der laufenden Claude-Lesung ändern, ohne sie neu zu starten (ein Neustart zählt zum Kontingent). false: der Aufrufer muss neu starten.
     setRate(r) {
       if (active !== "claude" || typeof tts?.setRate !== "function") return false;
+      liveRate = r;
       try { Promise.resolve(tts.setRate(r)).catch(() => {}); } catch { return false; }
       return true;
     },
@@ -141,6 +144,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     systemVoices,
     setSystemVoice(uri) { chosenUri = uri || ""; },
     speak(lines, { onLine = () => {}, rate, mode: once } = {}) {
+      liveRate = null;
       if (finish) silence();
       halt();
       const list = Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && l.text) : [];

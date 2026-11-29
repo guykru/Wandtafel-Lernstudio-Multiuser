@@ -261,7 +261,7 @@ test("Suche findet Text in den Schritten und in Notizen; ein Klick öffnet die L
   const search = $("#map-search");
   search.value = "kerberos"; search.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
   assert.match($("#search-box").textContent, /Im Inhalt gefunden.*Notiz.*Wozu Kerberos\?/s);
-  assert.equal($("#map-search-msg").textContent, "");
+  assert.equal($("#map-search-msg").textContent, "1 Treffer im Inhalt");
   $(".search-hit").click(); await tick(40);
   assert.equal(win.location.hash, "#lektion");
   assert.match($(".count").textContent, /Schritt 3 \//);
@@ -291,4 +291,27 @@ test("nach dem Löschen einer Notiz bleibt der Fokus in «Meine Notizen»", asyn
   const del = $('[data-act="note-delete"]');
   del.click(); del.click(); await tick(40);
   assert.ok($("#notes").contains(win.document.activeElement), "Fokus: " + win.document.activeElement?.tagName);
+});
+test("Suche: Treffer nur im Inhalt werden angesagt, Enter öffnet den ersten, und ein Neuzeichnen der Karte lässt den Fokus auf dem Treffer", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 2, question: "Wozu Kerberos?", answer: "Für die Anmeldung.", at: NOW.toISOString() }] });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  const search = $("#map-search");
+  search.value = "kerberos"; search.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  assert.equal($("#map-search-msg").textContent, "1 Treffer im Inhalt");
+  const hit = $(".search-hit"); hit.focus();
+  await db.doc("lessons/l9").set({ ...sampleLesson(), id: "l9", title: "Neu dazu" }); await tick(60);
+  assert.equal(win.document.activeElement, hit, "der Treffer wurde nicht ersetzt");
+  search.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await tick(40);
+  assert.equal(win.location.hash, "#lektion");
+  assert.match($(".count").textContent, /Schritt 3 \//);
+});
+test("nach dem Löschen der letzten Notiz liegt der Fokus auf dem Fragefeld", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 0, question: "A?", answer: "a", at: NOW.toISOString() }] });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await openL1($, win);
+  const del = $('[data-act="note-delete"]');
+  del.click(); del.click(); await tick(40);
+  assert.equal(win.document.activeElement, $("#ask-input"));
 });

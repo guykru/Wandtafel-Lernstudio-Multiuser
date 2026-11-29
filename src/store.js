@@ -268,7 +268,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         if (!ready || !ok(from) || !ok(to) || from === to) return false;
         const p = await one(`progress/${lessonId}`);
         const cards = cleanCards(p?.cards);
-        if (!cards[from] || cards[to]) return false;
+        if (!cards[from]) return false; // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt
         cards[to] = cards[from]; delete cards[from];
         await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
         return true;

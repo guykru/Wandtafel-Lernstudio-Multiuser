@@ -1,3 +1,5 @@
+import { mergeCards } from "./extras.js";
+
 // Suche im Inhalt aller Lektionen: Schritte, Befehle, Begriffe, Karteikarten, «In der Praxis», eigene Notizen und Karten.
 const textOf = (v) => (typeof v === "string" ? v : typeof v?.text === "string" ? v.text : "");
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -26,7 +28,7 @@ export function searchContent(lessons, extras, query) {
     });
     for (const t of arr(l.terms)) look("Begriff", null, `${t?.term ?? ""}: ${t?.hint ?? ""}`);
     const x = extras?.[l.id];
-    for (const c of [...arr(l.cards), ...arr(x?.cards)]) look("Karteikarte", null, `${textOf(c?.front)} – ${textOf(c?.back)}`);
+    for (const c of mergeCards(l.cards, x)) look("Karteikarte", null, `${textOf(c?.front)} – ${textOf(c?.back)}`);
     for (const r of arr(l.practice?.requirements)) look("In der Praxis", null, r);
     for (const p of arr(l.practice?.pitfalls)) look("In der Praxis", null, `${p?.symptom ?? ""} – ${p?.cause ?? ""} – ${p?.fix ?? ""}`);
     for (const g of arr(l.practice?.guide)) look("In der Praxis", null, `${g?.title ?? ""} – ${g?.action ?? ""}`);

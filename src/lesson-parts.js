@@ -106,7 +106,8 @@ export function selftestPart(ctx, cur, lesson) {
     onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = { box: known ? (states[key]?.box ?? 0) + 1 : 0 }; store.rateCard(cur.id, key, known).catch(() => {}); } });
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Landkarte kann ihn vor längerer Zeit geladen haben.
   const first = async () => {
-    if (store.ready) { try { const p = (await store.listProgress({ fresh: true }))[cur.id]; if (p?.cards) states = { ...p.cards }; } catch { /* dann mit dem bekannten Stand */ } }
+    // höchstens 1.5 Sekunden warten: antwortet der Speicher nicht, beginnt der Test mit dem bekannten Stand
+    if (store.ready) { try { const p = (await Promise.race([store.listProgress({ fresh: true }), new Promise((r) => setTimeout(() => r({}), 1500))]))[cur.id]; if (p?.cards) states = { ...p.cards }; } catch { /* dann mit dem bekannten Stand */ } }
     if (!body.firstChild) start();
   };
   const box = h("details", { id: "selftest", class: "selftest" }, h("summary", { text: cards.length >= 3 ? "Selbsttest: 3 Fragen zur Lektion" : cards.length === 1 ? "Selbsttest: 1 Frage zur Lektion" : `Selbsttest: ${cards.length} Fragen zur Lektion` }), body);

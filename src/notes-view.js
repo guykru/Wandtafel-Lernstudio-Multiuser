@@ -12,7 +12,7 @@ export function notesPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       const inRange = n.step < lesson.steps.length;
       const del = h("button", { type: "button", "data-act": "note-delete", text: "Notiz löschen", onclick: async () => {
         if (del.getAttribute("data-sure") !== "1") { del.setAttribute("data-sure", "1"); del.textContent = "Wirklich löschen"; return; }
-        try { await changeExtras(cur.id, (x) => removeNote(x, n.id)); if (onLesson(cur)) { draw(); (box.querySelector('[data-act="note-delete"]') ?? box.querySelector("h3"))?.focus?.(); } } catch (e) { msg.textContent = messageOf(e); }
+        try { await changeExtras(cur.id, (x) => removeNote(x, n.id)); if (onLesson(cur)) { draw(); (box.querySelector('[data-act="note-delete"]') ?? box.ownerDocument.getElementById("ask-input"))?.focus?.(); } } catch (e) { msg.textContent = messageOf(e); }
       } });
       return h("div", { class: "note", "data-note": n.id },
         inRange ? h("button", { type: "button", class: "chip", "data-act": "note-step", onclick: () => goStep(n.step) }, h("span", { text: `Schritt ${n.step + 1}` }), n.stepTitle ? h("span", { translate: "no", text: ` – ${n.stepTitle}` }) : null)

@@ -205,6 +205,8 @@ export function createMapView(ctx) {
     const search = h("input", { id: "map-search", type: "search", placeholder: "Lektion oder Inhalt suchen", "aria-label": "Lektionen und ihren Inhalt durchsuchen" });
     const searchMsg = h("span", { id: "map-search-msg", class: "meta", role: "status" });
     const searchBox = h("div", { id: "search-box" });
+    let inside = [], insideKey = "[]";
+    const openHit = (id, step) => openLesson(id, { play: false, startAt: step ?? undefined });
     const applySearch = () => {
       const q = search.value.trim().toLowerCase();
       const nodes = [...svg.querySelectorAll(".node")];
@@ -214,10 +216,12 @@ export function createMapView(ctx) {
         g.classList.toggle("hit", hit); g.classList.toggle("dim", !!q && !hit);
         if (hit) { hitCount++; first ??= g; }
       }
-      // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen
-      const inside = searchContent(allLessons(), state.extras, q);
-      searchBox.replaceChildren(renderSearch(doc, inside, (id, step) => openLesson(id, { play: false, startAt: step ?? undefined })));
-      searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : inside.length ? "" : "Kein Treffer") : "";
+      // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen. Nur neu aufbauen, wenn sich die Treffer ändern (sonst ginge der Fokus verloren).
+      inside = searchContent(allLessons(), state.extras, q);
+      const key = JSON.stringify(inside);
+      if (key !== insideKey) { insideKey = key; searchBox.replaceChildren(renderSearch(doc, inside, openHit)); }
+      const n = inside.reduce((k, r) => k + r.hits.length, 0);
+      searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : n ? (n === 1 ? "1 Treffer im Inhalt" : `${n} Treffer im Inhalt`) : "Kein Treffer") : "";
       if (first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
       return nodes.filter((g) => g.classList.contains("hit"));
     };
@@ -227,6 +231,7 @@ export function createMapView(ctx) {
       ev.preventDefault();
       const found = applySearch();
       if (found.length === 1) openLesson(found[0].getAttribute("data-id"), { play: true });
+      else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });
     const applyZoom = () => { svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * mapZoom)}%`; };
     const zoomBy = (f) => { mapZoom = Math.max(0.3, Math.min(3, mapZoom * f)); applyZoom(); };
@@ -385,7 +390,7 @@ export function createMapView(ctx) {
       listSel.hidden = !listOn;
       listBox.hidden = !listOn || lessons.length === 0;
       mapWrap.hidden = listOn;
-      for (const b of mapOnly) b.hidden = listOn;
+      for (const b of mapOnly) b.hidden = listOn; searchBox.hidden = listOn;
       arrangeBtn.hidden = listOn || !store.ready; // ohne Speicher lässt sich keine Anordnung behalten
       tidyBtn.hidden = listOn || lessons.length === 0;
       if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: (id) => openLesson(id, { play: true }) }));

@@ -323,16 +323,17 @@ test("eine Liste, die während eines eigenen Schreibvorgangs gelesen wird, bleib
   await w;
   assert.equal((await s.listPositions()).a.x, 99);
 });
-test("moveCardState: der Stand einer Karte zieht auf den neuen Schlüssel um; ein vorhandener Stand am Ziel bleibt", async () => {
+test("moveCardState: der Stand einer Karte zieht auf den neuen Schlüssel um und ersetzt einen verwaisten Stand am Ziel", async () => {
   const db = fakeDb(), s = createStore(db, { now: () => new Date("2026-11-29T10:00:00Z") });
   await s.rateCard("l1", "c_aaaaaaaa", true);
   await s.rateCard("l1", "c_cccccccc", true); await s.rateCard("l1", "c_cccccccc", true);
   assert.equal(await s.moveCardState("l1", "c_aaaaaaaa", "c_bbbbbbbb"), true);
   let cards = db.data.get("progress/l1").cards;
   assert.equal(cards.c_bbbbbbbb.box, 1); assert.equal(cards.c_aaaaaaaa, undefined);
-  assert.equal(await s.moveCardState("l1", "c_bbbbbbbb", "c_cccccccc"), false, "am Ziel steht schon ein Stand");
+  // Am Ziel kann nur ein Stand einer früher gelöschten Karte liegen (gleiche Vorderseiten werden beim Bearbeiten abgelehnt): die bearbeitete Karte bringt ihren mit.
+  assert.equal(await s.moveCardState("l1", "c_cccccccc", "c_bbbbbbbb"), true);
   cards = db.data.get("progress/l1").cards;
-  assert.equal(cards.c_cccccccc.box, 2); assert.equal(cards.c_bbbbbbbb.box, 1);
+  assert.equal(cards.c_bbbbbbbb.box, 2); assert.equal(cards.c_cccccccc, undefined);
   assert.equal(await s.moveCardState("l1", "c_dddddddd", "c_eeeeeeee"), false, "nichts zu verschieben");
   assert.equal(await s.moveCardState("l1", "../x", "c_eeeeeeee"), false);
 });

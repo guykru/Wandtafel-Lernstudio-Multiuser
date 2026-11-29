@@ -313,3 +313,16 @@ test("setRate: während die Claude-Stimme spricht, wird das Tempo ohne Neustart 
   old.speak(lines, { onLine() {} }); await new Promise((r) => setTimeout(r, 2));
   assert.equal(old.setRate(1.2), false, "ältere Plattform ohne setRate");
 });
+test("setRate gilt auch für die folgenden Stücke derselben Lesung", async () => {
+  const log = []; const releases = [];
+  const tts = { onLine() {}, onState() {}, stop() {}, pause() {}, resume() {}, setRate(r) { log.push(["setRate", r]); },
+    speak(b, o) { log.push(["speak", o?.rate]); return new Promise((r) => releases.push(r)); } };
+  const v = mk({ tts, synth: fakeSynth(), mode: "claude" });
+  const long = [{ text: "a".repeat(1900) + ".", language: "de" }, { text: "b".repeat(1900) + ".", language: "de" }];
+  const p = v.speak(long, { onLine() {}, rate: 1 });
+  await new Promise((r) => setTimeout(r, 2));
+  v.setRate(1.5);
+  releases.shift()(); await new Promise((r) => setTimeout(r, 2));
+  releases.shift()(); await p;
+  assert.deepEqual(log, [["speak", 1], ["setRate", 1.5], ["speak", 1.5]]);
+});
