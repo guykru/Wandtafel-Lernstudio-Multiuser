@@ -2,6 +2,7 @@
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { collectImages, restoreImages } from "./backup.js";
 import { deleteImages } from "./images.js";
+import { imageAssetIds } from "./schema.js";
 import { voiceLogLines } from "./voice-log.js";
 import { jumpLogLines } from "./jump-log.js";
 
@@ -129,6 +130,15 @@ export async function showSettings(ctx) {
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
   // Jeder Satz als eigenes Stück: so lässt sich jeder für sich übersetzen.
   const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [doc.createTextNode(" ")] : []), h("span", { text: t })]));
+  // Rückfrage in der Seite (kein Dialogfenster): löst mit true oder false auf.
+  const askImport = (total, dup) => new Promise((done) => {
+    const end = (v) => { backupMsg.replaceChildren(); done(v); };
+    const yes = h("button", { type: "button", class: "primary", "data-act": "import-yes", text: "Einlesen", onclick: () => end(true) });
+    sentences(backupMsg, [`Die Sicherung enthält ${total === 1 ? "1 Lektion" : `${total} Lektionen`}.`, `${dup} davon gibt es schon: Inhalt und Fortschritt werden durch den Stand aus der Datei ersetzt.`,
+      "Notizen, eigene Karten und Auswahlfragen bleiben und werden ergänzt."]);
+    backupMsg.append(" ", yes, " ", h("button", { type: "button", "data-act": "import-no", text: "Abbrechen", onclick: () => end(false) }));
+    yes.focus?.();
+  });
   const backupFile = h("input", { id: "backup-file", type: "file", accept: "application/json,.json", "aria-label": "Sicherungsdatei auswählen" });
   backupFile.addEventListener("change", async () => {
     const file = backupFile.files?.[0];
@@ -140,11 +150,19 @@ export async function showSettings(ctx) {
       let dump; try { dump = JSON.parse(text); } catch { throw { code: "bad_backup", message: "Die Datei ist keine gültige Sicherung." }; }
       // Während des Einlesens setzt die App keinen Fortschritt zurück: er kommt aus der Datei.
       if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." }; // vor dem ersten Hochladen prüfen
+      // Gibt es Lektionen aus der Datei schon, zuerst fragen: sie werden samt Fortschritt ersetzt.
+      const mine = new Set(state.lessons.map((l) => l.id)), dup = dump.lessons.filter((l) => l && mine.has(l.id)).length;
+      if (dup && !(await askImport(dump.lessons.length, dup))) { backupMsg.textContent = "Nichts eingelesen."; try { backupFile.value = ""; } catch { /* egal */ } return; }
+      backupMsg.textContent = "Die Sicherung wird eingelesen …";
       state.importing = true;
       let res, pics;
       try {
         pics = await restoreImages(dump, assets, await store.getImageMap().catch(() => ({}))); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
-        try { res = await store.importAll(pics.dump); } catch (e) { await deleteImages(assets, pics.uploaded); throw e; } // nichts Verwaistes zurücklassen
+        try { res = await store.importAll(pics.dump); } catch (e) {
+          // Nichts Verwaistes zurücklassen – aber Bilder behalten, auf die schon geschriebene Lektionen zeigen.
+          const used = new Set((await store.listLessons().catch(() => pics.dump.lessons)).flatMap(imageAssetIds));
+          await deleteImages(assets, pics.uploaded.filter((id) => !used.has(id))); throw e;
+        }
         if (pics.moved) await store.saveImageMap(pics.moved).catch(() => {}); // beim nächsten Einlesen derselben Datei nichts doppelt hochladen
         state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();
         state.lessons = await store.listLessons();
