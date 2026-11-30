@@ -388,3 +388,10 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 
 **Ruhig (ohne jede Bewegung):** Der aktuelle Satz steht als Notiz auf der Tafel beim Element, von dem er handelt, mit gestrichelter Linie; ist darunter kein Platz, am nächsten freien Rand (auf vollen Tafeln dort, wo sie am wenigsten verdeckt, notfalls schmaler und gekürzt). Vorleseprogramme lesen weiterhin den Erklärtext. Klick oder Enter auf ein Element spricht seinen Satz nochmals; bei Kästen erscheint zusätzlich wie bisher «Mehr zu …».
 
+## Quellen und Aktualität (30.11.2026)
+
+- Die gründliche Recherche (geplanter Task) verwendet nur vertrauenswürdige Quellen: zuerst den Hersteller, dann wissenschaftlich belegte Quellen (begutachtete Artikel, Übersichtsarbeiten, Leitlinien; massgebend bei Themen ausserhalb der IT), ergänzend renommierte Fachblogs. Ob ein Blog renommiert ist, beurteilt der Task selbst (Entscheid Guy). Keine Foren, Frage-Antwort-Seiten, Seiten ohne Autor oder Datum, Inhaltsfarmen.
+- Immer der neueste Stand: neuere vertrauenswürdige Quelle gilt; Widersprüche werden in der Lektion genannt; bei Cloud-Themen eine Quelle älter als 12 Monate nur, wenn es keine neuere gibt.
+- Ohne Beleg keine Aussage: Findet der Task zum Kern eines Themas keine vertrauenswürdige Quelle, schreibt er keine Lektion; der Auftrag steht dann mit «Keine vertrauenswürdige Quelle gefunden.» in der Warteschlange (die Schnellversion bleibt). Als Hersteller gelten auch Open-Source-Projekte, Normungsgremien und Behörden. Nur für aktuelle Ereignisse zählen ergänzend anerkannte Redaktionen (mindestens zwei unabhängige). Wikipedia ist kein Beleg. Von Guy am 30.11.2026 bestätigt (Redaktionen bei aktuellen Ereignissen; ohne Quelle keine Lektion).
+- Die Regeln gelten, sobald der geplante Task den neuen Text hat (am 30.11.2026 aktualisiert).
+- Unter «Quellen» stehen neu Art (Hersteller, Wissenschaft, Fachblog) und Datum jeder Quelle; bei Cloud-Themen ist eine Quelle älter als 12 Monate als «evtl. veraltet» markiert. Gilt für neu recherchierte Lektionen; bestehende zeigen ihre Quellen wie bisher ohne Zusatz.
