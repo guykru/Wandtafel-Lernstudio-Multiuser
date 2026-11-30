@@ -346,4 +346,6 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - Der geplante Task bearbeitet alle offenen Einträge in einem Lauf. Bricht ein Lauf vorher ab (Limit, Länge), startet die App ihn erneut, solange das Fenster offen ist und noch etwas offen ist.
 - Während des Abarbeitens heisst der Knopf «Abarbeiten anhalten». Ein Lauf ohne Fortschritt beendet das Abarbeiten mit einer Meldung; am Schluss steht «abgearbeitet», bei Fehlern mit deren Anzahl.
 - Scheitert der Task am Nutzungslimit des Kontos, bleibt alles in der Warteschlange stehen, bis das Limit wieder frei ist.
-- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6).
+- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (regulär alle 3 Stunden und von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
+- Arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab. Ein Eintrag, der 30 Minuten ohne jede Änderung auf «in Arbeit» hängt, blockiert nicht. Höchstens 10 Startversuche je Klick. Ein hängender Start gilt nach 20 Sekunden als unklar.
+- Ist das Fenster geschlossen, macht erst der nächste reguläre Lauf weiter.

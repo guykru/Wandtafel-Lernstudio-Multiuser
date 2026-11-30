@@ -2,7 +2,7 @@
 const GUARD = 120000; // so lange nach einem Start kein zweiter: der laufende Task soll nicht doppelt angestossen werden
 
 // mcp: Connector-Zugang der App (oder null). task: { server, tool }. taskId(): ID des geplanten Tasks oder "". hasOpen(): steht noch etwas Offenes in der Warteschlange?
-export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, later = (fn, ms) => setTimeout(fn, ms) }) {
+export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, later = (fn, ms) => setTimeout(fn, ms), timeoutMs = 20000 }) {
   let firedAt = -Infinity, busy = false, follow = false;
   async function fire() {
     if (busy || now() - firedAt < GUARD) return "recent";
@@ -10,7 +10,10 @@ export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true
     if (!mcp) return "no_mcp";
     busy = true;
     try {
-      await mcp.callTool(task.server, task.tool, { trigger_id: taskId() });
+      let timer;
+      // Hängt der Aufruf (Netz, offene Freigabe im Hauptfenster), gilt der Start nach dem Zeitlimit als unklar.
+      const limit = new Promise((_, rej) => { timer = setTimeout(() => rej({ code: "server_unavailable" }), timeoutMs); });
+      try { await Promise.race([mcp.callTool(task.server, task.tool, { trigger_id: taskId() }), limit]); } finally { clearTimeout(timer); }
       firedAt = now();
       return "started";
     } catch (e) {

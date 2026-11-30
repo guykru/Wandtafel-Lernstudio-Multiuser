@@ -91,10 +91,11 @@ export function createMapView(ctx) {
     const left = (st.open ?? 0) + (st.working ?? 0);
     return {
       running: st.runs ? `Arbeitet alles ab: Lauf ${st.runs}, noch ${left} offen. Lass dieses Fenster offen, bis alles erledigt ist.`
-        : `Arbeitet alles ab: Ein Lauf ist schon unterwegs, danach geht es weiter. Noch ${left} offen; lass dieses Fenster offen.`,
+        : `Arbeitet alles ab: Ein Lauf ist schon unterwegs und arbeitet alles ab. Noch ${left} offen; lass dieses Fenster offen.`,
       done: st.failed ? `Die Warteschlange ist abgearbeitet, ${st.failed} mit Fehler.` : "Die Warteschlange ist abgearbeitet.",
       stalled: `Ein Lauf hat nichts abgearbeitet; das Abarbeiten hört hier auf. Noch ${st.open ?? 0} offen.`,
-      stopped: "Abarbeiten angehalten. Ein laufender Lauf macht noch fertig.",
+      stopped: "Abarbeiten angehalten. Ein Lauf, der schon arbeitet, bearbeitet trotzdem noch alle wartenden Einträge.",
+      limit: `Nach mehreren Starts hört das Abarbeiten hier auf. Noch ${st.open ?? 0} offen; «Jetzt abarbeiten» startet es erneut.`,
     }[st.kind] ?? runText(st.result, nextRunText());
   }
   function refreshQueue() {
