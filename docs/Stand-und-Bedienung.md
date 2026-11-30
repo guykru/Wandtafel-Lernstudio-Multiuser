@@ -72,6 +72,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Ein Thema, das schon anderswo hängt, steht an weiteren Stellen nur als markierter Verweis: «↪ Titel – steht schon unter: Elternthema».
 - **Kreise:** Verbinden sich Lektionen im Kreis, wird der Kreis an einer Stelle aufgetrennt. Führt von ausserhalb eine Verbindung in den Kreis, wird dort getrennt: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
 - Die flachen Sortierungen Titel, «Zuletzt gelernt» und Fortschritt bleiben wählbar.
+- In der Liste stehen Sortierung und «Als Karte» rechts, wie «Als Liste» auf der Karte (auch auf schmalen Fenstern).
 - **«Karte aufräumen»** ordnet Bäume neu an, Kinder unter den Eltern. Seit 30.11.2026 stehen verwandte Hauptthemen nebeneinander statt alphabetisch: verwandt sind Themen mit gemeinsamen Wörtern in Titel, Begriffen und Tipps oder mit einer Verbindung zwischen den Bäumen. Ohne Claude-Aufruf, bei gleichen Lektionen immer dieselbe Anordnung.
 - Auf schmalen Fenstern behält die Karte eine lesbare Mindestgrösse und lässt sich im Rahmen verschieben.
 
@@ -266,6 +267,8 @@ Unter Einstellungen → «In diesem Fenster»:
 - «Browser-Vollbild: verfügbar / nicht verfügbar».
 
 ## Sicherung
+
+- **Wo die Lektionen liegen:** in der Datenbank des Artifacts auf claude.ai, nicht auf GitHub. Das Repository enthält nur den Code (und Testdaten). Wer die App aus dem Repository einrichtet (EINRICHTUNG.md), beginnt mit einer leeren eigenen Datenbank. Lektionen weitergeben geht nur über eine Sicherungsdatei, die die andere Person in ihrer Kopie einliest; dabei kommen auch Fortschritt und Einstellungen mit.
 
 - Enthält Lektionen, eigene Bilder (bis 100 MB zusammen), Notizen, eigene Karten, Auswahlfragen, Landkarte, Fortschritt samt Kartenstand, offene Warteschlange, Tipps und Einstellungen.
 - **Einlesen:** Gibt es Lektionen aus der Datei schon, fragt die App zuerst. Inhalt und Fortschritt dieser Lektionen werden ersetzt. Notizen, eigene Karten und Auswahlfragen bleiben und werden ergänzt. Unsinnig grosse Kartenpositionen werden begrenzt.
