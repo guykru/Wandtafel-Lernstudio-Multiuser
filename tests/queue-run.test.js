@@ -60,3 +60,8 @@ test("runText: verständliche Meldung zu jedem Zustand", () => {
   assert.match(runText("no_mcp", "kurz nach 16:00"), /kurz nach 16:00/);
   assert.match(runText("started"), /gestartet/);
 });
+
+test("ein hängender Start gibt nach dem Zeitlimit «unclear» zurück statt ewig zu warten", async () => {
+  const run = createQueueRunner({ mcp: { callTool: () => new Promise(() => {}) }, task: TASK, taskId: () => "trig_abc", now: () => 5000000, timeoutMs: 30 });
+  assert.equal(await run.fire(), "unclear");
+});
