@@ -41,15 +41,18 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     if (at < text.length) p.appendChild(doc.createTextNode(text.slice(at)));
   }
 
-  function showLines(step, current) {
+  // Die Absätze entstehen einmal je Schritt; beim Satzwechsel wandert nur die Klasse «now» (ein Begriff im Text behält so den Tastaturfokus).
+  function showLines(step) {
     textEl.replaceChildren();
-    step.lines.forEach((l, k) => {
+    step.lines.forEach((l) => {
       const p = textEl.ownerDocument.createElement("p");
       fill(p, l.text);
       p.lang = l.language || "de"; // immer: die Seite selbst kann in einer anderen Sprache sein
-      if (k === current) p.className = "now";
       textEl.appendChild(p);
     });
+  }
+  function markLine(current) {
+    [...textEl.children].forEach((p, k) => p.classList.toggle("now", k === current));
   }
 
   // Zeichnet den Schritt: Bildschritte zeigen den Screenshot statt der Tafel.
@@ -83,7 +86,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     line = start - 1; finished = false;
     const isImage = draw(step);
     if (start > 0 && !isImage) for (const l of step.lines.slice(0, start)) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // Zeile für Zeile, damit die Reihenfolge von Zeigen und Verblassen stimmt
-    showLines(step, -1);
+    showLines(step);
     if (start === 0) onLine(index, -1, step.lines.length);
     if (!same) { renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index; }
     speaking = true;
@@ -97,7 +100,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       const shown = step.lines[k]?.reveal ?? [];
       if (isImage) pulseSpots(imageEl, shown);
       else { reveal(svg, shown); playAnim(svg, step.lines[k]?.anim); pointAt(svg, step.lines[k]?.focus ?? shown.at(-1) ?? null); }
-      showLines(step, k);
+      markLine(k);
     } }).then(async (result) => {
       if (my !== token) return;
       speaking = false;
@@ -140,7 +143,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     revealAll(svg);
     for (const l of step.lines) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // geerbte Zustände hat draw() schon gesetzt
     pointAt(svg, null);
-    showLines(step, -1);
+    showLines(step);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index;
     speaking = false; finished = true;
     line = step.lines.length - 1;
@@ -154,6 +157,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     go(i, from) { through = false; go(i, from); },
     show(i) { through = false; show(i); },
     seek(k) { through = false; go(index, k); },
+    // Den laufenden Satz neu beginnen (z. B. nach einem Tempowechsel): «Am Stück anhören» läuft dabei weiter.
+    resay(k) { go(index, k); },
     next() { through = false; if (index < lastOf()) go(index + 1); },
     prev() { through = false; if (index > 0) go(index - 1); },
     // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
@@ -172,6 +177,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     more() { if (ended && !playing && index < lastOf()) { const again = heard; go(index + 1); if (again) through = true; } },
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
     stepDone: () => finished && !speaking && !tail,
+    isSpeaking: () => speaking, // ein Satz des Schritts ist unterwegs (nicht in der Pause zwischen Schritten oder im Ablauf)
     state: () => ({ index, playing }),
     isThrough: () => through, // «Am Stück anhören» läuft
     position: () => ({ index, line }),

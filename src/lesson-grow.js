@@ -40,6 +40,12 @@ export function createGrowth({ h, lesson, stepList, stepBtns, stepBtn, planned =
 // Ein wartender Neuaufbau läuft, sobald er nichts wegnimmt: keine Wiedergabe, Schritt zu Ende gesprochen, kein offenes «Mehr zu …»,
 // nichts getippt, keine Bearbeitung (quiet()). Geprüft wird beim Aufruf und nach Eingaben, Klicks und Fokuswechseln in der Ansicht.
 // alive(): diese Ansicht ist noch die gezeigte. pending(): die wartende Funktion oder null. Liefert die Prüf-Funktion.
+// Neuere Fassung für eine andere, neu geöffnete Ansicht derselben Lektion: neu aufbauen, sobald dort nichts gestört wird (watchIdle); bis dahin ein Hinweis.
+export function refreshWhenIdle(c, run, waiting) {
+  c.onIdle = () => { c.onIdle = null; run(); };
+  c.tryIdle?.();
+  if (c.onIdle) c.notice?.(waiting);
+}
 export function watchIdle({ view, doc, alive, quiet, pending }) {
   const events = ["input", "focusout", "click"];
   const later = () => setTimeout(tryIdle, 0);
