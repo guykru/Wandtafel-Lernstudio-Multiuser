@@ -65,7 +65,7 @@ export function showLesson(ctx) {
     if (pendingFor(cur.id) || queuing) return;
     queuing = true;
     try {
-      const item = { type: quick ? "research" : "refresh", lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" };
+      const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" };
       const id = await store.enqueue(item);
       state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
       updateResearch();

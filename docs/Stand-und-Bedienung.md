@@ -314,7 +314,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - Der geplante Task bearbeitet alle offenen Einträge in einem Lauf. Bricht ein Lauf vorher ab (Limit, Länge), startet die App ihn erneut, solange das Fenster offen ist und noch etwas offen ist.
 - Während des Abarbeitens heisst der Knopf «Abarbeiten anhalten». Ein Lauf ohne Fortschritt beendet das Abarbeiten mit einer Meldung; am Schluss steht «abgearbeitet», bei Fehlern mit deren Anzahl.
 - Scheitert der Task am Nutzungslimit des Kontos, bleibt alles in der Warteschlange stehen, bis das Limit wieder frei ist.
-- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (regulär alle 3 Stunden und von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
+- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag (seit 1.12.2026 zuerst Aufträge mit Vorrang aus einer Lektion) und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (regulär alle 3 Stunden und von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
 - Arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab. Ein Eintrag, der 30 Minuten ohne jede Änderung auf «in Arbeit» hängt, blockiert nicht. Höchstens 10 Startversuche je Klick. Ein hängender Start gilt nach 20 Sekunden als unklar.
 - Ist das Fenster geschlossen, macht erst der nächste reguläre Lauf weiter.
 
@@ -374,3 +374,10 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - **Am Stück, Einzelheiten:** Gilt nur mit hörbarer Stimme. Ist die Stimme aus oder stumm, bleibt es beim eigenen Lesetempo (dann gelten «Schritte automatisch nacheinander abspielen» und «wartet nach Demo oder Bild» wie früher). «Weiter», «Zurück», die Schrittübersicht und «Schritt wiederholen» springen nur; die Wiedergabe läuft von dort weiter bis zum Schluss. Nur «Pause» hält an. Das gilt in beiden Versionen, auch in «Klar strukturiert».
 - Ältere Stellen in diesem Dokument, die Auto-Play, den Halt nach Demo oder Bild, das Stehenbleiben in «Klar strukturiert» oder einen offenen «Inhalt» als Standard beschreiben, gelten nur noch mit ausgeschaltetem «am Stück» bzw. sind durch diesen Abschnitt ersetzt.
 - Erwähnungen für die Kreide: nur ganze Wörter und Namen ab 4 Zeichen; Sätze mit eigenem Zeigeziel (`focus`) behalten dieses.
+
+## Änderungen vom 1.12.2026
+
+- **Anleitung (Info-Knopf)** beschreibt «am Stück», «Stumm» und den Recherche-Knopf in der Kopfzeile.
+- **Landkarte:** zeigt als Standard immer die ganze Karte, auch nach «Karte aufräumen» und wenn Lektionen dazukommen. Wer von Hand zoomt, behält den Zoom, bis «Ganze Karte» gedrückt wird.
+- **«Gründlich recherchieren», «Aktualisieren» und «Nur Probleme und Praxis prüfen» aus einer Lektion haben Vorrang** (Feld `first`): Der Task wird wie bisher sofort gestartet und nimmt diese Aufträge vor allen anderen wartenden (z. B. aus «Alle Lektionen erneuern»). Der Knopf zeigt «Als Nächstes an der Reihe» statt «Wartet – nächster Lauf …». Läuft schon ein Lauf mit einem anderen Eintrag, kommt der Auftrag danach bzw. in einem zweiten Lauf an die Reihe; ist das Nutzungslimit aufgebraucht, wartet auch er.
+- Vorrang im Einzelnen: gilt nur für Recherche, Aktualisieren und Prüfen, nie für Website- oder PDF-Aufträge (die bleiben zuletzt). «Als Nächstes an der Reihe» steht auch, wenn der Sofortstart nicht möglich war; dann sagt die Meldung daneben, wann der nächste Lauf kommt. Eine eingelesene Sicherung übernimmt den Vorrang nicht.

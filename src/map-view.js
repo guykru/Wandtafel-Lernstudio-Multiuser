@@ -24,7 +24,7 @@ export function createMapView(ctx) {
   const { drain, deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let arranging = false; // «Karte aufräumen» speichert gerade (auch über ein Neuzeichnen der Ansicht hinweg)
-  let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
+  let mapZoom = null; // null = ganze Karte (Standard, auch nach dem Aufräumen); Zahl = von Hand gezoomt (1 = Grundgrösse der Punkte), bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
   // Direkt löschen (Karte oder Liste). War der Tastaturfokus dort, geht er danach zum Nachbarn statt verloren.
   function deleteHere(id, title) {
@@ -221,9 +221,10 @@ export function createMapView(ctx) {
       if (found.length === 1) openLesson(found[0].getAttribute("data-id"), { play: true });
       else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });
-    const applyZoom = () => { svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * mapZoom)}%`; svg.style.setProperty("--zoom", String(mapZoom)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
-    const zoomBy = (f) => { mapZoom = Math.max(0.3, Math.min(3, mapZoom * f)); applyZoom(); };
-    const zoomFit = () => { mapZoom = MAP.w / (mapParts?.mapW ?? MAP.w); applyZoom(); };
+    const fitZoom = () => MAP.w / (mapParts?.mapW ?? MAP.w);
+    const applyZoom = () => { const z = mapZoom ?? fitZoom(); svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * z)}%`; svg.style.setProperty("--zoom", String(z)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
+    const zoomBy = (f) => { mapZoom = Math.max(Math.min(0.3, fitZoom() * 0.5), Math.min(3, (mapZoom ?? fitZoom()) * f)); /* sehr breite Karte: die Untergrenze liegt unter «ganze Karte» */ applyZoom(); };
+    const zoomFit = () => { mapZoom = null; applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });
     const arrangeBtn = h("button", { type: "button", "data-act": "arrange", text: "Karte aufräumen", onclick: () => {
       if (arranging) return; // läuft schon: kein zweiter, paralleler Lauf (Prüfung 7)
@@ -247,7 +248,7 @@ export function createMapView(ctx) {
                 if (mapParts) refreshMap();
                 return;
               }
-              mapZoom = 1;
+              mapZoom = null;
               if (mapParts) refreshMap();
             } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); }
           } }),

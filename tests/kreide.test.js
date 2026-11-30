@@ -180,3 +180,13 @@ test("Anleitung: beschreibt am Stück, Stumm und den Recherche-Knopf im Kopf; je
   assert.doesNotMatch(text, /«Mehr» → «Gründlich recherchieren»|automatisches Weiterlaufen/);
   for (const li of box.querySelectorAll("li")) assert.ok(EN.has(li.textContent), li.textContent);
 });
+
+test("«Gründlich recherchieren» in der Lektion legt den Auftrag mit Vorrang an (first: true)", async () => {
+  const { win, db, $ } = await boot({ voice: "off", autoPlay: false });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="research"]'));
+  $('[data-act="research"]').click();
+  await waitFor(() => [...db.data.keys()].some((k) => k.startsWith("queue/")));
+  const q = db.data.get([...db.data.keys()].find((k) => k.startsWith("queue/")));
+  assert.equal(q.first, true); assert.equal(q.type, "research");
+  await waitFor(() => /Als Nächstes an der Reihe/.test($('[data-act="research"]').textContent));
+});
