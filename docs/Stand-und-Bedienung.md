@@ -281,8 +281,8 @@ Automatisch getestet (971 Tests), von vierunddreissig unabhängigen Reviews durc
 11. Mehrere und alle Lektionen löschen mit echten Daten (bei «alle» die Sicherung zuerst herunterladen und wieder einlesen).
 12. Pause mitten im Satz mit der Claude-Stimme, kurz und nach mehreren Minuten.
 13. Symbolknöpfe im Kontrastmodus des Systems.
-15. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen.
 14. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
+15. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen.
 
 ## Aufbau des Codes
 
