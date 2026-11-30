@@ -1,0 +1,37 @@
+// Abschluss der Lektion (Paket B, Variante A): nach dem letzten Schritt eine Karte unter der Tafel.
+// Kernpunkte (die Schritte), kurze Abrufübung, nächstes Thema und was mit den Karteikarten geschieht.
+export function endCard(ctx, { lesson, cards, onTest, onNext }) {
+  const { h, doc, keepSetting, learnMode, state } = ctx;
+  const box = h("section", { id: "lesson-end", class: "lesson-end", role: "status", "aria-labelledby": "lesson-end-head" });
+  box.hidden = true;
+  const offerOn = () => state.settings?.learnOffer !== false;
+  const cardsLine = () => {
+    const n = cards.length;
+    if (!n) return null;
+    if (learnMode()) return h("p", { class: "meta", text: n === 1 ? "Die Karte dieser Lektion kommt ab morgen wieder." : `Die ${n} Karten dieser Lektion kommen ab morgen wieder.` });
+    if (!offerOn()) return null;
+    // Modus Entdecken: einmal anbieten, was die verteilte Wiederholung bringt – ohne den Modus aufzudrängen.
+    const line = h("p", { class: "meta end-offer" },
+      h("span", { text: n === 1 ? "Soll die Karte dieser Lektion ab morgen wiederkommen? (Modus «Lernen») " : `Sollen die ${n} Karten dieser Lektion ab morgen wiederkommen? (Modus «Lernen») ` }),
+      h("button", { type: "button", "data-act": "end-learn-yes", text: "Ja", onclick: () => { doc.querySelector('[data-purpose="learn"]')?.click(); } }), " ",
+      h("button", { type: "button", "data-act": "end-learn-no", text: "Nein", onclick: () => line.remove() }), " ",
+      h("button", { type: "button", "data-act": "end-learn-never", text: "Nicht mehr fragen", onclick: () => { keepSetting({ learnOffer: false }); line.remove(); } }));
+    return line;
+  };
+  const draw = () => {
+    const next = lesson.next?.[0]?.topic;
+    box.replaceChildren(
+      h("h3", { id: "lesson-end-head", class: "hand" }, h("span", { text: "Lektion fertig: " }), h("span", { translate: "no", text: lesson.title })),
+      h("p", { class: "meta", text: lesson.steps.length === 1 ? "Das war der Schritt:" : `Das waren die ${lesson.steps.length} Schritte:` }),
+      h("ol", { class: "end-steps", translate: "no" }, ...lesson.steps.map((st) => h("li", { text: String(st.title ?? "") }))),
+      h("div", { class: "controls" },
+        cards.length ? h("button", { type: "button", class: "primary", "data-act": "end-test", text: cards.length >= 3 ? "Kurz prüfen: 3 Fragen" : "Kurz prüfen", onclick: onTest }) : null,
+        next ? h("button", { type: "button", "data-act": "end-next", onclick: onNext }, h("span", { text: "Nächstes Thema: " }), h("span", { translate: "no", text: next })) : null),
+      cardsLine());
+  };
+  return {
+    box,
+    show() { if (!box.hidden) return; draw(); box.hidden = false; },
+    hide() { box.hidden = true; },
+  };
+}

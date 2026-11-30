@@ -801,3 +801,10 @@ svg.board .gone.now { transition: none; }
 :root[data-theme="paper"] #set-queue-task[aria-invalid="true"] { border-color: #B3261E; }
 .compact-head .suggest { left: auto; right: 0; max-width: calc(100vw - 32px); } /* Vorschläge ragen auf schmalen Fenstern nicht über den Rand */
 .topiclist .topic-main { flex-wrap: nowrap; } .topiclist .topic-main > .linklike { min-width: 0; overflow-wrap: anywhere; } .topiclist .topic-main > .badge { flex: none; }
+
+/* Abschluss der Lektion (Paket B, Variante A): Karte unter dem Erklärtext */
+.lesson-end { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 12px; }
+.lesson-end h3 { margin: 0 0 6px; }
+.lesson-end .end-steps { margin: 4px 0 10px; padding-left: 22px; }
+.lesson-end .controls { flex-wrap: wrap; gap: 8px; }
+.lesson-end .end-offer button { margin-left: 4px; }
