@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 16:40 Uhr (zuletzt: Prüfung 5 der ganzen App inklusive Sicherheit). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+Stand: 30.11.2026, 18:30 Uhr (zuletzt: Optimierung, Pakete A, B und C). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
 
 ## Orte
 
@@ -142,7 +142,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 | Befehle | Befehle des Schritts mit «Kopieren» | Wenn der Schritt Befehle hat |
 | Ausprobieren | Demo des Schritts | Wenn der Schritt eine Demo hat |
 | Fragen und Notizen | Fragefeld, Lernbegleiter, Antwort, «Meine Notizen» | Immer |
-| Selbsttest (Modus Lernen: «Üben») | Fragen aus den Karteikarten; im Modus Lernen zusätzlich «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice» | Wenn die Lektion Karten oder Lernhilfen hat |
+| Üben (immer so benannt) | Fragen aus den Karteikarten; im Modus Lernen zusätzlich «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice» | Wenn die Lektion Karten oder Lernhilfen hat |
 
   Bei einem neuen Schritt (auch per Klick auf den Schritt-Knopf) gilt wieder «Erklärung» – ausser du tippst gerade im offenen Reiter oder hast dort Fragen angefangen; dann bleibt er stehen. Ein Punkt am Reiter zeigt Inhalt an. Pfeiltasten, Pos1 und Ende wechseln den Reiter.
 - Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16).
@@ -337,7 +337,7 @@ Unter Einstellungen → «Daten und Technik» → «Dieses Fenster»:
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1091 Tests), von vierundfünfzig unabhängigen Reviews durchgesehen (darunter fünf Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen plus Sicherheit mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1124 Tests), von siebenundfünfzig unabhängigen Reviews durchgesehen (darunter fünf Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen plus Sicherheit mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -391,3 +391,30 @@ Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle
 - Bewusst offen: Wer eine geteilte Kopie sieht, kann Einstellungen und Warteschlange lesen (siehe EINRICHTUNG.md, «Grenzen»). Wer nur ansieht, kann «Jetzt abarbeiten» drücken (geringes Risiko). Google Fonts werden von Google geladen.
 - «?» schaltet die Anleitung weiterhin um: bei offener Anleitung schliesst es sie (so festgelegt).
 - Empfehlung an Guy: Dem geplanten Task die Connectors «Claude_Docs» und «Claude_Code_Remote» entfernen; er braucht sie nicht.
+
+## Optimierung (30.11.2026, Pakete A, B und C)
+
+Zwei unabhängige Prüfungen (Leistung/Code, Bedienung/Lernwert) mit Vorschlägen; Guy hat alle drei Pakete gewählt, bei B jeweils Variante A (Mockups: https://claude.ai/artifact/DRKEdneGqTn6JGJ4Uberba).
+
+**Bedienung**
+- «Klar strukturiert»: Schritte laufen nicht mehr von selbst weiter, ausser man schaltet es in den Einstellungen selbst ein (Feld `autoChosen`). Nach jedem Schritt: «Schritt n fertig. Weiter mit → oder «Weiter».»
+- Häkchen auf der Landkarte heisst nur noch «fertig» (alle Schritte gesehen); «recherchiert» zeigt der durchgezogene Rahmen. Legende mit «✓ fertig». Der Reiter heisst immer «Üben».
+- Schmale Fenster (unter 600 px): «Inhalt» ist anfangs zu, damit die Tafel sichtbar ist.
+- Kleiner Abstand unter der Werkzeugzeile der Landkarte. «Lektionen löschen» steht jetzt in der Werkzeugzeile (neben «Als Liste»).
+
+**Lernen**
+- Abschlusskarte nach dem letzten Schritt: Schritte als Liste, «Kurz prüfen» (öffnet «Üben»), «Nächstes Thema», Hinweis zu den Karten. Im Modus Entdecken einmal: «Sollen die Karten ab morgen wiederkommen?» (Ja / Nein / Nicht mehr fragen, Feld `learnOffer`).
+- «Heute» (Kopf Kompakt): nummeriert, zuerst fällige Karten (mit Anzahl Lektionen und Minuten), dann Weiterlernen; nur der erste offene Punkt ist gefüllt. «heute fällig» steht nicht mehr doppelt im Rückblick.
+- Karteikarten: zuoberst «Heute fällig: n Karten aus m Lektionen» mit «Wiederholen» (gemischt nur mit eingeschalteter «Gemischter Wiederholung»). Beim Wiederholen: «Antwort zeigen», Tasten Leertaste / G / N, freiwilliges Feld «Deine Antwort» mit Vergleich (abweichende Wörter markiert).
+- Aus den Befehlen einer Lektion entstehen bis zu 6 Karten («Welcher Befehl (PowerShell)? …»). Sie lassen sich im Karten-Editor ausblenden. Hinweis: Bestehende, angefangene Lektionen mit Befehlen bekommen damit sofort neue fällige Karten.
+- «Erklär es selbst»: drei Leitfragen zur Auswahl (Zweck, Ausfall, Vergleich mit dem Vorwissen); die gewählte geht an Claude mit.
+- Tafel auf breiten Fenstern höchstens rund 55 % der Fensterhöhe. Bei 900 px Höhe und offenem «Inhalt» beginnt der Erklärtext trotzdem knapp unter dem Rand.
+
+**Technik**
+- Start: Datenbank-Abfragen gleichzeitig, Warteschlange einmal gelesen. Begriffe und Tipps suchen zuerst in der Liste im Speicher, ohne Treffer in der Datenbank.
+- Landkarte wird nur neu gezeichnet, wenn sich etwas für sie Relevantes ändert (`mapKey` in `src/sync.js`).
+- Englisches Wörterbuch und Einstellungen laden erst bei Bedarf; scheitert das Wörterbuch, bleibt die Oberfläche deutsch.
+- Abgleich der Lektionen in `src/sync.js`, Abschlusskarte in `src/lesson-end.js`, Befehlskarten in `src/command-cards.js`. app.js hat wieder Luft (rund 410 von 450 Zeilen).
+- styles.css: überschriebene Deklarationen entfernt, Abschnitte nach Bausteinen benannt (nicht umsortiert, um die Reihenfolge der Regeln nicht zu ändern).
+- Tests laufen parallel (`--test-concurrency=4`): rund 30 statt 75 Sekunden. Feste Pausen in den Tests bleiben ausser beim unsteten Test (Helfer `waitFor`).
+- Bewusst gelassen: Diagnose-Mitschnitt läuft weiter; die Inhaltssuche auf der Karte wird bei reinen Textänderungen einer Lektion erst beim nächsten Neuzeichnen nachgeführt.
