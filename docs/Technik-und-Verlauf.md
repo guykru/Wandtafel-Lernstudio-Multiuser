@@ -1,0 +1,95 @@
+# Wandtafel Lernstudio – Technik und Verlauf
+
+Stand: 30.11.2026. Ergänzt «Wandtafel Lernstudio – Stand und Bedienung» (was die App kann) um Technik, Veröffentlichen, Fehlersuche und die Änderungen aus den Prüfungen. Kopie im Repository unter `docs/Technik-und-Verlauf.md`.
+
+## Protokolle zur Fehlersuche
+
+Unter Einstellungen → «Daten und Technik» → «Dieses Fenster»:
+
+- «Stimme: n Einträge in dieser Sitzung»: Abbrüche der Claude-Stimme, lange Pausen («zu lange pausiert · geht nach «Wiedergabe» beim Satz weiter») und ein Zeitlimit ohne Pause («Zeitlimit der Stimme · geht beim Satz weiter»).
+- **«Ansicht und Vollbild: n Einträge in dieser Sitzung»** (höchstens 30, übersteht ein Neuladen, solange der Tab offen bleibt; zwei Instanzen im selben Tab mischen ihre Einträge):
+
+| Eintrag | Bedeutung |
+|---|---|
+| «von 0 nach 434 · Seitenhöhe … · Fokus … · Auslöser … · n ms nach: …» | Die Ansicht ist ohne Eingabe gesprungen. Der Auslöser nennt einen Aufruf aus der Seite (mit Datei und Zeile) oder «kein Aufruf aus der App (Browser oder Umgebung)» |
+| «App geladen (neu geladen / erster Aufruf)» | Die Seite wurde geladen |
+| «App geladen … – vermutlich zweites Fenster der App im selben Tab (oder Absturz direkt vor dem Neuladen)» | Beim Laden gab es ein frisches Lebenszeichen einer anderen Instanz |
+| «Seite wird entladen» | Ordentliches Neuladen oder Schliessen |
+| «Vorherige Seite endete ohne Abmeldung … letztes Lebenszeichen hh:mm:ss» | Absturz, oder der Browser hat die Seite beendet |
+| «Vorherige Seite wurde vom Browser entladen (Speicher sparen) …» | Der Browser hat den Tab im Hintergrund entladen; kein Absturz |
+| «Seite hat n s nicht reagiert» | Die App hing (Lücke von 4 Sekunden bis 2 Minuten) |
+| «Pause oder Hänger von n min (meist Ruhezustand oder angehaltenes Fenster)» | Lücke über 2 Minuten |
+| «Browser-Vollbild ein / aus», «… von aussen beendet» | Zustand des Browser-Vollbilds |
+| ««App aktualisieren» gedrückt» | Der Knopf in den Einstellungen wurde benutzt |
+
+- «Browser-Vollbild: verfügbar / nicht verfügbar».
+
+## Wichtig beim Veröffentlichen
+
+- Jede neu veröffentlichte Fassung lädt eine offene App neu. Das beendet ein laufendes Browser-Vollbild und eine laufende Wiedergabe. Am 29.11.2026 führten mehrere Veröffentlichungen kurz nacheinander dazu, dass Guy im Browser immer wieder aus dem Vollbild fiel; nach einer Pause blieb das Vollbild an.
+- Darum: Änderungen bündeln statt mehrmals kurz hintereinander veröffentlichen. Sagt Guy «nicht veröffentlichen», sammeln und auf «weiter» warten.
+
+## Aufbau des Codes
+
+- `src/app.js` (rund 410 Zeilen, Limit 450): Start, Zustand, Kopfzeile, Hinweise, Tastatur, Wechsel zwischen den Ansichten. Abgleich der Lektionen in `src/sync.js`.
+- `src/messages.js`: Beschriftungen und Meldungen zu Fehlern (`messageOf`, `formatDate`). `src/undo-delete.js`: Löschen einer Lektion mit «Rückgängig» (`has`, `start`, `cancel`, `cancelAll`).
+- Bedienung (30.11.2026): `quick-open.js` (Suchfenster und `findLessons`), `suggest.js` (Vorschläge unter dem Suchfeld der Landkarte), `keys.js` (Tastenkürzel und ihre Liste), `intro.js` (Info-Kasten), `swipe.js` (Wischen). Tests: `tests/ui-parts.test.js`, `tests/ui-app.test.js`.
+- Sofort starten: `live-create.js` (begleitet eine entstehende Lektion: speichern, öffnen, wachsen lassen, Abgleich übergehen), `generate.js` (`onDraft`, Anhang parallel), `player.js` (`more()`), `lesson-view.js` (`cur.grow`, `cur.settle`). Tests: `tests/sofort-generate.test.js`, `tests/sofort-app.test.js`.
+- Kopfzeile: `logo.js` (Logo, Seitensymbol, Dock), `fullscreen.js` (Browser-Vollbild über einen Soll-Zustand).
+- Landkarte: `map-view.js` (365 Zeilen, Limit 480), `paths-view.js` (Zeilen der Lernpfade), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
+- Lektion: `lesson-view.js` (Limit 480), `lesson-head.js` (Abzeichen im Kopf, «Inhalt»), `lesson-lower.js` (unterer Teil: Begriffe, «Wie weiter?», Rückverweise, Bild hinzufügen, Löschen), `lesson-grow.js` (wachsende Schrittleiste, `watchIdle` für den wartenden Neuaufbau), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
+- Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
+- Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
+- Übergreifend: `extras.js`, `backup.js` (auch `saveBackup` für Einstellungen und «Alle Lektionen löschen»), `queue-run.js`, `sources.js` (Eingabe einordnen, PDF, nächster Lauf), `voice.js`, `voice-log.js`, `jump-log.js` (Sprünge, Neuladen, Hänger, Vollbild).
+- Tests zu den Befunden der App-Prüfungen: `tests/pruefung.test.js`, `tests/pruefung4.test.js` (vierte Prüfung); Animationen: `tests/anim.test.js`.
+- Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-30-lektion-unten-design.md`).
+- Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests. Tests halten die Grösse der Hauptdateien fest.
+- Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 30.11.2026 für die Produktnamen gemacht).
+- Eine neue Sammlung in der Datenbank braucht eine Regel in der Deklaration (siehe `EINRICHTUNG.md`).
+- ESLint kommt seit 30.11.2026 mit `npm install` (`npm run lint`).
+- Arbeitsweise: Superpowers-Skills (Tests zuerst, unabhängige Prüfung nach jedem Paket, Abschluss mit frischem Testlauf). Nach Korrekturen wird selbständig zusammengeführt und veröffentlicht, gebündelt (siehe «Wichtig beim Veröffentlichen»).
+- Falle bei Klassennamen: `styles.css` ist eine einzige Datei. Vor einem neuen, kurzen Klassennamen danach suchen (am 30.11.2026 kollidierten `.quick` mit der Legende und `.bar` mit der Titelleiste der Demo-Fenster).
+- Falle beim Bearbeiten: Viele Zeilen enthalten mehrere Anweisungen. Ein Kommentar am Zeilenende mitten in einer solchen Zeile schluckt den Rest der Zeile.
+- Die beiden Dokumente: im Repository unter `docs/Stand-und-Bedienung.md` und `docs/Technik-und-Verlauf.md` pflegen und von dort ins Project schreiben (je Datei unter 25 000 Tokens halten, sonst lässt sie sich nicht in einem Stück einlesen).
+
+## Prüfung 5 (30.11.2026)
+
+Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle Befunde behoben:
+- Bricht das Schreiben einer Lektion mittendrin ab, bleiben die fertigen Schritte und der schon laufende Anhang (Begriffe, Karten) erhalten; die Lektion gilt als unvollständig.
+- Nach «Rückgängig» steht der Fokus wieder auf der Lektion. «?» öffnet die Anleitung direkt bei «Tastenkürzel». Escape beendet im Vollbild das Vollbild.
+- «Gespeichert» und Fehler stehen in der klebenden Abschnittsleiste der Einstellungen.
+- Sicherheit: Aufträge aus einer Sicherung laufen erst nach Freigabe. Eingelesene Einstellungen werden geprüft und gekürzt. Der pdf.js-Worker läuft nur mit passender Prüfsumme und ohne eval. Der Task-Text grenzt fremde Inhalte ab und verbietet andere Werkzeuge.
+- Bewusst offen: Wer eine geteilte Kopie sieht, kann Einstellungen und Warteschlange lesen (siehe EINRICHTUNG.md, «Grenzen»). Wer nur ansieht, kann «Jetzt abarbeiten» drücken (geringes Risiko). Google Fonts werden von Google geladen.
+- «?» schaltet die Anleitung weiterhin um: bei offener Anleitung schliesst es sie (so festgelegt).
+- Empfehlung an Guy: Dem geplanten Task die Connectors «Claude_Docs» und «Claude_Code_Remote» entfernen; er braucht sie nicht.
+
+## Optimierung (30.11.2026, Pakete A, B und C)
+
+Zwei unabhängige Prüfungen (Leistung/Code, Bedienung/Lernwert) mit Vorschlägen; Guy hat alle drei Pakete gewählt, bei B jeweils Variante A (Mockups: https://claude.ai/artifact/DRKEdneGqTn6JGJ4Uberba).
+
+**Bedienung**
+- «Klar strukturiert»: Schritte laufen nicht mehr von selbst weiter, ausser man schaltet es in den Einstellungen selbst ein (Feld `autoChosen`). Nach jedem Schritt: «Schritt n fertig. Weiter mit → oder «Weiter».»
+- Häkchen auf der Landkarte heisst nur noch «fertig» (alle Schritte gesehen); «recherchiert» zeigt der durchgezogene Rahmen. Legende mit «✓ fertig». Der Reiter heisst immer «Üben».
+- Schmale Fenster (unter 600 px): «Inhalt» ist anfangs zu, damit die Tafel sichtbar ist.
+- Kleiner Abstand unter der Werkzeugzeile der Landkarte. «Lektionen löschen» steht wie vorher unter der Karte (Wunsch von Guy).
+
+**Lernen**
+- Abschlusskarte nach dem letzten Schritt: Schritte als Liste, «Kurz prüfen» (öffnet «Üben»), «Nächstes Thema», Hinweis zu den Karten. Im Modus Entdecken einmal: «Sollen die Karten ab morgen wiederkommen?» (Ja / Nein / Nicht mehr fragen, Feld `learnOffer`).
+- «Heute» (Kopf Kompakt): feste Reihenfolge ohne Nummern (Nummern auf Wunsch von Guy entfernt), zuerst fällige Karten (mit Anzahl Lektionen und Minuten), dann Weiterlernen; nur der erste offene Punkt ist gefüllt. «heute fällig» steht nicht mehr doppelt im Rückblick.
+- Karteikarten: zuoberst «Heute fällig: n Karten aus m Lektionen» mit «Wiederholen» (gemischt nur mit eingeschalteter «Gemischter Wiederholung»). Beim Wiederholen: «Antwort zeigen», Tasten Leertaste / G / N, freiwilliges Feld «Deine Antwort» mit Vergleich (abweichende Wörter markiert).
+- Aus den Befehlen einer Lektion entstehen bis zu 6 Karten («Welcher Befehl (PowerShell)? …»). Sie lassen sich im Karten-Editor ausblenden. Hinweis: Bestehende, angefangene Lektionen mit Befehlen bekommen damit sofort neue fällige Karten.
+- «Erklär es selbst»: drei Leitfragen zur Auswahl (Zweck, Ausfall, Vergleich mit dem Vorwissen); die gewählte geht an Claude mit.
+- Tafel auf breiten Fenstern höchstens rund 55 % der Fensterhöhe. Bei 900 px Höhe und offenem «Inhalt» beginnt der Erklärtext trotzdem knapp unter dem Rand.
+
+**Technik**
+- Start: Datenbank-Abfragen gleichzeitig, Warteschlange einmal gelesen. Begriffe und Tipps suchen zuerst in der Liste im Speicher, ohne Treffer in der Datenbank.
+- Landkarte wird nur neu gezeichnet, wenn sich etwas für sie Relevantes ändert (`mapKey` in `src/sync.js`).
+- Englisches Wörterbuch und Einstellungen laden erst bei Bedarf; scheitert das Wörterbuch, bleibt die Oberfläche deutsch.
+- Abgleich der Lektionen in `src/sync.js`, Abschlusskarte in `src/lesson-end.js`, Befehlskarten in `src/command-cards.js`. app.js hat wieder Luft (rund 410 von 450 Zeilen).
+- styles.css: überschriebene Deklarationen entfernt, Abschnitte nach Bausteinen benannt (nicht umsortiert, um die Reihenfolge der Regeln nicht zu ändern).
+- Tests laufen parallel (`--test-concurrency=4`): rund 30 statt 75 Sekunden. Feste Pausen in den Tests bleiben ausser beim unsteten Test (Helfer `waitFor`).
+- Bewusst gelassen: Diagnose-Mitschnitt läuft weiter; die Inhaltssuche auf der Karte wird bei reinen Textänderungen einer Lektion erst beim nächsten Neuzeichnen nachgeführt.
+
+## Unterzeile in Kästen (30.11.2026)
+
+Passt die Unterzeile eines Kastens nicht auf eine Zeile, steht sie auf zwei Zeilen (auch mit Symbol), sonst enger gesetzt, sonst mit «…» gekürzt. Früher fiel alles nach der ersten Zeile still weg («Update für» statt «Update für Windows Server»). Ändert eine Animation «Zustand» die Unterzeile, gilt weiter eine Zeile mit Messung und «…».
