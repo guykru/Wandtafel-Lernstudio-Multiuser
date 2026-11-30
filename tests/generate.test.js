@@ -248,7 +248,7 @@ test("lange Lektion: ein leerer Zwischenteil beendet die Erzeugung, das Bisherig
   const outline = Array.from({ length: 12 }, (_, i) => "S" + i);
   const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: five.slice(0, 4) }), "Müll", "nie"]);
   const r = await generateQuick(sample, { ...args, length: "long" });
-  assert.equal(sample.calls.length, 3, "ein Abschluss-Aufruf holt Begriffe und Karten");
+  assert.equal(sample.calls.length, 4, "ein Abschluss-Aufruf holt Begriffe und Karten; scheitert er, folgt ein zweiter Versuch");
   assert.equal(r.lesson.steps.length, 4);
   assert.equal(r.incomplete, true);
 });
@@ -257,7 +257,7 @@ test("lange Lektion: eine Gliederung mit mehr als 16 Titeln wird auf 16 begrenzt
   const outline = Array.from({ length: 30 }, (_, i) => "S" + i);
   const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), ...[1, 2, 3, 4, 5, 6].map(() => JSON.stringify({ steps: four }))]);
   const { lesson } = await generateQuick(sample, { ...args, length: "long" });
-  assert.equal(sample.calls.length, 5, "vier Teile und ein Abschluss-Aufruf");
+  assert.equal(sample.calls.length, 6, "vier Teile und ein Abschluss-Aufruf; scheitert er, folgt ein zweiter Versuch");
   assert.equal(lesson.steps.length, 16);
   assert.match(sample.calls[3].input, /die Schritte 13 bis 16\], "terms"/);
 });

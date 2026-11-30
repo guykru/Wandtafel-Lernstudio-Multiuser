@@ -390,3 +390,38 @@ test("geerbte Tafel im Player: Zeigen und Verblassen der Schritte davor in ihrer
   player.go(1); await tick();
   assert.equal(svg.querySelector('[data-el="b"]').classList.contains("gone"), false);
 });
+
+// ---------- wachsende Lektion (30.11.2026) ----------
+test("wachsende Lektion: kommt ein Schritt dazu, lässt er sich anspringen; war die Wiedergabe von selbst am Ende, läuft sie mit more() weiter", async () => {
+  const extra = [];
+  const { player, lesson, steps } = setup({ autoPlay: true, mutate: (raw) => { for (const st of raw.steps) delete st.demo; extra.push(...raw.steps.splice(2)); } });
+  const n = lesson.steps.length; assert.equal(n, 2);
+  player.go(0); await tick(); await tick(); await tick();
+  assert.equal(player.state().index, 1); assert.equal(player.state().playing, false);
+  const more = validateLesson({ ...sampleLesson(), steps: extra.map((st) => { const c = { ...st }; delete c.demo; return c; }) }).lesson.steps;
+  lesson.steps.push(more[0]);
+  player.more(); await tick();
+  assert.equal(steps.at(-1), 2, "läuft in den neuen Schritt weiter");
+});
+test("wachsende Lektion: nach Pause oder Stopp am Ende läuft mit more() nichts von selbst weiter", async () => {
+  for (const how of ["pause", "stop"]) {
+    const extra = [];
+    const { player, lesson } = setup({ autoPlay: true, mutate: (raw) => { for (const st of raw.steps) delete st.demo; extra.push(...raw.steps.splice(1)); } });
+    player.go(0); await tick(); await tick();
+    assert.equal(player.state().playing, false);
+    player[how]();
+    lesson.steps.push(validateLesson({ ...sampleLesson(), steps: extra }).lesson.steps[0]);
+    player.more(); await tick();
+    assert.equal(player.state().index, 0, how);
+  }
+});
+test("wachsende Lektion: more() tut nichts, wenn von Hand pausiert wurde oder ohne Auto-Play", async () => {
+  const extra = [];
+  const { player, lesson } = setup({ autoPlay: false, mutate: (raw) => { for (const st of raw.steps) delete st.demo; extra.push(...raw.steps.splice(1)); } });
+  player.go(0); await tick(); await tick();
+  lesson.steps.push(validateLesson({ ...sampleLesson(), steps: extra }).lesson.steps[0]);
+  player.more(); await tick();
+  assert.equal(player.state().index, 0);
+  player.next(); await tick();
+  assert.equal(player.state().index, 1, "«Weiter» erreicht den neuen Schritt");
+});

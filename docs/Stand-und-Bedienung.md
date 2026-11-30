@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 14:00 Uhr (nach dem Paket «Bedienung», dem neuen unteren Teil der Landkarte, den Vorschlägen im Suchfeld, dem Löschen direkt auf der Landkarte und der Regel zu Produktnamen). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+Stand: 30.11.2026, 15:30 Uhr (zuletzt: «Sofort starten» beim Erstellen von Lektionen mit parallelem Anhang). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
 
 ## Orte
 
@@ -10,7 +10,7 @@ Stand: 30.11.2026, 14:00 Uhr (nach dem Paket «Bedienung», dem neuen unteren Te
 - Mockups Kopfbereich der Landkarte (A, B, C; gebaut sind A «Ausführlich» und C «Kompakt»): https://claude.ai/artifact/Ei5DJapJCq9MvsgnA81YuK
 - Mockups Animationen in Lektionen (sechs Arten und Einstellungen): https://claude.ai/artifact/Gx3ok2HjxUqYnWXQeF5SwF
 - Mockups Lernpfade, Rückblick, Tipps (A, B, C; gebaut ist A): https://claude.ai/artifact/P7KQ3TXqaxyeqdcEVRq31z
-- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen. **Die Regel zu umbenannten Produktnamen (30.11.2026) fehlt dort noch:** Das Aktualisieren aus der Claude-Sitzung wurde von der Berechtigungsprüfung abgelehnt (siehe «Offene Punkte»).
+- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen. Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen.
 
 ## Zwei Modi
 
@@ -26,7 +26,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 - Links das Logo der App (Holzrahmen, grüne Tafel, «W» in Kreide) und der Titel. Dasselbe Logo ist als Seitensymbol hinterlegt und steht im Dock der Mac-App. Das Symbol im Browser-Tab von claude.ai kann die App nicht ersetzen.
 - Rechts neben dem Umschalter der Modi: Symbol-Knopf **«Ganzer Bildschirm»** (Browser-Vollbild, gilt in jeder Ansicht). Er fehlt, wenn das Fenster kein Browser-Vollbild erlaubt.
 - **Cmd+K / Ctrl+K:** Auf der Landkarte springt es ins Suchfeld. In den anderen Ansichten öffnet es das schwebende Suchfenster (Pfeiltasten wählen, Enter öffnet, Escape schliesst; solange es offen ist, gehören alle Tasten ihm). Auf dem Mac bleibt Ctrl+K in Textfeldern beim System. Einen Knopf «Suchen» gibt es seit 30.11.2026 nicht mehr.
-- **Info-Knopf «i»:** blendet über der Ansicht «So funktioniert die App» mit drei Hinweisen und der Liste der Tastenkürzel ein. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
+- **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht «So funktioniert die App» mit drei Hinweisen und der Liste der Tastenkürzel ein. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
 - Darunter können schliessbare Hinweise stehen (z. B. das Ergebnis eines Einlesens, wenn du die Einstellungen inzwischen verlassen hast).
 
 ## Ansichten
@@ -188,9 +188,31 @@ Jede ist unter Einstellungen → «Lernen» einzeln abschaltbar.
 
 Notizen, eigene Karten, ausgeblendete Karten und die Auswahlfragen liegen in der Sammlung `extras`, getrennt von der Lektion.
 
+## Neue Lektion: sofort starten (seit 30.11.2026)
+
+Gilt für neue Lektionen aus der Eingabe der Landkarte (Thema oder eingefügter Text).
+
+| Was | Wie |
+|---|---|
+| Start | Die Lektion öffnet, sobald Schritt 1 fertig geschrieben ist. Sie ist dann schon gespeichert |
+| Weitere Schritte | Stehen in der Schrittleiste zuerst gestrichelt und gesperrt («wird noch geschrieben») und werden einzeln freigegeben. Tafel, Position und Wiedergabe laufen dabei ungestört weiter |
+| Auto-Play | War die Wiedergabe am letzten vorhandenen Schritt von selbst zu Ende, läuft sie weiter, sobald der nächste da ist |
+| Anhang | Begriffe, Karteikarten, «Wie weiter?», Probleme und Praxis schreibt ein zweiter Aufruf, der neben den Schritten läuft. Sie erscheinen, sobald nichts läuft, der Schritt zu Ende gesprochen ist und nichts getippt oder ausgewählt wird (nicht mitten in eine Pause oder in «Mehr zu …» hinein); vorher sagt ein Hinweis «Der Anhang der Lektion ist da … Er erscheint nach diesem Schritt». Wer mitten im Satz pausiert und stehen bleibt, sieht den Anhang erst nach dem Ende eines Schritts. Scheitert der Aufruf, folgt ein zweiter Versuch; fehlt der Anhang dann immer noch, sagt eine Meldung, dass «Neu erzeugen» ihn nachholt |
+| Lektion verlassen | Die Lektion entsteht im Hintergrund fertig; es spielt nichts von selbst weiter |
+| Lektion unterwegs gelöscht | Sie bleibt gelöscht; nichts wird nachgespeichert |
+| Gesperrt, solange sie entsteht | «Neu erzeugen» und «Bild hinzufügen» |
+| Abbruch unterwegs | Was da ist, bleibt als Lektion; die Meldung «unvollständig» erscheint. Scheitert schon Schritt 1, entsteht keine Lektion |
+| Fenster geschlossen | Die Lektion bleibt mit den bis dahin gespeicherten Schritten, ohne Anhang und ohne Hinweis. «Neu erzeugen» im Menü «Mehr» holt den Rest |
+
+- Die Gesamtdauer bleibt etwa gleich; kürzer wird die Wartezeit bis zum Start.
+- Nicht betroffen: Lektionen aus Tipps, «Als Lektion vertiefen», «Neu erzeugen» und aus Bildern. Sie öffnen weiterhin am Schluss, bekommen den Anhang aber ebenfalls aus dem zweiten Aufruf.
+- «Neu erzeugen» ersetzt eine Lektion nicht, wenn die neue Fassung ohne Begriffe und Karteikarten ankommt, die alte aber welche hat.
+- Bekannte Grenzen: Die offene Karteikarten-Ansicht zieht den Anhang nicht von selbst nach. Eine Änderung derselben Lektion aus einem anderen Fenster während des Entstehens (und 5 Sekunden danach) wird in diesem Fenster nicht bemerkt. Der Hinweis «wird noch geschrieben» an gesperrten Schritten bleibt in der englischen Oberfläche deutsch.
+- Karteikarten und Begriffe entstehen aus dem Plan der Lektion (Titel der Schritte), nicht mehr aus dem fertigen Text der Schritte.
+
 ## Produktnamen
 
-Seit 30.11.2026 prüft jede neu erzeugte Lektion der Schnellversion, ob ein genanntes Produkt umbenannt wurde. Sie verwendet den aktuellen Namen und nennt beim ersten Vorkommen den früheren dazu («Microsoft Entra ID, früher Azure Active Directory»). Die Schnellversion stützt sich dabei auf das Wissen von Claude; ganz neue Umbenennungen findet nur die gründliche Recherche. Bei einer Lektion aus einer eigenen Unterlage gelten die Namen der Unterlage; der aktuelle Name kommt nur dazu, wenn er sicher ist. Bestehende Lektionen ändern sich erst beim Neuerzeugen.
+Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter Task), ob ein genanntes Produkt umbenannt wurde. Sie verwendet den aktuellen Namen und nennt beim ersten Vorkommen den früheren dazu («Microsoft Entra ID, früher Azure Active Directory»). Die Schnellversion stützt sich dabei auf das Wissen von Claude; ganz neue Umbenennungen findet nur die gründliche Recherche. Bei einer Lektion aus einer eigenen Unterlage gelten die Namen der Unterlage; der aktuelle Name kommt nur dazu, wenn er sicher ist. Bestehende Lektionen ändern sich erst beim Neuerzeugen.
 
 ## Recherche und Warteschlange
 
@@ -263,15 +285,10 @@ Unter Einstellungen → «In diesem Fenster»:
 **Braucht eine Rückmeldung von Guy**
 
 - **Prüfsumme der PDF-Bibliothek (30.11.2026):** Der Wert ist aus dem npm-Paket `pdfjs-dist@3.11.174` berechnet; gegen die Datei, die cdnjs ausliefert, liess er sich aus der Claude-Sitzung nicht prüfen. Stimmt er nicht, lässt sich kein PDF einlesen (Meldung «Die PDF-Bibliothek konnte nicht geladen werden …»). Einmal ein PDF hochladen; scheitert es, die Prüfsumme in `src/sources.js` (`PDFJS_SRI`) wieder entfernen. Der Worker der Bibliothek ist von der Prüfsumme nicht erfasst.
-- **Text des geplanten Tasks (30.11.2026):** Die neue Fassung mit der Regel zu Produktnamen liess sich aus der Claude-Sitzung nicht speichern (Berechtigung abgelehnt). Bis dahin nennt nur die Schnellversion frühere Namen; recherchierte Lektionen arbeiten wie bisher. Erzeugen: `node task/build-prompt.js <slug>`.
 - **Pause/Wiedergabe mit der Claude-Stimme:** Die Korrektur beruht auf der Annahme, dass Claude die Lesung nach langer Pause beendet. Startet der Schritt auch nach einer kurzen Pause neu, die Protokollzeile der Stimme auswerten.
 - **Browser-Vollbild:** funktioniert bei Guy im Browser; in der Desktop-App noch nicht bestätigt.
 - **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.
 - **GitHub:** gemergte Remote-Branches lassen sich aus der Claude-Sitzung nicht löschen; im Repository «Automatically delete head branches» einschalten oder von Hand löschen.
-
-**Als Nächstes geplant (Auftrag von Guy, 30.11.2026)**
-
-- **Schneller erstellen:** «Sofort starten» (die Lektion öffnet, sobald Schritt 1 geschrieben ist; die übrigen Schritte erscheinen laufend) und «Anhang auslagern» (Karteikarten, Begriffe, «Wie weiter?», Probleme und Praxis in einem zweiten, parallelen Aufruf).
 
 **Von Guy zurückgestellt (30.11.2026, vorerst nicht beachten)**
 
@@ -290,7 +307,7 @@ Unter Einstellungen → «In diesem Fenster»:
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (979 Tests), von siebenunddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1002 Tests), von neununddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -307,22 +324,24 @@ Automatisch getestet (979 Tests), von siebenunddreissig unabhängigen Reviews du
 13. Symbolknöpfe im Kontrastmodus des Systems.
 14. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
 15. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
+16. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
 
 ## Aufbau des Codes
 
-- `src/app.js` (439 Zeilen, Limit 450 – vor der nächsten Erweiterung wieder entlasten): Start, Zustand, Kopfzeile, Hinweise, Tastatur, Wechsel zwischen den Ansichten.
+- `src/app.js` (443 Zeilen, Limit 450 – vor der nächsten Erweiterung wieder entlasten): Start, Zustand, Kopfzeile, Hinweise, Tastatur, Wechsel zwischen den Ansichten.
 - `src/messages.js`: Beschriftungen und Meldungen zu Fehlern (`messageOf`, `formatDate`). `src/undo-delete.js`: Löschen einer Lektion mit «Rückgängig» (`has`, `start`, `cancel`, `cancelAll`).
 - Bedienung (30.11.2026): `quick-open.js` (Suchfenster und `findLessons`), `suggest.js` (Vorschläge unter dem Suchfeld der Landkarte), `keys.js` (Tastenkürzel und ihre Liste), `intro.js` (Info-Kasten), `swipe.js` (Wischen). Tests: `tests/ui-parts.test.js`, `tests/ui-app.test.js`.
+- Sofort starten: `live-create.js` (begleitet eine entstehende Lektion: speichern, öffnen, wachsen lassen, Abgleich übergehen), `generate.js` (`onDraft`, Anhang parallel), `player.js` (`more()`), `lesson-view.js` (`cur.grow`, `cur.settle`). Tests: `tests/sofort-generate.test.js`, `tests/sofort-app.test.js`.
 - Kopfzeile: `logo.js` (Logo, Seitensymbol, Dock), `fullscreen.js` (Browser-Vollbild über einen Soll-Zustand).
 - Landkarte: `map-view.js` (365 Zeilen, Limit 480), `paths-view.js` (Zeilen der Lernpfade), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
-- Lektion: `lesson-view.js` (455 Zeilen, Limit 480), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
+- Lektion: `lesson-view.js` (470 Zeilen, Limit 480 – vor der nächsten Erweiterung entlasten), `lesson-grow.js` (wachsende Schrittleiste, `watchIdle` für den wartenden Neuaufbau), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
 - Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
 - Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
 - Übergreifend: `extras.js`, `backup.js` (auch `saveBackup` für Einstellungen und «Alle Lektionen löschen»), `queue-run.js`, `sources.js` (Eingabe einordnen, PDF, nächster Lauf), `voice.js`, `voice-log.js`, `jump-log.js` (Sprünge, Neuladen, Hänger, Vollbild).
 - Tests zu den Befunden der App-Prüfungen: `tests/pruefung.test.js`; Animationen: `tests/anim.test.js`.
-- Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-30-bedienung-design.md` und `2026-11-30-landkarte-unten-design.md`).
+- Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-30-sofort-starten-design.md`).
 - Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests. Tests halten die Grösse der Hauptdateien fest.
-- Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 29.11.2026 für die Animationen gemacht; die Fassung vom 30.11.2026 mit den Produktnamen ist erzeugt, aber noch nicht im Task).
+- Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 30.11.2026 für die Produktnamen gemacht).
 - Eine neue Sammlung in der Datenbank braucht eine Regel in der Deklaration (siehe `EINRICHTUNG.md`).
 - ESLint kommt seit 30.11.2026 mit `npm install` (`npm run lint`).
 - Arbeitsweise: Superpowers-Skills (Tests zuerst, unabhängige Prüfung nach jedem Paket, Abschluss mit frischem Testlauf). Nach Korrekturen wird selbständig zusammengeführt und veröffentlicht, gebündelt (siehe «Wichtig beim Veröffentlichen»).
