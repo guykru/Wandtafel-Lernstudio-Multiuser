@@ -85,12 +85,23 @@ test("ein schneller Lauf ohne sichtbares «working» wird an weniger offenen Ein
   await w.tick(2 * MIN); assert.equal(w.d.active(), false); assert.equal(w.states.at(-1).kind, "stalled");
 });
 
-test("ein Eintrag, der hängen bleibt («working» ohne jede Änderung), blockiert nicht stundenlang: nach 30 Minuten gilt der Lauf als vorbei", async () => {
+test("ein Eintrag, der hängen bleibt («working» ohne jede Änderung), blockiert nicht stundenlang: nach gut 45 Minuten gilt der Lauf als vorbei", async () => {
   const s = setup();
   await s.d.start();
   await s.set(0, "working"); await s.set(0, "done"); await s.set(1, "working"); // Lauf bricht mitten in Eintrag 1 ab
-  for (let i = 0; i < 31; i++) await s.tick(MIN);
+  for (let i = 0; i < 40; i++) await s.tick(MIN);
+  assert.equal(s.fires.length, 1, "vor 45 Minuten kein nutzloser Start (der Task überspränge den Eintrag)");
+  for (let i = 0; i < 8; i++) await s.tick(MIN);
   assert.equal(s.fires.length, 2);
+});
+test("abgebrochener Lauf ohne jeden Fortschritt: wird der Eintrag nach 45 Minuten wieder offen, startet ein neuer Lauf statt «Stillstand» (1.12.2026)", async () => {
+  const s = setup({ n: 1 });
+  await s.d.start();
+  await s.set(0, "working");                      // der Lauf bricht hier ab (Nutzungslimit)
+  for (let i = 0; i < 45; i++) await s.tick(MIN);
+  await s.set(0, "open");                         // die App wertet den Eintrag wieder als offen
+  for (let i = 0; i < 4; i++) await s.tick(MIN);
+  assert.equal(s.d.active(), true); assert.equal(s.fires.length, 2);
 });
 
 test("arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab", async () => {

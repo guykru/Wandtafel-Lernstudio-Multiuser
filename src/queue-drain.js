@@ -2,13 +2,15 @@
 // Bricht ein Lauf vorher ab (Limit, Länge) und ist noch etwas offen, startet die App ihn erneut – solange dieses Fenster offen ist.
 // fire(): startet den Task (Ergebnis wie queueRunner.fire). counts(): { open, working, error, openIds }.
 // update() bei jeder Änderung der Warteschlange und regelmässig (die App: jede Minute) aufrufen. onState({ kind, ... }) meldet den Stand.
+import { STALE_MS } from "./queue.js";
+
 const QUIET = 3 * 60000;     // so lange nichts «in Arbeit»: der Lauf ist vorbei (zwischen zwei Einträgen ist es nur Sekunden still)
 const NO_START = 10 * 60000; // beginnt ein Lauf so lange nicht sichtbar und ändert sich nichts, gilt er als gescheitert
-const STUCK = 30 * 60000;    // ändert sich so lange gar nichts (ein Eintrag hängt auf «working»), ist der Lauf vorbei
+const STUCK = STALE_MS + 60000; // ändert sich so lange gar nichts (ein Eintrag hängt auf «working»), ist der Lauf vorbei; erst dann übernimmt der Task den Eintrag wieder
 const MAX_ATTEMPTS = 10;     // Startversuche je «Jetzt abarbeiten» (jeder zählt, auch «unclear»): kein endloses Neustarten
 
 export function createDrain({ fire, counts, now, onState = () => {} }) {
-  let on = false, waiting = false, firedAt = 0, lastBusy = 0, lastChange = 0, sig = "", seen = false, adopted = false, before = new Set(), errAtStart = 0, runs = 0, attempts = 0;
+  let on = false, waiting = false, firedAt = 0, lastBusy = 0, lastChange = 0, sig = "", seen = false, adopted = false, revived = false, before = new Set(), errAtStart = 0, runs = 0, attempts = 0;
   const sigOf = (c) => `${c.open}|${c.working}|${c.error ?? 0}|${(c.openIds ?? []).join(",")}`;
   // Arbeitet schon ein Lauf (der reguläre oder einer aus einem anderen Fenster), wird er abgewartet statt ein zweiter gestartet.
   const adopt = (c) => { before = new Set(c.openIds); seen = true; adopted = true; waiting = true; firedAt = lastBusy = lastChange = now(); sig = sigOf(c); report(c); };
@@ -19,7 +21,7 @@ export function createDrain({ fire, counts, now, onState = () => {} }) {
     if (c.working && !force) { adopt(c); return; }
     if (attempts >= MAX_ATTEMPTS) { end("limit", { open: c.open }); return; }
     attempts++;
-    before = new Set(c.openIds); seen = false; adopted = false; waiting = false;
+    before = new Set(c.openIds); seen = false; adopted = false; waiting = false; revived = false;
     const r = await fire();
     if (!on) return;
     if (r === "started") runs++;
@@ -35,13 +37,13 @@ export function createDrain({ fire, counts, now, onState = () => {} }) {
     if (!waiting) return;
     const t = now();
     const sg = sigOf(c);
-    if (sg !== sig) { sig = sg; lastChange = t; }
+    if (sg !== sig) { if (t - lastChange >= STALE_MS - 5 * 60000) revived = true; sig = sg; lastChange = t; } // nach langer Stille tut sich etwas: ein hängender Eintrag gilt wieder als offen
     const stuck = t - lastChange >= STUCK; // ein hängender Eintrag zählt nicht als Arbeit
     if (c.working && !stuck) { seen = true; lastBusy = t; report(c); return; }
     const open = new Set(c.openIds);
     const progressed = [...before].some((id) => !open.has(id)); // gezählt an den Einträgen vom Start: neue Aufträge stören nicht
     if ((seen || progressed) && (t - lastBusy >= QUIET || stuck)) {
-      if (!progressed && !adopted) { end("stalled", { open: c.open }); return; } // ein fremder, abgewarteter Lauf zählt nicht als Stillstand
+      if (!progressed && !adopted && !revived) { end("stalled", { open: c.open }); return; } // ein fremder, abgewarteter Lauf zählt nicht als Stillstand
       await launch(stuck); // hängt ein Eintrag, startet trotzdem ein Lauf: der Task überspringt Einträge, die ein anderer Lauf hält
       return;
     }

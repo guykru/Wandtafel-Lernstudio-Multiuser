@@ -8,7 +8,9 @@ export function effectiveStatus(item, now = new Date()) {
   if (s === "done" || s === "error") return s;
   if (s === "working") {
     const started = Date.parse(item.startedAt ?? "");
-    return Number.isFinite(started) && now.getTime() - started < STALE_MS ? "working" : "open";
+    const age = now.getTime() - started;
+    // Liegt startedAt deutlich in der Zukunft, stimmt die Uhr des Tasks nicht: ein solcher Eintrag sperrt nicht.
+    return Number.isFinite(started) && age < STALE_MS && age > -15 * 60000 ? "working" : "open";
   }
   return "open";
 }

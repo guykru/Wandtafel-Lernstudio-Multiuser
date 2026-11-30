@@ -49,3 +49,10 @@ test("Task-Text: ein hängender Eintrag gilt nach 45 Minuten wieder als offen (w
   assert.doesNotMatch(text, /6 Stunden/);
   assert.equal(text.match(/45 Minuten/g)?.length, 2);
 });
+
+test("Task-Text: Zeit in UTC aus einem Werkzeug; vor dem Speichern prüfen, ob der Eintrag noch dem eigenen Lauf gehört (Prüfer)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(text, /date -u/); assert.match(text, /schätze sie nie/);
+  assert.match(text, /nicht mehr dein Wert/);
+});
