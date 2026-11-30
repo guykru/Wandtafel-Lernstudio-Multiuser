@@ -622,7 +622,7 @@ kbd { font: inherit; font-size: 0.85rem; border: 1px solid var(--line); border-b
 .info-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 
 /* Landkarte unten: Lernpfade, Rückblick, Tipps (30.11.2026) */
-#paths, section.week { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+#paths, section.week, .low-box { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
 .box-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; } .box-head h3 { margin: 0; } .box-head > button { margin-left: auto; } .box-head .msg { margin-left: auto; } .box-head .msg + button { margin-left: 0; }
 button.linklike { border: 0; padding: 6px 4px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 #paths .path { display: grid; grid-template-columns: minmax(0, 220px) minmax(60px, 1fr) max-content minmax(0, 300px); gap: 16px; align-items: center; margin: 0; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); }
@@ -634,12 +634,12 @@ button.linklike { border: 0; padding: 6px 4px; color: var(--accent); text-decora
 .week-top { display: flex; align-items: flex-end; gap: 12px 28px; flex-wrap: wrap; } .week-top h3 { margin: 0 8px 0 0; align-self: center; }
 .stat { display: grid; } .stat .num { font-size: 26px; font-weight: 700; line-height: 1; color: var(--accent); } .stat .meta { margin: 2px 0 0; }
 section.week .chips { margin: 12px 0 0; align-items: center; } section.week > p.meta { margin: 10px 0 0; }
-#tips .tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#tips .tips, .low-box .tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tip-card { display: flex; flex-direction: column; gap: 6px; background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 16px; }
 .tip-card .tip-title, .tip-card .tip-why { overflow-wrap: anywhere; } .tip-card .tip-why { flex: 1; margin: 0; line-height: 1.45; } .tip-card .tip { align-self: flex-start; margin-top: 4px; }
 .icon-refresh::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; background: currentColor; -webkit-mask: var(--ic-refresh) center / contain no-repeat; mask: var(--ic-refresh) center / contain no-repeat; }
 :root { --ic-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7'/%3E%3Cpath d='M21 4v5h-5'/%3E%3C/svg%3E"); }
-@media (max-width: 760px) { #paths .path { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; } #paths .path .path-bar { grid-column: 1 / -1; grid-row: 2; } #paths .path-next, #paths .path-done { grid-column: 1 / -1; justify-self: start; } #tips .tips { grid-template-columns: minmax(0, 1fr); } .week-top h3 { flex-basis: 100%; } }
+@media (max-width: 760px) { #paths .path { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; } #paths .path .path-bar { grid-column: 1 / -1; grid-row: 2; } #paths .path-next, #paths .path-done { grid-column: 1 / -1; justify-self: start; } #tips .tips, .low-box .tips { grid-template-columns: minmax(0, 1fr); } .week-top h3 { flex-basis: 100%; } }
 @media print { #paths, section.week, #tips { display: none; } }
 :root.focus-mode #intro { display: none; }
 :root:has(.playbar) .undo-stack { bottom: 132px; }
@@ -666,3 +666,17 @@ svg.map .node:hover .trash, svg.map .node:focus .trash, svg.map .node.show-trash
 .form fieldset { min-width: 0; } .form select { max-width: 100%; }
 body:has(.undo-stack .undo-band) .app { padding-bottom: 160px; }
 #set-queue-task[aria-invalid="true"] { border-color: #E07A6A; }
+
+/* Lektion unten im Stil der Landkarte (30.11.2026) */
+#terms #glossary { margin: 0; gap: 0 16px; }
+#terms #glossary dt, #terms #glossary dd { padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); }
+@media (max-width: 600px) { #terms #glossary dd { border-top: 0; padding-top: 0; margin-bottom: 0; } }
+.low-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+.low-row .low-label { margin-right: 4px; }
+.low-add { margin: 14px 0; }
+.low-add > summary { cursor: pointer; display: inline-block; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 10px; list-style: none; }
+.low-add > summary::-webkit-details-marker { display: none; }
+.low-add > summary::before { content: "+ "; }
+.low-add[open] > summary::before { content: "– "; }
+.low-delete { margin: 18px 0 0; }
+@media print { .low-box#next, .low-add, .low-delete, .low-row { display: none; } }

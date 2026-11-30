@@ -437,7 +437,7 @@ test("Lektion zeigt «Wie weiter?» mit den Tipps der Lektion", async () => {
   const db = seeded({ next: NEXT });
   const { $, $$, win } = await boot({ caps: { db } });
   await openL1($, win);
-  assert.deepEqual($$("#next .tip").map((b) => b.textContent), ["Windows 365", "Scaling Plan"]);
+  assert.deepEqual($$("#next .tip-title").map((b) => b.textContent), ["Windows 365", "Scaling Plan"]);
   assert.match($("#next").textContent, /Cloud-PC als Alternative/);
 });
 test("Lektion ohne Tipps zeigt den Abschnitt nicht", async () => {
@@ -1444,7 +1444,8 @@ test("englische Oberfläche lässt Inhalte in Ruhe: Lektion «Einstellungen» au
   await openL1($, win); await tick(20);
   assert.equal($("#issues .issue strong").textContent, "Speichern");
   assert.equal($("#issues .issue p").textContent, "Abbrechen");
-  assert.equal($("#next .chip").textContent, "Recherche");
+  assert.equal($("#next .tip-title").textContent, "Recherche");
+  assert.equal($("#next .tip").textContent, "Create lesson");
   assert.equal($('#issues [data-act="troubleshoot"]').textContent, "Explain the troubleshooting path");
 });
 test("«Neu erzeugen»: eine unvollständige Fassung ersetzt die Lektion nicht; während des Laufs ist der Knopf gesperrt; recherchierte Lektionen haben ihn nicht", async () => {
