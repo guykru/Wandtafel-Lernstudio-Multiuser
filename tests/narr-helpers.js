@@ -8,7 +8,7 @@ import { noWait, fakeTimer } from "./fakes.js";
 
 export const tick = () => new Promise((r) => setTimeout(r, 5));
 // Stimme aus: Satz 1 dauert 1680 ms («Benutzer» ab 4/28 → 240 ms, «meldet» → 780 ms), Satz 2 1500 ms («Host» ab 13/23 → 848 ms).
-export function setupNarr({ mode = "story", mutate, win = makeDom(), wrap = null } = {}) {
+export function setupNarr({ mode = "story", mutate, win = makeDom(), wrap = null, playerWait = noWait } = {}) {
   const raw = sampleLesson(); if (mutate) mutate(raw);
   const { lesson } = validateLesson(raw);
   const svg = makeSvg(win);
@@ -20,7 +20,7 @@ export function setupNarr({ mode = "story", mutate, win = makeDom(), wrap = null
   const timer = fakeTimer();
   const voice = createVoice({ mode: "off", wait: gate, timer });
   const seen = [];
-  const player = createPlayer({ lesson, svg, textEl, demoEl, voice, wait: noWait, narration: () => mode, onSeen: (i) => seen.push(i) });
+  const player = createPlayer({ lesson, svg, textEl, demoEl, voice, wait: playerWait, narration: () => mode, onSeen: (i) => seen.push(i) });
   return { win, lesson, svg, textEl, player, timer, voice, seen, next: async () => { release(); await tick(); } };
 }
 export const el = (svg, id) => svg.querySelector(`[data-el="${id}"]`);

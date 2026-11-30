@@ -17,7 +17,7 @@ import { renderScene, revealAll } from "./scene.js"; import { settle } from "./a
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js";
 
 let offMenu = null;
 
@@ -408,7 +408,7 @@ export function showLesson(ctx) {
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age), voiceHint, stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age), voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),

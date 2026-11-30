@@ -61,7 +61,7 @@ test("Wort fliegt aus dem Text zur Beschriftung; im Text ist es währenddessen b
   player.go(0); await tick();
   const link = textEl.querySelector('[data-link="a"]');
   link.getBoundingClientRect = rect(10, 400, 80, 20);
-  el(svg, "a").querySelector("text.lbl").getBoundingClientRect = rect(100, 50, 90, 24);
+  svg.getBoundingClientRect = rect(0, 0, 960, 520);
   timer.advance(250);
   const fly = win.document.querySelector(".narr-fly");
   assert.ok(fly); assert.equal(fly.getAttribute("aria-hidden"), "true"); assert.equal(fly.textContent, "Benutzer");
@@ -94,7 +94,7 @@ test("Stop und neuer Schritt räumen Flug und Kamera weg", async () => {
   const { win, svg, textEl, player, timer } = setupNarr();
   player.go(0); await tick();
   textEl.querySelector('[data-link="a"]').getBoundingClientRect = rect(10, 400, 80, 20);
-  el(svg, "a").querySelector("text.lbl").getBoundingClientRect = rect(100, 50, 90, 24);
+  svg.getBoundingClientRect = rect(0, 0, 960, 520);
   timer.advance(250);
   player.go(1); await tick();
   assert.equal(win.document.querySelector(".narr-fly"), null);

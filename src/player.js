@@ -176,17 +176,23 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   function replayLine(k) {
     const step = lesson.steps[index];
     if (!step?.lines[k]) return;
-    through = false; gap = false; tail = false; ended = false; heard = false;
-    const my = ++token, before = line;
+    // Was vom Ablauf noch ansteht, gilt danach wieder (Pause vor dem nächsten Schritt, «Am Stück anhören», Ende der Lektion).
+    const was = { gap, ended, heard, through, line };
+    // Mitten im Ablauf am Schluss des Schritts: der Schritt ist gesprochen und gilt als gesehen (wie bei einem von Hand neu gestarteten Ablauf).
+    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (through || (auto && !waitsForUser(step))) && index < lastOf(); }
+    gap = false; tail = false;
+    const my = ++token;
     voice.stop(); stopFlow(svg); again = true;
     speaking = true; line = k;
     onLine(index, k, step.lines.length); markLine(k);
     setPlaying(true);
-    voice.speak([step.lines[k]], { rate: rate(), onLine: () => { if (my === token) narr.replay(k); }, onWord: (n, w, rest) => { if (my === token) narr.word(k, w, rest); } }).then(() => {
+    voice.speak([step.lines[k]], { rate: rate(), onLine: () => { if (my === token) narr.replay(k); }, onWord: (n, w, rest) => { if (my === token) narr.word(k, w, rest); } }).then((result) => {
       if (my !== token) return;
-      speaking = false; line = before; again = false;
+      speaking = false; again = false;
+      ({ gap, ended, heard, line } = was);
+      through = result === "done" ? was.through : false; // von aussen angehalten: «Am Stück anhören» endet wie bei jeder Unterbrechung
       narr.end(); if (!finished) pointAt(svg, null);
-      if (before >= 0) { onLine(index, before, step.lines.length); markLine(before); } // Satzleiste und Text zeigen wieder, wo die Wiedergabe steht
+      if (was.line >= 0) { onLine(index, was.line, step.lines.length); markLine(was.line); } // Satzleiste und Text zeigen wieder, wo die Wiedergabe steht
       setPlaying(false);
     });
   }

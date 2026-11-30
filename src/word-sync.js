@@ -46,19 +46,26 @@ export function createWordClock({ words, durationMs, onWord = () => {}, timer = 
 // Für den Vergleich: klein, ohne Satzzeichen am Anfang und Ende (Bindestriche im Wort bleiben).
 export const plain = (s) => String(s ?? "").toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
 
-// Sucht im Satz das Wort, das zu einer Beschriftung passt: die ganze Beschriftung (Wort für Wort) oder ihr erstes Wort
-// ab 4 Zeichen. Wortanfang genügt («Benutzers» passt zu «Benutzer»). Ergebnis: { at, len } oder null.
-export function findWord(label, words) {
+// Sucht im Satz das Wort, das zu einer Beschriftung passt. Wortanfang genügt («Benutzers» passt zu «Benutzer»); ganz kurze
+// Beschriftungen («A») passen nur genau. taken: schon vergebene Wörter (ein Wort gehört nur einem Element).
+// how: "exact" (ganze Beschriftung, genau), "prefix" (ganze Beschriftung, Wortanfang), "first" (ihr erstes Wort ab 4 Zeichen).
+export function findWordBy(how, label, words, taken = new Set()) {
   const parts = String(label ?? "").split(/\s+/u).map(plain).filter(Boolean);
   if (!parts.length) return null;
   const said = words.map((w) => plain(w.text));
-  const fits = (w, p) => !!w && !!p && (p.length >= 3 ? w.startsWith(p) : w === p); // ganz kurze Beschriftungen («A») nur genau
-  for (let i = 0; i + parts.length <= said.length; i++) {
-    if (parts.every((p, k) => (k === parts.length - 1 ? fits(said[i + k], p) : said[i + k] === p || fits(said[i + k], p)))) return { at: i, len: parts.length };
+  const starts = (w, p) => !!w && (p.length >= 3 ? w.startsWith(p) : w === p);
+  const free = (i, len) => { for (let k = i; k < i + len; k++) if (taken.has(k)) return false; return true; };
+  if (how === "first") {
+    if (parts.length < 2 || parts[0].length < 4) return null;
+    let i = said.findIndex((w, k) => w === parts[0] && free(k, 1));
+    if (i < 0) i = said.findIndex((w, k) => starts(w, parts[0]) && free(k, 1));
+    return i < 0 ? null : { at: i, len: 1 };
   }
-  if (parts.length > 1 && parts[0].length >= 4) {
-    const i = said.findIndex((w) => fits(w, parts[0]));
-    if (i >= 0) return { at: i, len: 1 };
-  }
+  const fits = how === "exact" ? (w, p) => w === p : starts;
+  for (let i = 0; i + parts.length <= said.length; i++) if (free(i, parts.length) && parts.every((p, k) => fits(said[i + k], p))) return { at: i, len: parts.length };
   return null;
+}
+// Bester Treffer für eine Beschriftung: ganze Beschriftung genau, dann mit Wortanfang, dann ihr erstes Wort. Ergebnis: { at, len } oder null.
+export function findWord(label, words, taken) {
+  return findWordBy("exact", label, words, taken) ?? findWordBy("prefix", label, words, taken) ?? findWordBy("first", label, words, taken);
 }

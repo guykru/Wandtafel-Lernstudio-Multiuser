@@ -311,7 +311,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1267 Tests), von rund achtzig unabhängigen Reviews durchgesehen (darunter sieben Prüfungen der ganzen App, zuletzt Prüfung 7 am 30.11.2026 in drei Bereichen plus Sicherheit), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1331 Tests), von rund achtzig unabhängigen Reviews durchgesehen (darunter sieben Prüfungen der ganzen App, zuletzt Prüfung 7 am 30.11.2026 in drei Bereichen plus Sicherheit), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -373,10 +373,12 @@ Die Tafel folgt dem gesprochenen Wort statt dem ganzen Satz, und Text und Tafel 
 - «Erzählmodus (mit Bewegung)» – Standard.
 - «Ruhig: Satz am Kasten».
 - «Wie bisher (pro Satz)».
-Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert») oder meldet das System «Bewegung reduzieren», gilt statt des Erzählmodus automatisch «Ruhig»; ein Satz im Block sagt das. Die Einstellung geht in die Sicherung.
+Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animationen in Lektionen» aus oder meldet das System «Bewegung reduzieren», gilt statt des Erzählmodus automatisch «Ruhig»; ein Satz im Block sagt das. Mit ausgeschaltetem «Hineinzoomen» bleibt die Kamera stehen. Die Einstellung geht in die Sicherung.
+
+**Hinweis in der Lektion (einmalig):** Verhindert «Ruhige Darstellung» den Erzählmodus, steht oben in der Lektion «Neu: Erzählmodus – die Tafel zeichnet im Takt der Stimme. Er braucht Bewegung; «Ruhige Darstellung» ist eingeschaltet.» mit «Erzählmodus einschalten» (schaltet «Ruhige Darstellung» aus und wählt den Erzählmodus) und «Ruhig bleiben». Beide Knöpfe schliessen den Hinweis für immer (Feld `narrationHint`). Er erscheint nicht, wenn das System «Bewegung reduzieren» meldet, die Animationen aus sind oder «Ruhig» bzw. «Wie bisher» gewählt ist.
 
 **In beiden Modi:**
-- Ein Kasten erscheint, wenn sein Wort gesprochen wird (Beschriftung oder ihr erstes Wort ab 4 Zeichen, Wortanfang genügt: «Benutzers» passt zu «Benutzer»). Ohne passendes Wort erscheint er wie bisher am Satzanfang; Pfeile, sobald Anfang und Ziel dastehen.
+- Ein Kasten erscheint, wenn sein Wort gesprochen wird (Beschriftung oder ihr erstes Wort ab 4 Zeichen, Wortanfang genügt: «Benutzers» passt zu «Benutzer»). Ein Wort gehört nur einem Element; ganze und genaue Treffer gehen vor. Ohne passendes Wort erscheint er wie bisher am Satzanfang; Pfeile, sobald Anfang und Ziel dastehen.
 - Verknüpfte Wörter im Erklärtext sind farbig und unterstrichen, im selben Farbton wie ihr Element. Maus oder Tastaturfokus auf dem Wort hebt das Element hervor und umgekehrt. Das gesprochene Wort ist fett.
 - Nummern (1, 2, 3 …) zeigen, in welcher Reihenfolge die Elemente im Schritt erschienen sind; sie bleiben stehen.
 - Spulen, Satzleiste, Sprung zu einem Schritt, Gesamtbild und Spickzettel zeigen wie bisher sofort alles des Satzes.
@@ -384,5 +386,5 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert») oder meldet da
 
 **Erzählmodus (mit Bewegung):** Rahmen werden mit Kreide gezeichnet, Pfeile bis zum Satzende gezogen; das gesprochene Wort fliegt aus dem Text zur Beschriftung (nicht, wenn der Text nicht sichtbar ist, z. B. im Vollbild ohne Text); der Zeiger ist ein Kreidestück und gleitet; die Kamera zoomt sanft auf das neue Element und zeigt im letzten Satz und am Schrittende wieder das Gesamtbild (nicht in schmalen Fenstern, in denen die Tafel seitlich rollt). Der Datenfluss auf Pfeilen läuft über den Rest des Satzes.
 
-**Ruhig (ohne jede Bewegung):** Der aktuelle Satz steht als Notiz auf der Tafel beim Element, von dem er handelt, mit gestrichelter Linie; ist darunter kein Platz, am nächsten freien Rand. Vorleseprogramme lesen weiterhin den Erklärtext. Klick oder Enter auf ein Element spricht seinen Satz nochmals; bei Kästen erscheint zusätzlich wie bisher «Mehr zu …».
+**Ruhig (ohne jede Bewegung):** Der aktuelle Satz steht als Notiz auf der Tafel beim Element, von dem er handelt, mit gestrichelter Linie; ist darunter kein Platz, am nächsten freien Rand (auf vollen Tafeln dort, wo sie am wenigsten verdeckt, notfalls schmaler und gekürzt). Vorleseprogramme lesen weiterhin den Erklärtext. Klick oder Enter auf ein Element spricht seinen Satz nochmals; bei Kästen erscheint zusätzlich wie bisher «Mehr zu …».
 

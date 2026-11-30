@@ -1,16 +1,16 @@
 // Erzählmodus (30.11.2026): Die Tafel folgt dem gesprochenen Wort, Text und Tafel sind sichtbar verknüpft.
 // story: mit Bewegung (Strich, Zeiger, Kamera, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
 // classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Nummern, Kamera …), steht in narrate-board.js.
-import { wordsOf, findWord } from "./word-sync.js";
+import { wordsOf, findWordBy } from "./word-sync.js";
 import { reveal, revealQuiet, pointAt } from "./scene.js";
 import { playAnim } from "./anim.js";
 import { createBoard } from "./narrate-board.js";
 
 export const NARRATIONS = ["story", "calm", "classic"];
-// Wirksamer Modus: unbekannt → story; bei «Ruhiger Darstellung» oder «Bewegung reduzieren» wird story zu calm.
-export function effectiveNarration(value, { calm = false, reduced = false } = {}) {
+// Wirksamer Modus: unbekannt → story; bei «Ruhiger Darstellung», «Bewegung reduzieren» oder ausgeschalteten Animationen (still) wird story zu calm.
+export function effectiveNarration(value, { calm = false, reduced = false, still = false } = {}) {
   const m = NARRATIONS.includes(value) ? value : "story";
-  return m === "story" && (calm || reduced) ? "calm" : m;
+  return m === "story" && (calm || reduced || still) ? "calm" : m;
 }
 
 export const TINTS = 6; // Farbtöne der Verknüpfung (styles.css: --tint-1 … --tint-6)
@@ -23,14 +23,21 @@ export function planStep(step, elements) {
   const tints = new Map();
   const lines = (step?.lines ?? []).map((l) => {
     const words = wordsOf(l.text);
-    const at = {}, links = [];
-    for (const id of l.reveal ?? []) {
-      const e = byId.get(id);
-      if (!e || id in at) continue;
-      const m = findWord(labelOf(e), words);
-      at[id] = m ? m.at : -1;
-      if (m) { links.push({ id, at: m.at, len: m.len }); if (!tints.has(id)) tints.set(id, (tints.size % TINTS) + 1); }
+    const at = {}, links = [], taken = new Set();
+    const ids = [...new Set(l.reveal ?? [])].filter((id) => byId.has(id));
+    for (const id of ids) at[id] = -1;
+    // Ein Wort gehört nur einem Element: zuerst ganze Treffer (genau, dann Wortanfang), der Rückgriff aufs erste Wort nur bei freien Wörtern.
+    for (const how of ["exact", "prefix", "first"]) {
+      for (const id of ids) {
+        if (at[id] >= 0) continue;
+        const m = findWordBy(how, labelOf(byId.get(id)), words, taken);
+        if (!m) continue;
+        at[id] = m.at; links.push({ id, at: m.at, len: m.len });
+        for (let j = m.at; j < m.at + m.len; j++) taken.add(j);
+      }
     }
+    links.sort((p, q) => p.at - q.at);
+    for (const { id } of links) if (!tints.has(id)) tints.set(id, (tints.size % TINTS) + 1);
     return { text: String(l.text ?? ""), words, at, links, focus: l.focus ?? null, anim: l.anim ?? null };
   });
   return { lines, tints, byId };
@@ -69,9 +76,12 @@ const visible = (g) => !!g && !g.classList.contains("hidden") && !g.classList.co
 // mode(): gewählte Einstellung; tr: Übersetzung für Texte an der Tafel; onReplay(k): Satz k nochmals sprechen (calm).
 export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) => t, onReplay = () => {} }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
-  let plan = null, now = "classic", cur = -1, spans = [], said = [], shown = new Set(), aim = null, replaying = false, flowWaiting = null;
+  let plan = null, now = "classic", cur = -1, spans = [], said = [], shown = new Set(), aim = null, replaying = false, waiting = null; // waiting: Animation des Satzes, die auf ihr Ziel wartet
   const board = createBoard({ svg, textEl, tr, onReplay: (k) => onReplay(k), lineOf: (id) => lineOf(id) });
-  const resolve = () => effectiveNarration(mode(), { calm: !!doc.documentElement?.classList.contains("calm"), reduced: !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches });
+  // Hauptschalter «Animationen in Lektionen» aus (app.js setzt dann alle no-anim-Klassen): keine Bewegung, also calm.
+  const root = () => doc.documentElement?.classList;
+  const resolve = () => effectiveNarration(mode(), { calm: !!root()?.contains("calm"), reduced: !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
+    still: ["flow", "state", "swap", "zoom", "count"].every((k) => !!root()?.contains(`no-anim-${k}`)) });
   // Satz, in dem ein Element erscheint (für «nochmals anhören»).
   const lineOf = (id) => (plan ? plan.lines.findIndex((L) => id in L.at) : -1);
 
@@ -104,7 +114,11 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     return fresh;
   }
   // Satz k mit allem fertig zeigen (der nächste Satz beginnt oder der Schritt endet).
-  function finish(k, quiet = false) { if (k >= 0 && k < plan.lines.length) appear(k, Infinity, 0, false, quiet); }
+  function finish(k, quiet = false) {
+    if (k < 0 || k >= plan.lines.length) return;
+    appear(k, Infinity, 0, false, quiet);
+    if (waiting?.k === k) tryAnim(0, true); // der Satz endete vor dem Wort: die Animation läuft trotzdem (kurz)
+  }
   // Zeiger: zum zuletzt erschienenen Element des Satzes, mit focus dorthin, sobald es dasteht.
   function point(k, fresh = []) {
     const L = plan.lines[k];
@@ -113,14 +127,20 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     const target = f ?? last ?? (now === "story" ? aim : null);
     if (target !== aim || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; pointAt(svg, target); board.pointer(target); }
   }
-  // Die Animation «flow» läuft über den Satzteil ab dem Wort, bei dem ihre Pfeile dastehen.
-  function tryFlow(rest) {
-    const a = flowWaiting;
-    if (!a) return;
-    const along = Array.isArray(a.along) ? a.along : [];
-    if (!along.every((id) => visible(byId(svg, id)))) return;
-    flowWaiting = null;
-    playAnim(svg, a, { span: now === "story" ? rest : undefined });
+  // Die Animation eines Satzes läuft, sobald ihr Ziel dasteht: Zustand, Zähler, Vorher/Nachher an ihrem Element,
+  // «flow» sobald die Pfeile dieses Satzes erschienen sind (andere müssen nur sichtbar sein, wie bisher) – dann über den Rest des Satzes.
+  function expect(k, L) {
+    const a = L.anim;
+    if (!a) { waiting = null; return; }
+    const ids = a.type === "flow" ? a.along : a.type === "swap" ? [...(Array.isArray(a.hide) ? a.hide : []), ...(Array.isArray(a.show) ? a.show : [])] : [a.el];
+    waiting = { k, anim: a, need: (Array.isArray(ids) ? ids : []).filter((id) => id in L.at) };
+  }
+  function tryAnim(rest, force = false) {
+    const w = waiting;
+    if (!w || (!force && !w.need.every((id) => shown.has(`${w.k}:${id}`)))) return;
+    waiting = null;
+    const flow = w.anim.type === "flow" && now === "story";
+    playAnim(svg, w.anim, { span: !flow ? undefined : force ? 600 * Math.max(1, w.anim.along?.length ?? 1) : rest });
   }
 
   // Hervorheben: Maus oder Fokus auf dem Wort → Element, und umgekehrt.
@@ -140,7 +160,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     // Neuer Schritt (nach dem Zeichnen und dem Text): Plan, Farbtöne, Wörter.
     prepare(step, elements, image = false) {
       board.reset();
-      cur = -1; spans = []; said = []; shown = new Set(); aim = null; replaying = false; flowWaiting = null;
+      cur = -1; spans = []; said = []; shown = new Set(); aim = null; replaying = false; waiting = null;
       now = image ? "classic" : resolve();
       if (now === "classic") { plan = null; svg.removeAttribute("data-narr"); return; }
       svg.setAttribute("data-narr", now);
@@ -163,15 +183,14 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     line(k) {
       if (!plan) return;
       for (let j = 0; j < k; j++) finish(j);
-      cur = k; replaying = false; flowWaiting = null;
+      cur = k; replaying = false; waiting = null;
       const L = plan.lines[k];
       if (!L) return;
       say(k, -1);
       board.line(k, L);
-      if (L.anim?.type === "flow") flowWaiting = L.anim;
-      else if (L.anim) playAnim(svg, L.anim);
+      expect(k, L);
       const fresh = appear(k, -1, undefined);
-      tryFlow(undefined);
+      if (!(L.anim?.type === "flow" && now === "story")) tryAnim(undefined); // der Datenfluss beginnt mit dem ersten Wort: dann ist die Dauer des Satzes bekannt
       point(k, fresh);
     },
     // Wort w im Satz k wird gesprochen. rest: geschätzte Zeit bis Satzende (ms).
@@ -179,17 +198,17 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
       if (!plan || k !== cur) return;
       say(k, w);
       const fresh = replaying ? [] : appear(k, w, rest);
-      if (!replaying) tryFlow(rest);
+      if (!replaying) tryAnim(rest);
       board.word(k, w, rest, fresh);
       if (fresh.length) point(k, fresh);
     },
     // Satz k nochmals sprechen (calm): an der Tafel ändert sich nichts ausser Notiz und fettem Wort.
-    replay(k) { if (!plan || !plan.lines[k]) return; cur = k; replaying = true; say(k, -1); board.line(k, plan.lines[k], true); },
+    replay(k) { if (!plan || !plan.lines[k]) return; cur = k; replaying = true; waiting = null; say(k, -1); board.line(k, plan.lines[k], true); },
     // Schritt zu Ende (oder nach dem Nochmals-Sprechen): alles steht, kein Wort mehr fett.
     end() {
       if (!plan) return;
       if (!replaying) for (let j = 0; j < plan.lines.length; j++) finish(j);
-      unsay(); cur = -1; replaying = false; flowWaiting = null;
+      unsay(); cur = -1; replaying = false; waiting = null;
       board.end();
     },
     // Nach onStep der Ansicht: anklickbare Elemente beschriften (calm).

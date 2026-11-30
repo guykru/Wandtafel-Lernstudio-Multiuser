@@ -39,9 +39,9 @@ export async function showSettings(ctx) {
   // Erzählmodus (30.11.2026): wie Schrift, Stimme und Tafel zusammenspielen. Unbekannte Werte gelten als Erzählmodus.
   const NARR = [["story", "Erzählmodus (mit Bewegung)"], ["calm", "Ruhig: Satz am Kasten"], ["classic", "Wie bisher (pro Satz)"]];
   const narrNow = NARR.some(([v]) => v === s.narration) ? s.narration : "story";
-  const narrRadios = NARR.map(([v]) => { const r = h("input", { type: "radio", name: "narration", value: v, id: `set-narr-${v}` }); r.checked = v === narrNow; return r; });
+  const narrRadios = NARR.map(([v]) => { const r = h("input", { type: "radio", name: "narration", value: v, id: `set-narr-${v}`, "aria-describedby": "narration-note" }); r.checked = v === narrNow; return r; });
   const narrNote = h("p", { id: "narration-note", class: "meta" });
-  const showNarr = () => { narrNote.textContent = calm.checked || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "«Ruhige Darstellung» ist an oder das System meldet «Bewegung reduzieren»: Statt des Erzählmodus gilt «Ruhig: Satz am Kasten»." : "Mit «Ruhiger Darstellung» oder «Bewegung reduzieren» im System gilt statt des Erzählmodus «Ruhig: Satz am Kasten»."; };
+  const showNarr = () => { narrNote.textContent = !calm.checked && !animBoxes[0][2].checked ? "«Animationen in Lektionen» ist aus: Statt des Erzählmodus gilt «Ruhig: Satz am Kasten»." : calm.checked || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "«Ruhige Darstellung» ist an oder das System meldet «Bewegung reduzieren»: Statt des Erzählmodus gilt «Ruhig: Satz am Kasten»." : "Mit «Ruhiger Darstellung» oder «Bewegung reduzieren» im System gilt statt des Erzählmodus «Ruhig: Satz am Kasten»."; };
   showNarr();
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;
   const voiceSel = h("select", { id: "set-voice" });

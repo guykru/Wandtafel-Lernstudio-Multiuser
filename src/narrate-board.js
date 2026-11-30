@@ -7,6 +7,8 @@ import { createMotion } from "./narrate-motion.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const NOTE = { w: 380, size: 19, row: 25, pad: 14, gap: 26, margin: 8 };
+// Passt die Notiz nirgends frei hin, wird sie schmaler und kleiner gesetzt (styles.css: .narr-text.s1, .s2).
+const SIZES = [{ w: 380, size: 19, row: 25 }, { w: 300, size: 17, row: 22 }, { w: 240, size: 15, row: 20 }];
 const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
 const visible = (g) => !!g && !g.classList.contains("hidden") && !g.classList.contains("gone");
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -23,18 +25,35 @@ export function boxesOf(elements) {
   }));
 }
 
-// Platz für die Notiz: unter dem Element; ist dort kein Platz, der nächste freie Rand der Tafel.
-export function placeNote(target, others, w, h) {
+// Was die Notiz nicht verdecken soll: sichtbare Pfeile (als schmale Streifen) und ihre Beschriftungen.
+export function arrowBoxes(elements) {
+  const { arrows } = layoutScene({ elements });
+  return new Map(arrows.map((a) => {
+    const parts = [{ x: Math.min(a.x1, a.x2) - 4, y: Math.min(a.y1, a.y2) - 4, w: Math.abs(a.x2 - a.x1) + 8, h: Math.abs(a.y2 - a.y1) + 8 }];
+    if (a.label) { const w = String(a.label).length * 9 + 12; parts.push({ x: (a.x1 + a.x2) / 2 - w / 2, y: (a.y1 + a.y2) / 2 - 30, w, h: 28 }); }
+    return [a.id, parts];
+  }));
+}
+const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+// Plätze für die Notiz: unter dem Element, sonst an den Rändern der Tafel (nächster zuerst). Immer auf der Tafel.
+function spots(target, w, h) {
   const { margin: M, gap: G } = NOTE, W = BOARD.w, H = BOARD.h;
-  const inside = (r) => r.x >= M && r.y >= M && r.x + r.w <= W - M && r.y + r.h <= H - M;
-  const free = (r) => inside(r) && !overlap(r, target) && !others.some((o) => overlap(o, r));
-  const below = { x: clamp(target.x + target.w / 2 - w / 2, M, W - w - M), y: target.y + target.h + G, w, h };
-  if (free(below)) return below;
+  const fit = (r) => ({ x: clamp(r.x, Math.min(M, Math.max(0, W - w)), Math.max(0, W - w - M)), y: clamp(r.y, Math.min(M, Math.max(0, H - h)), Math.max(0, H - h - M)), w, h });
   const cx = target.x + target.w / 2, cy = target.y + target.h / 2;
-  const xs = [M, (W - w) / 2, W - w - M], ys = [M, H - h - M];
-  const edges = [...xs.flatMap((x) => ys.map((y) => ({ x, y, w, h }))), { x: M, y: clamp(cy - h / 2, M, H - h - M), w, h }, { x: W - w - M, y: clamp(cy - h / 2, M, H - h - M), w, h }]
+  const below = { x: cx - w / 2, y: target.y + target.h + G };
+  const xs = [M, (W - w) / 2, W - w - M, cx - w / 2], ys = [M, H - h - M];
+  const edges = [...xs.flatMap((x) => ys.map((y) => fit({ x, y }))), fit({ x: M, y: cy - h / 2 }), fit({ x: W - w - M, y: cy - h / 2 })]
     .sort((a, b) => Math.hypot(a.x + w / 2 - cx, a.y + h / 2 - cy) - Math.hypot(b.x + w / 2 - cx, b.y + h / 2 - cy));
-  return edges.find(free) ?? edges.find((r) => !overlap(r, target)) ?? edges[0];
+  return [...(below.y + h <= H - M ? [fit(below)] : []), ...edges];
+}
+// Überdeckung eines Platzes: das Element selbst zählt am schwersten (die Notiz liegt nie darauf, solange es anders geht).
+const cover = (r, target, others) => area(r, target) * 1000 + others.reduce((n, o) => n + area(r, o), 0);
+// Platz für die Notiz: unter dem Element; ist dort kein Platz, der nächste freie Rand; ist keiner frei, der mit der kleinsten Überdeckung.
+export function placeNote(target, others, w, h) {
+  const list = spots(target, w, h);
+  let best = list[0], least = Infinity;
+  for (const r of list) { const c = cover(r, target, others); if (c === 0) return r; if (c < least) { least = c; best = r; } }
+  return best;
 }
 // Zeilen der Notiz: Wörter nach Zeichenzahl umbrochen.
 function rowsOf(words, max) {
@@ -49,7 +68,7 @@ function rowsOf(words, max) {
 export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, lineOf = () => -1 }) {
   const doc = svg.ownerDocument;
   const make = (name, attrs = {}) => { const n = doc.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
-  let plan = null, mode = "classic", boxes = new Map(), count = 0, numbered = new Set();
+  let plan = null, mode = "classic", boxes = new Map(), arrows = new Map(), count = 0, numbered = new Set();
   let note = null, noteFor = null, noteLine = -1, noteWords = [], said = [], last = null, latest = null; // last: laufender Satz; latest: sein zuletzt erschienenes Element
   const motion = createMotion({ svg, textEl });
 
@@ -86,24 +105,34 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     if (note && noteFor === id && noteLine === k) return;
     const L = plan.lines[k], tint = new Map();
     for (const { id: x, at, len } of L.links) for (let j = at; j < at + len; j++) tint.set(j, plan.tints.get(x));
-    const rows = rowsOf(L.words, Math.floor((NOTE.w - 2 * NOTE.pad) / (NOTE.size * 0.52)));
-    const h = rows.length * NOTE.row + 2 * NOTE.pad - 6;
     const target = boxes.get(id);
-    const others = [...boxes].filter(([x, b]) => x !== id && b.type !== "group" && visible(byId(svg, x))).map(([, b]) => b);
-    const r = placeNote(target, others, NOTE.w, h);
+    const seen = (x) => visible(byId(svg, x));
+    const others = [...[...boxes].filter(([x, b]) => x !== id && b.type !== "group" && seen(x)).map(([, b]) => b), ...[...arrows].filter(([x]) => seen(x)).flatMap(([, parts]) => parts)];
+    // Grösse wählen: die erste, die frei Platz findet; sonst die mit der kleinsten Überdeckung. Zu viele Zeilen werden mit «…» gekürzt.
+    let pick = null;
+    for (const [i, S] of SIZES.entries()) {
+      let rows = rowsOf(L.words, Math.floor((S.w - 2 * NOTE.pad) / (S.size * 0.52)));
+      const most = Math.max(1, Math.floor((BOARD.h - 2 * NOTE.margin - 2 * NOTE.pad + 6) / S.row));
+      const cut = rows.length > most; if (cut) rows = rows.slice(0, most);
+      const h = rows.length * S.row + 2 * NOTE.pad - 6;
+      const r = placeNote(target, others, S.w, h), c = cover(r, target, others);
+      if (!pick || c < pick.c) pick = { i, S, rows, cut, r, c };
+      if (c === 0) break;
+    }
+    const { S, rows, r } = pick;
     const g = make("g", { class: "narr-note", "aria-hidden": "true" });
     // Linie vom Element zum nächsten Punkt der Notiz
     const tcx = target.x + target.w / 2, tcy = target.y + target.h / 2;
     const nx = clamp(tcx, r.x, r.x + r.w), ny = clamp(tcy, r.y, r.y + r.h);
     g.appendChild(make("line", { class: "narr-tie", x1: clamp(nx, target.x, target.x + target.w), y1: clamp(ny, target.y, target.y + target.h), x2: nx, y2: ny }));
     g.appendChild(make("rect", { class: "narr-paper", x: r.x, y: r.y, width: r.w, height: r.h, rx: 10 }));
-    const text = make("text", { class: "narr-text", x: r.x + NOTE.pad, y: r.y + NOTE.pad + NOTE.size - 4 });
+    const text = make("text", { class: `narr-text s${pick.i}`, x: r.x + NOTE.pad, y: r.y + NOTE.pad + S.size - 4 });
     noteWords = L.words.map(() => null);
     rows.forEach((row, i) => {
-      const line = make("tspan", { x: r.x + NOTE.pad, dy: i ? NOTE.row : 0 });
+      const line = make("tspan", { x: r.x + NOTE.pad, dy: i ? S.row : 0 });
       row.forEach((k2, j) => {
         const s = make("tspan", { "data-w": k2, class: tint.has(k2) ? `link tint-${tint.get(k2)}` : "" });
-        s.textContent = L.words[k2].text + (j < row.length - 1 ? " " : "");
+        s.textContent = L.words[k2].text + (j < row.length - 1 ? " " : pick.cut && i === rows.length - 1 ? " …" : "");
         noteWords[k2] = s; line.appendChild(s);
       });
       text.appendChild(line);
@@ -123,7 +152,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
 
   return {
     reset() { dropNote(); motion.reset(); plan = null; mode = "classic"; boxes = new Map(); count = 0; numbered = new Set(); last = null; latest = null; },
-    prepare(p, m) { plan = p; mode = m; boxes = boxesOf([...p.byId.values()]); motion.prepare(p, m, boxes); },
+    prepare(p, m) { plan = p; mode = m; boxes = boxesOf([...p.byId.values()]); arrows = arrowBoxes([...p.byId.values()]); motion.prepare(p, m, boxes); },
     // Elemente sind erschienen; live: im Takt der Stimme (sonst Spulen oder Satzende).
     appeared(ids, info) {
       for (const id of ids) number(id);
@@ -144,8 +173,17 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     word(k, w) { if (k !== last) return; showNote(k); sayInNote(w); },
     end() { dropNote(); last = null; latest = null; if (mode === "story") motion.end(); },
     // calm: Elemente, deren Satz sich nochmals anhören lässt, sind echte Ziele für Maus und Tastatur.
+    // story: verknüpfte Texte und Gruppen sind fokussierbar (der Fokus hebt ihr Wort hervor), aber keine Knöpfe.
     label() {
-      if (mode !== "calm" || !plan) return;
+      if (!plan) return;
+      if (mode === "story") {
+        for (const id of plan.tints.keys()) {
+          const g = byId(svg, id), name = String((plan.byId.get(id)?.type === "label" ? plan.byId.get(id).text : plan.byId.get(id)?.label) ?? "").trim();
+          if (!g || g.hasAttribute("tabindex") || plan.byId.get(id)?.type === "arrow" || !name) continue;
+          g.setAttribute("tabindex", "0"); g.setAttribute("role", "img"); g.setAttribute("aria-label", name);
+        }
+      }
+      if (mode !== "calm") return;
       for (const [id, e] of plan.byId) {
         if (e.type === "arrow" || lineOf(id) < 0) continue;
         const g = byId(svg, id); if (!g) continue;
