@@ -282,6 +282,13 @@ export async function generateQuick(sample, args) {
     if (tailP || !Array.isArray(titles) || !titles.length) return;
     tailP = ask(sample, buildLessonPrompt({ ...a, part: { outline: titles, tail: true } }), { tier: "default" }).then((r) => readPart(r).value, () => null);
   };
+  // Der Anhang darf einmal scheitern oder leer ankommen (z. B. Limit, weil zwei Aufrufe nebeneinander liefen): ein zweiter Versuch nach den Schritten.
+  const tailWithRetry = async (titles) => {
+    startTail(titles);
+    let t = await tailP;
+    if (!t || (!t.terms && !t.cards)) { tailP = null; startTail(titles); t = (await tailP) ?? t; }
+    return t;
+  };
   const addTail = (r, t) => { if (t) { r.terms = t.terms ?? r.terms; r.cards = t.cards ?? r.cards; r.next = t.next ?? r.next; r.issues = t.issues ?? r.issues; r.practice = t.practice ?? r.practice; } };
   // Eine lange Lektion passt nicht in eine Antwort: sie entsteht von Anfang an in Teilen.
   if (cleanLength(a.length) !== "long") {
@@ -291,12 +298,7 @@ export async function generateQuick(sample, args) {
       raw = first.value;
       // Enthält die Antwort den Anhang schon, braucht es keinen zweiten Aufruf.
       if (!raw.terms && !raw.cards) {
-        startTail(outlineIn(JSON.stringify({ outline: raw.outline })) ?? raw.steps.map((st) => String(st?.title ?? "")).slice(0, MAX_STEPS));
-        const titles = outlineIn(JSON.stringify({ outline: raw.outline })) ?? raw.steps.map((st) => String(st?.title ?? "")).slice(0, MAX_STEPS);
-        let t = await tailP;
-        // Der Anhang darf einmal scheitern (z. B. Limit, weil zwei Aufrufe nebeneinander liefen): ein zweiter Versuch nach den Schritten.
-        if (!t) { tailP = null; startTail(titles); t = await tailP; }
-        addTail(raw, t);
+        addTail(raw, await tailWithRetry(outlineIn(JSON.stringify({ outline: raw.outline })) ?? raw.steps.map((st) => String(st?.title ?? "")).slice(0, MAX_STEPS)));
       }
     }
     // Abgeschnitten oder kaputt: die fertigen Schritte bleiben, nur der Rest wird nachgeholt.
@@ -343,8 +345,8 @@ export async function generateQuick(sample, args) {
     incomplete = failed || open;
     // Kam kein Schlussteil an, holt ein eigener, kleiner Aufruf Begriffe, Karten und Tipps nach (läuft er schon, wird er abgewartet).
     if (!closed && steps.length && (tailP || (!failed && calls < MAX_CALLS))) {
-      if (!failed) startTail(outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? "")));
-      addTail(raw, await tailP); // scheitert er, sind die Schritte da; Begriffe und Karten fehlen dann
+      const titles = outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? ""));
+      addTail(raw, failed ? await tailP : await tailWithRetry(titles)); // scheitert er zweimal, sind die Schritte da; Begriffe und Karten fehlen dann
     }
   }
   if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };

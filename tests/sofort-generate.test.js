@@ -112,3 +112,12 @@ test("buildLessonPrompt mit part.body: Plan und alle Schritte, Produktnamen-Rege
   assert.match(p, /Raster mit 6 Spalten/); assert.match(p, /Produktnamen/); assert.doesNotMatch(p, /"practice" beschreibt/);
   assert.match(p, /5 bis 8 Schritte/);
 });
+test("ein abgeschnittener oder leerer Anhang zählt als gescheitert und wird einmal wiederholt", async () => {
+  let tails = 0;
+  const sample = async (prompt) => {
+    if (/Alle Schritte gibt es schon/.test(prompt)) { tails++; return tails === 1 ? { text: '{"terms": [', truncated: true } : { text: TAIL, truncated: false }; }
+    return { text: BODY, truncated: false };
+  };
+  const { lesson, noAppendix } = await generateQuick(sample, args);
+  assert.equal(tails, 2); assert.equal(lesson.cards.length, L.cards.length); assert.equal(noAppendix, false);
+});

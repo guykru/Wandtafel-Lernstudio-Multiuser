@@ -179,3 +179,32 @@ test("solange die Lektion entsteht, gibt es «Neu erzeugen» nicht; danach wiede
   await sample.tail();
   assert.equal($('[data-act="regenerate"]').hidden, false);
 });
+
+// ---------- zweite Nachprüfung ----------
+test("der Anhang wartet, solange «Mehr zu …» offen ist oder getippt wird, und erscheint, sobald das vorbei ist – auch ohne weitere Wiedergabe", async () => {
+  const sample = slowSample();
+  const { win, $, create } = await boot({ sample });
+  await create(); await tick(40);
+  for (let i = 0; i < outline.length; i++) await sample.step();
+  const ask = $("#ask-input") ?? win.document.querySelector('#panel-ask textarea, #panel-ask input');
+  ask.value = "Warum?"; ask.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await sample.tail();
+  assert.equal($("#next"), null, "nicht mitten ins Tippen hinein");
+  assert.match($("#lesson-msg").textContent, /Anhang der Lektion ist da/);
+  ask.value = ""; ask.dispatchEvent(new win.Event("input", { bubbles: true })); await tick(30);
+  assert.ok($("#next"), "sobald das Feld leer ist, ist der Anhang da");
+});
+test("nach Verlassen und Rückkehr baut ein wartender Neuaufbau die Ansicht nicht ein zweites Mal um", async () => {
+  const sample = slowSample();
+  const { win, $, create } = await boot({ sample });
+  await create(); await tick(40);
+  for (let i = 0; i < outline.length; i++) await sample.step();
+  const ask = $("#ask-input") ?? win.document.querySelector('#panel-ask textarea, #panel-ask input');
+  ask.value = "x"; ask.dispatchEvent(new win.Event("input", { bubbles: true }));
+  await sample.tail();
+  win.location.hash = "#karte"; await tick(30); win.location.hash = "#lektion"; await tick(40);
+  assert.ok($("#next"));
+  const board = $("svg.board");
+  $('[data-act="next"]')?.click(); await tick(60);
+  assert.equal($("svg.board"), board, "kein weiterer Neuaufbau");
+});

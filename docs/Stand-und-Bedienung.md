@@ -197,7 +197,7 @@ Gilt für neue Lektionen aus der Eingabe der Landkarte (Thema oder eingefügter 
 | Start | Die Lektion öffnet, sobald Schritt 1 fertig geschrieben ist. Sie ist dann schon gespeichert |
 | Weitere Schritte | Stehen in der Schrittleiste zuerst gestrichelt und gesperrt («wird noch geschrieben») und werden einzeln freigegeben. Tafel, Position und Wiedergabe laufen dabei ungestört weiter |
 | Auto-Play | War die Wiedergabe am letzten vorhandenen Schritt von selbst zu Ende, läuft sie weiter, sobald der nächste da ist |
-| Anhang | Begriffe, Karteikarten, «Wie weiter?», Probleme und Praxis schreibt ein zweiter Aufruf, der neben den Schritten läuft. Sie erscheinen, sobald ein Schritt zu Ende gesprochen ist und nichts getippt oder ausgewählt wird (nicht mitten in eine Pause hinein); vorher sagt ein Hinweis, dass sie da sind. Scheitert der Aufruf, folgt ein zweiter Versuch; fehlt der Anhang dann immer noch, sagt eine Meldung, dass «Neu erzeugen» ihn nachholt |
+| Anhang | Begriffe, Karteikarten, «Wie weiter?», Probleme und Praxis schreibt ein zweiter Aufruf, der neben den Schritten läuft. Sie erscheinen, sobald nichts läuft, der Schritt zu Ende gesprochen ist und nichts getippt oder ausgewählt wird (nicht mitten in eine Pause oder in «Mehr zu …» hinein); vorher sagt ein Hinweis «Der Anhang der Lektion ist da … Er erscheint nach diesem Schritt». Wer mitten im Satz pausiert und stehen bleibt, sieht den Anhang erst nach dem Ende eines Schritts. Scheitert der Aufruf, folgt ein zweiter Versuch; fehlt der Anhang dann immer noch, sagt eine Meldung, dass «Neu erzeugen» ihn nachholt |
 | Lektion verlassen | Die Lektion entsteht im Hintergrund fertig; es spielt nichts von selbst weiter |
 | Lektion unterwegs gelöscht | Sie bleibt gelöscht; nichts wird nachgespeichert |
 | Gesperrt, solange sie entsteht | «Neu erzeugen» und «Bild hinzufügen» |
@@ -307,7 +307,7 @@ Unter Einstellungen → «In diesem Fenster»:
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (999 Tests), von achtunddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1002 Tests), von neununddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -334,7 +334,7 @@ Automatisch getestet (999 Tests), von achtunddreissig unabhängigen Reviews durc
 - Sofort starten: `live-create.js` (begleitet eine entstehende Lektion: speichern, öffnen, wachsen lassen, Abgleich übergehen), `generate.js` (`onDraft`, Anhang parallel), `player.js` (`more()`), `lesson-view.js` (`cur.grow`, `cur.settle`). Tests: `tests/sofort-generate.test.js`, `tests/sofort-app.test.js`.
 - Kopfzeile: `logo.js` (Logo, Seitensymbol, Dock), `fullscreen.js` (Browser-Vollbild über einen Soll-Zustand).
 - Landkarte: `map-view.js` (365 Zeilen, Limit 480), `paths-view.js` (Zeilen der Lernpfade), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
-- Lektion: `lesson-view.js` (471 Zeilen, Limit 480 – vor der nächsten Erweiterung entlasten), `lesson-grow.js` (wachsende Schrittleiste), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
+- Lektion: `lesson-view.js` (470 Zeilen, Limit 480 – vor der nächsten Erweiterung entlasten), `lesson-grow.js` (wachsende Schrittleiste, `watchIdle` für den wartenden Neuaufbau), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
 - Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
 - Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
 - Übergreifend: `extras.js`, `backup.js` (auch `saveBackup` für Einstellungen und «Alle Lektionen löschen»), `queue-run.js`, `sources.js` (Eingabe einordnen, PDF, nächster Lauf), `voice.js`, `voice-log.js`, `jump-log.js` (Sprünge, Neuladen, Hänger, Vollbild).

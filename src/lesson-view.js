@@ -1,6 +1,6 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from "./schema.js";
-import { createGrowth } from "./lesson-grow.js";
+import { createGrowth, watchIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
 import { deleteImages, imageUrl } from "./images.js";
@@ -28,7 +28,7 @@ export function showLesson(ctx) {
   const demo = h("div", { class: "demo" });
   const count = h("span", { class: "count" });
   const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
-  cur.flash = "";
+  cur.flash = ""; cur.onIdle = null; // ein wartender Neuaufbau der vorigen Ansicht ist mit diesem Aufbau erledigt
   const say = (t) => { msg.textContent = t; };
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
   setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
@@ -241,12 +241,11 @@ export function showLesson(ctx) {
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
-    onState: (st) => {
-      updatePlay();
-      // Wartet ein Neuaufbau (der Anhang ist da): erst nach einem zu Ende gesprochenen Schritt, nie mitten in eine Pause oder Auswahl hinein.
-      if (!st.playing && cur.onIdle && player.stepDone()) setTimeout(() => { if (!cur.onIdle || moreBox.firstChild || cur.canRefresh?.() === false) return; const inside = view.contains(doc.activeElement); cur.onIdle(); if (inside) doc.querySelector('[data-act="play"]')?.focus?.({ preventScroll: true }); }, 0);
-    } });
+    onState: () => { updatePlay(); setTimeout(tryIdle, 0); } });
   cur.player = player;
+  // Wartet ein Neuaufbau (der Anhang ist da), läuft er, sobald er nichts wegnimmt (lesson-grow.js).
+  const tryIdle = watchIdle({ view, doc, alive: () => state.current === cur && cur.player === player, quiet: () => !player.state().playing && player.stepDone() && !moreBox.firstChild && cur.canRefresh?.() !== false, pending: () => cur.onIdle });
+  cur.tryIdle = tryIdle;
   const afterGrowth = () => { const at = Math.min(player.state().index, lesson.steps.length - 1); if (at !== player.state().index) player.show(at); showCount(at); showNextUp(at); showPlan(); };
   // Die Lektion wächst: neue Schritte anhängen, ohne die Ansicht neu aufzubauen. War die Wiedergabe von selbst am Ende, läuft sie weiter.
   cur.grow = (steps, outline) => { if (editing()) return; growth.grow(steps, outline); afterGrowth(); player.more(); updatePlay(); };

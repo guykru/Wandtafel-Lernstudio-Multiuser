@@ -2,6 +2,7 @@
 // weitere Schritte wachsen in die offene Lektion hinein, am Schluss kommt der Anhang (Begriffe, Karten, Tipps, Probleme, Praxis).
 // Solange eine Lektion hier entsteht, gilt keine ihrer Zwischenfassungen als «neue Fassung» (siehe skip()).
 const READY = "Begriffe und Karteikarten sind da.";
+const WAITING = "Der Anhang der Lektion ist da (Begriffe, Karteikarten, Tipps). Er erscheint nach diesem Schritt.";
 const MISSING = "Begriffe und Karteikarten kamen nicht an. «Neu erzeugen» im Menü «Mehr» holt sie nach.";
 export function createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson, onLessonView, incompleteText, hasStore, clock = () => Date.now() }) {
   const building = new Map(); // id → { outline, cancelled, sig, until }  (until: nach dem Abschluss noch kurz Nachzügler des Abgleichs übergehen)
@@ -17,12 +18,14 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
     for (let k = c.lesson.steps.length; k < lesson.steps.length; k++) c.lesson.steps.push(lesson.steps[k]);
     if (final) Object.assign(c.lesson, { terms: lesson.terms, cards: lesson.cards, next: lesson.next, issues: lesson.issues, practice: lesson.practice });
   }
-  // Neuaufbau an derselben Stelle, sobald er niemanden stört.
+  // Neuaufbau an derselben Stelle, sobald er niemanden stört (die Ansicht entscheidet das in tryIdle).
   function rebuild(id, flash, waiting) {
     const c = cur(id);
     if (!c) return;
-    const run = () => { c.onIdle = null; if (cur(id) !== c) return; const at = c.player?.position?.().index ?? c.startAt ?? 0; stopCurrent(); c.player = null; c.play = false; c.startAt = at; c.flash = flash; if (onLessonView()) showLesson(); };
-    if (!onLessonView() || !c.player || c.canRefresh?.() !== false) run(); else { c.onIdle = run; c.notice?.(waiting); }
+    const run = () => { c.onIdle = null; if (cur(id) !== c) return; const at = c.player?.position?.().index ?? c.startAt ?? 0; if (onLessonView()) stopCurrent(); c.player = null; c.play = false; c.startAt = at; c.flash = flash; if (onLessonView()) showLesson(); };
+    if (!onLessonView() || !c.player || !c.tryIdle) { run(); return; }
+    c.onIdle = run; c.tryIdle();
+    if (c.onIdle) c.notice?.(waiting);
   }
   return {
     // Für die Lektionsansicht: der Plan einer entstehenden Lektion (oder null).
@@ -63,7 +66,7 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           if (gone()) { building.delete(id); return id; }
           const b = building.get(id);
           b.sig = signature(full); b.until = hasStore() ? clock() + 5000 : 1;
-          await keepLesson(full);
+          try { await keepLesson(full); } catch (e) { building.delete(id); throw e; } // sonst gälte die Lektion in diesem Fenster für immer als «entsteht»
           if (!hasStore()) building.delete(id);
           if (gone()) return id;
           apply(id, full, true);
@@ -71,8 +74,8 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           if (c) {
             const got = full.terms.length || full.cards.length || full.next.length || full.issues.length;
             const text = incomplete ? incompleteText : noAppendix ? MISSING : got ? READY : "";
-            if (got) rebuild(id, text, incomplete ? `${incompleteText} Begriffe und Karteikarten erscheinen, sobald die Wiedergabe anhält.` : `${READY} Sie erscheinen, sobald die Wiedergabe anhält.`);
-            else c.notice?.(text);
+            if (got) rebuild(id, text, `${incomplete ? `${incompleteText} ` : ""}${WAITING}`);
+            else if (onLessonView()) c.notice?.(text); else c.flash = text; // nicht in der Lektion: die Meldung steht beim nächsten Öffnen da
           }
           return id;
         }),

@@ -35,3 +35,21 @@ export function createGrowth({ h, lesson, stepList, stepBtns, stepBtn, planned =
     },
   };
 }
+
+// Ein wartender Neuaufbau läuft, sobald er nichts wegnimmt: keine Wiedergabe, Schritt zu Ende gesprochen, kein offenes «Mehr zu …»,
+// nichts getippt, keine Bearbeitung (quiet()). Geprüft wird beim Aufruf und nach Eingaben, Klicks und Fokuswechseln in der Ansicht.
+// alive(): diese Ansicht ist noch die gezeigte. pending(): die wartende Funktion oder null. Liefert die Prüf-Funktion.
+export function watchIdle({ view, doc, alive, quiet, pending }) {
+  const events = ["input", "focusout", "click"];
+  const later = () => setTimeout(tryIdle, 0);
+  function tryIdle() {
+    if (!alive()) { for (const ev of events) view.removeEventListener(ev, later); return; }
+    const run = pending();
+    if (!run || !quiet()) return;
+    const inside = view.contains(doc.activeElement) && doc.activeElement !== view;
+    run();
+    if (inside) doc.querySelector('[data-act="play"]')?.focus?.({ preventScroll: true });
+  }
+  for (const ev of events) view.addEventListener(ev, later);
+  return tryIdle;
+}
