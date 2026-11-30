@@ -10,7 +10,7 @@ Stand: 30.11.2026, 14:00 Uhr (nach dem Paket «Bedienung», dem neuen unteren Te
 - Mockups Kopfbereich der Landkarte (A, B, C; gebaut sind A «Ausführlich» und C «Kompakt»): https://claude.ai/artifact/Ei5DJapJCq9MvsgnA81YuK
 - Mockups Animationen in Lektionen (sechs Arten und Einstellungen): https://claude.ai/artifact/Gx3ok2HjxUqYnWXQeF5SwF
 - Mockups Lernpfade, Rückblick, Tipps (A, B, C; gebaut ist A): https://claude.ai/artifact/P7KQ3TXqaxyeqdcEVRq31z
-- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen und seit 30.11.2026 die Regel zu umbenannten Produktnamen.
+- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen. **Die Regel zu umbenannten Produktnamen (30.11.2026) fehlt dort noch:** Das Aktualisieren aus der Claude-Sitzung wurde von der Berechtigungsprüfung abgelehnt (siehe «Offene Punkte»).
 
 ## Zwei Modi
 
@@ -89,8 +89,8 @@ Nicht gezeigt werden Lernzeit, «Tage in Folge» und Wochenpunkte: Die App speic
 | Ort | Bedienung |
 |---|---|
 | Karte, Maus | Beim Überfahren erscheint oben links an der Lektion ein Papierkorb; ein Klick löscht |
-| Karte, Tastatur | Lektion fokussieren, dann Entf oder Rücktaste |
-| Karte, Touch | Lektion lange drücken (gut eine halbe Sekunde): Der Papierkorb bleibt stehen, die Lektion öffnet dabei nicht |
+| Karte, Tastatur | Lektion fokussieren, dann Entf oder Rücktaste (ohne Cmd, Ctrl oder Alt). Der Fokus geht danach zur nächsten Lektion |
+| Karte, Touch oder Stift | Lektion lange drücken (gut eine halbe Sekunde): Der Papierkorb bleibt stehen, die Lektion öffnet dabei nicht |
 | «Als Liste» | Papierkorb am Ende jeder Zeile |
 
 Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (siehe unten). Unterlektionen bleiben erhalten.
@@ -190,7 +190,7 @@ Notizen, eigene Karten, ausgeblendete Karten und die Auswahlfragen liegen in der
 
 ## Produktnamen
 
-Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter Task), ob ein genanntes Produkt umbenannt wurde. Sie verwendet den aktuellen Namen und nennt beim ersten Vorkommen den früheren dazu («Microsoft Entra ID, früher Azure Active Directory»). Die Schnellversion stützt sich dabei auf das Wissen von Claude; ganz neue Umbenennungen findet nur die gründliche Recherche. Bei einer Lektion aus einer eigenen Unterlage gelten die Namen der Unterlage; der aktuelle Name kommt nur dazu, wenn er sicher ist. Bestehende Lektionen ändern sich erst beim Neuerzeugen.
+Seit 30.11.2026 prüft jede neu erzeugte Lektion der Schnellversion, ob ein genanntes Produkt umbenannt wurde. Sie verwendet den aktuellen Namen und nennt beim ersten Vorkommen den früheren dazu («Microsoft Entra ID, früher Azure Active Directory»). Die Schnellversion stützt sich dabei auf das Wissen von Claude; ganz neue Umbenennungen findet nur die gründliche Recherche. Bei einer Lektion aus einer eigenen Unterlage gelten die Namen der Unterlage; der aktuelle Name kommt nur dazu, wenn er sicher ist. Bestehende Lektionen ändern sich erst beim Neuerzeugen.
 
 ## Recherche und Warteschlange
 
@@ -263,6 +263,7 @@ Unter Einstellungen → «In diesem Fenster»:
 **Braucht eine Rückmeldung von Guy**
 
 - **Prüfsumme der PDF-Bibliothek (30.11.2026):** Der Wert ist aus dem npm-Paket `pdfjs-dist@3.11.174` berechnet; gegen die Datei, die cdnjs ausliefert, liess er sich aus der Claude-Sitzung nicht prüfen. Stimmt er nicht, lässt sich kein PDF einlesen (Meldung «Die PDF-Bibliothek konnte nicht geladen werden …»). Einmal ein PDF hochladen; scheitert es, die Prüfsumme in `src/sources.js` (`PDFJS_SRI`) wieder entfernen. Der Worker der Bibliothek ist von der Prüfsumme nicht erfasst.
+- **Text des geplanten Tasks (30.11.2026):** Die neue Fassung mit der Regel zu Produktnamen liess sich aus der Claude-Sitzung nicht speichern (Berechtigung abgelehnt). Bis dahin nennt nur die Schnellversion frühere Namen; recherchierte Lektionen arbeiten wie bisher. Erzeugen: `node task/build-prompt.js <slug>`.
 - **Pause/Wiedergabe mit der Claude-Stimme:** Die Korrektur beruht auf der Annahme, dass Claude die Lesung nach langer Pause beendet. Startet der Schritt auch nach einer kurzen Pause neu, die Protokollzeile der Stimme auswerten.
 - **Browser-Vollbild:** funktioniert bei Guy im Browser; in der Desktop-App noch nicht bestätigt.
 - **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.
@@ -289,7 +290,7 @@ Unter Einstellungen → «In diesem Fenster»:
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (978 Tests), von sechsunddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (979 Tests), von siebenunddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -313,7 +314,7 @@ Automatisch getestet (978 Tests), von sechsunddreissig unabhängigen Reviews dur
 - `src/messages.js`: Beschriftungen und Meldungen zu Fehlern (`messageOf`, `formatDate`). `src/undo-delete.js`: Löschen einer Lektion mit «Rückgängig» (`has`, `start`, `cancel`, `cancelAll`).
 - Bedienung (30.11.2026): `quick-open.js` (Suchfenster und `findLessons`), `suggest.js` (Vorschläge unter dem Suchfeld der Landkarte), `keys.js` (Tastenkürzel und ihre Liste), `intro.js` (Info-Kasten), `swipe.js` (Wischen). Tests: `tests/ui-parts.test.js`, `tests/ui-app.test.js`.
 - Kopfzeile: `logo.js` (Logo, Seitensymbol, Dock), `fullscreen.js` (Browser-Vollbild über einen Soll-Zustand).
-- Landkarte: `map-view.js` (354 Zeilen, Limit 480), `paths-view.js` (Zeilen der Lernpfade), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
+- Landkarte: `map-view.js` (365 Zeilen, Limit 480), `paths-view.js` (Zeilen der Lernpfade), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
 - Lektion: `lesson-view.js` (455 Zeilen, Limit 480), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
 - Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
 - Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
@@ -321,7 +322,7 @@ Automatisch getestet (978 Tests), von sechsunddreissig unabhängigen Reviews dur
 - Tests zu den Befunden der App-Prüfungen: `tests/pruefung.test.js`; Animationen: `tests/anim.test.js`.
 - Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-30-bedienung-design.md` und `2026-11-30-landkarte-unten-design.md`).
 - Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests. Tests halten die Grösse der Hauptdateien fest.
-- Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 30.11.2026 für die Produktnamen gemacht).
+- Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 29.11.2026 für die Animationen gemacht; die Fassung vom 30.11.2026 mit den Produktnamen ist erzeugt, aber noch nicht im Task).
 - Eine neue Sammlung in der Datenbank braucht eine Regel in der Deklaration (siehe `EINRICHTUNG.md`).
 - ESLint kommt seit 30.11.2026 mit `npm install` (`npm run lint`).
 - Arbeitsweise: Superpowers-Skills (Tests zuerst, unabhängige Prüfung nach jedem Paket, Abschluss mit frischem Testlauf). Nach Korrekturen wird selbständig zusammengeführt und veröffentlicht, gebündelt (siehe «Wichtig beim Veröffentlichen»).

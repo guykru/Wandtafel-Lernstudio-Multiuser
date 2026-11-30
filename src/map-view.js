@@ -25,6 +25,17 @@ export function createMapView(ctx) {
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
+  // Direkt löschen (Karte oder Liste). War der Tastaturfokus dort, geht er danach zum Nachbarn statt verloren.
+  function deleteHere(id, title) {
+    const at = doc.activeElement, home = at?.closest?.("svg.map, #lesson-list"), onMap = !!home?.matches("svg.map");
+    const sel = onMap ? ".node" : '[data-act="row-delete"]', key = onMap ? id : `delete:${id}`;
+    const all = home ? [...home.querySelectorAll(sel)] : [], i = all.findIndex((n) => n.getAttribute("data-id") === key);
+    const next = i < 0 ? null : (all[i + 1] ?? all[i - 1])?.getAttribute("data-id") ?? null;
+    deleteLesson(id, title);
+    if (!home || i < 0) return;
+    const to = next === null ? null : [...(doc.querySelector(onMap ? "svg.map" : "#lesson-list")?.querySelectorAll(sel) ?? [])].find((n) => n.getAttribute("data-id") === next);
+    (to ?? doc.getElementById("map-search"))?.focus?.({ preventScroll: true });
+  }
   async function refreshMap() {
     if (!mapParts) return;
     const lessons = allLessons();
@@ -51,7 +62,7 @@ export function createMapView(ctx) {
     const layout = layoutMap(lessons, edges, positions, progress);
     parts.mapW = layout.w;
     renderMap(mapParts.svg, layout, {
-      onDelete: parts.tidy ? null : deleteLesson, // ohne Löschmodus: direkt löschen, mit «Rückgängig»
+      onDelete: parts.tidy ? null : deleteHere, // ohne Löschmodus: direkt löschen, mit «Rückgängig»
       onOpen: (id) => {
         if (!parts.tidy) { openLesson(id, { play: true }); return; }
         parts.bulk.toggle(id); // im Löschmodus: markieren; gelöscht wird unten, nach einer Rückfrage für alle
@@ -321,10 +332,10 @@ export function createMapView(ctx) {
       tidyBtn.hidden = lessons.length === 0;
       const openIt = (id) => openLesson(id, { play: true });
       // Im Löschmodus immer die Liste nach Thema, mit einem Kästchen pro Zeile.
-      if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null, onDelete: mapParts?.tidy ? null : deleteLesson,
+      if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null, onDelete: mapParts?.tidy ? null : deleteHere,
         onOpen: mapParts?.tidy ? (id) => { bulk.toggle(id); refreshExtras(); } : openIt, // im Löschmodus markiert auch der Titel, wie auf der Karte
         due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null }));
-      else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt, onDelete: deleteLesson }));
+      else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt, onDelete: deleteHere }));
       else listBox.replaceChildren();
       // Sicherung
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);

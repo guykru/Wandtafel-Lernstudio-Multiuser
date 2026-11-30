@@ -167,6 +167,8 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
     let drag = null, moved = false, hold = null, held = false;
     if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «recherchiert»)
       const trash = mk("g", { class: "trash", transform: "translate(6 6)", "aria-hidden": "true" });
+      const tt = mk("title"); tt.textContent = "Lektion löschen"; trash.appendChild(tt);
+      g.setAttribute("aria-keyshortcuts", "Delete");
       trash.appendChild(mk("circle", { r: 12 })); trash.appendChild(mk("path", { d: "M-5 -4h10M-2 -4v-2h4v2M-4 -4l1 9h6l1 -9" }));
       trash.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // kein Ziehen, kein Öffnen
       trash.addEventListener("click", (ev) => { ev.stopPropagation(); onDelete(node.id, node.title); });
@@ -175,7 +177,8 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
     const toSvg = (ev) => { const r = svg.getBoundingClientRect(); const s = r.width ? W / r.width : 1; return { x: (ev.clientX - r.left) * s, y: (ev.clientY - r.top) * s }; };
     g.addEventListener("pointerdown", (ev) => { const p = toSvg(ev); drag = { dx: p.x - node.x, dy: p.y - node.y, sx: p.x, sy: p.y }; moved = false; g.setPointerCapture?.(ev.pointerId);
       // Langes Drücken (Touch): der Papierkorb bleibt stehen, die Lektion öffnet dabei nicht.
-      held = false; clearTimeout(hold); if (onDelete && ev.pointerType === "touch") hold = setTimeout(() => { if (!moved) { held = true; g.classList.add("show-trash"); } }, 550); });
+      held = false; clearTimeout(hold); for (const o of svg.querySelectorAll(".show-trash")) if (o !== g) o.classList.remove("show-trash"); // nur ein Papierkorb steht
+      if (onDelete && (ev.pointerType === "touch" || ev.pointerType === "pen")) hold = setTimeout(() => { if (!moved) { held = true; g.classList.add("show-trash"); } }, 550); });
     g.addEventListener("pointermove", (ev) => {
       if (!drag) return;
       const p = toSvg(ev);
@@ -193,7 +196,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
     g.addEventListener("click", () => { if (moved) { moved = false; return; } if (held) { held = false; return; } onOpen(node.id); });
     g.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(node.id); return; }
-      if (onDelete && (ev.key === "Delete" || ev.key === "Backspace") && !ev.repeat && ev.target === g) { ev.preventDefault(); onDelete(node.id, node.title); return; }
+      if (onDelete && (ev.key === "Delete" || ev.key === "Backspace") && !ev.repeat && !ev.metaKey && !ev.ctrlKey && !ev.altKey && ev.target === g) { ev.preventDefault(); onDelete(node.id, node.title); return; }
       const d = ev.shiftKey ? { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[ev.key] : null;
       if (!d) return; // Umschalt + Pfeiltasten verschieben den Knoten
       ev.preventDefault();

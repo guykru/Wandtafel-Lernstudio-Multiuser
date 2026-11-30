@@ -327,3 +327,16 @@ test("«Als Liste»: jede Zeile hat einen Papierkorb mit dem Titel im Namen; er 
   assert.equal($$('#lesson-list [data-act="row-delete"]').length, 1);
   assert.ok($(".undo-band").textContent.includes(title));
 });
+test("nach dem Löschen auf der Landkarte bleibt der Tastaturfokus in der Nähe: auf der nächsten Lektion bzw. dem nächsten Papierkorb; Cmd+Rücktaste löscht nicht", async () => {
+  const { win, $, $$ } = await boot();
+  const g = $('svg.map [data-id="l1"]'); g.focus();
+  assert.equal(g.getAttribute("aria-keyshortcuts"), "Delete");
+  key(win, "Backspace", { metaKey: true }, g); await tick(20);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+  key(win, "Delete", {}, g); await tick(20);
+  assert.equal(win.document.activeElement, $('svg.map [data-id="l2"]'));
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  $('[data-act="list-view"]').click(); await tick(20);
+  const first = $$('#lesson-list [data-act="row-delete"]')[0]; first.focus(); first.click(); await tick(20);
+  assert.equal(win.document.activeElement, $('#lesson-list [data-act="row-delete"]'));
+});
