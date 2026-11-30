@@ -90,7 +90,7 @@ test("editCard: eine Karte der Lektion wird ausgeblendet und als eigene Fassung 
   const key = cardKey(gen[0]);
   const x = editCard(cleanExtras(null), gen, key, "Was ist ein Host Pool genau?", "Session Hosts mit gleicher Aufgabe.");
   assert.deepEqual(x.hidden, [key]);
-  assert.deepEqual(x.cards, [{ front: "Was ist ein Host Pool genau?", back: "Session Hosts mit gleicher Aufgabe." }]);
+  assert.deepEqual(x.cards, [{ front: "Was ist ein Host Pool genau?", back: "Session Hosts mit gleicher Aufgabe.", from: key }]); // from: ersetzt diese Karte der Lektion (Prüfung 6)
   assert.equal(mergeCards(gen, x).length, 2);
 });
 test("editCard: die neue Vorderseite darf keiner anderen Karte gleichen", () => {

@@ -40,7 +40,7 @@ export function cleanExtras(raw) {
   }));
   const cardKeys = new Set(); // zwei eigene Karten mit gleicher Vorderseite teilten sich Stand und Löschen: nur die erste bleibt
   const cards = arr(r.cards).filter((c) => isObj(c) && str(c.front).trim() && str(c.back).trim())
-    .map((c) => ({ front: c.front.trim().slice(0, CARD_TEXT), back: c.back.trim().slice(0, CARD_TEXT) }))
+    .map((c) => ({ front: c.front.trim().slice(0, CARD_TEXT), back: c.back.trim().slice(0, CARD_TEXT), ...(typeof c.from === "string" && /^c_[0-9a-f]{8}$/.test(c.from) ? { from: c.from } : {}) })) // from: geänderte Fassung dieser Karte der Lektion
     .filter((c) => { const k = cardKey(c); if (cardKeys.has(k)) return false; cardKeys.add(k); return true; }).slice(0, MAX_OWN_CARDS);
   const hidden = [...new Set(arr(r.hidden).filter((k) => typeof k === "string" && /^c_[0-9a-f]{8}$/.test(k)))].slice(0, 200);
   const quiz = cleanQuiz(r.quiz);
@@ -95,13 +95,26 @@ export function editCard(extras, lessonCards, key, front, back) {
   const x = cleanExtras(extras);
   const card = checkCard(x, lessonCards, front, back, key);
   const mine = x.cards.findIndex((c) => cardKey(c) === key);
-  if (mine >= 0) return cleanExtras({ ...x, cards: x.cards.map((c, i) => (i === mine ? card : c)) });
+  if (mine >= 0) return cleanExtras({ ...x, cards: x.cards.map((c, i) => (i === mine ? { ...card, ...(c.from ? { from: c.from } : {}) } : c)) });
   if (x.cards.length >= MAX_OWN_CARDS) fail("too_many_cards", `Eine Lektion hat höchstens ${MAX_OWN_CARDS} eigene Karten.`);
-  return cleanExtras({ ...x, hidden: [...x.hidden, key], cards: [...x.cards, card] });
+  // from: die Karte der Lektion, die diese Fassung ersetzt (sie gilt dann nicht als «ausgeblendet»)
+  return cleanExtras({ ...x, hidden: [...x.hidden, key], cards: [...x.cards, { ...card, from: key }] });
 }
 export function removeCard(extras, lessonCards, key) {
   const x = cleanExtras(extras);
   if (x.cards.some((c) => cardKey(c) === key)) return { ...x, cards: x.cards.filter((c) => cardKey(c) !== key) };
   return arr(lessonCards).some((c) => cardKey(c) === key) ? cleanExtras({ ...x, hidden: [...x.hidden, key] }) : x;
 }
-export const restoreHidden = (extras) => ({ ...cleanExtras(extras), hidden: [] });
+// Ausgeblendet im Sinn von «wieder zeigen»: Karten der Lektion (baseCards), die es noch gibt und die keine eigene Fassung ersetzt –
+// weder mit gleicher Vorderseite (nur die Rückseite geändert) noch als geänderte Vorderseite (from).
+const restorable = (x, baseCards) => {
+  const base = new Set(arr(baseCards).map(cardKey));
+  const replaced = new Set(x.cards.flatMap((c) => [cardKey(c), ...(c.from ? [c.from] : [])]));
+  return x.hidden.filter((k) => base.has(k) && !replaced.has(k));
+};
+export const hiddenCount = (extras, baseCards) => restorable(cleanExtras(extras), baseCards).length;
+// Holt nur die zählbaren Karten zurück; Schlüssel geänderter Karten bleiben, verschwundene fallen weg.
+export const restoreHidden = (extras, baseCards) => {
+  const x = cleanExtras(extras), back = new Set(restorable(x, baseCards)), base = new Set(arr(baseCards).map(cardKey));
+  return { ...x, hidden: x.hidden.filter((k) => !back.has(k) && base.has(k)) };
+};

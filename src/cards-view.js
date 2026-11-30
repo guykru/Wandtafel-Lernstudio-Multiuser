@@ -3,7 +3,7 @@ import { dueCards, nextDue, rate, cardKey, dueSummary } from "./review.js";
 import { renderCards, renderReview } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderCardEditor } from "./card-editor.js";
-import { addCard, editCard, removeCard, restoreHidden } from "./extras.js";
+import { addCard, editCard, removeCard, restoreHidden, hiddenCount } from "./extras.js";
 import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
 
@@ -33,14 +33,14 @@ export function showCards(ctx) {
   const editor = h("details", { id: "card-edit" }, h("summary", { text: "Karten bearbeiten" }), h("p", { class: "meta", text: "Eigene Karten und Änderungen bleiben erhalten, auch wenn die Lektion neu recherchiert wird." }), editBox);
   const redraw = () => { if (state.current === cur && (win.location.hash || "") === "#karten") { again(); const d = view.querySelector("#card-edit"); if (d) { d.open = true; d.querySelector("summary")?.focus?.(); } } };
   const change = async (fn) => { await changeExtras(cur.id, fn); redraw(); };
-  renderCardEditor(editBox, { cards, hiddenCount: extrasOf(cur.id).hidden.length, messageOf,
+  renderCardEditor(editBox, { cards, hiddenCount: hiddenCount(extrasOf(cur.id), baseCardsOf(lesson)), messageOf,
     onAdd: (f, b) => change((x) => addCard(x, baseCardsOf(lesson), f, b)), onEdit: async (key, f, b) => {
       const to = cardKey({ front: String(f).trim() });
       await changeExtras(cur.id, (x) => editCard(x, baseCardsOf(lesson), key, f, b));
       if (to !== key) await store.moveCardState(cur.id, key, to).catch(() => {}); // neue Vorderseite: der Wiederholungsstand kommt mit
       redraw();
     },
-    onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change(restoreHidden) });
+    onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change((x) => restoreHidden(x, baseCardsOf(lesson))) });
   view.replaceChildren(dueAll, quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
   if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
   const speak = (line) => voice.speak([line], {});

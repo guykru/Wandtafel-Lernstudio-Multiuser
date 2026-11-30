@@ -56,7 +56,7 @@ test("scheitert eine mittendrin: die Meldung sagt, wie viele gelöscht sind; der
   bulk.toggle("a"); bulk.toggle("b"); bulk.toggle("c");
   $('[data-act="delete-picked"]').click(); $('[data-act="delete-confirm"]').click(); await tick(); await tick();
   assert.deepEqual(removed, ["a"]);
-  assert.match(said.at(-1), /^1 von 3 gelöscht\. Der Rest hat nicht geklappt\. Versuch es nochmals\./);
+  assert.match(said.at(-1).join(" "), /^1 von 3 gelöscht\. Der Rest hat nicht geklappt\. Versuch es nochmals\./);
   assert.equal(bulk.has("a"), false); assert.equal(bulk.has("b"), true); assert.equal(bulk.has("c"), true);
   assert.equal(after(), 1, "die Karte zeigt den neuen Stand");
 });
@@ -100,7 +100,7 @@ test("ein Fehler nennt auch den Grund; danach liegt der Fokus auf dem Knopf für
   const bulk = createBulkDelete({ h, box, remove: async (id) => { if (id === "b") throw { code: "x" }; }, say: (t) => said.push(t), messageOf: () => "Keine Verbindung.", returnFocus: back });
   bulk.toggle("a"); bulk.toggle("b");
   box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
-  assert.equal(said.at(-1), "1 von 2 gelöscht. Keine Verbindung.");
+  assert.deepEqual(said.at(-1), ["1 von 2 gelöscht.", "Keine Verbindung."]); // je Satz ein Stück (Prüfung 6)
   assert.equal(doc.activeElement, box.querySelector('[data-act="delete-picked"]'));
   box.querySelector('[data-act="pick-clear"]').click();
   bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
@@ -233,7 +233,7 @@ test("hängt das Löschen, endet es mit einer Meldung statt für immer zu warten
   const said = [];
   const bulk = createBulkDelete({ h, box, remove: () => new Promise(() => {}), say: (t) => said.push(t), messageOf: (e) => `Fehler ${e.code}.`, limit: () => Promise.resolve() });
   bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
-  assert.equal(said.at(-1), "0 von 1 gelöscht. Fehler timeout.");
+  assert.deepEqual(said.at(-1), ["0 von 1 gelöscht.", "Fehler timeout."]); // je Satz ein Stück (Prüfung 6)
   assert.equal(bulk.busy(), false);
 });
 
