@@ -21,7 +21,7 @@ import { createMapCreate } from "./map-create.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
+  const { drain, deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
@@ -85,8 +85,28 @@ export function createMapView(ctx) {
 
   // Tipps: aus den Lektionen (neueste zuerst) und aus der letzten Abfrage, ohne vorhandene Themen.
   const { refreshTips } = createMapTips(ctx, () => mapParts);
+  // Text zum Stand von «Alles abarbeiten»
+  function drainText(st) {
+    if (!st) return "";
+    const left = (st.open ?? 0) + (st.working ?? 0);
+    return {
+      running: st.runs ? `Arbeitet alles ab: Lauf ${st.runs}, noch ${left} offen. Pro Lauf schafft der Task höchstens 5; lass dieses Fenster offen.`
+        : `Arbeitet alles ab: Ein Lauf ist schon unterwegs, danach geht es weiter. Noch ${left} offen; lass dieses Fenster offen.`,
+      done: st.failed ? `Die Warteschlange ist abgearbeitet, ${st.failed} mit Fehler.` : "Die Warteschlange ist abgearbeitet.",
+      stalled: `Ein Lauf hat nichts abgearbeitet; das Abarbeiten hört hier auf. Noch ${st.open ?? 0} offen.`,
+      stopped: "Abarbeiten angehalten. Ein laufender Lauf macht noch fertig.",
+    }[st.kind] ?? runText(st.result, nextRunText());
+  }
   function refreshQueue() {
     if (!mapParts) return;
+    // Stand von «Alles abarbeiten»: solange es läuft und 10 Minuten nach dem Ende; danach gilt er nicht mehr.
+    const drainShown = drain?.last && (drain.active() || now().getTime() - drain.last.at < 10 * 60000) ? drain.last : null;
+    if (drain && mapParts.runQueue) {
+      const label = drain.active() ? "Abarbeiten anhalten" : "Jetzt abarbeiten";
+      if (mapParts.runQueue.textContent !== label) mapParts.runQueue.textContent = label;
+      if (drainShown) { const t = drainText(drainShown); if (mapParts.queueMsg.textContent !== t) mapParts.queueMsg.textContent = t; } // gleicher Text: Vorleser nicht erneut stören
+      else if (drain.last) { drain.last = null; mapParts.queueMsg.textContent = ""; }
+    }
     const items = state.queue.filter((q) => effectiveStatus(q, now()) !== "done")
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
     const act = (label, name, fn) => h("button", { type: "button", "data-act": name, text: label, onclick: async () => {
@@ -100,8 +120,8 @@ export function createMapView(ctx) {
     }));
     mapParts.queueTitle.hidden = items.length === 0;
     // Sofort starten lohnt sich nur, wenn etwas wartet.
-    mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open");
-    mapParts.queueBar.querySelector('[data-act="run-queue"]').hidden = mapParts.queueBar.hidden;
+    mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drainShown; // beim Abarbeiten bleiben Knopf und Stand sichtbar
+    mapParts.queueBar.querySelector('[data-act="run-queue"]').hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drain?.active();
   }
 
   function showMap() {
@@ -144,10 +164,13 @@ export function createMapView(ctx) {
     const queueTitle = h("h3", { class: "hand", text: "Warteschlange" });
     const queue = h("ul", { class: "queue" });
     const queueMsg = h("span", { id: "queue-msg", class: "msg", role: "status" });
+    // Arbeitet die ganze Warteschlange ab, Lauf um Lauf (queue-drain.js); nochmals klicken hält an.
     const runQueue = h("button", { type: "button", "data-act": "run-queue", text: "Jetzt abarbeiten", onclick: async () => {
       if (runQueue.disabled) return;
+      if (drain?.active()) { drain.stop(); return; }
+      if (!drain) { runQueue.disabled = true; try { queueMsg.textContent = runText(await queueRun.fire(), nextRunText()); } finally { runQueue.disabled = false; } return; }
       runQueue.disabled = true; queueMsg.textContent = "Der Lauf wird gestartet …";
-      try { queueMsg.textContent = runText(await queueRun.fire(), nextRunText()); } finally { runQueue.disabled = false; }
+      try { await drain.start(); } finally { runQueue.disabled = false; }
     } });
     const queueBar = h("div", { class: "controls" }, runQueue, queueMsg);
     const tidyBtn = h("button", { type: "button", "data-act": "tidy", text: "Lektionen löschen", "aria-pressed": "false" });
@@ -354,7 +377,7 @@ export function createMapView(ctx) {
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, runQueue, queueMsg, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn)); // zusammen: in der Liste rechts, auch beim Umbruch
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt

@@ -6,6 +6,7 @@ import { cleanLength, cleanLanguage } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
 import { createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
+import { createDrain } from "./queue-drain.js";
 import { createQueueRunner, runText } from "./queue-run.js";
 import { createTranslator } from "./i18n.js";
 import { createMapView } from "./map-view.js";
@@ -77,6 +78,18 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – nächster Lauf /, "");
   const startQueue = async () => runText(await queueRun.soon(), nextRunText()); // liefert die Meldung dazu
+  // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
+  const queueCounts = () => {
+    const c = { open: 0, working: 0, error: 0, openIds: [] };
+    for (const q of state.queue) { const st = effectiveStatus(q, now()); if (st === "open") { c.open++; c.openIds.push(q.id); } else if (st === "working") c.working++; else if (st === "error") c.error++; }
+    return c;
+  };
+  let drainTick = null; // solange abgearbeitet wird, jede Minute nachsehen: ein Lauf, der ohne Rückmeldung endet, fällt so trotzdem auf
+  const drainPoll = () => { drainTick = null; if (!drain.active()) return; drain.update(); drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); };
+  const drain = createDrain({ fire: () => queueRun.fire(), counts: queueCounts, now: () => now().getTime(), onState: (st) => {
+    drain.last = { ...st, at: now().getTime() }; if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
+    mapView?.refreshQueue?.();
+  } });
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
   if (sample?.limits) imageLimits = (await safe(() => sample.limits(), null))?.images ?? null;
@@ -351,7 +364,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const settingsCtx = { allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); const { showSettings: show } = await import("./settings-view.js"); await show(settingsCtx); } // lädt erst beim ersten Öffnen
 
-  const mapCtx = { changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
+  const mapCtx = { drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------
@@ -402,6 +415,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.queue = list;
     if (list.some((q) => q.type === "check" && q.status === "done")) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
+    drain.update();
     state.current?.updateResearch?.();
   }, watchFailed);
 
