@@ -148,10 +148,12 @@ export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, tod
     : "";
   const parent = parentTitle ? `\nDie Lektion vertieft einen Begriff aus der Lektion «${line(parentTitle)}». Wiederhole deren Überblick nicht.\n` : "";
   // Was dieser Aufruf liefert: alles, nur Schritte, oder nur den Schluss (Begriffe, Karten, Tipps, Probleme, Praxis)
-  const kind = !part ? "all" : part === 1 ? "steps" : part.tail ? "closing" : part.last === false ? "steps" : "all";
+  const kind = !part ? "all" : part === 1 || part.body ? "steps" : part.tail ? "closing" : part.last === false ? "steps" : "all";
   let task = "Liefere die ganze Lektion.";
   if (part === 1) task = `Liefere nur den ersten Teil: "title", "topic", "cloud", zusätzlich "outline" (Liste aller ${STEP_COUNT[cleanLength(length)]} Schritt-Titel) und in "steps" nur die Schritte 1 bis ${PART}. Lass "terms", "cards", "next", "issues" und "practice" weg.${clear ? ' Der letzte Titel der "outline" ist die Zusammenfassung; plane den Stoff so, dass davor alles erklärt ist.' : ""}`;
-  if (part && part !== 1 && part.tail) {
+  // body: Plan und alle Schritte in einem Aufruf; der Anhang (Begriffe, Karten, Tipps, Probleme, Praxis) entsteht parallel in einem zweiten.
+  if (part?.body) task = 'Liefere "title", "topic", "cloud", danach "outline" (Liste aller Schritt-Titel, sie steht vor "steps") und in "steps" alle Schritte. Lass "terms", "cards", "next", "issues" und "practice" weg; sie entstehen getrennt.';
+  else if (part && part !== 1 && part.tail) {
     task = `Die Lektion hat diese Schritte: ${JSON.stringify(part.outline)}. Alle Schritte gibt es schon. Liefere nur {"terms": [...], "cards": [...], "next": [...], "issues": [...], "practice": {...}}.`;
   } else if (part && part !== 1) {
     const to = part.to ?? (part.outline.length || "Ende");
@@ -166,9 +168,9 @@ ${profileBlock(profile)}${parent}${src}
 Format (JSON):
 ${formatFor(kind)}
 ${kind === "closing" ? "" : `\n${DEMO_FORMAT}\n`}
-${rulesFor(kind, length, !!part && part !== 1, !!sourceText)}
+${rulesFor(kind, length, !!part && part !== 1 && !part.body, !!sourceText)}
 
-${task}`, language, !clear ? false : !part ? true : part === 1 ? { first: true, last: false } : part.tail ? "language" : { first: false, last: part.last !== false });
+${task}`, language, !clear ? false : !part || part.body ? true : part === 1 ? { first: true, last: false } : part.tail ? "language" : { first: false, last: part.last !== false });
 }
 
 export function buildAnswerPrompt({ lesson, stepIndex, question, profile, language, clear, tutor, previous }) {
@@ -197,9 +199,14 @@ function fail(e) {
 }
 
 // onSteps(n): wie viele Schritte in der entstehenden Antwort schon begonnen sind (für die Anzeige beim Warten).
-async function ask(sample, prompt, { tier = "complex", onSteps } = {}) {
+// onPartial(text): der bisher aufgelaufene Antworttext (für Entwürfe und den Plan).
+async function ask(sample, prompt, { tier = "complex", onSteps, onPartial } = {}) {
   let seen = 0;
-  const onText = onSteps ? ({ text }) => { const n = (String(text ?? "").match(/"lines"\s*:/g) ?? []).length; if (n > seen) { seen = n; onSteps(n); } } : undefined;
+  const onText = onSteps || onPartial ? ({ text }) => {
+    const t = String(text ?? "");
+    if (onSteps) { const n = (t.match(/"lines"\s*:/g) ?? []).length; if (n > seen) { seen = n; onSteps(n); } }
+    if (onPartial) { try { onPartial(t); } catch { /* ein Entwurf darf das Erzeugen nicht stören */ } }
+  } : undefined;
   try { return await sample(prompt, { modelTier: tier, cache: false, ...(onText ? { onText } : {}) }); }
   catch (e) { throw fail(e); }
 }
@@ -229,6 +236,13 @@ function digestOf(steps) {
   }).join("\n");
 }
 
+// Der Plan (Liste der Schritt-Titel), sobald er im Antworttext vollständig steht.
+function outlineIn(text) {
+  const m = /"outline"\s*:\s*(\[[^\]]*\])/.exec(String(text ?? ""));
+  if (!m) return null;
+  try { const o = JSON.parse(m[1]); return Array.isArray(o) && o.length && o.every((t) => typeof t === "string") ? o.slice(0, MAX_STEPS) : null; } catch { return null; }
+}
+
 export async function generateQuick(sample, args) {
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   const topic = String(args?.topic ?? "").trim();
@@ -236,10 +250,42 @@ export async function generateQuick(sample, args) {
   const a = { ...args, topic };
   let raw = null, incomplete = false, saved = null;
   const progress = typeof a.onProgress === "function" ? a.onProgress : () => {};
+  // Rohfassung → geprüfte Lektion mit den festen Angaben (auch für Entwürfe unterwegs).
+  const build = (r) => validateLesson({
+    ...r, id: "", topic, language: cleanLanguage(a.language),
+    title: String(a.title ?? "").trim() || (typeof r.title === "string" && r.title.trim() ? r.title : topic),
+    status: "quick", sourceType: a.sourceText ? "document" : "claude", sources: [], asOf: a.today,
+    usedProfile: !!String(a.profile ?? "").trim(),
+  });
+  // Entwürfe: sobald ein weiterer Schritt vollständig ist, bekommt onDraft die bisherige Lektion (zuerst bei Schritt 1).
+  let drafted = 0;
+  const draft = (steps, head, outline) => {
+    if (typeof a.onDraft !== "function" || !Array.isArray(steps) || steps.length <= drafted) return;
+    drafted = steps.length;
+    try {
+      const { lesson } = build({ ...head, steps: steps.map((st) => { const c = { ...st }; delete c.image; return c; }), terms: [], cards: [], next: [], issues: [], practice: undefined });
+      if (lesson.steps.length) a.onDraft(lesson, { outline: Array.isArray(outline) ? outline : [] });
+    } catch { /* ein Entwurf darf das Erzeugen nicht stören */ }
+  };
+  // Anhang (Begriffe, Karten, Tipps, Probleme, Praxis) in einem eigenen Aufruf, der neben den Schritten läuft.
+  let tailP = null;
+  const startTail = (titles) => {
+    if (tailP || !Array.isArray(titles) || !titles.length) return;
+    tailP = ask(sample, buildLessonPrompt({ ...a, part: { outline: titles, tail: true } }), { tier: "default" }).then((r) => readPart(r).value, () => null);
+  };
+  const addTail = (r, t) => { if (t) { r.terms = t.terms ?? r.terms; r.cards = t.cards ?? r.cards; r.next = t.next ?? r.next; r.issues = t.issues ?? r.issues; r.practice = t.practice ?? r.practice; } };
   // Eine lange Lektion passt nicht in eine Antwort: sie entsteht von Anfang an in Teilen.
   if (cleanLength(a.length) !== "long") {
-    const first = readPart(await ask(sample, buildLessonPrompt(a), { onSteps: (n) => progress({ steps: n }) }));
-    if (!first.cut && Array.isArray(first.value.steps)) raw = first.value;
+    const first = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { body: true } }), { onSteps: (n) => progress({ steps: n }),
+      onPartial: (text) => { const o = outlineIn(text); if (o) startTail(o); const p = parsePartial(text); if (p) draft(p.steps, p, o ?? []); } }));
+    if (!first.cut && Array.isArray(first.value.steps)) {
+      raw = first.value;
+      // Enthält die Antwort den Anhang schon, braucht es keinen zweiten Aufruf.
+      if (!raw.terms && !raw.cards) {
+        startTail(outlineIn(JSON.stringify({ outline: raw.outline })) ?? raw.steps.map((st) => String(st?.title ?? "")).slice(0, MAX_STEPS));
+        addTail(raw, await tailP);
+      }
+    }
     // Abgeschnitten oder kaputt: die fertigen Schritte bleiben, nur der Rest wird nachgeholt.
     else if (Array.isArray(first.value.steps) && first.value.steps.length) saved = first;
   }
@@ -248,12 +294,14 @@ export async function generateQuick(sample, args) {
     if (saved) one = saved;
     else {
       progress({ part: 1, of: null });
-      one = readPart(await ask(sample, buildLessonPrompt({ ...a, part: 1 }), { onSteps: (n) => progress({ part: 1, of: null, steps: n }) }));
+      one = readPart(await ask(sample, buildLessonPrompt({ ...a, part: 1 }), { onSteps: (n) => progress({ part: 1, of: null, steps: n }),
+        onPartial: (text) => { const p = parsePartial(text); if (p) draft(p.steps, p, outlineIn(text) ?? []); } }));
     }
     const steps = Array.isArray(one.value.steps) ? one.value.steps.slice(0, MAX_STEPS) : [];
     const outline = (Array.isArray(one.value.outline) ? one.value.outline.filter((t) => typeof t === "string") : []).slice(0, MAX_STEPS);
     raw = { ...one.value, steps };
     delete raw.stepsClosed;
+    draft(steps, raw, outline);
     // open: es fehlen noch Schritte. Ohne Plan (outline) gilt das, solange die letzte Antwort mitten in den Schritten abbrach.
     let open = outline.length ? steps.length < outline.length : !one.stepsClosed;
     const known = new Set(steps.map((st) => normalizeTitle(String(st?.title ?? ""))));
@@ -266,36 +314,30 @@ export async function generateQuick(sample, args) {
       calls++;
       let two;
       // Ein späterer Teil darf scheitern: was schon da ist, bleibt als unvollständige Lektion erhalten.
-      try { two = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last, digest: digestOf(steps) } }), { onSteps: (n) => progress({ part: partNo, of, steps: done + n }) })); }
+      try { two = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last, digest: digestOf(steps) } }), { onSteps: (n) => progress({ part: partNo, of, steps: done + n }),
+        onPartial: (text) => { const p = parsePartial(text); if (p) draft([...steps.slice(0, done), ...p.steps].slice(0, MAX_STEPS), raw, outline); } })); }
       catch (e) { if (!steps.length) throw e; failed = true; break; }
       // Ohne Plan kann die Antwort schon geschriebene Schritte wiederholen: dann zählen nur die neuen.
       const got = Array.isArray(two.value.steps) ? two.value.steps : [];
       const more = outline.length ? got : got.filter((st) => { const k = normalizeTitle(String(st?.title ?? "")); if (k && known.has(k)) return false; known.add(k); return true; });
       steps.push(...more.slice(0, MAX_STEPS - done));
+      draft(steps, raw, outline);
       const v = two.value;
       if (last && (v.terms || v.cards)) { raw.terms = v.terms; raw.cards = v.cards; raw.next = v.next; raw.issues = v.issues; raw.practice = v.practice; closed = true; }
       if (!more.length) break; // nichts Neues: weiteres Nachfragen bringt nichts
       open = outline.length ? steps.length < outline.length : !two.stepsClosed;
     }
     incomplete = failed || open;
-    // Kam kein Schlussteil an, holt ein eigener, kleiner Aufruf Begriffe, Karten und Tipps nach.
-    if (!closed && !failed && steps.length && calls < MAX_CALLS) {
-      try {
-        const titles = outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? ""));
-        const tail = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline: titles, tail: true } }), { tier: "default" })).value;
-        raw.terms = tail.terms ?? raw.terms; raw.cards = tail.cards ?? raw.cards; raw.next = tail.next ?? raw.next; raw.issues = tail.issues ?? raw.issues; raw.practice = tail.practice ?? raw.practice;
-      } catch { /* die Schritte sind da; Begriffe und Karten fehlen dann */ }
+    // Kam kein Schlussteil an, holt ein eigener, kleiner Aufruf Begriffe, Karten und Tipps nach (läuft er schon, wird er abgewartet).
+    if (!closed && !failed && steps.length && (tailP || calls < MAX_CALLS)) {
+      startTail(outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? "")));
+      addTail(raw, await tailP); // scheitert er, sind die Schritte da; Begriffe und Karten fehlen dann
     }
   }
   if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
   // Bilder kommen nur über den Bild-Weg in eine Lektion, nie aus einer Antwort ohne Bild.
   for (const st of raw.steps) if (st && typeof st === "object") delete st.image;
-  const { lesson, problems } = validateLesson({
-    ...raw, id: "", topic, language: cleanLanguage(a.language),
-    title: String(a.title ?? "").trim() || (typeof raw.title === "string" && raw.title.trim() ? raw.title : topic),
-    status: "quick", sourceType: a.sourceText ? "document" : "claude", sources: [], asOf: a.today,
-    usedProfile: !!String(a.profile ?? "").trim(),
-  });
+  const { lesson, problems } = build(raw);
   return { lesson, problems, incomplete };
 }
 
