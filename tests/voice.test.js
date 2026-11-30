@@ -361,3 +361,30 @@ test("Protokollzeile für ein Zeitlimit ohne Pause: «Zeitlimit der Stimme · ge
   const p = voiceLogParts([{ at: 0, code: "stopped", reason: "time_limit", outcome: "resumed" }, { at: 0, code: "stopped", reason: "time_limit", outcome: "waited" }]);
   assert.deepEqual(p.map((x) => x.slice(1)), [["zu lange pausiert", "geht nach «Wiedergabe» beim Satz weiter"], ["Zeitlimit der Stimme", "geht beim Satz weiter"]]);
 });
+
+// Englischer Akzent (30.11.2026): Ohne Sprachangabe rät die Claude-Stimme die Sprache je Zeile, bei vielen englischen
+// Fachbegriffen manchmal Englisch. Ein deutscher Satz, den Claude fälschlich mit "en" markiert, wird ebenso englisch gelesen.
+test("claude: jede Zeile geht mit Sprache an die Stimme, ohne Angabe Deutsch", async () => {
+  const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
+  await v.speak([{ text: "Die Service Principals brauchen Reader and Data Access." }]);
+  assert.equal(tts.calls[0][0].language, "de");
+});
+test("claude: ein deutscher Satz mit Markierung en wird deutsch gelesen, ein englischer Satz bleibt englisch", async () => {
+  const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
+  await v.speak([
+    { text: "Bei Entra joined Session Hosts erhalten die Service Principals die Rolle Reader and Data Access.", language: "en" },
+    { text: "The application could not be registered on the session host.", language: "en" },
+    { text: "Voilà, c'est la fin.", language: "fr" },
+  ]);
+  assert.deepEqual(tts.calls[0].map((p) => p.language), ["de", "en", "fr"]);
+});
+test("claude: unbrauchbare Sprachangabe wird zu Deutsch", async () => {
+  const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
+  await v.speak([{ text: "Hallo zusammen.", language: "Deutsch" }, { text: "Hi there.", language: "EN-us" }]);
+  assert.deepEqual(tts.calls[0].map((p) => p.language), ["de", "en-US"]);
+});
+test("claude: französische und englische Sätze mit zufälligen Gleichklängen bleiben in ihrer Sprache", async () => {
+  const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
+  await v.speak([{ text: "Les données des utilisateurs et des groupes.", language: "fr" }, { text: "The hat and the den are in the old house.", language: "en" }]);
+  assert.deepEqual(tts.calls[0].map((p) => p.language), ["fr", "en"]);
+});
