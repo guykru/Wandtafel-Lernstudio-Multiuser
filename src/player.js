@@ -21,6 +21,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let finished = false; // der Schritt wurde zu Ende gesprochen
   let demoShown = -1;   // Schritt, dessen Demo gerade angezeigt wird
   let spokenRate;       // Tempo, mit dem die laufende Lesung begann
+  let spokenMode;       // Stimme, mit der sie begann (Stumm oder Stimmwechsel in der Pause: der Satz beginnt neu)
   const narr = createNarrator({ svg, textEl, mode: narration, tr, onReplay: (k) => replayLine(k) });
   let again = false; // ein Satz wird auf Klick nochmals gesprochen (calm)
   let drawn = null; // Szene des gezeichneten Schritts (mit geerbten Elementen)
@@ -107,7 +108,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     speaking = true;
     onStep(index); narr.afterStep(); refocus(lost);
     setPlaying(true);
-    spokenRate = rate();
+    spokenRate = rate(); spokenMode = voice.mode?.();
     voice.speak(step.lines.slice(start), { rate: spokenRate, onLine: (n) => {
       if (my !== token) return;
       const k = n + start;
@@ -213,7 +214,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (speaking && !playing) {
         // In der Pause wurde das Tempo geändert und die eingebaute Stimme spricht: sie kann es nicht übernehmen, also den Satz im neuen Tempo neu beginnen.
         // Die Claude-Stimme übernimmt es selbst (ein Neustart zählt zum Kontingent), ohne Stimme gibt es kein Tempo: dort einfach fortsetzen.
-        if (rate() !== spokenRate && voice.mode?.() === "system") go(index, Math.max(0, line), true);
+        if ((rate() !== spokenRate && voice.mode?.() === "system") || voice.mode?.() !== spokenMode) go(index, Math.max(0, line), true);
         else { setPlaying(true); voice.resume(); }
       }
       else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran

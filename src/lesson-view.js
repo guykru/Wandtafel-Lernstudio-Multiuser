@@ -90,7 +90,11 @@ export function showLesson(ctx) {
   muteBtn.hidden = !voice.available().some((m) => m !== "off");
   const showMute = () => { if (voiceSel.value !== "off") lastVoice = voiceSel.value; muteBtn.setAttribute("aria-pressed", String(voiceSel.value === "off")); };
   showMute();
-  voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); showMute(); });
+  voiceSel.addEventListener("change", () => {
+    voice.setMode(voiceSel.value); showVoiceHint(); showMute();
+    // Gilt sofort (1.12.2026): der laufende Satz beginnt mit der neuen Stimme bzw. ohne Ton neu, «am Stück» läuft dabei weiter
+    if (player.state().playing && player.isSpeaking()) player.resay(Math.max(0, player.position().line));
+  });
   showVoiceHint();
 
   const busy = state.busy ?? (state.busy = new Map()), busyOf = () => busy.get(cur.id)?.kind ?? null, release = (m) => { if (busy.get(cur.id) === m) busy.delete(cur.id); }; // laufende Arbeiten je Lektion als Marker ({ kind }), über erneutes Öffnen hinweg; gelöscht wird nur der eigene
