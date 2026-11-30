@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 18:30 Uhr (zuletzt: Optimierung, Pakete A, B und C). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen im zweiten Dokument «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 30.11.2026, abends (zuletzt: «Alle Lektionen erneuern», Unterzeile in Kästen). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen im zweiten Dokument «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -310,7 +310,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1124 Tests), von siebenundfünfzig unabhängigen Reviews durchgesehen (darunter fünf Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen plus Sicherheit mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1136 Tests), von achtundfünfzig unabhängigen Reviews durchgesehen (darunter fünf Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen plus Sicherheit mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
