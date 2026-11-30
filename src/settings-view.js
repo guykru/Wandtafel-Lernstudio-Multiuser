@@ -13,8 +13,8 @@ export async function showSettings(ctx) {
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
-  const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau" });
-  const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "" });
+  const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau", maxlength: "500" });
+  const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "", maxlength: "500" });
   const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
   const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
   const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
@@ -165,9 +165,9 @@ export async function showSettings(ctx) {
     group("set-tech", "Daten und Technik",
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, extra));
   const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]];
-  const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
+  const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, msg, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
     onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));
-  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, msg, form));
+  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, form));
   shown = read(); // Ausgangsstand des Formulars
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
@@ -221,7 +221,7 @@ export async function showSettings(ctx) {
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
       const done = [`${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`,
         pics.restored ? `${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "", pics.failed ? `${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "",
-        res.queue ? `${res.queue === 1 ? "1 Eintrag" : `${res.queue} Einträge`} der Warteschlange wieder offen.` : ""];
+        res.queue ? `${res.queue === 1 ? "1 Auftrag aus der Sicherung wartet" : `${res.queue} Aufträge aus der Sicherung warten`} in der Warteschlange auf deine Freigabe («Nochmals versuchen»).` : ""];
       // Inzwischen in einer anderen Ansicht: die Einstellungen nicht darüberzeichnen, sondern jene Ansicht mit dem neuen Stand zeigen – die Meldung kommt als Hinweis oben.
       if ((win.location.hash || "#karte") !== "#profil") { reroute(); band("import-band", done.filter(Boolean)); return; }
       await again();

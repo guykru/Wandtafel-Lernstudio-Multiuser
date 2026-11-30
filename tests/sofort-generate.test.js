@@ -121,3 +121,23 @@ test("ein abgeschnittener oder leerer Anhang zählt als gescheitert und wird ein
   const { lesson, noAppendix } = await generateQuick(sample, args);
   assert.equal(tails, 2); assert.equal(lesson.cards.length, L.cards.length); assert.equal(noAppendix, false);
 });
+test("Prüfung 5: bricht der Schritt-Aufruf nach einigen Schritten ab, bleiben Schritte und Anhang (unvollständig), ohne weitere Aufrufe", async () => {
+  const fn = async (prompt, opts) => {
+    fn.calls++;
+    if (/Alle Schritte gibt es schon/.test(prompt)) return { text: TAIL, truncated: false };
+    const two = JSON.stringify({ title: L.title, topic: L.topic, cloud: true, outline, steps: L.steps.slice(0, 3) }).replace(/\]\}$/, ",");
+    opts?.onText?.({ text: two });
+    await tick(10);
+    throw { code: "rate_limited" };
+  };
+  fn.calls = 0;
+  const { lesson, incomplete } = await generateQuick(fn, args);
+  assert.equal(lesson.steps.length, 3);
+  assert.equal(lesson.cards.length, L.cards.length, "der Anhang bleibt");
+  assert.equal(incomplete, true);
+  assert.equal(fn.calls, 2, "kein weiterer Versuch nach dem Abbruch");
+});
+test("Prüfung 5: bricht der Schritt-Aufruf ab, bevor ein Schritt fertig ist, gilt der Fehler", async () => {
+  const fn = async (prompt) => { if (/Alle Schritte gibt es schon/.test(prompt)) return { text: TAIL, truncated: false }; throw { code: "rate_limited" }; };
+  await assert.rejects(generateQuick(fn, args), (e) => e.code === "rate_limited");
+});

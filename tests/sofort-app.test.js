@@ -100,9 +100,10 @@ test("bricht das Erzeugen nach Schritt 2 ab, bleibt die Lektion mit zwei Schritt
   await create();
   await sample.step(); await sample.step(); await tick(40);
   assert.equal(stepBtns($$).length, 2, "geplante, nie geschriebene Schritte verschwinden");
+  await sample.tail(); await tick(40); // Prüfung 5: der schon laufende Anhang wird noch abgewartet
   assert.match($("#lesson-msg").textContent, /unvollständig/);
   const saved = [...db.data.entries()].find(([k]) => k.startsWith("lessons/"))[1];
-  assert.equal(saved.steps.length, 2);
+  assert.equal(saved.steps.length, 2); assert.equal(saved.cards.length, L.cards.length, "Begriffe und Karten bleiben");
 });
 test("wer die Lektion unterwegs verlässt, behält die Landkarte; die Lektion wird trotzdem fertig gespeichert", async () => {
   const sample = slowSample();

@@ -4,6 +4,10 @@ import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 
 export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocOpen: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
+// Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
+const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], mapHeader: ["compact", "full"],
+  purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"] };
+const LIMIT = { profile: 500, interests: 500, systemVoice: 300 };
 export const TEXT_PART = 20000;
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
@@ -162,11 +166,11 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         ids.add(raw.id);
       }
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
-      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "") });
+      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
       for (const m of list(dump.map)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) });
       for (const pr of list(dump.progress)) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
-        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? ""), ...keep(pr) });
+        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) });
       }
       // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
       if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
@@ -175,12 +179,16 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
           if (["queueTask", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
-          if (["calm", "tutor"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d) next[key] = v;
+          if (!(["calm", "tutor"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
+          // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
+          if (ALLOWED[key] && !ALLOWED[key].includes(v)) continue;
+          if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
+          next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
         await db.doc("settings/main").set(clone(next));
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
-      if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string")]);
+      if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string").map((t) => t.slice(0, 200))]);
       // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
       for (const x of list(dump.extras)) {
         if (!ids.has(x.id)) continue;
@@ -200,9 +208,10 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         const parts = q.type === "pdf" ? texts.filter((t) => t.queueId === q.id).sort((a, b) => a.part - b.part) : [];
         if (q.type === "pdf" && (!parts.length || parts.length > 60 || parts.some((t, i) => t.part !== i))) continue;
         for (const t of parts) await db.doc(`queueText/${q.id}_${t.part}`).set({ queueId: q.id, part: t.part, text: t.text.slice(0, TEXT_PART) });
-        const item = { id: q.id, type: q.type, status: q.status === "error" ? "error" : "open", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
+        // Sicherheit (Prüfung 5): Aufträge aus einer Datei laufen nicht von selbst; «Nochmals versuchen» gibt sie frei.
+        const item = { id: q.id, type: q.type, status: "error", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
         for (const k of ["topic", "url", "lessonId", "profile", "length", "language", "mode", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, 2000);
-        if (item.status !== "error") delete item.error;
+        item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";
         if (parts.length) item.textParts = parts.length;
         await db.doc(`queue/${q.id}`).set(item);
         queued++;

@@ -26,7 +26,7 @@ export function showLesson(ctx) {
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
   const { lesson } = cur;
   const quick = lesson.status !== "researched";
-  const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Tafelbild"); svg.setAttribute("translate", "no");
+  const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", translator.text("Tafelbild")); svg.setAttribute("translate", "no");
   const spoken = h("div", { class: "spoken", translate: "no" });
   const demo = h("div", { class: "demo" });
   const count = h("span", { class: "count" });
@@ -88,12 +88,12 @@ export function showLesson(ctx) {
 
   const seenSet = cur.seen ?? (cur.seen = new Set());
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
-  const stepList = h("ol", { id: "steps", class: "steps toc", "aria-label": "Schritte", translate: "no", lang });
+  const stepList = h("ol", { id: "steps", class: "steps toc", "aria-label": translator.text("Schritte"), translate: "no", lang });
   const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
   const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: String(i + 1) }), h("span", { class: "step-name", text: st.title }));
   const stepBtns = lesson.steps.map((st, i) => { const b = stepBtn(st, i); stepList.appendChild(h("li", {}, b)); return b; });
   // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben (lesson-grow.js).
-  const growth = createGrowth({ h, lesson, stepList, stepBtns, stepBtn, planned: ctx.planOf?.(cur.id) ?? null });
+  const growth = createGrowth({ tr: (t) => translator.text(t), h, lesson, stepList, stepBtns, stepBtn, planned: ctx.planOf?.(cur.id) ?? null });
   const total = growth.total;
   if (growth.building() && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
   const showCount = (i) => {
@@ -231,7 +231,7 @@ export function showLesson(ctx) {
     const tab = tabs.current(), here = doc.getElementById(`panel-${tab}`);
     if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
   };
-  const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick, query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
+  const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm"); }, /* ruhige Darstellung: kein Ablauf */
@@ -354,6 +354,9 @@ export function showLesson(ctx) {
       h("p", { class: "meta", text: canSendImages ? "Das Bild wird privat gespeichert und zum Erklären an Claude gesendet." : "Das Bild wird privat gespeichert. Du beschriftest es selbst." }));
   }
 
+  // Geprüfte Videos und Demos: ohne Demo-Schritt unten in der Lektion (sonst stehen sie unter der Demo)
+  let watchBox = null;
+  if ((lesson.watch ?? []).length && !lesson.steps.some((st) => st.demo)) { watchBox = h("div", { class: "demo low-watch" }); renderWatch(watchBox, { watch: lesson.watch, id: "watch" }); }
   // Löschen mit Rückfrage in der Seite
   // Kein Rückfragen: die Lektion verschwindet, oben steht 10 Sekunden lang «Rückgängig» (undo-delete.js).
   const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen", onclick: () => deleteLesson(cur.id, lesson.title) });
@@ -441,7 +444,7 @@ export function showLesson(ctx) {
       tabs.panel("text", nextUp, spoken), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
-    ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn })].filter(Boolean));
+    ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, watchBox })].filter(Boolean));
   // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {

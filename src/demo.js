@@ -181,22 +181,22 @@ export function renderDemo(el, demo, { onHighlight = () => {} } = {}) {
 
 // «Echt ansehen» (30.11.2026): geprüfte Links aus der gründlichen Recherche (watch), dazu immer eine YouTube-Suche zum Thema.
 const KIND = { video: "▶", doc: "📄", lab: "🧪" };
-export function renderWatch(el, { watch = [], query = "", quick = false } = {}) {
+export function renderWatch(el, { watch = [], query = "", quick = false, id = "" } = {}) {
   const doc = el.ownerDocument;
-  const box = node(doc, "div", "demo-real");
+  const box = node(doc, "div", "demo-real"); if (id) box.id = id;
   box.appendChild(node(doc, "h4", "", "Echt ansehen"));
   const links = node(doc, "div", "real-links");
-  const link = (href, text, extra, kind) => {
+  const link = (href, text, extra, kind, own = false) => {
     const a = node(doc, "a", "real-link"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
     a.append(node(doc, "span", "real-icon", KIND[kind] ?? "▶"));
-    const t = node(doc, "span", "", text); t.setAttribute("translate", "no"); a.append(t);
+    const t = node(doc, "span", "", text); if (own) t.setAttribute("translate", "no"); a.append(t); // nur Inhalte aus der Recherche bleiben unübersetzt
     if (extra) a.append(extra);
     links.appendChild(a);
   };
   for (const w of watch) {
     const note = node(doc, "span", "real-note"); note.append(node(doc, "span", "", "✓ aus der Recherche"));
     if (w.note) { const n = node(doc, "span", "", ` · ${w.note}`); n.setAttribute("translate", "no"); note.append(n); }
-    link(w.url, w.title, note, w.kind);
+    link(w.url, w.title, note, w.kind, true);
   }
   const q = String(query).trim();
   if (q) link(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Videos auf YouTube suchen", node(doc, "span", "real-note", "Suche, kein geprüfter Link"), "video");

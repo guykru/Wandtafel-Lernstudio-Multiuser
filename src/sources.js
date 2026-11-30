@@ -3,6 +3,7 @@ export const LARGE_TEXT = 60000;
 export const RUN_HOURS = [7, 10, 13, 16, 19, 22];
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
 // SHA-512 von pdf.min.js aus dem npm-Paket pdfjs-dist@3.11.174 (cdnjs liefert dieselbe Datei aus). Bei einem Versionswechsel neu berechnen.
+const WORKER_SRI = "sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw=="; // pdf.worker.min.js, gleiche Quelle
 const PDFJS_SRI = "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==";
 
 export function classifyInput({ topic, text, url, pdfText } = {}) {
@@ -49,17 +50,29 @@ export function formatRun(date) {
   return new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
 }
 
+// Den Worker selbst laden: fetch prüft die Prüfsumme, erst dann wird er als Blob-Adresse an pdf.js gegeben (eine veränderte Datei läuft nie).
+export async function workerBlobUrl({ fetch = globalThis.fetch, URL = globalThis.URL } = {}) {
+  const r = await fetch(PDFJS + "pdf.worker.min.js", { integrity: WORKER_SRI, mode: "cors", credentials: "omit" });
+  if (!r?.ok) throw new Error("pdfjs-worker");
+  return URL.createObjectURL(await r.blob());
+}
+
+// Setzt den geprüften Worker; scheitert das, gilt die Bibliothek als nicht geladen (ein späterer Versuch lädt den Worker neu).
+export async function loadPdfjsFor(lib, env) {
+  if (lib.GlobalWorkerOptions.workerSrc) return lib;
+  try { lib.GlobalWorkerOptions.workerSrc = await workerBlobUrl(env); return lib; } catch { throw new Error("pdfjs"); }
+}
+
 function loadPdfjs(doc = globalThis.document) {
-  if (globalThis.pdfjsLib) return Promise.resolve(globalThis.pdfjsLib);
+  if (globalThis.pdfjsLib) return loadPdfjsFor(globalThis.pdfjsLib);
   return new Promise((resolve, reject) => {
     const s = doc.createElement("script");
     s.src = PDFJS + "pdf.min.js";
-    s.integrity = PDFJS_SRI; s.crossOrigin = "anonymous"; // Prüfsumme für pdf.min.js: eine veränderte Datei wird nicht ausgeführt (der Worker ist davon nicht erfasst)
-    s.onload = () => {
+    s.integrity = PDFJS_SRI; s.crossOrigin = "anonymous"; // Prüfsumme für pdf.min.js: eine veränderte Datei wird nicht ausgeführt
+    s.onload = async () => {
       const lib = globalThis.pdfjsLib;
       if (!lib) return reject(new Error("pdfjs"));
-      lib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
-      resolve(lib);
+      loadPdfjsFor(lib).then(resolve, reject);
     };
     s.onerror = () => { s.remove?.(); reject(new Error("pdfjs")); };
     doc.head.appendChild(s);
@@ -70,7 +83,7 @@ export async function extractPdfText(file, { pdfjs, doc } = {}) {
   let text;
   try {
     const lib = pdfjs ?? (await loadPdfjs(doc));
-    const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pdf = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const content = await (await pdf.getPage(n)).getTextContent();
