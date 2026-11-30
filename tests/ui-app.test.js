@@ -1,0 +1,164 @@
+// Bedienung (30.11.2026) in der ganzen App: Rückgängig beim Löschen, Tastenkürzel, Textgrösse, Schnellsuche, Wischen, Design nach System, Einführung.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { startApp } from "../src/app.js";
+import { makeDom } from "./dom.js";
+import { fakeDb, fakeSample, noWait } from "./fakes.js";
+import { sampleLesson } from "./helpers.js";
+
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+const NOW = new Date("2026-11-30T09:00:00Z");
+const SET = { autoPlay: false, voice: "off", introSeen: true };
+function seeded(settings = SET) { const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "FSLogix Profile" }); db.data.set("settings/main", settings); return db; }
+async function boot({ db = seeded(), hash = "", undoMs = 10000, before = () => {} } = {}) {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  if (hash) win.location.hash = hash;
+  before(win);
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, undoMs });
+  await tick();
+  return { win, db, $: (s) => win.document.querySelector(s), $$: (s) => [...win.document.querySelectorAll(s)] };
+}
+const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+const key = (win, k, opts = {}, target = win.document.body) => target.dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...opts }));
+const nodes = (win) => [...win.document.querySelectorAll("svg.map .node")].map((n) => n.getAttribute("data-id")).sort();
+
+// ---------- 1: Rückgängig ----------
+test("«Lektion löschen» fragt nicht mehr: die Lektion verschwindet, «Rückgängig» holt sie zurück – gespeichert bleibt sie", async () => {
+  const { win, db, $ } = await boot();
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick(40);
+  assert.equal(win.location.hash, "#karte");
+  assert.deepEqual(nodes(win), ["l2"]);
+  assert.match($("#bands .undo-band").textContent, /«Azure Virtual Desktop» gelöscht\./);
+  assert.ok(db.data.has("lessons/l1"), "noch nicht wirklich gelöscht");
+  $('[data-act="undo-delete"]').click(); await tick(40);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+  assert.equal($("#bands .undo-band"), null);
+});
+test("nach der Frist ist die Lektion wirklich gelöscht", async () => {
+  const { win, db, $ } = await boot({ undoMs: 30 });
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick(120);
+  assert.equal(db.data.has("lessons/l1"), false);
+  assert.deepEqual(nodes(win), ["l2"]);
+  assert.equal($("#bands .undo-band"), null);
+});
+
+// ---------- 2: Tastenkürzel ----------
+test("Tastenkürzel in der Lektion: Ziffer springt zum Schritt, F schaltet das Vollbild, ? zeigt die Hilfe", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  key(win, "2"); await tick();
+  assert.match($(".count").textContent, /Schritt 2 \//);
+  key(win, "f"); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), true);
+  key(win, "F"); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
+  assert.equal($("#keys-help"), null);
+  key(win, "?"); await tick();
+  assert.match($("#keys-help").textContent, /Leertaste.*Wiedergabe.*Schritt wiederholen/s);
+  key(win, "?"); await tick();
+  assert.equal($("#keys-help"), null);
+});
+test("Tastenkürzel gelten auch mit dem Fokus auf einem Knopf, aber nicht in einem Feld und nicht mit Cmd oder Ctrl", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  const next = $('[data-act="next"]'); next.focus();
+  key(win, "ArrowRight", {}, next); await tick();
+  assert.match($(".count").textContent, /Schritt 2 \//);
+  key(win, "r", { metaKey: true }, next); key(win, "1", { ctrlKey: true }, next); await tick();
+  assert.match($(".count").textContent, /Schritt 2 \//);
+  $("#tab-ask").click(); await tick();
+  const field = $("#ask-input"); field.focus();
+  key(win, "1", {}, field); key(win, "f", {}, field); await tick();
+  assert.match($(".count").textContent, /Schritt 2 \//);
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
+});
+test("R wiederholt den Schritt; im Menü «Mehr» steht der Eintrag «Tastenkürzel»", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  let replays = 0; $('[data-act="replay"]').addEventListener("click", () => { replays++; });
+  key(win, "r"); await tick();
+  assert.equal(replays, 1, "R wirkt wie der Knopf «Schritt wiederholen»");
+  $('[data-act="keys-help"]').click(); await tick();
+  assert.ok($("#keys-help"));
+});
+
+// ---------- 3: Textgrösse ----------
+test("Textgrösse: Normal, Gross, Sehr gross – gilt sofort, wird gespeichert und beim Start wieder gesetzt", async () => {
+  const { win, db, $ } = await boot({ hash: "#profil" });
+  const root = win.document.documentElement;
+  assert.equal($("#set-textSize").value, "normal"); assert.equal(root.getAttribute("data-text"), null);
+  $("#set-textSize").value = "large"; $("#set-textSize").dispatchEvent(new win.Event("change", { bubbles: true })); $("#settings-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  assert.equal(root.getAttribute("data-text"), "large");
+  assert.equal(db.data.get("settings/main").textSize, "large");
+  const again = await boot({ db });
+  assert.equal(again.win.document.documentElement.getAttribute("data-text"), "large");
+});
+
+// ---------- 4: Schnellsuche ----------
+test("Schnellsuche: Ctrl+K oder der Knopf in der Kopfzeile öffnet sie von jeder Ansicht; Enter öffnet die Lektion", async () => {
+  const { win, $ } = await boot({ hash: "#profil" });
+  assert.equal($("#quick-open").hidden, true);
+  key(win, "k", { ctrlKey: true }); await tick();
+  assert.equal($("#quick-open").hidden, false);
+  key(win, "Escape", {}, $("#quick-input")); await tick();
+  assert.equal($("#quick-open").hidden, true);
+  $('.topbar [data-act="quick-open"]').click(); await tick();
+  const input = $("#quick-input"); input.value = "fslogix"; input.dispatchEvent(new win.Event("input", { bubbles: true }));
+  key(win, "Enter", {}, input); await tick(60);
+  assert.equal(win.location.hash, "#lektion");
+  assert.equal($(".frame h2").textContent, "FSLogix Profile");
+});
+test("eine zum Löschen vorgemerkte Lektion erscheint nicht in der Schnellsuche", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick(40);
+  key(win, "k", { metaKey: true }); await tick();
+  assert.deepEqual([...win.document.querySelectorAll("#quick-list .quick-title")].map((n) => n.textContent), ["FSLogix Profile"]);
+});
+
+// ---------- 5: Wischen ----------
+test("Wischen über den Text unter der Tafel: nach links weiter, nach rechts zurück", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  const area = $(".spoken");
+  const touch = (type, x) => { const ev = new win.Event(type, { bubbles: true }); ev.changedTouches = [{ clientX: x, clientY: 100 }]; ev.touches = type === "touchend" ? [] : ev.changedTouches; area.dispatchEvent(ev); };
+  touch("touchstart", 300); touch("touchend", 180); await tick();
+  assert.match($(".count").textContent, /Schritt 2 \//);
+  touch("touchstart", 100); touch("touchend", 220); await tick();
+  assert.match($(".count").textContent, /Schritt 1 \//);
+});
+
+// ---------- 6: Design nach System ----------
+test("Design: «Hell» ist wählbar; «Automatisch» folgt dem System und wechselt mit ihm", async () => {
+  let light = true; const listeners = [];
+  const before = (win) => { win.matchMedia = (q) => ({ get matches() { return /light/.test(q) ? light : !light; }, addEventListener: (_t, fn) => listeners.push(fn) }); };
+  const { win, db, $ } = await boot({ hash: "#profil", before });
+  const root = win.document.documentElement, sel = $("#set-theme");
+  assert.deepEqual([...sel.options].map((o) => o.value), ["auto", "chalk", "slate", "flexunite", "modern", "paper"]);
+  sel.value = "paper"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(30);
+  assert.equal(root.getAttribute("data-theme"), "paper");
+  sel.value = "auto"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(30);
+  assert.equal(root.getAttribute("data-theme"), "paper"); assert.equal(sel.value, "auto");
+  assert.equal(db.data.get("settings/main").theme, "auto");
+  light = false; for (const fn of listeners) fn();
+  assert.equal(root.getAttribute("data-theme"), "chalk");
+});
+
+// ---------- 7: Einführung ----------
+test("Einführung: beim ersten Start über der Landkarte; «Verstanden» merkt es sich; in den Einstellungen wieder einblendbar", async () => {
+  const db = seeded({ autoPlay: false, voice: "off" });
+  const { win, $ } = await boot({ db });
+  assert.equal($("#intro").querySelectorAll("li").length, 3);
+  $('[data-act="intro-close"]').click(); await tick(40);
+  assert.equal($("#intro"), null);
+  assert.equal(db.data.get("settings/main").introSeen, true);
+  const b = await boot({ db });
+  assert.equal(b.$("#intro"), null);
+  b.win.location.hash = "#profil"; await tick(40);
+  b.$('[data-act="intro-again"]').click(); await tick(40);
+  assert.equal(db.data.get("settings/main").introSeen, false);
+  b.win.location.hash = "#karte"; await tick(40);
+  assert.ok(b.$("#intro"));
+});

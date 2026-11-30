@@ -2,7 +2,7 @@
 // wirklich gelöscht wird erst nach der Frist. Wird die Seite vorher geschlossen, bleibt die Lektion.
 // bands: Element für die Hinweise. onChange: die Ansichten neu zeichnen. timers: { set, clear } (für Tests ersetzbar).
 export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "", onChange = () => {}, say = () => {}, ms = 10000,
-  timers = { set: (fn, t) => globalThis.setTimeout(fn, t), clear: (id) => globalThis.clearTimeout(id) } }) {
+  timers = { set: (fn, t) => { const id = globalThis.setTimeout(fn, t); id?.unref?.(); return id; }, clear: (id) => globalThis.clearTimeout(id) } }) {
   const pending = new Map(); // id → { timer, band }
   const drop = (id) => { const p = pending.get(id); if (!p) return null; pending.delete(id); p.band.remove(); return p; };
   async function commit(id, title) {

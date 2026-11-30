@@ -14,6 +14,7 @@ import { sourceChips } from "./source-chips.js";
 import { compactHead } from "./compact-head.js";
 import { saveBackup, backupSentences } from "./backup.js";
 import { createMapTips } from "./map-tips.js";
+import { introBox } from "./intro.js";
 import { createMapCreate } from "./map-create.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
@@ -345,7 +346,8 @@ export function createMapView(ctx) {
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    const intro = state.settings.introSeen === true ? [] : [introBox(h, { onClose: () => keepSetting({ introSeen: true }) })]; // einmalige Einführung
+    view.replaceChildren(...intro, ...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

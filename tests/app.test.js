@@ -12,7 +12,7 @@ async function boot({ caps = {}, hash = "", prepare } = {}) {
   if (prepare) prepare(win);
   if (hash) win.location.hash = hash;
   const claude = { use: async (n) => caps[n] ?? null };
-  await startApp({ claude, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f });
+  await startApp({ claude, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
   await tick();
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
   const submit = (form) => form.dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
@@ -274,27 +274,14 @@ test("ohne eingebaute Stimmen fehlt die Auswahl und es steht ein Hinweis da", as
   assert.equal($("#set-system-voice"), null);
   assert.match($("#status").textContent, /Eingebaute Stimme: nicht verfügbar/);
 });
-test("Lektion löschen: erst Rückfrage, Abbrechen ändert nichts", async () => {
-  const db = seeded();
-  const { $, win } = await boot({ caps: { db } });
-  await openL1($, win);
-  assert.equal($('[data-act="delete-confirm"]'), null);
-  $('[data-act="delete"]').click(); await tick();
-  assert.match($("#delete-box").textContent, /«Azure Virtual Desktop» wirklich löschen\? Das lässt sich nicht rückgängig machen\./);
-  assert.equal(db.data.has("lessons/l1"), true);
-  $('[data-act="delete-cancel"]').click(); await tick();
-  assert.equal($('[data-act="delete-confirm"]'), null);
-  assert.equal(db.data.has("lessons/l1"), true);
-});
-test("Lektion löschen: Bestätigen entfernt sie und führt zur Landkarte; Unterlektion bleibt", async () => {
+test("Lektion löschen: nach der Frist für «Rückgängig» ist sie entfernt, die Landkarte steht da; Unterlektion bleibt", async () => {
   const db = seeded();
   db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
   db.data.set("edges/l1_l2", { from: "l1", to: "l2", term: "Scaling Plan" });
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win);
-  $('[data-act="delete"]').click(); await tick();
-  $('[data-act="delete-confirm"]').click(); await tick(40);
+  $('[data-act="delete"]').click(); await tick(140);
   assert.equal(win.location.hash, "#karte");
   assert.equal(db.data.has("lessons/l1"), false);
   assert.equal(db.data.has("edges/l1_l2"), false);
@@ -308,8 +295,7 @@ test("Lektion löschen: Bestätigen entfernt sie und führt zur Landkarte; Unter
 test("Lektion löschen ohne Speicher entfernt sie aus der Sitzung", async () => {
   const { $, submit, win } = await boot({ caps: { sample: fakeSample([JSON.stringify(sampleLesson())]) } });
   $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
-  $('[data-act="delete"]').click(); await tick();
-  $('[data-act="delete-confirm"]').click(); await tick(40);
+  $('[data-act="delete"]').click(); await tick(140);
   assert.equal(win.location.hash, "#karte");
   assert.equal($("svg.map .node"), null);
 });
@@ -557,8 +543,7 @@ test("Lektion mit Bildern löschen entfernt auch die Bilder", async () => {
   const db = seededImage(); const assets = fakeAssets();
   const { $, win } = await boot({ caps: { db, assets } });
   await openL1($, win);
-  $('[data-act="delete"]').click(); await tick();
-  $('[data-act="delete-confirm"]').click(); await tick(40);
+  $('[data-act="delete"]').click(); await tick(140);
   assert.equal(db.data.has("lessons/l1"), false);
   assert.deepEqual(assets.deleted, ["asset900"]);
 });
@@ -848,7 +833,7 @@ test("Design-Knopf wechselt zwischen Kreidetafel und dunklem Design und merkt es
   const { $, win } = await boot({ caps: { db }, hash: "#profil" });
   const root = win.document.documentElement;
   assert.equal(root.getAttribute("data-theme"), "chalk");
-  assert.deepEqual([...$('[data-act="theme"]').options].map((o) => o.value), ["chalk", "slate", "flexunite", "modern"]);
+  assert.deepEqual([...$('[data-act="theme"]').options].map((o) => o.value), ["auto", "chalk", "slate", "flexunite", "modern", "paper"]);
   assert.equal($('[data-act="theme"]').value, "chalk");
   for (const t of ["modern", "slate", "flexunite"]) {
     pickTheme(win, $, t); await tick(30);
