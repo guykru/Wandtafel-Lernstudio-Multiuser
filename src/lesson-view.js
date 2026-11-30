@@ -56,7 +56,7 @@ export function showLesson(ctx) {
   const research = h("button", { type: "button", "data-act": "research" });
   const updateResearch = () => {
     const pending = pendingFor(cur.id);
-    research.hidden = hasImages(lesson); // Der Task würde die Lektion ersetzen, die Bilder gingen verloren.
+    research.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
     research.textContent = pending ? queueLabel(pending, now()) : quick ? "Gründlich recherchieren" : "Aktualisieren";
     research.setAttribute("aria-disabled", pending ? "true" : "false");
   };

@@ -419,3 +419,11 @@ Zwei unabhängige Prüfungen (Leistung/Code, Bedienung/Lernwert) mit Vorschläge
 - styles.css: überschriebene Deklarationen entfernt, Abschnitte nach Bausteinen benannt (nicht umsortiert, um die Reihenfolge der Regeln nicht zu ändern).
 - Tests laufen parallel (`--test-concurrency=4`): rund 30 statt 75 Sekunden. Feste Pausen in den Tests bleiben ausser beim unsteten Test (Helfer `waitFor`).
 - Bewusst gelassen: Diagnose-Mitschnitt läuft weiter; die Inhaltssuche auf der Karte wird bei reinen Textänderungen einer Lektion erst beim nächsten Neuzeichnen nachgeführt.
+
+## Alle Lektionen erneuern (30.11.2026)
+
+Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit bekommen bestehende Lektionen neue Funktionen (Merksätze, Animationen, Videos, Produktnamen). Beide Wege fragen vor dem Start nach.
+- **Über die Warteschlange:** Claude-Wissen und recherchierte Lektionen als «Gründlich recherchieren» bzw. «Aktualisieren»; der Task startet sofort und schafft höchstens 5 pro Lauf (die Rückfrage nennt die Zahl der Läufe; neue Aufträge warten dahinter). Sprache je Lektion.
+- **Sofort in diesem Fenster:** nur Schnellversionen aus Claude-Wissen, nacheinander, solange das Fenster offen ist; braucht das Claude-Kontingent. Vor dem Erzeugen und vor dem Speichern wird jede Lektion frisch geprüft: gelöscht, anderswo geändert, neue Bilder oder inzwischen recherchiert → übersprungen. «Nach dieser Lektion aufhören»; ein Limit beendet den Lauf. Der Lauf übersteht einen Wechsel der Ansicht; ein zweiter ist solange gesperrt.
+- Nie erneuert: Lektionen mit eigenen Bildern, aus eigenen Unterlagen oder Websites, gerade entstehende und schon wartende. Seit diesem Stand hat auch die einzelne Lektion aus einer Unterlage oder Website kein «Gründlich recherchieren» mehr.
+- Gesehene Schritte beginnen neu, der Kartenstand bleibt.

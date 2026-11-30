@@ -3,98 +3,146 @@
 import { hasImages } from "./schema.js";
 import { generateQuick, progressNote } from "./generate.js";
 
-// queued: alle ausser Lektionen mit eigenen Bildern (der Task würde sie ersetzen) und schon wartenden.
-// now: nur Schnellversionen aus Claude-Wissen (recherchierte verlören ihre Quellen, eigene Unterlagen lassen sich nicht neu erzeugen).
-export function renewPlan(lessons, { pending = () => null } = {}) {
-  const list = Array.isArray(lessons) ? lessons : [];
+const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld gelten als Claude-Wissen
+
+// queued: Claude-Wissen und Recherche (eigene Unterlagen und Websites würden zur Web-Recherche über ihr Thema), ohne wartende.
+// now: nur Schnellversionen aus Claude-Wissen (recherchierte verlören ihre Quellen).
+// Nie: Lektionen mit eigenen Bildern (sie würden ersetzt) und Lektionen, die gerade entstehen.
+export function renewPlan(lessons, { pending = () => null, building = () => false } = {}) {
+  const list = (Array.isArray(lessons) ? lessons : []).filter((l) => !l.building && !building(l.id));
   const skippedImages = list.filter(hasImages);
   const free = list.filter((l) => !hasImages(l));
   return {
-    queued: free.filter((l) => !pending(l.id)),
-    now: free.filter((l) => (l.sourceType ?? "claude") === "claude" && l.status !== "researched"),
+    queued: free.filter((l) => ["claude", "research"].includes(kind(l)) && !pending(l.id)),
+    now: free.filter((l) => kind(l) === "claude" && l.status !== "researched" && !pending(l.id)),
     skippedImages,
+    skippedOwn: free.filter((l) => ["document", "website"].includes(kind(l))),
   };
 }
 
-export async function renewQueued(lessons, { enqueue, start, base = {} }) {
-  for (const l of lessons) await enqueue({ type: l.status === "researched" ? "refresh" : "research", lessonId: l.id, topic: l.topic || l.title, ...base });
-  const message = lessons.length ? await start() : "";
-  return { count: lessons.length, message };
+export async function renewQueued(lessons, { enqueue, start, base = () => ({}) }) {
+  let count = 0, error = null;
+  try { for (const l of lessons) { await enqueue({ type: l.status === "researched" ? "refresh" : "research", lessonId: l.id, topic: l.topic || l.title, ...base(l) }); count++; } } catch (e) { error = e; }
+  const message = count ? await start() : ""; // auch nach einem Fehler: was angelegt ist, soll laufen
+  return { count, message, error };
 }
 
-// Nacheinander, eine Lektion nach der anderen. cancelled(): nach der laufenden Lektion aufhören. Ein Fehler (z. B. Limit) beendet den Lauf.
-export async function renewNow(lessons, { generate, save, resetProgress, say = () => {}, cancelled = () => false }) {
-  let done = 0, kept = 0;
+// Ist die Lektion noch dieselbe wie in der Momentaufnahme? Sonst überspringen (gelöscht, anderswo geändert, neue Bilder, inzwischen recherchiert).
+const same = (old, cur) => !!cur && !hasImages(cur) && !cur.building && cur.status !== "researched" && String(cur.editedAt ?? "") === String(old.editedAt ?? "") && JSON.stringify(cur.steps ?? []) === JSON.stringify(old.steps ?? []);
+
+// Nacheinander, eine Lektion nach der anderen. fresh(id): die Lektion, wie sie jetzt ist (vor dem Erzeugen und vor dem Speichern geprüft).
+// cancelled(): nach der laufenden Lektion aufhören. Ein Fehler (z. B. Limit oder Speichern) beendet den Lauf.
+export async function renewNow(lessons, { generate, save, resetProgress, fresh = async (id) => lessons.find((l) => l.id === id), say = () => {}, cancelled = () => false, skip = () => false }) {
+  let done = 0, kept = 0, skipped = 0;
+  const result = (extra) => ({ done, kept, skipped, stopped: false, error: null, ...extra });
   for (let i = 0; i < lessons.length; i++) {
-    if (cancelled()) return { done, kept, stopped: true, error: null };
+    if (cancelled()) return result({ stopped: true });
     const old = lessons[i];
     say(`Lektion ${i + 1} von ${lessons.length} wird neu erzeugt: ${old.title}`);
+    if (skip(old.id) || !same(old, await fresh(old.id))) { skipped++; continue; }
     let r;
-    try { r = await generate({ topic: old.topic || old.title, title: old.title }); } catch (e) { return { done, kept, stopped: false, error: e }; }
+    try { r = await generate(old); } catch (e) { return result({ error: e }); }
     // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht (wie bei «Neu erzeugen»).
     if (r.incomplete || (r.noAppendix && (old.cards?.length || old.terms?.length))) { kept++; continue; }
+    if (skip(old.id) || !same(old, await fresh(old.id))) { skipped++; continue; } // während des Erzeugens gelöscht oder geändert
     const full = { ...r.lesson, id: old.id };
     if (old.practice?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: old.practice.guide, guideVia: old.practice.guideVia };
-    await save(full);
-    await resetProgress(old.id);
+    try { await save(full); await resetProgress(old.id); } catch (e) { return result({ error: e }); }
     done++;
   }
-  return { done, kept, stopped: cancelled() && done + kept < lessons.length, error: null };
+  return result({ stopped: cancelled() && done + kept + skipped < lessons.length });
 }
 
-// Kasten in den Einstellungen: Zahlen, zwei Wege, Rückfrage vor dem Start, Abbrechen während «Sofort».
+// Ein Lauf «Sofort» gehört der App, nicht dem Kasten: Er übersteht einen Wechsel der Ansicht, und es läuft nie ein zweiter.
+let run = null; // { stop, progress, result, onChange }
+
+// Kasten in den Einstellungen: Zahlen, zwei Wege, Rückfrage vor dem Start, Aufhören während «Sofort».
 export function renewBox(ctx) {
-  const { h, state, store, sample, pendingFor, profile, lessonLength, contentLanguage, clearMode, today, startQueue, messageOf, signature } = ctx;
+  const { h, state, store, sample, pendingFor, profile, lessonLength, languageOf, clearMode, today, startQueue, messageOf, signature, allLessons, live, stopCurrent, now } = ctx;
   const msg = h("p", { id: "renew-msg", class: "msg", role: "status" });
-  const plan = () => renewPlan(state.lessons, { pending: pendingFor });
+  const ask = h("div", { id: "renew-ask" });
+  const progress = h("p", { id: "renew-progress", class: "meta", "aria-live": "off" });
+  const plan = () => renewPlan(allLessons(), { pending: pendingFor, building: (id) => !!live?.planOf?.(id) });
   const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
   const qBtn = h("button", { type: "button", "data-act": "renew-queue" });
   const nowBtn = h("button", { type: "button", "data-act": "renew-now" });
-  let running = false, stop = false;
+  const stopBtn = h("button", { type: "button", "data-act": "renew-stop", text: "Nach dieser Lektion aufhören", onclick: () => { if (run) run.stop = true; stopBtn.disabled = true; } });
+  let queuing = false;
+  const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })])); // je Satz ein Element: einzeln übersetzbar
   const label = () => {
-    const p = plan();
-    qBtn.textContent = `Über die Warteschlange (${n(p.queued.length, "Lektion", "Lektionen")})`; qBtn.disabled = running || !p.queued.length || !store.ready;
-    nowBtn.textContent = `Sofort in diesem Fenster (${n(p.now.length, "Schnellversion", "Schnellversionen")})`; nowBtn.disabled = running || !p.now.length || !sample || !store.ready;
+    const p = plan(), busy = !!run || queuing;
+    qBtn.textContent = `Über die Warteschlange (${n(p.queued.length, "Lektion", "Lektionen")})`; qBtn.disabled = busy || !p.queued.length || !store.ready;
+    nowBtn.textContent = `Sofort in diesem Fenster (${n(p.now.length, "Schnellversion", "Schnellversionen")})`; nowBtn.disabled = busy || !p.now.length || !sample || !store.ready;
+    progress.textContent = run ? run.progress : "";
+    stopBtn.hidden = !run; stopBtn.disabled = !!run?.stop;
   };
-  const ask = (text, go) => {
-    msg.replaceChildren(h("span", { text: text + " " }),
-      h("button", { type: "button", class: "primary", "data-act": "renew-confirm", text: "Starten", onclick: go }), " ",
-      h("button", { type: "button", "data-act": "renew-cancel", text: "Abbrechen", onclick: () => { msg.textContent = ""; } }));
+  const confirm = (texts, go, back) => {
+    const yes = h("button", { type: "button", class: "primary", "data-act": "renew-confirm", text: "Starten", onclick: () => { ask.replaceChildren(); go(); } });
+    const p = h("p", {}); sentences(p, texts);
+    ask.replaceChildren(h("div", { class: "note" }, p, h("div", { class: "controls" }, yes, h("button", { type: "button", "data-act": "renew-cancel", text: "Abbrechen", onclick: () => { ask.replaceChildren(); back.focus?.(); } }))));
+    yes.focus?.();
   };
-  const base = () => ({ profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" });
+  const base = (l) => ({ profile: profile(), length: lessonLength(), language: languageOf(l), mode: clearMode() ? "clear" : "normal" });
   qBtn.addEventListener("click", () => {
-    const p = plan();
-    ask(`${n(p.queued.length, "Lektion", "Lektionen")} in die Warteschlange stellen? Der geplante Task recherchiert höchstens 5 pro Lauf; gesehene Schritte beginnen danach neu, der Kartenstand bleibt.${p.skippedImages.length ? ` ${n(p.skippedImages.length, "Lektion mit eigenen Bildern bleibt", "Lektionen mit eigenen Bildern bleiben")}, wie sie ist.` : ""}`, async () => {
-      running = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
+    const p = plan(), runs = Math.ceil(p.queued.length / 5);
+    msg.textContent = "";
+    confirm([`${n(p.queued.length, "Lektion", "Lektionen")} in die Warteschlange stellen?`,
+      `Der geplante Task recherchiert höchstens 5 Lektionen pro Lauf, das sind ${n(runs, "Lauf", "Läufe")}. Neue Aufträge warten so lange dahinter.`,
+      "Gesehene Schritte beginnen danach neu, der Kartenstand bleibt.",
+      p.skippedImages.length ? (p.skippedImages.length === 1 ? "1 Lektion mit eigenen Bildern bleibt, wie sie ist." : `${p.skippedImages.length} Lektionen mit eigenen Bildern bleiben, wie sie sind.`) : "",
+      p.skippedOwn.length ? (p.skippedOwn.length === 1 ? "1 Lektion aus einer eigenen Unterlage oder Website bleibt, wie sie ist." : `${p.skippedOwn.length} Lektionen aus eigenen Unterlagen oder Websites bleiben, wie sie sind.`) : ""], async () => {
+      queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
       try {
-        const r = await renewQueued(p.queued, { base: base(), start: startQueue, enqueue: async (item) => { const id = await store.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open" }]; return id; } });
-        msg.textContent = `${n(r.count, "Lektion steht", "Lektionen stehen")} in der Warteschlange. ${r.message}`.trim();
-      } catch (e) { msg.textContent = messageOf(e); } finally { running = false; label(); }
-    });
+        const r = await renewQueued(plan().queued, { base, start: startQueue, enqueue: async (item) => { const id = await store.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } });
+        sentences(msg, [r.count === 1 ? "1 Lektion steht in der Warteschlange." : `${r.count} Lektionen stehen in der Warteschlange.`, r.error ? messageOf(r.error) : "", r.message]);
+      } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); qBtn.focus?.(); }
+    }, qBtn);
   });
   nowBtn.addEventListener("click", () => {
     const p = plan();
-    ask(`${n(p.now.length, "Schnellversion", "Schnellversionen")} neu erzeugen? Das braucht dein Claude-Kontingent und läuft, solange dieses Fenster offen ist. Gesehene Schritte beginnen neu, der Kartenstand bleibt. Recherchierte Lektionen und eigene Unterlagen bleiben, wie sie sind.`, async () => {
-      running = true; stop = false; label();
-      const cancel = h("button", { type: "button", "data-act": "renew-stop", text: "Nach dieser Lektion aufhören", onclick: () => { stop = true; cancel.disabled = true; } });
-      const line = h("span", {});
-      msg.replaceChildren(line, " ", cancel);
-      const say = (t) => { line.textContent = t; };
-      try {
-        const r = await renewNow(p.now, { cancelled: () => stop, say,
-          generate: ({ topic, title }) => generateQuick(sample, { topic, title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(), onProgress: (x) => say(`${line.textContent.split(" … ")[0]} … ${progressNote(x)}`) }),
-          save: async (l) => { state.signatures.set(l.id, signature(l)); await store.saveLesson(l); state.lessons = state.lessons.map((x) => (x.id === l.id ? l : x)); },
-          resetProgress: (id) => store.resetProgress(id) });
-        const parts = [`${r.stopped ? "Angehalten" : "Fertig"}: ${n(r.done, "Lektion", "Lektionen")} neu erzeugt.`];
-        if (r.kept) parts.push(`${n(r.kept, "Lektion kam", "Lektionen kamen")} unvollständig an und ${r.kept === 1 ? "bleibt" : "bleiben"}, wie ${r.kept === 1 ? "sie war" : "sie waren"}.`);
-        if (r.error) parts.push(`Abgebrochen: ${messageOf(r.error)}`);
-        msg.textContent = parts.join(" ");
-      } finally { running = false; label(); }
-    });
+    msg.textContent = "";
+    confirm([`${n(p.now.length, "Schnellversion", "Schnellversionen")} neu erzeugen?`, "Das braucht dein Claude-Kontingent und läuft, solange dieses Fenster offen ist.",
+      "Gesehene Schritte beginnen neu, der Kartenstand bleibt.", "Recherchierte Lektionen, eigene Unterlagen und Lektionen mit eigenen Bildern bleiben, wie sie sind."], () => start(), nowBtn);
   });
+  // Zeigt das Ergebnis; false, wenn dieser Kasten nicht mehr angezeigt wird (dann zeigt es der nächste).
+  const show = (r) => {
+    if (!msg.isConnected) return false;
+    sentences(msg, [`${r.stopped ? "Angehalten" : "Fertig"}: ${r.done === 1 ? "1 Lektion" : `${r.done} Lektionen`} neu erzeugt.`,
+      r.kept ? (r.kept === 1 ? "1 Lektion kam unvollständig an und bleibt, wie sie war." : `${r.kept} Lektionen kamen unvollständig an und bleiben, wie sie waren.`) : "",
+      r.skipped ? (r.skipped === 1 ? "1 Lektion wurde inzwischen geändert oder gelöscht und übersprungen." : `${r.skipped} Lektionen wurden inzwischen geändert oder gelöscht und übersprungen.`) : "",
+      r.error ? `Abgebrochen: ${messageOf(r.error)}` : ""]);
+    return true;
+  };
+  const attach = () => { if (run) { run.onChange = () => label(); run.show = (r) => { label(); return show(r); }; } };
+  async function start() {
+    if (run) return;
+    const list = plan().now;
+    run = { stop: false, progress: "", onChange: null, show: null };
+    const mine = run;
+    attach();
+    label(); nowBtn.blur?.(); stopBtn.focus?.();
+    let r;
+    try {
+      r = await renewNow(list, { cancelled: () => mine.stop, skip: (id) => !!pendingFor(id) || (state.current?.id === id && !!state.current.busy),
+        say: (t) => { mine.progress = t; mine.onChange?.(); },
+        fresh: async (id) => (allLessons().some((l) => l.id === id) ? await store.getLesson(id) : null),
+        generate: (old) => generateQuick(sample, { topic: old.topic || old.title, title: old.title, profile: profile(), today: today(), length: lessonLength(), language: languageOf(old), clear: clearMode(),
+          onProgress: (x) => { mine.progress = `${mine.progress.split(" … ")[0]} … ${progressNote(x)}`; mine.onChange?.(); } }),
+        save: async (l) => {
+          state.signatures.set(l.id, signature(l)); await store.saveLesson(l); state.lessons = state.lessons.map((x) => (x.id === l.id ? l : x));
+          if (state.current?.id === l.id) { stopCurrent(); state.current = { id: l.id, lesson: l, play: false, player: null }; } // die offene Lektion zeigt beim Zurückkehren die neue Fassung
+        },
+        resetProgress: (id) => store.resetProgress(id) });
+    } catch (e) { r = { done: 0, kept: 0, skipped: 0, stopped: false, error: e }; }
+    run = null;
+    if (!mine.show?.(r)) last = r;
+  }
+  // Ein neuer Kasten hängt sich an einen laufenden Lauf an (nach einem Wechsel der Ansicht) und zeigt dessen Ergebnis.
+  if (run) attach(); else if (last) { show(last); last = null; }
   label();
   return h("section", { id: "renew-all", class: "renew-all", "aria-labelledby": "renew-head" },
     h("h3", { id: "renew-head", text: "Alle Lektionen erneuern" }),
-    h("p", { class: "meta", text: "Bestehende Lektionen bekommen neue Funktionen (Merksätze, Animationen, Videos, aktuelle Produktnamen) erst, wenn sie neu entstehen. Gründlich und im Hintergrund über die Warteschlange, oder sofort als Schnellversion." }),
-    h("div", { class: "controls" }, qBtn, nowBtn), msg);
+    h("p", { class: "meta", text: "Bestehende Lektionen bekommen neue Funktionen (Merksätze, Animationen, Videos, aktuelle Produktnamen) erst, wenn sie neu entstehen. Gründlich und im Hintergrund über die Warteschlange oder sofort als Schnellversion." }),
+    h("div", { class: "controls" }, qBtn, nowBtn), ask, h("div", { class: "renew-run" }, progress, stopBtn), msg);
 }
+let last = null; // Ergebnis eines Laufs, das noch kein Kasten gezeigt hat
