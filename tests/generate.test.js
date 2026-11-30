@@ -603,3 +603,14 @@ test("Task-Text enthält die Regeln für «klar strukturiert» und verlangt kein
   assert.doesNotMatch(md, /kompakt in einer Zeile/);
   assert.doesNotMatch(md, /Antworte nur mit dem JSON-Objekt/);
 });
+
+test("Produktnamen: jede neue Lektion soll Umbenennungen prüfen und den früheren und den aktuellen Namen nennen – auch die Schnellversion und der geplante Task", async () => {
+  const whole = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30" });
+  assert.match(whole, /umbenannt/); assert.match(whole, /früher/); assert.match(whole, /aktuellen Namen/);
+  const first = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", part: 1, length: "long" });
+  assert.match(first, /umbenannt/);
+  const closing = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", part: { tail: true, outline: ["a"] } });
+  assert.doesNotMatch(closing, /umbenannt/, "der Abschluss-Aufruf schreibt keine Schritte");
+  const { LESSON_RULES } = await import("../src/generate.js");
+  assert.match(LESSON_RULES, /umbenannt/);
+});

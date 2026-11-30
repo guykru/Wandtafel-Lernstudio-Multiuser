@@ -45,6 +45,7 @@ export const LESSON_RULES = `Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
 - 5 bis 8 Schritte. Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Kästen, Symbole, Rahmen und Notizen; Pfeile zählen nicht mit. Jede id ist innerhalb eines Schritts eindeutig.
 - Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile (Ausnahme: Elemente, die über "anim" mit "swap" in "show" erscheinen). "reveal" darf leer sein, wenn ein Satz nichts Neues zeigt. Ein Pfeil erscheint erst, wenn Anfang und Ziel sichtbar sind.
+- Produktnamen: Prüfe bei jedem Produkt, Dienst und Feature, das du nennst, ob es umbenannt wurde. Verwende überall den aktuellen Namen und nenne beim ersten Vorkommen im gesprochenen Text einmal den früheren dazu (Beispiel: «Microsoft Entra ID, früher Azure Active Directory»). Fragt das Thema nach einem alten Namen, sag im ersten Schritt, wie es heute heisst. Bist du beim aktuellen Namen nicht sicher, sag das in einem Satz, statt zu raten. Erfinde keine Umbenennung.
 - "focus" nennt das eine Element, auf das beim Sprechen dieses Satzes gezeigt wird. Es darf ein schon sichtbares Element sein. Setze es bei jedem Satz, der von einem bestimmten Element handelt.
 - "flow" ist optional: Beschreibt der Schritt einen Ablauf (eine Anmeldung, einen Datenweg, eine Reihenfolge), nenne die Stationen als ids von Kästen oder Symbolen in der Reihenfolge, in der sie durchlaufen werden. Ein Punkt wandert dann von Station zu Station. Lass es weg, wenn nichts abläuft.
 - "anim" ist optional und gehört zu genau einer Zeile: eine kleine Animation, die mit diesem Satz startet. Setze sie nur, wo Bewegung etwas erklärt, höchstens bei zwei bis drei Sätzen pro Schritt, und nur auf Elemente, die bei diesem Satz schon sichtbar sind oder mit ihm erscheinen. Formen:
@@ -130,8 +131,9 @@ function formatFor(kind) {
   if (kind === "closing") return ["{", ...closing, "}"].join("\n");
   return [...lines.slice(0, from - 1), "  ]", "}"].join("\n"); // nur die Schritte
 }
-function rulesFor(kind, length) {
-  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n");
+function rulesFor(kind, length, later = false) {
+  // later: ein Folge-Teil. Die Namen stehen dann schon im ersten Teil, die Regel zu Produktnamen entfällt.
+  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n").filter((l) => !later || !l.startsWith("- Produktnamen:"));
   if (kind === "all") return lines.join("\n");
   if (kind === "closing") return lines.filter((l) => (alwaysRule(l) && !l.startsWith("- Lass weg, was dem Standard")) || closingRule(l)).join("\n");
   return lines.filter((l) => !closingRule(l)).join("\n");
@@ -161,7 +163,7 @@ ${profileBlock(profile)}${parent}${src}
 Format (JSON):
 ${formatFor(kind)}
 ${kind === "closing" ? "" : `\n${DEMO_FORMAT}\n`}
-${rulesFor(kind, length)}
+${rulesFor(kind, length, !!part && part !== 1)}
 
 ${task}`, language, !clear ? false : !part ? true : part === 1 ? { first: true, last: false } : part.tail ? "language" : { first: false, last: part.last !== false });
 }

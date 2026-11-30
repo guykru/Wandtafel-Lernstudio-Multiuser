@@ -7,6 +7,8 @@ import { buildPaths } from "./paths.js";
 import { weekSummary, renderWeek } from "./week.js";
 import { renderPaths } from "./paths-view.js";
 import { searchContent, renderSearch } from "./search.js";
+import { attachSuggest } from "./suggest.js";
+import { findLessons } from "./quick-open.js";
 import { renderDue } from "./due-box.js";
 import { runText } from "./queue-run.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
@@ -165,6 +167,9 @@ export function createMapView(ctx) {
       if (first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
       return nodes.filter((g) => g.classList.contains("hit"));
     };
+    // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche auf der Karte vor.
+    const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit });
+    const searchWrap = h("span", { class: "search-wrap" }, search, suggest.node);
     search.addEventListener("input", applySearch);
     search.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
@@ -202,7 +207,7 @@ export function createMapView(ctx) {
           } }),
           h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); arrangeBtn.focus?.(); } }))));
     } });
-    const mapOnly = [search, searchMsg,
+    const mapOnly = [searchWrap, searchMsg,
       h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
       h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Karte vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
       h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Karte", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn];

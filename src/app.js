@@ -211,7 +211,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (ev.key === "Escape" && doc.getElementById("intro")) { ev.preventDefault(); infoBtn.click(); return; }
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
     const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende
-    if (cmdK && !macField) { ev.preventDefault(); quick.show(); return; }
+    if (cmdK && !macField) { ev.preventDefault(); const field = mapView?.active() ? doc.getElementById("map-search") : null; if (field && !field.closest("[hidden]")) { field.focus(); field.select?.(); } else quick.show(); return; }
     const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
     if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); return; }
     const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
@@ -274,7 +274,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: () => { if (mapView?.active()) mapView.refresh(); }, say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
-  root.appendChild(quick.node); nav.insertBefore(h("button", { type: "button", "data-act": "quick-open", title: "Schnellsuche (Cmd+K oder Ctrl+K)", text: "Suchen", onclick: () => quick.show() }), purposeBox);
+  root.appendChild(quick.node);
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
   const infoBtn = h("button", { type: "button", class: "info-btn", "data-act": "intro", "aria-label": "So funktioniert die App", title: "So funktioniert die App", "aria-expanded": "false", text: "i" });
   infoBtn.onclick = () => { const open = doc.getElementById("intro"); if (open) { const inside = open.contains(doc.activeElement); open.remove(); if (inside) infoBtn.focus(); } else { bands.after(introBox(h, { onClose: () => { infoBtn.setAttribute("aria-expanded", "false"); infoBtn.focus(); } })); doc.getElementById("intro").scrollIntoView?.({ block: "nearest" }); } infoBtn.setAttribute("aria-expanded", open ? "false" : "true"); };

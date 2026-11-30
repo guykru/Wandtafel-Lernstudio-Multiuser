@@ -1202,6 +1202,7 @@ export const EN = new Map([
 ["Du fährst ohne Sicherung fort.", "You are continuing without a backup."], ["Die PDF-Bibliothek konnte nicht geladen werden. Prüf die Verbindung und versuch es nochmals.", "The PDF library could not be loaded. Check the connection and try again."], ["«Ruhige Darstellung» ist an: Es läuft keine Animation. Schalte sie oben aus, damit diese Schalter gelten.", "“Calm display” is on: no animation runs. Turn it off above for these switches to apply."], ["Das Feld hat Inhalt. Leere es, um es zu schliessen.", "The field has content. Clear it to close it."],
 ["Ja, die Lektion löschen", "Yes, delete the lesson"], ["Achtung: 1 Lektion fehlt in der Sicherung.", "Warning: 1 lesson is missing from the backup."],
 ["«App aktualisieren» gedrückt", "“Update app” pressed"],
+["Vorschläge", "Suggestions"],
 ["Weniger zeigen", "Show fewer"],
 ["Starten:", "Start:"],
 ["Neue Tipps", "New tips"],

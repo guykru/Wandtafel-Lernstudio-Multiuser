@@ -99,14 +99,14 @@ test("Textgrösse: Normal, Gross, Sehr gross – gilt sofort, wird gespeichert u
 });
 
 // ---------- 4: Schnellsuche ----------
-test("Schnellsuche: Ctrl+K oder der Knopf in der Kopfzeile öffnet sie von jeder Ansicht; Enter öffnet die Lektion", async () => {
+test("Schnellsuche: Ctrl+K öffnet sie ausserhalb der Landkarte; Enter öffnet die Lektion", async () => {
   const { win, $ } = await boot({ hash: "#profil" });
   assert.equal($("#quick-open").hidden, true);
   key(win, "k", { ctrlKey: true }); await tick();
   assert.equal($("#quick-open").hidden, false);
   key(win, "Escape", {}, $("#quick-input")); await tick();
   assert.equal($("#quick-open").hidden, true);
-  $('.topbar [data-act="quick-open"]').click(); await tick();
+  key(win, "k", { ctrlKey: true }); await tick();
   const input = $("#quick-input"); input.value = "fslogix"; input.dispatchEvent(new win.Event("input", { bubbles: true }));
   key(win, "Enter", {}, input); await tick(60);
   assert.equal(win.location.hash, "#lektion");
@@ -116,6 +116,7 @@ test("eine zum Löschen vorgemerkte Lektion erscheint nicht in der Schnellsuche"
   const { win, $ } = await boot();
   await openL1($, win);
   $('[data-act="delete"]').click(); await tick(40);
+  win.location.hash = "#profil"; await tick(40);
   key(win, "k", { metaKey: true }); await tick();
   assert.deepEqual([...win.document.querySelectorAll("#quick-list .quick-title")].map((n) => n.textContent), ["FSLogix Profile"]);
 });
@@ -242,4 +243,46 @@ test("? im Vollbild beendet das Vollbild und zeigt den Info-Kasten", async () =>
   key(win, "?"); await tick();
   assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
   assert.ok($("#intro"));
+});
+
+// ---------- Vorschläge im Suchfeld der Landkarte (30.11.2026) ----------
+test("Suchfeld der Landkarte schlägt beim Tippen Lektionen vor: Titel zuerst, dann Inhalt; Pfeile wählen, Enter öffnet", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 2, question: "Wozu Profile?", answer: "Für die Anmeldung.", at: NOW.toISOString() }] });
+  const { win, $, $$ } = await boot({ db });
+  const s = $("#map-search"), list = $("#map-suggest");
+  assert.equal(list.hidden, true); assert.equal(s.getAttribute("role"), "combobox"); assert.equal(s.getAttribute("aria-expanded"), "false");
+  s.focus(); s.value = "profile"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  assert.equal(list.hidden, false); assert.equal(s.getAttribute("aria-expanded"), "true");
+  assert.deepEqual($$("#map-suggest [role=option] .quick-title").map((n) => n.textContent), ["FSLogix Profile", "Azure Virtual Desktop"]);
+  assert.equal($$("#map-suggest [role=option]")[0].getAttribute("aria-selected"), "true");
+  key(win, "ArrowDown", {}, s);
+  assert.equal($$("#map-suggest [role=option]")[1].getAttribute("aria-selected"), "true");
+  assert.equal(s.getAttribute("aria-activedescendant"), $$("#map-suggest [role=option]")[1].id);
+  key(win, "Enter", {}, s); await tick(60);
+  assert.equal(win.location.hash, "#lektion");
+  assert.equal($(".frame h2").textContent, "Azure Virtual Desktop");
+  assert.match($(".count").textContent, /Schritt 3 \//, "öffnet beim Schritt des Treffers");
+});
+test("Vorschläge: Escape schliesst die Liste und lässt den Text stehen; leeres Feld zeigt keine; ein Klick öffnet", async () => {
+  const { win, $, $$ } = await boot();
+  const s = $("#map-search");
+  s.focus(); s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  key(win, "Escape", {}, s);
+  assert.equal($("#map-suggest").hidden, true); assert.equal(s.value, "fslogix");
+  s.value = ""; s.dispatchEvent(new win.Event("input", { bubbles: true }));
+  assert.equal($("#map-suggest").hidden, true);
+  s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  $$("#map-suggest [role=option]")[0].dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  $$("#map-suggest [role=option]")[0].click(); await tick(60);
+  assert.equal($(".frame h2").textContent, "FSLogix Profile");
+});
+test("Kopfzeile ohne Knopf «Suchen»; Cmd/Ctrl+K springt auf der Landkarte ins Suchfeld, sonst öffnet es das Suchfenster", async () => {
+  const { win, $ } = await boot();
+  assert.equal($('.topbar [data-act="quick-open"]'), null);
+  key(win, "k", { ctrlKey: true }); await tick();
+  assert.equal(win.document.activeElement, $("#map-search")); assert.equal($("#quick-open").hidden, true);
+  win.location.hash = "#profil"; await tick(40);
+  key(win, "k", { ctrlKey: true }); await tick();
+  assert.equal($("#quick-open").hidden, false);
 });
