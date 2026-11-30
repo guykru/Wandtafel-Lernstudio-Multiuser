@@ -225,7 +225,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
   const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? []]); // was eine Teil-Aktualisierung ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
-  const allLessons = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))].filter((l) => !undo?.has(l.id));
+  const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
+  const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
   let undo = null;
 
   // Eigenes zu einer Lektion (Notizen, eigene Karten): im Zustand gehalten, damit jede Ansicht sofort damit rechnet.
@@ -252,7 +253,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   async function removeLesson(id) {
     const wasCurrent = state.current?.id === id;
     if (wasCurrent) stopCurrent();
-    const pictures = imageAssetIds(allLessons().find((l) => l.id === id));
+    const pictures = imageAssetIds(everyLesson().find((l) => l.id === id));
     if (store.ready) await store.deleteLesson(id); else state.local.delete(id);
     await deleteImages(assets, pictures);
     state.lessons = state.lessons.filter((l) => l.id !== id);
