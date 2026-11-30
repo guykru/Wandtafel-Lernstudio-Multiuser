@@ -694,7 +694,7 @@ test("Antwort mit Skizze: das kleine Tafelbild steht in der Notiz", async () => 
   assert.equal($(".note svg.mini").querySelectorAll("[data-el]").length, 2);
 });
 test("«Ablauf abspielen» erscheint nur bei Schritten mit Ablauf", async () => {
-  const db = quiet(fakeDb()); const l = sampleLesson(); l.steps[0].flow = ["a", "b"]; db.data.set("lessons/l1", { ...l, id: "l1" });
+  const db = quiet(fakeDb()); db.data.set("settings/main", { ...db.data.get("settings/main"), calm: false }); /* bei ruhiger Darstellung gibt es keinen Ablauf */ const l = sampleLesson(); l.steps[0].flow = ["a", "b"]; db.data.set("lessons/l1", { ...l, id: "l1" });
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win);
   assert.equal($('[data-act="flow"]').hidden, false);

@@ -23,14 +23,18 @@ export function splitText(text, limit = TTS_LIMIT) {
 // voller englischer Fachbegriffe manchmal für Englisch (englischer Akzent). Darum geht jede Zeile mit Sprache hinaus:
 // ohne oder mit unbrauchbarer Angabe Deutsch; ein Satz, der als fremdsprachig markiert ist, aber deutsche Füllwörter
 // enthält, ist in Wahrheit Deutsch mit Fachbegriffen.
-const GERMAN = /(?:^|[^\p{L}])(?:der|die|das|und|ist|sind|mit|nicht|ein|eine|einen|einem|den|dem|wird|werden|auf|für|bei|zum|zur|im|vom|oder|auch|sich|nach|über|haben|kann|muss|wenn|dann|weil|dieser|diese|dieses)(?=$|[^\p{L}])/giu;
+// Eindeutig deutsche Füllwörter (nicht auch niederländisch, dänisch oder englisch wie die, den, der, im, mit).
+const GERMAN = /(?:^|[^\p{L}])(?:das|und|ist|sind|nicht|ein|eine|einen|einem|einer|wird|werden|auf|für|bei|zum|zur|vom|oder|auch|sich|nach|über|haben|kann|muss|wenn|dann|weil|dieser|diese|dieses|erhalten|braucht)(?=$|[^\p{L}])/giu;
+// Weitere deutsche Wörter, die allein nichts beweisen, zusammen mit einem eindeutigen aber schon.
+const WEAK = /(?:^|[^\p{L}])(?:der|die|den|dem|des|im|mit)(?=$|[^\p{L}])/giu;
 export function speechLanguage(line) {
-  const m = /^([a-z]{2})(?:-([a-z]{2}))?$/i.exec(String(line?.language ?? "").trim());
+  const m = /^([a-z]{2})(?:[-_]([a-z]{2}))?$/i.exec(String(line?.language ?? "").trim());
   if (!m) return "de";
   const lang = m[1].toLowerCase() + (m[2] ? "-" + m[2].toUpperCase() : "");
   if (lang.startsWith("de")) return lang;
-  const hits = String(line?.text ?? "").match(GERMAN)?.length ?? 0;
-  return hits >= 2 || /[äöüÄÖÜ]/.test(line?.text ?? "") && hits >= 1 ? "de" : lang;
+  const text = String(line?.text ?? "");
+  const strong = text.match(GERMAN)?.length ?? 0, weak = text.match(WEAK)?.length ?? 0;
+  return strong >= 2 || (strong >= 1 && (weak >= 1 || /[äöüÄÖÜ]/.test(text))) ? "de" : lang;
 }
 
 export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false } = {}) {

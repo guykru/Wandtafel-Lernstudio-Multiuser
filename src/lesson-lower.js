@@ -7,10 +7,10 @@ export function lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn }) {
   const out = [];
   if (lesson.terms.length) {
     const n = lesson.terms.length;
-    const list = h("dl", { id: "glossary", class: "chips glossary", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
+    const list = h("dl", { id: "glossary", class: "chips glossary", translate: "no" },
       ...lesson.terms.flatMap((t) => [h("dt", {}, h("button", { type: "button", class: "chip", text: t.term, onclick: () => branch(t.term) })), h("dd", { text: t.hint || "" })]));
-    out.push(h("section", { id: "terms", class: "low-box", "aria-label": "Begriffe zum Vertiefen" },
-      h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }), h("span", { class: "meta", text: n === 1 ? "1 Begriff" : `${n} Begriffe` })), list));
+    out.push(h("section", { id: "terms", class: "low-box", "aria-labelledby": "terms-head" },
+      h("div", { class: "box-head" }, h("h3", { class: "hand", id: "terms-head", text: "Begriffe zum Vertiefen" }), h("span", { class: "meta", text: n === 1 ? "1 Begriff" : `${n} Begriffe` })), list));
   }
   if (lesson.next.length) {
     const known = new Set(allLessons().flatMap((l) => [normalizeTitle(l.title), normalizeTitle(l.topic)]));
@@ -24,7 +24,7 @@ export function lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn }) {
       }))));
   }
   if (backBox) out.push(backBox);
-  if (addBox) out.push(h("details", { id: "add-image", class: "low-add" }, h("summary", { text: "Bild als neuen Schritt hinzufügen" }), addBox));
+  if (addBox) { const d = h("details", { id: "add-image", class: "low-add" }, h("summary", { text: "Bild als neuen Schritt hinzufügen" }), addBox); d.hidden = !!addBox.hidden; out.push(d); } // solange die Lektion entsteht: ganz verborgen
   out.push(h("p", { class: "low-delete" }, deleteBtn));
   return out;
 }

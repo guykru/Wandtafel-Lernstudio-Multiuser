@@ -158,6 +158,8 @@ export function pointAt(svg, id) {
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // Lässt einen Punkt die Stationen der Reihe nach besuchen. "done" oder "stopped".
+// Hält einen laufenden Ablauf an und räumt Punkt und Hervorhebung weg.
+export function stopFlow(svg) { bump(svg); for (const n of svg.querySelectorAll(".flowdot")) n.remove(); for (const n of svg.querySelectorAll(".station")) n.classList.remove("station"); }
 export async function playFlow(svg, ids, { wait = () => pause(750) } = {}) {
   const doc = svg.ownerDocument;
   const my = bump(svg);

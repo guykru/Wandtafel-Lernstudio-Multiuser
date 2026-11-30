@@ -57,20 +57,31 @@ const wordsOf = (l) => new Set([l.title, l.topic, ...(Array.isArray(l.terms) ? l
 function relatedOrder(roots, members, byId, links) {
   const words = new Map(roots.map((r) => [r, new Set([...members.get(r)].flatMap((id) => [...wordsOf(byId.get(id))]))]));
   const home = new Map(); for (const r of roots) for (const id of members.get(r)) home.set(id, r);
+  // Einmal vorberechnet: Verbindungen je Baumpaar und Bewertung je Paar (sonst wird es bei vielen Themen langsam).
+  const pair = (a, b) => (a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`);
+  const linkCount = new Map();
+  for (const e of links) { const a = home.get(e.from), b = home.get(e.to); if (a && b && a !== b) linkCount.set(pair(a, b), (linkCount.get(pair(a, b)) ?? 0) + 1); }
+  const memo = new Map();
   const score = (a, b) => {
+    const key = pair(a, b);
+    if (memo.has(key)) return memo.get(key);
     const A = words.get(a), B = words.get(b);
     let common = 0; for (const w of A) if (B.has(w)) common++;
     const union = A.size + B.size - common;
-    const linked = links.filter((e) => (home.get(e.from) === a && home.get(e.to) === b) || (home.get(e.from) === b && home.get(e.to) === a)).length;
-    return linked + (union ? common / union : 0);
+    const v = (linkCount.get(key) ?? 0) + (union ? common / union : 0);
+    memo.set(key, v); return v;
   };
+  const best = new Map(); // je übriges Thema: beste Bewertung gegen alle schon gesetzten (laufend nachgeführt)
   const left = roots.slice(1), order = roots.length ? [roots[0]] : [];
+  for (const r of left) best.set(r, order.length ? score(order[0], r) : 0);
   while (left.length) {
     const last = order.at(-1);
-    let best = -1, bestScore = 0;
-    left.forEach((r, i) => { const v = score(last, r); if (v > bestScore) { bestScore = v; best = i; } });
-    if (best < 0) left.forEach((r, i) => { const v = Math.max(...order.map((o) => score(o, r))); if (v > bestScore) { bestScore = v; best = i; } });
-    order.push(left.splice(best < 0 ? 0 : best, 1)[0]);
+    let pick = -1, pickScore = 0;
+    left.forEach((r, i) => { const v = score(last, r); if (v > pickScore) { pickScore = v; pick = i; } });
+    if (pick < 0) left.forEach((r, i) => { const v = best.get(r); if (v > pickScore) { pickScore = v; pick = i; } });
+    const [next] = left.splice(pick < 0 ? 0 : pick, 1);
+    order.push(next);
+    for (const r of left) best.set(r, Math.max(best.get(r), score(next, r)));
   }
   return order;
 }

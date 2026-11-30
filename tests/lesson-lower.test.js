@@ -90,3 +90,23 @@ test("Als Liste: die Werkzeugzeile weiss, dass die Liste gilt (Knopf «Als Karte
   $('[data-act="list-view"]').click(); await tick();
   assert.equal($(".maptools").classList.contains("list-on"), false);
 });
+
+// Nachprüfung (30.11.2026)
+import { lowerPart } from "../src/lesson-lower.js";
+test("lowerPart: ist das Bild-Formular verborgen (Lektion entsteht), ist auch der Aufklapper verborgen", () => {
+  const win = makeDom('<!DOCTYPE html><body></body>'); const doc = win.document;
+  const h = (t, a = {}, ...kids) => { const n = doc.createElement(t); for (const [k, v] of Object.entries(a)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
+  const addBox = h("div"); addBox.hidden = true;
+  const out = lowerPart({ h, allLessons: () => [] }, { lesson: { terms: [], next: [] }, branch: () => {}, backBox: null, addBox, deleteBtn: h("button") });
+  const det = out.find((n) => n.id === "add-image");
+  assert.equal(det.hidden, true);
+});
+test("«Ablauf abspielen» fehlt bei ruhiger Darstellung (dort gibt es keinen Ablauf)", async () => {
+  const flowLesson = () => { const l = sampleLesson(); l.steps[0].flow = ["a", "b"]; return { ...l, id: "l1" }; };
+  const db = fakeDb(); db.data.set("lessons/l1", flowLesson()); db.data.set("settings/main", { autoPlay: false, voice: "off", calm: false });
+  const a = await boot(db); await open(a.$, a.win);
+  assert.equal(a.$('[data-act="flow"]').hidden, false);
+  const db2 = fakeDb(); db2.data.set("lessons/l1", flowLesson()); db2.data.set("settings/main", { autoPlay: false, voice: "off", calm: true });
+  const b = await boot(db2); await open(b.$, b.win);
+  assert.equal(b.$('[data-act="flow"]').hidden, true);
+});

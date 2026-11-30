@@ -442,3 +442,10 @@ test("Bildschritt: nach «Stopp» blinkt keine Markierung weiter (Prüfung Anima
   player.stop(); await tick();
   assert.equal(imageEl.querySelectorAll(".spot.pulse").length, 0);
 });
+test("stop(): Kreidezeiger weg und ein laufender Ablauf hält an (Nachprüfung)", async () => {
+  const { player, svg } = setup({ wait: hang });
+  player.go(0); await tick();
+  player.stop(); await tick();
+  assert.equal(svg.querySelectorAll(".focus").length, 0);
+  assert.equal(svg.querySelector(".flowdot"), null);
+});

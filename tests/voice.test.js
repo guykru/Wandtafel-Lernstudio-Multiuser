@@ -388,3 +388,12 @@ test("claude: französische und englische Sätze mit zufälligen Gleichklängen 
   await v.speak([{ text: "Les données des utilisateurs et des groupes.", language: "fr" }, { text: "The hat and the den are in the old house.", language: "en" }]);
   assert.deepEqual(tts.calls[0].map((p) => p.language), ["fr", "en"]);
 });
+test("speechLanguage: Niederländisch, Dänisch und englische Sätze mit Umlaut-Ortsnamen bleiben in ihrer Sprache (Nachprüfung)", async () => {
+  const { speechLanguage } = await import("../src/voice.js");
+  assert.equal(speechLanguage({ text: "Ik heb die man in den Haag gezien.", language: "nl" }), "nl");
+  assert.equal(speechLanguage({ text: "Det er den bil, der står derovre.", language: "da" }), "da");
+  assert.equal(speechLanguage({ text: "Users in Zürich use the IM client with the VPN.", language: "en" }), "en");
+  assert.equal(speechLanguage({ text: "The die is cast and the den is empty.", language: "en" }), "en");
+  assert.equal(speechLanguage({ text: "Hi.", language: "en_US" }), "en-US");
+  assert.equal(speechLanguage({ text: "Bei Entra joined Session Hosts erhalten die Service Principals die Rolle Reader and Data Access.", language: "en" }), "de");
+});
