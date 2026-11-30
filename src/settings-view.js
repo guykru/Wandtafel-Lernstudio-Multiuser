@@ -81,8 +81,12 @@ export async function showSettings(ctx) {
     const id = ctx.queueTaskId?.() ?? "";
     if (!id || ctx.taskTrusted?.() !== false) { taskConfirm.replaceChildren(); taskConfirm.hidden = true; return; }
     taskConfirm.hidden = false;
+    // Bestätigt wird genau die ID, die beim Zeichnen zu sehen war; hat sie sich inzwischen geändert, wird nur neu gezeichnet.
     taskConfirm.replaceChildren(h("span", { text: "Die Task-ID wurde geändert. Prüf sie und bestätige sie, damit «Jetzt abarbeiten» diesen Task startet." }), " ",
-      h("button", { type: "button", "data-act": "confirm-task", text: "Bestätigen", onclick: () => { ctx.confirmTask?.(ctx.queueTaskId?.() ?? ""); showConfirm(); msg.textContent = "Gespeichert"; } }));
+      h("button", { type: "button", "data-act": "confirm-task", text: "Bestätigen", onclick: () => {
+        if ((ctx.queueTaskId?.() ?? "") === id) { ctx.confirmTask?.(id); msg.textContent = "Gespeichert"; }
+        showConfirm();
+      } }));
   };
   const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
     onclick: () => { jumps.event("«App aktualisieren» gedrückt"); if (reload) reload(); else win.location.reload(); } });

@@ -85,7 +85,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       return kept ?? "";
     } catch { return null; }
   };
-  const confirmTask = (id) => { try { if (id) win.localStorage.setItem(TASK_KEY, id); else win.localStorage.removeItem(TASK_KEY); } catch { /* ohne localStorage wie bisher */ } };
+  // Geleert: ein Marker statt Löschen. Still übernommen wird nur, wenn das Gerät noch gar nichts gemerkt hat (null), nie nach dem Leeren.
+  const confirmTask = (id) => { try { win.localStorage.setItem(TASK_KEY, id || "-"); } catch { /* ohne localStorage wie bisher */ } };
   const taskTrusted = () => { const c = confirmedTask(); return c === null || c === queueTaskId(); };
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });

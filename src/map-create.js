@@ -8,11 +8,13 @@ import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
   const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue } = ctx;
   let creating = null; // die laufende Erstellung (ein eigenes Objekt je Aufruf): nur sie gibt das Formular wieder frei
+  const spans = (list) => list.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })]); // je Satz ein Element
   async function createFromInput() {
     const p = parts();
     if (!p) return;
     if (creating) { p.msg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
-    const say = (t) => { p.msg.textContent = t; };
+    // t: ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die englische Oberfläche jeden übersetzt)
+    const say = (t) => { if (Array.isArray(t)) p.msg.replaceChildren(...spans(t)); else p.msg.textContent = t; };
     const me = {};
     creating = me;
     try {
@@ -40,7 +42,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         if (parts() === p) {
           await openLesson(id, { play: true });
           const note = [...problems, ...(incomplete ? ["Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."] : [])]; // abgeschnittene Antwort (generateFromImages)
-          if (note.length && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = note.join(" "); }
+          if (note.length && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.replaceChildren(...spans(note)); }
         }
         else if (parts()) refreshMap();
         return;
@@ -66,7 +68,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         const shown = p.msg.firstChild;
         if (creating === me) creating = null;
         const started = await startQueue(); // gleich anstossen statt auf den nächsten Lauf zu warten
-        if (parts() === p && p.msg.firstChild === shown) say(`In der Warteschlange. ${started}`); // nur, wenn Ansicht und Meldung noch dieselben sind
+        if (parts() === p && p.msg.firstChild === shown) say(["In der Warteschlange.", started]); // nur, wenn Ansicht und Meldung noch dieselben sind
         return;
       }
       // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.

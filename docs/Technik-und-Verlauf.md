@@ -63,6 +63,13 @@ Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle
 - «?» schaltet die Anleitung weiterhin um: bei offener Anleitung schliesst es sie (so festgelegt).
 - Empfehlung an Guy: Dem geplanten Task die Connectors «Claude_Docs» und «Claude_Code_Remote» entfernen; er braucht sie nicht.
 
+## Prüfung 6, Teil Daten (30.11.2026)
+
+- Fortschritt: Schreiben nur der eigenen Felder mit `update`. Vertrag der echten db: `update` verlangt das Dokument (sonst `invalid_argument`) und führt verschachtelte Objekte rekursiv zusammen; wer einen Schlüssel entfernt (moveCardState), schreibt das ganze Dokument. Anlegen mit kurzer Sperre (`acquire`), ohne Sperre mit Nachlesen und Nachtragen. Die Attrappe `fakeDb` bildet das nach.
+- Extras: nach dem Schreiben sofort und nochmals kurz, zufällig verzögert nachlesen; bei Abweichung die Änderung einmal auf den neuen Stand anwenden.
+- Eigene Fassungen von Lektionskarten merken sich ihr Original (`from`). Alte Sicherungen und vorher bearbeitete Karten haben das Feld nicht: Dort zählt eine Karte mit geänderter Vorderseite weiterhin als «ausgeblendet» und kommt mit «wieder zeigen» als Original zurück (bewusst so belassen).
+- Task-ID: gestartet wird nur eine ID, die dieses Gerät gemerkt hat (localStorage). Erste Nutzung merkt still; nach dem Leeren steht ein Marker «-», eine danach eingetragene fremde ID braucht «Bestätigen».
+
 ## Optimierung (30.11.2026, Pakete A, B und C)
 
 Zwei unabhängige Prüfungen (Leistung/Code, Bedienung/Lernwert) mit Vorschlägen; Guy hat alle drei Pakete gewählt, bei B jeweils Variante A (Mockups: https://claude.ai/artifact/DRKEdneGqTn6JGJ4Uberba).

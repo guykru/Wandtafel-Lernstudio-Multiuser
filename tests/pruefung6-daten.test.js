@@ -272,3 +272,131 @@ test("Prüfung 6/11: removeQueue löscht höchstens 60 Textteile", async () => {
   await s.removeQueue("q2");
   assert.equal(db.data.has("queue/q2"), false);
 });
+
+// ---------- Nachprüfung (echte db: update verlangt das Dokument, führt rekursiv zusammen; acquire als kurze Sperre) ----------
+test("Nachprüfung 1: wird der Fortschritt zwischen Lesen und update gelöscht, legt markSeen ihn neu an", async () => {
+  const db = fakeDb(); let once = true;
+  const wrapped = { collection: db.collection, doc(path) { const d = db.doc(path); return { ...d, async update(v) { if (once && path === "progress/l1") { once = false; db.data.delete(path); } return d.update(v); } }; } };
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
+  const s = createStore(wrapped, { now: NOW });
+  await s.markSeen("l1", 2);
+  assert.deepEqual(db.data.get("progress/l1").seen, [0, 2]);
+});
+test("Nachprüfung 1: andere Fehler von update werden weitergereicht", async () => {
+  const db = fakeDb();
+  const wrapped = { collection: db.collection, doc(path) { const d = db.doc(path); return { ...d, async update() { throw { code: "resource_exhausted" }; } }; } };
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
+  await assert.rejects(createStore(wrapped, { now: NOW }).markSeen("l1", 2), (e) => e.code === "resource_exhausted");
+});
+test("Nachprüfung 2: moveCardState entfernt den alten Schlüssel trotz rekursivem Zusammenführen; seen bleibt", async () => {
+  const db = fakeDb(), s = createStore(db, { now: NOW });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [1], lastVisit: "x", cards: { c_0000abcd: { box: 3, due: "2026-12-05T00:00:00.000Z" } } });
+  assert.equal(await s.moveCardState("l1", "c_0000abcd", "c_1111abcd"), true);
+  const p = db.data.get("progress/l1");
+  assert.deepEqual(Object.keys(p.cards), ["c_1111abcd"]);
+  assert.deepEqual(p.seen, [1]); assert.equal(p.lastVisit, "x");
+});
+test("Nachprüfung 2: rateCard schreibt nur die eine Karte; «misses» einer gewussten Karte bleibt nicht stehen", async () => {
+  const db = fakeDb(), A = createStore(db, { now: NOW }), B = createStore(db, { now: NOW });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [], lastVisit: "", cards: { c_0000abcd: { box: 1, due: "2026-11-30T00:00:00.000Z", misses: 3 } } });
+  await Promise.all([A.rateCard("l1", "c_0000abcd", true), B.rateCard("l1", "c_1111abcd", false)]);
+  const p = db.data.get("progress/l1");
+  assert.deepEqual(Object.keys(p.cards).sort(), ["c_0000abcd", "c_1111abcd"]);
+  const fresh = await A.listProgress({ fresh: true });
+  assert.equal(fresh.l1.cards.c_0000abcd.misses, (await import("../src/review.js")).rate({ box: 1, due: "2026-11-30T00:00:00.000Z", misses: 3 }, true, NOW()).misses);
+});
+test("Nachprüfung 3: zwei Fenster legen den Fortschritt gleichzeitig an: Kartenstand und gesehene Schritte bleiben", async () => {
+  let gate; const both = new Promise((r) => { gate = r; }); let n = 0;
+  const db = fakeDb();
+  const wrapped = { collection: db.collection, doc(path) { const d = db.doc(path); return { ...d, async set(v) { if (path === "progress/l1" && ++n === 1) await Promise.race([both, tick(400)]); return d.set(v); } }; } };
+  const A = createStore(wrapped, { now: NOW }), B = createStore(wrapped, { now: NOW });
+  const a = A.rateCard("l1", "c_0000abcd", true);
+  await tick(5);
+  const b = B.markSeen("l1", 1).then(() => gate());
+  await Promise.all([a, b]);
+  const p = db.data.get("progress/l1");
+  assert.deepEqual(p.seen, [1]);
+  assert.ok(p.cards?.c_0000abcd, "Karte bleibt");
+});
+test("Nachprüfung 3: ohne acquire: nach dem Anlegen fehlende eigene Felder werden nachgetragen; keine Ersatzwerte", async () => {
+  const db = fakeDb(); let other = true;
+  // ein anderes Fenster legt gleichzeitig an und überschreibt (set) direkt nach unserem set
+  const wrapped = { collection: db.collection, doc(path) { const d = db.doc(path); return { get: d.get, update: d.update, delete: d.delete,
+    async set(v) { await d.set(v); if (other && path === "progress/l1") { other = false; await d.set({ lessonId: "l1", seen: [4], lastVisit: "y" }); } } }; } };
+  await createStore(wrapped, { now: NOW }).rateCard("l1", "c_0000abcd", true);
+  const p = db.data.get("progress/l1");
+  assert.deepEqual(p.seen, [4]); assert.ok(p.cards.c_0000abcd);
+  const solo = fakeDb(); await createStore({ collection: solo.collection, doc: (x) => { const d = solo.doc(x); return { get: d.get, set: d.set, update: d.update, delete: d.delete }; } }, { now: NOW }).rateCard("l2", "c_0000abcd", true);
+  assert.deepEqual(Object.keys(solo.data.get("progress/l2")).sort(), ["cards", "lessonId"], "keine Ersatzwerte für seen und lastVisit");
+});
+test("Nachprüfung 3: Lesestellen vertragen fehlende Felder", async () => {
+  const db = fakeDb(), s = createStore(db, { now: NOW });
+  db.data.set("progress/l1", { lessonId: "l1", cards: { c_0000abcd: { box: 1, due: "2026-12-01T00:00:00.000Z" } } });
+  assert.deepEqual((await s.getProgress("l1")).seen, []);
+  assert.deepEqual((await s.listProgress()).l1.seen, []);
+  assert.equal(await s.moveCardState("l1", "c_0000abcd", "c_1111abcd"), true);
+  await s.markSeen("l1", 0);
+  assert.deepEqual(db.data.get("progress/l1").seen, [0]);
+});
+test("Nachprüfung 4: changeExtras: schreibt ein anderes Fenster kurz nach dem Nachlesen, zieht die verzögerte Prüfung nach", async () => {
+  const f = fakeDb();
+  const mk = (who) => ({ collection: f.collection, doc(path) { const d = f.doc(path); return { get: d.get, update: d.update, delete: d.delete,
+    set: async (v) => { if (who === "B" && path === "extras/l1") await tick(30); return d.set(v); } }; } });
+  const { addNote } = await import("../src/extras.js");
+  const A = createStore(mk("A"), { now: NOW }), B = createStore(mk("B"), { now: NOW });
+  const pb = B.changeExtras("l1", (x) => addNote(x, { question: "qb", answer: "ab" }, NOW()));
+  await tick(5);
+  await A.changeExtras("l1", (x) => addNote(x, { question: "qa", answer: "aa" }, new Date("2026-11-30T09:01:00Z")));
+  await pb; await tick(500);
+  assert.deepEqual(f.data.get("extras/l1").notes.map((n) => n.question).sort(), ["qa", "qb"]);
+});
+test("Nachprüfung 4: im zweiten Durchgang wird nur duplicate_card geschluckt", async () => {
+  const f = fakeDb(); let once = true;
+  const wrapped = { collection: f.collection, doc(path) { const d = f.doc(path); return { ...d, async set(v) { await d.set(v); if (once && path === "extras/l1") { once = false; await d.set({ lessonId: "l1", notes: [{ id: "z", question: "z", answer: "z" }] }); } } }; } };
+  const s = createStore(wrapped, { now: NOW });
+  let calls = 0;
+  await assert.rejects(s.changeExtras("l1", (x) => { if (++calls > 1) throw { code: "too_many_notes" }; return { ...x, cards: [{ front: "F", back: "B" }] }; }), (e) => e.code === "too_many_notes");
+  once = true; let c2 = 0;
+  const r = await s.changeExtras("l2", (x) => { if (++c2 > 1) throw { code: "duplicate_card" }; return { ...x, cards: [{ front: "G", back: "B" }] }; });
+  assert.ok(r);
+});
+test("Nachprüfung 5: geleerte Task-ID merkt einen Marker; eine danach fremd eingetragene ID wird nicht still übernommen", async () => {
+  const calls = []; const mcp = { callTool: async (s, t, a) => { calls.push(a.trigger_id); return {}; } };
+  const db = fakeDb(); db.data.set("queue/q1", { id: "q1", type: "research", topic: "Foo", status: "open", createdAt: "2026-11-30T08:00:00Z" });
+  const first = await boot({ db, settings: { autoPlay: false, voice: "off", queueTask: "trig_meinetask1", mapHeader: "full" }, caps: { mcp }, url: "https://example.test/",
+    before: (w) => w.localStorage.setItem("wandtafel.queueTask", "trig_meinetask1") });
+  go(first.win, "#profil"); await tick(200);
+  const f = first.$("#set-queue-task"); f.value = ""; f.dispatchEvent(new first.win.Event("change", { bubbles: true })); await tick(60);
+  const kept = first.win.localStorage.getItem("wandtafel.queueTask");
+  assert.equal(kept, "-");
+  const again = await boot({ db, settings: { ...db.data.get("settings/main"), queueTask: "trig_boese123" }, caps: { mcp }, url: "https://example.test/",
+    before: (w) => w.localStorage.setItem("wandtafel.queueTask", kept) });
+  again.$('[data-act="run-queue"]').click(); await tick(60);
+  assert.deepEqual(calls, []);
+});
+test("Nachprüfung 6: «In der Warteschlange.» und die Startmeldung sind eigene Elemente", async () => {
+  const mcp = { callTool: async () => ({}) };
+  const { win, $ } = await boot({ settings: { autoPlay: false, voice: "off", queueTask: "trig_abcdefgh", mapHeader: "full" }, caps: { mcp } });
+  $("#new-url").value = "https://learn.microsoft.com/x";
+  $("#new-form").dispatchEvent(new win.Event("submit", { cancelable: true })); await tick(60);
+  const spans = [...$("#new-msg").querySelectorAll("span")].map((x) => x.textContent);
+  assert.equal(spans[0], "In der Warteschlange.");
+  assert.match(spans[1], /Der Lauf ist gestartet/);
+});
+test("Nachprüfung 7: Hinweise nach einer Bild-Lektion stehen je Satz in einem eigenen Element", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/map-create.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /note\.join\(" "\)/);
+});
+test("Nachprüfung 9: «Bestätigen» bestätigt nur die angezeigte ID; hat sie sich geändert, wird neu gezeichnet", async () => {
+  const db = fakeDb();
+  const { win, $ } = await boot({ db, settings: { autoPlay: false, voice: "off", queueTask: "trig_boese123" }, url: "https://example.test/",
+    before: (w) => w.localStorage.setItem("wandtafel.queueTask", "trig_meinetask1") });
+  go(win, "#profil"); await tick(200);
+  const btn = $('[data-act="confirm-task"]');
+  // inzwischen ändert sich die ID in den Einstellungen (anderes Fenster, Abgleich)
+  const f = $("#set-queue-task"); f.value = "trig_anderer99"; f.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  db.data.set("settings/main", { ...db.data.get("settings/main"), queueTask: "trig_dritter77" });
+  win.localStorage.setItem("wandtafel.queueTask", "trig_meinetask1");
+  btn.click(); await tick(20);
+  assert.equal(win.localStorage.getItem("wandtafel.queueTask"), "trig_meinetask1", "nichts bestätigt");
+});
