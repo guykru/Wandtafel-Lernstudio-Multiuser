@@ -17,10 +17,11 @@ import { sampleLesson } from "./helpers.js";
 
 const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 const NOW = () => new Date("2026-11-30T09:00:00Z");
-async function boot({ db = fakeDb(), settings = { autoPlay: false, voice: "off" }, caps = {}, url } = {}) {
+async function boot({ db = fakeDb(), settings = { autoPlay: false, voice: "off" }, caps = {}, url, before = () => {} } = {}) {
   if (!db.data.has("lessons/l1")) db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
   db.data.set("settings/main", settings);
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', url ? { url } : {});
+  before(win);
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]), ...caps })[n] ?? null }, document: win.document, now: NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
   await tick(60);
   return { win, db, $: (s) => win.document.querySelector(s), $$: (s) => [...win.document.querySelectorAll(s)] };
@@ -202,7 +203,8 @@ test("Prüfung 6/9: queue-run startet nicht, wenn die Task-ID nicht bestätigt i
 test("Prüfung 6/9: fremde Task-ID in den Einstellungen: «Jetzt abarbeiten» feuert nicht, nach Bestätigen schon", async () => {
   const calls = []; const mcp = { callTool: async (s, t, a) => { calls.push(a.trigger_id); return {}; } };
   const db = fakeDb(); db.data.set("queue/q1", { id: "q1", type: "research", topic: "Foo", status: "open", createdAt: "2026-11-30T08:00:00Z" });
-  const { win, $ } = await boot({ db, settings: { autoPlay: false, voice: "off", queueTask: "trig_boese123", mapHeader: "full" }, caps: { mcp }, url: "https://example.test/" });
+  const { win, $ } = await boot({ db, settings: { autoPlay: false, voice: "off", queueTask: "trig_boese123", mapHeader: "full" }, caps: { mcp }, url: "https://example.test/",
+    before: (w) => w.localStorage.setItem("wandtafel.queueTask", "trig_meinetask1") }); // dieses Gerät kennt eine andere ID
   $('[data-act="run-queue"]').click(); await tick(60);
   assert.deepEqual(calls, []);
   assert.match($("#queue-msg").textContent, /Task-ID wurde geändert/);
@@ -215,6 +217,16 @@ test("Prüfung 6/9: fremde Task-ID in den Einstellungen: «Jetzt abarbeiten» fe
   go(win, "#karte"); await tick(100);
   $('[data-act="run-queue"]').click(); await tick(60);
   assert.deepEqual(calls, ["trig_boese123"]);
+});
+test("Prüfung 6/9: erste Nutzung: ist auf dem Gerät noch keine ID gemerkt, gilt die aus den Einstellungen und wird still gemerkt", async () => {
+  const calls = []; const mcp = { callTool: async (s, t, a) => { calls.push(a.trigger_id); return {}; } };
+  const db = fakeDb(); db.data.set("queue/q1", { id: "q1", type: "research", topic: "Foo", status: "open", createdAt: "2026-11-30T08:00:00Z" });
+  const { win, $ } = await boot({ db, settings: { autoPlay: false, voice: "off", queueTask: "trig_abcdefgh", mapHeader: "full" }, caps: { mcp }, url: "https://example.test/" });
+  $('[data-act="run-queue"]').click(); await tick(60);
+  assert.deepEqual(calls, ["trig_abcdefgh"]);
+  assert.equal(win.localStorage.getItem("wandtafel.queueTask"), "trig_abcdefgh");
+  go(win, "#profil"); await tick(200);
+  assert.equal($('[data-act="confirm-task"]'), null, "kein Bestätigen nötig");
 });
 test("Prüfung 6/9: eine in den Einstellungen eingetragene ID gilt auf diesem Gerät als bestätigt", async () => {
   const { win, $ } = await boot({ url: "https://example.test/" });

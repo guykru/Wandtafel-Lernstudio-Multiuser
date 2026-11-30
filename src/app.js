@@ -76,8 +76,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const queueTaskId = () => { const v = String(state.settings.queueTask ?? "").trim(); return TASK_ID.test(v) ? v : ""; };
   // Sicherheit (Prüfung 6): Die ID steht in settings/main, und dorthin könnte ein manipulierter Task schreiben. Gestartet wird nur eine ID,
   // die auf diesem Gerät eingetragen oder bestätigt wurde (localStorage). Ohne localStorage (Fehler) gilt wie bisher die ID aus den Einstellungen.
+  // Erste Nutzung: Ist auf dem Gerät noch keine ID gemerkt, wird die aktuelle still gemerkt und gilt; bestätigen muss man nur eine abweichende.
   const TASK_KEY = "wandtafel.queueTask";
-  const confirmedTask = () => { try { return win.localStorage.getItem(TASK_KEY) ?? ""; } catch { return null; } };
+  const confirmedTask = () => {
+    try {
+      const kept = win.localStorage.getItem(TASK_KEY);
+      if (kept === null && queueTaskId()) { win.localStorage.setItem(TASK_KEY, queueTaskId()); return queueTaskId(); }
+      return kept ?? "";
+    } catch { return null; }
+  };
   const confirmTask = (id) => { try { if (id) win.localStorage.setItem(TASK_KEY, id); else win.localStorage.removeItem(TASK_KEY); } catch { /* ohne localStorage wie bisher */ } };
   const taskTrusted = () => { const c = confirmedTask(); return c === null || c === queueTaskId(); };
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
