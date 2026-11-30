@@ -264,3 +264,12 @@ test("die Unterzeile wird nach ihrer gemessenen Breite gekürzt, wenn der Browse
   const sub = g(svg, "a").querySelector("text.sub");
   assert.ok(sub.textContent.length * 14 <= 136 - 12 && sub.textContent.endsWith("…"), sub.textContent);
 });
+test("gemessen zu breit: statt beides abzuschneiden gilt das Neuere; ein Browser, der nicht messen kann, stört nicht", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  win.SVGElement.prototype.getComputedTextLength = function () { return this.textContent.length * 20; };
+  renderScene(svg, { elements: [{ type: "box", id: "w", col: 0, row: 1, colSpan: 2, label: "Host" }] }); revealAll(svg);
+  playAnim(svg, { type: "count", el: "w", to: 18, max: 20, unit: "Sitzungen" }); playAnim(svg, { type: "state", el: "w", sub: "voll" });
+  assert.equal(g(svg, "w").querySelector("text.sub").textContent, "voll");
+  win.SVGElement.prototype.getComputedTextLength = function () { throw new Error("nicht gezeichnet"); };
+  assert.doesNotThrow(() => playAnim(svg, { type: "state", el: "w", sub: "offen" }));
+});

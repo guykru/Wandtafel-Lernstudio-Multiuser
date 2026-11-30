@@ -38,11 +38,15 @@ function setSub(svg, g, text, tight = false) {
     sub.setAttribute("y", String(lbl ? top + rows * 24 : cy + 28));
   }
   sub.textContent = shown;
-  // Wo der Browser messen kann, zählt die wirkliche Breite: kürzen, bis der Text in den Kasten passt.
-  if (typeof sub.getComputedTextLength === "function") {
-    let t = shown, n = 0;
-    while (t.length > 2 && sub.getComputedTextLength() > w - 12 && n++ < 40) { t = `${t.replace(/…$/, "").slice(0, -1)}…`; sub.textContent = t; }
-  }
+  // Wo der Browser messen kann, zählt die wirkliche Breite. Passt beides nicht, gilt das Neuere; dann kürzen, bis der Text in den Kasten passt.
+  // Nicht gezeichnete Elemente messen 0 (oder der Aufruf scheitert): dann bleibt es beim Zeichenlimit.
+  try {
+    if (typeof sub.getComputedTextLength !== "function") return;
+    const room = w - 12;
+    if (fits === both && both !== String(text) && sub.getComputedTextLength() > room) sub.textContent = String(text).length > max ? `${String(text).slice(0, max - 1)}…` : String(text);
+    let t = sub.textContent, n = 0;
+    while (t.length > 2 && sub.getComputedTextLength() > room && n++ < 40) { t = `${t.replace(/…$/, "").slice(0, -1).replace(/[\s·]+$/, "")}…`; sub.textContent = t; }
+  } catch { /* Zeichenlimit gilt */ }
 }
 
 const PLAY = {

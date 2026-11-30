@@ -190,7 +190,7 @@ export function showLesson(ctx) {
   seek.addEventListener("change", () => { win.clearTimeout(seekTimer); const k = Number(seek.value), at = shownStep; if (byKey) seekTimer = win.setTimeout(() => { if (at === shownStep) seekTo(k); }, 350); else seekTo(k); }); // Ziel und Schritt gelten vom Tastendruck, nicht vom Ablauf der Wartezeit
   seek.addEventListener("input", () => sayLine(Number(seek.value) + 1, Number(seek.max) + 1));
   // Den laufenden Schritt nochmals von vorn
-  const replayBtn = h("button", { type: "button", "data-act": "replay", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
+  const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const { sheetBox, sheetBtn } = sheetPart(ctx, lesson, cur.id);
   const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));

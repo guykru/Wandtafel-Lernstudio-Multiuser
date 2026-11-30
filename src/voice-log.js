@@ -9,10 +9,12 @@ const THEN = { halted: "Wiedergabe angehalten", retried: "neu versucht", waited:
 const two = (n) => String(n).padStart(2, "0");
 
 // Pro Eintrag drei Stücke: Uhrzeit, Grund, Folge (neueste zuerst).
+// Ein Zeitlimit ohne Pause ist kein «zu lange pausiert».
+const neutral = (e) => (e?.outcome === "resumed" && e.code === "stopped" && e.reason === "time_limit" ? "Zeitlimit der Stimme" : null);
 export function voiceLogParts(log) {
   return (Array.isArray(log) ? log : []).slice().reverse().map((e) => {
     const d = new Date(e.at);
-    const why = WHY[e.code === "stopped" ? (e.reason || "stopped") : e.code] ?? `unbekannter Grund (${String(e.code).slice(0, 30)}${e.reason ? `, ${String(e.reason).slice(0, 30)}` : ""})`;
+    const why = neutral(e) ?? WHY[e.code === "stopped" ? (e.reason || "stopped") : e.code] ?? `unbekannter Grund (${String(e.code).slice(0, 30)}${e.reason ? `, ${String(e.reason).slice(0, 30)}` : ""})`;
     return [`${two(d.getHours())}:${two(d.getMinutes())} Uhr`, why, THEN[e.outcome] ?? "angehalten"];
   });
 }

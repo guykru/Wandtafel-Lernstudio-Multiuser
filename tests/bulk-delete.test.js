@@ -300,3 +300,13 @@ test("wird ein hängender Auftrag doch fertig, während eine Rückfrage offen is
   assert.equal(said.at(-1), "Eine Lektion, deren Löschen hing, ist jetzt gelöscht.");
   assert.equal(doc.activeElement === back || box.contains(doc.activeElement), true);
 });
+test("ein spät fertiger Auftrag nimmt den Fokus nicht aus einem anderen Feld der App", async () => {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box); const back = doc.createElement("button"); const field = doc.createElement("input"); doc.body.append(back, field);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  let finish;
+  const bulk = createBulkDelete({ h, box, remove: () => new Promise((r) => { finish = r; }), limit: () => Promise.resolve(), returnFocus: back });
+  bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  field.focus();
+  finish(); await tick(); await tick();
+  assert.equal(doc.activeElement, field);
+});
