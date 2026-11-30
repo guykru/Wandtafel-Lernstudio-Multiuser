@@ -87,7 +87,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 | Teil | Aufbau |
 |---|---|
 | Lernpfade | Ein Kasten. Kopfzeile: «n Pfade · m angefangen». Je Pfad eine Zeile: Name, Fortschrittsbalken, «d von n», rechts ein Knopf («Weiter: …», bei einem unberührten Pfad «Starten: …», sonst «Pfad abgeschlossen»). Der oberste offene Pfad ist hervorgehoben. Zuletzt benutzte Pfade stehen oben; ab vier Pfaden schaltet «Alle n zeigen» / «Weniger zeigen» um |
-| Letzte 7 Tage | Offene Zahlenleiste: Lektionen geöffnet, abgeschlossen; im Modus Lernen zusätzlich Karten wiederholt, heute fällig, in 7 Tagen fällig. Darunter die geöffneten Lektionen als Knöpfe (höchstens sechs) |
+| Letzte 7 Tage | Offene Zahlenleiste: Lektionen geöffnet, abgeschlossen; im Modus Lernen zusätzlich Karten wiederholt und in 7 Tagen fällig («heute fällig» steht in «Heute»). Darunter die geöffneten Lektionen als Knöpfe (höchstens sechs) |
 | Tipps | Karten im Raster (drei Spalten, schmal eine): Thema, Begründung, «Lektion erstellen». «Neue Tipps» steht rechts in der Überschrift |
 
 Nicht gezeigt werden Lernzeit, «Tage in Folge» und Wochenpunkte: Die App speichert je Lektion nur den letzten Besuch, keine Tagesaktivität. Das käme erst mit einer Aufzeichnung der Aktivität.
@@ -356,11 +356,12 @@ Automatisch getestet (1124 Tests), von siebenundfünfzig unabhängigen Reviews d
 15. **Runde 5 (30.11.2026):** «Karte aufräumen» mit den echten Lektionen (stehen verwandte Themen zusammen?), Liste «Nach Thema» auf dem Mac, Stimme bei Sätzen mit vielen englischen Fachbegriffen.
 16. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
 17. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
+19. **Optimierung vom 30.11.2026:** Abschlusskarte am Ende einer echten Lektion; «Heute» und Karteikarten mit echten fälligen Karten (inkl. neuer Befehlskarten); «Klar strukturiert» bleibt nach jedem Schritt stehen; Leitfragen bei «Erklär es selbst».
 18. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
 
 ## Aufbau des Codes
 
-- `src/app.js` (449 Zeilen, Limit 450 – **vor der nächsten Erweiterung zwingend entlasten**): Start, Zustand, Kopfzeile, Hinweise, Tastatur, Wechsel zwischen den Ansichten.
+- `src/app.js` (rund 410 Zeilen, Limit 450): Start, Zustand, Kopfzeile, Hinweise, Tastatur, Wechsel zwischen den Ansichten. Abgleich der Lektionen in `src/sync.js`.
 - `src/messages.js`: Beschriftungen und Meldungen zu Fehlern (`messageOf`, `formatDate`). `src/undo-delete.js`: Löschen einer Lektion mit «Rückgängig» (`has`, `start`, `cancel`, `cancelAll`).
 - Bedienung (30.11.2026): `quick-open.js` (Suchfenster und `findLessons`), `suggest.js` (Vorschläge unter dem Suchfeld der Landkarte), `keys.js` (Tastenkürzel und ihre Liste), `intro.js` (Info-Kasten), `swipe.js` (Wischen). Tests: `tests/ui-parts.test.js`, `tests/ui-app.test.js`.
 - Sofort starten: `live-create.js` (begleitet eine entstehende Lektion: speichern, öffnen, wachsen lassen, Abgleich übergehen), `generate.js` (`onDraft`, Anhang parallel), `player.js` (`more()`), `lesson-view.js` (`cur.grow`, `cur.settle`). Tests: `tests/sofort-generate.test.js`, `tests/sofort-app.test.js`.
