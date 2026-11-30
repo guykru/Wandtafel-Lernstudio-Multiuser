@@ -53,12 +53,44 @@ test("Quellenliste zeigt Art und Datum; bei einem Cloud-Thema ist eine Quelle ä
   const items = [...box.querySelectorAll("li")].map((li) => li.textContent);
   assert.match(items[0], /Hersteller · 14\.10\.2026/);
   assert.doesNotMatch(items[0], /veraltet/);
-  assert.match(items[1], /Fachblog · 2\.5\.2024 · evtl\. veraltet/);
+  assert.match(items[1], /Fachblog · 02\.05\.2024 · evtl\. veraltet/);
 });
 test("sourceMeta: ohne Datum und Art kein Zusatz; ohne Cloud-Thema keine Markierung", () => {
   assert.equal(sourceMeta({}, {}), "");
-  assert.equal(sourceMeta({ kind: "science", date: "2020-01" }, { cloud: false, asOf: "2026-11-30" }), "Wissenschaft · 1.2020");
+  assert.equal(sourceMeta({ kind: "science", date: "2020-01" }, { cloud: false, asOf: "2026-11-30" }), "Wissenschaft · 01/2020");
 });
 test("neue Texte sind übersetzt", () => {
   for (const t of ["Hersteller", "Wissenschaft", "Fachblog", "evtl. veraltet"]) assert.ok(EN.has(t), t);
+});
+
+// Nachprüfung
+test("Task-Text: ohne vertrauenswürdige Quelle keine Lektion (error), einzelne Aussagen fallen weg, nichts wird aufgefüllt", () => {
+  assert.match(prompt, /Keine vertrauenswürdige Quelle gefunden\./);
+  assert.match(prompt, /lass die Aussage weg/);
+  assert.match(prompt, /Mindestzahlen .* gelten dann nicht/);
+});
+test("Task-Text: Hersteller im weiten Sinn (Open Source, Normen, Behörden), Medien nur für aktuelle Ereignisse, kein Wikipedia als Beleg", () => {
+  assert.match(prompt, /Open-Source-Projekte/); assert.match(prompt, /Normungsgremien/); assert.match(prompt, /zuständige Behörde/);
+  assert.match(prompt, /anerkannte Redaktionen/); assert.match(prompt, /Wikipedia/);
+});
+test("Task-Text: Herstellerseiten ohne Datum erlaubt, Datum nie schätzen, Hersteller-Foren nur als offizielle Auskunft, watch sind keine Belege, url ohne kind", () => {
+  assert.match(prompt, /Herstellerseiten ohne sichtbares Datum sind erlaubt/);
+  assert.match(prompt, /schätze nie/);
+  assert.match(prompt, /auch dann nicht, wenn der Hersteller sie betreibt/);
+  assert.match(prompt, /keine Belege/);
+  assert.match(prompt, /"kind" leer/);
+  assert.doesNotMatch(prompt, /Bevorzuge aktuelle Primärquellen/);
+  assert.doesNotMatch(prompt, /Troubleshooting-Artikel/);
+});
+test("Schema: unmögliche und künftige Daten fallen weg, Zeitstempel und Jahreszahl werden angenommen", () => {
+  const l = sampleLesson(); l.status = "researched"; l.asOf = "2026-11-30";
+  l.sources = ["2026-13-45", "2026-00", "0000", "2031-05-01", 2026, "2026-11-30T10:00:00Z"].map((d, k) => ({ title: "t" + k, url: "https://e.org/" + k, date: d }));
+  assert.deepEqual(validateLesson(l).lesson.sources.map((x) => x.date), ["", "", "", "", "2026", "2026-11-30"]);
+});
+test("«evtl. veraltet»: Grenzfälle festgehalten; nach einer Teil-Aktualisierung zählt deren Datum", () => {
+  const o = { cloud: true, asOf: "2026-11-30" };
+  assert.doesNotMatch(sourceMeta({ date: "2025-11-01" }, o), /veraltet/); // 12 Monate: noch nicht
+  assert.match(sourceMeta({ date: "2025-10-31" }, o), /veraltet/);
+  assert.doesNotMatch(sourceMeta({ date: "2025" }, o), /veraltet/);        // nur Jahr: zählt als Dezember, im Zweifel nicht markieren
+  assert.match(sourceMeta({ date: "2024" }, o), /veraltet/);
 });

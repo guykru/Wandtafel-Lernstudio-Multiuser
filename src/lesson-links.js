@@ -4,7 +4,7 @@ export function hostOf(url) {
 }
 
 const KIND = { vendor: "Hersteller", science: "Wissenschaft", expert: "Fachblog" };
-const fmtDate = (d) => { const [y, m, t] = String(d).split("-").map(Number); return t ? `${t}.${m}.${y}` : m ? `${m}.${y}` : String(y); };
+const fmtDate = (d) => { const [y, m, t] = String(d).split("-"); return t ? `${t}.${m}.${y}` : m ? `${m}/${y}` : y; }; // wie «Stand 30.11.2026», mit führenden Nullen
 // Wie alt eine Quelle ist, gemessen am Stand der Lektion; nur bei Cloud-Themen gilt mehr als 12 Monate als evtl. veraltet.
 function stale(date, { cloud, asOf } = {}) {
   if (!cloud || !date || !/^\d{4}-\d{2}-\d{2}$/.test(asOf ?? "")) return false;
