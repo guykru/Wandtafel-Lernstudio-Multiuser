@@ -175,7 +175,8 @@ test("Gruppenrahmen ist gestrichelt gezeichnet (kein pathLength)", async () => {
   renderScene(svg, { elements: [{ type: "group", id: "g", col: 0, row: 0, colSpan: 2, rowSpan: 2, label: "G" }] });
   assert.equal(svg.querySelector('[data-el="g"] rect').hasAttribute("pathLength"), false);
 });
-const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+// Unter Last dauert das Öffnen länger: auf die Ansicht warten statt nur auf eine feste Pause (öffnet sie nicht, gilt wie bisher die Pause).
+const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => win.location.hash === "#lektion" && $('[data-act="regenerate"]')).catch(() => {}); await tick(30); };
 test("unbekannter Fehler zeigt die allgemeine Meldung, nicht 'false'", async () => {
   const { $, submit } = await boot({ caps: { db: fakeDb(), sample: fakeSample([{ throw: "weird" }]) } });
   $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(30);

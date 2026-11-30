@@ -177,6 +177,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     more() { if (ended && !playing && index < lastOf()) { const again = heard; go(index + 1); if (again) through = true; } },
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
     stepDone: () => finished && !speaking && !tail,
+    isSpeaking: () => speaking, // ein Satz des Schritts ist unterwegs (nicht in der Pause zwischen Schritten oder im Ablauf)
     state: () => ({ index, playing }),
     isThrough: () => through, // «Am Stück anhören» läuft
     position: () => ({ index, line }),

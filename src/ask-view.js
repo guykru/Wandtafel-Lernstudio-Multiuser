@@ -10,10 +10,11 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   const noteBox = h("div", {});
   let lastExchange = null;
   let asking = false; // eine Anfrage läuft: ein zweites Enter stellt die Frage nicht noch einmal
-  const sendQuestion = async (asked) => {
+  // onStart: läuft, sobald die Frage wirklich gestellt wird (nicht, wenn schon eine läuft)
+  const sendQuestion = async (asked, onStart = () => {}) => {
     const question = typeof asked === "string" ? asked : askInput.value;
     if (asking) { if (question.trim()) say("Es läuft schon eine Frage. Warte auf die Antwort."); return; }
-    asking = !!question.trim();
+    asking = !!question.trim(); onStart();
     try {
       if (question.trim()) { pause(); say("Antwort wird geschrieben …"); }
       const answer = await askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
