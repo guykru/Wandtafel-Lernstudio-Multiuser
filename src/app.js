@@ -89,7 +89,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const confirmTask = (id) => { try { win.localStorage.setItem(TASK_KEY, id || "-"); } catch { /* ohne localStorage wie bisher */ } };
   const taskTrusted = () => { const c = confirmedTask(); return c === null || c === queueTaskId(); };
   // Vor jedem Start und beim Zeichnen der Einstellungen frisch gelesen: ein anderes Fenster kann die ID geändert haben (Prüfung 7)
-  const freshTask = async () => { if (store.ready) state.settings = { ...state.settings, queueTask: (await store.getSettings()).queueTask }; };
+  // In der Reihenfolge der Speichervorgänge (readSettings), höchstens 3 s: hängt das Lesen, gilt der bekannte Stand (Nachprüfung 7)
+  const freshTask = async () => { if (!store.ready) return; let t; const s = await Promise.race([store.readSettings(), new Promise((r) => { t = setTimeout(() => r(null), 3000); })]).finally(() => clearTimeout(t)); if (s) state.settings = { ...state.settings, queueTask: s.queueTask }; };
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – nächster Lauf /, "");

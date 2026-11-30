@@ -287,3 +287,66 @@ test("Prüfung 7/S3: PDF über 50 MB oder über 500 Seiten wird abgelehnt, bevor
   await assert.rejects(extractPdfText({ size: 1000, arrayBuffer: async () => new ArrayBuffer(4) }, { pdfjs: many }), (e) => e.code === "too_many_pages" && /500/.test(e.message));
   assert.equal(pages, 0);
 });
+
+// ---------- Nachprüfung 7 ----------
+test("Nachprüfung 7/1: dauert das Schreiben länger als die Sperre (1,2 s), geht kein Schritt verloren", async () => {
+  const db = fakeDb(); db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
+  const lag = { collection: db.collection.bind(db), doc(p) { const d = db.doc(p);
+    return { get: async () => { await tick(50); return d.get(); }, set: async (v) => { await tick(1200); return d.set(v); }, update: async (v) => { await tick(1200); return d.update(v); }, delete: d.delete, acquire: d.acquire }; } };
+  const A = createStore(lag, { now: NOW }), B = createStore(lag, { now: NOW });
+  await Promise.all([A.markSeen("l1", 1), tick(20).then(() => B.markSeen("l1", 2))]);
+  assert.deepEqual(db.data.get("progress/l1").seen, [0, 1, 2]);
+});
+test("Nachprüfung 7/1: gilt die Sperre vor dem Schreiben nicht mehr sicher (Lesen zu lang, Verlängerung abgelehnt), wird frisch gelesen und vereinigt", async () => {
+  const db = fakeDb(); db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
+  let gets = 0, n = 0; // das 2. Lesen ist das unter der Sperre (das 1. die Vorprüfung)
+  const wrapped = { collection: db.collection.bind(db), doc(p) { const d = db.doc(p); return { ...d,
+    async acquire(o) { if (n++ === 0) return d.acquire(o); return { acquired: false }; }, // Verlängerung abgelehnt: ein anderes Fenster hat sie
+    async get() { const snap = await d.get(); if (p === "progress/l1" && ++gets === 2) { await d.update({ seen: [0, 2] }); await tick(800); } return snap; } }; } };
+  await createStore(wrapped, { now: NOW }).markSeen("l1", 1);
+  assert.deepEqual(db.data.get("progress/l1").seen, [0, 1, 2]);
+});
+test("Nachprüfung 7/2: hängt acquire, wird nach rund 2,5 s ohne Sperre geschrieben; weitere Schreibvorgänge warten nicht erneut", async () => {
+  const db = fakeDb();
+  const hang = { collection: db.collection.bind(db), doc(p) { const d = db.doc(p); return { ...d, acquire: () => new Promise(() => {}) }; } };
+  const s = createStore(hang, { now: NOW });
+  let t = Date.now(); await s.markSeen("l1", 0); assert.ok(Date.now() - t < 2900, "erstes Schreiben nach dem Zeitlimit");
+  t = Date.now(); await s.rateCard("l1", "c_0000abcd", true); assert.ok(Date.now() - t < 400, "zweites Schreiben ohne erneutes Warten");
+  const p = db.data.get("progress/l1"); assert.deepEqual(p.seen, [0]); assert.ok(p.cards.c_0000abcd);
+});
+test("Nachprüfung 7/3: hängt das frische Lesen der Einstellungen, startet der Lauf nach dem Zeitlimit mit dem bekannten Stand", async () => {
+  let calls = 0;
+  const r = createQueueRunner({ mcp: { callTool: async () => { calls++; } }, task: { server: "s", tool: "t" }, taskId: () => "trig_abcdef", now: () => Date.now(), before: () => new Promise(() => {}), beforeMs: 100 });
+  assert.equal(await r.soon(), "started"); assert.equal(calls, 1);
+});
+test("Nachprüfung 7/3: hängt das Lesen der Einstellungen beim Öffnen, erscheinen sie trotzdem", async () => {
+  const db = fakeDb(); let stuck = false;
+  const wrapped = { collection: db.collection.bind(db), doc(p) { const d = db.doc(p); return { ...d, get: () => (stuck && p === "settings/main" ? new Promise(() => {}) : d.get()) }; } };
+  wrapped.data = db.data;
+  const { win, $ } = await boot({ db: wrapped });
+  stuck = true;
+  go(win, "#profil");
+  await waitFor(() => $("#set-queue-task"), { timeout: 5000 });
+});
+test("Nachprüfung 7/4: Einlesen überschreibt keinen bestehenden lokalen Eintrag der Warteschlange", async () => {
+  const db = fakeDb(), s = createStore(db, { now: NOW });
+  db.data.set("queue/qX", { id: "qX", type: "research", status: "open", topic: "Lokal" });
+  await s.importAll({ app: "wandtafel-lernstudio", lessons: [{ ...sampleLesson(), id: "l1" }], queue: [{ id: "qX", type: "check", status: "done", lessonId: "l1", result: { issues: [] } }] });
+  assert.deepEqual(db.data.get("queue/qX"), { id: "qX", type: "research", status: "open", topic: "Lokal" });
+});
+test("Nachprüfung 7/5: Positionen und Fortschritt beim Einlesen je ID nur einmal und höchstens 2000", async () => {
+  const db = fakeDb(); const writes = new Map();
+  const wrapped = { collection: db.collection.bind(db), doc(p) { const d = db.doc(p); return { ...d, async set(v) { writes.set(p, (writes.get(p) ?? 0) + 1); return d.set(v); } }; } };
+  const s = createStore(wrapped, { now: NOW });
+  await s.importAll({ app: "wandtafel-lernstudio", lessons: [{ ...sampleLesson(), id: "l1" }],
+    map: Array.from({ length: 3000 }, (_, i) => ({ id: "l1", x: i, y: 0 })), progress: Array.from({ length: 3000 }, () => ({ lessonId: "l1", seen: [1] })) });
+  assert.equal(writes.get("map/l1"), 1); assert.equal(writes.get("progress/l1"), 1);
+});
+test("Nachprüfung 7/6: readSettings liest erst nach einem laufenden patchSettings", async () => {
+  const db = fakeDb();
+  const slowSet = { collection: db.collection.bind(db), doc(p) { const d = db.doc(p); return { ...d, async set(v) { await tick(80); return d.set(v); } }; } };
+  const s = createStore(slowSet, { now: NOW });
+  const saving = s.patchSettings({ queueTask: "trig_neu12345" });
+  assert.equal((await s.readSettings()).queueTask, "trig_neu12345");
+  await saving;
+});

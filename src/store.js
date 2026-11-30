@@ -120,37 +120,56 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   const holder = newId(); // Halter der kurzen Sperre (acquire), je Fenster
   const gone = (e) => ["invalid_argument", "not_found"].includes(e?.code);
   const pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); // kurz und begrenzt (nicht unref: sonst endete ein Warten unter Node nie)
+  // Sperre mit Zeitlimit (Nachprüfung 7): hängt acquire, geht es nach rund 2,5 s ohne Sperre weiter, statt alle Schreibvorgänge der Lektion aufzuhalten;
+  // danach wird acquire 30 s lang nicht mehr gefragt (sonst wartete jedes weitere Schreiben wieder so lange).
+  const TTL_LOCK = 1000, SURE = 0.7 * TTL_LOCK;
+  let lockHungAt = -Infinity;
+  const timed = (p, ms = 2500) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej({ code: "timeout" }), ms); })]).finally(() => clearTimeout(t)); };
+  const askLock = (ref) => timed(Promise.resolve().then(() => ref.acquire({ holder, ttlMs: TTL_LOCK })));
+  // fn(lease): lease.valid() sagt, ob die Sperre jetzt sicher noch gilt. Solange fn läuft, wird sie alle 300 ms verlängert;
+  // eine Verlängerung, die nicht klappt, zählt nicht. So läuft sie nicht mitten in einem langsamen Schreiben ab.
   async function locked(ref, fn) {
     if (typeof ref.acquire === "function") {
       for (let i = 0; i < 40; i++) {
         let lease = null;
-        try { lease = await ref.acquire({ holder, ttlMs: 1000 }); } catch { break; } // ohne Sperre weiter wie unten
-        if (lease?.acquired) return fn(true);
+        if (Date.now() - lockHungAt < 30000) break;
+        try { lease = await askLock(ref); } catch (e) { if (e?.code === "timeout") lockHungAt = Date.now(); break; } // Fehler oder Zeitlimit: ohne Sperre weiter wie unten
+        if (lease?.acquired) {
+          let since = Date.now(), lost = false;
+          const beat = globalThis.setInterval(() => { askLock(ref).then((r) => { if (r?.acquired && !lost) since = Date.now(); else lost = true; }, () => { lost = true; }); }, 300);
+          beat.unref?.();
+          try { return await fn({ held: true, valid: () => !lost && Date.now() - since < SURE }); } finally { globalThis.clearInterval(beat); }
+        }
         await pause(40 + Math.random() * 80);
       }
     }
-    return fn(false); // ohne Sperre: Schreiben mit Nachlesen und Nachtragen (nur bestmöglich, siehe Doku)
+    return fn({ held: false, valid: () => false }); // ohne Sperre: Schreiben mit Nachlesen und Nachtragen (nur bestmöglich, siehe Doku)
   }
   const readDoc = async (ref) => { const s = await ref.get(); return s.exists ? s.data() : null; };
   // make: die Felder oder eine Funktion, die sie aus dem frisch gelesenen Stand bildet (null: nichts zu schreiben).
-  // add: ein Schritt, der danach in «seen» stehen muss (markSeen); ohne Sperre wird die Vereinigung nachgetragen.
+  // add: ein Schritt, der danach in «seen» stehen muss (markSeen); nach dem Schreiben wird nachgelesen und die Vereinigung nachgetragen.
   async function writeProgress(lessonId, make, { add } = {}) {
     const ref = db.doc(`progress/${lessonId}`);
-    return locked(ref, async (safe) => {
-      const cur = await readDoc(ref);
+    return locked(ref, async (lease) => {
+      let cur = await readDoc(ref);
+      // Gilt die Sperre nicht mehr sicher (Lesen dauerte zu lange, Verlängerung abgelehnt): unmittelbar vor dem Schreiben frisch lesen, Weg ohne Sperre
+      const safe = lease.valid();
+      if (lease.held && !safe) cur = await readDoc(ref);
       const fields = typeof make === "function" ? make(cur) : make;
       if (!fields) return;
       const data = clone({ lessonId, ...fields });
       if (cur) { try { await ref.update(data); } catch (e) { if (!gone(e) || (await readDoc(ref))) throw e; await ref.set(data); } } // inzwischen gelöscht: neu anlegen
       else await ref.set(data); // Anlegen: ohne Ersatzwerte, nur die eigenen Felder
-      if (safe) return;
-      // Ohne Sperre: nachlesen und fehlende eigene Felder nachtragen (ein gleichzeitiges Schreiben eines anderen Fensters hat sie vielleicht ersetzt)
+      if (safe && lease.valid() && add === undefined) return;
+      // Nachlesen und fehlende eigene Felder nachtragen (ein gleichzeitiges Schreiben eines anderen Fensters hat sie vielleicht ersetzt);
+      // mit sicherer Sperre nur den eigenen Schritt in «seen»
       const after = await readDoc(ref);
       if (!after) { await ref.set(data); return; }
+      const sure = safe && lease.valid();
       const missing = {};
       for (const [k, v] of Object.entries(data)) {
         if (k === "seen" && add !== undefined) { const has = Array.isArray(after.seen) ? after.seen : []; if (!has.includes(add)) missing.seen = [...new Set([...has, ...v])].sort((a, b) => a - b); }
-        else if (JSON.stringify(after[k]) !== JSON.stringify(k === "cards" && after[k] ? { ...after[k], ...v } : v)) missing[k] = v;
+        else if (!sure && JSON.stringify(after[k]) !== JSON.stringify(k === "cards" && after[k] ? { ...after[k], ...v } : v)) missing[k] = v;
       }
       if (Object.keys(missing).length) await ref.update(missing);
     });
@@ -247,9 +266,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       }
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
       for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
-      for (const m of list(dump.map)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) });
+      // Je ID nur einmal und höchstens 2000 (Nachprüfung 7): eine Datei mit Tausenden Wiederholungen schreibt nicht tausendfach
+      const once = (arr, key) => { const seen = new Set(); return arr.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 2000); };
+      for (const m of once(list(dump.map), (m) => m.id)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) });
       const withProgress = new Set();
-      for (const pr of list(dump.progress)) {
+      for (const pr of once(list(dump.progress), (pr) => (okId(pr.lessonId) ? pr.lessonId : pr.id))) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
         if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { await db.doc(`progress/${id}`).set({ lessonId: id, seen: (Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) }); withProgress.add(id); }
@@ -287,6 +308,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       }
       // Warteschlange: was beim Sichern offen war, ist wieder offen. Ein neues Thema, dessen Lektion es schon gibt, wurde inzwischen erledigt.
       const have = new Set((await all("lessons")).map((l) => l.id));
+      const localQueue = new Set((await all("queue")).map((q) => q.id)); // ein bestehender lokaler Eintrag gleicher ID bleibt, wie er ist (Nachprüfung 7)
       const texts = list(dump.queueText).filter((t) => okId(t.queueId) && Number.isInteger(t.part) && t.part >= 0 && typeof t.text === "string");
       let queued = 0;
       for (const q of list(dump.queue).slice(0, 50)) {
@@ -296,6 +318,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (["refresh", "check"].includes(q.type) && typeof q.lessonId !== "string") continue;
         if (q.type === "url" && !/^https:\/\/\S+$/.test(typeof q.url === "string" ? q.url : "")) continue;
         if (q.lessonId !== undefined ? !ids.has(q.lessonId) : have.has(q.id)) continue;
+        if (localQueue.has(q.id)) continue;
         // Text gehört nur zu einem PDF-Eintrag, lückenlos und begrenzt
         const parts = q.type === "pdf" ? texts.filter((t) => t.queueId === q.id).sort((a, b) => a.part - b.part) : [];
         if (q.type === "pdf" && (!parts.length || parts.length > 60 || parts.some((t, i) => t.part !== i))) continue;
@@ -377,13 +400,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const ok = (k) => /^c_[0-9a-f]{8}$/.test(String(k));
         if (!ready || !ok(from) || !ok(to) || from === to) return false;
         const ref = db.doc(`progress/${lessonId}`);
-        return locked(ref, async (safe) => {
+        return locked(ref, async (lease) => {
           const p = await readDoc(ref);
           const cards = cleanCards(p?.cards);
           if (!cards[from]) return false; // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt
           const state = cards[from];
-          if (safe) {
-            // Unter der Sperre: einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen), also das ganze frisch gelesene Dokument
+          if (lease.valid()) {
+            // Unter der sicher noch gültigen Sperre: einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen), also das ganze frisch gelesene Dokument
             cards[to] = state; delete cards[from];
             await ref.set(clone({ ...p, lessonId, cards }));
           } else {
@@ -437,6 +460,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       });
     },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
+    // Liest erst nach laufenden patchSettings dieses Fensters (gleiche Reihe): sonst überholt das Lesen ein eben begonnenes Speichern (Nachprüfung 7)
+    readSettings() { return inTurn("settings", () => this.getSettings()); },
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
     async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, 30) : []; },
     async saveLater(items) { if (!ready) NO_DB(); await db.doc("settings/later").set({ items: [...new Set(items.map((t) => String(t).trim()).filter(Boolean))].slice(0, 30) }); },

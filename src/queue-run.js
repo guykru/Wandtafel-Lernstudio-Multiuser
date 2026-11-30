@@ -4,7 +4,7 @@ const GUARD = 120000; // so lange nach einem Start kein zweiter: der laufende Ta
 // mcp: Connector-Zugang der App (oder null). task: { server, tool }. taskId(): ID des geplanten Tasks oder "". hasOpen(): steht noch etwas Offenes in der Warteschlange?
 // trusted(): hat dieses Gerät die ID bestätigt? (Sicherheit, Prüfung 6: die ID steht in der Datenbank, dorthin könnte ein manipulierter Task schreiben)
 // later: Zeitgeber für den Folgestart (unref: unter Node hält er den Prozess nicht offen; im Browser ohne Wirkung)
-export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, before = async () => {}, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, timeoutMs = 20000 }) {
+export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, before = async () => {}, beforeMs = 3000, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, timeoutMs = 20000 }) {
   let firedAt = -Infinity, busy = null, follow = false;
   // before(): liest die Einstellungen frisch (ein anderes Fenster kann die Task-ID geändert haben, Prüfung 7); Fehler dabei halten den Start nicht auf.
   function fire() {
@@ -13,7 +13,9 @@ export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true
     return busy;
   }
   async function start() {
-    try { await before(); } catch { /* mit dem bekannten Stand weiter */ }
+    // Zeitlimit (Nachprüfung 7): hängt das Lesen, startet der Lauf mit dem bekannten Stand, statt nie mehr
+    let timer;
+    try { await Promise.race([before(), new Promise((r) => { timer = setTimeout(r, beforeMs); })]); } catch { /* mit dem bekannten Stand weiter */ } finally { clearTimeout(timer); }
     if (!taskId()) return "no_task";
     if (!trusted()) return "task_changed";
     if (!mcp) return "no_mcp";
