@@ -829,3 +829,11 @@ svg.board .gone.now { transition: none; }
 .lesson-end button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .lesson-end { scroll-margin-bottom: 200px; } /* die angeheftete Bedienleiste verdeckt sie nicht */
 #due-all button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+
+/* Alle Lektionen erneuern (Einstellungen → Daten und Technik) */
+.renew-all { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.renew-all h3 { margin: 0 0 4px; }
+.renew-all .controls { flex-wrap: wrap; gap: 8px; }
+.renew-all #renew-msg:empty { min-height: 0; margin: 0; }
+.renew-all .renew-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .renew-all .renew-run:has(> [hidden]:only-of-type) #renew-progress:empty { display: none; }
+.renew-all #renew-progress:empty { display: none; } .renew-all #renew-ask:empty { display: none; }
