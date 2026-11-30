@@ -356,8 +356,8 @@ Automatisch getestet (1124 Tests), von siebenundfünfzig unabhängigen Reviews d
 15. **Runde 5 (30.11.2026):** «Karte aufräumen» mit den echten Lektionen (stehen verwandte Themen zusammen?), Liste «Nach Thema» auf dem Mac, Stimme bei Sätzen mit vielen englischen Fachbegriffen.
 16. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
 17. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
-19. **Optimierung vom 30.11.2026:** Abschlusskarte am Ende einer echten Lektion; «Heute» und Karteikarten mit echten fälligen Karten (inkl. neuer Befehlskarten); «Klar strukturiert» bleibt nach jedem Schritt stehen; Leitfragen bei «Erklär es selbst».
 18. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
+19. **Optimierung vom 30.11.2026:** Abschlusskarte am Ende einer echten Lektion; «Heute» und Karteikarten mit echten fälligen Karten (inkl. neuer Befehlskarten); «Klar strukturiert» bleibt nach jedem Schritt stehen; Leitfragen bei «Erklär es selbst».
 
 ## Aufbau des Codes
 
