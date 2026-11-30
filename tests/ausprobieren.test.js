@@ -70,3 +70,21 @@ test("Lektion: unter der Demo steht «Echt ansehen» mit der Suche zu Lektion un
   assert.equal(links[0].getAttribute("href"), "https://www.youtube.com/watch?v=abc");
   assert.match(decodeURIComponent(links.at(-1).getAttribute("href")), new RegExp(raw.steps[0].title));
 });
+test("Nachprüfung: Zurücksetzen hebt wieder die Ausgangslage hervor; Vorleser hören die Folge; Startkarte heisst «Ausgangslage»", () => {
+  const w = makeDom(); const el = w.document.createElement("div");
+  renderDemo(el, one());
+  const cols = [...el.querySelectorAll(".demo-compare .demo-state")];
+  const box = el.querySelector("input[type=checkbox]"); box.checked = true; box.dispatchEvent(new w.Event("change", { bubbles: true }));
+  const live = el.querySelector(".demo-compare [aria-live]");
+  assert.equal(live.textContent, "Der Sensor wird nicht mehr gescannt.");
+  assert.equal(cols[1].getAttribute("aria-current"), "true");
+  [...el.querySelectorAll("button")].find((b) => b.textContent === "Zurücksetzen").click();
+  assert.ok(cols[0].classList.contains("on") && !cols[1].classList.contains("on"));
+  assert.equal(cols[0].getAttribute("aria-current"), "true");
+  assert.match(cols[0].querySelector(".state-start").textContent, /Ausgangslage/);
+});
+test("Task-Text ist neu erzeugt: er kennt «watch» und den Merksatz", async () => {
+  const { readFileSync } = await import("node:fs");
+  const t = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(t, /"watch"/); assert.match(t, /"takeaway"/);
+});

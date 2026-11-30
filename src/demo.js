@@ -40,6 +40,7 @@ function renderToggle(el, demo, onHighlight) {
   const reset = node(doc, "button", "", "Zurücksetzen");
   reset.type = "button";
   const rows = [];
+  let after = null; // Vergleichsansicht: nach jeder Änderung nachführen (auch nach «Zurücksetzen»)
   const update = (notify) => {
     const changed = demo.switches.some((s) => state[s.id] !== start[s.id]);
     const r = evaluateToggle(demo, state);
@@ -49,6 +50,7 @@ function renderToggle(el, demo, onHighlight) {
     reset.hidden = !changed;
     for (const row of rows) { row.box.checked = state[row.id]; row.state.textContent = state[row.id] ? "Ein" : "Aus"; row.label.classList.toggle("on", state[row.id]); }
     if (notify) onHighlight(changed ? r.highlight : []);
+    after?.(r);
   };
   const list = node(doc, "div", "switches");
   for (const s of demo.switches) {
@@ -65,11 +67,11 @@ function renderToggle(el, demo, onHighlight) {
   reset.addEventListener("click", () => { Object.assign(state, start); update(true); });
   el.append(list, result, reset);
   update(false);
-  if (demo.switches.length === 1) compare(el, demo, state, result, rows[0].box);
+  if (demo.switches.length === 1) after = compare(el, demo, state, result);
 }
 
 // Ein Schalter (Variante A): beide Zustände nebeneinander, der aktive hervorgehoben, Wirkung mit ↑ ↓.
-function compare(el, demo, state, result, box) {
+function compare(el, demo, state, result) {
   const doc = el.ownerDocument, s = demo.switches[0];
   const effects = (list) => { const ul = node(doc, "ul", "effects"); for (const e of list ?? []) { const li = node(doc, "li", e.dir, `${e.dir === "up" ? "↑" : "↓"} ${e.text}`); li.setAttribute("translate", "no"); ul.appendChild(li); } return ul; };
   const card = (on) => {
@@ -77,18 +79,24 @@ function compare(el, demo, state, result, box) {
     const c = node(doc, "div", "demo-state");
     const hd = node(doc, "p", "state-head"); hd.append(node(doc, "span", "state-on", on ? "Ein" : "Aus"), " ");
     const nm = node(doc, "span", "", s.label); nm.setAttribute("translate", "no"); hd.append(nm);
+    if (on === s.on) hd.append(" ", node(doc, "span", "state-start", "· Ausgangslage"));
     const tx = node(doc, "p", "state-text", r.text); tx.setAttribute("translate", "no");
     const o = (demo.outcomes ?? []).find((x) => x.text === r.text && x.when?.[s.id] === on);
     c.append(hd, tx, effects(o ? o.effects : demo.baseEffects)); // ohne passende Folge gilt die Ausgangslage mit ihrer Wirkung
     return c;
   };
   const off = card(false), onC = card(true);
-  const wrap = node(doc, "div", "demo-compare"); wrap.append(off, onC);
-  const mark = () => { off.classList.toggle("on", !state[s.id]); onC.classList.toggle("on", !!state[s.id]); };
-  box.addEventListener("change", mark);
+  // Vorleser: die Folge wird weiter angesagt (die sichtbare Ergebniszeile ersetzt der Vergleich)
+  const live = node(doc, "p", "sr-only"); live.setAttribute("aria-live", "polite"); live.setAttribute("translate", "no");
+  const wrap = node(doc, "div", "demo-compare"); wrap.append(off, onC, live);
+  const mark = (r) => {
+    for (const [c, active] of [[off, !state[s.id]], [onC, !!state[s.id]]]) { c.classList.toggle("on", active); if (active) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); }
+    if (r) live.textContent = r.text;
+  };
   el.querySelector(".switches")?.after(wrap);
   result.hidden = true; // der Vergleich ersetzt die Zeile «Ausgangslage / Das passiert jetzt»
-  mark();
+  mark(null);
+  return mark;
 }
 
 // Regler: der erste Bereich, dessen Grenze der Wert nicht überschreitet; darüber gilt der letzte.
