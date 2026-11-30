@@ -5,6 +5,7 @@ import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
 import { weekSummary, renderWeek } from "./week.js";
+import { renderPaths } from "./paths-view.js";
 import { searchContent, renderSearch } from "./search.js";
 import { renderDue } from "./due-box.js";
 import { runText } from "./queue-run.js";
@@ -210,7 +211,7 @@ export function createMapView(ctx) {
     tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
     const tipsList = h("div", { class: "tips" });
     const tipsMsg = h("span", { class: "msg", role: "status" });
-    const moreTips = h("button", { type: "button", "data-act": "more-tips", text: "Neue Tipps holen" });
+    const moreTips = h("button", { type: "button", "data-act": "more-tips", class: "icon-refresh", text: "Neue Tipps" });
     moreTips.hidden = true;
     moreTips.addEventListener("click", async () => {
       if (moreTips.disabled) return;
@@ -268,6 +269,7 @@ export function createMapView(ctx) {
     // Lernpfade: Lektion mit ihren Unterlektionen in fester Reihenfolge
     const pathsBox = h("section", { id: "paths", "aria-label": "Lernpfade" });
     pathsBox.hidden = true;
+    let allPaths = false;
     const weekBox = h("div", { id: "week-box" });
     // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
     const todayBox = h("div", { id: "today", class: "today" }, dueBox, backupHint);
@@ -289,20 +291,11 @@ export function createMapView(ctx) {
       if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Lernpfade: die zuletzt benutzten zuerst, höchstens drei offen
       const used = (p) => p.lessons.map((l) => String(state.progress[l.id]?.lastVisit ?? "")).sort().pop() ?? "";
-      const paths = buildPaths(lessons, state.edges, state.progress).map((p) => ({ p, at: used(p) })).sort((a, b) => b.at.localeCompare(a.at)).map((x) => x.p);
+      const paths = buildPaths(lessons, state.edges, state.progress).map((p) => ({ p, at: used(p) })).sort((a, b) => b.at.localeCompare(a.at)).map((x) => ({ ...x.p, started: x.at !== "" }));
       pathsBox.hidden = paths.length === 0;
-      const pathRow = (p) => h("p", { class: "path" },
-        h("strong", { translate: "no", text: p.title }), h("span", { class: "meta", text: ` ${p.done} von ${p.lessons.length} Lektionen abgeschlossen ` }),
-        p.next ? h("button", { type: "button", "data-act": "path-next", onclick: () => openLesson(p.next.id, { play: true }) }, h("span", { text: "Weiter: " }), h("span", { translate: "no", text: p.next.title }))
-          : h("span", { class: "meta", text: "Pfad abgeschlossen" }));
-      const morePaths = !!pathsBox.querySelector("details")?.open;
-      pathsBox.replaceChildren(h("h3", { class: "hand", text: "Lernpfade" }), ...paths.slice(0, 3).map(pathRow),
-        ...(paths.length > 3 ? [h("details", {}, h("summary", { text: paths.length === 4 ? "1 weiterer Pfad" : `${paths.length - 3} weitere Pfade` }), ...paths.slice(3).map(pathRow))] : []));
-      if (morePaths && pathsBox.querySelector("details")) pathsBox.querySelector("details").open = true;
+      renderPaths(h, pathsBox, paths, { open: (id) => openLesson(id, { play: true }), all: allPaths, onToggle: () => { allPaths = !allPaths; refreshExtras(); pathsBox.querySelector('[data-act="paths-all"]')?.focus({ preventScroll: true }); } });
       // Rückblick auf die letzten 7 Tage
-      const weekOpen = !!weekBox.querySelector("details")?.open;
       weekBox.replaceChildren(...(lessons.length ? [renderWeek(doc, weekSummary(lessons, state.progress, paths, now()), { learn: learnMode(), open: (id) => openLesson(id, { play: false }) })] : []));
-      if (weekOpen && weekBox.firstChild) weekBox.firstChild.open = true;
       const r = resumeLesson();
       resumeBox.hidden = !r;
       if (r) {
@@ -339,7 +332,7 @@ export function createMapView(ctx) {
     const laterList = h("div", {});
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
-      h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsList, h("div", { class: "controls" }, moreTips, tipsMsg));
+      h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
     mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)

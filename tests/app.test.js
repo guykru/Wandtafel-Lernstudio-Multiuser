@@ -403,8 +403,10 @@ const NEXT = [{ topic: "Windows 365", why: "Cloud-PC als Alternative" }, { topic
 test("Landkarte zeigt Tipps aus den Lektionen, ohne schon vorhandene Themen", async () => {
   const db = seeded({ next: NEXT }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
   const { $, $$ } = await boot({ caps: { db, sample: fakeSample([]) } });
-  assert.deepEqual($$("#tips .tip").map((b) => b.textContent), ["Windows 365"]);
-  assert.match($("#tips").textContent, /Cloud-PC als Alternative/);
+  assert.deepEqual($$("#tips .tip-card .tip-title").map((b) => b.textContent), ["Windows 365"]);
+  assert.equal($("#tips .tip-card .tip").textContent, "Lektion erstellen");
+  assert.match($("#tips .tip-card").textContent, /Cloud-PC als Alternative/);
+  assert.equal($("#tips .tip-title").getAttribute("translate"), "no");
 });
 test("Klick auf einen Tipp erzeugt die Lektion und verbindet sie mit ihrer Herkunft", async () => {
   const db = seeded({ next: NEXT });
@@ -422,7 +424,7 @@ test("«Neue Tipps holen» fragt Claude, zeigt die Tipps und speichert sie", asy
   const { $, $$ } = await boot({ caps: { db, sample } });
   assert.equal($$("#tips .tip").length, 0);
   $('[data-act="more-tips"]').click(); await tick(30);
-  assert.deepEqual($$("#tips .tip").map((b) => b.textContent), ["Intune"]);
+  assert.deepEqual($$("#tips .tip-title").map((b) => b.textContent), ["Intune"]);
   assert.deepEqual(db.data.get("settings/tips").items, [{ topic: "Intune", why: "Geräteverwaltung" }]);
 });
 test("ohne Lektionen oder ohne Claude gibt es keinen Tipps-Knopf", async () => {
@@ -1798,7 +1800,7 @@ test("Lernbegleiter: im Modus Lernen eingeschaltet, im Modus Entdecken aus; eing
 test("Lernpfad: eine Lektion mit Unterlektionen erscheint als Pfad mit Stand; «Weiter» öffnet die nächste offene Lektion", async () => {
   const { $, win } = await learnSetup({}, (db) => { db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2, 3, 4], lastVisit: "2026-11-27T10:00:00.000Z" }); });
   assert.match($("#paths").textContent, /Azure Virtual Desktop/);
-  assert.match($("#paths").textContent, /1 von 2 Lektionen/);
+  assert.match($("#paths .path-count").textContent, /^1 von 2$/);
   $('#paths [data-act="path-next"]').click(); await tick(40);
   assert.equal(win.location.hash, "#lektion");
   assert.match($(".frame h2").textContent, /Host Pool/);
@@ -1992,11 +1994,19 @@ test("Lernpfade: höchstens drei offen, die zuletzt benutzten zuerst, der Rest a
   db.data.set("progress/k4", { lessonId: "k4", seen: [0], lastVisit: "2026-11-27T10:00:00.000Z" });
   db.data.set("progress/r2", { lessonId: "r2", seen: [0], lastVisit: "2026-11-26T10:00:00.000Z" });
   const { $, $$ } = await boot({ caps: { db, sample: fakeSample([]) } });
-  const top = $$("#paths > .path strong").map((n) => n.textContent);
-  assert.equal(top.length, 3);
-  assert.deepEqual(top.slice(0, 2), ["Wurzel 4", "Wurzel 2"]);
-  assert.equal($$("#paths details .path").length, 2);
-  assert.match($("#paths details summary").textContent, /2 weitere/);
+  const shown = () => $$("#paths .path").filter((r) => !r.hidden).map((r) => r.querySelector(".path-title").textContent);
+  assert.equal(shown().length, 3);
+  assert.deepEqual(shown().slice(0, 2), ["Wurzel 4", "Wurzel 2"]);
+  assert.match($("#paths .meta").textContent, /5 Pfade · 2 angefangen/);
+  const all = $('#paths [data-act="paths-all"]');
+  assert.equal(all.textContent, "Alle 5 zeigen"); assert.equal(all.getAttribute("aria-expanded"), "false");
+  all.click();
+  assert.equal(shown().length, 5);
+  assert.equal($('#paths [data-act="paths-all"]').textContent, "Weniger zeigen"); assert.equal($('#paths [data-act="paths-all"]').getAttribute("aria-expanded"), "true");
+  assert.equal($$("#paths .path-next.primary").length, 1, "nur der oberste offene Pfad ist hervorgehoben");
+  assert.match($("#paths .path-next").textContent, /^Weiter: /);
+  const bar = $("#paths .path .bar");
+  assert.equal(bar.getAttribute("role"), "img"); assert.match(bar.getAttribute("aria-label"), /von 2 Lektionen/);
 });
 test("Fokus behalten verträgt Kennungen mit Sonderzeichen", async () => {
   const db = fakeDb();

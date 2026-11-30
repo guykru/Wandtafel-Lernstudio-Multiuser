@@ -32,21 +32,22 @@ export function weekSummary(lessons, progress = {}, paths = [], now = new Date()
   };
 }
 
-// Aufklappbarer Kasten; learn: mit den Zahlen zu den Karteikarten. open(id) öffnet eine Lektion.
+// Offene Leiste «Letzte 7 Tage» mit Zahlen; learn: mit den Zahlen zu den Karteikarten. open(id) öffnet eine Lektion.
 export function renderWeek(doc, s, { learn = false, open = () => {} } = {}) {
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
-  const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
-  const box = mk("details", "week"); box.id = "week";
-  box.appendChild(mk("summary", "", "Rückblick: letzte 7 Tage"));
+  const box = mk("section", "week"); box.id = "week"; box.setAttribute("aria-label", "Rückblick: letzte 7 Tage");
+  const top = mk("div", "week-top");
+  top.appendChild(mk("h3", "hand", "Letzte 7 Tage"));
+  const stat = (k, label) => { const d = mk("div", "stat"); d.appendChild(mk("span", "num", String(k))); d.appendChild(mk("span", "meta", label)); top.appendChild(d); };
+  stat(s.visited.length, s.visited.length === 1 ? "Lektion geöffnet" : "Lektionen geöffnet"); stat(s.completed, "abgeschlossen");
+  if (learn) { stat(s.reviewed, s.reviewed === 1 ? "Karte wiederholt" : "Karten wiederholt"); stat(s.dueNow, "heute fällig"); stat(s.dueSoon, "in 7 Tagen fällig"); }
+  box.appendChild(top);
   if (!s.visited.length) box.appendChild(mk("p", "meta", "In den letzten 7 Tagen hast du keine Lektion geöffnet."));
   else {
-    box.appendChild(mk("p", "", `${n(s.visited.length, "Lektion", "Lektionen")} gelernt, davon ${s.completed} abgeschlossen.`));
     const row = mk("div", "chips");
     for (const v of s.visited.slice(0, 6)) { const b = mk("button", "chip", v.title); b.type = "button"; b.setAttribute("translate", "no"); b.setAttribute("data-id", v.id); b.addEventListener("click", () => open(v.id)); row.appendChild(b); }
+    if (s.visited.length > 6) row.appendChild(mk("span", "meta", s.visited.length === 7 ? "und 1 weitere Lektion" : `und ${s.visited.length - 6} weitere Lektionen`));
     box.appendChild(row);
-    if (s.visited.length > 6) box.appendChild(mk("p", "meta", s.visited.length === 7 ? "und 1 weitere Lektion" : `und ${s.visited.length - 6} weitere Lektionen`));
   }
-  if (learn) box.appendChild(mk("p", "", `${n(s.reviewed, "Karte", "Karten")} wiederholt · ${s.dueNow} heute fällig · ${s.dueSoon} in den nächsten 7 Tagen fällig.`));
-  if (s.openPaths) box.appendChild(mk("p", "", s.openPaths === 1 ? "1 Lernpfad ist noch offen." : `${s.openPaths} Lernpfade sind noch offen.`));
   return box;
 }

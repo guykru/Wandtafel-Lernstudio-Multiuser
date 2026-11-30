@@ -172,8 +172,9 @@ test("Landkarte zeigt den Rückblick auf die letzten 7 Tage", async () => {
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-27T09:00:00.000Z" });
   const { $ } = await boot({ caps: { db } });
   const week = $("#week");
-  assert.equal(week.tagName, "DETAILS");
-  assert.match(week.textContent, /1 Lektion gelernt, davon 0 abgeschlossen/);
+  assert.equal(week.tagName, "SECTION");
+  assert.match(week.textContent, /Letzte 7 Tage/);
+  assert.deepEqual([...week.querySelectorAll(".stat")].map((s) => s.textContent), ["1Lektion geöffnet", "0abgeschlossen"]);
   assert.doesNotMatch(week.textContent, /wiederholt/);
 });
 test("ohne Lektionen gibt es keinen Rückblick", async () => {
