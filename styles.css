@@ -752,7 +752,7 @@ svg.board .gone.now { transition: none; }
 #settings-form .set-more > summary { cursor: pointer; font-size: 14px; }
 #settings-form .set-more[open] > summary { margin-bottom: 8px; color: var(--accent); }
 #settings-form .set-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 600px) { .settings-nav { position: static; } }
+@media (max-width: 680px) { .settings-nav { position: static; } } /* bricht die Leiste um, verdeckt sie sonst die Überschriften */
 #settings-form fieldset.group:focus { outline: none; } #settings-form fieldset.group:focus-visible > legend { color: var(--accent); }
 @media (max-width: 480px) { #settings-form .set-pair { grid-template-columns: minmax(0, 1fr); } }
 .lesson-info > details.issues > summary { color: #F2B85C; border-color: color-mix(in srgb, #F2B85C 55%, transparent); } /* Warnung bleibt sichtbar */
@@ -802,3 +802,9 @@ svg.board .gone.now { transition: none; }
 .demo .state-start { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
 @media (forced-colors: active) { .demo .demo-state.on { outline: 2px solid Highlight; } .demo .demo-state { opacity: 1; } }
 .low-watch { margin: 14px 0; } .low-watch .demo-real { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Prüfung 5 */
+.settings-nav #settings-msg { flex-basis: 100%; order: 10; margin: 0; min-height: 0; } .settings-nav #settings-msg:empty { display: none; } /* «Gespeichert» bleibt in der klebenden Leiste sichtbar */
+:root[data-theme="paper"] #set-queue-task[aria-invalid="true"] { border-color: #B3261E; }
+.compact-head .suggest { left: auto; right: 0; max-width: calc(100vw - 32px); } /* Vorschläge ragen auf schmalen Fenstern nicht über den Rand */
+.topiclist .topic-main { flex-wrap: nowrap; } .topiclist .topic-main > .linklike { min-width: 0; overflow-wrap: anywhere; } .topiclist .topic-main > .badge { flex: none; }

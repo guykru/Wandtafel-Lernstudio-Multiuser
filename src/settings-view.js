@@ -165,9 +165,9 @@ export async function showSettings(ctx) {
     group("set-tech", "Daten und Technik",
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, extra));
   const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]];
-  const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
+  const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, msg, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
     onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));
-  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, msg, form));
+  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, form));
   shown = read(); // Ausgangsstand des Formulars
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });

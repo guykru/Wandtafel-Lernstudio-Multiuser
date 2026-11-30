@@ -212,12 +212,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
     const cmdK = (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K");
     if (quick.isOpen()) { if (ev.key === "Escape") { ev.preventDefault(); quick.hide(); } else if (cmdK) { ev.preventDefault(); quick.show(); } return; } // offen: Tasten gehören der Schnellsuche
-    if (ev.key === "Escape" && doc.getElementById("intro")) { ev.preventDefault(); infoBtn.click(); return; }
+    if (ev.key === "Escape" && doc.getElementById("intro") && !doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); infoBtn.click(); return; } // im Vollbild ist die Anleitung verborgen: Escape gehört dem Vollbild
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
     const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende
     if (cmdK && !macField) { ev.preventDefault(); const field = mapView?.active() ? doc.getElementById("map-search") : null; if (field && !field.closest("[hidden]")) { field.focus(); field.select?.(); } else quick.show(); return; }
     const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
-    if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); return; }
+    if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); const k = doc.getElementById("keys-help")?.closest("details"); if (k) { k.open = true; k.querySelector("summary")?.focus(); } return; } // «?»: gleich bei den Tastenkürzeln
     const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
     if (fn) { ev.preventDefault(); fn(); }
   });
@@ -276,7 +276,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
-  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: () => { if (mapView?.active()) mapView.refresh(); }, say: (t, why) => band("undo-failed", [t, why]) });
+  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) doc.querySelector(`svg.map [data-id="${id}"], #lesson-list [data-id="${id}"]`)?.focus?.(); } }, /* nach «Rückgängig» zurück auf die Lektion */ say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node);

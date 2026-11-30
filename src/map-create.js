@@ -89,7 +89,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         await openLesson(id, { play: true });
         if (result.incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
       } else if (parts()) refreshMap();
-    } catch (e) { say(messageOf(e)); } finally { creating = false; }
+    } catch (e) { say(messageOf(e)); } finally { creating = false; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; } // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
   }
   return createFromInput;
 }

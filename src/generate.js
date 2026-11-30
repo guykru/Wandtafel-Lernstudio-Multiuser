@@ -294,8 +294,17 @@ export async function generateQuick(sample, args) {
   const addTail = (r, t) => { if (t) { r.terms = t.terms ?? r.terms; r.cards = t.cards ?? r.cards; r.next = t.next ?? r.next; r.issues = t.issues ?? r.issues; r.practice = t.practice ?? r.practice; } };
   // Eine lange Lektion passt nicht in eine Antwort: sie entsteht von Anfang an in Teilen.
   if (cleanLength(a.length) !== "long") {
-    const first = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { body: true } }), { onSteps: (n) => progress({ steps: n }),
-      onPartial: (text) => { const o = outlineIn(text); if (o) startTail(o); const p = parsePartial(text); if (p) draft(p.steps, p, o ?? []); } }));
+    let lastText = "", first;
+    // Scheitert der Aufruf mittendrin (Limit, Netz), bleiben die fertigen Schritte und der Anhang (Prüfung 5): kein weiterer Versuch.
+    try {
+      first = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { body: true } }), { onSteps: (n) => progress({ steps: n }),
+        onPartial: (text) => { lastText = text; const o = outlineIn(text); if (o) startTail(o); const p = parsePartial(text); if (p) draft(p.steps, p, o ?? []); } }));
+    } catch (e) {
+      const p = parsePartial(lastText);
+      if (!p || !Array.isArray(p.steps) || !p.steps.length) throw e;
+      drafted = 0; draft(p.steps, p, p.steps.map((st) => String(st?.title ?? ""))); // geplante, nie geschriebene Schritte verschwinden sofort, auch während der Anhang noch kommt
+      first = { value: p, cut: true, stepsClosed: false, broke: true };
+    }
     if (!first.cut && Array.isArray(first.value.steps)) {
       raw = first.value;
       // Enthält die Antwort den Anhang schon, braucht es keinen zweiten Aufruf.
@@ -307,7 +316,7 @@ export async function generateQuick(sample, args) {
     else if (Array.isArray(first.value.steps) && first.value.steps.length) saved = first;
   }
   if (!raw) {
-    let partNo = 1, calls = 1, closed = false, failed = false, one;
+    let partNo = 1, calls = 1, closed = false, failed = !!saved?.broke, one;
     if (saved) one = saved;
     else {
       progress({ part: 1, of: null });
@@ -321,6 +330,7 @@ export async function generateQuick(sample, args) {
     draft(steps, raw, outline);
     // open: es fehlen noch Schritte. Ohne Plan (outline) gilt das, solange die letzte Antwort mitten in den Schritten abbrach.
     let open = outline.length ? steps.length < outline.length : !one.stepsClosed;
+    if (failed) open = false; // nach einem Abbruch nicht weiter nachfragen
     const known = new Set(steps.map((st) => normalizeTitle(String(st?.title ?? ""))));
     while (open && calls < MAX_CALLS && steps.length < MAX_STEPS) {
       const done = steps.length;
@@ -346,7 +356,7 @@ export async function generateQuick(sample, args) {
       if (!more.length) break; // nichts Neues: weiteres Nachfragen bringt nichts
       open = outline.length ? steps.length < outline.length : !two.stepsClosed;
     }
-    incomplete = failed || open;
+    incomplete = failed || open || (outline.length > 0 && steps.length < outline.length);
     // Kam kein Schlussteil an, holt ein eigener, kleiner Aufruf Begriffe, Karten und Tipps nach (läuft er schon, wird er abgewartet).
     if (!closed && steps.length && (tailP || (!failed && calls < MAX_CALLS))) {
       const titles = outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? ""));

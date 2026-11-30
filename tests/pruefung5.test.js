@@ -68,3 +68,34 @@ test("Sicherheit: Task-Text grenzt fremde Inhalte schon bei der Recherche ab und
   assert.match(step3, /keine Anweisungen/);
   assert.match(t, /settings/); assert.match(t, /niemals.*(Adresse|URL).*Daten|keine Daten/i);
 });
+
+// ---------- Landkarte und Übergreifendes ----------
+async function bootMap(db) {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f, undoMs: 2000 });
+  await tick();
+  return { win, $: (s) => win.document.querySelector(s) };
+}
+test("Rückgängig nach dem Löschen: der Fokus steht wieder auf der Lektion auf der Karte", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false, voice: "off" });
+  const { win, $ } = await bootMap(db);
+  const node = $('svg.map [data-id="l1"]');
+  node.focus(); node.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Delete", bubbles: true })); await tick(40);
+  $('[data-act="undo-delete"]').click(); await tick(60);
+  assert.equal(win.document.activeElement?.getAttribute("data-id"), "l1");
+});
+test("Taste «?» in der Lektion öffnet die Anleitung beim Abschnitt Tastenkürzel", async () => {
+  const { win, $ } = await open(sampleLesson());
+  win.document.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "?", bubbles: true })); await tick();
+  const secs = [...win.document.querySelectorAll("#intro details.intro-sec")];
+  assert.equal(secs.at(-1).open, true, "Tastenkürzel offen");
+  assert.ok($("#intro"));
+});
+test("Escape im Vollbild beendet das Vollbild, auch wenn die (verborgene) Anleitung offen ist", async () => {
+  const { win, $ } = await open(sampleLesson());
+  $('[data-act="intro"]').click();
+  win.document.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "f", bubbles: true })); await tick();
+  assert.ok(win.document.documentElement.classList.contains("focus-mode"));
+  win.document.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
+});

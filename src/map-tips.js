@@ -51,7 +51,8 @@ export function createMapTips(ctx, parts) {
   let tipBusy = false;
   async function createTip(t, done = async () => {}) {
     const p = parts();
-    if (!p || tipBusy) return;
+    if (!p) return;
+    if (tipBusy) { p.tipsMsg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
     tipBusy = true; p.tipsMsg.textContent = `«${t.topic}» wird vorbereitet …`;
     try {
       let partial = false;
