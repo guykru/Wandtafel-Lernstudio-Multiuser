@@ -16,14 +16,14 @@ export function headPills(ctx, lesson, { quick, own }) {
   return { date, source, plan, showPlan, age };
 }
 
-// «Inhalt»: klappt das Inhaltsverzeichnis der Schritte zu und auf. Die Wahl bleibt (Einstellung tocOpen).
+// «Inhalt»: klappt das Inhaltsverzeichnis der Schritte zu und auf. Die Wahl bleibt (Einstellung tocShown; anfangs zu).
 export function tocToggle(ctx, stepList) {
   const { h, state, keepSetting, win } = ctx;
   const btn = h("button", { type: "button", class: "pill toc-toggle", "data-act": "toc", "aria-controls": "steps", text: "Inhalt" });
   const set = (open) => { stepList.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); };
   // Schmal (unter 600 px) beginnt es zu, damit die Tafel gleich sichtbar ist; wer es in dieser Sitzung öffnet, behält es offen.
   const narrow = (win?.innerWidth ?? 1200) < 600;
-  set(state.settings?.tocOpen !== false && (!narrow || !!state.tocNarrowOpen));
-  btn.addEventListener("click", () => { const open = stepList.hidden; set(open); if (narrow) state.tocNarrowOpen = open; else keepSetting({ tocOpen: open }); });
+  set(narrow ? !!state.tocNarrowOpen : state.settings?.tocShown === true);
+  btn.addEventListener("click", () => { const open = stepList.hidden; set(open); if (narrow) state.tocNarrowOpen = open; else keepSetting({ tocShown: open }); });
   return btn;
 }

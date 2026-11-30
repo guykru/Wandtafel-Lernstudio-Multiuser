@@ -1,6 +1,6 @@
 // Erzählmodus (30.11.2026): Die Tafel folgt dem gesprochenen Wort, Text und Tafel sind sichtbar verknüpft.
-// story: mit Bewegung (Strich, Zeiger, Kamera, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
-// classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Nummern, Kamera …), steht in narrate-board.js.
+// story: mit Bewegung (Strich, aktive Kreide, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
+// classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Kreide, Flug …), steht in narrate-board.js.
 import { wordsOf, findWordBy } from "./word-sync.js";
 import { reveal, revealQuiet, pointAt } from "./scene.js";
 import { playAnim } from "./anim.js";
@@ -37,8 +37,19 @@ export function planStep(step, elements) {
       }
     }
     links.sort((p, q) => p.at - q.at);
+    // Erwähnungen: Wörter, die ein anderes Element der Tafel beim Namen nennen (die Kreide zeigt dann dorthin, wenn es schon dasteht).
+    const mentions = [];
+    // Nur ganze Wörter und Namen ab 4 Zeichen (sonst träfe «Host» auch «Hostname»); nicht, wenn der Satz ein eigenes Zeigeziel (focus) hat.
+    for (const [id, e] of l.focus ? [] : byId) {
+      if (e.type === "arrow" || ids.includes(id) || labelOf(e).trim().length < 4) continue;
+      const m = findWordBy("exact", labelOf(e), words, taken);
+      if (!m) continue;
+      mentions.push({ id, at: m.at, len: m.len });
+      for (let j = m.at; j < m.at + m.len; j++) taken.add(j);
+    }
+    mentions.sort((p, q) => p.at - q.at);
     for (const { id } of links) if (!tints.has(id)) tints.set(id, (tints.size % TINTS) + 1);
-    return { text: String(l.text ?? ""), words, at, links, focus: l.focus ?? null, anim: l.anim ?? null };
+    return { text: String(l.text ?? ""), words, at, links, mentions, focus: l.focus ?? null, anim: l.anim ?? null };
   });
   return { lines, tints, byId };
 }
@@ -120,12 +131,20 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     if (waiting?.k === k) tryAnim(0, true); // der Satz endete vor dem Wort: die Animation läuft trotzdem (kurz)
   }
   // Zeiger: zum zuletzt erschienenen Element des Satzes, mit focus dorthin, sobald es dasteht.
-  function point(k, fresh = []) {
+  function point(k, fresh = [], rest) {
     const L = plan.lines[k];
     const last = fresh.filter((id) => plan.byId.get(id)?.type !== "arrow").at(-1) ?? fresh.at(-1) ?? null;
     const f = L.focus && visible(byId(svg, L.focus)) ? L.focus : null;
     const target = f ?? last ?? (now === "story" ? aim : null);
-    if (target !== aim || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; pointAt(svg, target); board.pointer(target); }
+    // story: einen eben erschienenen Pfeil zieht die Kreide nach (sein Strich läuft bis zum Satzende).
+    const arrow = now === "story" ? fresh.find((id) => plan.byId.get(id)?.type === "arrow") ?? null : null;
+    if (target !== aim || arrow || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; pointAt(svg, target); board.pointer(target, { arrow, rest }); }
+  }
+  // story: Das Wort nennt ein Element, das schon dasteht – die Kreide fliegt hin und tippt es an.
+  function mention(k, w) {
+    const m = plan.lines[k]?.mentions.find((x) => x.at === w && visible(byId(svg, x.id)));
+    if (!m) return;
+    aim = m.id; pointAt(svg, m.id); board.pointer(m.id);
   }
   // Die Animation eines Satzes läuft, sobald ihr Ziel dasteht: Zustand, Zähler, Vorher/Nachher an ihrem Element,
   // «flow» sobald die Pfeile dieses Satzes erschienen sind (andere müssen nur sichtbar sein, wie bisher) – dann über den Rest des Satzes.
@@ -174,7 +193,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     },
     active: () => !!plan,
     mode: () => now,
-    // Sätze vor «upto» stehen schon (Spulen, Sprung, show): ohne Takt, Nummern in ihrer Reihenfolge.
+    // Sätze vor «upto» stehen schon (Spulen, Sprung, show): ohne Takt.
     quiet(upto) {
       if (!plan) return;
       for (let k = 0; k < Math.min(upto, plan.lines.length); k++) finish(k, true);
@@ -200,7 +219,8 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
       const fresh = replaying ? [] : appear(k, w, rest);
       if (!replaying) tryAnim(rest);
       board.word(k, w, rest, fresh);
-      if (fresh.length) point(k, fresh);
+      if (fresh.length) point(k, fresh, rest);
+      else if (now === "story" && !replaying) mention(k, w);
     },
     // Satz k nochmals sprechen (calm): an der Tafel ändert sich nichts ausser Notiz und fettem Wort.
     replay(k) { if (!plan || !plan.lines[k]) return; cur = k; replaying = true; waiting = null; say(k, -1); board.line(k, plan.lines[k], true); },
@@ -213,6 +233,8 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     },
     // Nach onStep der Ansicht: anklickbare Elemente beschriften (calm).
     afterStep() { if (plan) board.label(); },
+    // Pause oder Unterbrechung: die Kreide hält still (kein Nachziehen, kein Antippen unterwegs).
+    rest() { if (plan) board.rest(); },
     stop() { unsay(); board.stop(); },
   };
 }

@@ -850,7 +850,7 @@ svg.board .gone.now { transition: none; }
 svg.board text.sub.tight { font-size: 15px; }
 :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tight { font-size: 12px; }
 
-/* ---------- Erzählmodus (30.11.2026): Verknüpfung Text ↔ Tafel, Notiz, Nummern, Bewegung (src/narrate.js, src/narrate-board.js) ---------- */
+/* ---------- Erzählmodus (30.11.2026): Verknüpfung Text ↔ Tafel, Notiz, Bewegung (src/narrate.js, src/narrate-board.js) ---------- */
 /* Farbtöne: Kontrast ≥ 4.5:1 auf allen Designs (geprüft in tests/narrate.test.js) */
 :root { --tint-1:#D9C7F2; --tint-2:#8EC1F0; --tint-3:#F0B46E; --tint-4:#7FD1BE; --tint-5:#F2A7B8; --tint-6:#C8DC86; }
 :root[data-theme="paper"] { --tint-1:#6B3FA0; --tint-2:#1F5C99; --tint-3:#8A4B00; --tint-4:#0B6655; --tint-5:#A3324F; --tint-6:#4A6410; }
@@ -863,9 +863,6 @@ svg.board text.sub.tight { font-size: 15px; }
 svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) .stroke, svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) .icon * { stroke: var(--tint); }
 svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) text.lbl, svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) text.lbl.small { fill: var(--tint); }
 svg.board .el.linked .stroke { stroke-width: 5.5; } svg.board .el.linked text.lbl { font-weight: 700; }
-/* Nummern in der Reihenfolge des Erscheinens (story und calm) */
-svg.board .narr-num circle { fill: var(--accent); stroke: var(--board); stroke-width: 2; }
-svg.board .narr-num text, svg.board .el.tinted .narr-num text, svg.board .focus .narr-num text { fill: var(--accent-ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; font-weight: 700; }
 /* calm: der aktuelle Satz als Notiz am Element, mit gestrichelter Linie */
 svg.board .narr-note { pointer-events: none; }
 svg.board .narr-tie { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 5; }
@@ -882,12 +879,23 @@ svg.board .pointer .chalk { display: none; }
 svg.board[data-narr="story"] .pointer .chalk { display: inline; fill: var(--chalk); stroke: var(--line); stroke-width: 1; }
 svg.board[data-narr="story"] .pointer path { display: none; }
 .narr-fly { position: fixed; z-index: 50; pointer-events: none; white-space: nowrap; font-weight: 700; color: var(--tint); }
-@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim-zoom) .boardwrap.narr-cam { overflow: hidden; } }
-@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim-zoom) svg.board[data-narr="story"].cam:not(.zoomed) { transform-origin: 0 0; transform: translate(var(--cam-x, 0%), var(--cam-y, 0%)) scale(var(--cam-s, 1)); transition: transform .9s ease-in-out; } }
-@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .pointer { transition: transform .7s ease-in-out; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .pointer { transition: transform .5s cubic-bezier(.3, 1.3, .5, 1); } }
+/* Aktive Kreide (30.11.2026): tippt an, was sie zeigt, und zittert leicht beim Nachziehen eines Pfeils */
+@keyframes chalk-tap { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(8px, 8px); } 55% { transform: translate(0, 0); } 78% { transform: translate(5px, 5px); } }
+@keyframes chalk-write { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -3px); } }
+@keyframes chalk-mark { 0%, 100% { filter: none; } 40% { filter: brightness(1.45) drop-shadow(0 0 6px var(--accent)); } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .pointer.tap .hand { animation: chalk-tap .55s ease-out .45s; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .pointer.writing .hand { animation: chalk-write .24s linear infinite; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .el.tapped { animation: chalk-mark .9s ease-out .4s; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .draw:not(.el-group) .stroke { animation: draw .9s ease-out; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .el-arrow.draw .stroke { animation: draw var(--draw-ms, .6s) linear; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .draw text { animation: fade .5s ease-out .35s both; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) .narr-fly { transform-origin: center; transition: transform .6s cubic-bezier(.3, .7, .3, 1); } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) .spoken .w.flying { opacity: .3; transition: opacity .2s; } }
 svg.board .narr-text.s1 { font-size: 17px; } svg.board .narr-text.s2 { font-size: 15px; }
+
+/* «Gründlich recherchieren» / «Aktualisieren» sichtbar in der Kopfzeile der Lektion */
+.lesson-info .research-top { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; cursor: pointer; }
+.lesson-info .research-top[aria-disabled="true"] { background: transparent; color: var(--chalk-dim); border-color: var(--line); font-weight: 400; cursor: default; }
+/* Stumm-Knopf in der Bedienleiste: gedrückt = Stimme aus */
+.playbar [data-act="mute"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); text-decoration: line-through; }

@@ -130,3 +130,13 @@ Vier unabhängige Prüfer (Lektion und Wiedergabe, Landkarte und Verwaltung, Dat
 ## Prüfung 7 (30.11.2026)
 
 Vier unabhängige Prüfer, danach je Paket eine Nachprüfung (zwei Pakete: Lektion; Daten/Verwaltung/Sicherheit). 1267 Tests. Neue Dateien: `lesson-regen.js` («Neu erzeugen»), `lesson-commands.js` (Befehls-Reiter, riskante Muster, Prüfhinweis), `lesson-links.js` (Hostnamen). Der Task-Text ist im geplanten Task aktualisiert (Modell Opus 5.5 mitgegeben). Offen bei Guy: Connectors «Claude_Docs» und «Claude_Code_Remote» beim Task entfernen (siehe «Stand und Bedienung», Offene Punkte).
+
+
+## 30.11.2026: Rückmeldungen zum Erzählmodus (Branch `recherche-knopf`)
+
+- `narrate-motion.js`: Kamera entfernt; `pointer(id, { arrow, rest, tap })` zieht Pfeile nach (`draw`) und tippt an (Klassen `tap`, `writing`, `tapped`; Bewegung nur per CSS, nie bei calm oder «Bewegung reduzieren»). Kreide liegt in `g.hand`.
+- `narrate.js`: `planStep` liefert je Satz `mentions` (Wörter, die ein nicht in diesem Satz erscheinendes Element nennen); `mention()` zeigt nur in story und nur auf Sichtbares.
+- `narrate-board.js`: Nummern (`narr-num`) entfernt.
+- `player.js`: Option `listenThrough()`; Einstellung `listenThrough` (Standard true). Tests zum schrittweisen Verhalten starten über `startStepwise` (tests/helpers.js) mit `listenThrough: false`.
+- `lesson-head.js`: Inhalt anfangs zu, neue Einstellung `tocShown` (das alte `tocOpen` wird nicht mehr gelesen).
+- `lesson-view.js`: Knopf `research` in `.lesson-info` (Klasse `research-top`).

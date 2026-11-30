@@ -673,16 +673,16 @@ export const EN = new Map([
 "Clearly structured"
 ],
 [
-"Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo.",
-"For learners on the autism spectrum: unambiguous, literal language, a fixed structure from the overview to the detail, a preview of length and next step, calm display, your own pace."
+"Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung.",
+"For learners on the autism spectrum: unambiguous, literal language, a fixed structure from the overview to the detail, a preview of length and next step, calm display."
 ],
 [
 "Standard",
 "Standard"
 ],
 [
-"Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen.",
-"Explained more loosely, with drawing animations and automatic advance."
+"Lockerer erklärt, mit Zeichen-Animationen.",
+"Explained more loosely, with drawing animations."
 ],
 [
 "App aktualisieren",
@@ -1023,7 +1023,8 @@ export const EN = new Map([
 ["Die Claude-Stimme hat ihr Limit erreicht. Bis dahin läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.", "The Claude voice has reached its limit. Until it is free again the lesson continues without sound. For sound, choose the built-in voice in the “More” menu."],
 ["Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.", "The Claude voice cannot be reached right now. For the time being the lesson continues without sound. For sound, choose the built-in voice in the “More” menu."]
 ,
-["Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich", "After a step with a demo or an image, playback waits for you"]
+["Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich", "After a step with a demo or an image, playback waits for you"],
+["Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg", "Play lessons in one go: to the end, including across demos and images"]
 ,
 ["Die Claude-Stimme hat ihr Limit erreicht. Bis dahin läuft die Lektion ohne Ton.", "The Claude voice has reached its limit. For now the lesson runs without sound."],
 ["Die Claude-Stimme ist gerade nicht erreichbar. Bis dahin spricht die eingebaute Stimme.", "The Claude voice cannot be reached right now. For now the built-in voice speaks."],
@@ -1242,6 +1243,9 @@ export const EN = new Map([
 ["1 bis 9", "1 to 9"],
 ["zu diesem Schritt springen", "jump to this step"],
 ["Vollbild ein oder aus", "Full screen on or off"],
+["Stimme aus oder ein", "Voice off or on"],
+["Stumm", "Mute"],
+["Stimme aus oder ein (Taste M)", "Voice off or on (key M)"],
 ["Cmd+K oder Ctrl+K", "Cmd+K or Ctrl+K"],
 ["diese Hilfe ein oder aus", "this help on or off"],
 ["Gelten in der Lektion, wenn nichts anderes steht. In einem Textfeld gelten die Tasten dem Feld.", "They work in a lesson unless stated otherwise. In a text field the keys belong to the field."],

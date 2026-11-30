@@ -8,7 +8,7 @@ import { createNarrator } from "./narrate.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true,
+export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false,
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
   narration = () => "classic", tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
@@ -122,7 +122,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (my !== token) return;
       speaking = false;
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
-      if (result !== "done") { through = false; pointAt(svg, null); if (isImage) pulseSpots(imageEl, []); setPlaying(false); return; }
+      if (result !== "done") { through = false; narr.rest(); pointAt(svg, null); if (isImage) pulseSpots(imageEl, []); setPlaying(false); return; }
       finished = true;
       narr.end();
       revealAll(svg);
@@ -137,7 +137,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      const wants = through || (auto && !waitsForUser(step));
+      const wants = through || listenThrough() || (auto && !waitsForUser(step));
       if (through && index >= lastOf()) { through = false; heard = true; } // am Stück angehört: am Schluss gilt wieder die normale Einstellung (heard: falls die Lektion noch wächst)
       const onward = wants && index < lastOf();
       ended = wants && !onward;
@@ -179,7 +179,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     // Was vom Ablauf noch ansteht, gilt danach wieder (Pause vor dem nächsten Schritt, «Am Stück anhören», Ende der Lektion).
     const was = { gap, ended, heard, through, line };
     // Mitten im Ablauf am Schluss des Schritts: der Schritt ist gesprochen und gilt als gesehen (wie bei einem von Hand neu gestarteten Ablauf).
-    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (through || (auto && !waitsForUser(step))) && index < lastOf(); }
+    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); }
     gap = false; tail = false;
     const my = ++token;
     voice.stop(); stopFlow(svg); again = true;
@@ -198,7 +198,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   }
 
   return {
-    // Von aussen aufgerufen (Schrittübersicht, Wiederholen, Spulen) endet «Am Stück anhören».
+    // Von aussen aufgerufen (Schrittübersicht, Wiederholen, Spulen) endet «Am Stück anhören» (der Knopf). Mit dem Standard
+    // «am Stück abspielen» (listenThrough) läuft die Wiedergabe von der neuen Stelle weiter bis zum Schluss – nur «Pause» hält an.
     go(i, from) { through = false; go(i, from); },
     show(i) { through = false; show(i); },
     seek(k) { through = false; go(index, k); },
@@ -218,7 +219,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
       else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
-    pause() { through = false; ended = false; heard = false; if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
+    pause() { through = false; ended = false; heard = false; narr.rest(); if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
@@ -229,7 +230,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     stepDone: () => finished && !speaking && !tail,
     isSpeaking: () => speaking, // ein Satz des Schritts ist unterwegs (nicht in der Pause zwischen Schritten oder im Ablauf)
     state: () => ({ index, playing }),
-    isThrough: () => through,
+    isThrough: () => through || listenThrough(), // läuft von selbst bis zum Schluss («Am Stück anhören» oder der Standard)
     replaying: () => again, // ein Satz wird auf Klick nochmals gesprochen // «Am Stück anhören» läuft
     position: () => ({ index, line }),
   };

@@ -133,7 +133,8 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 - **«Vollbild»:** zeigt nur Tafel, Text und Bedienung und schaltet zusätzlich das Browser-Vollbild ein, wenn das Fenster es erlaubt. Escape oder «Vollbild beenden» beendet beides. War das Browser-Vollbild schon über die Kopfzeile an, bleibt es beim Beenden an.
 - **Tastenkürzel** (nur in der Lektion, nicht in Feldern, Reitern, Menüs und auf der Tafel): Leertaste Wiedergabe/Pause, ← → Schritt zurück/weiter, R Schritt wiederholen, 1–9 zu diesem Schritt, F Vollbild, ? Info-Kasten mit dieser Liste. Eine gehaltene Taste zählt bei R, F, ? und Ziffern nur einmal.
 - **Wischen:** Auf Touch-Geräten blättert ein Wisch nach links oder rechts über den Text unter der Tafel zum nächsten oder vorherigen Schritt. Nicht, wenn dabei Text markiert wurde oder der Wisch auf einem Knopf oder Begriff beginnt.
-- **Menü «Mehr»:** Stimme, Sprechtempo, «Ablauf abspielen», «Gesamtbild zeigen», «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», «Neu erzeugen», «Am Stück anhören», «Spickzettel», Karteikarten.
+- **«Gründlich recherchieren»** (bei recherchierten Lektionen «Aktualisieren») steht seit 30.11.2026 als hervorgehobener Knopf in der Kopfzeile der Lektion, nicht mehr im Menü «Mehr».
+- **Menü «Mehr»:** Stimme, Sprechtempo, «Ablauf abspielen», «Gesamtbild zeigen», «Nur Probleme und Praxis prüfen», «Neu erzeugen», «Am Stück anhören», «Spickzettel», Karteikarten.
 - **Reiter unter der Tafel:**
 
 | Reiter | Inhalt | Wählbar |
@@ -332,7 +333,7 @@ Automatisch getestet (1331 Tests), von rund achtzig unabhängigen Reviews durchg
 17. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
 18. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
 19. **Optimierung vom 30.11.2026:** Abschlusskarte am Ende einer echten Lektion; «Heute» und Karteikarten mit echten fälligen Karten (inkl. neuer Befehlskarten); «Klar strukturiert» bleibt nach jedem Schritt stehen; Leitfragen bei «Erklär es selbst».
-20. **Erzählmodus vom 30.11.2026:** Wie genau trifft der geschätzte Wort-Takt die Claude-Stimme (erscheinen Kästen zu früh oder zu spät)? Liefert die eingebaute Stimme auf dem Mac Wortgrenzen? Flug, Kamera und Kreidestrich in Chrome und in der Desktop-App; Notiz im ruhigen Modus auf vollen Tafeln und im Design «Hell».
+20. **Erzählmodus vom 30.11.2026:** Wie genau trifft der geschätzte Wort-Takt die Claude-Stimme (erscheinen Kästen zu früh oder zu spät)? Liefert die eingebaute Stimme auf dem Mac Wortgrenzen? Flug, aktive Kreide und Kreidestrich in Chrome und in der Desktop-App; Notiz im ruhigen Modus auf vollen Tafeln und im Design «Hell».
 
 ## Alle Lektionen erneuern (30.11.2026)
 
@@ -373,18 +374,17 @@ Die Tafel folgt dem gesprochenen Wort statt dem ganzen Satz, und Text und Tafel 
 - «Erzählmodus (mit Bewegung)» – Standard.
 - «Ruhig: Satz am Kasten».
 - «Wie bisher (pro Satz)».
-Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animationen in Lektionen» aus oder meldet das System «Bewegung reduzieren», gilt statt des Erzählmodus automatisch «Ruhig»; ein Satz im Block sagt das. Mit ausgeschaltetem «Hineinzoomen» bleibt die Kamera stehen. Die Einstellung geht in die Sicherung.
+Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animationen in Lektionen» aus oder meldet das System «Bewegung reduzieren», gilt statt des Erzählmodus automatisch «Ruhig»; ein Satz im Block sagt das. Die Einstellung geht in die Sicherung.
 
 **Hinweis in der Lektion (einmalig):** Verhindert «Ruhige Darstellung» den Erzählmodus, steht oben in der Lektion «Neu: Erzählmodus – die Tafel zeichnet im Takt der Stimme. Er braucht Bewegung; «Ruhige Darstellung» ist eingeschaltet.» mit «Erzählmodus einschalten» (schaltet «Ruhige Darstellung» aus und wählt den Erzählmodus) und «Ruhig bleiben». Beide Knöpfe schliessen den Hinweis für immer (Feld `narrationHint`). Er erscheint nicht, wenn das System «Bewegung reduzieren» meldet, die Animationen aus sind oder «Ruhig» bzw. «Wie bisher» gewählt ist.
 
 **In beiden Modi:**
 - Ein Kasten erscheint, wenn sein Wort gesprochen wird (Beschriftung oder ihr erstes Wort ab 4 Zeichen, Wortanfang genügt: «Benutzers» passt zu «Benutzer»). Ein Wort gehört nur einem Element; ganze und genaue Treffer gehen vor. Ohne passendes Wort erscheint er wie bisher am Satzanfang; Pfeile, sobald Anfang und Ziel dastehen.
 - Verknüpfte Wörter im Erklärtext sind farbig und unterstrichen, im selben Farbton wie ihr Element. Maus oder Tastaturfokus auf dem Wort hebt das Element hervor und umgekehrt. Das gesprochene Wort ist fett.
-- Nummern (1, 2, 3 …) zeigen, in welcher Reihenfolge die Elemente im Schritt erschienen sind; sie bleiben stehen.
 - Spulen, Satzleiste, Sprung zu einem Schritt, Gesamtbild und Spickzettel zeigen wie bisher sofort alles des Satzes.
 - Genauigkeit: Die eingebaute Stimme meldet Wortgrenzen (wortgenau, wo der Browser sie liefert). Bei der Claude-Stimme und ohne Stimme ist der Takt geschätzt (aus Satzlänge und Tempo; bei der Claude-Stimme nach jedem Satz an ihr wirkliches Tempo angepasst). Pause hält ihn an.
 
-**Erzählmodus (mit Bewegung):** Rahmen werden mit Kreide gezeichnet, Pfeile bis zum Satzende gezogen; das gesprochene Wort fliegt aus dem Text zur Beschriftung (nicht, wenn der Text nicht sichtbar ist, z. B. im Vollbild ohne Text); der Zeiger ist ein Kreidestück und gleitet; die Kamera zoomt sanft auf das neue Element und zeigt im letzten Satz und am Schrittende wieder das Gesamtbild (nicht in schmalen Fenstern, in denen die Tafel seitlich rollt). Der Datenfluss auf Pfeilen läuft über den Rest des Satzes.
+**Erzählmodus (mit Bewegung):** Rahmen werden mit Kreide gezeichnet, Pfeile bis zum Satzende gezogen; das gesprochene Wort fliegt aus dem Text zur Beschriftung (nicht, wenn der Text nicht sichtbar ist, z. B. im Vollbild ohne Text); der Zeiger ist ein Kreidestück und gleitet (Kamera am 30.11.2026 entfernt, siehe unten). Der Datenfluss auf Pfeilen läuft über den Rest des Satzes.
 
 **Ruhig (ohne jede Bewegung):** Der aktuelle Satz steht als Notiz auf der Tafel beim Element, von dem er handelt, mit gestrichelter Linie; ist darunter kein Platz, am nächsten freien Rand (auf vollen Tafeln dort, wo sie am wenigsten verdeckt, notfalls schmaler und gekürzt). Vorleseprogramme lesen weiterhin den Erklärtext. Klick oder Enter auf ein Element spricht seinen Satz nochmals; bei Kästen erscheint zusätzlich wie bisher «Mehr zu …».
 
@@ -395,3 +395,17 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - Ohne Beleg keine Aussage; findet der Task zum Kern eines Themas keine vertrauenswürdige Quelle, schreibt er trotzdem eine Lektion aus Claude-Wissen, aber gekennzeichnet: Abzeichen «Nicht belegt: keine vertrauenswürdige Quelle gefunden», Stand «Schnellversion» (nicht «Recherchiert»), ohne Quellen, und der erste Satz sagt es (Entscheid Guy, 30.11.2026). Als Hersteller gelten auch Open-Source-Projekte, Normungsgremien und Behörden. Nur für aktuelle Ereignisse zählen ergänzend anerkannte Redaktionen (mindestens zwei unabhängige; von Guy bestätigt). Wikipedia ist kein Beleg.
 - Die Regeln gelten, sobald der geplante Task den neuen Text hat (am 30.11.2026 aktualisiert).
 - Unter «Quellen» stehen neu Art (Hersteller, Wissenschaft, Fachblog) und Datum jeder Quelle; bei Cloud-Themen ist eine Quelle älter als 12 Monate als «evtl. veraltet» markiert. Gilt für neu recherchierte Lektionen; bestehende zeigen ihre Quellen wie bisher ohne Zusatz.
+
+
+## Änderungen vom 30.11.2026 (Rückmeldungen nach dem ersten Test des Erzählmodus)
+
+- **«Gründlich recherchieren» / «Aktualisieren»** steht hervorgehoben in der Kopfzeile der Lektion, nicht mehr im Menü «Mehr».
+- **Am Stück abspielen ist Standard:** «Wiedergabe» läuft bis zum Schluss der Lektion, auch über Demos und Bilder hinweg. Abschaltbar unter Einstellungen → Stimme und Wiedergabe («Lektionen am Stück abspielen»); dann gelten wieder «Schritte automatisch nacheinander abspielen» und «wartet nach Demo oder Bild».
+- **Aktive Kreide (Erzählmodus mit Bewegung):** Nennt ein Satz ein Element, das schon an der Tafel steht, fliegt die Kreide beim Wort dorthin und tippt es an. Einen neuen Pfeil zieht sie vom Anfang zum Ende nach. Im ruhigen Modus bewegt sich weiterhin nichts.
+- **Kein Hineinzoomen mehr:** Die Kamera des Erzählmodus ist entfernt (sie schnitt Elemente am Rand ab). Die eigene Zoom-Animation einzelner Lektionen bleibt und ist wie bisher abschaltbar.
+- **Keine Nummern mehr** an den Elementen (waren nicht selbsterklärend).
+- **«Inhalt» (Schrittübersicht) ist anfangs zugeklappt;** aufgeklappt bleibt sie offen (Einstellung `tocShown`).
+- **Stumm-Knopf** in der Bedienleiste (neben «Weiter», Taste M): schaltet die Stimme aus und wieder auf die vorherige. Die Auswahl der Stimme im Menü «Mehr» bleibt.
+- **Am Stück, Einzelheiten:** Gilt nur mit hörbarer Stimme. Ist die Stimme aus oder stumm, bleibt es beim eigenen Lesetempo (dann gelten «Schritte automatisch nacheinander abspielen» und «wartet nach Demo oder Bild» wie früher). «Weiter», «Zurück», die Schrittübersicht und «Schritt wiederholen» springen nur; die Wiedergabe läuft von dort weiter bis zum Schluss. Nur «Pause» hält an. Das gilt in beiden Versionen, auch in «Klar strukturiert».
+- Ältere Stellen in diesem Dokument, die Auto-Play, den Halt nach Demo oder Bild, das Stehenbleiben in «Klar strukturiert» oder einen offenen «Inhalt» als Standard beschreiben, gelten nur noch mit ausgeschaltetem «am Stück» bzw. sind durch diesen Abschnitt ersetzt.
+- Erwähnungen für die Kreide: nur ganze Wörter und Namen ab 4 Zeichen; Sätze mit eigenem Zeigeziel (`focus`) behalten dieses.

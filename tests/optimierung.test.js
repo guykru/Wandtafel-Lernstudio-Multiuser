@@ -1,7 +1,9 @@
 // Optimierung (30.11.2026): schnellerer Start, Begriffe ohne Volllesen.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startApp } from "../src/app.js";
+import { startApp as startAppRaw } from "../src/app.js";
+import { startStepwise } from "./helpers.js";
+const startApp = (o) => startStepwise(startAppRaw, o);
 import { createStore } from "../src/store.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
@@ -96,10 +98,13 @@ function toc(width, settings = {}) {
   const btn = tocToggle({ h, state, keepSetting: (p) => kept.push(p), win: { innerWidth: width } }, list);
   return { list, btn, kept, state };
 }
-test("Inhalt: auf schmalen Fenstern (unter 600 px) anfangs zu, breit offen; ausdrücklich zu bleibt zu", () => {
+test("Inhalt: anfangs zugeklappt (Standard seit 30.11.2026, auch bei früher gespeichertem tocOpen); aufgeklappt bleibt offen", () => {
   assert.equal(toc(400).list.hidden, true);
-  assert.equal(toc(1280).list.hidden, false);
-  assert.equal(toc(1280, { tocOpen: false }).list.hidden, true);
+  assert.equal(toc(1280).list.hidden, true);
+  assert.equal(toc(1280, { tocOpen: true }).list.hidden, true, "die alte Einstellung zählt nicht mehr");
+  assert.equal(toc(1280, { tocShown: true }).list.hidden, false);
+  const w = toc(1280); w.btn.click();
+  assert.equal(w.list.hidden, false); assert.deepEqual(w.kept, [{ tocShown: true }]);
   const t = toc(400); t.btn.click();
   assert.equal(t.list.hidden, false);
 });

@@ -58,7 +58,7 @@ test("Lektion: unter der Demo steht «Echt ansehen» mit der Suche zu Lektion un
   const { fakeDb, fakeSample, noWait } = await import("./fakes.js");
   const raw = { ...sampleLesson(), id: "l1", status: "researched", watch: [{ title: "Exclusions erklärt", url: "https://www.youtube.com/watch?v=abc", kind: "video" }] };
   raw.steps[0].demo = one();
-  const db = fakeDb(); db.data.set("lessons/l1", raw); db.data.set("settings/main", { autoPlay: false, voice: "off" });
+  const db = fakeDb(); db.data.set("lessons/l1", raw); db.data.set("settings/main", { autoPlay: false, voice: "off", listenThrough: false });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f, undoMs: 25 });
   await new Promise((r) => setTimeout(r, 20));

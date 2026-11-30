@@ -1,5 +1,5 @@
 // Erzählmodus an der Tafel: was zusätzlich zur Zeichnung entsteht.
-// Beide Modi: Nummern in der Reihenfolge des Erscheinens. calm: der aktuelle Satz als Notiz beim Element (mit gestrichelter
+// calm: der aktuelle Satz als Notiz beim Element (mit gestrichelter
 // Linie), Klick oder Enter auf ein Element spricht seinen Satz nochmals. Alles ohne Bewegung; was sich in story bewegt,
 // steht in narrate-motion.js.
 import { BOARD, layoutScene } from "./scene.js";
@@ -68,7 +68,7 @@ function rowsOf(words, max) {
 export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, lineOf = () => -1 }) {
   const doc = svg.ownerDocument;
   const make = (name, attrs = {}) => { const n = doc.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
-  let plan = null, mode = "classic", boxes = new Map(), arrows = new Map(), count = 0, numbered = new Set();
+  let plan = null, mode = "classic", boxes = new Map(), arrows = new Map();
   let note = null, noteFor = null, noteLine = -1, noteWords = [], said = [], last = null, latest = null; // last: laufender Satz; latest: sein zuletzt erschienenes Element
   const motion = createMotion({ svg, textEl });
 
@@ -78,17 +78,6 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
   // der Ansicht kommt danach trotzdem (sie hält die Wiedergabe dafür nicht an), sonst wäre es im ruhigen Modus nicht mehr erreichbar.
   svg.addEventListener("click", (ev) => { const id = idOf(ev); if (clickable(id)) onReplay(lineOf(id)); }, true);
   svg.addEventListener("keydown", (ev) => { if (ev.key !== "Enter" && ev.key !== " ") return; const id = idOf(ev); if (clickable(id)) { ev.preventDefault(); onReplay(lineOf(id)); } }, true); // Leertaste: nicht rollen
-
-  function number(id) {
-    const e = plan.byId.get(id), g = byId(svg, id), b = boxes.get(id);
-    if (!e || e.type === "arrow" || numbered.has(id) || !g || !b) return;
-    numbered.add(id);
-    const badge = make("g", { class: "narr-num", "aria-hidden": "true" });
-    const x = Math.max(14, b.x + 2), y = Math.max(14, b.y + 2);
-    badge.appendChild(make("circle", { cx: x, cy: y, r: 13 }));
-    const t = make("text", { x, y: y + 5, "text-anchor": "middle" }); t.textContent = String(++count);
-    badge.appendChild(t); g.appendChild(badge);
-  }
 
   const dropNote = () => { note?.remove(); note = null; noteFor = null; noteLine = -1; noteWords = []; said = []; };
   // Wovon der Satz handelt: das zuletzt erschienene Element des Satzes, sonst focus.
@@ -151,23 +140,22 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
   }
 
   return {
-    reset() { dropNote(); motion.reset(); plan = null; mode = "classic"; boxes = new Map(); count = 0; numbered = new Set(); last = null; latest = null; },
+    reset() { dropNote(); motion.reset(); plan = null; mode = "classic"; boxes = new Map(); last = null; latest = null; },
     prepare(p, m) { plan = p; mode = m; boxes = boxesOf([...p.byId.values()]); arrows = arrowBoxes([...p.byId.values()]); motion.prepare(p, m, boxes); },
     // Elemente sind erschienen; live: im Takt der Stimme (sonst Spulen oder Satzende).
     appeared(ids, info) {
-      for (const id of ids) number(id);
       if (info.k !== last) return;
       latest = ids.filter((id) => plan.byId.get(id)?.type !== "arrow").at(-1) ?? latest;
       if (mode === "story" && info.live) motion.appeared(ids, info);
       showNote(last);
     },
-    pointer(id) { if (mode === "story") motion.pointer(id); },
+    pointer(id, how) { if (mode === "story") motion.pointer(id, how); },
+    rest() { motion.rest(); },
     line(k, L, replay = false) {
       last = k; latest = null;
       // Nochmals sprechen: alles steht schon; die Notiz gehört zum letzten Element des Satzes.
       if (replay) latest = Object.keys(L.at).filter((id) => plan.byId.get(id)?.type !== "arrow").sort((a, b) => L.at[a] - L.at[b]).at(-1) ?? null;
       dropNote();
-      if (mode === "story" && !replay) motion.line(k, L);
       showNote(k); sayInNote(-1);
     },
     word(k, w) { if (k !== last) return; showNote(k); sayInNote(w); },

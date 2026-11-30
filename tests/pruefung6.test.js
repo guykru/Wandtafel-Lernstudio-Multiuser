@@ -1,7 +1,9 @@
 // Prüfung 6: Befunde rund um die Lektion (Neu erzeugen, Bild hinzufügen, Wiedergabe, Fragen, Drucken, Übersetzung) (30.11.2026).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startApp } from "../src/app.js";
+import { startApp as startAppRaw } from "../src/app.js";
+import { startStepwise } from "./helpers.js";
+const startApp = (o) => startStepwise(startAppRaw, o);
 import { createPlayer } from "../src/player.js";
 import { createVoice } from "../src/voice.js";
 import { validateLesson } from "../src/schema.js";

@@ -47,20 +47,20 @@ test("Schritte als Inhaltsverzeichnis: drei Spalten von oben nach unten, volle T
   const b = $$("#steps button")[0];
   assert.equal(b.querySelector(".step-name").textContent, sampleLesson().steps[0].title);
 });
-test("«Inhalt» klappt das Inhaltsverzeichnis zu; das bleibt beim nächsten Öffnen", async () => {
+test("«Inhalt» ist anfangs zugeklappt; aufgeklappt bleibt es beim nächsten Öffnen offen", async () => {
   const { $, win } = await open();
   const t = $('[data-act="toc"]');
   assert.equal(t.getAttribute("aria-controls"), "steps");
-  assert.equal(t.getAttribute("aria-expanded"), "true");
-  assert.equal($("#steps").hidden, false);
-  t.click(); await tick();
-  assert.equal($("#steps").hidden, true);
   assert.equal(t.getAttribute("aria-expanded"), "false");
+  assert.equal($("#steps").hidden, true);
+  t.click(); await tick();
+  assert.equal($("#steps").hidden, false);
+  assert.equal(t.getAttribute("aria-expanded"), "true");
   win.location.hash = "#karte"; await tick(30);
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
-  assert.equal($("#steps").hidden, true, "bleibt zu");
+  assert.equal($("#steps").hidden, false, "bleibt offen");
   $('[data-act="toc"]').click(); await tick();
-  assert.equal($("#steps").hidden, false);
+  assert.equal($("#steps").hidden, true);
 });
 test("Fokusmodus blendet den Kopf der Lektion aus (CSS-Regel intakt)", async () => {
   const { readFileSync } = await import("node:fs");
@@ -72,4 +72,12 @@ test("Fokusmodus blendet den Kopf der Lektion aus (CSS-Regel intakt)", async () 
 test("Kopf: eine Lektion ohne vertrauenswürdige Quelle trägt den Warnhinweis statt «Schnellversion»", async () => {
   const { $ } = await open({ status: "quick", unverified: true, sources: [] });
   assert.equal($("#lesson-age").textContent, "Nicht belegt: keine vertrauenswürdige Quelle gefunden");
+});
+test("Kopf: «Gründlich recherchieren» steht sichtbar in der Kopfzeile der Lektion, nicht mehr im Menü «Mehr» (Wunsch Guy, 30.11.2026)", async () => {
+  const { $ } = await open({ status: "quick" });
+  const b = $('[data-act="research"]');
+  assert.equal(b.textContent, "Gründlich recherchieren");
+  assert.ok($(".lesson-info").contains(b));
+  assert.equal(b.closest("#lesson-more"), null);
+  assert.ok(b.classList.contains("research-top"));
 });

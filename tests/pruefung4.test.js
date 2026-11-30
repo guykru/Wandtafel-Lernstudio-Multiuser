@@ -1,7 +1,9 @@
 // Vierte Prüfung der ganzen App (30.11.2026): Befunde und ihre Korrekturen.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startApp } from "../src/app.js";
+import { startApp as startAppRaw } from "../src/app.js";
+import { startStepwise } from "./helpers.js";
+const startApp = (o) => startStepwise(startAppRaw, o);
 import { classifyInput } from "../src/sources.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";

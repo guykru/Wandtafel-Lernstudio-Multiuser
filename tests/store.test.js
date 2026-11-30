@@ -10,7 +10,7 @@ test("leere DB: listLessons → [], getSettings → Standard", async () => {
   const s = createStore(fakeDb());
   assert.equal(s.ready, true);
   assert.deepEqual(await s.listLessons(), []);
-  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocOpen: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", narration: "story", narrationHint: true, lastBackup: "", backupSnooze: "" });
+  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", narration: "story", narrationHint: true, lastBackup: "", backupSnooze: "" });
   assert.deepEqual(DEFAULT_SETTINGS.voice, "claude");
 });
 test("saveLesson vergibt eine id und getLesson liest sie", async () => {
@@ -353,11 +353,11 @@ test("importAll begrenzt Positionen auf der Karte: ein riesiger Wert macht die K
   const b = createStore(fakeDb()); await b.importAll(dump);
   assert.deepEqual((await b.listPositions()).l1, { x: 20000, y: -20000 });
 });
-test("Sicherung: «Inhalt zugeklappt» (tocOpen) wandert mit", async () => {
+test("Sicherung: «Inhalt zugeklappt» (tocShown) wandert mit", async () => {
   const a = createStore(fakeDb());
   await a.saveLesson({ ...sampleLesson(), id: "l1" });
-  await a.saveSettings({ tocOpen: false });
+  await a.saveSettings({ tocShown: true });
   const b = createStore(fakeDb());
   await b.importAll(JSON.parse(JSON.stringify(await a.exportAll())));
-  assert.equal((await b.getSettings()).tocOpen, false);
+  assert.equal((await b.getSettings()).tocShown, true);
 });

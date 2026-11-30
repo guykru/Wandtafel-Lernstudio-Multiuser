@@ -9,39 +9,14 @@ import { makeDom } from "./dom.js";
 const cam = (svg) => svg.style.getPropertyValue("--cam-s");
 const rect = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
 
-test("Kamera: sanfter Zoom auf das erschienene Element, im letzten Satz und am Schrittende zurück aufs Gesamtbild", async () => {
+test("Keine Kamera mehr: der Erzählmodus zoomt nicht auf Elemente (Rückmeldung 30.11.2026)", async () => {
   const { svg, player, timer, next } = setupNarr();
-  player.go(0); await tick();
-  assert.equal(svg.classList.contains("cam"), false, "noch nichts erschienen");
-  timer.advance(250);
-  assert.ok(svg.classList.contains("cam")); assert.equal(cam(svg), "1.35");
-  assert.match(svg.style.getPropertyValue("--cam-x"), /%$/);
-  assert.ok(svg.parentElement.classList.contains("narr-cam"));
-  await next(); timer.advance(900);
-  assert.equal(cam(svg), "1", "letzter Satz: Gesamtbild");
-  await next();
-  assert.equal(cam(svg), "1");
-});
-test("Kamera: Satz ohne Element → Gesamtbild; keine Kamera bei eigener Animation zoom", async () => {
-  const a = setupNarr({ mutate: (raw) => { raw.steps[0].lines.splice(1, 0, { text: "Dazwischen ein Gedanke.", language: "de", reveal: [] }); } });
-  a.player.go(0); await tick(); a.timer.advance(250);
-  assert.equal(cam(a.svg), "1.35");
-  await a.next();
-  assert.equal(cam(a.svg), "1");
-  // zoom ist nur im letzten Satz erlaubt (schema.js): dort zoomt die Tafel selbst, die Kamera bleibt auf dem Gesamtbild
-  const b = setupNarr({ mutate: (raw) => { raw.steps[0].lines[1].anim = { type: "zoom", el: "b" }; } });
-  b.player.go(0); await tick(); b.timer.advance(250);
-  assert.equal(cam(b.svg), "1.35");
-  await b.next(); b.timer.advance(900);
-  assert.ok(b.svg.classList.contains("zoomed")); assert.equal(cam(b.svg), "1");
-});
-test("Kamera: keine, wenn die Tafel seitlich rollt (schmales Fenster)", async () => {
-  const win = makeDom();
-  const wrap = win.document.createElement("div"); win.document.body.appendChild(wrap);
-  Object.defineProperty(wrap, "scrollWidth", { value: 900 }); Object.defineProperty(wrap, "clientWidth", { value: 400 });
-  const { svg, player, timer } = setupNarr({ win, wrap });
   player.go(0); await tick(); timer.advance(250);
+  assert.equal(svg.classList.contains("cam"), false); assert.equal(cam(svg), "");
+  assert.equal(svg.parentElement.classList.contains("narr-cam"), false);
+  await next(); timer.advance(900);
   assert.equal(svg.classList.contains("cam"), false);
+  assert.doesNotMatch(readFileSync(new URL("../styles.css", import.meta.url), "utf8"), /narr-cam|--cam-s/);
 });
 test("Pfeil wird vom Erscheinen bis zum Satzende gezogen; Kästen als Kreidestrich", async () => {
   const { svg, player, timer, next } = setupNarr();

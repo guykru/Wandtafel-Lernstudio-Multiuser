@@ -50,7 +50,7 @@ export function showLesson(ctx) {
   const practiceBox = practicePart(ctx, cur, lesson, quick);
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
   const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
-  const research = h("button", { type: "button", "data-act": "research" });
+  const research = h("button", { type: "button", "data-act": "research", class: "pill research-top" }); // sichtbar in der Kopfzeile statt im Menü «Mehr»
   const updateResearch = () => {
     const pending = pendingFor(cur.id);
     research.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
@@ -81,7 +81,16 @@ export function showLesson(ctx) {
   // Spricht nicht die gewählte Claude-Stimme (Limit, Ausfall, Fenster ohne sie), steht der Grund dauerhaft oben in der Lektion (ohne Scrollen sichtbar).
   const voiceHint = h("p", { id: "voice-hint", class: "voice-hint", role: "status" });
   const showVoiceHint = () => { const t = voiceHintText(voice); if (voiceHint.textContent !== t) voiceHint.textContent = t; voiceHint.hidden = !t; };
-  voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); });
+  // Stumm (30.11.2026): ein Klick in der Bedienleiste schaltet die Stimme aus und wieder auf die vorherige.
+  let lastVoice = voiceSel.value !== "off" ? voiceSel.value : voice.available().find((m) => m !== "off") ?? "off";
+  const muteBtn = h("button", { type: "button", "data-act": "mute", text: "Stumm", title: "Stimme aus oder ein (Taste M)", onclick: () => {
+    voiceSel.value = voiceSel.value === "off" ? lastVoice : "off";
+    voiceSel.dispatchEvent(new win.Event("change", { bubbles: true }));
+  } });
+  muteBtn.hidden = !voice.available().some((m) => m !== "off");
+  const showMute = () => { if (voiceSel.value !== "off") lastVoice = voiceSel.value; muteBtn.setAttribute("aria-pressed", String(voiceSel.value === "off")); };
+  showMute();
+  voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); showMute(); });
   showVoiceHint();
 
   const busy = state.busy ?? (state.busy = new Map()), busyOf = () => busy.get(cur.id)?.kind ?? null, release = (m) => { if (busy.get(cur.id) === m) busy.delete(cur.id); }; // laufende Arbeiten je Lektion als Marker ({ kind }), über erneutes Öffnen hinweg; gelöscht wird nur der eigene
@@ -222,7 +231,7 @@ export function showLesson(ctx) {
     if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
   };
   let end = null; // Abschlusskarte, entsteht weiter unten
-  const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
+  const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, listenThrough: () => state.settings.listenThrough !== false && voice.mode() !== "off", /* ohne Stimme (aus, stumm): eigenes Lesetempo */ wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t), narration: () => state.settings.narration, tr: (t) => translator.text(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); if (i !== total() - 1) end?.hide(); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow") || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches; }, /* ruhige Darstellung, Datenfluss aus oder «Bewegung reduzieren» im System: kein Ablauf (wie scene.js) */
@@ -242,7 +251,7 @@ export function showLesson(ctx) {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
-    replay: () => replayBtn.click(), focus: () => focusBtn.click(), step: (i) => { if (i < lesson.steps.length) toStep(i); },
+    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (i) => { if (i < lesson.steps.length) toStep(i); },
   };
   onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no", tabindex: "-1" }); // Ziel für den Fokus, wenn ein Schrittwechsel den fokussierten Knopf ersetzt
@@ -408,15 +417,15 @@ export function showLesson(ctx) {
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age), voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age, research), voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
-        count, h("span", { class: "grow" }), editBtn, focusBtn,
+        muteBtn, count, h("span", { class: "grow" }), editBtn, focusBtn,
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
-            flowBtn, overviewBtn, research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+            flowBtn, overviewBtn, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
       regenBox, sheetBox, overviewBox, moreBox, tabs.bar,
       tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
