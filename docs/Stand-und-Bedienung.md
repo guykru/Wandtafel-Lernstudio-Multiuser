@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 19:30 Uhr (zuletzt: Kopf der Lektion, Einstellungen, Suche, Ausprobieren, Anleitung). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+Stand: 30.11.2026, 16:40 Uhr (zuletzt: Prüfung 5 der ganzen App inklusive Sicherheit). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
 
 ## Orte
 
@@ -14,7 +14,7 @@ Stand: 30.11.2026, 19:30 Uhr (zuletzt: Kopf der Lektion, Einstellungen, Suche, A
 - Mockups Kopf der Lektion (A, B, C; gebaut ist B mit Abzeichen): https://claude.ai/artifact/GtxZqPnPcHi2hco8fFUPgN
 - Mockup Einstellungen aufgeräumt (gebaut): https://claude.ai/artifact/WnEZrGeW8eC6e9ZVcf1sR1
 - Mockups Ausprobieren (A, B; gebaut ist A): https://claude.ai/artifact/E4UoeNFTh7FwkbuiieKZnx
-- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen. Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
+- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen und hat seit Prüfung 5 strengere Sicherheitsregeln (nur lessons, queue, queueText, progress schreiben; keine anderen Werkzeuge; keine Daten an fremde Adressen). Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
 
 ## Zwei Modi
 
@@ -222,7 +222,7 @@ Gilt für neue Lektionen aus der Eingabe der Landkarte (Thema oder eingefügter 
 | Frage gestellt | Solange die Antwort im aktuellen Schritt steht, wartet ein Neuaufbau bis zum nächsten Schritt |
 | Lektion unterwegs gelöscht | Sie bleibt gelöscht; nichts wird nachgespeichert |
 | Gesperrt, solange sie entsteht | «Neu erzeugen» und «Bild hinzufügen» |
-| Abbruch unterwegs | Was da ist, bleibt als Lektion; die Meldung «unvollständig» erscheint. Scheitert schon Schritt 1, entsteht keine Lektion |
+| Abbruch unterwegs | Was da ist, bleibt als Lektion; die Meldung «unvollständig» erscheint. Läuft der Anhang schon, wird er noch abgewartet und bleibt dabei. Scheitert schon Schritt 1, entsteht keine Lektion |
 | Fenster geschlossen | Die Lektion bleibt mit den bis dahin gespeicherten Schritten, ohne Anhang und ohne Hinweis. «Neu erzeugen» im Menü «Mehr» holt den Rest (bei Lektionen aus eigenem Text: löschen und den Text nochmals einlesen) |
 
 - Die Gesamtdauer bleibt etwa gleich; kürzer wird die Wartezeit bis zum Start.
@@ -388,4 +388,6 @@ Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle
 - Nach «Rückgängig» steht der Fokus wieder auf der Lektion. «?» öffnet die Anleitung direkt bei «Tastenkürzel». Escape beendet im Vollbild das Vollbild.
 - «Gespeichert» und Fehler stehen in der klebenden Abschnittsleiste der Einstellungen.
 - Sicherheit: Aufträge aus einer Sicherung laufen erst nach Freigabe. Eingelesene Einstellungen werden geprüft und gekürzt. Der pdf.js-Worker läuft nur mit passender Prüfsumme und ohne eval. Der Task-Text grenzt fremde Inhalte ab und verbietet andere Werkzeuge.
-- Bewusst offen: Wer eine geteilte Kopie sieht, kann Einstellungen und Warteschlange lesen (siehe EINRICHTUNG.md, «Grenzen»).
+- Bewusst offen: Wer eine geteilte Kopie sieht, kann Einstellungen und Warteschlange lesen (siehe EINRICHTUNG.md, «Grenzen»). Wer nur ansieht, kann «Jetzt abarbeiten» drücken (geringes Risiko). Google Fonts werden von Google geladen.
+- «?» schaltet die Anleitung weiterhin um: bei offener Anleitung schliesst es sie (so festgelegt).
+- Empfehlung an Guy: Dem geplanten Task die Connectors «Claude_Docs» und «Claude_Code_Remote» entfernen; er braucht sie nicht.
