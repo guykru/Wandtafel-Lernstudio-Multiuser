@@ -174,3 +174,29 @@ test("Kreis mit Zugang von aussen an einer anderen Stelle: geschnitten wird dort
   const chain = []; for (let n = t[0]; n; n = n.children[0]) chain.push(n.lesson.id);
   assert.deepEqual(chain, ["x", "c", "a", "b"]);
 });
+
+// «Karte aufräumen» ordnet verwandte Hauptthemen nebeneinander an (30.11.2026).
+const rootOrder = (pos, ids) => ids.slice().sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x);
+test("tidyPositions: verwandte Hauptthemen stehen nebeneinander, nicht alphabetisch", () => {
+  const L = (id, title, terms = []) => ({ id, title, topic: title, terms: terms.map((t) => ({ term: t, hint: "" })), next: [] });
+  const lessons = [
+    L("a", "Azure Virtual Desktop", ["Host Pool", "FSLogix"]),
+    L("b", "Brot backen", ["Sauerteig"]),
+    L("c", "Citrix DaaS", ["Delivery Group", "FSLogix"]),
+    L("d", "Dinkelbrot", ["Sauerteig", "Brot"]),
+    L("e", "Entra ID", ["Azure", "Conditional Access"]),
+  ];
+  const order = rootOrder(tidyPositions(lessons, []), ["a", "b", "c", "d", "e"]);
+  const at = (id) => order.indexOf(id);
+  assert.equal(Math.abs(at("b") - at("d")), 1, `Brot neben Dinkelbrot: ${order}`);
+  assert.ok(Math.abs(at("a") - at("c")) === 1 || Math.abs(at("a") - at("e")) === 1, `AVD neben Citrix oder Entra: ${order}`);
+  assert.ok(Math.abs(at("b") - at("a")) > 1 || Math.abs(at("d") - at("a")) > 1);
+});
+test("tidyPositions: eine Verbindung zwischen zwei Bäumen zählt als Verwandtschaft", () => {
+  const L = (id, title) => ({ id, title, topic: title, terms: [], next: [] });
+  const lessons = [L("a", "Alpha"), L("b", "Beta"), L("c", "Gamma"), L("c1", "Gamma Kind"), L("d", "Delta")];
+  // c1 hängt unter c; zusätzlich erwähnt a das Kind c1 – a und c gehören zusammen, obwohl sie nichts im Titel teilen.
+  const edges = [{ from: "c", to: "c1" }, { from: "a", to: "c1" }];
+  const order = rootOrder(tidyPositions(lessons, edges), ["a", "b", "c", "d"]);
+  assert.equal(Math.abs(order.indexOf("a") - order.indexOf("c")), 1, `${order}`);
+});

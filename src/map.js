@@ -49,9 +49,35 @@ export function topicTree(lessons, edges) {
   return list.filter((l) => !parentOf.has(l.id)).map((l) => node.get(l.id));
 }
 
+// Verwandtschaft zweier Bäume für «Aufräumen»: gemeinsame Wörter in Titel, Thema, Begriffen und Tipps (Jaccard)
+// plus je eine Verbindung, die von einem Baum in den anderen führt. Ohne Claude, deterministisch.
+const STOP = new Set("und oder der die das den dem des ein eine einen einem wie was wer mit für von zum zur bei auf aus im in ist sind man the and for with how what you your from into über unter nach mehr kann soll".split(" "));
+const wordsOf = (l) => new Set([l.title, l.topic, ...(Array.isArray(l.terms) ? l.terms.map((t) => t?.term) : []), ...(Array.isArray(l.next) ? l.next.map((t) => t?.topic) : [])]
+  .flatMap((s) => String(s ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u)).filter((w) => w.length >= 3 && !STOP.has(w)));
+function relatedOrder(roots, members, byId, links) {
+  const words = new Map(roots.map((r) => [r, new Set([...members.get(r)].flatMap((id) => [...wordsOf(byId.get(id))]))]));
+  const home = new Map(); for (const r of roots) for (const id of members.get(r)) home.set(id, r);
+  const score = (a, b) => {
+    const A = words.get(a), B = words.get(b);
+    let common = 0; for (const w of A) if (B.has(w)) common++;
+    const union = A.size + B.size - common;
+    const linked = links.filter((e) => (home.get(e.from) === a && home.get(e.to) === b) || (home.get(e.from) === b && home.get(e.to) === a)).length;
+    return linked + (union ? common / union : 0);
+  };
+  const left = roots.slice(1), order = roots.length ? [roots[0]] : [];
+  while (left.length) {
+    const last = order.at(-1);
+    let best = -1, bestScore = 0;
+    left.forEach((r, i) => { const v = score(last, r); if (v > bestScore) { bestScore = v; best = i; } });
+    if (best < 0) left.forEach((r, i) => { const v = Math.max(...order.map((o) => score(o, r))); if (v > bestScore) { bestScore = v; best = i; } });
+    order.push(left.splice(best < 0 ? 0 : best, 1)[0]);
+  }
+  return order;
+}
+
 // «Aufräumen»: alle Punkte neu als Bäume anordnen, Kinder unter den Eltern, nichts überlappt.
 export function tidyPositions(lessons, edges) {
-  const { list, parentOf } = tree(lessons, edges);
+  const { list, links, parentOf } = tree(lessons, edges);
   const kids = new Map(list.map((l) => [l.id, []]));
   for (const l of list) { const p = parentOf.get(l.id); if (p) kids.get(p).push(l.id); }
   const slotW = MAP.nodeW + MAP.gapX, rowH = MAP.nodeH + 64, perRow = 4; // vier Spalten passen ohne Querscrollen in die Grundbreite
@@ -65,7 +91,13 @@ export function tidyPositions(lessons, edges) {
     let at = left;
     for (const k of kids.get(id)) { put(k, at, depth + 1); at += widthOf(k); }
   };
-  for (const root of list.filter((l) => !parentOf.has(l.id))) {
+  const byId = new Map(list.map((l) => [l.id, l]));
+  const members = new Map();
+  const collect = (r, id) => { members.get(r).add(id); for (const k of kids.get(id)) collect(r, k); };
+  const rootIds = list.filter((l) => !parentOf.has(l.id)).map((l) => l.id);
+  for (const r of rootIds) { members.set(r, new Set()); collect(r, r); }
+  for (const id of relatedOrder(rootIds, members, byId, links)) {
+    const root = { id };
     const w = widthOf(root.id);
     if (x0 > 0 && x0 + w > perRow) { x0 = 0; y0 += rowDepth * rowH + 30; rowDepth = 0; }
     put(root.id, x0, 0);
