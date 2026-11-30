@@ -764,10 +764,10 @@ svg.board .gone.now { transition: none; }
 #settings-form #set-queue-task-hint:empty { margin: 0; min-height: 0; padding: 0; }
 
 /* Suche ruhiger (30.11.2026): Inhaltstreffer gedämpft und abgesetzt, unter der Karte zugeklappt */
-.suggest li.in-content .quick-title { font-size: 0.9em; color: var(--chalk-dim); }
-.suggest li.first-content { margin-top: 6px; position: relative; }
-.suggest .suggest-group { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--chalk-dim); margin-bottom: 2px; }
-.suggest li.first-content::after { content: ""; position: absolute; top: 0; left: 6px; right: 6px; border-top: 1px solid color-mix(in srgb, var(--line) 40%, transparent); }
+.suggest li.in-content .quick-title, #quick-list li.in-content .quick-title { font-size: 0.9em; color: var(--chalk-dim); }
+.suggest li.first-content, #quick-list li.first-content { margin-top: 6px; position: relative; }
+.suggest .suggest-group, #quick-list .suggest-group { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--chalk-dim); margin-bottom: 2px; }
+.suggest li.first-content::after, #quick-list li.first-content::after { content: ""; position: absolute; top: 0; left: 6px; right: 6px; border-top: 1px solid color-mix(in srgb, var(--line) 40%, transparent); }
 .search-more > summary { cursor: pointer; font-size: 14px; color: var(--chalk-dim); }
 .search-more[open] > summary { color: var(--accent); margin-bottom: 6px; }
-.search-hit mark, .suggest mark { background: var(--accent-mid); color: inherit; border-radius: 3px; padding: 0 1px; }
+.search-hit mark, .suggest mark, #quick-list mark { background: var(--accent-mid); color: inherit; border-radius: 3px; padding: 0 1px; }

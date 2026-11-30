@@ -17,11 +17,13 @@ function snippet(text, at, len) {
 }
 // Fundstelle: am Wortanfang (az findet «Azure», nicht «Kapazität»); ab 5 Zeichen auch mitten im Wort (container in «Profilcontainer»).
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-function findAt(text, q) {
-  const low = text.toLowerCase();
-  const m = new RegExp(`(^|[^\\p{L}\\p{N}])${escape(q)}`, "u").exec(low);
+// Direkt auf dem Originaltext (Flag i): die Stelle stimmt auch, wenn ein Zeichen kleingeschrieben länger wird.
+export function findAt(text, query) {
+  const t = String(text ?? "").normalize("NFC"), q = String(query ?? "").trim().normalize("NFC");
+  if (!q) return -1;
+  const m = new RegExp(`(^|[^\\p{L}\\p{N}])${escape(q)}`, "iu").exec(t);
   if (m) return m.index + m[1].length;
-  return q.length >= 5 ? low.indexOf(q) : -1;
+  return q.length >= 5 ? t.search(new RegExp(escape(q), "iu")) : -1;
 }
 
 // Liefert pro Lektion mit Treffer: { id, title, hits: [{ where, step, text }], more }. step: Schritt, zu dem der Treffer führt (oder null).
@@ -32,7 +34,7 @@ export function searchContent(lessons, extras, query) {
   for (const l of arr(lessons)) {
     if (!l || typeof l !== "object") continue;
     const hits = [];
-    const look = (where, step, text) => { const t = textOf(text); const at = findAt(t, q); if (at >= 0) { const s = snippet(t, at, q.length); hits.push({ where, step, text: s.text, at: s.at, len: s.len }); } };
+    const look = (where, step, text) => { const t = textOf(text).normalize("NFC"); const at = findAt(t, q); if (at >= 0) { const s = snippet(t, at, q.length); hits.push({ where, step, text: s.text, at: s.at, len: s.len }); } };
     arr(l.steps).forEach((st, i) => {
       look(`Schritt ${i + 1}`, i, [st?.title, ...arr(st?.lines).map((x) => textOf(x))].filter(Boolean).join(" "));
       for (const c of arr(st?.commands)) look("Befehl", i, `${c?.code ?? ""} – ${c?.note ?? ""}`);
