@@ -301,7 +301,7 @@ export function createMapView(ctx) {
       const same = (el) => (at.getAttribute("data-id") !== null ? el.getAttribute("data-id") === at.getAttribute("data-id") : at.getAttribute("data-act") !== null && el.getAttribute("data-act") === at.getAttribute("data-act") && el.textContent === at.textContent);
       const mark = home ? { id: home.id } : null;
       drawExtras();
-      todayBox.hidden = [...todayBox.children].every((c) => c.hidden);
+      todayBox.hidden = [...todayBox.children].filter((c) => c.tagName !== "H3").every((c) => c.hidden);
       if (mark && !view.contains(doc.activeElement)) [...(doc.getElementById(mark.id)?.querySelectorAll("button, a, summary") ?? [])].find(same)?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
@@ -324,7 +324,7 @@ export function createMapView(ctx) {
         const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(h("span", { class: "meta", text: "Zuletzt:" }), h("span", { class: "resume-title", translate: "no", text: r.title }),
           h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }),
-          h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }));
+          h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
       }
       listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
       mapParts?.mapTools.classList.toggle("list-on", listOn);

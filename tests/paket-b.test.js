@@ -53,3 +53,26 @@ test("ein Schritt zurück blendet die Abschlusskarte aus", async () => {
   $('[data-act="prev"]').click(); await tick(30);
   assert.equal($("#lesson-end").hidden, true);
 });
+
+// ---------- 2A «Heute» als nummerierte Liste ----------
+import { renderDue } from "../src/due-box.js";
+test("fällige Karten: Kopfzeile mit Anzahl Lektionen und Zeit; die erste Aktion ist hervorgehoben", () => {
+  const win = makeDom(); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k === "onclick") el.addEventListener("click", v); else el.setAttribute(k, v); } for (const c of kids.flat()) if (c != null) el.append(c); return el; };
+  const box = doc.createElement("section");
+  renderDue(h, box, [{ id: "a", title: "A", due: 4 }, { id: "b", title: "B", due: 2 }], { reviewLesson: () => {}, reviewAll: () => {} });
+  assert.equal(box.querySelector(".today-head").textContent, "6 Karten fällig aus 2 Lektionen · ca. 3 Min.");
+  renderDue(h, box, [{ id: "a", title: "A", due: 1 }], { reviewLesson: () => {}, reviewAll: null });
+  assert.equal(box.querySelector(".today-head").textContent, "1 Karte fällig · ca. 1 Min.");
+  assert.ok(box.querySelector('[data-act="review"]').classList.contains("primary"));
+});
+test("Landkarte, Modus Lernen: «Heute» nummeriert – zuerst fällige Karten, dann Weiterlernen; nur der erste Knopf gefüllt", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", lessonWith()); db.data.set("settings/main", { voice: "off", purpose: "learn" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-29T10:00:00Z", cards: {} });
+  const { $ } = await boot(db);
+  const today = $("#today");
+  assert.equal(today.querySelector("h3").textContent, "Heute");
+  const items = [...today.querySelectorAll(":scope > .today-item")].filter((e) => !e.hidden).map((e) => e.id);
+  assert.deepEqual(items, ["due", "resume"]);
+  assert.equal($('#resume [data-act="resume"]').classList.contains("primary"), false);
+});
