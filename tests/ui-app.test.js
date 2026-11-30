@@ -157,7 +157,13 @@ test("Einführung: steht hinter dem Info-Knopf in der Kopfzeile, nicht von selbs
   assert.ok(btn.previousElementSibling.textContent.includes("Entdecken"), "der Info-Knopf steht rechts vom Umschalter Entdecken/Lernen");
   assert.equal(btn.getAttribute("aria-label"), "So funktioniert die App"); assert.equal(btn.getAttribute("aria-expanded"), "false");
   btn.click();
-  assert.equal($("#intro").querySelectorAll("li").length, 3); assert.equal(btn.getAttribute("aria-expanded"), "true");
+  assert.equal(btn.getAttribute("aria-expanded"), "true");
+  // Anleitung gegliedert (30.11.2026): sechs Abschnitte zum Aufklappen, der erste offen, die Tastenkürzel im letzten
+  const secs = [...$("#intro").querySelectorAll("details.intro-sec")];
+  assert.deepEqual(secs.map((d) => d.querySelector("summary").textContent), ["1. Eine Lektion erstellen", "2. In der Lektion", "3. Die Landkarte", "4. Entdecken und Lernen", "5. Einstellungen und Sicherung", "6. Tastenkürzel"]);
+  assert.deepEqual(secs.map((d) => d.open), [true, false, false, false, false, false]);
+  assert.ok(secs[5].contains($("#keys-help")));
+  assert.ok(secs.slice(0, 5).every((d) => d.querySelectorAll("li").length >= 3), "jeder Abschnitt hat mehrere konkrete Punkte");
   win.location.hash = "#profil"; await tick(40);
   assert.ok($("#intro"), "bleibt beim Wechsel der Ansicht stehen");
   $('[data-act="intro-close"]').click();

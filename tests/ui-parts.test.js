@@ -96,10 +96,10 @@ test("Schnellsuche: kein Treffer sagt es in Worten; ein Klick auf einen Treffer 
 });
 
 // ---------- Einführung ----------
-test("Einführung: drei Hinweise und «Verstanden», das den Kasten entfernt und es meldet", () => {
+test("Anleitung: gegliederte Abschnitte und «Verstanden», das den Kasten entfernt und es meldet", () => {
   const { doc, h } = dom(); let closed = 0;
   const box = introBox(h, { onClose: () => { closed++; } }); doc.body.appendChild(box);
-  assert.equal(box.id, "intro"); assert.equal(box.querySelectorAll("li").length, 3);
+  assert.equal(box.id, "intro"); assert.equal(box.querySelectorAll("details.intro-sec").length, 6);
   box.querySelector('[data-act="intro-close"]').click();
   assert.equal(closed, 1); assert.equal(doc.getElementById("intro"), null);
 });

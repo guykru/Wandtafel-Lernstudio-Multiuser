@@ -793,3 +793,10 @@ svg.board .gone.now { transition: none; }
 .demo .demo-real > .meta { margin: 6px 0 0; }
 @media (max-width: 600px) { .demo .demo-compare { grid-template-columns: minmax(0, 1fr); } }
 @media print { .demo .demo-real { display: none; } }
+
+/* Anleitung gegliedert (30.11.2026) */
+.intro .intro-sec { border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); padding: 6px 0; }
+.intro .intro-sec > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.intro .intro-sec[open] > summary { color: var(--accent); }
+.intro .intro-sec ul { margin: 4px 0 8px; padding-left: 22px; } .intro .intro-sec li { margin: 4px 0; }
+.intro .intro-sec #keys-help > h3 { display: none; }

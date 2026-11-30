@@ -1,14 +1,49 @@
-// Einführung hinter dem Info-Knopf der Kopfzeile: drei Hinweise. «Verstanden» entfernt den Kasten; onClose meldet es.
+// Anleitung hinter dem Info-Knopf der Kopfzeile (gegliedert seit 30.11.2026): sechs Abschnitte zum Aufklappen.
+// «Verstanden» entfernt den Kasten; onClose meldet es.
 import { keysList } from "./keys.js";
 
+const GUIDE = [
+  ["1. Eine Lektion erstellen", [
+    "Auf der Landkarte «+ Neue Lektion» wählen, ein Thema eintippen und «Lektion erstellen» drücken.",
+    "Statt eines Themas geht auch eine Quelle: unter «Oder aus:» Bilder, eine Website-Adresse, eigener Text oder ein PDF.",
+    "Rechts im Feld legst du die Länge fest: Normal (5–8 Schritte), Nach Thema oder Lang.",
+    "Die Lektion öffnet, sobald Schritt 1 fertig ist; die übrigen Schritte erscheinen nach und nach.",
+    "Zuerst entsteht eine Schnellversion aus dem Wissen von Claude. «Mehr» → «Gründlich recherchieren» prüft sie gegen aktuelle Quellen.",
+  ]],
+  ["2. In der Lektion", [
+    "Oben: Abzeichen mit Stand, Umfang, Quellen und «In der Praxis». «Inhalt» klappt die Liste der Schritte auf und zu.",
+    "Claude zeichnet jeden Schritt an die Tafel und liest dazu vor. «Wiedergabe», «Zurück» und «Weiter» steuern; «Schritt wiederholen» beginnt den Schritt neu.",
+    "Unter der Tafel die Reiter: Erklärung (der gesprochene Text), Befehle, Ausprobieren (Demo zum Anklicken), Fragen und Notizen, Selbsttest.",
+    "Ganz unten: Begriffe zum Vertiefen, «Wie weiter?» mit passenden nächsten Themen und «Wird erwähnt in».",
+    "«Mehr» enthält Stimme und Tempo, «Am Stück anhören», «Spickzettel» zum Drucken, «Neu erzeugen» und die Karteikarten.",
+  ]],
+  ["3. Die Landkarte", [
+    "Jede Lektion ist ein Kasten; Unterthemen hängen mit Linien an ihrem Hauptthema. Der Balken zeigt, wie viel du gesehen hast.",
+    "Das Suchfeld findet Titel und – ab drei Buchstaben – Stellen im Inhalt. Cmd+K öffnet die Suche von überall.",
+    "«Karte aufräumen» ordnet alles neu, verwandte Themen nebeneinander. «Als Liste» zeigt die Lektionen nach Thema.",
+    "Löschen: Papierkorb an der Lektion (oder lange drücken). 10 Sekunden lang lässt es sich rückgängig machen.",
+    "Darunter: Lernpfade, die letzten 7 Tage, deine Merkliste und Tipps, was du als Nächstes lernen könntest.",
+  ]],
+  ["4. Entdecken und Lernen", [
+    "Oben rechts wählst du den Modus. «Entdecken»: frei von Thema zu Thema, ohne Bewertung.",
+    "«Lernen»: Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder. Die Landkarte zeigt, was heute fällig ist.",
+    "Im Modus «Lernen» stellt der Lernbegleiter bei Fragen eine Rückfrage, statt gleich die Antwort zu geben.",
+    "Im Reiter «Üben» gibt es dann zusätzlich Fehlersuche, «Erklär es selbst» und Multiple Choice.",
+  ]],
+  ["5. Einstellungen und Sicherung", [
+    "«Aussehen»: Design, Textgrösse, Sprache der Oberfläche und «Ruhige Darstellung» (ohne Animationen).",
+    "«Lernen»: Modus und Version – «Klar strukturiert» erklärt wörtlich und mit festem Aufbau.",
+    "«Neue Lektionen»: dein Vorwissen und deine Interessen, damit Claude passende Vergleiche wählt.",
+    "«Daten und Technik»: Lade regelmässig eine Sicherung herunter. Die Lektionen liegen sonst nur in dieser App.",
+  ]],
+];
+
 export function introBox(h, { onClose = () => {} } = {}) {
+  const sec = (title, open, ...body) => { const d = h("details", { class: "intro-sec" }, h("summary", { text: title }), ...body); d.open = open; return d; };
   const box = h("section", { id: "intro", class: "note intro", "aria-label": "So funktioniert die App" },
     h("h3", { class: "hand", text: "So funktioniert die App" }),
-    h("ol", {},
-      h("li", { text: "Gib oben ein Thema ein und wähle «Lektion erstellen». Claude zeichnet es Schritt für Schritt an die Tafel und liest dazu vor." }),
-      h("li", { text: "In der Lektion steuerst du mit Wiedergabe, Zurück und Weiter – oder mit Leertaste und Pfeiltasten. Die Tastenkürzel stehen gleich hier unten." }),
-      h("li", { text: "Oben rechts wählst du den Modus: «Entdecken» zum freien Stöbern, «Lernen» mit Karteikarten, die zur Wiederholung wiederkommen." })),
-    keysList(h),
+    ...GUIDE.map(([title, points], i) => sec(title, i === 0, h("ul", {}, ...points.map((t) => h("li", { text: t }))))),
+    sec("6. Tastenkürzel", false, keysList(h)),
     h("div", { class: "controls" }, h("button", { type: "button", class: "primary", "data-act": "intro-close", text: "Verstanden", onclick: () => { box.remove(); onClose(); } })));
   return box;
 }
