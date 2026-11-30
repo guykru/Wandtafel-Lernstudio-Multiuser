@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 18:30 Uhr (zuletzt: Runde 5 – Lektion unten, Stimme, Animationen, Liste nach Thema, Karte aufräumen). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+Stand: 30.11.2026, 19:30 Uhr (zuletzt: Kopf der Lektion, Einstellungen, Suche, Ausprobieren, Anleitung). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
 
 ## Orte
 
@@ -11,7 +11,10 @@ Stand: 30.11.2026, 18:30 Uhr (zuletzt: Runde 5 – Lektion unten, Stimme, Animat
 - Mockups Animationen in Lektionen (sechs Arten und Einstellungen): https://claude.ai/artifact/Gx3ok2HjxUqYnWXQeF5SwF
 - Mockups Lernpfade, Rückblick, Tipps (A, B, C; gebaut ist A): https://claude.ai/artifact/P7KQ3TXqaxyeqdcEVRq31z
 - Mockups Liste «Nach Thema» (A, B; gebaut ist A): https://claude.ai/artifact/B6sZedFue7dc3QiAnALE8X
-- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen. Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen.
+- Mockups Kopf der Lektion (A, B, C; gebaut ist B mit Abzeichen): https://claude.ai/artifact/GtxZqPnPcHi2hco8fFUPgN
+- Mockup Einstellungen aufgeräumt (gebaut): https://claude.ai/artifact/WnEZrGeW8eC6e9ZVcf1sR1
+- Mockups Ausprobieren (A, B; gebaut ist A): https://claude.ai/artifact/E4UoeNFTh7FwkbuiieKZnx
+- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen. Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
 
 ## Zwei Modi
 
@@ -27,7 +30,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 - Links das Logo der App (Holzrahmen, grüne Tafel, «W» in Kreide) und der Titel. Dasselbe Logo ist als Seitensymbol hinterlegt und steht im Dock der Mac-App. Das Symbol im Browser-Tab von claude.ai kann die App nicht ersetzen.
 - Rechts neben dem Umschalter der Modi: Symbol-Knopf **«Ganzer Bildschirm»** (Browser-Vollbild, gilt in jeder Ansicht). Er fehlt, wenn das Fenster kein Browser-Vollbild erlaubt.
 - **Cmd+K / Ctrl+K:** Auf der Landkarte springt es ins Suchfeld. In den anderen Ansichten öffnet es das schwebende Suchfenster (Pfeiltasten wählen, Enter öffnet, Escape schliesst; solange es offen ist, gehören alle Tasten ihm). Auf dem Mac bleibt Ctrl+K in Textfeldern beim System. Einen Knopf «Suchen» gibt es seit 30.11.2026 nicht mehr.
-- **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht «So funktioniert die App» mit drei Hinweisen und der Liste der Tastenkürzel ein. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
+- **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht die Anleitung «So funktioniert die App» ein, seit 30.11.2026 in sechs Abschnitten zum Aufklappen: Lektion erstellen, In der Lektion, Landkarte, Entdecken und Lernen, Einstellungen und Sicherung, Tastenkürzel. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
 - Darunter können schliessbare Hinweise stehen (z. B. das Ergebnis eines Einlesens, wenn du die Einstellungen inzwischen verlassen hast).
 
 ## Ansichten
@@ -37,7 +40,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 | Landkarte | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Landkarte: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
 | Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Landkarte (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
 | Karteikarten | Modus Entdecken: durchblättern. Modus Lernen: fällige Karten wiederholen, darunter alle Karten und die schwierigen Karten (die Liste zieht nach jeder Bewertung nach). «Karten bearbeiten» für eigene Karten |
-| Einstellungen | Zwei Spalten: Darstellung (mit Animationen), Lernen (mit Modus und Lernhilfen), Stimme und Wiedergabe, Technik. Jede Änderung wird sofort gespeichert; geschrieben wird nur das geänderte Feld. Dazu Sicherung, «App aktualisieren», Status des Fensters mit zwei Protokollen |
+| Einstellungen | Seit 30.11.2026 fünf Kästen mit Sprungmarken oben: Aussehen (Design, Textgrösse, Kopf der Landkarte, Sprache, Ruhige Darstellung; Animationen einzeln zugeklappt), Lernen (Modus, Version; Lernhilfen zugeklappt), Neue Lektionen (Vorwissen, Interessen, Länge, Sprache), Stimme und Wiedergabe, Daten und Technik (Task-ID, Sicherung, «App aktualisieren», Zustand des Fensters und Protokolle zugeklappt). Jede Änderung wird sofort gespeichert; «Gespeichert» steht oben |
 
 ### Landkarte: Kopfbereich
 
@@ -59,6 +62,8 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - **PDF:** Die PDF-Bibliothek (pdf.js 3.11.174 von cdnjs) wird seit 30.11.2026 mit Prüfsumme geladen. Lädt sie nicht, sagt die Meldung «Die PDF-Bibliothek konnte nicht geladen werden …». Siehe «Offene Punkte».
 
 ### Landkarte: Suchfeld
+
+- **Seit 30.11.2026:** Im Inhalt zählt ein Treffer nur am Wortanfang («az» findet «Azure», nicht «Kapazität»), ab 5 Zeichen auch mitten im Wort. Der Inhalt wird erst ab 3 Zeichen durchsucht; Titel gelten ab dem ersten (ebenfalls am Wortanfang). Vorschläge: Titel zuerst, darunter unter «Im Inhalt» höchstens drei gedämpft, die Fundstelle markiert – auch in der Schnellsuche (Cmd+K). Die Liste unter der Karte ist zugeklappt («Im Inhalt gefunden: n Lektionen»).
 
 - Beim Tippen erscheint unter dem Feld eine Liste mit Vorschlägen: zuerst Lektionen mit dem Begriff im Titel, dann Treffer im Inhalt (mit Ort, z. B. «Schritt 3»). Höchstens acht.
 - Pfeiltasten wählen, Enter öffnet die gewählte Lektion (bei einem Treffer im Inhalt beim passenden Schritt), Escape schliesst die Liste und lässt den Text stehen.
@@ -117,7 +122,8 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 
 ## Lektion
 
-- **Kopf:** Stand, Quelle und Umfang stehen in einer Zeile. Die Quellen sind zugeklappt («5 Quellen»). «Aktuelle Probleme» und «In der Praxis» sind zugeklappt kurze Knöpfe nebeneinander.
+- **Kopf (seit 30.11.2026, Variante B):** Abzeichen in einer Zeile: «Inhalt» (klappt das Inhaltsverzeichnis zu/auf, bleibt gespeichert), «Stand …», «n Schritte · ~m Min.» (klare Version), «Quelle: Website» (nur bei Website), «Quellen», «In der Praxis», «aktuelle Probleme» (orange) und gelb «Cloud-Thema: ändert sich oft» bzw. «Schnellversion: evtl. veraltet». «Recherchiert» bleibt oben rechts.
+- **Inhaltsverzeichnis:** alle Schritte mit vollem Titel in drei Spalten (von oben nach unten), gesehene mit Häkchen, der aktuelle gelb; schmal eine Spalte.
 - **Schritte:** Gesehene Schritte tragen ein Häkchen.
 - **Bedienleiste:** oben die Satzleiste («Satz 3 / 4», «Schritt wiederholen»), darunter «Zurück», «Wiedergabe» (hervorgehoben), «Weiter», «Vollbild», «Mehr». Beides bleibt beim Scrollen am unteren Fensterrand (auf Fenstern unter 520 px Höhe nicht).
   - **Schmale Fenster (bis 600 px):** Die Leiste bleibt niedrig (rund 105 statt 187 px): Satzleiste in einer Zeile, «Schritt wiederholen» als Symbol ↻, alle fünf Knöpfe in einer Reihe. «Schritt 1 / 5 · 2 gesehen» ist dort nur im Vollbild sichtbar; sonst steht die Angabe in der Schrittleiste darüber.
@@ -141,6 +147,13 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
   Bei einem neuen Schritt (auch per Klick auf den Schritt-Knopf) gilt wieder «Erklärung» – ausser du tippst gerade im offenen Reiter oder hast dort Fragen angefangen; dann bleibt er stehen. Ein Punkt am Reiter zeigt Inhalt an. Pfeiltasten, Pos1 und Ende wechseln den Reiter.
 - Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16).
 - Themen anklicken: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». «Schliessen» gibt den Fokus an den angeklickten Begriff zurück.
+
+## Ausprobieren (seit 30.11.2026, Variante A)
+
+- Demo mit einem Schalter: beide Zustände nebeneinander («Aus» / «Ein», die Ausgangslage markiert), der aktive hervorgehoben, Wirkung als ↑ / ↓. Vorleser hören die Folge weiterhin.
+- Unter jeder Demo ein Merksatz («Merke: …»), sofern Claude ihn geschrieben hat (neue Lektionen).
+- **«Echt ansehen»:** geprüfte Links aus der gründlichen Recherche (Video, Hersteller-Demo, Lab; «✓ aus der Recherche», mit Kanal und Jahr) und immer ein Link «Videos auf YouTube suchen» zu Lektion und Schritt. Die Schnellversion speichert keine festen Links (Claude würde Adressen erfinden). Bei eigenen Unterlagen keine YouTube-Suche.
+- Bestehende Lektionen bekommen Merksätze und Videos erst beim Neuerzeugen bzw. Recherchieren.
 
 ## Animationen in Lektionen
 
@@ -303,7 +316,7 @@ Unter Einstellungen → «In diesem Fenster»:
 
 **Als Nächstes**
 
-- Keine offenen Aufträge (alle fünf Aufträge vom 30.11.2026 erledigt).
+- Keine offenen Aufträge.
 
 **Von Guy zurückgestellt (30.11.2026, vorerst nicht beachten)**
 
@@ -324,7 +337,7 @@ Unter Einstellungen → «In diesem Fenster»:
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1048 Tests), von sechsundvierzig unabhängigen Reviews durchgesehen (darunter vier Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1075 Tests), von zweiundfünfzig unabhängigen Reviews durchgesehen (darunter vier Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -339,10 +352,11 @@ Automatisch getestet (1048 Tests), von sechsundvierzig unabhängigen Reviews dur
 11. Mehrere und alle Lektionen löschen mit echten Daten (bei «alle» die Sicherung zuerst herunterladen und wieder einlesen).
 12. Pause mitten im Satz mit der Claude-Stimme, kurz und nach mehreren Minuten.
 13. Symbolknöpfe im Kontrastmodus des Systems.
-14. **Runde 5 (30.11.2026):** «Karte aufräumen» mit den echten Lektionen (stehen verwandte Themen zusammen?), Liste «Nach Thema» auf dem Mac, Stimme bei Sätzen mit vielen englischen Fachbegriffen.
-15. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
-16. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
-17. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
+14. **Ausprobieren und Videos:** Findet der geplante Task bei «Gründlich recherchieren» ein passendes YouTube-Video, und öffnet der Link aus der App?
+15. **Runde 5 (30.11.2026):** «Karte aufräumen» mit den echten Lektionen (stehen verwandte Themen zusammen?), Liste «Nach Thema» auf dem Mac, Stimme bei Sätzen mit vielen englischen Fachbegriffen.
+16. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
+17. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
+18. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
 
 ## Aufbau des Codes
 
@@ -352,7 +366,7 @@ Automatisch getestet (1048 Tests), von sechsundvierzig unabhängigen Reviews dur
 - Sofort starten: `live-create.js` (begleitet eine entstehende Lektion: speichern, öffnen, wachsen lassen, Abgleich übergehen), `generate.js` (`onDraft`, Anhang parallel), `player.js` (`more()`), `lesson-view.js` (`cur.grow`, `cur.settle`). Tests: `tests/sofort-generate.test.js`, `tests/sofort-app.test.js`.
 - Kopfzeile: `logo.js` (Logo, Seitensymbol, Dock), `fullscreen.js` (Browser-Vollbild über einen Soll-Zustand).
 - Landkarte: `map-view.js` (365 Zeilen, Limit 480), `paths-view.js` (Zeilen der Lernpfade), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
-- Lektion: `lesson-view.js` (463 Zeilen, Limit 480), `lesson-lower.js` (unterer Teil: Begriffe, «Wie weiter?», Rückverweise, Bild hinzufügen, Löschen), `lesson-grow.js` (wachsende Schrittleiste, `watchIdle` für den wartenden Neuaufbau), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
+- Lektion: `lesson-view.js` (Limit 480), `lesson-head.js` (Abzeichen im Kopf, «Inhalt»), `lesson-lower.js` (unterer Teil: Begriffe, «Wie weiter?», Rückverweise, Bild hinzufügen, Löschen), `lesson-grow.js` (wachsende Schrittleiste, `watchIdle` für den wartenden Neuaufbau), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
 - Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
 - Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
 - Übergreifend: `extras.js`, `backup.js` (auch `saveBackup` für Einstellungen und «Alle Lektionen löschen»), `queue-run.js`, `sources.js` (Eingabe einordnen, PDF, nächster Lauf), `voice.js`, `voice-log.js`, `jump-log.js` (Sprünge, Neuladen, Hänger, Vollbild).
