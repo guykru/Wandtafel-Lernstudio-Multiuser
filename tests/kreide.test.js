@@ -104,3 +104,29 @@ test("App: mit dem Standard läuft «Wiedergabe» durch alle Schritte, ohne Auto
   $('[data-act="play"]').click();
   await waitFor(() => /5 \/ 5/.test(win.document.body.textContent));
 });
+
+// ---------- Stumm-Knopf ----------
+import { lessonAction } from "../src/keys.js";
+import { fakeSynth } from "./fakes.js";
+test("Stumm: ein Knopf in der Bedienleiste schaltet die Stimme aus und wieder auf die vorherige; Taste M", async () => {
+  const synth = fakeSynth();
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "system", listenThrough: false, autoPlay: false });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  win.speechSynthesis = synth; win.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f });
+  await tick(); await tick();
+  const $ = (s) => win.document.querySelector(s);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="mute"]'));
+  const b = $('[data-act="mute"]');
+  assert.ok($(".playbar").contains(b)); assert.equal(b.closest("#lesson-more"), null);
+  assert.equal($("#voice-mode").value, "system"); assert.equal(b.getAttribute("aria-pressed"), "false");
+  b.click(); await tick();
+  assert.equal($("#voice-mode").value, "off"); assert.equal(b.getAttribute("aria-pressed"), "true");
+  b.click(); await tick();
+  assert.equal($("#voice-mode").value, "system"); assert.equal(b.getAttribute("aria-pressed"), "false");
+  // die Auswahl im Menü «Mehr» hält den Knopf aktuell
+  $("#voice-mode").value = "off"; $("#voice-mode").dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal(b.getAttribute("aria-pressed"), "true");
+  assert.equal(lessonAction({ key: "m", target: win.document.body }), "mute");
+  assert.equal(lessonAction({ key: "M", target: win.document.body, repeat: true }), null);
+});

@@ -81,7 +81,16 @@ export function showLesson(ctx) {
   // Spricht nicht die gewählte Claude-Stimme (Limit, Ausfall, Fenster ohne sie), steht der Grund dauerhaft oben in der Lektion (ohne Scrollen sichtbar).
   const voiceHint = h("p", { id: "voice-hint", class: "voice-hint", role: "status" });
   const showVoiceHint = () => { const t = voiceHintText(voice); if (voiceHint.textContent !== t) voiceHint.textContent = t; voiceHint.hidden = !t; };
-  voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); });
+  // Stumm (30.11.2026): ein Klick in der Bedienleiste schaltet die Stimme aus und wieder auf die vorherige.
+  let lastVoice = voiceSel.value !== "off" ? voiceSel.value : voice.available().find((m) => m !== "off") ?? "off";
+  const muteBtn = h("button", { type: "button", "data-act": "mute", text: "Stumm", title: "Stimme aus oder ein (Taste M)", onclick: () => {
+    voiceSel.value = voiceSel.value === "off" ? lastVoice : "off";
+    voiceSel.dispatchEvent(new win.Event("change", { bubbles: true }));
+  } });
+  muteBtn.hidden = !voice.available().some((m) => m !== "off");
+  const showMute = () => { if (voiceSel.value !== "off") lastVoice = voiceSel.value; muteBtn.setAttribute("aria-pressed", String(voiceSel.value === "off")); };
+  showMute();
+  voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); showMute(); });
   showVoiceHint();
 
   const busy = state.busy ?? (state.busy = new Map()), busyOf = () => busy.get(cur.id)?.kind ?? null, release = (m) => { if (busy.get(cur.id) === m) busy.delete(cur.id); }; // laufende Arbeiten je Lektion als Marker ({ kind }), über erneutes Öffnen hinweg; gelöscht wird nur der eigene
@@ -242,7 +251,7 @@ export function showLesson(ctx) {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
-    replay: () => replayBtn.click(), focus: () => focusBtn.click(), step: (i) => { if (i < lesson.steps.length) toStep(i); },
+    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (i) => { if (i < lesson.steps.length) toStep(i); },
   };
   onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no", tabindex: "-1" }); // Ziel für den Fokus, wenn ein Schrittwechsel den fokussierten Knopf ersetzt
@@ -412,7 +421,7 @@ export function showLesson(ctx) {
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
-        count, h("span", { class: "grow" }), editBtn, focusBtn,
+        muteBtn, count, h("span", { class: "grow" }), editBtn, focusBtn,
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),

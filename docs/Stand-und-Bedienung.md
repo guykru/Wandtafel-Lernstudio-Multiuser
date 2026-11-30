@@ -405,3 +405,4 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - **Kein Hineinzoomen mehr:** Die Kamera des Erzählmodus ist entfernt (sie schnitt Elemente am Rand ab). Die eigene Zoom-Animation einzelner Lektionen bleibt und ist wie bisher abschaltbar.
 - **Keine Nummern mehr** an den Elementen (waren nicht selbsterklärend).
 - **«Inhalt» (Schrittübersicht) ist anfangs zugeklappt;** aufgeklappt bleibt sie offen (Einstellung `tocShown`).
+- **Stumm-Knopf** in der Bedienleiste (neben «Weiter», Taste M): schaltet die Stimme aus und wieder auf die vorherige. Die Auswahl der Stimme im Menü «Mehr» bleibt.
