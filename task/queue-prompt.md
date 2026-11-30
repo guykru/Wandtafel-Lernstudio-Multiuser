@@ -62,9 +62,9 @@ Demo-Formen (für "demo"):
   "baseEffects": [ { "text": "CPU", "dir": "up" } ], "takeaway": "Die Kernaussage der Demo in einem Satz" }
 { "type": "window", "title": "Fenstertitel", "start": "w1",
   "screens": [ { "id": "w1", "heading": "Abschnitt", "fields": [ { "label": "Feld", "value": "Wert" } ],
-    "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ] }
+    "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ], "takeaway": "Kernaussage in einem Satz" }
 { "type": "slider", "prompt": "Was passiert, wenn der Wert steigt?", "label": "Grösse, die sich ändert", "unit": "Einheit", "min": 0, "max": 100, "step": 10, "start": 20,
-  "ranges": [ { "upTo": 40, "text": "Folge bis 40 in einem Satz", "highlight": ["a"] }, { "upTo": 100, "text": "Folge darüber in einem Satz", "highlight": ["b"] } ] }
+  "ranges": [ { "upTo": 40, "text": "Folge bis 40 in einem Satz", "highlight": ["a"] }, { "upTo": 100, "text": "Folge darüber in einem Satz", "highlight": ["b"] } ], "takeaway": "Kernaussage in einem Satz" }
 
 Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").

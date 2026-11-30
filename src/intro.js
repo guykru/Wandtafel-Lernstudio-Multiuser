@@ -4,11 +4,12 @@ import { keysList } from "./keys.js";
 
 const GUIDE = [
   ["1. Eine Lektion erstellen", [
-    "Auf der Landkarte «+ Neue Lektion» wählen, ein Thema eintippen und «Lektion erstellen» drücken.",
+    "Auf der Landkarte «Neue Lektion» wählen (im ausführlichen Kopf ist das Feld immer offen), ein Thema eintippen und «Lektion erstellen» drücken.",
     "Statt eines Themas geht auch eine Quelle: unter «Oder aus:» Bilder, eine Website-Adresse, eigener Text oder ein PDF.",
-    "Rechts im Feld legst du die Länge fest: Normal (5–8 Schritte), Nach Thema oder Lang.",
+    "Neben dem Feld legst du die Länge fest: Normal (5–8 Schritte), Nach Thema oder Lang.",
     "Die Lektion öffnet, sobald Schritt 1 fertig ist; die übrigen Schritte erscheinen nach und nach.",
-    "Zuerst entsteht eine Schnellversion aus dem Wissen von Claude. «Mehr» → «Gründlich recherchieren» prüft sie gegen aktuelle Quellen.",
+    "Zuerst entsteht eine Schnellversion aus dem Wissen von Claude. «Mehr» → «Gründlich recherchieren» prüft sie gegen aktuelle Quellen und sucht ein passendes Video.",
+    "Bekannte aktuelle Probleme stehen oben als Abzeichen; «Nur Probleme und Praxis prüfen» frischt sie auf, ohne die Lektion zu ersetzen.",
   ]],
   ["2. In der Lektion", [
     "Oben: Abzeichen mit Stand, Umfang, Quellen und «In der Praxis». «Inhalt» klappt die Liste der Schritte auf und zu.",
@@ -21,7 +22,7 @@ const GUIDE = [
     "Jede Lektion ist ein Kasten; Unterthemen hängen mit Linien an ihrem Hauptthema. Der Balken zeigt, wie viel du gesehen hast.",
     "Das Suchfeld findet Titel und – ab drei Buchstaben – Stellen im Inhalt. Cmd+K öffnet die Suche von überall.",
     "«Karte aufräumen» ordnet alles neu, verwandte Themen nebeneinander. «Als Liste» zeigt die Lektionen nach Thema.",
-    "Löschen: Papierkorb an der Lektion (oder lange drücken). 10 Sekunden lang lässt es sich rückgängig machen.",
+    "Löschen: Papierkorb an der Lektion (Maus darüber, auf Touch lange drücken) oder Taste Entf. 10 Sekunden lang lässt es sich rückgängig machen. «Lektionen löschen» markiert mehrere auf einmal.",
     "Darunter: Lernpfade, die letzten 7 Tage, deine Merkliste und Tipps, was du als Nächstes lernen könntest.",
   ]],
   ["4. Entdecken und Lernen", [
@@ -34,6 +35,7 @@ const GUIDE = [
     "«Aussehen»: Design, Textgrösse, Sprache der Oberfläche und «Ruhige Darstellung» (ohne Animationen).",
     "«Lernen»: Modus und Version – «Klar strukturiert» erklärt wörtlich und mit festem Aufbau.",
     "«Neue Lektionen»: dein Vorwissen und deine Interessen, damit Claude passende Vergleiche wählt.",
+    "«Stimme und Wiedergabe»: Claude-Stimme oder eingebaute Stimme, Tempo, automatisches Weiterlaufen.",
     "«Daten und Technik»: Lade regelmässig eine Sicherung herunter. Die Lektionen liegen sonst nur in dieser App.",
   ]],
 ];

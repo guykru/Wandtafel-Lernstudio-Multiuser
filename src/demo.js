@@ -73,7 +73,7 @@ function renderToggle(el, demo, onHighlight) {
 // Ein Schalter (Variante A): beide Zustände nebeneinander, der aktive hervorgehoben, Wirkung mit ↑ ↓.
 function compare(el, demo, state, result) {
   const doc = el.ownerDocument, s = demo.switches[0];
-  const effects = (list) => { const ul = node(doc, "ul", "effects"); for (const e of list ?? []) { const li = node(doc, "li", e.dir, `${e.dir === "up" ? "↑" : "↓"} ${e.text}`); li.setAttribute("translate", "no"); ul.appendChild(li); } return ul; };
+  const effects = (list) => { if (!list?.length) return null; const ul = node(doc, "ul", "effects"); for (const e of list ?? []) { const li = node(doc, "li", e.dir, `${e.dir === "up" ? "↑" : "↓"} ${e.text}`); li.setAttribute("translate", "no"); ul.appendChild(li); } return ul; };
   const card = (on) => {
     const r = evaluateToggle(demo, { [s.id]: on });
     const c = node(doc, "div", "demo-state");
@@ -82,7 +82,7 @@ function compare(el, demo, state, result) {
     if (on === s.on) hd.append(" ", node(doc, "span", "state-start", "· Ausgangslage"));
     const tx = node(doc, "p", "state-text", r.text); tx.setAttribute("translate", "no");
     const o = (demo.outcomes ?? []).find((x) => x.text === r.text && x.when?.[s.id] === on);
-    c.append(hd, tx, effects(o ? o.effects : demo.baseEffects)); // ohne passende Folge gilt die Ausgangslage mit ihrer Wirkung
+    c.append(hd, tx); const ef = effects(o ? o.effects : demo.baseEffects); if (ef) c.append(ef); // ohne passende Folge gilt die Ausgangslage mit ihrer Wirkung
     return c;
   };
   const off = card(false), onC = card(true);
@@ -181,7 +181,7 @@ export function renderDemo(el, demo, { onHighlight = () => {} } = {}) {
 
 // «Echt ansehen» (30.11.2026): geprüfte Links aus der gründlichen Recherche (watch), dazu immer eine YouTube-Suche zum Thema.
 const KIND = { video: "▶", doc: "📄", lab: "🧪" };
-export function renderWatch(el, { watch = [], query = "" } = {}) {
+export function renderWatch(el, { watch = [], query = "", quick = false } = {}) {
   const doc = el.ownerDocument;
   const box = node(doc, "div", "demo-real");
   box.appendChild(node(doc, "h4", "", "Echt ansehen"));
@@ -202,6 +202,6 @@ export function renderWatch(el, { watch = [], query = "" } = {}) {
   if (q) link(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Videos auf YouTube suchen", node(doc, "span", "real-note", "Suche, kein geprüfter Link"), "video");
   if (!links.children.length) return;
   box.appendChild(links);
-  if (!watch.length) box.appendChild(node(doc, "p", "meta", "Geprüfte Videos und Hersteller-Demos kommen mit «Gründlich recherchieren»."));
+  if (!watch.length && quick) box.appendChild(node(doc, "p", "meta", "Geprüfte Videos und Hersteller-Demos kommen mit «Gründlich recherchieren»."));
   el.appendChild(box);
 }
