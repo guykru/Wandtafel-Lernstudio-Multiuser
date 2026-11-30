@@ -673,16 +673,16 @@ export const EN = new Map([
 "Clearly structured"
 ],
 [
-"Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo.",
-"For learners on the autism spectrum: unambiguous, literal language, a fixed structure from the overview to the detail, a preview of length and next step, calm display, your own pace."
+"Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung.",
+"For learners on the autism spectrum: unambiguous, literal language, a fixed structure from the overview to the detail, a preview of length and next step, calm display."
 ],
 [
 "Standard",
 "Standard"
 ],
 [
-"Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen.",
-"Explained more loosely, with drawing animations and automatic advance."
+"Lockerer erklärt, mit Zeichen-Animationen.",
+"Explained more loosely, with drawing animations."
 ],
 [
 "App aktualisieren",

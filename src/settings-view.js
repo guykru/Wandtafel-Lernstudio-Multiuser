@@ -71,9 +71,9 @@ export async function showSettings(ctx) {
   modeClear.addEventListener("change", preset); modeNormal.addEventListener("change", preset);
   const modeBox = h("fieldset", { class: "modes" }, h("legend", { text: "Version" }),
     h("label", { class: "mode" }, modeClear, h("span", {}, h("strong", { text: "Klar strukturiert" }),
-      h("span", { class: "meta", text: " Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung, eigenes Tempo." }))),
+      h("span", { class: "meta", text: " Für Lernende im Autismus-Spektrum: eindeutige, wörtliche Sprache, fester Aufbau vom Gesamtbild zum Detail, Vorschau auf Umfang und nächsten Schritt, ruhige Darstellung." }))),
     h("label", { class: "mode" }, modeNormal, h("span", {}, h("strong", { text: "Standard" }),
-      h("span", { class: "meta", text: " Lockerer erklärt, mit Zeichen-Animationen und automatischem Weiterlaufen." }))));
+      h("span", { class: "meta", text: " Lockerer erklärt, mit Zeichen-Animationen." }))));
   // Zweck: frei entdecken oder gezielt lernen (mit Wiederholen nach Abstand und Lernbegleiter)
   const purposeExplore = h("input", { id: "purpose-explore", type: "radio", name: "purpose", value: "explore" });
   const purposeLearn = h("input", { id: "purpose-learn", type: "radio", name: "purpose", value: "learn" });

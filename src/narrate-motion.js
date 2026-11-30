@@ -61,7 +61,11 @@ export function createMotion({ svg, textEl }) {
     ptr.classList.remove("hidden"); ptr.classList.add("writing");
     ptr.style.transition = `transform ${HOP}ms ease-out`;
     to(seg.getAttribute("x1"), seg.getAttribute("y1"));
-    trace = win?.setTimeout(() => { trace = null; ptr.style.transition = `transform ${Math.max(200, ms - HOP)}ms linear`; to(seg.getAttribute("x2"), seg.getAttribute("y2")); }, HOP) ?? null;
+    const run = Math.max(200, ms - HOP);
+    trace = win?.setTimeout(() => {
+      ptr.style.transition = `transform ${run}ms linear`; to(seg.getAttribute("x2"), seg.getAttribute("y2"));
+      trace = win.setTimeout(() => { trace = null; ptr.classList.remove("writing"); ptr.style.transition = ""; }, run); // Strich fertig: die Kreide ruht am Pfeilende
+    }, HOP) ?? null;
   }
 
   return {
@@ -77,7 +81,7 @@ export function createMotion({ svg, textEl }) {
       }
     },
     // Der Zeiger ist ein Kreidestück; es gleitet (CSS) statt zu springen.
-    // how.arrow: diesen Pfeil nachziehen (Dauer how.rest); how.tap: das Element antippen.
+    // how.arrow: diesen Pfeil nachziehen (Dauer how.rest); sonst das Element antippen.
     pointer(id, how = {}) {
       const ptr = svg.querySelector("g.pointer");
       if (!on || !ptr) return;
@@ -96,6 +100,7 @@ export function createMotion({ svg, textEl }) {
       const g = byId(svg, id);
       if (g && win) { g.classList.add("tapped"); taps.push({ g, timer: win.setTimeout(() => g.classList.remove("tapped"), 1400) }); }
     },
+    rest() { calm(); },
     end() { calm(); },
     stop() { land(); calm(); },
   };

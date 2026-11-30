@@ -32,6 +32,24 @@ test("Kreide fliegt beim Wort zum erwähnten Element und tippt es an", async () 
   assert.ok(el(svg, "a").classList.contains("tapped"));
   assert.ok(svg.querySelector("g.pointer g.hand rect.chalk"));
 });
+test("Pause beendet das Nachziehen sofort (Prüfer W2)", async () => {
+  const { svg, player, timer, next } = setupNarr();
+  player.go(0); await tick(); timer.advance(1700); await next(); timer.advance(900);
+  assert.ok(ptr(svg).classList.contains("writing"));
+  player.pause();
+  assert.equal(ptr(svg).classList.contains("writing"), false);
+  assert.equal(ptr(svg).style.transition, "");
+});
+test("Erwähnungen: nur ganze Wörter und Namen ab 4 Zeichen; nicht in Sätzen mit eigenem Zeigeziel (Prüfer K1, K2)", async () => {
+  const raw = sampleLesson(); const st = raw.steps[0];
+  st.scene.elements.push({ type: "box", id: "c", col: 4, row: 0, label: "Host" }, { type: "box", id: "d", col: 4, row: 1, label: "Ein" });
+  st.lines.push({ text: "Ein Hostname steht dort.", language: "de", reveal: [] });
+  assert.deepEqual(planStep(st, st.scene.elements).lines[2].mentions, []);
+  const { svg, player, timer, next } = setupNarr({ mutate: (r) => { third(r); r.steps[0].lines[2].focus = "b"; } });
+  player.go(0); await tick(); timer.advance(1700); await next(); timer.advance(1500); await next(); timer.advance(400);
+  assert.equal(el(svg, "a").classList.contains("tapped"), false);
+  assert.ok(el(svg, "b").classList.contains("focus"));
+});
 test("Ruhig: die Kreide folgt keinen Erwähnungen", async () => {
   const { svg, player, timer, next } = setupNarr({ mode: "calm", mutate: third });
   player.go(0); await tick(); timer.advance(1700); await next(); timer.advance(1500); await next(); timer.advance(400);
@@ -46,6 +64,7 @@ test("Kreide zieht den Pfeil nach: vom Anfang zum Ende, über die Dauer des Stri
   assert.equal(ptr(svg).style.transform, `translate(${line.getAttribute("x1")}px, ${line.getAttribute("y1")}px)`, "zuerst an den Anfang");
   await waitFor(() => ptr(svg).style.transform === `translate(${line.getAttribute("x2")}px, ${line.getAttribute("y2")}px)`);
   assert.match(ptr(svg).style.transition, /linear/);
+  await waitFor(() => !ptr(svg).classList.contains("writing")); // Strich fertig: die Kreide schreibt nicht mehr (Prüfer W2)
   await next(); // Schritt zu Ende
   assert.equal(ptr(svg).classList.contains("writing"), false);
   assert.equal(ptr(svg).style.transition, "");
@@ -74,6 +93,10 @@ test("«Am Stück» als Standard: Wiedergabe läuft bis zum Schluss, auch über 
   player.go(0); await waitFor(() => steps.at(-1) === 4);
   await waitFor(() => !player.state().playing);
 });
+test("isThrough() gilt auch mit dem Standard (kein «Weiter mit →»-Hinweis, Prüfer W1)", () => {
+  assert.equal(setupPlay({ listenThrough: () => true }).player.isThrough(), true);
+  assert.equal(setupPlay({ listenThrough: () => false }).player.isThrough(), false);
+});
 test("«Am Stück» ausgeschaltet: wie bisher (hält nach dem Schritt)", async () => {
   const { player, steps } = setupPlay({ autoPlay: false, listenThrough: () => false });
   player.go(0); await tick(); await tick(); await tick();
@@ -98,11 +121,11 @@ test("Einstellung «am Stück abspielen»: Standard ein (auch bei bestehenden Ei
   $("#set-listen-through").closest("form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
   await waitFor(() => db.data.get("settings/main").listenThrough === false);
 });
-test("App: mit dem Standard läuft «Wiedergabe» durch alle Schritte, ohne Auto-Play", async () => {
+test("App: ohne Stimme (aus oder stumm) läuft nichts von selbst durch – eigenes Lesetempo (Prüfer W3)", async () => {
   const { win, $ } = await boot({ autoPlay: false, autoChosen: true, voice: "off" });
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="play"]'));
-  $('[data-act="play"]').click();
-  await waitFor(() => /5 \/ 5/.test(win.document.body.textContent));
+  $('[data-act="next"]').click(); await tick(); await tick(); await tick(); await tick();
+  assert.match(win.document.body.textContent, /Schritt 2 \/ 5/);
 });
 
 // ---------- Stumm-Knopf ----------
@@ -129,4 +152,16 @@ test("Stumm: ein Knopf in der Bedienleiste schaltet die Stimme aus und wieder au
   assert.equal(b.getAttribute("aria-pressed"), "true");
   assert.equal(lessonAction({ key: "m", target: win.document.body }), "mute");
   assert.equal(lessonAction({ key: "M", target: win.document.body, repeat: true }), null);
+});
+test("App: mit Stimme läuft «Wiedergabe» bis zum Schluss durch, ohne Auto-Play; «Weiter» unterwegs hält sie nicht auf", async () => {
+  const synth = fakeSynth();
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "system", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  win.speechSynthesis = synth; win.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f });
+  await tick(); await tick();
+  const $ = (s) => win.document.querySelector(s);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="play"]'));
+  await waitFor(() => /Schritt 5 \/ 5/.test(win.document.body.textContent));
+  assert.doesNotMatch($("#next-up")?.textContent ?? "", /Weiter mit →/);
 });

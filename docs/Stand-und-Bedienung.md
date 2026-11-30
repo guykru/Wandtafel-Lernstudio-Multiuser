@@ -406,3 +406,6 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - **Keine Nummern mehr** an den Elementen (waren nicht selbsterklärend).
 - **«Inhalt» (Schrittübersicht) ist anfangs zugeklappt;** aufgeklappt bleibt sie offen (Einstellung `tocShown`).
 - **Stumm-Knopf** in der Bedienleiste (neben «Weiter», Taste M): schaltet die Stimme aus und wieder auf die vorherige. Die Auswahl der Stimme im Menü «Mehr» bleibt.
+- **Am Stück, Einzelheiten:** Gilt nur mit hörbarer Stimme. Ist die Stimme aus oder stumm, bleibt es beim eigenen Lesetempo (dann gelten «Schritte automatisch nacheinander abspielen» und «wartet nach Demo oder Bild» wie früher). «Weiter», «Zurück», die Schrittübersicht und «Schritt wiederholen» springen nur; die Wiedergabe läuft von dort weiter bis zum Schluss. Nur «Pause» hält an. Das gilt in beiden Versionen, auch in «Klar strukturiert».
+- Ältere Stellen in diesem Dokument, die Auto-Play, den Halt nach Demo oder Bild, das Stehenbleiben in «Klar strukturiert» oder einen offenen «Inhalt» als Standard beschreiben, gelten nur noch mit ausgeschaltetem «am Stück» bzw. sind durch diesen Abschnitt ersetzt.
+- Erwähnungen für die Kreide: nur ganze Wörter und Namen ab 4 Zeichen; Sätze mit eigenem Zeigeziel (`focus`) behalten dieses.

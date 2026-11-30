@@ -39,14 +39,13 @@ export function planStep(step, elements) {
     links.sort((p, q) => p.at - q.at);
     // Erwähnungen: Wörter, die ein anderes Element der Tafel beim Namen nennen (die Kreide zeigt dann dorthin, wenn es schon dasteht).
     const mentions = [];
-    for (const how of ["exact", "prefix"]) {
-      for (const [id, e] of byId) {
-        if (e.type === "arrow" || ids.includes(id) || mentions.some((m) => m.id === id) || labelOf(e).trim().length < 3) continue;
-        const m = findWordBy(how, labelOf(e), words, taken);
-        if (!m) continue;
-        mentions.push({ id, at: m.at, len: m.len });
-        for (let j = m.at; j < m.at + m.len; j++) taken.add(j);
-      }
+    // Nur ganze Wörter und Namen ab 4 Zeichen (sonst träfe «Host» auch «Hostname»); nicht, wenn der Satz ein eigenes Zeigeziel (focus) hat.
+    for (const [id, e] of l.focus ? [] : byId) {
+      if (e.type === "arrow" || ids.includes(id) || labelOf(e).trim().length < 4) continue;
+      const m = findWordBy("exact", labelOf(e), words, taken);
+      if (!m) continue;
+      mentions.push({ id, at: m.at, len: m.len });
+      for (let j = m.at; j < m.at + m.len; j++) taken.add(j);
     }
     mentions.sort((p, q) => p.at - q.at);
     for (const { id } of links) if (!tints.has(id)) tints.set(id, (tints.size % TINTS) + 1);
@@ -145,7 +144,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
   function mention(k, w) {
     const m = plan.lines[k]?.mentions.find((x) => x.at === w && visible(byId(svg, x.id)));
     if (!m) return;
-    aim = m.id; pointAt(svg, m.id); board.pointer(m.id, { tap: true });
+    aim = m.id; pointAt(svg, m.id); board.pointer(m.id);
   }
   // Die Animation eines Satzes läuft, sobald ihr Ziel dasteht: Zustand, Zähler, Vorher/Nachher an ihrem Element,
   // «flow» sobald die Pfeile dieses Satzes erschienen sind (andere müssen nur sichtbar sein, wie bisher) – dann über den Rest des Satzes.
@@ -194,7 +193,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     },
     active: () => !!plan,
     mode: () => now,
-    // Sätze vor «upto» stehen schon (Spulen, Sprung, show): ohne Takt, Nummern in ihrer Reihenfolge.
+    // Sätze vor «upto» stehen schon (Spulen, Sprung, show): ohne Takt.
     quiet(upto) {
       if (!plan) return;
       for (let k = 0; k < Math.min(upto, plan.lines.length); k++) finish(k, true);
@@ -234,6 +233,8 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     },
     // Nach onStep der Ansicht: anklickbare Elemente beschriften (calm).
     afterStep() { if (plan) board.label(); },
+    // Pause oder Unterbrechung: die Kreide hält still (kein Nachziehen, kein Antippen unterwegs).
+    rest() { if (plan) board.rest(); },
     stop() { unsay(); board.stop(); },
   };
 }

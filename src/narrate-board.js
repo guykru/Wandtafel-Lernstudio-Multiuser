@@ -1,5 +1,5 @@
 // Erzählmodus an der Tafel: was zusätzlich zur Zeichnung entsteht.
-// Beide Modi: Nummern in der Reihenfolge des Erscheinens. calm: der aktuelle Satz als Notiz beim Element (mit gestrichelter
+// calm: der aktuelle Satz als Notiz beim Element (mit gestrichelter
 // Linie), Klick oder Enter auf ein Element spricht seinen Satz nochmals. Alles ohne Bewegung; was sich in story bewegt,
 // steht in narrate-motion.js.
 import { BOARD, layoutScene } from "./scene.js";
@@ -150,6 +150,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
       showNote(last);
     },
     pointer(id, how) { if (mode === "story") motion.pointer(id, how); },
+    rest() { motion.rest(); },
     line(k, L, replay = false) {
       last = k; latest = null;
       // Nochmals sprechen: alles steht schon; die Notiz gehört zum letzten Element des Satzes.
