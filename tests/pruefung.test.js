@@ -504,3 +504,10 @@ test("Eingabe für ein neues Thema: die Tabulator-Reihenfolge ist Feld, Länge, 
   assert.deepEqual([...row.children].map((n) => n.id || n.getAttribute("data-act") || n.tagName), [$("#new-topic").id, row.querySelector("select").id || "SELECT", row.querySelector(".primary").id || row.querySelector(".primary").getAttribute("data-act") || "BUTTON"]);
   assert.equal(row.firstElementChild, $("#new-topic"));
 });
+test("«Lektion löschen» in der Lektion: der zweite Klick eines Doppelklicks schliesst die Rückfrage nicht wieder", async () => {
+  const { win, $ } = await boot({ db: seeded() });
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick();
+  $('[data-act="delete-cancel"]').dispatchEvent(new win.MouseEvent("click", { detail: 2, bubbles: true })); await tick();
+  assert.ok($('[data-act="delete-confirm"]'));
+});

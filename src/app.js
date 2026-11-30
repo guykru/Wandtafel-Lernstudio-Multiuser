@@ -273,10 +273,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Rückfrage in der Seite; `after` läuft nach erfolgreichem Löschen.
   function confirmDelete(box, { id, title, say, after, returnFocus }) {
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
-    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { box.replaceChildren(); returnFocus?.focus(); } });
-    const shown = now().getTime();
+    const shown = now().getTime(), twice = (ev) => ev.detail > 1 && now().getTime() - shown < 700; // der zweite Klick eines Doppelklicks zählt nicht
+    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: (ev) => { if (twice(ev)) return; box.replaceChildren(); returnFocus?.focus(); } });
     confirmBtn.addEventListener("click", async (ev) => {
-      if (ev.detail > 1 && now().getTime() - shown < 700) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
+      if (twice(ev)) return;
       confirmBtn.disabled = true;
       try { await removeLesson(id); box.replaceChildren(); after(); }
       catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }

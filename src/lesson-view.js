@@ -174,16 +174,21 @@ export function showLesson(ctx) {
     }
   };
   // Spul-Balken: von Satz zu Satz innerhalb des Schritts
+  let shownStep = -1; // Spulen im selben Schritt lässt Reiter und «Mehr zu …» stehen
   const seek = h("input", { id: "seek", type: "range", min: "0", max: "0", step: "1", value: "0", "aria-label": "Im Schritt spulen" });
   const seekLabel = h("span", { id: "seek-label", class: "meta" });
   const showLine = (i, k, n) => {
     markJump(`Satz ${Math.max(0, k) + 1} von Schritt ${i + 1} beginnt`); // für das Protokoll «Ansicht: Sprünge»
     seek.max = String(Math.max(0, n - 1)); seek.value = String(Math.max(0, k)); seek.disabled = n < 2;
-    seekLabel.textContent = `Satz ${Math.max(0, k) + 1} / ${n}`;
+    sayLine(Math.max(0, k) + 1, n);
   };
-  const seekTo = () => { if (editing()) return; player.seek(Number(seek.value)); updatePlay(); };
-  seek.addEventListener("change", seekTo);
-  seek.addEventListener("input", () => { seekLabel.textContent = `Satz ${Number(seek.value) + 1} / ${Number(seek.max) + 1}`; });
+  const sayLine = (k, n) => { seekLabel.textContent = `Satz ${k} / ${n}`; seek.setAttribute("aria-valuetext", `Satz ${k} von ${n}`); };
+  const seekTo = (k = Number(seek.value)) => { if (editing() || !seek.isConnected) return; player.seek(k); updatePlay(); };
+  // Mit den Pfeiltasten löst jeder Tastendruck «change» aus: erst nach kurzer Ruhe springen, sonst startet jede Taste eine neue Lesung.
+  let byKey = false, seekTimer = null;
+  seek.addEventListener("keydown", () => { byKey = true; }); seek.addEventListener("pointerdown", () => { byKey = false; });
+  seek.addEventListener("change", () => { win.clearTimeout(seekTimer); const k = Number(seek.value), at = shownStep; if (byKey) seekTimer = win.setTimeout(() => { if (at === shownStep) seekTo(k); }, 350); else seekTo(k); }); // Ziel und Schritt gelten vom Tastendruck, nicht vom Ablauf der Wartezeit
+  seek.addEventListener("input", () => sayLine(Number(seek.value) + 1, Number(seek.max) + 1));
   // Den laufenden Schritt nochmals von vorn
   const replayBtn = h("button", { type: "button", "data-act": "replay", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
@@ -210,7 +215,7 @@ export function showLesson(ctx) {
   flowBtn.hidden = true;
   // Reiter unter der Tafel: Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest. Bei jedem Schritt gilt wieder «Erklärung».
   // Zu einem Schritt springen (aus Notizen und Lernhilfen)
-  function toStep(i) { if (editing()) return; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); }
+  function toStep(i) { if (editing()) return; shownStep = -1; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); }
   // Lernhilfen (nur Modus «Lernen»): mit ihnen heisst der Reiter «Üben» und zeigt mehrere aufklappbare Bereiche.
   const aids = aidsPart(ctx, cur, lesson, { goStep: toStep });
   const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", "Selbsttest"]],
@@ -226,7 +231,7 @@ export function showLesson(ctx) {
   };
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
-    onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); showTabs(i); showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); moreBox.replaceChildren(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+    onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); const same = i === shownStep; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },

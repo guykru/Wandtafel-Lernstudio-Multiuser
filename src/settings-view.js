@@ -25,8 +25,14 @@ export async function showSettings(ctx) {
   const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
   const animBoxes = ANIMS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   // Ohne Hauptschalter wirken die einzelnen Arten nicht: gesperrt, ihr Wert bleibt.
-  const lockAnims = () => { for (const [, , box] of animBoxes.slice(1)) box.disabled = !animBoxes[0][2].checked; };
-  animBoxes[0][2].addEventListener("change", lockAnims); lockAnims();
+  // Bei «Ruhiger Darstellung» läuft keine Animation: dann sind alle Schalter gesperrt, und ein Satz sagt warum.
+  const animNote = h("p", { class: "meta" });
+  const lockAnims = () => {
+    animBoxes[0][2].disabled = calm.checked;
+    for (const [, , box] of animBoxes.slice(1)) box.disabled = calm.checked || !animBoxes[0][2].checked;
+    animNote.textContent = calm.checked ? "«Ruhige Darstellung» ist an: Es läuft keine Animation. Schalte sie oben aus, damit diese Schalter gelten." : "Bewegung zeigt Abläufe, Zustände und Mengen. «Ruhige Darstellung» schaltet alle Animationen ab.";
+  };
+  animBoxes[0][2].addEventListener("change", lockAnims); calm.addEventListener("change", lockAnims); lockAnims();
   const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;
@@ -49,7 +55,7 @@ export async function showSettings(ctx) {
   const modeClear = h("input", { id: "mode-clear", type: "radio", name: "mode", value: "clear" });
   const modeNormal = h("input", { id: "mode-normal", type: "radio", name: "mode", value: "normal" });
   (clearMode() ? modeClear : modeNormal).checked = true;
-  const preset = () => { calm.checked = modeClear.checked; auto.checked = !modeClear.checked; };
+  const preset = () => { calm.checked = modeClear.checked; auto.checked = !modeClear.checked; lockAnims(); };
   modeClear.addEventListener("change", preset); modeNormal.addEventListener("change", preset);
   const modeBox = h("fieldset", { class: "modes" }, h("legend", { text: "Version" }),
     h("label", { class: "mode" }, modeClear, h("span", {}, h("strong", { text: "Klar strukturiert" }),
@@ -124,7 +130,7 @@ export async function showSettings(ctx) {
       modeBox,
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("fieldset", { class: "modes", id: "anim-set" }, h("legend", { text: "Animationen" }), ...animBoxes.map(([, label, box], i) => h("label", { class: i ? "check sub" : "check" }, box, label)),
-        h("p", { class: "meta", text: "Bewegung zeigt Abläufe, Zustände und Mengen. «Ruhige Darstellung» schaltet alle Animationen ab." })),
+        animNote),
       h("label", {}, "Sprache der Bedienoberfläche", uiSel)),
     h("fieldset", { class: "group" }, h("legend", { text: "Lernen" }),
       purposeBox,

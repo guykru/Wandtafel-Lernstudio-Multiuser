@@ -164,8 +164,8 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               const r = await speakClaude(list, from, onLine, rate, alive);
               if (r.ok || !alive()) { m = null; break; }
               from = r.resumeAt;
-              // Zu lange pausiert: nach «Weiter» mit derselben Stimme weiter – aber nur einmal und nur, wenn wirklich Pause war.
-              if (r.code === "stopped" && r.reason === "time_limit" && paused && !waited) { waited = true; note(r, r.code, "waited"); await whilePaused(); if (!alive()) return; continue; }
+              // Zu lange pausiert: nach «Weiter» mit derselben Stimme weiter – aber nur einmal. Das Zeitlimit kann auch erst kurz nach «Wiedergabe» ankommen; whilePaused() wartet dann nicht.
+              if (r.code === "stopped" && r.reason === "time_limit" && !waited) { waited = true; note(r, r.code, "waited"); await whilePaused(); if (!alive()) return; continue; }
               // Ein «beendet» mit Grund Limit, Ausfall oder ausgeschaltet zählt wie der Fehler selbst.
               const code = r.code === "stopped" && ["rate_limited", "unavailable", "upstream_error", "not_granted"].includes(r.reason) ? r.reason : r.code;
               // Vom Betrachter oder vom System beendet (Stopp, Escape, verborgener Tab, Mikrofon): nichts spricht an ihrer Stelle.

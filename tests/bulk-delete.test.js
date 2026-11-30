@@ -267,3 +267,25 @@ test("auch nach einem gescheiterten Löschen wird das Zeitlimit aufgeräumt", as
   bulk.toggle("a"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
   assert.equal(cancelled, 1);
 });
+test("verschwindet während der Rückfrage für alle eine Lektion anderswo, gilt wieder die Auswahl von vorher – nicht «alle» ohne Häkchen", () => {
+  const { btn, bulk, $ } = setupAll({ backup: null });
+  bulk.toggle("l2");
+  btn.click(); $('[data-act="delete-all-skip"]').click();
+  assert.equal(bulk.count(), 3);
+  bulk.keep(new Set(["l1", "l2"]));
+  assert.equal(bulk.count(), 1); assert.equal(bulk.has("l2"), true);
+  assert.equal($('[data-act="delete-all-sure"]'), null);
+});
+test("der zweite Klick eines Doppelklicks schliesst die Rückfrage nicht gleich wieder", () => {
+  const { doc, bulk, $ } = setupAll();
+  bulk.toggle("l1"); $('[data-act="delete-picked"]').click();
+  $('[data-act="delete-cancel"]').dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 2, bubbles: true }));
+  assert.ok($('[data-act="delete-confirm"]'));
+});
+
+test("auch «Abbrechen» im ersten Schritt von «Alle löschen» ignoriert den zweiten Klick eines Doppelklicks", () => {
+  const { doc, btn, $ } = setupAll({ backup: null });
+  btn.dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 1, bubbles: true }));
+  $('[data-act="delete-cancel"]').dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 2, bubbles: true }));
+  assert.ok($('[data-act="delete-all-skip"]'));
+});

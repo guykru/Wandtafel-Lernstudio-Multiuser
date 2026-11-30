@@ -189,7 +189,7 @@ export function reveal(svg, ids) {
 }
 // Zeigt Elemente sofort, ohne Zeichen-Animation (was schon an der Tafel stand).
 export function revealQuiet(svg, ids) {
-  each(svg, Array.isArray(ids) ? ids : [], (n) => { n.classList.remove("hidden"); });
+  each(svg, Array.isArray(ids) ? ids : [], (n) => { n.classList.remove("hidden", "gone"); });
 }
 export function revealAll(svg) {
   each(svg, null, (n) => { n.classList.remove("hidden"); });

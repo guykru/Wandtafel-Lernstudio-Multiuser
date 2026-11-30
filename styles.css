@@ -196,7 +196,7 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 :root.focus-mode .frame > .ask, :root.focus-mode [data-act="research"], :root.focus-mode [data-act="cards"] { display: none; }
 :root.focus-mode .app { max-width: none; padding: 8px 16px; }
 :root.focus-mode .frame { border-width: 0; padding: 0; background: none; box-shadow: none; }
-:root.focus-mode svg.board { max-height: calc(100vh - 190px); }
+:root.focus-mode .boardwrap > svg.board { display: block; width: min(100%, calc((100vh - 190px) * 960 / 520)); margin-inline: auto; } /* Breite statt max-height: so deckt sich die Zeichnung mit dem Element (wichtig für den Zoom-Mittelpunkt) */
 
 /* Spul-Balken */
 .seekbar { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; }
@@ -289,7 +289,7 @@ details.issues[open] > summary { margin-bottom: 6px; }
 /* Vollbild zeigt weiterhin, was als Nächstes kommt */
 :root.focus-mode .frame > #next-up:not([hidden]) { display: block; }
 /* Menü «Mehr» auf schmalen Bildschirmen: nie über den Rand hinaus */
-@media (max-width: 600px) { .moremenu { position: static; } .moremenu-items { left: 16px; right: 16px; min-width: 0; } .frame { position: relative; } }
+@media (max-width: 760px) { .moremenu { position: static; } .moremenu-items { left: 16px; right: 16px; min-width: 0; } .frame { position: relative; } } /* bis 760 px: die Bedienleiste bricht um, «Mehr» kann links stehen */
 
 /* Weiterlernen, Fortschritt, Liste, Spickzettel */
 .resume { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -551,15 +551,20 @@ svg.board .countbar { fill: var(--accent); } svg.board .countbar.grow { animatio
 @keyframes countbar { from { transform: scaleX(.02); } to { transform: scaleX(1); } }
 svg.board.zoomed { transform-origin: var(--zx, 50%) var(--zy, 50%); animation: zoom-in 1.1s ease-in-out forwards; }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim-zoom) .boardwrap:has(> svg.zoomed) { overflow: hidden; } }
-@keyframes zoom-in { from { transform: scale(1); } to { transform: scale(1.9); } }
+@keyframes zoom-in { from { transform: scale(1); } to { transform: scale(var(--zs, 1.9)); } }
 .mc-option[data-state="right"] { animation: right-glow .9s ease-out; } @keyframes right-glow { 0% { background: transparent; } 35% { background: color-mix(in srgb, #7CC08A 35%, transparent); } 100% { background: transparent; } }
 .steps button.fresh b::after { display: inline-block; animation: fresh-check .5s ease-out; } @keyframes fresh-check { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
 /* Abschalten je Art (Einstellungen → Darstellung → Animationen) */
 :root.no-anim-flow svg.board .packet { display: none; }
 :root.no-anim-state svg.board .state-pulse { animation: none; }
-:root.no-anim-swap svg.board .gone { transition: none; }
+:root.no-anim-swap svg.board .gone { transition: none; } :root.no-anim-swap svg.board .swap-in { animation: none; }
 :root.no-anim-zoom svg.board.zoomed { animation: none; }
 :root.no-anim-count svg.board .countbar.grow { animation: none; }
 :root.no-anim-feedback .mc-option[data-state="right"], :root.no-anim-feedback .steps button.fresh b::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { svg.board .packet { display: none; } svg.board .state-pulse, svg.board .countbar.grow, svg.board.zoomed, .mc-option[data-state="right"], .steps button.fresh b::after { animation: none; } svg.board .gone { transition: none; } }
 .form .check.sub { margin-left: 28px; }
+
+/* Dritte Prüfung: Vorher/Nachher blendet Neues ein (eigene Klasse, abschaltbar); Balken im Druck sichtbar */
+svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { svg.board .swap-in { animation: none; } }
+@media print { svg.board rect.countbar { fill: #000 !important; } }

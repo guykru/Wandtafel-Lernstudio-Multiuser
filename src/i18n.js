@@ -1,7 +1,7 @@
 // Übersetzt die festen Texte der Bedienoberfläche an Ort und Stelle (Deutsch ist die Sprache im Code).
 // Ein Beobachter übersetzt auch alles, was später eingefügt oder geändert wird. Inhalte von Lektionen bleiben,
 // wie sie sind: Bereiche mit translate="no" werden übersprungen, und es zählt nur der ganze Text eines Elements.
-const ATTRS = ["placeholder", "aria-label", "title"];
+const ATTRS = ["placeholder", "aria-label", "title", "aria-valuetext"];
 
 export function createTranslator(root, dict, patterns = []) {
   const doc = root.ownerDocument;

@@ -1,27 +1,38 @@
 // Kleine Animationen an der Tafel, ausgelöst von einer Zeile der Lektion (Feld "anim", geprüft in schema.js).
 // Grundsatz: Der Endzustand gilt immer. quiet = ohne Bewegung anwenden (Spulen, geerbte Tafel).
 // Ob sich etwas bewegt, entscheidet allein das CSS (Einstellungen, «Ruhige Darstellung», «Bewegung reduzieren»).
-import { BOARD } from "./scene.js";
+import { BOARD, revealQuiet } from "./scene.js";
 import { sceneOf } from "./schema.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
 const make = (svg, name, attrs) => { const n = svg.ownerDocument.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
 
-// Unterzeile eines Kastens setzen, auf die Kastenbreite gekürzt; fehlt sie, entsteht eine unter der Beschriftung. y: feste Höhe (für den Zähler).
-function setSub(svg, g, text, y = null) {
+// Unterzeile eines Kastens setzen, auf die Kastenbreite gekürzt. Fehlt sie, entsteht eine unter der Beschriftung,
+// und die Beschriftung rückt dafür hoch wie beim Zeichnen mit Unterzeile (scene.js). tight: es braucht zusätzlich Platz für den Balken.
+// Ein Symbol im Kasten weicht, wenn sonst kein Platz ist (zweizeilige Beschriftung oder Balken).
+function setSub(svg, g, text, tight = false) {
   if (!text) return;
-  const w = Number(g.querySelector("rect.stroke")?.getAttribute("width")) || 136;
+  const rect = g.querySelector("rect.stroke");
+  const w = Number(rect?.getAttribute("width")) || 136;
   const max = Math.max(6, Math.floor(w / 11)) + 4;
   const shown = String(text).length > max ? `${String(text).slice(0, max - 1)}…` : String(text);
   let sub = g.querySelector("text.sub");
-  if (!sub) {
-    const lbl = [...g.querySelectorAll("text")].at(-1);
-    const rows = Math.max(1, lbl?.querySelectorAll("tspan").length ?? 1);
-    sub = make(svg, "text", { class: "sub", x: g.getAttribute("data-cx"), y: lbl ? Number(lbl.getAttribute("y")) + rows * 24 : Number(g.getAttribute("data-cy")) + 28, "text-anchor": "middle" });
-    g.appendChild(sub);
+  const lbl = g.querySelector("text.lbl"), rows = Math.max(1, lbl?.querySelectorAll("tspan").length ?? 1);
+  if (!sub || tight) {
+    const cy = Number(g.getAttribute("data-cy"));
+    let icon = g.querySelector(".icon");
+    const roomy = Number(rect?.getAttribute("height")) >= 130; // hoher Kasten: Platz für Symbol, Beschriftung, Unterzeile und Balken
+    if (icon && !roomy && (rows > 1 || tight)) { icon.remove(); icon = null; }
+    const top = cy + 6 - (rows - 1) * 12 - 10 + (icon ? 17 : 0); // wie scene.js mit Unterzeile
+    if (lbl) {
+      const delta = top - Number(lbl.getAttribute("y"));
+      lbl.setAttribute("y", String(top));
+      if (icon && delta) icon.setAttribute("transform", `translate(0 ${delta}) ${icon.getAttribute("transform") ?? ""}`);
+    }
+    if (!sub) { sub = make(svg, "text", { class: "sub", x: g.getAttribute("data-cx"), "text-anchor": "middle" }); g.appendChild(sub); }
+    sub.setAttribute("y", String(lbl ? top + rows * 24 : cy + 28));
   }
-  if (y !== null) sub.setAttribute("y", String(y));
   sub.textContent = shown;
 }
 
@@ -32,7 +43,7 @@ const PLAY = {
     if (quiet) return;
     (Array.isArray(a.along) ? a.along : []).forEach((id, i) => {
       const arrow = byId(svg, id), line = arrow?.querySelector("line");
-      if (!line || arrow.classList.contains("hidden")) return; // über einen Pfeil, der noch nicht dasteht, wandert nichts
+      if (!line || arrow.classList.contains("hidden") || arrow.classList.contains("gone")) return; // über einen Pfeil, der nicht (mehr) dasteht, wandert nichts
       const dot = make(svg, "rect", { class: "packet", x: -9, y: -8, width: 18, height: 16, rx: 3, "aria-hidden": "true" });
       for (const k of ["x1", "y1", "x2", "y2"]) dot.style.setProperty(`--${k}`, `${line.getAttribute(k)}px`);
       dot.style.animationDelay = `${(i * 0.9).toFixed(1)}s`;
@@ -49,14 +60,25 @@ const PLAY = {
   // Vorher/Nachher.
   swap(svg, a, quiet) {
     for (const id of Array.isArray(a.hide) ? a.hide : []) byId(svg, id)?.classList.add("gone");
-    for (const id of Array.isArray(a.show) ? a.show : []) { const g = byId(svg, id); if (g) { g.classList.remove("hidden", "gone"); if (!quiet) g.classList.add("draw"); } }
+    for (const id of Array.isArray(a.show) ? a.show : []) { const g = byId(svg, id); if (g) { g.classList.remove("hidden", "gone"); if (!quiet) g.classList.add("swap-in"); } } // eigene Klasse: lässt sich mit dem Schalter «Vorher / Nachher» abstellen
   },
   // Die Tafel zoomt auf ein Element (bis zum nächsten Zeichnen).
   zoom(svg, a, quiet) {
     const g = byId(svg, a.el);
     if (!g || quiet) return;
-    svg.style.setProperty("--zx", `${Math.round(Number(g.getAttribute("data-cx")) / BOARD.w * 1000) / 10}%`);
-    svg.style.setProperty("--zy", `${Math.round(Number(g.getAttribute("data-cy")) / BOARD.h * 1000) / 10}%`);
+    const wrap = svg.parentElement;
+    if (wrap && !svg.classList.contains("zoomed") && wrap.scrollWidth > wrap.clientWidth + 1) return; // schmales Fenster: die Tafel rollt seitlich, ein Zoom zeigte den falschen Ausschnitt
+    // Ausdehnung des Elements: der Rahmen des Kastens, sonst ein Rasterfeld um die Mitte.
+    const rect = g.querySelector("rect.stroke"), cx = Number(g.getAttribute("data-cx")), cy = Number(g.getAttribute("data-cy"));
+    const w = Number(rect?.getAttribute("width")) || 136, h = Number(rect?.getAttribute("height")) || 106;
+    const x = rect ? Number(rect.getAttribute("x")) : cx - w / 2, y = rect ? Number(rect.getAttribute("y")) : cy - h / 2;
+    // So stark, dass das Element ganz ins Bild passt; der Mittelpunkt so, dass kein Rand des Elements hinausrutscht.
+    const s = Math.round(Math.min(1.9, 0.9 * BOARD.w / w, 0.9 * BOARD.h / h) * 100) / 100;
+    if (!(s > 1.05)) return;
+    const origin = (lo, hi, mid) => { const a = lo, b = hi; return Math.max(0, Math.min(1, Math.max((b * s - 1) / (s - 1), Math.min(a * s / (s - 1), mid)))); };
+    svg.style.setProperty("--zs", String(s));
+    svg.style.setProperty("--zx", `${Math.round(origin(x / BOARD.w, (x + w) / BOARD.w, cx / BOARD.w) * 1000) / 10}%`);
+    svg.style.setProperty("--zy", `${Math.round(origin(y / BOARD.h, (y + h) / BOARD.h, cy / BOARD.h) * 1000) / 10}%`);
     svg.classList.add("zoomed");
   },
   // Ein Balken im Kasten zeigt eine Menge.
@@ -68,7 +90,7 @@ const PLAY = {
     const ratio = Math.max(0, Math.min(1, a.max > 0 ? a.to / a.max : 0));
     const barY = y + h - 9;
     g.appendChild(make(svg, "rect", { class: `countbar${quiet ? "" : " grow"}`, x: x + 8, y: barY, width: (w - 16) * ratio, height: 5, rx: 3, "aria-hidden": "true" }));
-    setSub(svg, g, `${a.to}${a.unit ? ` ${a.unit}` : ""}`, barY - 6);
+    setSub(svg, g, `${a.to}${a.unit ? ` ${a.unit}` : ""}`, true);
   },
 };
 
@@ -79,10 +101,11 @@ export function playAnim(svg, anim, { quiet = false } = {}) {
 // Vor dem Neuzeichnen: was an der Tafel selbst hängt, zurücknehmen (der Inhalt wird ohnehin neu gezeichnet).
 export function resetAnim(svg) {
   svg.classList.remove("zoomed");
-  svg.style.removeProperty("--zx"); svg.style.removeProperty("--zy");
+  svg.style.removeProperty("--zx"); svg.style.removeProperty("--zy"); svg.style.removeProperty("--zs");
 }
 // Endzustand eines fertig gezeigten Schritts: die Animationen der Schritte davor (geerbte Tafel) und seine eigenen, ohne Bewegung.
 export function settle(svg, lesson, index) {
-  for (const a of sceneOf(lesson, index).carried) playAnim(svg, a, { quiet: true });
-  for (const l of lesson?.steps?.[index]?.lines ?? []) playAnim(svg, l.anim, { quiet: true });
+  for (const l of sceneOf(lesson, index).carried) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); }
+  // Zeile für Zeile: erst zeigen, was die Zeile aufdeckt (auch nach einem Verblassen), dann ihre Animation.
+  for (const l of lesson?.steps?.[index]?.lines ?? []) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); }
 }
