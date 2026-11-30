@@ -14,8 +14,9 @@ export function attachSuggest({ h, input, find, open, id = "map-suggest" }) {
   const choose = (i) => { const r = items[i]; if (!r) return; hide(); open(r.id, r.step); };
   const draw = () => {
     items = input.value.trim() ? find(input.value) : []; at = 0;
-    list.replaceChildren(...items.map((r, i) => h("li", { id: `${id}-${i}`, role: "option", onclick: () => choose(i) },
-      h("span", { class: "quick-title", translate: "no", text: r.title }), r.hint ? h("span", { class: "meta quick-hint" }, h("span", { text: r.where }), h("span", { translate: "no", text: `: ${r.hint}` })) : null)));
+    list.replaceChildren(...items.map((r, i) => h("li", { id: `${id}-${i}`, role: "option", class: r.inContent ? (items[i - 1]?.inContent ? "in-content" : "in-content first-content") : "", onclick: () => choose(i) },
+      r.inContent && !items[i - 1]?.inContent ? h("span", { class: "suggest-group", "aria-hidden": "true", text: "Im Inhalt" }) : null,
+      h("span", { class: "quick-title", translate: "no", text: r.title }), r.hint ? h("span", { class: "meta quick-hint" }, h("span", { text: r.where }), Number.isInteger(r.hintAt) && r.hintAt >= 0 ? h("span", { translate: "no" }, `: ${r.hint.slice(0, r.hintAt)}`, h("mark", { text: r.hint.slice(r.hintAt, r.hintAt + r.hintLen) }), r.hint.slice(r.hintAt + r.hintLen)) : h("span", { translate: "no", text: `: ${r.hint}` })) : null)));
     if (!items.length) { hide(); return; }
     list.hidden = false; input.setAttribute("aria-expanded", "true"); mark();
   };
