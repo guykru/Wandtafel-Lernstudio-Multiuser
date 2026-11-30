@@ -1,5 +1,5 @@
-// «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab: Der geplante Task schafft höchstens 5 Aufträge pro Lauf
-// (sonst wird ein Lauf zu lang). Ist ein Lauf fertig und noch etwas offen, startet die App ihn erneut – solange dieses Fenster offen ist.
+// «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab: Der geplante Task bearbeitet alles in einem Lauf (seit 30.11.2026).
+// Bricht ein Lauf vorher ab (Limit, Länge) und ist noch etwas offen, startet die App ihn erneut – solange dieses Fenster offen ist.
 // fire(): startet den Task (Ergebnis wie queueRunner.fire). counts(): { open, working, error, openIds }.
 // update() bei jeder Änderung der Warteschlange und regelmässig (die App: jede Minute) aufrufen. onState({ kind, ... }) meldet den Stand.
 const QUIET = 3 * 60000;     // so lange nichts «in Arbeit»: der Lauf ist vorbei (zwischen zwei Einträgen ist es nur Sekunden still)

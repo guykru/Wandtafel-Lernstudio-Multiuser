@@ -335,8 +335,15 @@ Automatisch getestet (1136 Tests), von achtundfünfzig unabhängigen Reviews dur
 ## Alle Lektionen erneuern (30.11.2026)
 
 Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit bekommen bestehende Lektionen neue Funktionen (Merksätze, Animationen, Videos, Produktnamen). Beide Wege fragen vor dem Start nach.
-- **Über die Warteschlange:** Claude-Wissen und recherchierte Lektionen als «Gründlich recherchieren» bzw. «Aktualisieren»; der Task startet sofort und schafft höchstens 5 pro Lauf (die Rückfrage nennt die Zahl der Läufe; neue Aufträge warten dahinter). Sprache je Lektion.
+- **Über die Warteschlange:** Claude-Wissen und recherchierte Lektionen als «Gründlich recherchieren» bzw. «Aktualisieren»; der Task startet sofort und recherchiert seit 30.11.2026 **alle wartenden Einträge in einem Lauf**, einen nach dem anderen (vorher höchstens 5 pro Lauf). Das braucht viel Claude-Kontingent; ist es aufgebraucht, scheitert der Lauf und der nächste macht weiter. Sprache je Lektion.
 - **Sofort in diesem Fenster:** nur Schnellversionen aus Claude-Wissen, nacheinander, solange das Fenster offen ist; braucht das Claude-Kontingent. Vor dem Erzeugen und vor dem Speichern wird jede Lektion frisch geprüft: gelöscht, anderswo geändert, neue Bilder oder inzwischen recherchiert → übersprungen. «Nach dieser Lektion aufhören»; ein Limit beendet den Lauf. Der Lauf übersteht einen Wechsel der Ansicht; ein zweiter ist solange gesperrt.
 - Nie erneuert: Lektionen mit eigenen Bildern, aus eigenen Unterlagen oder Websites, gerade entstehende und schon wartende. Seit diesem Stand hat auch die einzelne Lektion aus einer Unterlage oder Website kein «Gründlich recherchieren» mehr.
 - Gesehene Schritte beginnen neu, der Kartenstand bleibt.
 
+
+## Warteschlange: «Jetzt abarbeiten» (30.11.2026)
+
+- Der geplante Task bearbeitet alle offenen Einträge in einem Lauf. Bricht ein Lauf vorher ab (Limit, Länge), startet die App ihn erneut, solange das Fenster offen ist und noch etwas offen ist.
+- Während des Abarbeitens heisst der Knopf «Abarbeiten anhalten». Ein Lauf ohne Fortschritt beendet das Abarbeiten mit einer Meldung; am Schluss steht «abgearbeitet», bei Fehlern mit deren Anzahl.
+- Scheitert der Task am Nutzungslimit des Kontos, bleibt alles in der Warteschlange stehen, bis das Limit wieder frei ist.
+- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6).
