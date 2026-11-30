@@ -363,3 +363,9 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - Beim Schrittwechsel springt der Tastaturfokus auf den Schritttitel statt an den Seitenanfang. In der Pause geändertes Sprechtempo gilt danach.
 - «Bestätigen» der Task-ID zeigt die bisherige und die neue ID nebeneinander. PDFs höchstens 50 MB und 500 Seiten. Sicherungen höchstens 2000 Lektionen, 10000 Verbindungen, 2000 Extras.
 - Der Task bearbeitet Website- und PDF-Einträge zuletzt.
+
+## Quellen und Aktualität (30.11.2026)
+
+- Die gründliche Recherche (geplanter Task) verwendet nur vertrauenswürdige Quellen: zuerst den Hersteller, dann wissenschaftlich belegte Quellen (begutachtete Artikel, Übersichtsarbeiten, Leitlinien; massgebend bei Themen ausserhalb der IT), ergänzend renommierte Fachblogs. Ob ein Blog renommiert ist, beurteilt der Task selbst (Entscheid Guy). Keine Foren, Frage-Antwort-Seiten, Seiten ohne Autor oder Datum, Inhaltsfarmen.
+- Immer der neueste Stand: neuere vertrauenswürdige Quelle gilt; Widersprüche werden in der Lektion genannt; bei Cloud-Themen eine Quelle älter als 12 Monate nur, wenn es keine neuere gibt.
+- Unter «Quellen» stehen neu Art (Hersteller, Wissenschaft, Fachblog) und Datum jeder Quelle; bei Cloud-Themen ist eine Quelle älter als 12 Monate als «evtl. veraltet» markiert. Gilt für neu recherchierte Lektionen; bestehende zeigen ihre Quellen wie bisher ohne Zusatz.

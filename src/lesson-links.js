@@ -3,10 +3,29 @@ export function hostOf(url) {
   try { return new URL(String(url ?? "")).hostname; } catch { return ""; }
 }
 
+const KIND = { vendor: "Hersteller", science: "Wissenschaft", expert: "Fachblog" };
+const fmtDate = (d) => { const [y, m, t] = String(d).split("-").map(Number); return t ? `${t}.${m}.${y}` : m ? `${m}.${y}` : String(y); };
+// Wie alt eine Quelle ist, gemessen am Stand der Lektion; nur bei Cloud-Themen gilt mehr als 12 Monate als evtl. veraltet.
+function stale(date, { cloud, asOf } = {}) {
+  if (!cloud || !date || !/^\d{4}-\d{2}-\d{2}$/.test(asOf ?? "")) return false;
+  const [y, m = 12] = date.split("-").map(Number); const [ay, am] = asOf.split("-").map(Number);
+  return (ay - y) * 12 + (am - m) > 12;
+}
+// Zusatz zu einer Quelle als Teile (je ein eigenes Element, damit die englische Oberfläche jeden Teil übersetzt).
+export function sourceParts(s, opts) {
+  return [KIND[s.kind], s.date ? fmtDate(s.date) : "", stale(s.date, opts) ? "evtl. veraltet" : ""].filter(Boolean);
+}
+export function sourceMeta(s, opts) { return sourceParts(s, opts).join(" · "); }
+
 // Quellen der Lektion: zugeklappt nur die Anzahl; die Liste erscheint erst beim Aufklappen. Nur https-Adressen werden zu Links.
-export function sourcesPart(h, sources) {
+// Neben dem Titel: Hostname, Art der Quelle und Datum; bei Cloud-Themen ist eine Quelle älter als 12 Monate markiert.
+export function sourcesPart(h, sources, opts = {}) {
   const n = sources.length;
   if (!n) return null;
+  const meta = (s) => { const parts = sourceParts(s, opts); if (!parts.length) return null;
+    const box = h("span", { class: "src-meta" });
+    parts.forEach((p) => { box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { class: p === "evtl. veraltet" ? "src-old" : null, text: p })); });
+    return box; };
   const item = (s) => {
     if (!String(s.url ?? "").startsWith("https://")) return h("span", { translate: "no", text: s.title });
     const host = hostOf(s.url);
@@ -14,5 +33,5 @@ export function sourcesPart(h, sources) {
       h("span", { text: s.title || s.url }), host ? h("span", { class: "host", text: ` (${host})` }) : null);
   };
   return h("details", { id: "sources", class: "sources" }, h("summary", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }),
-    h("ul", {}, ...sources.map((s) => h("li", {}, item(s)))));
+    h("ul", {}, ...sources.map((s) => h("li", {}, item(s), meta(s)))));
 }

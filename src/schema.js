@@ -328,6 +328,9 @@ export function validateLesson(raw) {
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     sources: arr(r.sources).filter(isObj).map((s) => ({
       title: str(s.title, str(s.url)), url: /^https:\/\//.test(str(s.url)) ? s.url : "",
+      // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog
+      date: /^\d{4}(-\d{2}(-\d{2})?)?$/.test(str(s.date)) ? s.date : "",
+      kind: ["vendor", "science", "expert"].includes(s.kind) ? s.kind : "",
     })),
     usedProfile: r.usedProfile === true,
     cloud: r.cloud === true,

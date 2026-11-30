@@ -86,7 +86,7 @@ test("Quellen ohne https werden entfernt, Titel bleibt Text", () => {
   const raw = sampleLesson();
   raw.sources = [{ title: "ok", url: "https://learn.microsoft.com/x" }, { title: "bad", url: "javascript:alert(1)" }];
   const { lesson } = validateLesson(raw);
-  assert.deepEqual(lesson.sources, [{ title: "ok", url: "https://learn.microsoft.com/x" }, { title: "bad", url: "" }]);
+  assert.deepEqual(lesson.sources.map(({ title, url }) => ({ title, url })), [{ title: "ok", url: "https://learn.microsoft.com/x" }, { title: "bad", url: "" }]);
 });
 test("normalizeTitle", () => {
   assert.equal(normalizeTitle("  Scaling   Plan "), "scaling plan");

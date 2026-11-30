@@ -787,6 +787,8 @@ svg.board .gone.now { transition: none; }
 .demo .real-note { font-size: 0.75rem; color: var(--chalk-dim); }
 .demo .real-host { font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .sources .host { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
+.sources .src-meta { font-size: 0.85em; opacity: 0.85; }
+.sources .src-old { color: var(--warn); font-weight: 600; }
 .demo .demo-real > .meta { margin: 6px 0 0; }
 @media (max-width: 600px) { .demo .demo-compare { grid-template-columns: minmax(0, 1fr); } }
 @media print { .demo .demo-real { display: none; } }

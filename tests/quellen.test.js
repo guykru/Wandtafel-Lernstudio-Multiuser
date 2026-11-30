@@ -1,0 +1,64 @@
+// Quellen und Aktualität (30.11.2026, Wunsch Guy): nur vertrauenswürdige Quellen, immer der neueste Stand; der Task beurteilt selbst.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { validateLesson } from "../src/schema.js";
+import { sourcesPart, sourceMeta } from "../src/lesson-links.js";
+import { makeDom } from "./dom.js";
+import { sampleLesson } from "./helpers.js";
+import { EN } from "../src/i18n-en.js";
+
+const prompt = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+
+test("Task-Text: Regeln für Quellen – Hersteller, Wissenschaft, renommierte Fachblogs (selbst beurteilt), keine Foren", () => {
+  assert.match(prompt, /Quellen und Aktualität/);
+  assert.match(prompt, /Hersteller/);
+  assert.match(prompt, /wissenschaftlich/);
+  assert.match(prompt, /begutachtet/);
+  assert.match(prompt, /renommierte Fachblogs/);
+  assert.match(prompt, /beurteilst du selbst/);
+  assert.match(prompt, /Foren/);
+});
+test("Task-Text: neuester Stand – Datum prüfen, neuere Quelle gilt, Widersprüche nennen, veraltete nicht verwenden", () => {
+  assert.match(prompt, /neueste/);
+  assert.match(prompt, /Widerspr/);
+  assert.match(prompt, /12 Monate/);
+});
+test("Task-Text: jede Quelle mit Datum und Art (vendor, science, expert), auch im Prüfergebnis", () => {
+  assert.match(prompt, /"sources": Liste aus \{ "title", "url", "date", "kind" \}/);
+  assert.match(prompt, /"sources": \[ \{ "title", "url", "date", "kind" \} \]/);
+  assert.match(prompt, /"vendor"/); assert.match(prompt, /"science"/); assert.match(prompt, /"expert"/);
+});
+
+test("Lektion: Datum und Art einer Quelle bleiben erhalten, Unsinn fällt weg", () => {
+  const l = sampleLesson(); l.status = "researched";
+  l.sources = [
+    { title: "A", url: "https://learn.microsoft.com/a", date: "2026-10-14", kind: "vendor" },
+    { title: "B", url: "https://example.org/b", date: "2026-03", kind: "science" },
+    { title: "C", url: "https://example.org/c", date: "gestern", kind: "blog" }
+  ];
+  const v = validateLesson(l).lesson;
+  assert.deepEqual(v.sources.map((s) => [s.date, s.kind]), [["2026-10-14", "vendor"], ["2026-03", "science"], ["", ""]]);
+});
+
+const h = (doc) => (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) { if (v == null) continue; if (k === "text") el.textContent = v; else if (k === "class") el.className = v; else el.setAttribute(k, v); }
+  for (const c of kids) if (c) el.appendChild(c); return el; };
+
+test("Quellenliste zeigt Art und Datum; bei einem Cloud-Thema ist eine Quelle älter als 12 Monate als «evtl. veraltet» markiert", () => {
+  const w = makeDom(); const box = sourcesPart(h(w.document), [
+    { title: "Learn", url: "https://learn.microsoft.com/x", date: "2026-10-14", kind: "vendor" },
+    { title: "Alt", url: "https://blog.example/y", date: "2024-05-02", kind: "expert" }
+  ], { cloud: true, asOf: "2026-11-30" });
+  const items = [...box.querySelectorAll("li")].map((li) => li.textContent);
+  assert.match(items[0], /Hersteller · 14\.10\.2026/);
+  assert.doesNotMatch(items[0], /veraltet/);
+  assert.match(items[1], /Fachblog · 2\.5\.2024 · evtl\. veraltet/);
+});
+test("sourceMeta: ohne Datum und Art kein Zusatz; ohne Cloud-Thema keine Markierung", () => {
+  assert.equal(sourceMeta({}, {}), "");
+  assert.equal(sourceMeta({ kind: "science", date: "2020-01" }, { cloud: false, asOf: "2026-11-30" }), "Wissenschaft · 1.2020");
+});
+test("neue Texte sind übersetzt", () => {
+  for (const t of ["Hersteller", "Wissenschaft", "Fachblog", "evtl. veraltet"]) assert.ok(EN.has(t), t);
+});

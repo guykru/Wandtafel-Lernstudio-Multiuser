@@ -38,7 +38,7 @@ export function showLesson(ctx) {
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
   setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
 
-  const sourcesBox = sourcesPart(h, lesson.sources); // Quellen mit sichtbarem Hostnamen (lesson-links.js)
+  const sourcesBox = sourcesPart(h, lesson.sources, { cloud: lesson.cloud, asOf: lesson.asOf }); // Quellen mit sichtbarem Hostnamen (lesson-links.js)
   const own = lesson.sourceType === "document";
   // Kopf als Abzeichen (lesson-head.js); der Umfang ist vorhersehbar vorab genannt, nur in der klaren Version
   const pills = headPills(ctx, lesson, { quick, own }), plan = pills.plan, showPlan = pills.showPlan;
