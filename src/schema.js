@@ -310,6 +310,18 @@ export function cleanTips(raw, max = 6) {
     .map((t) => ({ topic: t.topic.trim(), why: str(t.why).trim() }));
 }
 
+// Datum einer Quelle: JJJJ, JJJJ-MM oder JJJJ-MM-TT; Zeitstempel werden gekürzt, eine Jahreszahl angenommen.
+// Unmögliche Daten und solche nach dem Stand der Lektion (sonst nach heute) fallen weg.
+function sourceDate(d, asOf) {
+  let t = typeof d === "number" && Number.isInteger(d) ? String(d) : str(d).trim();
+  if (/^\d{4}-\d{2}-\d{2}T/.test(t)) t = t.slice(0, 10);
+  const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(t);
+  if (!m) return "";
+  const [y, mo, da] = [Number(m[1]), m[2] ? Number(m[2]) : 0, m[3] ? Number(m[3]) : 0];
+  if (y < 1900 || y > 2100 || (m[2] && (mo < 1 || mo > 12)) || (m[3] && (da < 1 || da > 31))) return "";
+  const limit = /^\d{4}-\d{2}-\d{2}$/.test(str(asOf)) ? asOf : new Date().toISOString().slice(0, 10);
+  return t > limit && t.slice(0, limit.length) !== limit.slice(0, t.length) ? "" : t;
+}
 export function validateLesson(raw) {
   const problems = [];
   const r = isObj(raw) ? raw : {};
@@ -328,6 +340,9 @@ export function validateLesson(raw) {
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     sources: arr(r.sources).filter(isObj).map((s) => ({
       title: str(s.title, str(s.url)), url: /^https:\/\//.test(str(s.url)) ? s.url : "",
+      // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog
+      date: sourceDate(s.date, r.asOf),
+      kind: ["vendor", "science", "expert"].includes(s.kind) ? s.kind : "",
     })),
     usedProfile: r.usedProfile === true,
     cloud: r.cloud === true,

@@ -531,8 +531,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Neue Quellen zuerst: sie belegen die neuen Angaben. Bisherige füllen auf, auch solche ohne Adresse.
           const v = validateLesson({ ...fresh, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
             sources: [...(Array.isArray(r.sources) ? r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "")) : []), ...(Array.isArray(fresh.sources) ? fresh.sources : [])] }).lesson;
-          const seen = new Set();
-          const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 12);
+          const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf
+          const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; const first = seen.get(k);
+            if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } seen.set(k, x); return true; }).slice(0, 12);
           const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
           const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
           const local = now(), two = (n) => String(n).padStart(2, "0");

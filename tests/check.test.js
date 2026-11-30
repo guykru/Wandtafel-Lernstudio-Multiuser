@@ -317,3 +317,10 @@ test("Quellen sind zugeklappt: zu sehen ist nur die Anzahl, die Liste steht im a
   $('svg.map [data-id="l2"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
   assert.equal($("#sources"), null);
 });
+test("applyChecks: Datum und Art einer bestehenden Quelle bleiben, wenn das Prüfergebnis dieselbe Adresse ohne sie nennt", async () => {
+  const { db, s } = await setup();
+  db.data.set("lessons/l1", { ...base(), sources: [{ title: "Doku", url: "https://learn.microsoft.com/a", date: "2026-09-01", kind: "vendor" }] });
+  await s.applyChecks();
+  const a = db.data.get("lessons/l1").sources.find((x) => x.url === "https://learn.microsoft.com/a");
+  assert.deepEqual([a.date, a.kind], ["2026-09-01", "vendor"]);
+});
