@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { startApp } from "../src/app.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, fakeTts, fakeDictation, fakeSynth, FakeUtterance, VOICES, noWait, fakeAssets, withImages } from "./fakes.js";
-import { sampleLesson } from "./helpers.js";
+import { sampleLesson, waitFor } from "./helpers.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 const NOW = new Date("2026-11-28T11:00:00Z");
@@ -35,7 +35,7 @@ test("Thema eingeben → Lektion gespeichert → Ansicht Lektion", async () => {
   const db = fakeDb(); const sample = fakeSample([JSON.stringify(sampleLesson())]);
   const { $, submit, win } = await boot({ caps: { db, sample } });
   $("#new-topic").value = "Azure Virtual Desktop";
-  submit($("#new-form")); await tick(40);
+  submit($("#new-form")); await waitFor(() => win.location.hash === "#lektion" && $("svg.board [data-el]") && $("#lesson-date"));
   const saved = [...db.data.keys()].filter((k) => k.startsWith("lessons/"));
   assert.equal(saved.length, 1);
   assert.equal(win.location.hash, "#lektion");

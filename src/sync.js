@@ -2,6 +2,9 @@
 // Neue Fassung (Fortschritt beginnt neu), Änderung aus einem anderen Fenster (Fortschritt bleibt), Teil-Aktualisierung, Löschen anderswo.
 export function createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
+  // Was die Landkarte von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
+  const mapKey = (list) => list.map((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", JSON.stringify([l.terms ?? [], l.next ?? []]).length].join("\u0001")).join("\u0002");
+  let lastKey = null;
   return (list) => {
     state.lessons = list; onList(); // der Abgleich hat die Lektionen doch gebracht
     // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
@@ -50,6 +53,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
         else if (win.location.hash === "#karten") showCards();
       }
     }
-    if (mapView.active()) mapView.refresh();
+    const key = mapKey(list), changed = key !== lastKey; lastKey = key;
+    if (mapView.active() && changed) mapView.refresh();
   };
 }

@@ -127,3 +127,16 @@ test("Wiederholen: «Antwort zeigen» deckt auf; G heisst Gewusst, N heisst Noch
   assert.match(el.querySelector(".review-keys").textContent, /Leertaste: Antwort zeigen · G: Gewusst · N: Nochmals/);
   assert.equal(el.querySelector('[data-act="review-known"]').getAttribute("aria-keyshortcuts"), "G");
 });
+
+// ---------- Paket C: Karte nur bei relevanten Änderungen neu zeichnen ----------
+test("Landkarte: eine Änderung am Text eines Schritts zeichnet die Karte nicht neu, ein neuer Titel schon", async () => {
+  const db = seeded();
+  const { $ } = await boot(db);
+  const node = $('svg.map [data-id="l1"]');
+  const l = structuredClone(db.data.get("lessons/l1")); l.steps[0].lines[0].text = "Geänderter Satz."; db.data.set("lessons/l1", l);
+  await db.doc("lessons/l1").set(l); await tick(60);
+  assert.equal(node.isConnected, true, "dieselbe Zeichnung");
+  await db.doc("lessons/l1").set({ ...l, title: "Neuer Titel" }); await tick(60);
+  assert.equal(node.isConnected, false);
+  assert.match($('svg.map [data-id="l1"]').textContent, /Neuer Titel/);
+});
