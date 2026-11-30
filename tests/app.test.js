@@ -42,7 +42,7 @@ test("Thema eingeben → Lektion gespeichert → Ansicht Lektion", async () => {
   assert.equal($(".frame h2").textContent, "Azure Virtual Desktop");
   assert.equal($(".badge").textContent, "Schnellversion");
   assert.ok($("svg.board [data-el]"));
-  assert.match($(".meta").textContent, /Stand: 28\.11\.2026 · Quelle: Claude-Wissen/);
+  assert.equal($("#lesson-date").textContent, "Stand 28.11.2026");
 });
 test("Klick auf Begriff ruft linkTerm und öffnet die Unterlektion", async () => {
   const db = seeded(); const sample = fakeSample([second()]);
@@ -598,8 +598,8 @@ test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes Claude-Wissen, 
   const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
   await openL1($, win);
   assert.equal($(".badge").textContent, "Eigene Unterlage");
-  assert.doesNotMatch($(".meta").textContent, /veraltet/);
-  assert.match($(".meta").textContent, /Quelle: eigene Unterlage/);
+  assert.doesNotMatch($(".lesson-info").textContent, /veraltet/);
+  assert.equal($("#lesson-age"), null);
 });
 const addReply = () => JSON.stringify({ title: "Neu", image: { index: 0, alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] });
 const quiet = (db) => { db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false }); return db; };
@@ -989,7 +989,7 @@ test("Befehle stehen pro Schritt als eigene Liste mit Kopier-Knopf; ohne Befehle
 test("aktuelle Probleme werden ausdrücklich genannt; der Knopf erklärt den Troubleshooting-Weg als Unterlektion", async () => {
   const sub = JSON.stringify({ ...sampleLesson(), title: "x", topic: "x" });
   const { $, sample } = await richLesson([sub]);
-  assert.match($("#issues").textContent, /1 aktuelles Problem mit dieser Technologie/);
+  assert.match($("#issues").textContent, /1 aktuelles Problem/);
   assert.match($("#issues").textContent, /Onboarding hängt/);
   assert.match($("#issues").textContent, /Claude-Wissen/, "Schnellversion ist gekennzeichnet");
   $('#issues [data-act="troubleshoot"]').click(); await tick(40);
@@ -1250,7 +1250,7 @@ test("«Ruhige Darstellung» schaltet Animationen ab, wird gespeichert und gilt 
 });
 test("die Lektion sagt vorab, was kommt: Zahl der Schritte und ungefähre Dauer", async () => {
   const { $ } = await lessonOpen();
-  assert.match($("#lesson-plan").textContent, /5 Schritte · etwa \d+ Minuten?/);
+  assert.match($("#lesson-plan").textContent, /5 Schritte · ~\d+ Min\./);
 });
 
 // ---------- Lernen mit klarer Struktur ----------
@@ -1411,10 +1411,25 @@ test("die Landkarte erklärt mit einer Legende, woran man recherchierte Lektione
 });
 
 // ---------- Paket 4: Einstellungen gegliedert, Probleme einklappbar, Version greift sofort ----------
-test("Einstellungen sind in Abschnitte gegliedert; das Design steht im Abschnitt «Darstellung»", async () => {
+test("Einstellungen sind in Abschnitte gegliedert; das Design steht im Abschnitt «Aussehen»", async () => {
   const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
-  assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Darstellung", "Lernen", "Stimme und Wiedergabe", "Technik"]);
+  assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme und Wiedergabe", "Daten und Technik"]);
   assert.ok($('#settings-form fieldset.group [data-act="theme"]'));
+});
+test("Einstellungen aufgeräumt (Mockup 30.11.2026): Sprungmarken, Themen zusammen, Einzelheiten zugeklappt", async () => {
+  const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
+  const group = (name) => $$("#settings-form fieldset.group").find((f) => f.querySelector(":scope > legend").textContent === name);
+  assert.deepEqual($$(".settings-nav button").map((b) => b.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme", "Daten und Technik"]);
+  assert.ok(group("Aussehen").contains($("#set-ui-language")) && group("Aussehen").contains($("#set-calm")) && group("Aussehen").contains($("#set-textSize")));
+  assert.ok(group("Lernen").contains($("#mode-clear")) && group("Lernen").contains($("#purpose-learn")));
+  for (const id of ["#set-profile", "#set-interests", "#set-length", "#set-language"]) assert.ok(group("Neue Lektionen").contains($(id)), id);
+  const tech = group("Daten und Technik");
+  for (const id of ["#set-queue-task", "#backup-file", '[data-act="update"]', "#status", "#voice-log", "#jump-log"]) assert.ok(tech.contains($(id)), id);
+  assert.equal($("#anim-more").tagName, "DETAILS"); assert.equal($("#anim-more").open, false); assert.ok($("#anim-more").contains($("#set-animFlow")));
+  assert.match($("#anim-more > summary").textContent, /Animationen einzeln \(0 von 6 ein\)/); // Standard «Klar strukturiert»: ruhige Darstellung an, gesperrte Schalter zählen nicht
+  assert.equal($("#aids-more").open, false); assert.match($("#aids-more > summary").textContent, /Lernhilfen im Modus «Lernen» \(5 von 5 ein\)/);
+  assert.equal($("#status").closest("details")?.open, false);
+  assert.match($("#status").closest("details").querySelector("summary").textContent, /Dieses Fenster: \d von 8 Funktionen verfügbar/);
 });
 test("der Kasten «Aktuelle Probleme» ist eingeklappt und nennt die Anzahl; aufgeklappt zeigt er alles", async () => {
   const { $ } = await richLesson();
@@ -2035,10 +2050,10 @@ test("Lektion ohne Datum zeigt im Kopf kein «Stand: unbekannt»", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", asOf: "" }); db.data.set("settings/main", { autoPlay: false });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   await openL1($, win);
-  assert.doesNotMatch($(".frame .meta").textContent, /unbekannt|Stand:/);
-  assert.match($(".frame .meta").textContent, /^Quelle: Claude-Wissen/);
+  assert.doesNotMatch($(".lesson-info").textContent, /unbekannt|Stand/);
+  assert.equal($("#lesson-date"), null);
   const dated = await lessonOpen();
-  assert.match(dated.$(".frame .meta").textContent, /^Stand: 28\.11\.2026 · Quelle/);
+  assert.equal(dated.$("#lesson-date").textContent, "Stand 28.11.2026");
 });
 test("Moduswechsel mitten in einer Wiederholung unterbricht sie nicht; der neue Modus gilt danach", async () => {
   const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };

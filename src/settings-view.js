@@ -129,37 +129,45 @@ export async function showSettings(ctx) {
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
-  const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); }, onchange: () => { save(); } },
-    h("p", { class: "meta wide", text: "Änderungen werden sofort gespeichert." }),
-    h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
+  // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
+  const extra = h("div", { class: "tech-extra" });
+  const count = (boxes) => boxes.filter(([, , b]) => b.checked).length;
+  const animSum = h("summary", {}), aidSum = h("summary", {});
+  const sums = () => { animSum.textContent = `Animationen einzeln (${calm.checked || !animBoxes[0][2].checked ? 0 : count(animBoxes.slice(1))} von ${animBoxes.length - 1} ein)`; /* gesperrte zählen nicht */ aidSum.textContent = `Lernhilfen im Modus «Lernen» (${count(aidBoxes)} von ${aidBoxes.length} ein)`; };
+  sums();
+  const group = (id, legend, ...kids) => h("fieldset", { class: "group", id, tabindex: "-1" }, h("legend", { text: legend }), ...kids);
+  const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); },
+    onchange: (ev) => { sums(); if (ev.target?.id === "backup-file") return; save(); } }, // die Sicherungsdatei ist keine Einstellung
+    group("set-look", "Aussehen",
       h("label", {}, "Design", themeSel),
-      h("label", {}, "Kopfbereich der Landkarte", headSel),
       h("label", {}, "Textgrösse (Erklärtext, Begriffe)", textSel),
-      modeBox,
-      h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
-      h("fieldset", { class: "modes", id: "anim-set" }, h("legend", { text: "Animationen" }), ...animBoxes.map(([, label, box], i) => h("label", { class: i ? "check sub" : "check" }, box, label)),
-        animNote),
-      h("label", {}, "Sprache der Bedienoberfläche", uiSel)),
-    h("fieldset", { class: "group" }, h("legend", { text: "Lernen" }),
-      purposeBox,
-      h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))),
+      h("label", {}, "Kopfbereich der Landkarte", headSel),
+      h("label", {}, "Sprache der Bedienoberfläche", uiSel),
+      h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Animationen und ohne Blinken"),
+      h("details", { id: "anim-more", class: "set-more" }, animSum,
+        h("fieldset", { class: "modes", id: "anim-set" }, h("legend", { text: "Animationen" }), ...animBoxes.map(([, label, box], i) => h("label", { class: i ? "check sub" : "check" }, box, label)), animNote))),
+    group("set-learn", "Lernen",
+      purposeBox, modeBox,
+      h("details", { id: "aids-more", class: "set-more" }, aidSum,
+        h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))))),
+    group("set-new", "Neue Lektionen",
+      h("p", { class: "meta", text: "Gilt für Lektionen, die ab jetzt entstehen." }),
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
-      h("label", {}, "Länge neuer Lektionen", lenSel),
-      h("label", {}, "Sprache neuer Lektionen", langSel)),
-    h("fieldset", { class: "group" }, h("legend", { text: "Stimme und Wiedergabe" }),
+      h("div", { class: "set-pair" }, h("label", {}, "Länge", lenSel), h("label", {}, "Sprache", langSel))),
+    group("set-voice-group", "Stimme und Wiedergabe",
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
-    h("fieldset", { class: "group" }, h("legend", { text: "Technik" }),
-      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint),
-    msg);
-  const extra = h("div", {});
-  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),
-    form, extra));
+    group("set-tech", "Daten und Technik",
+      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, extra));
+  const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]];
+  const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
+    onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));
+  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, msg, form));
   shown = read(); // Ausgangsstand des Formulars
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
@@ -233,16 +241,18 @@ export async function showSettings(ctx) {
     } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
   } });
   if (store.ready) {
-    extra.appendChild(h("h3", { class: "hand", text: "Sicherung" }));
+    extra.appendChild(h("h3", { text: "Sicherung" }));
     extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allem: Lektionen und eigene Bilder, Notizen und eigene Karten, Landkarte, Fortschritt, offene Warteschlange, Tipps und Einstellungen." }));
     extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filepick" }, "Sicherung einlesen: ", backupFile)));
     extra.appendChild(backupMsg);
   }
-  extra.appendChild(h("h3", { class: "hand", text: "App aktualisieren" }));
+  extra.appendChild(h("h3", { text: "App aktualisieren" }));
   extra.appendChild(h("p", { class: "meta", text: "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten." }));
   extra.appendChild(h("p", {}, updateBtn));
-  extra.appendChild(h("h3", { class: "hand", text: "In diesem Fenster" }));
-  extra.appendChild(h("ul", { id: "status", class: "queue" },
+  const FEATURES = [voice.available().includes("claude"), hasSystem, dictation.available, !!sample, store.ready, fullscreen.enabled(), !!assets, canSendImages];
+  const statusBox = h("details", { id: "status-more", class: "set-more" }, h("summary", { text: `Dieses Fenster: ${FEATURES.filter(Boolean).length} von ${FEATURES.length} Funktionen verfügbar` }));
+  extra.appendChild(statusBox);
+  statusBox.appendChild(h("ul", { id: "status", class: "queue" },
     h("li", { text: `Claude-Stimme: ${yes(voice.available().includes("claude"))}` }),
     h("li", { text: `Eingebaute Stimme: ${yes(hasSystem)}` }),
     h("li", { text: `Mikrofon: ${yes(dictation.available)}` }),
@@ -253,14 +263,15 @@ export async function showSettings(ctx) {
     h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
   // Warum hat die Claude-Stimme nicht gesprochen? Die letzten Abbrüche dieser Sitzung, neueste zuerst.
   const voiceLog = voiceLogParts(voice.log()); // jedes Stück für sich: so lässt es sich übersetzen
-  extra.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Eintrag in dieser Sitzung" : `Stimme: ${voiceLog.length} Einträge in dieser Sitzung` }),
+  const logs = h("details", { id: "logs-more", class: "set-more" }, h("summary", { text: "Protokolle zur Fehlersuche" })); extra.appendChild(logs);
+  logs.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Eintrag in dieser Sitzung" : `Stimme: ${voiceLog.length} Einträge in dieser Sitzung` }),
     voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((parts) => h("li", {}, ...parts.flatMap((t, i) => [...(i ? [" · "] : []), h("span", { text: t })])))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
   // Fehlersuche: Ist die Ansicht gesprungen, ohne dass du gescrollt hast? (Steht hier nichts, obwohl sie gesprungen ist, bewegt das Fenster ausserhalb der App.)
   const jumpLines = jumpLogLines(jumps.list());
-  extra.appendChild(h("details", { id: "jump-log" }, h("summary", { text: jumpLines.length === 1 ? "Ansicht und Vollbild: 1 Eintrag in dieser Sitzung" : `Ansicht und Vollbild: ${jumpLines.length} Einträge in dieser Sitzung` }),
+  logs.appendChild(h("details", { id: "jump-log" }, h("summary", { text: jumpLines.length === 1 ? "Ansicht und Vollbild: 1 Eintrag in dieser Sitzung" : `Ansicht und Vollbild: ${jumpLines.length} Einträge in dieser Sitzung` }),
     jumpLines.length ? h("ul", { class: "queue" }, ...jumpLines.map((t) => h("li", { translate: "no", text: t }))) : h("p", { class: "meta", text: "Die App hat keinen Sprung der Ansicht bemerkt." })));
-  if (!voice.available().includes("claude")) extra.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
-  if (hasSystem) extra.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
+  if (!voice.available().includes("claude")) doc.getElementById("set-voice-group")?.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
+  if (hasSystem) doc.getElementById("set-voice-group")?.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
   try {
     if (desktop && !desktop.fs && (await desktop.install.state()) === "available") {
       extra.appendChild(h("button", { type: "button", text: "Als Mac-App installieren", onclick: () => { desktop.install.request().catch(() => {}); } }));

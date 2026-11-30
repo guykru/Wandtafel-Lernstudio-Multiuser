@@ -423,16 +423,10 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .lesson-info { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; margin: 2px 0 6px; }
 .lesson-info > .meta { margin: 0; }
 .lesson-info > #lesson-plan:not([hidden])::before { content: "· "; }
-.lesson-flags { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; align-items: flex-start; }
-.lesson-flags:empty { display: none; }
-.lesson-flags > details { margin: 0; padding: 4px 12px; border-left-width: 3px; }
-.lesson-flags > details > summary { font-size: 0.9rem; }
-.lesson-flags > details[open] { flex-basis: 100%; padding: 10px 14px; }
 .frame > .steps { margin: 6px 0 4px; }
 .frame > h3.step-title { margin: 6px 0 2px; font-size: 1.05rem; }
 .frame > .voice-hint { margin: 6px 0; padding: 6px 12px; }
-:root.focus-mode .frame > .lesson-info, :root.focus-mode .frame > .lesson-flags { display: none; }
-
+:root.focus-mode .frame > .lesson-info { display: none; }
 /* Quellen: zugeklappt nur die Anzahl */
 .lesson-info > details.sources { font-size: 13px; color: var(--chalk-dim); }
 .lesson-info > details.sources > summary { cursor: pointer; list-style-position: inside; }
@@ -714,3 +708,57 @@ svg.board .gone.now { transition: none; }
 /* Abstände der geöffneten Quellenfelder (30.11.2026) */
 .source-fields { gap: 12px; margin: 14px 0 18px; }
 .source-fields:not(:has(> :not([hidden]))) { margin: 0; }
+
+/* Kopf der Lektion, Variante B (30.11.2026): Angaben als Abzeichen, Schritte als Inhaltsverzeichnis */
+.lesson-info { gap: 8px; align-items: center; margin: 8px 0 10px; }
+.lesson-info > .pill, .lesson-info > details > summary { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--chalk-dim); border: 1px solid color-mix(in srgb, var(--line) 50%, transparent); border-radius: 999px; padding: 4px 12px; margin: 0; }
+.lesson-info > #lesson-plan:not([hidden])::before { content: none; }
+.lesson-info > .pill.warn { color: var(--accent); }
+.lesson-info > details { margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
+.lesson-info > details > summary { cursor: pointer; color: var(--chalk); list-style: none; font-weight: 400; }
+.lesson-info > details > summary::-webkit-details-marker { display: none; }
+.lesson-info > details > summary::before { content: "▸"; content: "▸" / ""; font-size: 10px; }
+.lesson-info > details[open] > summary::before { content: "▾"; content: "▾" / ""; }
+.lesson-info > details > summary:hover, .lesson-info > details[open] > summary { border-color: var(--accent); color: var(--accent); }
+.lesson-info > details[open] { flex-basis: 100%; background: var(--board-dark); border-radius: 12px; padding: 10px 14px; }
+.lesson-info > details[open] > summary { margin-bottom: 8px; }
+.steps.toc { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 3), auto); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 18px; padding: 8px 10px; border-radius: 10px; background: var(--board-dark); }
+.steps.toc button { display: flex; gap: 8px; width: 100%; max-width: none; white-space: normal; text-align: left; border: 0; border-radius: 6px; padding: 5px 8px; opacity: 1; color: var(--chalk-dim); background: none; font-size: 0.9rem; }
+.steps.toc button b { min-width: 1.4em; text-align: right; }
+.steps.toc button .step-name { flex: 1; overflow-wrap: anywhere; }
+.steps.toc button.seen { color: var(--chalk); }
+.steps.toc button.seen b::after { content: none; }
+.steps.toc button.seen::after { content: "✓"; content: "✓" / ""; color: var(--accent); margin-left: auto; }
+.steps.toc button.fresh::after { display: inline-block; animation: fresh-check .5s ease-out; }
+:root.no-anim-feedback .steps.toc button.fresh::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .steps.toc button.fresh::after { animation: none; } }
+.steps.toc button:hover:not([aria-current="step"]):not(.pending) { background: color-mix(in srgb, var(--chalk) 6%, transparent); }
+.steps.toc button[aria-current="step"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.steps.toc button[aria-current="step"]::after { color: var(--accent-ink); }
+.steps.toc button.pending { border: 1px dashed color-mix(in srgb, var(--line) 60%, transparent); opacity: .6; }
+@media (max-width: 600px) { .steps.toc { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: minmax(0, 1fr); } }
+@media (forced-colors: active) { .steps.toc button[aria-current="step"] { outline: 2px solid Highlight; } }
+.lesson-info > .toc-toggle { color: var(--chalk); background: none; min-height: 0; cursor: pointer; }
+.lesson-info > .toc-toggle::before { content: "▾"; content: "▾" / ""; font-size: 10px; } .lesson-info > .toc-toggle[aria-expanded="false"]::before { content: "▸"; content: "▸" / ""; }
+.lesson-info > .toc-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Einstellungen aufgeräumt (30.11.2026): Sprungmarken, fünf Kästen, Einzelheiten zugeklappt */
+.settings-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; position: sticky; top: 0; z-index: 3; background: var(--board); padding: 8px 0; }
+.settings-nav button { border-radius: 999px; padding: 4px 14px; font-size: 14px; min-height: 0; }
+.settings-nav button:hover, .settings-nav button:focus-visible { border-color: var(--accent); color: var(--accent); }
+#settings-form fieldset.group { scroll-margin-top: 64px; }
+#settings-form #set-tech { grid-column: 1 / -1; }
+#settings-form #set-tech > .tech-extra { display: grid; gap: 4px; }
+#settings-form #set-tech h3 { margin: 8px 0 0; font-size: 14px; font-family: inherit; }
+#settings-form .set-more { border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); padding-top: 8px; }
+#settings-form .set-more > summary { cursor: pointer; font-size: 14px; }
+#settings-form .set-more[open] > summary { margin-bottom: 8px; color: var(--accent); }
+#settings-form .set-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .settings-nav { position: static; } }
+#settings-form fieldset.group:focus { outline: none; } #settings-form fieldset.group:focus-visible > legend { color: var(--accent); }
+@media (max-width: 480px) { #settings-form .set-pair { grid-template-columns: minmax(0, 1fr); } }
+.lesson-info > details.issues > summary { color: #F2B85C; border-color: color-mix(in srgb, #F2B85C 55%, transparent); } /* Warnung bleibt sichtbar */
+:root[data-theme="paper"] .lesson-info > details.issues > summary { color: #8A5300; border-color: color-mix(in srgb, #8A5300 45%, transparent); }
+@media (pointer: coarse) { .lesson-info > .pill, .lesson-info > details > summary, .steps.toc button, .settings-nav button { min-height: 40px; } }
+#settings-form #backup-msg:empty { margin: 0; min-height: 0; } /* Statusbereich bleibt im DOM, damit Meldungen angesagt werden */
+#settings-form #set-queue-task-hint:empty { margin: 0; min-height: 0; padding: 0; }

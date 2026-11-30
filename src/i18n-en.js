@@ -1261,7 +1261,7 @@ export const EN = new Map([
 ["Textgrösse (Erklärtext, Begriffe)", "Text size (explanation, terms)"],
 ["Automatisch (wie das System)", "Automatic (like the system)"],
 ["Hell", "Light"],
-["1 Begriff", "1 term"], ["Wird erwähnt in:", "Mentioned in:"], ["Öffnen", "Open"], ["Bild wählen", "Choose image"], ["Unterthema", "subtopic"], ["Unterthemen", "subtopics"]
+["1 Begriff", "1 term"], ["Wird erwähnt in:", "Mentioned in:"], ["Öffnen", "Open"], ["Bild wählen", "Choose image"], ["Unterthema", "subtopic"], ["Unterthemen", "subtopics"], ["Schnellversion: evtl. veraltet", "Quick version: possibly outdated"], ["Cloud-Thema: ändert sich oft", "Cloud topic: changes often"], ["1 aktuelles Problem", "1 current issue"], ["Inhalt", "Contents"], ["Aussehen", "Appearance"], ["Neue Lektionen", "New lessons"], ["Daten und Technik", "Data and system"], ["Stimme", "Voice"], ["Gilt für Lektionen, die ab jetzt entstehen.", "Applies to lessons created from now on."], ["Länge", "Length"], ["Sprache", "Language"], ["Protokolle zur Fehlersuche", "Logs for troubleshooting"], ["Abschnitte der Einstellungen", "Settings sections"], ["Ruhige Darstellung: ohne Animationen und ohne Blinken", "Calm display: no animations and no blinking"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
@@ -1568,5 +1568,5 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "^nächster Lauf kurz nach (.+)$",
 "next run shortly after $1"
 ],
-["^(\\d+) Begriffe$", "$1 terms"], ["^Öffnen: (.+)$", "Open: $1"]
+["^(\\d+) Begriffe$", "$1 terms"], ["^Animationen einzeln \\((\\d+) von (\\d+) ein\\)$", "Individual animations ($1 of $2 on)"], ["^Lernhilfen im Modus «Lernen» \\((\\d+) von (\\d+) ein\\)$", "Learning aids in “Learn” mode ($1 of $2 on)"], ["^Dieses Fenster: (\\d+) von (\\d+) Funktionen verfügbar$", "This window: $1 of $2 features available"], ["^(\\d+) aktuelle Probleme$", "$1 current issues"], ["^1 Schritt · ~(\\d+) Min\\.$", "1 step · ~$1 min"], ["^(\\d+) Schritte · ~(\\d+) Min\\.$", "$1 steps · ~$2 min"], ["^Öffnen: (.+)$", "Open: $1"]
 ]).map(([re, to]) => [new RegExp(re, "u"), to]);

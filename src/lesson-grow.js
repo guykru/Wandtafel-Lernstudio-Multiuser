@@ -2,10 +2,11 @@
 // lesson.steps wächst dabei an Ort; die Ansicht wird nicht neu aufgebaut. planned: Titel aller geplanten Schritte oder null.
 export function createGrowth({ h, lesson, stepList, stepBtns, stepBtn, planned = null }) {
   const total = () => Math.max(lesson.steps.length, planned?.length ?? 0);
-  const pendingBtn = (title, i) => h("button", { type: "button", class: "pending", disabled: "", title: `${title} – wird noch geschrieben` }, h("b", { text: String(i + 1) }), h("span", { text: " " + title }));
+  const pendingBtn = (title, i) => h("button", { type: "button", class: "pending", disabled: "", title: `${title} – wird noch geschrieben` }, h("b", { text: String(i + 1) }), h("span", { class: "step-name", text: title }));
   function drawPending() {
     [...stepList.children].slice(lesson.steps.length).forEach((li) => li.remove());
     for (let i = lesson.steps.length; i < total(); i++) stepList.appendChild(h("li", {}, pendingBtn(planned[i], i)));
+    stepList.style?.setProperty("--rows", String(Math.max(1, Math.ceil(stepList.children.length / 3)))); // Inhaltsverzeichnis: drei Spalten von oben nach unten
   }
   drawPending();
   return {
