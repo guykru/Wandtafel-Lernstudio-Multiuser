@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 10:45 Uhr (nach Animationen in Lektionen, der dritten Prüfung der ganzen App, dem Abarbeiten der offenen Punkte und dem Entlasten von `app.js`). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+Stand: 30.11.2026, 12:10 Uhr (nach dem Paket «Bedienung» mit Rückgängig, Tastenkürzeln, Schnellsuche, hellem Design und Info-Knopf sowie dem neuen unteren Teil der Landkarte). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
 
 ## Orte
 
@@ -9,6 +9,7 @@ Stand: 30.11.2026, 10:45 Uhr (nach Animationen in Lektionen, der dritten Prüfun
 - Design-Varianten (Lektion): https://claude.ai/artifact/PVPQni2e1YvvGmvEbu7FXz
 - Mockups Kopfbereich der Landkarte (A, B, C; gebaut sind A «Ausführlich» und C «Kompakt»): https://claude.ai/artifact/Ei5DJapJCq9MvsgnA81YuK
 - Mockups Animationen in Lektionen (sechs Arten und Einstellungen): https://claude.ai/artifact/Gx3ok2HjxUqYnWXQeF5SwF
+- Mockups Lernpfade, Rückblick, Tipps (A, B, C; gebaut ist A): https://claude.ai/artifact/P7KQ3TXqaxyeqdcEVRq31z
 - Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen.
 
 ## Zwei Modi
@@ -225,7 +226,8 @@ Unter Einstellungen → «In diesem Fenster»:
 - Version «Klar strukturiert» (Standard, für Lernende im Autismus-Spektrum) oder «Standard».
 - Bedienoberfläche Deutsch oder Englisch; Sprache neuer Lektionen getrennt davon.
 - Designs: Automatisch (folgt dem System: Hell oder Kreidetafel), Kreidetafel, Schiefertafel, fleXunite (ohne Logo von fleXunite), Dunkel, Hell (Papier, dunkle Schrift, grüner Akzent).
-- Textgrösse (Einstellungen → Darstellung): Normal, Gross, Sehr gross. Wächst: Erklärtext, Reiter, Begriffe, Karteikarten, Info-Kasten. Tafel und Knöpfe bleiben. «Ruhige Darstellung» schaltet alle Animationen ab.
+- Textgrösse (Einstellungen → Darstellung): Normal, Gross, Sehr gross. Wächst: Erklärtext, Reiter, Begriffe, Karteikarten, Info-Kasten. Tafel und Knöpfe bleiben.
+- «Ruhige Darstellung» schaltet alle Animationen ab.
 - Im Kontrastmodus des Systems zeigen die Symbolknöpfe ihren Text statt des Symbols.
 
 ## Wichtig beim Veröffentlichen
@@ -257,7 +259,6 @@ Unter Einstellungen → «In diesem Fenster»:
 
 - Lernzeit, «Tage in Folge» und Wochenpunkte im Rückblick: Daten fehlen (siehe «Landkarte: unterer Teil»).
 - Tastatur und «Rückgängig»: Der Hinweis hat 10 Sekunden und liegt in der Tab-Reihenfolge am Ende der Seite; ein eigenes Kürzel (Cmd+Z) gibt es nicht.
-
 - Wird eine Lektion in einem Fenster gelöscht, während ein anderes gerade einen Schritt als gesehen speichert, bleibt ein winziger Fortschritts-Eintrag zurück. Er schadet nicht. Ein automatisches Aufräumen wäre riskant: Die App kann eine leere Lektionsliste nicht von einem Ladefehler unterscheiden und könnte echten Fortschritt löschen.
 - Scheitert das Löschen mitten in einer Lektion, kann diese schon Fortschritt und Verbindungen verloren haben. Die Lektion bleibt absichtlich bis zuletzt sichtbar, damit ein zweiter Versuch sie fertig löschen kann.
 - Während «Alle löschen» kann kurz eine veraltete Kartenzeichnung erscheinen; sie korrigiert sich beim nächsten Zeichnen.
