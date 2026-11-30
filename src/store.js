@@ -84,10 +84,11 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     await db.doc(`lessons/${id}`).set(clone({ ...lesson, id, titleKey: normalizeTitle(lesson.title) }));
     return id;
   }
-  async function findByTitle(title) {
+  // known: die Lektionen, die die App schon im Speicher hat (state.lessons aus dem Abgleich, auch zum Löschen vorgemerkte); dann wird nicht alles neu gelesen.
+  async function findByTitle(title, known = null) {
     const key = normalizeTitle(title);
     if (!key) return null;
-    const lessons = await all("lessons");
+    const lessons = Array.isArray(known) ? known : await all("lessons");
     const hit = lessons.find((l) => normalizeTitle(l.title) === key) ?? lessons.find((l) => normalizeTitle(l.topic) === key);
     if (hit) return hit.id;
     // Eine Lektion kann nach der Recherche anders heissen: die Kante merkt sich den Begriff.
@@ -107,13 +108,13 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     async getLesson(id) { const l = await one(`lessons/${id}`); return l ? { ...l, id } : null; },
     saveLesson,
     findByTitle,
-    async linkTerm(fromId, term, createLesson) {
+    async linkTerm(fromId, term, createLesson, known = null) {
       if (!ready) NO_DB();
       const key = normalizeTitle(term);
       let p = pending.get(key);
       if (!p) {
         p = (async () => {
-          const existing = await findByTitle(term);
+          const existing = await findByTitle(term, known);
           if (existing) return { id: existing, created: false };
           const lesson = await createLesson();
           return { id: await saveLesson(lesson), created: true };
@@ -361,21 +362,21 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
     },
     // Erledigte Einträge bleiben nicht liegen.
-    async pruneQueue() {
+    async pruneQueue(queue = null) {
       if (!ready) return;
       // Prüfaufträge («check») räumt applyChecks selbst weg, sobald ihr Ergebnis in der Lektion steht – sonst ginge es hier verloren.
-      for (const q of (await all("queue")).filter((x) => x.status === "done" && x.type !== "check")) {
+      for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter((x) => x.status === "done" && x.type !== "check")) {
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }
     },
     // Teil-Aktualisierung: Der Task legt sein Ergebnis im Warteschlangen-Eintrag ab; hier kommt es in die Lektion.
     // Schritte, Stand und Karten der Lektion bleiben unberührt – so bleibt auch der Fortschritt.
-    applyChecks() {
+    applyChecks(queue = null) {
       return inTurn("checks", async () => {
         if (!ready) return [];
         const done = [];
-        for (const q of (await all("queue")).filter((x) => x.type === "check" && x.status === "done")) {
+        for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter((x) => x.type === "check" && x.status === "done")) {
           const r = q.result, okLesson = typeof q.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId);
           const fresh = okLesson ? await one(`lessons/${q.lessonId}`) : null;
           if (!fresh) { await db.doc(`queue/${q.id}`).delete(); continue; } // die Lektion gibt es nicht mehr

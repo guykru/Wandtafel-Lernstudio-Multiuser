@@ -361,14 +361,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   win.addEventListener("hashchange", route);
 
   // ---------- Daten ----------
-  await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
-  const loaded = await safe(() => store.listLessons(), null); state.lessons = loaded ?? [];
+  // Alles Unabhängige gleichzeitig laden; die Warteschlange einmal lesen und für Prüfen und Aufräumen weitergeben.
+  const [queue0, loaded, tips0, later0, extras0] = await Promise.all([safe(() => store.listQueue(), null), safe(() => store.listLessons(), null), safe(() => store.getTips(), []), safe(() => store.getLater(), []), safe(() => store.listExtras(), {})]);
+  const checked = queue0 ? await safe(() => store.applyChecks(queue0), []) : await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
+  state.lessons = (checked?.length ? await safe(() => store.listLessons(), null) : null) ?? loaded ?? [];
   const loadBand = !loaded && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
-  await safe(() => store.pruneQueue(), null);
-  state.queue = await safe(() => store.listQueue(), []);
-  state.tips = await safe(() => store.getTips(), []);
-  later = await safe(() => store.getLater(), []);
-  state.extras = await safe(() => store.listExtras(), {});
+  await safe(() => store.pruneQueue(checked?.length ? null : queue0), null);
+  state.queue = await safe(() => store.listQueue(), []); state.tips = tips0; later = later0; state.extras = extras0;
   for (const l of state.lessons) { state.signatures.set(l.id, signature(l)); state.edits.set(l.id, String(l.editedAt ?? "")); }
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {

@@ -374,7 +374,7 @@ export function showLesson(ctx) {
       const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
         onProgress: (p) => { if (onLesson(cur)) report(`«${term}» wird vorbereitet … ${progressNote(p)}`); } }); partial = !!r.incomplete; return r.lesson; };
       let targetId;
-      if (store.ready) targetId = (await store.linkTerm(cur.id, term, make)).id;
+      if (store.ready) targetId = (await store.linkTerm(cur.id, term, make, state.lessons)).id;
       else {
         const key = normalizeTitle(term);
         const known = [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key);
