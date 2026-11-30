@@ -685,3 +685,24 @@ body:has(.undo-stack .undo-band) .app { padding-bottom: 160px; }
 svg.board .gone.now { transition: none; }
 @media (prefers-reduced-motion: reduce) { svg.board .el-group.draw .stroke, svg.board .draw .icon, svg.board .flowdot { animation: none; transition: none; } svg.map .node .trash { transition: none; } }
 @media print { #print-root svg.board rect.countbar { fill: #000 !important; } }
+
+/* Liste «Nach Thema», Mockup A (30.11.2026): ruhige Zeilen, Balken und Stand rechts, Abzeichen, feine Führungslinie, Papierkorb beim Darüberfahren */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.topiclist .topic-row { align-items: center; gap: 12px; padding: 8px 6px; border-bottom: 0; border-radius: 8px; }
+.topiclist > li + li > .topic-row { border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent); }
+.topiclist .topic-row:hover { background: color-mix(in srgb, var(--chalk) 5%, transparent); }
+.topiclist ul { border-left: 1px dashed color-mix(in srgb, var(--line) 55%, transparent); margin-left: 13px; padding-left: 6px; }
+.topiclist .topic-main { align-items: center; gap: 4px 8px; }
+.topiclist .topic-row .linklike { text-decoration: none; }
+.topiclist .topic-row .linklike:hover, .topiclist .topic-row .linklike:focus-visible { text-decoration: underline; }
+.topiclist .topic-row.done .linklike::after { content: " ✓"; color: var(--accent); }
+.topiclist .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--line) 30%, transparent); color: var(--chalk-dim); }
+.topiclist .badge.topic-due { background: var(--accent); color: var(--accent-ink); }
+.topic-bar { flex: 0 0 120px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 35%, transparent); overflow: hidden; }
+.topic-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.topiclist .topic-count { flex: 0 0 auto; min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.topiclist .row-delete { margin-left: 0; opacity: 0; }
+.topiclist .topic-row:hover .row-delete, .topiclist .row-delete:focus-visible { opacity: 1; }
+@media (hover: none) { .topiclist .row-delete { opacity: .65; } }
+@media (max-width: 600px) { .topic-bar { flex-basis: 56px; } }
+@media (forced-colors: active) { .topic-bar i { background: Highlight; } .topiclist .row-delete { opacity: 1; } }

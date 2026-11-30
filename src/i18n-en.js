@@ -1261,7 +1261,7 @@ export const EN = new Map([
 ["Textgrösse (Erklärtext, Begriffe)", "Text size (explanation, terms)"],
 ["Automatisch (wie das System)", "Automatic (like the system)"],
 ["Hell", "Light"],
-["1 Begriff", "1 term"], ["Wird erwähnt in:", "Mentioned in:"], ["Öffnen", "Open"], ["Bild wählen", "Choose image"]
+["1 Begriff", "1 term"], ["Wird erwähnt in:", "Mentioned in:"], ["Öffnen", "Open"], ["Bild wählen", "Choose image"], ["Unterthema", "subtopic"], ["Unterthemen", "subtopics"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]

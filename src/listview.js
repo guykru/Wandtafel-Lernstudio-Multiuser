@@ -72,11 +72,17 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
       main.appendChild(box);
     }
     main.appendChild(title);
-    main.appendChild(el("span", `${seenCount(l, progress)} / ${stepsOf(l)} gesehen`, { class: "meta" }));
-    if (node.children.length) main.appendChild(el("span", node.children.length === 1 ? "1 Unterthema" : `${node.children.length} Unterthemen`, { class: "meta" }));
+    // Mockup A: Zahl der Unterthemen und fällige Karten als Abzeichen, rechts Balken und «gesehen / Schritte»
+    const k = node.children.length;
+    if (k) { const b = el("span", String(k), { class: "badge topic-subs" }); b.appendChild(el("span", k === 1 ? " Unterthema" : " Unterthemen", { class: "sr-only" })); main.appendChild(b); }
     const d = due?.get(l.id) ?? 0;
-    if (d > 0) main.appendChild(el("span", d === 1 ? "1 Karte fällig" : `${d} Karten fällig`, { class: "meta topic-due" }));
-    row.appendChild(main); if (onDelete && !pick) row.appendChild(trashBtn(el, l, onDelete)); li.appendChild(row);
+    if (d > 0) main.appendChild(el("span", d === 1 ? "1 Karte fällig" : `${d} Karten fällig`, { class: "badge topic-due" }));
+    const seenN = seenCount(l, progress), all = stepsOf(l);
+    if (all > 0 && seenN >= all) row.classList.add("done");
+    const bar = el("span", undefined, { class: "topic-bar", "aria-hidden": "true" }), fill = el("i");
+    fill.style.width = `${all ? Math.round((seenN / all) * 100) : 0}%`; bar.appendChild(fill);
+    const count = el("span", `${seenN} / ${all}`, { class: "meta topic-count" }); count.appendChild(el("span", " gesehen", { class: "sr-only" }));
+    row.append(main, bar, count); if (onDelete && !pick) row.appendChild(trashBtn(el, l, onDelete)); li.appendChild(row);
     if (sub) {
       for (const k of node.children) sub.appendChild(item(k));
       // Verweise: das Thema hängt schon an anderer Stelle – hier nur markiert, damit man es nicht für ein zweites hält.
