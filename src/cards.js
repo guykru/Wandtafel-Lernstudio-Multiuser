@@ -21,13 +21,14 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   started = true;
   el.setAttribute("data-review", "running"); // eine Wiederholung läuft: ein Moduswechsel soll sie nicht abbrechen
   let back = false;
-  const card = mk("button", "card"); card.type = "button"; card.setAttribute("translate", "no");
+  const card = mk("button", "card"); card.type = "button";
+  const face = mk("span"); face.setAttribute("translate", "no"); card.appendChild(face); // nur der Kartentext bleibt unübersetzt, der Vorsatz im aria-label nicht
   const count = mk("span", "count");
   const bar = mk("div", "controls");
   const btn = (label, fn) => { const b = mk("button", "", label); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; };
   const side = () => (back ? list[queue[0]].back : list[queue[0]].front);
   const show = () => {
-    card.textContent = side().text; card.lang = side().language || "de";
+    face.textContent = side().text; card.lang = face.lang = side().language || "de";
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
     count.textContent = `Noch ${queue.length} fällig`;
     onShow(queue[0]);
@@ -96,14 +97,15 @@ export function renderCards(el, cards, { speak } = {}) {
   }
   let i = 0, back = false;
   const card = doc.createElement("button");
-  card.type = "button"; card.className = "card"; card.setAttribute("translate", "no"); // Inhalt der Lektion
+  card.type = "button"; card.className = "card";
+  const face = doc.createElement("span"); face.setAttribute("translate", "no"); card.appendChild(face); // Inhalt der Lektion; der Vorsatz im aria-label wird übersetzt
   const count = doc.createElement("span"); count.className = "count";
   const bar = doc.createElement("div"); bar.className = "controls";
   const mk = (label, fn) => { const b = doc.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", fn); bar.appendChild(b); return b; };
   const side = () => (back ? list[i].back : list[i].front);
   const show = () => {
-    card.textContent = side().text;
-    card.lang = side().language || "de";
+    face.textContent = side().text;
+    card.lang = face.lang = side().language || "de";
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
     count.textContent = `Karte ${i + 1} von ${list.length}`;
   };

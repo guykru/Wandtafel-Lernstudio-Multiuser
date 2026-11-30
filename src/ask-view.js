@@ -9,8 +9,11 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
   const noteBox = h("div", {});
   let lastExchange = null;
+  let asking = false; // eine Anfrage läuft: ein zweites Enter stellt die Frage nicht noch einmal
   const sendQuestion = async (asked) => {
     const question = typeof asked === "string" ? asked : askInput.value;
+    if (asking) { if (question.trim()) say("Es läuft schon eine Frage. Warte auf die Antwort."); return; }
+    asking = !!question.trim();
     try {
       if (question.trim()) { pause(); say("Antwort wird geschrieben …"); }
       const answer = await askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
@@ -29,9 +32,9 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
           notes.keepButton(question.trim(), answer.text, stepIndex()))));
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
-      askInput.value = "";
+      if (askInput.value === question) askInput.value = ""; // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes
       voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); }
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { asking = false; }
   };
   // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
   const tutorBox = h("input", { id: "tutor", type: "checkbox" }); tutorBox.checked = tutorOn();

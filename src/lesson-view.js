@@ -87,6 +87,7 @@ export function showLesson(ctx) {
   voiceSel.addEventListener("change", () => { voice.setMode(voiceSel.value); showVoiceHint(); });
   showVoiceHint();
 
+  const busy = state.busy ?? (state.busy = new Map()), busyOf = () => busy.get(cur.id) ?? null; // laufende Arbeiten je Lektion («regenerate», «image»), über Neuaufbau und erneutes Öffnen hinweg
   const seenSet = cur.seen ?? (cur.seen = new Set());
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
   const stepList = h("ol", { id: "steps", class: "steps toc", "aria-label": translator.text("Schritte"), translate: "no", lang });
@@ -138,6 +139,7 @@ export function showLesson(ctx) {
   };
   // Mehr zu einem Thema: Kasten auf der Tafel oder Begriff im Text
   const moreBox = h("div", { id: "more-box" }); let moreFrom = null;
+  const explainQuestion = (t) => (lang === "en" ? `What is "${t}" and what role does it play here?` : translator.text(`Was ist «${t}» und welche Rolle spielt es hier?`)); // «Kurz erklären»: englisch bei englischer Lektion oder Oberfläche (wird auch als Notiz gespeichert)
   const offerMore = (topic) => {
     const t = String(topic ?? "").trim();
     if (!t || editing()) return;
@@ -145,7 +147,7 @@ export function showLesson(ctx) {
     const from = moreBox.contains(doc.activeElement) || doc.activeElement === doc.body ? moreFrom : doc.activeElement; moreFrom = from; // «Schliessen» gibt den Fokus dorthin zurück
     moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
       h("div", { class: "controls" },
-        h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => { moreBox.replaceChildren(); sendQuestion(`Was ist «${t}» und welche Rolle spielt es hier?`); } }),
+        h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => { moreBox.replaceChildren(); sendQuestion(explainQuestion(t)); } }),
         h("button", { type: "button", "data-act": "deepen-term", text: "Als Lektion vertiefen", onclick: () => { moreBox.replaceChildren(); branch(t); } }),
         h("button", { type: "button", "data-act": "later", text: "Für später merken", onclick: async () => {
           moreBox.replaceChildren();
@@ -201,7 +203,7 @@ export function showLesson(ctx) {
   rateSel.addEventListener("change", () => {
     keepSetting({ rate: Number(rateSel.value) });
     // Gilt sofort. Die Claude-Stimme ändert das Tempo ohne Neustart (schont ihr Kontingent); sonst beginnt der laufende Satz noch einmal.
-    if (!voice.setRate(Number(rateSel.value)) && player.state().playing) player.seek(Math.max(0, player.position().line));
+    if (!voice.setRate(Number(rateSel.value)) && player.state().playing) player.resay(Math.max(0, player.position().line)); // «Am Stück anhören» bleibt dabei an
   });
   const focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
     onclick: () => setFocusMode(!doc.documentElement.classList.contains("focus-mode")) });
@@ -210,7 +212,7 @@ export function showLesson(ctx) {
   const firstUnseen = lesson.steps.findIndex((_, i) => !seenSet.has(i));
   const startAt = Number.isInteger(cur.startAt) ? Math.min(cur.startAt, lesson.steps.length - 1) : firstUnseen < 0 ? 0 : firstUnseen;
   cur.startAt = undefined;
-  const imageEl = h("div", { class: "imagestep", translate: "no" }); imageEl.hidden = true;
+  const imageEl = h("div", { class: "imagestep" }); imageEl.hidden = true; // translate="no" tragen nur die Inhalte aus der Lektion (imageview.js), die Texte der App werden übersetzt
   const editBox = h("div", { id: "edit-box" });
   const editBtn = h("button", { type: "button", "data-act": "edit-spots", text: "Markierungen bearbeiten" });
   editBtn.hidden = true;
@@ -236,7 +238,7 @@ export function showLesson(ctx) {
   const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); if (i !== total() - 1) end?.hide(); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
-      flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm"); }, /* ruhige Darstellung: kein Ablauf */
+      flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow"); }, /* ruhige Darstellung oder Datenfluss ausgeschaltet: kein Ablauf */
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) end?.show(); if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${i + 1} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent && end?.box.hidden) say("Alle Schritte gesehen. Im Reiter «Üben» warten Fragen zur Lektion."); } }, /* mit Abschlusskarte: kein doppelter Hinweis */
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); } });
@@ -276,7 +278,8 @@ export function showLesson(ctx) {
   } });
 
   // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
-  async function saveEdited(steps, startAt, remap = (i) => i) {
+  async function saveEdited(steps, startAt, remap = (i) => i, base = null) {
+    if (base !== null && state.signatures.get(cur.id) !== base) throw { code: "replaced", message: "Die Lektion wurde inzwischen ersetzt. Das Bild wurde nicht eingefügt." }; // base: Fassung, auf der die Änderung beruht
     const next = validateLesson({ ...lesson, steps }).lesson;
     const full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
     const before = state.signatures.get(cur.id);
@@ -330,11 +333,12 @@ export function showLesson(ctx) {
     addBtn.addEventListener("click", async () => {
       const picked = Array.from(file.files ?? []).slice(0, 1);
       if (adding) return;
-      if (cur.busy) { say("Die Lektion wird gerade neu erzeugt. Füg das Bild danach hinzu."); return; }
+      if (busyOf()) { say(busyOf() === "image" ? "Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist." : "Die Lektion wird gerade neu erzeugt. Füg das Bild danach hinzu."); return; }
       if (!picked.length) { say("Wähl zuerst ein Bild aus."); return; }
       const send = canSendImages && !hold.checked; // der Haken zählt in dem Moment, in dem du klickst
       adding = true; addBtn.disabled = true;
       let uploaded = null;
+      const base = state.signatures.get(cur.id) ?? null; busy.set(cur.id, "image"); // die Fassung, in die das Bild kommt; solange es bei Claude ist, startet «Neu erzeugen» nicht
       try {
         if (lesson.steps.length >= MAX_STEPS) throw { code: "too_many_steps", message: `Eine Lektion hat höchstens ${MAX_STEPS} Schritte. Lösch zuerst einen Schritt.` };
         if (pendingFor(cur.id)) throw { code: "busy_research", message: "Für diese Lektion läuft eine Recherche. Füge das Bild danach hinzu, sonst ginge es beim Ersetzen verloren." };
@@ -345,12 +349,12 @@ export function showLesson(ctx) {
         if (!onLesson(cur)) throw { code: "left" };
         say(send ? "Das Bild wird angeschaut …" : "Das Bild wird eingefügt …");
         const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), language: languageOf(lesson), clear: clearMode(), image: { assetId: uploaded, blob: stored[0].blob, send } });
-        await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1, (k) => (k > i ? k + 1 : k));
+        await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1, (k) => (k > i ? k + 1 : k), base);
         uploaded = null;
       } catch (e) {
         if (uploaded) await deleteImages(assets, [uploaded]);
         if (e?.code !== "left" && onLesson(cur)) say(messageOf(e));
-      } finally { adding = false; addBtn.disabled = false; }
+      } finally { adding = false; addBtn.disabled = false; if (busy.get(cur.id) === "image") busy.delete(cur.id); }
     });
     addBox = h("div", { class: "newtopic" }, h("label", { for: "add-image-file", text: "Bild wählen" }), file,
       h("label", { class: "check" }, hold, "nicht an Claude senden"), h("div", { class: "controls" }, addBtn),
@@ -389,14 +393,13 @@ export function showLesson(ctx) {
   }
   // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (Befehle, wachsendes Tafelbild, gewählte Länge und Sprache)
   const regenBox = h("div", { id: "regen-box" });
-  let regenerating = false;
   const regenBtn = h("button", { type: "button", "data-act": "regenerate", text: "Neu erzeugen", onclick: () => {
     if (editing()) return;
     regenBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Diese Lektion neu erzeugen? Der bisherige Inhalt und dein Fortschritt darin werden ersetzt." }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "regenerate-confirm", text: "Neu erzeugen", onclick: async () => {
-          if (regenerating || cur.busy) return;
-          regenerating = true; regenBtn.disabled = true; cur.busy = "regenerate";
+          if (busyOf()) { if (busyOf() === "image") { regenBox.replaceChildren(); say("Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist."); } return; }
+          regenBtn.disabled = true; busy.set(cur.id, "regenerate"); cur.busy = "regenerate";
           regenBox.replaceChildren(); player.stop(); updatePlay(); say("Die Lektion wird neu erzeugt …");
           try {
             const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
@@ -409,9 +412,12 @@ export function showLesson(ctx) {
             state.signatures.set(cur.id, signature(full));
             if (store.ready) { await store.saveLesson(full); await store.resetProgress(cur.id); } else state.local.set(cur.id, full);
             state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
+            busy.delete(cur.id); // vor dem Öffnen: die neue Ansicht soll «Neu erzeugen» wieder anbieten
             if (onLesson(cur)) await openLesson(cur.id, { play: true });
-            else if (state.current === cur) state.current = { id: cur.id, lesson: full, play: false, player: null }; // inzwischen in einer anderen Ansicht: beim Zurückkehren gilt die neue Fassung
-          } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { regenerating = false; regenBtn.disabled = false; cur.busy = null; }
+            // Dieselbe Lektion wurde inzwischen neu geöffnet: dort die neue Fassung zeigen.
+            else if (state.current?.id === cur.id && win.location.hash === "#lektion") await openLesson(cur.id, { play: false });
+            else if (state.current?.id === cur.id) state.current = { id: cur.id, lesson: full, play: false, player: null }; // inzwischen in einer anderen Ansicht: beim Zurückkehren gilt die neue Fassung
+          } catch (e) { if (state.current?.id === cur.id && win.location.hash === "#lektion") state.current.notice?.(messageOf(e)); } finally { if (busy.get(cur.id) === "regenerate") busy.delete(cur.id); regenBtn.disabled = false; cur.busy = null; if (state.current?.id === cur.id && state.current !== cur) state.current.unlock?.(); }
         } }),
         h("button", { type: "button", text: "Abbrechen", onclick: () => { regenBox.replaceChildren(); regenBtn.focus?.(); } }))));
   } });
@@ -420,6 +426,9 @@ export function showLesson(ctx) {
   // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.
   function lockBuilding(on) { regenBtn.hidden = on || noRegen; if (addBox) { addBox.hidden = on; if (addBox.parentElement) addBox.parentElement.hidden = on; } }
   lockBuilding(growth.building());
+  // Läuft für diese Lektion noch «Neu erzeugen» (aus einer früheren Ansicht), bleibt der Knopf gesperrt, bis es fertig ist.
+  regenBtn.disabled = busyOf() === "regenerate"; if (busyOf() === "regenerate" && !msg.textContent) say("Die Lektion wird neu erzeugt …");
+  cur.unlock = () => { regenBtn.disabled = !!busyOf(); };
   const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
   cur.applyMode = () => {

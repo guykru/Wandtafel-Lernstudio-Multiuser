@@ -123,7 +123,7 @@ export function renewBox(ctx) {
     label(); nowBtn.blur?.(); stopBtn.focus?.();
     let r;
     try {
-      r = await renewNow(list, { cancelled: () => mine.stop, skip: (id) => !!pendingFor(id) || (state.current?.id === id && !!state.current.busy),
+      r = await renewNow(list, { cancelled: () => mine.stop, skip: (id) => !!pendingFor(id) || !!state.busy?.get(id) || (state.current?.id === id && !!state.current.busy),
         say: (t) => { mine.progress = t; mine.onChange?.(); },
         fresh: async (id) => (allLessons().some((l) => l.id === id) ? await store.getLesson(id) : null),
         generate: (old) => generateQuick(sample, { topic: old.topic || old.title, title: old.title, profile: profile(), today: today(), length: lessonLength(), language: languageOf(old), clear: clearMode(),
