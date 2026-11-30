@@ -40,6 +40,7 @@ function renderToggle(el, demo, onHighlight) {
   const reset = node(doc, "button", "", "Zurücksetzen");
   reset.type = "button";
   const rows = [];
+  let after = null; // Vergleichsansicht: nach jeder Änderung nachführen (auch nach «Zurücksetzen»)
   const update = (notify) => {
     const changed = demo.switches.some((s) => state[s.id] !== start[s.id]);
     const r = evaluateToggle(demo, state);
@@ -49,6 +50,7 @@ function renderToggle(el, demo, onHighlight) {
     reset.hidden = !changed;
     for (const row of rows) { row.box.checked = state[row.id]; row.state.textContent = state[row.id] ? "Ein" : "Aus"; row.label.classList.toggle("on", state[row.id]); }
     if (notify) onHighlight(changed ? r.highlight : []);
+    after?.(r);
   };
   const list = node(doc, "div", "switches");
   for (const s of demo.switches) {
@@ -65,6 +67,36 @@ function renderToggle(el, demo, onHighlight) {
   reset.addEventListener("click", () => { Object.assign(state, start); update(true); });
   el.append(list, result, reset);
   update(false);
+  if (demo.switches.length === 1) after = compare(el, demo, state, result);
+}
+
+// Ein Schalter (Variante A): beide Zustände nebeneinander, der aktive hervorgehoben, Wirkung mit ↑ ↓.
+function compare(el, demo, state, result) {
+  const doc = el.ownerDocument, s = demo.switches[0];
+  const effects = (list) => { if (!list?.length) return null; const ul = node(doc, "ul", "effects"); for (const e of list ?? []) { const li = node(doc, "li", e.dir, `${e.dir === "up" ? "↑" : "↓"} ${e.text}`); li.setAttribute("translate", "no"); ul.appendChild(li); } return ul; };
+  const card = (on) => {
+    const r = evaluateToggle(demo, { [s.id]: on });
+    const c = node(doc, "div", "demo-state");
+    const hd = node(doc, "p", "state-head"); hd.append(node(doc, "span", "state-on", on ? "Ein" : "Aus"), " ");
+    const nm = node(doc, "span", "", s.label); nm.setAttribute("translate", "no"); hd.append(nm);
+    if (on === s.on) hd.append(" ", node(doc, "span", "state-start", "· Ausgangslage"));
+    const tx = node(doc, "p", "state-text", r.text); tx.setAttribute("translate", "no");
+    const o = (demo.outcomes ?? []).find((x) => x.text === r.text && x.when?.[s.id] === on);
+    c.append(hd, tx); const ef = effects(o ? o.effects : demo.baseEffects); if (ef) c.append(ef); // ohne passende Folge gilt die Ausgangslage mit ihrer Wirkung
+    return c;
+  };
+  const off = card(false), onC = card(true);
+  // Vorleser: die Folge wird weiter angesagt (die sichtbare Ergebniszeile ersetzt der Vergleich)
+  const live = node(doc, "p", "sr-only"); live.setAttribute("aria-live", "polite"); live.setAttribute("translate", "no");
+  const wrap = node(doc, "div", "demo-compare"); wrap.append(off, onC, live);
+  const mark = (r) => {
+    for (const [c, active] of [[off, !state[s.id]], [onC, !!state[s.id]]]) { c.classList.toggle("on", active); if (active) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); }
+    if (r) live.textContent = r.text;
+  };
+  el.querySelector(".switches")?.after(wrap);
+  result.hidden = true; // der Vergleich ersetzt die Zeile «Ausgangslage / Das passiert jetzt»
+  mark(null);
+  return mark;
 }
 
 // Regler: der erste Bereich, dessen Grenze der Wert nicht überschreitet; darüber gilt der letzte.
@@ -144,4 +176,32 @@ export function renderDemo(el, demo, { onHighlight = () => {} } = {}) {
   if (demo.type === "toggle") renderToggle(el, demo, onHighlight);
   else if (demo.type === "window") renderWindow(el, demo);
   else if (demo.type === "slider") renderSlider(el, demo, onHighlight);
+  if (demo.takeaway && el.firstChild) { const t = node(el.ownerDocument, "p", "demo-take"); t.append(node(el.ownerDocument, "strong", "", "Merke:"), " "); const s = node(el.ownerDocument, "span", "", demo.takeaway); s.setAttribute("translate", "no"); t.append(s); el.appendChild(t); }
+}
+
+// «Echt ansehen» (30.11.2026): geprüfte Links aus der gründlichen Recherche (watch), dazu immer eine YouTube-Suche zum Thema.
+const KIND = { video: "▶", doc: "📄", lab: "🧪" };
+export function renderWatch(el, { watch = [], query = "", quick = false } = {}) {
+  const doc = el.ownerDocument;
+  const box = node(doc, "div", "demo-real");
+  box.appendChild(node(doc, "h4", "", "Echt ansehen"));
+  const links = node(doc, "div", "real-links");
+  const link = (href, text, extra, kind) => {
+    const a = node(doc, "a", "real-link"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.append(node(doc, "span", "real-icon", KIND[kind] ?? "▶"));
+    const t = node(doc, "span", "", text); t.setAttribute("translate", "no"); a.append(t);
+    if (extra) a.append(extra);
+    links.appendChild(a);
+  };
+  for (const w of watch) {
+    const note = node(doc, "span", "real-note"); note.append(node(doc, "span", "", "✓ aus der Recherche"));
+    if (w.note) { const n = node(doc, "span", "", ` · ${w.note}`); n.setAttribute("translate", "no"); note.append(n); }
+    link(w.url, w.title, note, w.kind);
+  }
+  const q = String(query).trim();
+  if (q) link(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Videos auf YouTube suchen", node(doc, "span", "real-note", "Suche, kein geprüfter Link"), "video");
+  if (!links.children.length) return;
+  box.appendChild(links);
+  if (!watch.length && quick) box.appendChild(node(doc, "p", "meta", "Geprüfte Videos und Hersteller-Demos kommen mit «Gründlich recherchieren»."));
+  el.appendChild(box);
 }

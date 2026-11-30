@@ -8,7 +8,7 @@ import { renderImageStep, pulseSpots } from "./imageview.js";
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true,
-  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {} }) {
+  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {} }) {
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
   let ended = false, heard = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
@@ -85,7 +85,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     if (start > 0 && !isImage) for (const l of step.lines.slice(0, start)) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // Zeile für Zeile, damit die Reihenfolge von Zeigen und Verblassen stimmt
     showLines(step, -1);
     if (start === 0) onLine(index, -1, step.lines.length);
-    if (!same) { renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); demoShown = index; }
+    if (!same) { renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index; }
     speaking = true;
     onStep(index);
     setPlaying(true);
@@ -141,7 +141,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     for (const l of step.lines) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // geerbte Zustände hat draw() schon gesetzt
     pointAt(svg, null);
     showLines(step, -1);
-    renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); demoShown = index;
+    renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index;
     speaking = false; finished = true;
     line = step.lines.length - 1;
     onStep(index);

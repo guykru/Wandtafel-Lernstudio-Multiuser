@@ -1,6 +1,7 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { lowerPart } from "./lesson-lower.js";
 import { headPills, tocToggle } from "./lesson-head.js";
+import { renderWatch } from "./demo.js";
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from "./schema.js";
 import { createGrowth, watchIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
@@ -230,7 +231,7 @@ export function showLesson(ctx) {
     const tab = tabs.current(), here = doc.getElementById(`panel-${tab}`);
     if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
   };
-  const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
+  const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick, query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm"); }, /* ruhige Darstellung: kein Ablauf */

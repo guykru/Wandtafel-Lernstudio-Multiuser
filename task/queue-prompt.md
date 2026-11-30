@@ -16,6 +16,7 @@ Ablauf:
    - "asOf": das heutige Datum als JJJJ-MM-TT
    - "sourceType": "research" (bei research/refresh), "website" (bei url) oder "document" (bei pdf)
    - "sources": Liste aus { "title", "url" } der tatsächlich verwendeten Seiten, jede url beginnt mit https:// (bei pdf leer)
+   - "watch": höchstens 3 Links zum Selbst-Ansehen, die du gefunden und geöffnet hast: { "title", "url", "kind", "note" }. Suche gezielt ein passendes YouTube-Video zum Thema (bevorzugt vom offiziellen Kanal des Herstellers oder einer bekannten Fachperson, nicht älter als etwa zwei Jahre, Deutsch oder Englisch) und, falls es sie gibt, eine interaktive Demo oder ein Hands-on-Lab des Herstellers. "kind" ist "video", "lab" oder "doc"; "note" nennt Kanal und Jahr, z. B. "Microsoft Security, 2026". Nimm nur Adressen auf, die du tatsächlich geöffnet hast und die zum Thema passen; findest du nichts Passendes, ist "watch" eine leere Liste. Jede url beginnt mit https://. Bei type "pdf" ist "watch" eine leere Liste (das Thema einer eigenen Unterlage geht nicht in die Websuche).
    - "usedProfile": true, wenn das Feld profile des Eintrags nicht leer ist und du es verwendet hast, sonst false
    Ist profile nicht leer, gilt: Hat das Thema einen Bezug zu diesem Vorwissen, erkläre über einen Vergleich mit dem Bekannten und überspringe Grundlagen; sonst erwähne es nicht. Nennt profile besondere Interessen, darfst du mit einem Beispiel daran anknüpfen, wenn es sachlich passt; erzwinge es nicht.
 5. Speichere die Lektion als ganzes Dokument unter lessons/{id} (ersetzen). Hatte der Eintrag ein lessonId, lies danach progress/{lessonId}: Gibt es das Dokument und hat es ein Feld "cards", schreibe es neu als { "lessonId": <dieselbe lessonId>, "seen": [], "lastVisit": "", "cards": <unverändert übernommen> }; hat es kein Feld "cards", lösche es. Dokumente in "edges" und "map" fasst du nie an.
@@ -57,12 +58,13 @@ Format der Lektion (JSON-Dokument):
 
 Demo-Formen (für "demo"):
 { "type": "toggle", "prompt": "Was passiert, wenn …?", "switches": [ { "id": "s1", "label": "Schalter", "on": false } ],
-  "outcomes": [ { "when": { "s1": true }, "text": "Folge in einem Satz", "highlight": ["a"] } ], "fallback": "Normalzustand in einem Satz" }
+  "outcomes": [ { "when": { "s1": true }, "text": "Folge in einem Satz", "highlight": ["a"], "effects": [ { "text": "CPU", "dir": "down" } ] } ], "fallback": "Normalzustand in einem Satz",
+  "baseEffects": [ { "text": "CPU", "dir": "up" } ], "takeaway": "Die Kernaussage der Demo in einem Satz" }
 { "type": "window", "title": "Fenstertitel", "start": "w1",
   "screens": [ { "id": "w1", "heading": "Abschnitt", "fields": [ { "label": "Feld", "value": "Wert" } ],
-    "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ] }
+    "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ], "takeaway": "Kernaussage in einem Satz" }
 { "type": "slider", "prompt": "Was passiert, wenn der Wert steigt?", "label": "Grösse, die sich ändert", "unit": "Einheit", "min": 0, "max": 100, "step": 10, "start": 20,
-  "ranges": [ { "upTo": 40, "text": "Folge bis 40 in einem Satz", "highlight": ["a"] }, { "upTo": 100, "text": "Folge darüber in einem Satz", "highlight": ["b"] } ] }
+  "ranges": [ { "upTo": 40, "text": "Folge bis 40 in einem Satz", "highlight": ["a"] }, { "upTo": 100, "text": "Folge darüber in einem Satz", "highlight": ["b"] } ], "takeaway": "Kernaussage in einem Satz" }
 
 Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
@@ -88,8 +90,10 @@ Regeln:
 - Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: user, users, server, cloud, database, disk, lock, key, shield, network, clock, desktop, laptop, mobile, folder, file, globe, gear, mail, app, warning, check. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt (bei Themen ausserhalb der IT passt oft keines); nicht jeder Kasten braucht eines. "icon" ist optional.
 - Beschriftungen auf der Tafel sind kurz: "label" höchstens 3 Wörter, "sub" höchstens 5 Wörter, der "text" einer Notiz höchstens 8 Wörter; ein Bezeichner wie ein Registry-Wert oder ein Befehlsname zählt als ein Wort. Die Erklärung steht in den gesprochenen Zeilen.
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "slider" zeigt, wie sich eine Grösse auswirkt (z. B. Anzahl Benutzer, Auslastung, Wartezeit), mit 2 bis 5 Bereichen; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
+- Jede Demo hat "takeaway": die Kernaussage in einem Satz. Bei "toggle" mit genau einem Schalter stehen beide Zustände nebeneinander: "baseEffects" (Wirkung im Normalzustand, also bei "fallback") und "effects" der Folge nennen je 1 bis 3 kurze Stichworte mit "dir" "up" (mehr, steigt) oder "down" (weniger, sinkt). Keine erfundenen Zahlen; lass "effects" weg, wenn es keine klare Richtung gibt.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
+- Produktnamen: Prüfe bei jedem Produkt, Dienst und Feature, das du nennst, ob es umbenannt wurde. Verwende überall den aktuellen Namen und nenne beim ersten Vorkommen im gesprochenen Text einmal den früheren dazu, in der Sprache der Lektion (deutsch: «Microsoft Entra ID, früher Azure Active Directory»; englisch: «Microsoft Entra ID, formerly Azure Active Directory»). Fragt das Thema nach einem alten Namen, sag im ersten Schritt, wie es heute heisst. Bist du beim aktuellen Namen nicht sicher, sag das in einem Satz, statt zu raten. Erfinde keine Umbenennung.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" steht einmal oben in der Lektion und ist "de"; eine Zeile oder Kartenseite bekommt nur dann ein eigenes "language" (Kartenseite dann als { "text": …, "language": … }), wenn sie bewusst in einer anderen Sprache ist (z. B. "en", "it").
 - Lass weg, was dem Standard entspricht: "colSpan" und "rowSpan" mit Wert 1, "accent", "builds", "anim" und "demo", wenn sie nicht zutreffen, sowie leere Listen ("flow", "commands", "reveal"). Das Format oben zeigt alle Felder, die es gibt, nicht die, die jeder Schritt braucht.
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
