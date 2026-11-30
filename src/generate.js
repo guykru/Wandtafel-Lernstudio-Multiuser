@@ -135,7 +135,7 @@ function formatFor(kind) {
 const PRODUCT_DOC = "- Produktnamen: Verwende die Namen so, wie sie in der Unterlage stehen. Weisst du sicher, dass ein Produkt, Dienst oder Feature inzwischen umbenannt wurde, nenne beim ersten Vorkommen im gesprochenen Text einmal den aktuellen Namen dazu, in der Sprache der Lektion (deutsch: «Azure Active Directory, heute Microsoft Entra ID»; englisch: «Azure Active Directory, now Microsoft Entra ID»). Erfinde keine Umbenennung.";
 function rulesFor(kind, length, later = false, fromDoc = false) {
   // later: ein Folge-Teil. Die Namen stehen dann schon im ersten Teil, die Regel zu Produktnamen entfällt.
-  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n").filter((l) => !later || kind === "closing" || !l.startsWith("- Produktnamen:"))
+  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n").filter((l) => !later || kind !== "steps" || !l.startsWith("- Produktnamen:"))
     .map((l) => (fromDoc && l.startsWith("- Produktnamen:") ? PRODUCT_DOC : l));
   if (kind === "all") return lines.join("\n");
   if (kind === "closing") return lines.filter((l) => (alwaysRule(l) && !l.startsWith("- Lass weg, was dem Standard")) || closingRule(l)).join("\n");

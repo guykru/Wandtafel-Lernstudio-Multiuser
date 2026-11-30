@@ -164,7 +164,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let later = [];
   const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
   // Merkliste ändern: zuerst den gespeicherten Stand lesen, damit ein Eintrag aus einem anderen Fenster nicht verloren geht.
-  const changeLater = async (fn) => { const fresh = store.ready ? await store.getLater().catch(() => later) : later; await keepLater(fn(fresh)); };
+  let laterChain = Promise.resolve(); // nacheinander: zwei schnelle Änderungen lesen nicht denselben alten Stand
+  const changeLater = (fn) => (laterChain = laterChain.catch(() => {}).then(async () => { const fresh = store.ready ? await store.getLater().catch(() => later) : later; await keepLater(fn(fresh)); }));
   // Heutiges Datum in der Zeit des Geräts (nicht UTC: sonst gilt kurz nach Mitternacht noch der Vortag)
   const today = () => { const d = now(), two = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
@@ -313,8 +314,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
 
-  const growing = new Set(); // Lektionen, die in einem anderen Fenster gerade entstehen
-  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => (win.location.hash || "#karte") === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready });
+  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => (win.location.hash || "#karte") === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, clock: () => now().getTime() });
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
@@ -403,12 +403,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       state.signatures.set(l.id, sig);
       const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id) ?? ""; state.edits.set(l.id, edit);
       if (live.skip(l.id, sig)) continue; // entsteht gerade in diesem Fenster: keine «neue Fassung»
-      // Entsteht sie in einem anderen Fenster (building), ist jeder Zwischenstand und auch die fertige Fassung keine «neue Fassung»: der Fortschritt bleibt.
-      if (l.building) { growing.add(l.id); continue; }
-      const grown = growing.delete(l.id);
+      // Entsteht sie in einem anderen Fenster, ist kein Zwischenstand und auch die fertige Fassung keine «neue Fassung»: der Fortschritt bleibt.
+      const other = live.other(l), grown = other === "done";
+      if (other === "draft") continue;
       // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
       const open = state.current?.id === l.id ? state.current : null;
-      if (open && old === sig && !state.importing) {
+      if (open && old === sig && !state.importing && !grown) {
         const fresh = validateLesson(l).lesson;
         if (sideOf(fresh) !== sideOf(open.lesson)) {
           // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
@@ -421,7 +421,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           }
         }
       }
-      if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
+      if (old === undefined || (old === sig && !grown) || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
       const edited = grown || (!!edit && edit !== wasEdit);

@@ -664,5 +664,5 @@ svg.map .node:hover .trash, svg.map .node:focus .trash, svg.map .node.show-trash
 .steps button.pending { opacity: .5; border-style: dashed; cursor: default; }
 /* Vierte Prüfung: schmale Einstellungen ohne Querrollen; «Rückgängig» verdeckt nichts am Seitenende */
 .form fieldset { min-width: 0; } .form select { max-width: 100%; }
-body:has(.undo-stack .undo-band) .app { padding-bottom: 80px; }
+body:has(.undo-stack .undo-band) .app { padding-bottom: 160px; }
 #set-queue-task[aria-invalid="true"] { border-color: #E07A6A; }

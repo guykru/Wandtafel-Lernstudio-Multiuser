@@ -242,6 +242,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       const fresh = await one(`lessons/${id}`);
       if (!fresh) throw { code: "not_found", message: "Die Lektion gibt es nicht mehr." };
       const practice = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
+      delete fresh.building; delete fresh.buildingAt; // eine Bearbeitung beendet eine hängengebliebene Entstehen-Markierung
       await db.doc(`lessons/${id}`).set({ ...fresh, practice: { requirements: [], pitfalls: [], ...practice, guide, guideVia: via === "cli" ? "cli" : "portal" } });
       return fresh;
     },
@@ -384,6 +385,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
           const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
           const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
           const local = now(), two = (n) => String(n).padStart(2, "0");
+          delete fresh.building; delete fresh.buildingAt;
           await db.doc(`lessons/${q.lessonId}`).set({ ...fresh, issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}` });
           done.push(q.lessonId);
           await db.doc(`queue/${q.id}`).delete();

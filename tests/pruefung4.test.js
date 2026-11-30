@@ -92,8 +92,8 @@ test("ein zweites Fenster setzt den Fortschritt einer Lektion nicht zurück, die
   const db = seeded();
   db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "2026-11-30T08:00:00Z" });
   await boot({ db }); // das zweite Fenster
-  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", building: true, steps: sampleLesson().steps.slice(0, 3) }); await tick(30);
-  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", building: true, steps: sampleLesson().steps.slice(0, 4) }); await tick(30);
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", building: true, buildingAt: "2026-11-30T08:59:00Z", steps: sampleLesson().steps.slice(0, 3) }); await tick(30);
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", building: true, buildingAt: "2026-11-30T08:59:30Z", steps: sampleLesson().steps.slice(0, 4) }); await tick(30);
   await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1" }); await tick(30);
   assert.deepEqual(db.data.get("progress/l1")?.seen, [0, 1]);
 });
@@ -169,4 +169,65 @@ test("Suchtreffer: der Ausschnitt beginnt nicht mit einem Satzzeichen nach dem �
   const r = searchContent([{ ...L, id: "x" }], {}, "kerberos");
   const t = r[0].hits[0].text;
   assert.doesNotMatch(t, /^…[\s.,;:]/);
+});
+
+// ---------- Nachprüfung der Korrekturen ----------
+test("eine hängengebliebene building-Markierung (Fenster mitten im Entstehen geschlossen) gilt nach dem Neuladen nicht: eine neue Fassung setzt den Fortschritt wie üblich zurück", async () => {
+  const db = seeded();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", building: true, buildingAt: "2026-11-30T07:00:00Z" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-11-30T08:00:00Z" });
+  await boot({ db });
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", status: "researched", steps: sampleLesson().steps.slice(0, 2) }); await tick(40);
+  assert.deepEqual(db.data.get("progress/l1")?.seen ?? [], []);
+});
+test("im anderen Fenster offen: kommt die fertige Fassung einer entstehenden Lektion an, zeigt es sie samt Begriffen und Karten", async () => {
+  const db = seeded();
+  const L = sampleLesson();
+  const { win, $ } = await boot({ db });
+  await db.doc("lessons/l9").set({ ...L, id: "l9", title: "Neu", building: true, buildingAt: "2026-11-30T09:00:00Z", terms: [], cards: [], next: [] }); await tick(40);
+  $('svg.map [data-id="l9"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  assert.equal($("#glossary")?.children.length ?? 0, 0);
+  await db.doc("lessons/l9").set({ ...L, id: "l9", title: "Neu" }); await tick(60);
+  assert.ok($("#glossary")?.children.length > 0, "Begriffe sind da");
+  assert.doesNotMatch($("#lesson-msg").textContent, /Probleme.*geprüft/);
+});
+test("eine Antwort, die stehen bleibt, verhindert einen Neuaufbau nur bis zum nächsten Schritt", async () => {
+  const sample = fakeSample([JSON.stringify({ answer: "Weil es so ist." })]);
+  const { win, db, $ } = await boot({ sample });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  $("#ask-input").value = "Warum?"; $("[data-act=\"ask-send\"]").click(); await tick(60);
+  assert.ok($(".answer"), "die Antwort steht da");
+  $('[data-act="next"]').click(); await tick(40);
+  win.document.body.focus?.();
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", issues: [{ title: "Neues Problem", text: "Seit heute." }] }); await tick(60);
+  assert.match($("#lesson-msg").textContent, /wurden geprüft\.$/, "die Lektion wird neu aufgebaut, nicht erst beim nächsten Öffnen");
+});
+test("Website und PDF zusammen werden abgelehnt, bevor das PDF gelesen wird", async () => {
+  const { win, $ } = await boot();
+  $('[data-act="new-lesson"]')?.click();
+  const url = $("#new-url") ?? win.document.querySelector('input[type="url"]');
+  url.value = "https://learn.microsoft.com/x";
+  Object.defineProperty($("#new-pdf") ?? win.document.querySelector('input[type="file"][accept*="pdf"]'), "files", { value: [new win.File(["%PDF"], "a.pdf", { type: "application/pdf" })] });
+  $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  assert.match($("#new-form .msg, #map-msg, .newtopic .msg")?.textContent ?? win.document.body.textContent, /eine Quelle auf einmal/);
+});
+test("zwei schnelle Änderungen der Merkliste gehen beide durch", async () => {
+  const db = seeded(); db.data.set("settings/later", { items: ["A", "B", "C"] });
+  const { $$ } = await boot({ db });
+  const [a, b] = $$('[data-act="later-remove"]');
+  a.click(); b.click(); await tick(60);
+  assert.deepEqual(db.data.get("settings/later").items, ["C"]);
+});
+test("nur eine ungültige Task-ID geändert: es steht nicht «Gespeichert» da", async () => {
+  const { win, $ } = await boot();
+  win.location.hash = "#profil"; await tick(40);
+  const task = $("#set-queue-task"); task.value = "trig_abc"; task.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
+  assert.notEqual($("#settings-msg").textContent, "Gespeichert");
+});
+test("eine http-Adresse allein im Themenfeld gilt als Website und bekommt den Hinweis auf https", () => {
+  assert.throws(() => classifyInput({ topic: "http://example.ch/seite" }), { code: "bad_url" });
+});
+test("die Regel zu Produktnamen gilt auch im letzten Teil einer langen Lektion, der den Anhang liefert", () => {
+  const p = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", length: "long", part: { outline: ["a", "b", "c", "d", "e", "f"], done: 4, to: 6, last: true } });
+  assert.match(p, /Produktnamen/);
 });

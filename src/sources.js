@@ -11,7 +11,7 @@ export function classifyInput({ topic, text, url, pdfText } = {}) {
   if (filled > 1) throw { code: "mixed_sources", message: "Nimm eine Quelle auf einmal: Website, Text oder PDF. Leere die anderen Felder." };
   // Eine Adresse allein im Themenfeld ist eine Website.
   const lone = String(topic ?? "").trim();
-  const u = String(url ?? "").trim() || (!filled && /^https:\/\/\S+$/i.test(lone) ? lone : "");
+  const u = String(url ?? "").trim() || (!filled && /^https?:\/\/\S+$/i.test(lone) ? lone : "");
   if (u) {
     let ok = false;
     try { ok = new URL(u).protocol === "https:"; } catch { ok = false; }

@@ -30,7 +30,17 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
     c.onIdle = run; c.tryIdle();
     if (c.onIdle) c.notice?.(waiting);
   }
+  // Entwürfe aus anderen Fenstern (building). Älter als 15 Minuten gilt die Markierung als hängengeblieben (Fenster mitten im Entstehen geschlossen).
+  const foreign = new Set();
+  const STALE = 15 * 60000;
   return {
+    // Für den Abgleich, nach skip(): "draft" = Zwischenstand aus einem anderen Fenster (übergehen), "done" = dessen fertige Fassung, sonst null.
+    other(l) {
+      if (building.has(l.id)) { foreign.delete(l.id); return null; } // entsteht in diesem Fenster
+      const fresh = l.building && clock() - Date.parse(l.buildingAt ?? "") < STALE;
+      if (fresh) { foreign.add(l.id); return "draft"; }
+      return foreign.delete(l.id) ? "done" : null;
+    },
     // Für die Lektionsansicht: der Plan einer entstehenden Lektion (oder null).
     planOf: (id) => { const b = building.get(id); return b && !b.until && !b.cancelled ? b.outline : null; },
     // Die Lektion wurde gelöscht: weitere Entwürfe und die fertige Fassung werden nicht mehr gespeichert.
@@ -56,13 +66,13 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           if (gone()) return;
           last = lesson;
           if (id === null) {
-            id = await keepLesson({ ...lesson, building: true }); // building: andere Fenster sehen, dass die Lektion noch entsteht
+            id = await keepLesson({ ...lesson, building: true, buildingAt: new Date(clock()).toISOString() }); // building: andere Fenster sehen, dass die Lektion noch entsteht
             building.set(id, { outline, wait: () => chain });
             if (mayOpen()) { opened = true; await openLesson(id, { play: true }); }
             return;
           }
           if (outline.length) building.get(id).outline = outline;
-          await keepLesson({ ...lesson, id, building: true });
+          await keepLesson({ ...lesson, id, building: true, buildingAt: new Date(clock()).toISOString() });
           if (!gone()) apply(id, lesson, false);
         }),
         // Die fertige Lektion (oder, nach einem Abbruch, der letzte Entwurf als unvollständige Lektion). noAppendix: Begriffe und Karten fehlen.
@@ -70,7 +80,7 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           const full = { ...(lesson ?? last), id: id ?? "" };
           if (id === null) { id = await keepLesson(full); return id; } // kein Entwurf unterwegs: wie bisher erst am Schluss
           if (gone()) { building.delete(id); return id; }
-          const b = building.get(id);
+          const b = building.get(id); foreign.delete(id); // der erste Entwurf kann vor dem Eintrag hier angekommen sein
           b.sig = signature(full); b.until = hasStore() ? clock() + 5000 : 1;
           try { await keepLesson(full); } catch (e) { building.delete(id); throw e; } // sonst gälte die Lektion in diesem Fenster für immer als «entsteht»
           if (!hasStore()) building.delete(id);

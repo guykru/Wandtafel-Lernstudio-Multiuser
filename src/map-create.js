@@ -42,7 +42,8 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       }
       const file = p.pdf.files?.[0];
       let pdfText;
-      if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
+      if (file && (p.url.value.trim() || p.text.value.trim())) throw { code: "mixed_sources", message: "Nimm eine Quelle auf einmal: Website, Text oder PDF. Leere die anderen Felder." };
+      if (file) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
       const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
       const route = classifyInput(input);
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);

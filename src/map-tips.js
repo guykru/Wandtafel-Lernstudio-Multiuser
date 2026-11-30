@@ -37,6 +37,7 @@ export function createMapTips(ctx, parts) {
         refreshTips();
         // Der Fokus bleibt in der Merkliste (nächster Eintrag), sonst geht er zum Themenfeld.
         const rest = [...(parts()?.laterList.querySelectorAll('[data-act="later-remove"]') ?? [])];
+        if (!rest.length) parts()?.openForm?.(true); // im kompakten Kopf ist das Themenfeld sonst verborgen
         (rest[Math.min(i, rest.length - 1)] ?? parts()?.topic)?.focus?.({ preventScroll: true });
       } }))));
     const lessons = allLessons();
