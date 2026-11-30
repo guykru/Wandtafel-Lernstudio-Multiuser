@@ -110,3 +110,14 @@ export function fakeFullscreen(win, { enabled = true, deny = false, delay = 0 } 
   doc.exitFullscreen = async () => { fake.calls.exit++; await later(); change(null); };
   return fake;
 }
+
+// Uhr zum Vorspulen: Zeit läuft nur mit advance().
+export function fakeTimer() {
+  let t = 0; const q = [];
+  return {
+    now: () => t,
+    set(fn, ms) { const h = { at: t + Math.max(0, ms), fn }; q.push(h); return h; },
+    clear(h) { const i = q.indexOf(h); if (i >= 0) q.splice(i, 1); },
+    advance(ms) { const end = t + ms; for (;;) { q.sort((a, b) => a.at - b.at); const h = q[0]; if (!h || h.at > end) break; q.shift(); t = h.at; h.fn(); } t = end; },
+  };
+}

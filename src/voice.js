@@ -1,7 +1,9 @@
-// Stimme: Claude-Stimme (tts), Systemstimme (Web Speech) oder aus. Meldet den Beginn jeder Zeile.
+// Stimme: Claude-Stimme (tts), Systemstimme (Web Speech) oder aus. Meldet den Beginn jeder Zeile und, wenn gewünscht, jedes Worts.
+import { wordsOf, wordAtChar, createWordClock, MS_PER_CHAR } from "./word-sync.js";
 export const TTS_LIMIT = 2000;
 const LANG = { de: "de-CH", en: "en-US", it: "it-IT", fr: "fr-FR", es: "es-ES" };
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
+const realTimer = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h), now: () => Date.now() };
 
 // Teilt einen Text an Satzgrenzen in Stücke bis `limit` Zeichen.
 export function splitText(text, limit = TTS_LIMIT) {
@@ -37,7 +39,8 @@ export function speechLanguage(line) {
   return strong >= 2 || (strong >= 1 && (weak >= 1 || /[äöüÄÖÜ]/.test(text))) ? "de" : lang;
 }
 
-export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false } = {}) {
+// timer: Uhr für den geschätzten Wort-Takt (für Tests).
+export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts;
   const systemOk = !!synth && typeof Utt === "function";
@@ -55,6 +58,19 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   let lineCb = null;
   let active = null;          // Stimme, die gerade wirklich spricht: "claude" | "system" | null
   let utterance = null;       // Referenz halten, sonst verliert Chrome das onend
+  // Wort-Takt: echte Wortgrenzen (eingebaute Stimme) oder eine Schätzung, die mit der Pause anhält.
+  let wordCb = null, clockNow = null, pace = MS_PER_CHAR, paceRate = 1, lastWord = "";
+  const report = (i, k, rest) => { const key = `${i}:${k}`; if (wordCb && key !== lastWord) { lastWord = key; wordCb(i, k, rest); } };
+  const stopWords = () => { clockNow?.stop(); clockNow = null; };
+  // Beginnt die Schätzung für Zeile i; ms: erwartete Dauer (ohne Angabe aus dem Tempo der Claude-Stimme).
+  function startWords(i, text, ms) {
+    if (!wordCb) return;
+    stopWords();
+    const words = wordsOf(text);
+    if (!words.length) return;
+    const c = createWordClock({ words, durationMs: ms, timer, onWord: (k, rest) => report(i, k, rest) });
+    clockNow = c; c.start(); if (paused) c.pause();
+  }
 
   function silence() {
     try {
@@ -88,7 +104,16 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     const parts = [];
     lines.forEach((l, i) => { if (i >= from) for (const t of splitText(l.text)) parts.push({ text: t, language: speechLanguage(l), id: String(i) }); });
     let last = -1;
-    lineCb = (id) => { const i = Number(id); if (alive() && Number.isInteger(i) && i !== last) { last = i; onLine(i); } };
+    const speed = () => Number(liveRate ?? rate) || 1;
+    lineCb = (id) => {
+      const i = Number(id);
+      if (!alive() || !Number.isInteger(i) || i === last) return;
+      // Die Dauer der vorigen Zeile (ohne Pausen) führt die Schätzung nach: so passt sie sich der Stimme an.
+      const prev = lines[last], took = clockNow?.elapsed() ?? 0;
+      if (prev && took > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (took * paceRate / Math.max(1, prev.text.length)) * 0.5));
+      last = i; onLine(i);
+      paceRate = speed(); startWords(i, lines[i]?.text ?? "", (lines[i]?.text.length ?? 0) * pace / paceRate);
+    };
     let batch = [], size = 0;
     const batches = [];
     for (const p of parts) {
@@ -122,7 +147,15 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         if (rate) u.rate = rate;
         u.onend = () => next(i + 1);
         u.onerror = () => next(i + 1);
+        // Echte Wortgrenzen: sobald eine kommt, schweigt die Schätzung für diese Zeile.
+        const words = wordsOf(lines[i].text), per = pace / (Number(rate) || 1);
+        u.onboundary = (e) => {
+          if (!alive() || utterance !== u || (e?.name && e.name !== "word")) return;
+          stopWords();
+          report(i, wordAtChar(words, e?.charIndex), Math.max(0, (lines[i].text.length - Number(e?.charIndex ?? 0)) * per));
+        };
         onLine(i);
+        startWords(i, lines[i].text, lines[i].text.length * per);
         synth.speak(u);
       };
       next(from);
@@ -134,7 +167,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       await whilePaused();
       if (!alive()) return;
       onLine(i);
-      await wait(Math.max(1500, lines[i].text.length * 60));
+      const ms = Math.max(1500, lines[i].text.length * 60);
+      startWords(i, lines[i].text, ms);
+      await wait(ms);
       await whilePaused(); // Pause im letzten Satz: der Schritt gilt erst nach «Wiedergabe» als fertig
       if (!alive()) return;
     }
@@ -142,6 +177,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
 
   function halt() {
     run++;
+    stopWords(); wordCb = null; lastWord = "";
     paused = false; resumeWaiters.splice(0).forEach((r) => r());
     lineCb = null;
     if (finish) { const f = finish; finish = null; f("stopped"); }
@@ -164,10 +200,11 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     log: () => events.map((e) => ({ ...e })),
     systemVoices,
     setSystemVoice(uri) { chosenUri = uri || ""; },
-    speak(lines, { onLine = () => {}, rate, mode: once } = {}) {
+    speak(lines, { onLine = () => {}, onWord = null, rate, mode: once } = {}) {
       liveRate = null;
       if (finish) silence();
       halt();
+      wordCb = typeof onWord === "function" ? onWord : null;
       const list = Array.isArray(lines) ? lines.filter((l) => l && typeof l.text === "string" && l.text) : [];
       const my = run;
       const alive = () => my === run;
@@ -176,7 +213,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         (async () => {
           let m = once && available().includes(once) ? once : effective(), from = 0;
           // Angehalten statt ersetzt: die Wiedergabe bleibt beim Satz stehen und geht mit «Wiedergabe» dort weiter.
-          const halt = () => { finish = null; lineCb = null; active = null; utterance = null; resolve("halted"); };
+          const halt = () => { finish = null; lineCb = null; active = null; utterance = null; stopWords(); resolve("halted"); };
           if (m === "claude") {
             let retried = false, waited = false;
             for (;;) {
@@ -217,17 +254,17 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
           if (!alive()) return;
           if (m === "system") { active = "system"; try { synth.resume(); } catch { /* egal */ } await speakSystem(list, from, onLine, rate, alive); }
           else if (m === "off") { active = null; await speakSilent(list, from, onLine, alive); }
-          if (alive()) { finish = null; lineCb = null; active = null; utterance = null; resolve("done"); }
+          if (alive()) { finish = null; lineCb = null; active = null; utterance = null; stopWords(); resolve("done"); }
         })();
       });
     },
     stop() { silence(); halt(); },
     pause() {
-      paused = true;
+      paused = true; clockNow?.pause();
       try { if (active === "claude") tts.pause(); else if (active === "system") synth.pause(); } catch { /* egal */ }
     },
     resume() {
-      paused = false; resumeWaiters.splice(0).forEach((r) => r());
+      paused = false; resumeWaiters.splice(0).forEach((r) => r()); clockNow?.resume();
       try { if (active === "claude") tts.resume(); else if (active === "system") synth.resume(); } catch { /* egal */ }
     },
   };

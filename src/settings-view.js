@@ -36,6 +36,13 @@ export async function showSettings(ctx) {
   animBoxes[0][2].addEventListener("change", lockAnims); calm.addEventListener("change", lockAnims); lockAnims();
   const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
+  // Erzählmodus (30.11.2026): wie Schrift, Stimme und Tafel zusammenspielen. Unbekannte Werte gelten als Erzählmodus.
+  const NARR = [["story", "Erzählmodus (mit Bewegung)"], ["calm", "Ruhig: Satz am Kasten"], ["classic", "Wie bisher (pro Satz)"]];
+  const narrNow = NARR.some(([v]) => v === s.narration) ? s.narration : "story";
+  const narrRadios = NARR.map(([v]) => { const r = h("input", { type: "radio", name: "narration", value: v, id: `set-narr-${v}` }); r.checked = v === narrNow; return r; });
+  const narrNote = h("p", { id: "narration-note", class: "meta" });
+  const showNarr = () => { narrNote.textContent = calm.checked || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "«Ruhige Darstellung» ist an oder das System meldet «Bewegung reduzieren»: Statt des Erzählmodus gilt «Ruhig: Satz am Kasten»." : "Mit «Ruhiger Darstellung» oder «Bewegung reduzieren» im System gilt statt des Erzählmodus «Ruhig: Satz am Kasten»."; };
+  showNarr();
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;
   const voiceSel = h("select", { id: "set-voice" });
   for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
@@ -147,7 +154,7 @@ export async function showSettings(ctx) {
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
   const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -158,7 +165,7 @@ export async function showSettings(ctx) {
   sums();
   const group = (id, legend, ...kids) => h("fieldset", { class: "group", id, tabindex: "-1" }, h("legend", { text: legend }), ...kids);
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); },
-    onchange: (ev) => { sums(); if (ev.target?.id === "backup-file") return; save(); } }, // die Sicherungsdatei ist keine Einstellung
+    onchange: (ev) => { sums(); showNarr(); if (ev.target?.id === "backup-file") return; save(); } }, // die Sicherungsdatei ist keine Einstellung
     group("set-look", "Aussehen",
       h("label", {}, "Design", themeSel),
       h("label", {}, "Textgrösse (Erklärtext, Begriffe)", textSel),
@@ -182,6 +189,7 @@ export async function showSettings(ctx) {
       h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
+      h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
     group("set-tech", "Daten und Technik",
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, renewBox(ctx), extra));
