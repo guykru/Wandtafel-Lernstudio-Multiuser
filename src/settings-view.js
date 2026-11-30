@@ -189,6 +189,7 @@ export async function showSettings(ctx) {
       let res, pics;
       try {
         pics = await restoreImages(dump, assets, await store.getImageMap().catch(() => ({}))); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
+        ctx.keepPending?.(); // vorgemerkte Löschungen gelten nicht für frisch eingelesene Lektionen
         try { res = await store.importAll(pics.dump); } catch (e) {
           // Nichts Verwaistes zurücklassen – aber Bilder behalten, auf die schon geschriebene Lektionen zeigen.
           const used = new Set((await store.listLessons().catch(() => pics.dump.lessons)).flatMap(imageAssetIds));

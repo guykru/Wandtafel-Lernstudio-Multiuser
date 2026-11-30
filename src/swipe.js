@@ -11,6 +11,7 @@ export function onSwipe(el, { left = () => {}, right = () => {}, min = 60, slop 
     if (!a || !t) return;
     const dx = t.clientX - a.x, dy = t.clientY - a.y;
     if (Math.abs(dx) < min || Math.abs(dy) > slop) return;
+    if (el.ownerDocument?.defaultView?.getSelection?.()?.isCollapsed === false) return; // Text markiert: kein Wischen
     if (dx < 0) left(); else right();
   }, { passive: true });
   el.addEventListener("touchcancel", () => { from = null; }, { passive: true });

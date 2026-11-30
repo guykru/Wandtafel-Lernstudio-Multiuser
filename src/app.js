@@ -207,7 +207,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
-    if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K")) { ev.preventDefault(); quick.show(); return; }
+    if (quick.isOpen()) { if (ev.key === "Escape") { ev.preventDefault(); quick.hide(); } return; } // offen: Tasten gehören der Schnellsuche
+    const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende
+    if ((ev.metaKey || ev.ctrlKey) && !macField && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K")) { ev.preventDefault(); quick.show(); return; }
     const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
     if (act === "help") { ev.preventDefault(); doc.querySelector('[data-act="intro"]')?.click(); return; }
     const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
@@ -247,6 +249,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     return id;
   }
   async function loadLesson(id) {
+    if (undo?.has(id)) return null; // zum Löschen vorgemerkt: gilt als weg
     const raw = store.ready ? await store.getLesson(id) : state.local.get(id);
     return raw ? { ...validateLesson(raw).lesson, id } : null;
   }
@@ -265,8 +268,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (wasCurrent) state.current = null;
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
-  undo = createUndoDelete({ h, bands, removeLesson, messageOf, ms: undoMs, onChange: () => { if (mapView?.active()) mapView.refresh(); }, say: (t, why) => band("undo-failed", [t, why]) });
-  const deleteLesson = (id, title) => { undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
+  const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
+  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: () => { if (mapView?.active()) mapView.refresh(); }, say: (t, why) => band("undo-failed", [t, why]) });
+  const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node); nav.insertBefore(h("button", { type: "button", "data-act": "quick-open", title: "Schnellsuche (Cmd+K oder Ctrl+K)", text: "Suchen", onclick: () => quick.show() }), purposeBox);
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
@@ -323,7 +327,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
-  const settingsCtx = { band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  const settingsCtx = { keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
   const mapCtx = { downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };

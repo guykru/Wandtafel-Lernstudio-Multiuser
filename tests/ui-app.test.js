@@ -29,11 +29,11 @@ test("«Lektion löschen» fragt nicht mehr: die Lektion verschwindet, «Rückg�
   $('[data-act="delete"]').click(); await tick(40);
   assert.equal(win.location.hash, "#karte");
   assert.deepEqual(nodes(win), ["l2"]);
-  assert.match($("#bands .undo-band").textContent, /«Azure Virtual Desktop» gelöscht\./);
+  assert.match($(".undo-stack .undo-band").textContent, /«Azure Virtual Desktop» gelöscht\./);
   assert.ok(db.data.has("lessons/l1"), "noch nicht wirklich gelöscht");
   $('[data-act="undo-delete"]').click(); await tick(40);
   assert.deepEqual(nodes(win), ["l1", "l2"]);
-  assert.equal($("#bands .undo-band"), null);
+  assert.equal($(".undo-stack .undo-band"), null);
 });
 test("nach der Frist ist die Lektion wirklich gelöscht", async () => {
   const { win, db, $ } = await boot({ undoMs: 30 });
@@ -163,4 +163,41 @@ test("Einführung: steht hinter dem Info-Knopf in der Kopfzeile, nicht von selbs
   btn.click(); btn.click();
   assert.equal($("#intro"), null, "der Knopf schaltet um");
   assert.equal($('[data-act="intro-again"]'), null);
+});
+
+// ---------- Nachprüfung (30.11.2026) ----------
+test("eine zum Löschen vorgemerkte Lektion ist nicht mehr offen: «Lektion» zeigt sie nicht, bis «Rückgängig» sie zurückholt", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick(30);
+  win.location.hash = "#lektion"; await tick(40);
+  assert.equal($("svg.board"), null, "die vorgemerkte Lektion wird nicht gezeigt");
+  assert.match($("#view").textContent, /Öffne zuerst eine Lektion/);
+  $('[data-act="undo-delete"]').click(); await tick(30);
+  win.location.hash = "#karte"; await tick(40);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+});
+test("«Rückgängig» schwebt ausserhalb der Hinweisleiste, damit es auch im Vollbild sichtbar bleibt", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  $('[data-act="delete"]').click(); await tick(30);
+  assert.ok($(".undo-stack .undo-band")); assert.equal($("#bands .undo-band"), null);
+});
+test("Schnellsuche offen: Escape schliesst sie auch mit dem Fokus ausserhalb des Felds, und die Tasten der Lektion ruhen", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  key(win, "k", { ctrlKey: true }); await tick();
+  $("#quick-input").blur();
+  key(win, "ArrowRight"); await tick();
+  assert.match($(".count").textContent, /Schritt 1 \//);
+  key(win, "Escape"); await tick();
+  assert.equal($("#quick-open").hidden, true);
+});
+test("Tasten: auf der Tafel gehören sie der Tafel; eine gehaltene Taste zählt nur einmal", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  key(win, "ArrowRight", {}, $("svg.board")); await tick();
+  assert.match($(".count").textContent, /Schritt 1 \//);
+  key(win, "f", { repeat: true }); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
 });

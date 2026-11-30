@@ -149,3 +149,29 @@ test("zwei Lektionen kurz nacheinander: jede hat ihren eigenen Hinweis und ihre 
   await s.fire(0); await s.fire(1);
   assert.deepEqual(removed, ["l2"]);
 });
+
+// ---------- Nachprüfung (30.11.2026) ----------
+test("«Rückgängig» zählt nicht als zweiter Klick eines Doppelklicks auf «Lektion löschen»", async () => {
+  const s = undoSetup();
+  s.u.start("l1", "Host Pool");
+  const btn = s.bands.querySelector('[data-act="undo-delete"]');
+  btn.dispatchEvent(new s.win.MouseEvent("click", { bubbles: true, detail: 2 }));
+  assert.equal(s.u.has("l1"), true);
+  btn.dispatchEvent(new s.win.MouseEvent("click", { bubbles: true, detail: 1 }));
+  assert.equal(s.u.has("l1"), false);
+});
+test("cancelAll holt alle vorgemerkten Lektionen zurück (vor dem Einspielen einer Sicherung)", async () => {
+  const removed = []; const s = undoSetup({ remove: async (id) => { removed.push(id); } });
+  s.u.start("l1", "A"); s.u.start("l2", "B");
+  s.u.cancelAll();
+  assert.equal(s.u.has("l1"), false); assert.equal(s.u.has("l2"), false); assert.equal(s.bands.querySelector(".band"), null);
+  await s.fire(0); await s.fire(1);
+  assert.deepEqual(removed, []);
+});
+test("Wischen zählt nicht, wenn dabei Text markiert wurde", () => {
+  const { win, doc } = dom(); const el = doc.createElement("div"); doc.body.appendChild(el); let n = 0;
+  onSwipe(el, { left: () => n++, right: () => n++ });
+  win.getSelection = () => ({ isCollapsed: false });
+  touch(win, el, "touchstart", 200, 100); touch(win, el, "touchend", 100, 100);
+  assert.equal(n, 0);
+});

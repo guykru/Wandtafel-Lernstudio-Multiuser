@@ -1,6 +1,6 @@
 // Tastenkürzel in der Lektion: welche Taste welche Aktion meint, und die Liste dazu.
 // In Feldern, Reitern, Menüs und der Schnellsuche gehören die Tasten dem Element; auf Knöpfen und Links gilt alles ausser der Leertaste.
-const OWN = "input, textarea, select, [contenteditable], #edit-box, [role=tab], [role=option], .moremenu, #quick-open";
+const OWN = "input, textarea, select, [contenteditable], #edit-box, [role=tab], [role=option], .moremenu, #quick-open, svg.board";
 const PRESS = "button, a, summary";
 
 // Liefert "toggle" | "next" | "prev" | "replay" | "focus" | "help" | "step:<n>" oder null.
@@ -8,11 +8,12 @@ export function lessonAction(ev) {
   if (!ev || ev.altKey || ev.ctrlKey || ev.metaKey || ev.defaultPrevented) return null;
   const t = ev.target, k = ev.key;
   if (t?.closest?.(OWN)) return null;
-  if (k === "?") return "help";
+  if (k === "?") return ev.repeat ? null : "help";
   if (ev.shiftKey) return null;
   if (k === " ") return t?.closest?.(PRESS) ? null : "toggle";
   if (k === "ArrowRight") return "next";
   if (k === "ArrowLeft") return "prev";
+  if (ev.repeat) return null; // gehaltene Taste: nur Blättern und Wiedergabe oben
   if (k === "r" || k === "R") return "replay";
   if (k === "f" || k === "F") return "focus";
   if (/^[1-9]$/.test(String(k))) return `step:${k}`;

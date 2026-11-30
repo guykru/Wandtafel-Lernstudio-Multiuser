@@ -1,5 +1,5 @@
 // Löschen einer einzelnen Lektion mit «Rückgängig» statt Rückfrage: Die Lektion gilt in diesem Fenster sofort als weg (has),
-// wirklich gelöscht wird erst nach der Frist. Wird die Seite vorher geschlossen, bleibt die Lektion.
+// wirklich gelöscht wird erst nach der Frist. Der zweite Klick eines Doppelklicks zählt bei «Rückgängig» nicht. Wird die Seite vorher geschlossen, bleibt die Lektion.
 // bands: Element für die Hinweise. onChange: die Ansichten neu zeichnen. timers: { set, clear } (für Tests ersetzbar).
 export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "", onChange = () => {}, say = () => {}, ms = 10000,
   timers = { set: (fn, t) => { const id = globalThis.setTimeout(fn, t); id?.unref?.(); return id; }, clear: (id) => globalThis.clearTimeout(id) } }) {
@@ -13,11 +13,13 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
   }
   return {
     has: (id) => pending.has(id),
+    // Alle vorgemerkten Lektionen bleiben (vor dem Einspielen einer Sicherung).
+    cancelAll() { const ids = [...pending.keys()]; for (const id of ids) { const p = drop(id); if (p) timers.clear(p.timer); } if (ids.length) onChange(); },
     start(id, title) {
       if (pending.has(id)) return;
       const name = String(title ?? "Lektion");
       const band = h("div", { class: "band undo-band", role: "status" }, h("span", { class: "undo-title", translate: "no", text: `«${name}»` }), h("span", { text: " gelöscht. " }),
-        h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", onclick: () => { const p = drop(id); if (p) { timers.clear(p.timer); onChange(); } } }));
+        h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", onclick: (ev) => { if (ev.detail > 1) return; const p = drop(id); if (p) { timers.clear(p.timer); onChange(); } } }));
       pending.set(id, { band, timer: timers.set(() => commit(id, name), ms) });
       bands.appendChild(band);
       onChange();

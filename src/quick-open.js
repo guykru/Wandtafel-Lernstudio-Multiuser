@@ -18,7 +18,7 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) 
     if (!q) return all.slice(0, MAX).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
     const byTitle = all.filter((l) => String(l.title ?? "").toLowerCase().includes(q)).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
     const seen = new Set(byTitle.map((r) => r.id));
-    const inside = searchContent(all, extras(), q).filter((r) => !seen.has(r.id)).map((r) => ({ id: r.id, title: r.title || "Lektion", step: r.hits[0]?.step ?? null, hint: r.hits[0] ? `${r.hits[0].where}: ${r.hits[0].text}` : "" }));
+    const inside = searchContent(all, extras(), q).filter((r) => !seen.has(r.id)).map((r) => ({ id: r.id, title: r.title || "Lektion", step: r.hits[0]?.step ?? null, where: r.hits[0]?.where ?? "", hint: r.hits[0]?.text ?? "" }));
     return [...byTitle, ...inside].slice(0, MAX);
   }
   function mark() {
@@ -29,7 +29,7 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) 
   function draw() {
     items = find(input.value); at = 0;
     list.replaceChildren(...items.map((r, i) => h("li", { id: `quick-opt-${i}`, role: "option", onclick: () => choose(i) },
-      h("span", { class: "quick-title", translate: "no", text: r.title }), r.hint ? h("span", { class: "meta quick-hint", translate: "no", text: ` ${r.hint}` }) : null)));
+      h("span", { class: "quick-title", translate: "no", text: r.title }), r.hint ? h("span", { class: "meta quick-hint" }, h("span", { text: r.where }), h("span", { translate: "no", text: `: ${r.hint}` })) : null)));
     status.textContent = items.length ? "" : (input.value.trim() ? "Nichts gefunden." : "Noch keine Lektionen.");
     mark();
   }
@@ -41,8 +41,9 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) 
   }
   function choose(i) { const r = items[i]; if (!r) return; hide(false); open(r.id, r.step); }
   input.addEventListener("input", draw);
-  input.addEventListener("keydown", (ev) => {
+  node.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); hide(); }
+    else if (ev.key === "Tab") { ev.preventDefault(); input.focus(); } // der Fokus bleibt im Feld
     else if (ev.key === "Enter") { ev.preventDefault(); choose(at); }
     else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); if (items.length) { at = (at + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; mark(); } }
   });
