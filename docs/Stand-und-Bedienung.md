@@ -405,7 +405,7 @@ Zwei unabhängige Prüfungen (Leistung/Code, Bedienung/Lernwert) mit Vorschläge
 
 **Lernen**
 - Abschlusskarte nach dem letzten Schritt: Schritte als Liste, «Kurz prüfen» (öffnet «Üben»), «Nächstes Thema», Hinweis zu den Karten. Im Modus Entdecken einmal: «Sollen die Karten ab morgen wiederkommen?» (Ja / Nein / Nicht mehr fragen, Feld `learnOffer`).
-- «Heute» (Kopf Kompakt): nummeriert, zuerst fällige Karten (mit Anzahl Lektionen und Minuten), dann Weiterlernen; nur der erste offene Punkt ist gefüllt. «heute fällig» steht nicht mehr doppelt im Rückblick.
+- «Heute» (Kopf Kompakt): feste Reihenfolge ohne Nummern (Nummern auf Wunsch von Guy entfernt), zuerst fällige Karten (mit Anzahl Lektionen und Minuten), dann Weiterlernen; nur der erste offene Punkt ist gefüllt. «heute fällig» steht nicht mehr doppelt im Rückblick.
 - Karteikarten: zuoberst «Heute fällig: n Karten aus m Lektionen» mit «Wiederholen» (gemischt nur mit eingeschalteter «Gemischter Wiederholung»). Beim Wiederholen: «Antwort zeigen», Tasten Leertaste / G / N, freiwilliges Feld «Deine Antwort» mit Vergleich (abweichende Wörter markiert).
 - Aus den Befehlen einer Lektion entstehen bis zu 6 Karten («Welcher Befehl (PowerShell)? …»). Sie lassen sich im Karten-Editor ausblenden. Hinweis: Bestehende, angefangene Lektionen mit Befehlen bekommen damit sofort neue fällige Karten.
 - «Erklär es selbst»: drei Leitfragen zur Auswahl (Zweck, Ausfall, Vergleich mit dem Vorwissen); die gewählte geht an Claude mit.

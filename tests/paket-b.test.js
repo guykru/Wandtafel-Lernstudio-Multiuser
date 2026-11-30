@@ -212,3 +212,8 @@ test("«Heute fällig» in den Karteikarten: ohne «Gemischte Wiederholung» wie
   assert.equal($("#mixed-from"), null);
   assert.match($(".frame h2")?.textContent ?? "", /^Karteikarten: /);
 });
+test("«Heute» ohne Nummern vor den Punkten (Wunsch von Guy)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /counter\(today\)/);
+});
