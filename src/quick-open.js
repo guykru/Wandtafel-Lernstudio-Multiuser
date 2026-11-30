@@ -9,7 +9,7 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) 
   const list = h("ul", { id: "quick-list", role: "listbox", "aria-label": "Treffer" });
   const status = h("p", { class: "meta", role: "status" });
   const panel = h("div", { class: "quick-panel" }, input, list, status, h("p", { class: "meta", text: "↑ ↓ wählen · Enter öffnen · Escape schliessen" }));
-  const node = h("div", { id: "quick-open", class: "quick", role: "dialog", "aria-modal": "true", "aria-label": "Schnellsuche" }, panel);
+  const node = h("div", { id: "quick-open", role: "dialog", "aria-modal": "true", "aria-label": "Schnellsuche" }, panel);
   node.hidden = true;
 
   function find(query) {

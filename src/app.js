@@ -263,7 +263,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (wasCurrent) state.current = null;
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
-  undo = createUndoDelete({ h, bands, removeLesson, messageOf, ms: undoMs, onChange: () => { if (mapView?.active()) mapView.refresh(); }, say: (t) => band("undo-failed", [t]) });
+  undo = createUndoDelete({ h, bands, removeLesson, messageOf, ms: undoMs, onChange: () => { if (mapView?.active()) mapView.refresh(); }, say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node); nav.insertBefore(h("button", { type: "button", "data-act": "quick-open", title: "Schnellsuche (Cmd+K oder Ctrl+K)", text: "Suchen", onclick: () => quick.show() }), purposeBox);

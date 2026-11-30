@@ -108,7 +108,7 @@ test("Einführung: drei Hinweise und «Verstanden», das den Kasten entfernt und
 function undoSetup({ remove = async () => {} } = {}) {
   const d = dom(); const bands = d.doc.createElement("div"); d.doc.body.appendChild(bands);
   const timers = []; const changes = []; const said = [];
-  const u = createUndoDelete({ h: d.h, bands, removeLesson: remove, messageOf: (e) => `Fehler ${e.code}.`, onChange: () => changes.push(1), say: (t) => said.push(t),
+  const u = createUndoDelete({ h: d.h, bands, removeLesson: remove, messageOf: (e) => `Fehler ${e.code}.`, onChange: () => changes.push(1), say: (...t) => said.push(t.join(" ")),
     timers: { set: (fn, ms) => { timers.push({ fn, ms, off: false }); return timers.length - 1; }, clear: (i) => { if (timers[i]) timers[i].off = true; } } });
   const fire = async (i = timers.length - 1) => { if (!timers[i].off) await timers[i].fn(); await tick(); };
   return { ...d, u, bands, timers, changes, said, fire };

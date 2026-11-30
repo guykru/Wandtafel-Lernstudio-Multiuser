@@ -9,6 +9,9 @@
 /* fleXunite im Kreidetafel-Stil: fast schwarz mit grünem Schein, Kreideschrift, das Grün der Marke als Akzent */
 :root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#2A3620; --chalk:#F4F7EF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
   --page:#050704; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
+/* Hell: Papier statt Tafel, dunkle Schrift, ein tiefes Grün als Akzent */
+:root[data-theme="paper"] { --board:#FBFAF6; --board-dark:#F1EEE6; --wood:#CFC8B8; --chalk:#23262B; --chalk-dim:#555B63; --accent:#0F6E56; --accent-ink:#FFFFFF; --line:#868B93;
+  --page:#EDEAE2; --hand-font:system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#F1EEE6; --accent-soft:rgba(15, 110, 86, 0.10); --accent-mid:rgba(15, 110, 86, 0.26); color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--page); color: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; }
@@ -584,3 +587,33 @@ svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { fro
   :root.focus-mode .frame > .playbar > .count { flex: 1 1 100%; order: 9; margin: 0; font-size: 0.78rem; }
   :root:not(.focus-mode) .frame > .playbar > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* Helles Design: die wenigen festen Farben, die auf Papier zu blass wären */
+:root[data-theme="paper"] .issues h3, :root[data-theme="paper"] details.issues > summary { color: #8A5300; }
+:root[data-theme="paper"] svg.map.tidy .node rect { stroke: #B3261E; } :root[data-theme="paper"] svg.map.tidy .node text { fill: #8C1D18; }
+:root[data-theme="paper"] .search-hit:hover, :root[data-theme="paper"] .search-hit:focus-visible { background: rgba(0, 0, 0, 0.05); }
+:root[data-theme="paper"] .explain-list.ok, :root[data-theme="paper"] .mc-option[data-state="right"] { border-color: #2E7D46; } :root[data-theme="paper"] .mc-option[data-state="right"] { box-shadow: inset 4px 0 0 #2E7D46; }
+:root[data-theme="paper"] .explain-list.bad, :root[data-theme="paper"] .mc-option[data-state="wrong"] { border-color: #B3261E; } :root[data-theme="paper"] .mc-option[data-state="wrong"] { box-shadow: inset 4px 0 0 #B3261E; }
+/* Textgrösse (Einstellungen): der Lesetext wächst, Tafel und Knöpfe bleiben */
+:root[data-text="large"] .spoken, :root[data-text="large"] .tabpanel, :root[data-text="large"] #glossary, :root[data-text="large"] .glossary, :root[data-text="large"] .intro { font-size: 1.15rem; }
+:root[data-text="xlarge"] .spoken, :root[data-text="xlarge"] .tabpanel, :root[data-text="xlarge"] #glossary, :root[data-text="xlarge"] .glossary, :root[data-text="xlarge"] .intro { font-size: 1.3rem; }
+:root[data-text="large"][data-theme="flexunite"] .spoken p.now { font-size: 1.85rem; } :root[data-text="xlarge"][data-theme="flexunite"] .spoken p.now { font-size: 2.1rem; }
+/* Schnellsuche */
+#quick-open { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); display: grid; justify-items: center; align-content: start; padding: 12vh 16px 16px; }
+#quick-open[hidden] { display: none; }
+.quick-panel { width: min(560px, 100%); background: var(--board-dark); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); }
+.quick-panel .meta { margin: 6px 2px 0; }
+#quick-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+#quick-list li { padding: 8px 10px; border-radius: 8px; cursor: pointer; border-left: 3px solid transparent; }
+#quick-list li[aria-selected="true"] { background: var(--accent-soft); border-left-color: var(--accent); }
+#quick-list li:hover { background: var(--accent-soft); }
+.quick-hint { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Tastenkürzel, Einführung, Rückgängig */
+.keys { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 8px 0; } .keys dd { margin: 0; color: var(--chalk-dim); }
+kbd { font: inherit; font-size: 0.85rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+.intro h3 { margin: 0 0 6px; font-size: 24px; color: var(--accent); } .intro ol { margin: 0 0 10px; padding-left: 22px; } .intro li { margin: 4px 0; }
+/* «Rückgängig» schwebt unten im Fenster: sichtbar, egal wie weit die Seite gescrollt ist */
+.undo-band { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 30; margin: 0; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+.undo-band ~ .undo-band { bottom: 72px; } .undo-band .undo-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50vw; }
+@media print { .undo-band, #quick-open { display: none !important; } }
+.undo-band button { margin-left: 12px; border-color: currentColor; padding: 2px 12px; font-weight: 600; }

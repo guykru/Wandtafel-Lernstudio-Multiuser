@@ -9,7 +9,7 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
     if (!pending.has(id)) return;
     pending.get(id).band.remove();
     try { await removeLesson(id); pending.delete(id); onChange(); }
-    catch (e) { pending.delete(id); onChange(); say(`«${title}» wurde nicht gelöscht. ${messageOf(e)}`); }
+    catch (e) { pending.delete(id); onChange(); say(`«${title}» wurde nicht gelöscht.`, messageOf(e)); }
   }
   return {
     has: (id) => pending.has(id),
