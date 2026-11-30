@@ -175,3 +175,11 @@ test("Wischen zählt nicht, wenn dabei Text markiert wurde", () => {
   touch(win, el, "touchstart", 200, 100); touch(win, el, "touchend", 100, 100);
   assert.equal(n, 0);
 });
+test("cancel(id) holt eine einzelne vorgemerkte Lektion zurück", async () => {
+  const removed = []; const s = undoSetup({ remove: async (id) => { removed.push(id); } });
+  s.u.start("l1", "A"); s.u.start("l2", "B");
+  assert.equal(s.u.cancel("l1"), true); assert.equal(s.u.cancel("x"), false);
+  assert.equal(s.u.has("l1"), false); assert.equal(s.u.has("l2"), true);
+  await s.fire(0);
+  assert.deepEqual(removed, []);
+});

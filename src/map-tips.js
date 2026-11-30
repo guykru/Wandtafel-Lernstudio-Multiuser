@@ -41,7 +41,7 @@ export function createMapTips(ctx, parts) {
     p.tipsBox.hidden = lessons.length === 0;
     p.tipsList.replaceChildren(...tips.map((t) => h("div", { class: "tip-card" },
       h("strong", { class: "tip-title", translate: "no", text: t.topic }), h("span", { class: "meta tip-why", translate: "no", text: t.why }),
-      h("button", { type: "button", class: "tip", "aria-label": `Lektion erstellen: ${t.topic}`, text: "Lektion erstellen", onclick: () => createTip(t) }))));
+      h("button", { type: "button", class: "tip", "aria-label": `Lektion erstellen: ${t.topic}`, text: "Lektion erstellen", onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; p.tipsMsg.scrollIntoView?.({ block: "nearest" }); try { await createTip(t); } finally { b.disabled = false; } } }))));
   }
   let tipBusy = false;
   async function createTip(t, done = async () => {}) {

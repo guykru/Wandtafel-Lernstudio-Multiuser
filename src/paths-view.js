@@ -7,7 +7,7 @@ export function renderPaths(h, box, paths, { open = () => {}, all = false, onTog
     const total = p.lessons.length, pct = total ? Math.round((100 * p.done) / total) : 0;
     const el = h("div", { class: "path" },
       h("strong", { class: "path-title", translate: "no", text: p.title }),
-      h("span", { class: "bar", role: "img", "aria-label": `${p.done} von ${total} Lektionen abgeschlossen` }, h("i", { style: `width:${Math.max(pct, 3)}%` })),
+      h("span", { class: "path-bar", role: "img", "aria-label": `${p.done} von ${total} Lektionen abgeschlossen` }, h("i", { style: `width:${Math.max(pct, 3)}%` })),
       h("span", { class: "meta path-count", text: `${p.done} von ${total}` }),
       p.next ? h("button", { type: "button", class: i === lead ? "path-next primary" : "path-next", "data-act": "path-next", "data-id": p.next.id, onclick: () => open(p.next.id) },
         h("span", { text: p.started ? "Weiter: " : "Starten: " }), h("span", { translate: "no", text: p.next.title }))

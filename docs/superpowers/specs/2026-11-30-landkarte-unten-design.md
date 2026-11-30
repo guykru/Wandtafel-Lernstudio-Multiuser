@@ -8,7 +8,7 @@
 
 | Teil | Heute | Neu |
 |---|---|---|
-| Lernpfade | Textzeilen, «n weitere Pfade» zum Aufklappen | Kasten; je Pfad eine Zeile: Name, Fortschrittsbalken, «d von n», ein Knopf rechts («Weiter: …», bei 0 «Starten: …»). Der oberste offene Pfad ist hervorgehoben. Kopfzeile nennt Anzahl und wie viele angefangen sind; ab vier Pfaden schaltet «Alle n zeigen» / «Weniger zeigen» um |
+| Lernpfade | Textzeilen, «n weitere Pfade» zum Aufklappen | Kasten; je Pfad eine Zeile: Name, Fortschrittsbalken, «d von n», ein Knopf rechts («Weiter: …», bei einem noch nie besuchten Pfad «Starten: …»). Der oberste offene Pfad ist hervorgehoben. Kopfzeile nennt Anzahl und wie viele angefangen sind; ab vier Pfaden schaltet «Alle n zeigen» / «Weniger zeigen» um |
 | Rückblick | zugeklappter Kasten mit Sätzen | offene Leiste «Letzte 7 Tage» mit Zahlen: Lektionen geöffnet, davon abgeschlossen; im Modus Lernen zusätzlich Karten wiederholt, heute fällig, in 7 Tagen fällig. Darunter weiterhin die geöffneten Lektionen als Knöpfe |
 | Tipps | Knopf mit Thema, Begründung daneben | Karten im Raster (drei Spalten, schmal eine): Thema, Begründung, Knopf «Lektion erstellen». «Neue Tipps» steht in der Überschrift |
 

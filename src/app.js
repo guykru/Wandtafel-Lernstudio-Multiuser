@@ -206,12 +206,14 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
+    const cmdK = (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K");
+    if (quick.isOpen()) { if (ev.key === "Escape") { ev.preventDefault(); quick.hide(); } else if (cmdK) { ev.preventDefault(); quick.show(); } return; } // offen: Tasten gehören der Schnellsuche
+    if (ev.key === "Escape" && doc.getElementById("intro")) { ev.preventDefault(); infoBtn.click(); return; }
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
-    if (quick.isOpen()) { if (ev.key === "Escape") { ev.preventDefault(); quick.hide(); } return; } // offen: Tasten gehören der Schnellsuche
     const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende
-    if ((ev.metaKey || ev.ctrlKey) && !macField && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K")) { ev.preventDefault(); quick.show(); return; }
+    if (cmdK && !macField) { ev.preventDefault(); quick.show(); return; }
     const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
-    if (act === "help") { ev.preventDefault(); doc.querySelector('[data-act="intro"]')?.click(); return; }
+    if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); return; }
     const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
     if (fn) { ev.preventDefault(); fn(); }
   });
@@ -275,7 +277,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   root.appendChild(quick.node); nav.insertBefore(h("button", { type: "button", "data-act": "quick-open", title: "Schnellsuche (Cmd+K oder Ctrl+K)", text: "Suchen", onclick: () => quick.show() }), purposeBox);
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
   const infoBtn = h("button", { type: "button", class: "info-btn", "data-act": "intro", "aria-label": "So funktioniert die App", title: "So funktioniert die App", "aria-expanded": "false", text: "i" });
-  infoBtn.onclick = () => { const open = doc.getElementById("intro"); if (open) open.remove(); else { bands.after(introBox(h, { onClose: () => { infoBtn.setAttribute("aria-expanded", "false"); infoBtn.focus(); } })); doc.getElementById("intro").scrollIntoView?.({ block: "nearest" }); } infoBtn.setAttribute("aria-expanded", open ? "false" : "true"); };
+  infoBtn.onclick = () => { const open = doc.getElementById("intro"); if (open) { const inside = open.contains(doc.activeElement); open.remove(); if (inside) infoBtn.focus(); } else { bands.after(introBox(h, { onClose: () => { infoBtn.setAttribute("aria-expanded", "false"); infoBtn.focus(); } })); doc.getElementById("intro").scrollIntoView?.({ block: "nearest" }); } infoBtn.setAttribute("aria-expanded", open ? "false" : "true"); };
   nav.insertBefore(infoBtn, purposeBox);
 
   // ---------- Landkarte ----------
@@ -295,6 +297,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let opening = 0;
   async function openLesson(id, { play = false, flash = "", startAt } = {}) {
     const mine = ++opening; // bei zwei schnellen Klicks zählt der letzte
+    undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
     if (mine !== opening) return;
     if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }

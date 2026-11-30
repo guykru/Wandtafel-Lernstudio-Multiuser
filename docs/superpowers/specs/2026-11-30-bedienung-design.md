@@ -10,6 +10,6 @@ Von Guy am 30.11.2026 bestellt («alles umsetzen bis auf Punkt 8»). Ziel: wenig
 | 4 | Schnellsuche | Cmd+K / Ctrl+K und Knopf «Suchen» in der Kopfzeile: Feld, Trefferliste nach Titel und Inhalt (wie die Suche der Landkarte), ↑ ↓ Enter, Escape schliesst. `src/quick-open.js` |
 | 5 | Wischen | Auf dem Textbereich unter der Tafel: nach links = weiter, nach rechts = zurück. Nicht auf der Tafel selbst, weil sie sich auf schmalen Fenstern seitlich verschieben lässt. `src/swipe.js` |
 | 6 | Design nach System | Neues helles Design «Hell» (`paper`) und die Wahl «Automatisch (wie das System)» (`auto`): helles System → Hell, dunkles → Kreidetafel |
-| 7 | Einführung | Beim ersten Start drei Hinweise in einem Kasten über der Landkarte, mit «Verstanden». Danach nie wieder (`introSeen`); in den Einstellungen wieder einblendbar. `src/intro.js` |
+| 7 | Einführung | Drei Hinweise und die Liste der Tastenkürzel in einem Kasten hinter dem Info-Knopf «i» der Kopfzeile (Wunsch von Guy am 30.11.: nicht von selbst zeigen). `?` in der Lektion schaltet denselben Kasten. `src/intro.js` |
 
 Alle neuen Texte deutsch und englisch. Animationen der neuen Teile respektieren «Ruhige Darstellung».

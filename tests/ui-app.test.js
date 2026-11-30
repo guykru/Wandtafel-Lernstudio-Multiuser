@@ -201,3 +201,45 @@ test("Tasten: auf der Tafel gehören sie der Tafel; eine gehaltene Taste zählt 
   key(win, "f", { repeat: true }); await tick();
   assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
 });
+
+// ---------- zweite Nachprüfung (30.11.2026) ----------
+test("wird eine vorgemerkte Lektion doch geöffnet (hier über die Merkliste), gilt das als «Rückgängig»: sie bleibt und geht auf", async () => {
+  const db = seeded(); db.data.set("settings/later", { items: ["FSLogix Profile"] });
+  const { win, $ } = await boot({ db, undoMs: 80 });
+  $('svg.map [data-id="l2"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  $('[data-act="delete"]').click(); await tick(20);
+  assert.ok($(".undo-band"));
+  $('[data-act="later-create"]').click(); await tick(40);
+  assert.equal($(".undo-band"), null);
+  assert.equal(win.location.hash, "#lektion"); assert.match($(".frame h2").textContent, /FSLogix Profile/);
+  await tick(120);
+  assert.ok(db.data.has("lessons/l2"), "wird nach der Frist nicht gelöscht");
+});
+test("Ctrl+K bei offener Schnellsuche bleibt in der App; Escape schliesst zuerst die Suche, dann den Info-Kasten, dann das Vollbild", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  key(win, "f"); await tick();
+  key(win, "k", { ctrlKey: true }); await tick();
+  const again = new win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true });
+  win.document.body.dispatchEvent(again);
+  assert.equal(again.defaultPrevented, true);
+  $("#quick-input").blur();
+  key(win, "Escape"); await tick();
+  assert.equal($("#quick-open").hidden, true);
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), true, "das Vollbild bleibt beim ersten Escape");
+  key(win, "Escape"); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
+  $('[data-act="intro"]').click();
+  $('[data-act="intro-close"]').focus();
+  key(win, "Escape"); await tick();
+  assert.equal($("#intro"), null);
+  assert.equal(win.document.activeElement, $('[data-act="intro"]'));
+});
+test("? im Vollbild beendet das Vollbild und zeigt den Info-Kasten", async () => {
+  const { win, $ } = await boot();
+  await openL1($, win);
+  key(win, "f"); await tick();
+  key(win, "?"); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
+  assert.ok($("#intro"));
+});

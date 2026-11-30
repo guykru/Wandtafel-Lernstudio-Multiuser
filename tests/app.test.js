@@ -2005,7 +2005,7 @@ test("Lernpfade: höchstens drei offen, die zuletzt benutzten zuerst, der Rest a
   assert.equal($('#paths [data-act="paths-all"]').textContent, "Weniger zeigen"); assert.equal($('#paths [data-act="paths-all"]').getAttribute("aria-expanded"), "true");
   assert.equal($$("#paths .path-next.primary").length, 1, "nur der oberste offene Pfad ist hervorgehoben");
   assert.match($("#paths .path-next").textContent, /^Weiter: /);
-  const bar = $("#paths .path .bar");
+  const bar = $("#paths .path .path-bar");
   assert.equal(bar.getAttribute("role"), "img"); assert.match(bar.getAttribute("aria-label"), /von 2 Lektionen/);
 });
 test("Fokus behalten verträgt Kennungen mit Sonderzeichen", async () => {
