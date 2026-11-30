@@ -544,8 +544,9 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 svg.board .packet { fill: var(--accent); opacity: 0; pointer-events: none; transform: translate(var(--x2), var(--y2)); animation: packet .9s ease-in-out both; }
 @keyframes packet { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x2), var(--y2)); } }
 svg.board .state-on .stroke { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 14%, transparent); } svg.board .state-on text { fill: var(--accent); }
-svg.board .state-pulse { animation: state-pulse .9s ease-out; transform-box: fill-box; transform-origin: center; }
+svg.board .state-pulse, svg.board .state-pulse-b { animation: state-pulse .9s ease-out; transform-box: fill-box; transform-origin: center; } svg.board .state-pulse-b { animation-name: state-pulse-b; }
 @keyframes state-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes state-pulse-b { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
 svg.board .gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .6s ease-out, visibility 0s .6s; } /* visibility: auch mit der Tastatur nicht mehr erreichbar */
 svg.board .countbar { fill: var(--accent); } svg.board .countbar.grow { animation: countbar 1.2s ease-out; transform-box: fill-box; transform-origin: left center; }
 @keyframes countbar { from { transform: scaleX(.02); } to { transform: scaleX(1); } }
@@ -556,15 +557,30 @@ svg.board.zoomed { transform-origin: var(--zx, 50%) var(--zy, 50%); animation: z
 .steps button.fresh b::after { display: inline-block; animation: fresh-check .5s ease-out; } @keyframes fresh-check { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0); } }
 /* Abschalten je Art (Einstellungen → Darstellung → Animationen) */
 :root.no-anim-flow svg.board .packet { display: none; }
-:root.no-anim-state svg.board .state-pulse { animation: none; }
+:root.no-anim-state svg.board .state-pulse, :root.no-anim-state svg.board .state-pulse-b { animation: none; }
 :root.no-anim-swap svg.board .gone { transition: none; } :root.no-anim-swap svg.board .swap-in { animation: none; }
 :root.no-anim-zoom svg.board.zoomed { animation: none; }
 :root.no-anim-count svg.board .countbar.grow { animation: none; }
 :root.no-anim-feedback .mc-option[data-state="right"], :root.no-anim-feedback .steps button.fresh b::after { animation: none; }
-@media (prefers-reduced-motion: reduce) { svg.board .packet { display: none; } svg.board .state-pulse, svg.board .countbar.grow, svg.board.zoomed, .mc-option[data-state="right"], .steps button.fresh b::after { animation: none; } svg.board .gone { transition: none; } }
+@media (prefers-reduced-motion: reduce) { svg.board .packet { display: none; } svg.board .state-pulse, svg.board .state-pulse-b, svg.board .countbar.grow, svg.board.zoomed, .mc-option[data-state="right"], .steps button.fresh b::after { animation: none; } svg.board .gone { transition: none; } }
 .form .check.sub { margin-left: 28px; }
 
 /* Dritte Prüfung: Vorher/Nachher blendet Neues ein (eigene Klasse, abschaltbar); Balken im Druck sichtbar */
 svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { svg.board .swap-in { animation: none; } }
 @media print { svg.board rect.countbar { fill: #000 !important; } }
+
+/* Schmale Fenster: die angeheftete Bedienleiste bleibt niedrig – Satzleiste in einer Zeile, «Schritt wiederholen» als Symbol (der Name bleibt für Vorleseprogramme) */
+@media (max-width: 600px) {
+  .playbar > .seekbar { flex-wrap: nowrap; gap: 8px; }
+  .playbar > .seekbar input[type="range"] { min-width: 72px; }
+  .playbar > .seekbar .meta { min-width: 0; white-space: nowrap; font-size: 0.8rem; }
+  .playbar > .seekbar [data-act="replay"] { font-size: 0; padding: 4px 10px; min-width: 44px; min-height: 44px; }
+  .playbar > .seekbar [data-act="replay"]::before { content: "↻"; content: "↻" / ""; font-size: 1.2rem; line-height: 1; }
+  .frame > .playbar { gap: 4px; padding-top: 6px; }
+  .frame > .playbar > button, .frame > .playbar .moremenu > summary { padding: 6px 8px; font-size: 0.85rem; min-height: 44px; }
+  .frame > .playbar [data-act="play"] { min-width: 0; flex: 1 0 auto; }
+  /* «Schritt 1 / 5 · 2 gesehen» steht schon in der Schrittleiste: hier nur noch für Vorleseprogramme. Im Vollbild fehlt die Schrittleiste, dort bleibt die Angabe sichtbar. */
+  :root.focus-mode .frame > .playbar > .count { flex: 1 1 100%; order: 9; margin: 0; font-size: 0.78rem; }
+  :root:not(.focus-mode) .frame > .playbar > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

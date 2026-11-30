@@ -135,11 +135,12 @@ export function showLesson(ctx) {
       })] : []));
   };
   // Mehr zu einem Thema: Kasten auf der Tafel oder Begriff im Text
-  const moreBox = h("div", { id: "more-box" });
+  const moreBox = h("div", { id: "more-box" }); let moreFrom = null;
   const offerMore = (topic) => {
     const t = String(topic ?? "").trim();
     if (!t || editing()) return;
     player.pause(); updatePlay();
+    const from = moreBox.contains(doc.activeElement) || doc.activeElement === doc.body ? moreFrom : doc.activeElement; moreFrom = from; // «Schliessen» gibt den Fokus dorthin zurück
     moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => { moreBox.replaceChildren(); sendQuestion(`Was ist «${t}» und welche Rolle spielt es hier?`); } }),
@@ -148,7 +149,7 @@ export function showLesson(ctx) {
           moreBox.replaceChildren();
           try { if (!getLater().includes(t)) await keepLater([...getLater(), t]); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
         } }),
-        h("button", { type: "button", text: "Schliessen", onclick: () => moreBox.replaceChildren() }))));
+        h("button", { type: "button", text: "Schliessen", onclick: () => { moreBox.replaceChildren(); (from?.isConnected ? from : playBtn)?.focus?.({ preventScroll: true }); } }))));
     moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur
   };
   const topicOf = (id) => {
@@ -190,7 +191,7 @@ export function showLesson(ctx) {
   seek.addEventListener("change", () => { win.clearTimeout(seekTimer); const k = Number(seek.value), at = shownStep; if (byKey) seekTimer = win.setTimeout(() => { if (at === shownStep) seekTo(k); }, 350); else seekTo(k); }); // Ziel und Schritt gelten vom Tastendruck, nicht vom Ablauf der Wartezeit
   seek.addEventListener("input", () => sayLine(Number(seek.value) + 1, Number(seek.max) + 1));
   // Den laufenden Schritt nochmals von vorn
-  const replayBtn = h("button", { type: "button", "data-act": "replay", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
+  const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const { sheetBox, sheetBtn } = sheetPart(ctx, lesson, cur.id);
   const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
