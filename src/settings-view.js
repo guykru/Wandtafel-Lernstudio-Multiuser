@@ -82,7 +82,11 @@ export async function showSettings(ctx) {
     if (!id || ctx.taskTrusted?.() !== false) { taskConfirm.replaceChildren(); taskConfirm.hidden = true; return; }
     taskConfirm.hidden = false;
     // Bestätigt wird genau die ID, die beim Zeichnen zu sehen war; hat sie sich inzwischen geändert, wird nur neu gezeichnet.
+    // Sicherheit (Prüfung 7): bisher gemerkte und neue ID nebeneinander, damit eine fremd eingetragene auffällt
+    const known = ctx.knownTask?.() ?? "";
     taskConfirm.replaceChildren(h("span", { text: "Die Task-ID wurde geändert. Prüf sie und bestätige sie, damit «Jetzt abarbeiten» diesen Task startet." }), " ",
+      h("span", { class: "task-ids" }, h("span", { text: "Bisher auf diesem Gerät:" }), " ", h("code", { translate: "no", text: known && known !== "-" ? known : "–" }), " ",
+        h("span", { text: "Neu in den Einstellungen:" }), " ", h("code", { translate: "no", text: id })), " ",
       h("button", { type: "button", "data-act": "confirm-task", text: "Bestätigen", onclick: () => {
         if ((ctx.queueTaskId?.() ?? "") === id) { ctx.confirmTask?.(id); msg.textContent = "Gespeichert"; }
         showConfirm();

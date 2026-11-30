@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, abends (zuletzt: Warteschlange in einem Lauf, Prüfung 6). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen im zweiten Dokument «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 30.11.2026, abends (zuletzt: Prüfung 7). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen im zweiten Dokument «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -285,6 +285,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 - **Pause/Wiedergabe mit der Claude-Stimme:** Die Korrektur beruht auf der Annahme, dass Claude die Lesung nach langer Pause beendet. Startet der Schritt auch nach einer kurzen Pause neu, die Protokollzeile der Stimme auswerten.
 - **Browser-Vollbild:** funktioniert bei Guy im Browser; in der Desktop-App noch nicht bestätigt.
 - **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.
+- **Geplanter Task: Verbindungen entfernen (Prüfung 7, Sicherheit):** Der Task «Wandtafel Warteschlange» hat die Connectors «Claude_Docs» und «Claude_Code_Remote» ohne Einschränkung. Er braucht keinen davon; eine Prompt-Injection aus einer Website oder einem PDF könnte sonst andere geplante Tasks ändern. In claude.ai beim Task entfernen (aus der Claude-Sitzung nicht möglich).
 - **GitHub:** gemergte Remote-Branches lassen sich aus der Claude-Sitzung nicht löschen; im Repository «Automatically delete head branches» einschalten oder von Hand löschen.
 
 **Als Nächstes**
@@ -310,7 +311,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1208 Tests), von gut siebzig unabhängigen Reviews durchgesehen (darunter sechs Prüfungen der ganzen App, zuletzt Prüfung 6 am 30.11.2026 in drei Bereichen plus Sicherheit), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1267 Tests), von rund achtzig unabhängigen Reviews durchgesehen (darunter sieben Prüfungen der ganzen App, zuletzt Prüfung 7 am 30.11.2026 in drei Bereichen plus Sicherheit), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -353,3 +354,12 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 ## Task-ID je Gerät (Prüfung 6)
 
 - Jedes Gerät merkt sich die ID des geplanten Tasks. Beim ersten Mal wird sie still übernommen. Ändert sie sich später in den Einstellungen (z. B. von einem anderen Gerät), startet «Jetzt abarbeiten» erst nach «Bestätigen» unter Einstellungen → «Daten und Technik».
+
+## Prüfung 7 (30.11.2026)
+
+- Links aus der Recherche («Echt ansehen», «Quellen») zeigen den Hostnamen neben dem Titel.
+- Befehle aus Websites und eigenen Unterlagen tragen den Hinweis «Aus der Quelle übernommen – vor dem Ausführen prüfen.» (auch im Spickzettel und in der Anleitung). Riskante Muster (z. B. `iex`, `powershell -enc`, `curl … | sh`, `bash -c "$(curl …)"`) werden in jeder Lektion mit «Achtung: …» gewarnt.
+- «Neu erzeugen» speichert nicht über eine inzwischen geänderte oder gelöschte Lektion und startet nicht, solange für die Lektion eine Recherche oder Prüfung wartet.
+- Beim Schrittwechsel springt der Tastaturfokus auf den Schritttitel statt an den Seitenanfang. In der Pause geändertes Sprechtempo gilt danach.
+- «Bestätigen» der Task-ID zeigt die bisherige und die neue ID nebeneinander. PDFs höchstens 50 MB und 500 Seiten. Sicherungen höchstens 2000 Lektionen, 10000 Verbindungen, 2000 Extras.
+- Der Task bearbeitet Website- und PDF-Einträge zuletzt.

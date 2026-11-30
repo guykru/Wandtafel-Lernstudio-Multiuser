@@ -187,9 +187,10 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const round1 = (v) => Math.round(v * 10) / 10;
 export const MAX_SPOTS = 20;
 
+const ASSET_ID = /^[A-Za-z0-9_-]{4,128}$/;
 // Bild mit Markierungen in Prozent der Bildgrösse. null, wenn es kein gültiges Bild ist.
 export function cleanImage(raw) {
-  if (!isObj(raw) || !/^[A-Za-z0-9_-]{4,128}$/.test(str(raw.assetId))) return null;
+  if (!isObj(raw) || !ASSET_ID.test(str(raw.assetId))) return null;
   const ids = new Set();
   let hasNext = false;
   const spots = [];
@@ -210,7 +211,8 @@ export function cleanImage(raw) {
 }
 
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
-export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).filter((st) => st?.image?.assetId).map((st) => st.image.assetId))];
+// Auch auf ungeprüften Lektionen (Sicherung, Löschen): nur Kennungen, die cleanImage erlaubt (Sicherheit, Prüfung 7: kein "../../x?a=1")
+export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).map((st) => st?.image?.assetId).filter((id) => typeof id === "string" && ASSET_ID.test(id)))];
 
 // Befehle eines Schritts (cmd, PowerShell, CLI …): wörtlich, getrennt vom gesprochenen Text.
 export const MAX_COMMANDS = 6;

@@ -79,11 +79,16 @@ function loadPdfjs(doc = globalThis.document) {
   });
 }
 
+// Obergrenzen für ein PDF (Sicherheit, Prüfung 7): geprüft, bevor die Datei ganz gelesen bzw. Seite um Seite ausgewertet wird
+export const MAX_PDF_BYTES = 50 * 1024 * 1024;
+export const MAX_PDF_PAGES = 500;
 export async function extractPdfText(file, { pdfjs, doc } = {}) {
+  if (Number(file?.size) > MAX_PDF_BYTES) throw { code: "too_big", message: "Das PDF ist zu gross (mehr als 50 MB). Teile es auf und lies die Teile einzeln ein." };
   let text;
   try {
     const lib = pdfjs ?? (await loadPdfjs(doc));
     const pdf = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+    if (pdf.numPages > MAX_PDF_PAGES) { pdf.destroy?.(); throw { code: "too_many_pages", message: "Das PDF hat zu viele Seiten (mehr als 500). Teile es auf und lies die Teile einzeln ein." }; }
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
       const content = await (await pdf.getPage(n)).getTextContent();
@@ -91,6 +96,7 @@ export async function extractPdfText(file, { pdfjs, doc } = {}) {
     }
     text = pages.filter(Boolean).join("\n\n");
   } catch (e) {
+    if (e?.code === "too_many_pages") throw e;
     if (e?.message === "pdfjs") throw { code: "no_pdfjs", message: "Die PDF-Bibliothek konnte nicht geladen werden. Prüf die Verbindung und versuch es nochmals." };
     throw { code: "bad_pdf", message: "Dieses PDF konnte nicht gelesen werden." };
   }
