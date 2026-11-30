@@ -17,6 +17,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
     try {
       const picked = Array.from(p.images?.files ?? []);
       if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
+      if (picked.length && (p.text.value.trim() || p.pdf.files?.length)) throw { code: "mixed_sources", message: "Nimm eine Quelle auf einmal: Bilder, Website, Text oder PDF. Leere die anderen Felder." };
       if (picked.length) {
         if (picked.length > 1 && !p.topic.value.trim()) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
         // Zurückhalten wird pro Datei-Objekt gemerkt; fehlt der Eintrag, wird nicht gesendet.

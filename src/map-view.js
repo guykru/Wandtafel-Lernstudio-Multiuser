@@ -34,13 +34,16 @@ export function createMapView(ctx) {
     deleteLesson(id, title);
     if (!home || i < 0) return;
     const to = next === null ? null : [...(doc.querySelector(onMap ? "svg.map" : "#lesson-list")?.querySelectorAll(sel) ?? [])].find((n) => n.getAttribute("data-id") === next);
+    if (!allLessons().length) { mapParts?.openForm?.(true); mapParts?.topic?.focus?.({ preventScroll: true }); return; } // die letzte Lektion: weiter mit einer neuen
     (to ?? doc.getElementById("map-search"))?.focus?.({ preventScroll: true });
   }
+  let drawn = 0; // jedes Neuzeichnen bekommt eine Nummer: ein älteres, das später fertig wird, zeichnet nicht über ein neueres
   async function refreshMap() {
     if (!mapParts) return;
-    const lessons = allLessons();
+    const mine = ++drawn;
     const [edges, positions, progress, extras] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {}), safe(() => store.listExtras(), null)]);
-    if (!mapParts) return;
+    if (!mapParts || mine !== drawn) return;
+    const lessons = allLessons(); // erst jetzt: der Stand nach dem Warten (gelöscht, zurückgeholt, neu)
     state.progress = progress; state.edges = edges;
     if (extras && store.ready) state.extras = extras;
     mapParts.empty.hidden = lessons.length > 0;

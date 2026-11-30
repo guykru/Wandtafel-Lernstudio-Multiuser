@@ -2,7 +2,7 @@
 // paths: [{ title, done, lessons, next, started }]; open(id) öffnet eine Lektion; all/onToggle: alle Pfade zeigen oder nur die ersten drei.
 const TOP = 3;
 export function renderPaths(h, box, paths, { open = () => {}, all = false, onToggle = () => {} } = {}) {
-  const lead = paths.findIndex((p) => p.next); // der oberste offene Pfad ist hervorgehoben
+  const lead = paths.findIndex((p, i) => p.next && (all || i < TOP)); // der oberste sichtbare offene Pfad ist hervorgehoben
   const row = (p, i) => {
     const total = p.lessons.length, pct = total ? Math.round((100 * p.done) / total) : 0;
     const el = h("div", { class: "path" },

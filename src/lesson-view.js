@@ -17,7 +17,7 @@ import { aidsPart } from "./aids-view.js";
 let offMenu = null;
 
 export function showLesson(ctx) {
-  const { markJump, setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
+  const { markJump, setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, dictation, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -152,7 +152,7 @@ export function showLesson(ctx) {
         h("button", { type: "button", "data-act": "deepen-term", text: "Als Lektion vertiefen", onclick: () => { moreBox.replaceChildren(); branch(t); } }),
         h("button", { type: "button", "data-act": "later", text: "Für später merken", onclick: async () => {
           moreBox.replaceChildren();
-          try { if (!getLater().includes(t)) await keepLater([...getLater(), t]); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
+          try { await changeLater((list) => (list.includes(t) ? list : [...list, t])); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
         } }),
         h("button", { type: "button", text: "Schliessen", onclick: () => { moreBox.replaceChildren(); (from?.isConnected ? from : playBtn)?.focus?.({ preventScroll: true }); } }))));
     moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur

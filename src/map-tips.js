@@ -4,10 +4,10 @@ import { normalizeTitle } from "./schema.js";
 import { generateQuick } from "./generate.js";
 
 export function createMapTips(ctx, parts) {
-  const { INCOMPLETE, messageOf, allLessons, clearMode, contentLanguage, getLater, h, keepLater, keepLesson, lessonLength, openLesson, profile, safe, sample, state, store, today } = ctx;
+  const { INCOMPLETE, messageOf, allLessons, clearMode, contentLanguage, getLater, h, changeLater, keepLesson, lessonLength, openLesson, profile, safe, sample, state, store, today } = ctx;
   function currentTips() {
     const lessons = allLessons();
-    const have = new Set(lessons.flatMap((l) => [normalizeTitle(l.title), normalizeTitle(l.topic)]));
+    const have = new Set([...lessons.flatMap((l) => [normalizeTitle(l.title), normalizeTitle(l.topic)]), ...getLater().map(normalizeTitle)]); // auch nicht, was schon auf der Merkliste steht
     const seen = new Set(), out = [];
     const add = (t, from) => {
       const key = normalizeTitle(t?.topic);
@@ -28,12 +28,16 @@ export function createMapTips(ctx, parts) {
         const key = normalizeTitle(topic);
         const known = store.ready ? await safe(() => store.findByTitle(topic), null)
           : [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key)?.id ?? null;
-        if (known) { try { await keepLater(getLater().filter((x) => x !== topic)); } catch { /* bleibt stehen */ } await openLesson(known, { play: true }); return; }
-        await createTip({ topic, why: "", from: null }, async () => { await keepLater(getLater().filter((x) => x !== topic)); });
+        if (known) { try { await changeLater((list) => list.filter((x) => x !== topic)); } catch { /* bleibt stehen */ } await openLesson(known, { play: true }); return; }
+        await createTip({ topic, why: "", from: null }, async () => { await changeLater((list) => list.filter((x) => x !== topic)); });
       } }),
       h("button", { type: "button", "data-act": "later-remove", "aria-label": `${topic} von der Merkliste entfernen`, text: "Entfernen", onclick: async () => {
-        try { await keepLater(getLater().filter((x) => x !== topic)); } catch { /* bleibt stehen */ }
+        const i = getLater().indexOf(topic);
+        try { await changeLater((list) => list.filter((x) => x !== topic)); } catch { /* bleibt stehen */ }
         refreshTips();
+        // Der Fokus bleibt in der Merkliste (nächster Eintrag), sonst geht er zum Themenfeld.
+        const rest = [...(parts()?.laterList.querySelectorAll('[data-act="later-remove"]') ?? [])];
+        (rest[Math.min(i, rest.length - 1)] ?? parts()?.topic)?.focus?.({ preventScroll: true });
       } }))));
     const lessons = allLessons();
     const tips = currentTips();
