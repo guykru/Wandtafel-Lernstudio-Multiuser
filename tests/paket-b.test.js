@@ -179,3 +179,36 @@ test("«Lektionen löschen» steht in der Werkzeugzeile der Landkarte, nicht meh
   const b = $('[data-act="tidy"]');
   assert.ok(b.closest(".maptools"), "in der Werkzeugzeile");
 });
+
+// ---------- Nachprüfung ----------
+import { createStore } from "../src/store.js";
+test("Sicherung einlesen behält autoPlay (auch false), autoChosen und learnOffer", async () => {
+  const db = fakeDb(); const store = createStore(db);
+  await store.importAll({ app: "wandtafel-lernstudio", lessons: [], settings: { autoPlay: false, autoChosen: true, learnOffer: false } });
+  const s = db.data.get("settings/main");
+  assert.equal(s.autoPlay, false); assert.equal(s.autoChosen, true); assert.equal(s.learnOffer, false);
+});
+test("Begriff nachschlagen: ohne Treffer in der Liste aus dem Speicher wird vor dem Erzeugen doch die Datenbank gelesen", async () => {
+  const db = fakeDb(); db.data.set("lessons/x", { ...sampleLesson(), id: "x", title: "Neu entstanden" });
+  const store = createStore(db);
+  assert.equal(await store.findByTitle("Neu entstanden", []), "x");
+});
+test("Befehlskarte im Karten-Editor ausblenden: sie verschwindet und bleibt weg", async () => {
+  const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" }; l.steps[1].commands = [{ shell: "PowerShell", code: "Get-BrokerDesktopGroup", note: "Listet alle Delivery Groups auf." }];
+  db.data.set("lessons/l1", l); db.data.set("settings/main", { voice: "off", autoPlay: false });
+  const { $, $$, win } = await boot(db);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  win.location.hash = "#karten"; await waitFor(() => $("#card-edit"));
+  const row = $$(".card-row").find((r) => /Get-BrokerDesktopGroup/.test(r.textContent));
+  row.querySelector('[data-act="card-remove"]').click();
+  await waitFor(() => !$$(".card-row").some((r) => /Get-BrokerDesktopGroup/.test(r.textContent)));
+  assert.deepEqual(db.data.get("extras/l1")?.hidden?.length, 1);
+});
+test("«Heute fällig» in den Karteikarten: ohne «Gemischte Wiederholung» wiederholt der Knopf die erste fällige Lektion", async () => {
+  const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn", aidMixed: false });
+  const { $ } = await boot(db, { hash: "#karten" });
+  await waitFor(() => $("#due-all") && !$("#due-all").hidden);
+  $('#due-all [data-act="due-all-review"]').click(); await tick(40);
+  assert.equal($("#mixed-from"), null);
+  assert.match($(".frame h2")?.textContent ?? "", /^Karteikarten: /);
+});

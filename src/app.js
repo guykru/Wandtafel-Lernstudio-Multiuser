@@ -248,8 +248,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Eigenes zu einer Lektion (Notizen, eigene Karten): im Zustand gehalten, damit jede Ansicht sofort damit rechnet.
   const extrasOf = (id) => cleanExtras(state.extras[id]);
   // Karten der Lektion, dazu Karten aus ihren Befehlen (ausser es gibt schon eine Karte mit diesem Befehl als Antwort).
-  const cardsOf = (lesson, id = lesson?.id) => { const base = Array.isArray(lesson?.cards) ? lesson.cards : [], backs = new Set(base.map((c) => String(c?.back?.text ?? c?.back ?? "").trim()));
-    return mergeCards([...base, ...commandCards(lesson).filter((c) => !backs.has(c.back.text))], state.extras[id], languageOf(lesson)); };
+  const baseCardsOf = (lesson) => { const base = Array.isArray(lesson?.cards) ? lesson.cards : [], backs = new Set(base.map((c) => String(c?.back?.text ?? c?.back ?? "").trim()));
+    return [...base, ...commandCards(lesson).filter((c) => !backs.has(c.back.text))]; }; // auch der Karten-Editor rechnet damit (Ausblenden, Duplikate)
+  const cardsOf = (lesson, id = lesson?.id) => mergeCards(baseCardsOf(lesson), state.extras[id], languageOf(lesson));
   async function changeExtras(id, fn) {
     const next = store.ready ? await store.changeExtras(id, fn) : cleanExtras(fn(extrasOf(id)));
     state.extras = { ...state.extras, [id]: next };
@@ -331,7 +332,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Karteikarten ----------
   // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
-  const cardsCtx = { reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win };
+  // Karten einer bestimmten Lektion wiederholen (aus «Heute fällig», wenn die gemischte Wiederholung aus ist)
+  const reviewLesson = async (id) => { const lesson = await loadLesson(id); if (!lesson) return; stopCurrent(); state.current = { id, lesson, play: false, player: null, seen: new Set((state.progress[id]?.seen ?? []).filter((i) => i < lesson.steps.length)) }; remember(id); if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten"; };
+  const cardsCtx = { baseCardsOf, reviewLesson, reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win };
   function showCards() { mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } }
   // Gemischte Wiederholung über alle Lektionen: läuft in der Ansicht «Karteikarten», bis man sie verlässt.
   const reviewAll = () => { state.mixed = true; if (win.location.hash !== "#karten") win.location.hash = "#karten"; else showCards(); };

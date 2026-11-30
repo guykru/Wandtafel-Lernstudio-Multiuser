@@ -40,8 +40,7 @@ test("Begriff nachschlagen mit bekannter Liste liest die Lektionen nicht aus der
   const store = createStore(db);
   assert.equal(await store.findByTitle("fslogix", [{ id: "l1", title: "FSLogix" }]), "l1");
   assert.equal(stats.reads.includes("lessons"), false);
-  assert.equal(await store.findByTitle("Profilcontainer", [{ id: "l1", title: "FSLogix" }]), null);
-  assert.equal(stats.reads.includes("lessons"), false);
+  assert.equal(await store.findByTitle("Profilcontainer", [{ id: "l1", title: "FSLogix" }]), null); // ohne Treffer: zur Sicherheit doch gelesen
 });
 
 test("Werkzeugzeile der Landkarte hat Abstand zur Zeile «Zuletzt»", async () => {

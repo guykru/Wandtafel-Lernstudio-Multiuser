@@ -8,7 +8,7 @@ import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
 
 export function showCards(ctx) {
-  const { allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
+  const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
   stopCurrent();
   const doc = view.ownerDocument;
   const cur = state.current;
@@ -20,7 +20,7 @@ export function showCards(ctx) {
     const total = due.reduce((n, d) => n + d.due, 0);
     if (!total) return;
     dueAll.replaceChildren(h("p", { class: "today-head", text: `Heute fällig: ${total} ${total === 1 ? "Karte" : "Karten"}${due.length > 1 ? ` aus ${due.length} Lektionen` : ""} · ca. ${Math.max(1, Math.ceil(total / 2))} Min.` }),
-      h("button", { type: "button", class: "primary", "data-act": "due-all-review", text: "Wiederholen", onclick: reviewAll }));
+      h("button", { type: "button", class: "primary", "data-act": "due-all-review", text: "Wiederholen", onclick: () => (aid("aidMixed") && due.length > 1 ? reviewAll() : reviewLesson(due.find((d) => d.id === cur?.id)?.id ?? due[0].id)) })); // gemischt nur mit eingeschalteter Lernhilfe
     dueAll.hidden = false;
   });
   if (!cur) { view.replaceChildren(dueAll, h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -34,13 +34,13 @@ export function showCards(ctx) {
   const redraw = () => { if (state.current === cur && (win.location.hash || "") === "#karten") { again(); const d = view.querySelector("#card-edit"); if (d) { d.open = true; d.querySelector("summary")?.focus?.(); } } };
   const change = async (fn) => { await changeExtras(cur.id, fn); redraw(); };
   renderCardEditor(editBox, { cards, hiddenCount: extrasOf(cur.id).hidden.length, messageOf,
-    onAdd: (f, b) => change((x) => addCard(x, lesson.cards, f, b)), onEdit: async (key, f, b) => {
+    onAdd: (f, b) => change((x) => addCard(x, baseCardsOf(lesson), f, b)), onEdit: async (key, f, b) => {
       const to = cardKey({ front: String(f).trim() });
-      await changeExtras(cur.id, (x) => editCard(x, lesson.cards, key, f, b));
+      await changeExtras(cur.id, (x) => editCard(x, baseCardsOf(lesson), key, f, b));
       if (to !== key) await store.moveCardState(cur.id, key, to).catch(() => {}); // neue Vorderseite: der Wiederholungsstand kommt mit
       redraw();
     },
-    onRemove: (key) => change((x) => removeCard(x, lesson.cards, key)), onRestore: () => change(restoreHidden) });
+    onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change(restoreHidden) });
   view.replaceChildren(dueAll, quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
   if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
   const speak = (line) => voice.speak([line], {});

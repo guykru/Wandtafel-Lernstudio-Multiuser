@@ -3,7 +3,7 @@ import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocOpen: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocOpen: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], mapHeader: ["compact", "full"],
   purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"] };
@@ -88,8 +88,12 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
   async function findByTitle(title, known = null) {
     const key = normalizeTitle(title);
     if (!key) return null;
-    const lessons = Array.isArray(known) ? known : await all("lessons");
-    const hit = lessons.find((l) => normalizeTitle(l.title) === key) ?? lessons.find((l) => normalizeTitle(l.topic) === key);
+    const match = (list) => list.find((l) => normalizeTitle(l.title) === key) ?? list.find((l) => normalizeTitle(l.topic) === key);
+    // Zuerst die Liste aus dem Speicher (schnell); ohne Treffer doch die Datenbank: eine eben entstandene Lektion oder ein fehlgeschlagenes Laden darf kein Duplikat erzeugen.
+    const fast = Array.isArray(known) ? match(known) : null;
+    if (fast) return fast.id;
+    const lessons = await all("lessons");
+    const hit = match(lessons);
     if (hit) return hit.id;
     // Eine Lektion kann nach der Recherche anders heissen: die Kante merkt sich den Begriff.
     const ids = new Set(lessons.map((l) => l.id));
@@ -180,7 +184,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
           if (["queueTask", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
-          if (!(["calm", "tutor"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
+          if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
           // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
           if (ALLOWED[key] && !ALLOWED[key].includes(v)) continue;
           if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
