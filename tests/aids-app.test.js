@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { startApp } from "../src/app.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
-import { sampleLesson } from "./helpers.js";
+import { sampleLesson, waitFor } from "./helpers.js";
 import { cardKey } from "../src/review.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
@@ -179,7 +179,8 @@ test("Multiple Choice: Antwort wählen zeigt die Rückmeldung; am Schluss das Er
   $$(".mc-option").find((b) => b.textContent === "Profile auslagern").click();
   $('[data-act="mc-next"]').click();
   assert.match($("#mc").textContent, /2 von 3 richtig/);
-  $('[data-act="mc-new"]').click(); await tick(60);
+  $('[data-act="mc-new"]').click();
+  await waitFor(() => db.data.get("extras/l1")?.quiz?.[0]?.q === "Neue Frage?" && $(".mc-q")?.textContent === "Neue Frage?"); // Speichern mit Nachlesen (Prüfung 6) braucht unter Last etwas länger
   assert.equal(sample.calls.length, 2);
   assert.deepEqual(db.data.get("extras/l1").quiz.map((q) => q.q), ["Neue Frage?", "Neue Frage 2?", "Neue Frage 3?"]);
   assert.equal($(".mc-q").textContent, "Neue Frage?");

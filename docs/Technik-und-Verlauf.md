@@ -100,3 +100,16 @@ Zwei unabhängige Prüfungen (Leistung/Code, Bedienung/Lernwert) mit Vorschläge
 ## Unterzeile in Kästen (30.11.2026)
 
 Passt die Unterzeile eines Kastens nicht auf eine Zeile, steht sie auf zwei Zeilen (auch mit Symbol), sonst enger gesetzt, sonst mit «…» gekürzt. Früher fiel alles nach der ersten Zeile still weg («Update für» statt «Update für Windows Server»). Ändert eine Animation «Zustand» die Unterzeile, gilt weiter eine Zeile mit Messung und «…».
+
+## Geplanter Task: Modell (30.11.2026)
+
+- Der geplante Task «Wandtafel Warteschlange» läuft immer mit **Claude Opus 5.5** (`claude-opus-5-5`), Entscheid von Guy. Bei jeder Änderung am Task (update_trigger) das Modell ausdrücklich mitgeben, sonst kann es umspringen.
+- Seit 30.11.2026 bearbeitet der Task alle offenen Einträge in einem Lauf (siehe «Stand und Bedienung», Abschnitt Warteschlange).
+
+## Prüfung 6 (30.11.2026)
+
+Vier unabhängige Prüfer (Lektion und Wiedergabe, Landkarte und Verwaltung, Daten und Erzeugung, Sicherheit), danach je Paket eine Nachprüfung. Behoben:
+- **Warteschlange und Sicherheit:** Task nimmt immer den ältesten offenen Eintrag, überspringt fremde, legt keine Aufträge an, prüft vor dem Speichern. «Jetzt abarbeiten» wartet laufende Läufe ab, hängende Einträge blockieren nicht, Zeitlimit beim Start, höchstens 10 Versuche. Task-ID wird je Gerät gemerkt (erste Nutzung still; Änderung braucht Bestätigung; geleertes Feld bleibt geschützt).
+- **Lektion:** Sperren nach Lektions-ID; eine veraltete Ansicht speichert nie über eine neuere Fassung; Fokus im Erklärtext bleibt beim Satzwechsel; Tempo bei «Am Stück»; keine doppelte Frage; Druckkopie wird aufgeräumt; Übersetzung im Bildschritt und auf Karten; Ablauf-Schalter; «Kurz erklären» englisch; Sprache von Ersatzzeilen.
+- **Daten:** Fortschritt wird feldweise geschrieben (zwei Fenster überschreiben sich nicht mehr); `tests/fakes.js` bildet den echten Datenbank-Vertrag nach (update wirft `invalid_argument` bei fehlendem Dokument und führt verschachtelte Objekte rekursiv zusammen; `acquire` als kurze Sperre). Eingelesener Fortschritt bleibt; ausgeblendete Karten richtig gezählt (Feld `from` bei geänderter Lektionskarte); abgeschnittene Bild-Lektionen werden gerettet; Aufträge aus Sicherungen geprüft.
+- **Bekannte Grenze:** Notizen/eigene Karten aus zwei Fenstern fast gleichzeitig: Ein Schreiben, das länger unterwegs ist als die Nachlese-Verzögerung (80–200 ms), kann verloren gehen.
