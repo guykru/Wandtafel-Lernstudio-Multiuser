@@ -25,3 +25,7 @@ test("queueLabel für working, done und error", () => {
   assert.equal(queueLabel({ status: "error", error: "Seite nicht erreichbar <404>" }, now), "Fehler: Seite nicht erreichbar <404>");
   assert.equal(queueLabel({ status: "error" }, now), "Fehler: unbekannt");
 });
+
+test("queueLabel: ein Auftrag aus der Lektion (first) wartet nicht auf den nächsten Lauf", () => {
+  assert.equal(queueLabel({ status: "open", type: "research", first: true }, now), "Als Nächstes an der Reihe");
+});

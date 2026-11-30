@@ -29,3 +29,9 @@ test("Task-Text: vor dem Speichern prüft der Task nochmals, ob die Lektion noch
   const step5 = prompt.slice(prompt.indexOf("\n5. "), prompt.indexOf("6. Setze"));
   assert.match(step5, /vor dem Speichern.*erneut/);
 });
+
+test("Task-Text: Aufträge mit first: true kommen vor allen anderen an die Reihe (Wunsch 1.12.2026)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(text, /"first": true[^.]*zuerst/);
+});

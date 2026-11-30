@@ -1245,6 +1245,7 @@ export const EN = new Map([
 ["Vollbild ein oder aus", "Full screen on or off"],
 ["Stimme aus oder ein", "Voice off or on"],
 ["Stumm", "Mute"],
+["Als Nächstes an der Reihe", "Next in line"],
 ["Stimme aus oder ein (Taste M)", "Voice off or on (key M)"],
 ["Cmd+K oder Ctrl+K", "Cmd+K or Ctrl+K"],
 ["diese Hilfe ein oder aus", "this help on or off"],

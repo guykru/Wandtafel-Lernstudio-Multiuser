@@ -18,5 +18,6 @@ export function queueLabel(item, now = new Date()) {
   if (s === "working") return "In Arbeit";
   if (s === "done") return "Fertig";
   if (s === "error") return "Fehler: " + (item.error ? String(item.error) : "unbekannt");
+  if (item.first) return "Als Nächstes an der Reihe"; // aus der Lektion angestossen: der Task wurde sofort gestartet und nimmt diesen Auftrag zuerst
   return "Wartet – nächster Lauf kurz nach " + formatRun(nextRun(now));
 }

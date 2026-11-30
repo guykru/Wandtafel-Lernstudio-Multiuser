@@ -107,7 +107,7 @@ test("Gründlich recherchieren legt einen Eintrag an und zeigt den Status", asyn
   btn.click(); await tick(30);
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.type, "research"); assert.equal(item.lessonId, "l1"); assert.equal(item.profile, "Citrix-/FSLogix-Admin");
-  assert.match($('[data-act="research"]').textContent, /Wartet – nächster Lauf kurz nach 13:00/);
+  assert.match($('[data-act="research"]').textContent, /Als Nächstes an der Reihe/);
   $('[data-act="research"]').click(); await tick(30);
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "kein zweiter Eintrag");
 });
@@ -1080,6 +1080,18 @@ test("Zoom-Knöpfe vergrössern und verkleinern die Karte; «Ganze Karte» passt
   assert.ok(w() < start);
   $('[data-act="zoom-fit"]').click();
   assert.equal(w(), 100);
+});
+test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Karte aufräumen» dabei (Wunsch 1.12.2026)", async () => {
+  const db = fakeDb();
+  for (let i = 0; i < 12; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
+  db.data.set("map/m0", { x: 2600, y: 300 }); // weit rechts: die Karte ist breiter als die Grundgrösse
+  const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
+  const w = () => parseFloat($("svg.map").style.width);
+  assert.equal(w(), 100, "anfangs ganze Karte");
+  $('[data-act="zoom-in"]').click(); $('[data-act="zoom-in"]').click();
+  assert.ok(w() > 100);
+  $('[data-act="arrange"]').click(); $('[data-act="arrange-confirm"]').click(); await tick(60);
+  assert.equal(w(), 100, "nach dem Aufräumen ganze Karte");
 });
 test("«Karte aufräumen» fragt nach und speichert dann für alle Punkte neue Plätze", async () => {
   const { $, db } = await bigMap();

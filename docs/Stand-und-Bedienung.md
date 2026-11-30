@@ -374,3 +374,9 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - **Am Stück, Einzelheiten:** Gilt nur mit hörbarer Stimme. Ist die Stimme aus oder stumm, bleibt es beim eigenen Lesetempo (dann gelten «Schritte automatisch nacheinander abspielen» und «wartet nach Demo oder Bild» wie früher). «Weiter», «Zurück», die Schrittübersicht und «Schritt wiederholen» springen nur; die Wiedergabe läuft von dort weiter bis zum Schluss. Nur «Pause» hält an. Das gilt in beiden Versionen, auch in «Klar strukturiert».
 - Ältere Stellen in diesem Dokument, die Auto-Play, den Halt nach Demo oder Bild, das Stehenbleiben in «Klar strukturiert» oder einen offenen «Inhalt» als Standard beschreiben, gelten nur noch mit ausgeschaltetem «am Stück» bzw. sind durch diesen Abschnitt ersetzt.
 - Erwähnungen für die Kreide: nur ganze Wörter und Namen ab 4 Zeichen; Sätze mit eigenem Zeigeziel (`focus`) behalten dieses.
+
+## Änderungen vom 1.12.2026
+
+- **Anleitung (Info-Knopf)** beschreibt «am Stück», «Stumm» und den Recherche-Knopf in der Kopfzeile.
+- **Landkarte:** zeigt als Standard immer die ganze Karte, auch nach «Karte aufräumen» und wenn Lektionen dazukommen. Wer von Hand zoomt, behält den Zoom, bis «Ganze Karte» gedrückt wird.
+- **«Gründlich recherchieren», «Aktualisieren» und «Nur Probleme und Praxis prüfen» aus einer Lektion haben Vorrang** (Feld `first`): Der Task wird wie bisher sofort gestartet und nimmt diese Aufträge vor allen anderen wartenden (z. B. aus «Alle Lektionen erneuern»). Der Knopf zeigt «Als Nächstes an der Reihe» statt «Wartet – nächster Lauf …». Läuft schon ein Lauf mit einem anderen Eintrag, kommt der Auftrag danach bzw. in einem zweiten Lauf an die Reihe; ist das Nutzungslimit aufgebraucht, wartet auch er.
