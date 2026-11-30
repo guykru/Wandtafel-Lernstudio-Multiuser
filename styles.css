@@ -814,3 +814,7 @@ svg.board .gone.now { transition: none; }
 .today.today-steps > h3 { margin: 0; font-size: 18px; }
 .today.today-steps > .today-item:not([hidden]) { counter-increment: today; position: relative; padding-left: 30px; }
 .today.today-steps > .today-item:not([hidden])::before { content: counter(today) "."; position: absolute; left: 8px; top: 8px; font-weight: 700; color: var(--accent); }
+
+/* Tafel und Text (Paket B, Variante A): die Tafel höchstens rund 55 % der Fensterhöhe, damit die ersten Zeilen der Erklärung sichtbar sind.
+   Über die Breite statt max-height, damit Zeiger und Markierungen deckungsgleich bleiben (wie im Vollbild). */
+@media (min-width: 601px) { :root:not(.focus-mode) .boardwrap > svg.board { width: min(100%, calc(55vh * 960 / 520)); margin-inline: auto; } }

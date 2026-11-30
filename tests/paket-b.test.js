@@ -76,3 +76,10 @@ test("Landkarte, Modus Lernen: «Heute» nummeriert – zuerst fällige Karten, 
   assert.deepEqual(items, ["due", "resume"]);
   assert.equal($('#resume [data-act="resume"]').classList.contains("primary"), false);
 });
+
+// ---------- 3A Tafel niedriger, Text darunter ----------
+test("die Tafel ist auf breiten Fenstern höchstens rund 55 % der Fensterhöhe hoch (ausser im Vollbild)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(min-width: 601px\) \{ :root:not\(\.focus-mode\) \.boardwrap > svg\.board \{ width: min\(100%, calc\(55vh \* 960 \/ 520\)\); margin-inline: auto; \} \}/);
+});
