@@ -147,7 +147,6 @@ function cleanDemo(raw, ids) {
 }
 
 // Animation zu einer Zeile (siehe anim.js). kinds: { all, solid (keine Pfeile), boxes (nur Kästen) } – ids, die an der Tafel stehen.
-export const ANIM_TYPES = ["flow", "state", "swap", "zoom", "count"];
 function cleanAnim(raw, kinds) {
   if (!isObj(raw) || !kinds) return null;
   const { all, solid, boxes } = kinds;

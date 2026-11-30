@@ -375,3 +375,10 @@ test("show() zeigt einen Schritt fertig, mit dem Endzustand seiner Animationen",
   player.show(0);
   assert.ok(svg.querySelector('[data-el="p"]').classList.contains("gone"));
 });
+test("beim Spulen steht wieder da, was nach einem Verblassen in einer späteren Zeile neu erscheint", async () => {
+  const { player, svg } = animSetup([{ title: "S", scene: animScene, lines: [{ text: "Eins.", reveal: ["a", "b", "p"], anim: { type: "swap", hide: ["b"], show: [] } }, { text: "Zwei.", reveal: ["b"] }, { text: "Drei.", reveal: [] }] }]);
+  player.go(0, 2); await tick();
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("gone"), false);
+  player.show(0);
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("gone"), false);
+});

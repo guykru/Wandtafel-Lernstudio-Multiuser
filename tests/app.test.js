@@ -2244,3 +2244,36 @@ test("Animationen: Standard ist alles ein; der Hauptschalter und jede Art lassen
   const again = await boot({ caps: { db } });
   assert.equal(has(again.win, "flow"), true);
 });
+
+// ---------- Befunde der dritten Prüfung ----------
+test("Spulen im selben Schritt lässt den offenen Reiter stehen; die Satzleiste sagt «Satz k von n» an", async () => {
+  const { $, win } = await lessonOpen();
+  $("#tab-ask").click(); await tick();
+  assert.equal($("#tab-ask").getAttribute("aria-selected"), "true");
+  const bar = $("#seek");
+  bar.value = "1"; bar.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
+  assert.equal($("#tab-ask").getAttribute("aria-selected"), "true");
+  assert.equal(bar.getAttribute("aria-valuetext"), "Satz 2 von 2");
+});
+test("Pfeiltasten auf der Satzleiste: mehrere Tastendrücke kurz nacheinander starten nur eine Lesung", async () => {
+  const { $, win } = await lessonOpen();
+  const bar = $("#seek"); const seen = [];
+  const obs = new win.MutationObserver(() => seen.push($("#seek-label").textContent)); obs.observe($(".spoken"), { childList: true, subtree: true });
+  bar.dispatchEvent(new win.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  bar.value = "1"; bar.dispatchEvent(new win.Event("change", { bubbles: true }));
+  bar.value = "0"; bar.dispatchEvent(new win.Event("change", { bubbles: true }));
+  bar.value = "1"; bar.dispatchEvent(new win.Event("change", { bubbles: true }));
+  await tick(20);
+  const early = seen.length;
+  await tick(450); obs.disconnect();
+  assert.equal(early, 0, "noch nichts neu aufgebaut");
+  assert.equal($(".spoken .now")?.textContent ?? $(".spoken").lastChild.textContent, "Er landet im Host Pool.");
+});
+test("Animationen: solange «Ruhige Darstellung» an ist, sind die Schalter gesperrt", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { mode: "normal" });
+  const { $, win } = await boot({ caps: { db }, hash: "#profil" });
+  assert.equal($("#set-anim").disabled, false);
+  $("#set-calm").checked = true; $("#set-calm").dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal($("#set-anim").disabled, true); assert.equal($("#set-animFlow").disabled, true);
+  assert.match($("#anim-set").textContent, /«Ruhige Darstellung» ist an/);
+});

@@ -5,9 +5,9 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
   const picked = new Set();
   const many = (n, one, more) => (n === 1 ? one : more.replace("%", String(n)));
   const pending = new Map(); // Löschaufträge, die das Zeitlimit überschritten haben und noch laufen
-  let busy = false, run = 0; // run: ein neuer Stand der Auswahl macht eine wartende Sicherung gegenstandslos
+  let busy = false, run = 0, allBefore = null; // allBefore: die Rückfrage für alle ist offen; die Auswahl von vorher // run: ein neuer Stand der Auswahl macht eine wartende Sicherung gegenstandslos
   const draw = () => {
-    run++; onChange();
+    run++; allBefore = null; onChange();
     // Während des Löschens gibt es nichts zu klicken: ein «Aufheben» könnte den bestätigten Lauf nicht mehr stoppen.
     if (busy) { box.replaceChildren(h("p", { class: "note", role: "status", text: "Die Lektionen werden gelöscht …" })); return; }
     if (!picked.size) { box.replaceChildren(); return; }
@@ -23,14 +23,15 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
   // before: die Auswahl vor «Alle löschen»; «Abbrechen» stellt sie wieder her.
   function ask(note = [], all = false, before = []) {
     const ids = [...picked], n = ids.length, shown = clock();
+    const twice = (ev) => ev?.detail > 1 && clock() - shown < 700; // der zweite Klick eines Doppelklicks zählt nicht
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
     // Nach «Alle löschen» hebt «Abbrechen» die Auswahl wieder auf: sonst bliebe alles markiert, ohne dass man es gewählt hat.
-    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { if (all) { picked.clear(); for (const id of before) picked.add(id); draw(); after(); returnFocus?.focus?.(); } else { draw(); box.querySelector('[data-act="delete-picked"]')?.focus?.(); } } });
+    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: (ev) => { if (twice(ev)) return; if (all) { picked.clear(); for (const id of before) picked.add(id); draw(); after(); returnFocus?.focus?.(); } else { draw(); box.querySelector('[data-act="delete-picked"]')?.focus?.(); } } });
     // Alle löschen braucht eine bewusste zweite Handlung: erst das Häkchen gibt den Knopf frei.
     const sure = all ? h("input", { type: "checkbox", "data-act": "delete-all-sure", onchange: () => { confirmBtn.disabled = !sure.checked; } }) : null;
     if (sure) confirmBtn.disabled = true;
     confirmBtn.addEventListener("click", async (ev) => {
-      if (busy || confirmBtn.disabled || (ev.detail > 1 && clock() - shown < 700)) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
+      if (busy || confirmBtn.disabled || twice(ev)) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
       busy = true; draw();
       let done = 0;
       try {
@@ -56,6 +57,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
       ...(n > 1 ? [h("ul", { class: "picked-list" }, ...ids.slice(0, 12).map((id) => h("li", { translate: "no", text: String(titleOf(id)) })), ...(n > 12 ? [h("li", { text: `und ${n - 12} weitere` })] : []))] : []),
       sure ? h("label", { class: "check" }, sure, h("span", { text: n === 1 ? "Ja, die Lektion löschen" : `Ja, alle ${n} Lektionen löschen` })) : null,
       h("div", { class: "controls" }, cancelBtn, confirmBtn)));
+    allBefore = all ? before : null;
     cancelBtn.focus?.();
   }
   // Ganze Landkarte löschen: zuerst die Sicherung anbieten, dann dieselbe Rückfrage wie sonst. backup(): lädt die Sicherung herunter und liefert die Sätze dazu.
@@ -87,7 +89,8 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     toggle(id) { if (busy) return; if (picked.has(id)) picked.delete(id); else picked.add(id); draw(); },
     clear() { if (busy) return; picked.clear(); draw(); },
     // Lektionen, die es nicht mehr gibt (anderes Fenster, Task), fallen aus der Auswahl.
-    keep(ids) { if (busy) return; let changed = false; for (const id of [...picked]) if (!ids.has(id)) { picked.delete(id); changed = true; } if (changed) draw(); },
+    // Ist eine Lektion anderswo verschwunden, während die Rückfrage für alle offen ist, gilt wieder die Auswahl von vorher (nicht «alle» ohne Häkchen).
+    keep(ids) { if (busy) return; let changed = false; for (const id of [...picked]) if (!ids.has(id)) { picked.delete(id); changed = true; } if (!changed) return; if (allBefore) { const before = allBefore; picked.clear(); for (const id of before) if (ids.has(id)) picked.add(id); } draw(); },
     // Auswahl auf der Karte nachzeichnen: markiert (auch für Vorleseprogramme) oder, ausserhalb des Löschmodus, ohne Zustand.
     mark(svg, on) {
       for (const g of svg.querySelectorAll(".node")) {

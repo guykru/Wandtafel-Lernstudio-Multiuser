@@ -1199,7 +1199,7 @@ export const EN = new Map([
 ["Fortschritt, Notizen, eigene Karten und Bilder gehen mit. Sichere die Landkarte zuerst: Aus der Datei lässt sich alles wieder einlesen.", "Progress, notes, your own cards and images go with them. Back up the map first: everything can be imported again from the file."],
 ["Fortschritt, Notizen, eigene Karten und Bilder gehen mit. In diesem Fenster lässt sich keine Sicherung herunterladen.", "Progress, notes, your own cards and images go with them. A backup cannot be downloaded in this window."],
 ["Ohne Sicherung fortfahren", "Continue without a backup"],
-["Du fährst ohne Sicherung fort.", "You are continuing without a backup."], ["Das Feld hat Inhalt. Leere es, um es zu schliessen.", "The field has content. Clear it to close it."],
+["Du fährst ohne Sicherung fort.", "You are continuing without a backup."], ["«Ruhige Darstellung» ist an: Es läuft keine Animation. Schalte sie oben aus, damit diese Schalter gelten.", "“Calm display” is on: no animation runs. Turn it off above for these switches to apply."], ["Das Feld hat Inhalt. Leere es, um es zu schliessen.", "The field has content. Clear it to close it."],
 ["Ja, die Lektion löschen", "Yes, delete the lesson"], ["Achtung: 1 Lektion fehlt in der Sicherung.", "Warning: 1 lesson is missing from the backup."],
 ["«App aktualisieren» gedrückt", "“Update app” pressed"]
 ]);
@@ -1335,6 +1335,7 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "^Satz (\\d+) / (\\d+)$",
 "Sentence $1 / $2"
 ],
+["^Satz (\\d+) von (\\d+)$", "Sentence $1 of $2"],
 [
 "^Eine Lektion hat höchstens (\\d+) Schritte\\. Lösch zuerst einen Schritt\\.$",
 "A lesson has at most $1 steps. Delete a step first."

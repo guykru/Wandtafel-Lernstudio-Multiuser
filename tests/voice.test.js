@@ -345,3 +345,9 @@ test("zu lange pausiert mitten im Schritt: nach «Wiedergabe» geht es beim ange
   assert.deepEqual(heard, [0, 1, 1, 2]);
   assert.equal(v.log().at(-1).outcome, "waited");
 });
+test("kommt das Zeitlimit erst kurz nach «Wiedergabe» an, läuft die Lesung trotzdem weiter", async () => {
+  const tts = scriptedTts([{ throw: { code: "stopped", reason: "time_limit" } }, "ok"]);
+  const v = mk({ tts, synth: null, mode: "claude" });
+  assert.equal(await v.speak(lines, { onLine() {} }), "done");
+  assert.equal(tts.calls.length, 2);
+});

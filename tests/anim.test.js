@@ -44,7 +44,7 @@ test("swap: Verborgenes verblasst und bleibt auch nach «alles zeigen» weg, Neu
   for (const id of ["a", "b", "p1"]) g(svg, id).classList.remove("hidden");
   playAnim(svg, { type: "swap", hide: ["b", "p1"], show: ["c"] });
   assert.ok(g(svg, "b").classList.contains("gone")); assert.ok(g(svg, "p1").classList.contains("gone"));
-  assert.equal(g(svg, "c").classList.contains("hidden"), false); assert.ok(g(svg, "c").classList.contains("draw"));
+  assert.equal(g(svg, "c").classList.contains("hidden"), false); assert.ok(g(svg, "c").classList.contains("swap-in"));
   revealAll(svg);
   assert.ok(g(svg, "b").classList.contains("gone"));
 });
@@ -161,4 +161,62 @@ test("Prüfung: Zahlen ohne Rechenrauschen; zoom nur am letzten Satz und nicht n
   assert.deepEqual(lesson.steps[0].lines[1].anim, { type: "zoom", el: "c" });
   assert.equal(lesson.steps[1].lines[0].anim, undefined);
   assert.ok(problems.some((p) => /Schritt 3.*Animation/.test(p)), problems.join("|"));
+});
+
+// ---------- Befunde der dritten Prüfung ----------
+function boardOf(elements) { const win = makeDom(); const svg = makeSvg(win); renderScene(svg, { elements }); revealAll(svg); return svg; }
+const zoomOf = (svg) => ({ s: Number(svg.style.getPropertyValue("--zs")), ox: parseFloat(svg.style.getPropertyValue("--zx")) / 100, oy: parseFloat(svg.style.getPropertyValue("--zy")) / 100 });
+test("zoom: ein Kasten am Rand bleibt ganz im Bild", () => {
+  const svg = boardOf([{ type: "box", id: "r", col: 5, row: 0, label: "Rand rechts" }, { type: "box", id: "l", col: 0, row: 3, label: "Links" }]);
+  for (const id of ["r", "l"]) {
+    playAnim(svg, { type: "zoom", el: id });
+    const { s, ox, oy } = zoomOf(svg); const rect = g(svg, id).querySelector("rect.stroke");
+    const a = Number(rect.getAttribute("x")) / 960, b = (Number(rect.getAttribute("x")) + Number(rect.getAttribute("width"))) / 960;
+    const t = Number(rect.getAttribute("y")) / 520, u = (Number(rect.getAttribute("y")) + Number(rect.getAttribute("height"))) / 520;
+    assert.ok(s > 1 && s <= 1.9, `s=${s}`);
+    assert.ok(ox + s * (a - ox) >= -0.001 && ox + s * (b - ox) <= 1.001, `${id}: waagrecht`);
+    assert.ok(oy + s * (t - oy) >= -0.001 && oy + s * (u - oy) <= 1.001, `${id}: senkrecht`);
+  }
+});
+test("zoom: ein grosser Rahmen wird nur so weit vergrössert, dass er ins Bild passt", () => {
+  const svg = boardOf([{ type: "group", id: "grp", col: 1, row: 0, colSpan: 4, rowSpan: 3, label: "Host Pool" }]);
+  playAnim(svg, { type: "zoom", el: "grp" });
+  const rect = g(svg, "grp").querySelector("rect.stroke"); const { s } = zoomOf(svg);
+  assert.ok(s >= 1 && s * Number(rect.getAttribute("width")) <= 960 && s * Number(rect.getAttribute("height")) <= 520, `s=${s}`);
+});
+test("zoom: auf einem schmalen Fenster, wo die Tafel seitlich rollt, wird nicht gezoomt", () => {
+  const svg = board();
+  Object.defineProperty(svg.parentElement, "scrollWidth", { value: 640, configurable: true }); Object.defineProperty(svg.parentElement, "clientWidth", { value: 358, configurable: true });
+  playAnim(svg, { type: "zoom", el: "c" });
+  assert.equal(svg.classList.contains("zoomed"), false);
+});
+test("Kasten mit Symbol: für die neue Unterzeile weicht das Symbol, wenn sonst kein Platz ist", () => {
+  const els = [{ type: "box", id: "two", col: 0, row: 1, label: "Session Host Zwei", icon: "server" }, { type: "box", id: "one", col: 2, row: 1, label: "Host", icon: "server" }, { type: "box", id: "keep", col: 4, row: 1, label: "Host", icon: "server" }];
+  const svg = boardOf(els);
+  playAnim(svg, { type: "state", el: "two", sub: "gesperrt" }); playAnim(svg, { type: "count", el: "one", to: 3, max: 5, unit: "Knoten" }); playAnim(svg, { type: "state", el: "keep", sub: "bereit" });
+  for (const id of ["two", "one", "keep"]) {
+    const rect = g(svg, id).querySelector("rect.stroke"), lbl = g(svg, id).querySelector("text.lbl"), sub = g(svg, id).querySelector("text.sub");
+    const rows = Math.max(1, lbl.querySelectorAll("tspan").length), bottom = Number(rect.getAttribute("y")) + Number(rect.getAttribute("height"));
+    assert.ok(Number(sub.getAttribute("y")) <= bottom - 8, `${id}: Unterzeile im Kasten`);
+    assert.ok(Number(sub.getAttribute("y")) >= Number(lbl.getAttribute("y")) + (rows - 1) * 24 + 18, `${id}: nicht auf der Beschriftung`);
+  }
+  assert.equal(g(svg, "two").querySelector(".icon"), null); assert.equal(g(svg, "one").querySelector(".icon"), null);
+  assert.ok(g(svg, "keep").querySelector(".icon"), "einzeilig mit Zustand: das Symbol bleibt");
+  const bar = g(svg, "one").querySelector("rect.countbar");
+  assert.ok(Number(g(svg, "one").querySelector("text.sub").getAttribute("y")) <= Number(bar.getAttribute("y")) - 5);
+});
+test("flow überspringt auch verblasste Pfeile; swap blendet Neues mit eigener Klasse ein", () => {
+  const svg = board();
+  playAnim(svg, { type: "swap", hide: ["p1"], show: ["c"] });
+  assert.ok(g(svg, "c").classList.contains("swap-in")); assert.equal(g(svg, "c").classList.contains("draw"), false);
+  playAnim(svg, { type: "flow", along: ["p1", "p2"] });
+  assert.equal(svg.querySelectorAll(".packet").length, 1);
+});
+test("settle(): was nach einem Verblassen in einer späteren Zeile wieder erscheint, steht da", () => {
+  const raw = sampleLesson();
+  raw.steps = [{ title: "A", scene, lines: [{ text: "Eins.", reveal: ["a", "b", "c", "p1", "p2"], anim: { type: "swap", hide: ["b"], show: [] } }, { text: "Zwei.", reveal: ["b"] }] }];
+  const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win); renderScene(svg, sceneOf(lesson, 0)); revealAll(svg);
+  settle(svg, lesson, 0);
+  assert.equal(g(svg, "b").classList.contains("gone"), false);
 });
