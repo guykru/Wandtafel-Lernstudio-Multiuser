@@ -93,7 +93,10 @@ export function showLesson(ctx) {
   voiceSel.addEventListener("change", () => {
     voice.setMode(voiceSel.value); showVoiceHint(); showMute();
     // Gilt sofort (1.12.2026): der laufende Satz beginnt mit der neuen Stimme bzw. ohne Ton neu, «am Stück» läuft dabei weiter
-    if (player.state().playing && player.isSpeaking()) player.resay(Math.max(0, player.position().line));
+    if (!player.state().playing || !player.isSpeaking() || editing()) return;
+    if (player.replaying()) { voice.stop(); return; } // «nochmals sprechen» (ruhiger Modus): nur verstummen, keine Wiedergabe starten
+    player.resay(Math.max(0, player.position().line));
+    if (voiceSel.value === "off" && state.settings.listenThrough !== false) say("Ohne Ton hält die Wiedergabe am Ende des Schritts. «Weiter» oder → blättert.");
   });
   showVoiceHint();
 

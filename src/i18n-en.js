@@ -1245,6 +1245,7 @@ export const EN = new Map([
 ["Vollbild ein oder aus", "Full screen on or off"],
 ["Stimme aus oder ein", "Voice off or on"],
 ["Stumm", "Mute"],
+["Ohne Ton hält die Wiedergabe am Ende des Schritts. «Weiter» oder → blättert.", "Without sound, playback stops at the end of the step. “Next” or → moves on."],
 ["Als Nächstes an der Reihe", "Next in line"],
 ["Stimme aus oder ein (Taste M)", "Voice off or on (key M)"],
 ["Cmd+K oder Ctrl+K", "Cmd+K or Ctrl+K"],
