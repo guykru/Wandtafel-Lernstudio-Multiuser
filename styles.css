@@ -662,3 +662,7 @@ svg.map .node:hover .trash, svg.map .node:focus .trash, svg.map .node.show-trash
 @media print { svg.map .node .trash, .row-delete { display: none; } }
 /* Sofort starten: geplante, noch nicht geschriebene Schritte */
 .steps button.pending { opacity: .5; border-style: dashed; cursor: default; }
+/* Vierte Prüfung: schmale Einstellungen ohne Querrollen; «Rückgängig» verdeckt nichts am Seitenende */
+.form fieldset { min-width: 0; } .form select { max-width: 100%; }
+body:has(.undo-stack .undo-band) .app { padding-bottom: 80px; }
+#set-queue-task[aria-invalid="true"] { border-color: #E07A6A; }

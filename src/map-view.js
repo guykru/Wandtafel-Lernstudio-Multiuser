@@ -164,7 +164,7 @@ export function createMapView(ctx) {
     const searchBox = h("div", { id: "search-box" });
     let inside = [], insideKey = "[]";
     const openHit = (id, step) => openLesson(id, { play: false, startAt: step ?? undefined });
-    const applySearch = () => {
+    const applySearch = (scroll) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
       const q = search.value.trim().toLowerCase();
       const nodes = [...svg.querySelectorAll(".node")];
       let hitCount = 0, first = null;
@@ -179,7 +179,7 @@ export function createMapView(ctx) {
       if (key !== insideKey) { insideKey = key; searchBox.replaceChildren(renderSearch(doc, inside, openHit)); }
       const n = inside.reduce((k, r) => k + r.hits.length, 0);
       searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : n ? (n === 1 ? "1 Treffer im Inhalt" : `${n} Treffer im Inhalt`) : "Kein Treffer") : "";
-      if (first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (scroll === true && first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
       return nodes.filter((g) => g.classList.contains("hit"));
     };
     // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche auf der Karte vor.
@@ -189,7 +189,7 @@ export function createMapView(ctx) {
     search.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
       ev.preventDefault();
-      const found = applySearch();
+      const found = applySearch(true);
       if (found.length === 1) openLesson(found[0].getAttribute("data-id"), { play: true });
       else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });

@@ -140,3 +140,33 @@ test("die Regel zu Produktnamen gilt auch für den Anhang (Begriffe, Karten, Tip
   const tail = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", part: { outline: ["a"], tail: true } });
   assert.match(tail, /Produktnamen/);
 });
+
+// ---------- Übergreifendes ----------
+import { EN } from "../src/i18n-en.js";
+test("eine ungültige Task-ID verhindert nicht das Speichern der übrigen Einstellungen; der Hinweis steht beim Feld und nennt die Länge", async () => {
+  const { win, db, $ } = await boot();
+  win.location.hash = "#profil"; await tick(40);
+  const task = $("#set-queue-task"); task.value = "trig_abc"; task.dispatchEvent(new win.Event("change", { bubbles: true }));
+  const calm = $("#set-calm"); calm.checked = false; calm.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  assert.equal(db.data.get("settings/main").calm, false);
+  assert.notEqual(db.data.get("settings/main").queueTask, "trig_abc");
+  assert.equal(task.getAttribute("aria-invalid"), "true");
+  const hint = win.document.getElementById(task.getAttribute("aria-describedby"));
+  assert.match(hint.textContent, /6 bis 64/);
+});
+test("eine unbekannte Stimme in den Einstellungen fällt auf die Claude-Stimme zurück", async () => {
+  const { win, $ } = await boot({ db: seeded({ voice: "xyz" }) });
+  win.location.hash = "#profil"; await tick(40);
+  assert.equal($("#set-voice").value, "claude");
+});
+test("fehlende englische Texte sind ergänzt", () => {
+  for (const k of ["Stimme: 1 Eintrag in dieser Sitzung", "Karten der offenen Lektion", "Das hat nicht geklappt."]) assert.ok(EN.has(k), k);
+});
+test("Suchtreffer: der Ausschnitt beginnt nicht mit einem Satzzeichen nach dem «…»", async () => {
+  const { searchContent } = await import("../src/search.js");
+  const L = sampleLesson();
+  L.steps[0].lines[0].text = "Erster Satz mit vielen Wörtern davor und noch mehr Wörtern, damit der Text lang genug wird. Die Suche findet das Kerberos-Wort hier in der Mitte des Satzes und danach kommt noch viel mehr Text bis zum Ende.";
+  const r = searchContent([{ ...L, id: "x" }], {}, "kerberos");
+  const t = r[0].hits[0].text;
+  assert.doesNotMatch(t, /^…[\s.,;:]/);
+});

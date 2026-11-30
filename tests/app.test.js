@@ -1368,8 +1368,8 @@ test("die Task-ID lässt sich in den Einstellungen eintragen; Unsinn wird abgewi
   const db = fakeDb();
   const { $, submit } = await boot({ caps: { db }, hash: "#profil" });
   $("#set-queue-task").value = "irgendwas"; submit($("#settings-form")); await tick(30);
-  assert.match($("#settings-msg").textContent, /trig_/);
-  assert.equal(db.data.get("settings/main"), undefined);
+  assert.match($("#set-queue-task-hint").textContent, /trig_/);
+  assert.notEqual(db.data.get("settings/main")?.queueTask, "irgendwas");
   $("#set-queue-task").value = " trig_abc123XYZ "; submit($("#settings-form")); await tick(30);
   assert.equal(db.data.get("settings/main").queueTask, "trig_abc123XYZ");
 });
