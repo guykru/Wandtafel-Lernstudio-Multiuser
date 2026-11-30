@@ -706,3 +706,8 @@ svg.board .gone.now { transition: none; }
 @media (hover: none) { .topiclist .row-delete { opacity: .65; } }
 @media (max-width: 600px) { .topic-bar { flex-basis: 56px; } }
 @media (forced-colors: active) { .topic-bar i { background: Highlight; } .topiclist .row-delete { opacity: 1; } }
+
+/* «Als Karte» bleibt in der Liste rechts wie «Als Liste»; Abstand zwischen Eingabe und «Oder aus:» (30.11.2026) */
+.maptools .view-tools { display: flex; flex-wrap: wrap; gap: inherit; align-items: center; }
+.maptools.list-on .view-tools { margin-left: auto; }
+#new-form .sources { margin-top: 14px; }

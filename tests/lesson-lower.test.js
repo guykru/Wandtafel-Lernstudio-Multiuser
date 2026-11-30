@@ -80,3 +80,13 @@ test("«Bild als neuen Schritt hinzufügen» ist zugeklappt; «Lektion löschen�
   const order = [...$("#view-lesson, main, #app").querySelectorAll("#terms, #next, #backlinks, #add-image, [data-act='delete']")].map((e) => e.id || e.dataset.act);
   assert.deepEqual(order.filter((x) => x !== "backlinks"), ["terms", "next", "add-image", "delete"]);
 });
+
+test("Als Liste: die Werkzeugzeile weiss, dass die Liste gilt (Knopf «Als Karte» bleibt rechts)", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot(db);
+  assert.equal($(".maptools").classList.contains("list-on"), false);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($(".maptools").classList.contains("list-on"), true);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($(".maptools").classList.contains("list-on"), false);
+});

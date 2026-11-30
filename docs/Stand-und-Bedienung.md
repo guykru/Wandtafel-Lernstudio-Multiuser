@@ -34,7 +34,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 | Ansicht | Inhalt |
 |---|---|
 | Landkarte | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Landkarte: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
-| Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten), Begriffe als Liste, «Wird erwähnt in», «Wie weiter?» |
+| Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Landkarte (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
 | Karteikarten | Modus Entdecken: durchblättern. Modus Lernen: fällige Karten wiederholen, darunter alle Karten und die schwierigen Karten (die Liste zieht nach jeder Bewertung nach). «Karten bearbeiten» für eigene Karten |
 | Einstellungen | Zwei Spalten: Darstellung (mit Animationen), Lernen (mit Modus und Lernhilfen), Stimme und Wiedergabe, Technik. Jede Änderung wird sofort gespeichert; geschrieben wird nur das geänderte Feld. Dazu Sicherung, «App aktualisieren», Status des Fensters mit zwei Protokollen |
 
@@ -68,10 +68,11 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Wird die Karte neu gezeichnet, bleibt der Tastaturfokus auf derselben Lektion.
 - Standard der Liste ist die Sortierung **«Nach Thema»**: Hauptthema, darunter eingerückt die Unterthemen, beliebig tief. Die Zuordnung ist dieselbe wie auf der Karte. Eine vor dieser Neuerung gespeicherte Sortierung gilt nicht mehr; eine danach gewählte bleibt.
 - Themen mit Unterthemen lassen sich auf- und zuklappen. Das bleibt, solange das Fenster offen ist.
-- Pro Zeile: Titel, «2 / 5 gesehen», Zahl der Unterthemen, im Modus Lernen fällige Karten.
+- Pro Zeile (Mockup A, seit 30.11.2026): Titel ohne Unterstreichung, Zahl der Unterthemen als Abzeichen, im Modus Lernen fällige Karten als hervorgehobenes Abzeichen, rechts Fortschrittsbalken und «2 / 5» (Vorleser hören «2 / 5 gesehen»). Fertige Lektionen tragen ein Häkchen. Feine gestrichelte Führungslinie für Unterthemen; der Papierkorb erscheint beim Darüberfahren oder mit der Tastatur (auf Touch-Geräten immer).
 - Ein Thema, das schon anderswo hängt, steht an weiteren Stellen nur als markierter Verweis: «↪ Titel – steht schon unter: Elternthema».
 - **Kreise:** Verbinden sich Lektionen im Kreis, wird der Kreis an einer Stelle aufgetrennt. Führt von ausserhalb eine Verbindung in den Kreis, wird dort getrennt: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
 - Die flachen Sortierungen Titel, «Zuletzt gelernt» und Fortschritt bleiben wählbar.
+- **«Karte aufräumen»** ordnet Bäume neu an, Kinder unter den Eltern. Seit 30.11.2026 stehen verwandte Hauptthemen nebeneinander statt alphabetisch: verwandt sind Themen mit gemeinsamen Wörtern in Titel, Begriffen und Tipps oder mit einer Verbindung zwischen den Bäumen. Ohne Claude-Aufruf, bei gleichen Lektionen immer dieselbe Anordnung.
 - Auf schmalen Fenstern behält die Karte eine lesbare Mindestgrösse und lässt sich im Rahmen verschieben.
 
 ### Landkarte: unterer Teil (seit 30.11.2026, Mockup A)
@@ -156,6 +157,7 @@ Seit 29.11.2026. Eine Animation gehört zu einem Satz und startet mit ihm. Claud
 - **«Ruhige Darstellung» zeigt keine Animationen** (Entscheid von Guy, 30.11.2026). Sie ist in der Version «Klar strukturiert» standardmässig ein. Solange sie an ist, sind die Animations-Schalter gesperrt, und ein Satz sagt warum. Auch die Systemeinstellung «Bewegung reduzieren» schaltet alles ab.
 - **Der Endzustand gilt immer:** Zustand, Vorher/Nachher und Zähler verändern die Tafel auch ohne Bewegung – beim Spulen, bei abgeschalteter Animation, im nächsten weiterzeichnenden Schritt, auf dem Spickzettel und im Gesamtbild. Dabei gilt die Reihenfolge der Sätze.
 - **Unterzeile im Kasten:** Für die neue Unterzeile rückt die Beschriftung hoch. In niedrigen Kästen weicht ein Symbol, wenn sonst kein Platz ist (zweizeilige Beschriftung oder Balken). Zähler und Zustand am selben Kasten stehen gemeinsam («18 Sitzungen · voll»), wenn es Platz hat; sonst gilt das Neuere. Gekürzt wird nach gemessener Breite.
+- **Prüfung der Animationen (30.11.2026):** Das «Ablauf»-Spiel (wandernder Punkt am Schrittende, Knopf «Ablauf abspielen») ruht bei «Ruhiger Darstellung» und «Bewegung reduzieren». Beim Spulen oder Springen verschwindet Ausgeblendetes sofort statt erneut auszublenden. Markierungen auf Bildern hören nach Stopp oder Abbruch auf zu blinken. Das Häkchen eines neu gesehenen Schritts springt nur einmal (nicht erneut nach dem Fokusmodus). Im Spickzettel-Druck ist der Zählbalken gefüllt. Bewusst gelassen: Nach dem Abspielen bleibt der Zoom bis zum nächsten Schritt stehen, nach einem Sprung zum Schritt nicht.
 - Verblasste Elemente sind auch mit der Tastatur nicht mehr erreichbar. Unbrauchbare Animationen fallen beim Prüfen der Lektion weg.
 - Nicht enthalten: zählende Ziffern, Animationen in Bildschritten, Bearbeiten von Animationen im Editor.
 
@@ -232,6 +234,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 - **Bei Limit oder Ausfall** springt standardmässig die eingebaute Stimme ein. Oben in der Lektion steht der Grund und, wenn bekannt, die Uhrzeit, ab der die Claude-Stimme wieder frei ist. Nur eine neu gewählte Stimme hebt die Sperre vorzeitig auf.
 - Schalter: «Bei Limit oder Ausfall … springt die eingebaute Stimme ein» (Standard: ein) und «Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich» (Standard: ein).
 - Beim Verlassen von Lektion oder Karteikarten verstummt die Stimme.
+- **Englischer Akzent (untersucht 30.11.2026):** Ohne Sprachangabe rät die Claude-Stimme die Sprache jeder Zeile und hält einen deutschen Satz mit vielen englischen Fachbegriffen manchmal für Englisch. Seit 30.11.2026 geht jede Zeile mit Sprache hinaus: ohne oder mit unbrauchbarer Angabe Deutsch; ein als fremdsprachig markierter Satz mit deutschen Füllwörtern wird deutsch gelesen. Ganz ausschliessen lässt sich ein Kippen der Stimme bei sehr englischlastigen Sätzen nicht; dann den Satz melden.
 - «Am Stück anhören» beginnt pro Schritt eine neue Lesung (bekannte Grenze; eine durchgehende Lesung wäre ein eigener Umbau).
 
 ## Mehrere Fenster
@@ -294,13 +297,9 @@ Unter Einstellungen → «In diesem Fenster»:
 - **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.
 - **GitHub:** gemergte Remote-Branches lassen sich aus der Claude-Sitzung nicht löschen; im Repository «Automatically delete head branches» einschalten oder von Hand löschen.
 
-**Als Nächstes (Aufträge von Guy, 30.11.2026)**
+**Als Nächstes**
 
-- Unterer Teil der Lektion analog zur Landkarte gestalten (Begriffe als Kasten mit Zeilen, «Wie weiter?» als Karten, «Wird erwähnt in» als Zeile, «Bild hinzufügen» zugeklappt).
-- Untersuchen, warum die Claude-Stimme manchmal mit englischem Akzent spricht.
-- Unabhängige Prüfung der Animationen.
-- Liste «Nach Thema» schöner und übersichtlicher (zuerst Mockup).
-- «Karte aufräumen» ordnet verwandte Themen nebeneinander an.
+- Keine offenen Aufträge (alle fünf Aufträge vom 30.11.2026 erledigt).
 
 **Von Guy zurückgestellt (30.11.2026, vorerst nicht beachten)**
 
