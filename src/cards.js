@@ -32,6 +32,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     count.textContent = `Noch ${queue.length} fällig`;
     onShow(queue[0]);
     known.hidden = again.hidden = !back;
+    reveal.hidden = back;
     hint.hidden = back;
   };
   const answer = (ok) => {
@@ -43,12 +44,22 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     show(); card.focus();
   };
   card.addEventListener("click", () => { back = !back; show(); });
-  const known = btn("Gewusst", () => answer(true));
-  const again = btn("Nochmals", () => answer(false));
+  const reveal = btn("Antwort zeigen", () => { back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
+  const known = btn("Gewusst", () => answer(true)); known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");
+  const again = btn("Nochmals", () => answer(false)); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
   if (speak) btn("Vorlesen", () => speak({ text: side().text, language: side().language || "de" }));
   bar.appendChild(count);
-  const hint = mk("p", "meta", "Überleg dir die Antwort, dann dreh die Karte um.");
-  el.append(card, hint, bar);
+  const hint = mk("p", "meta", "Überleg dir die Antwort, dann «Antwort zeigen».");
+  const keys = mk("p", "meta review-keys", "Tasten: Leertaste: Antwort zeigen · G: Gewusst · N: Nochmals");
+  // Tasten: nur ausserhalb von Eingabefeldern; die Leertaste auf einem Knopf bleibt dessen Klick.
+  el.addEventListener("keydown", (ev) => {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.target?.closest?.("input, textarea, select")) return;
+    const k = ev.key.toLowerCase();
+    if (k === " " && !back && !ev.target?.closest?.("button")) { ev.preventDefault(); reveal.click(); }
+    else if (k === "g" && back) { ev.preventDefault(); known.click(); }
+    else if (k === "n" && back) { ev.preventDefault(); again.click(); }
+  });
+  el.append(card, hint, bar, keys);
   show();
 }
 

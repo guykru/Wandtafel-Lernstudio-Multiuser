@@ -86,3 +86,44 @@ test("«Klar strukturiert»: nach einem Schritt sagt die App, wie es weitergeht"
   const { $ } = await playFirst({ voice: "off" });
   assert.match($("#next-up").textContent, /^Schritt 1 fertig\. Weiter mit → oder «Weiter»\. Als Nächstes: Schritt 2/);
 });
+
+// ---------- Inhaltsverzeichnis auf schmalen Fenstern ----------
+import { tocToggle } from "../src/lesson-head.js";
+function toc(width, settings = {}) {
+  const win = makeDom(); const doc = win.document;
+  const h = (tag, attrs = {}) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (k === "text") el.textContent = v; else el.setAttribute(k, v); return el; };
+  const list = doc.createElement("ol"); const kept = [];
+  const state = { settings };
+  const btn = tocToggle({ h, state, keepSetting: (p) => kept.push(p), win: { innerWidth: width } }, list);
+  return { list, btn, kept, state };
+}
+test("Inhalt: auf schmalen Fenstern (unter 600 px) anfangs zu, breit offen; ausdrücklich zu bleibt zu", () => {
+  assert.equal(toc(400).list.hidden, true);
+  assert.equal(toc(1280).list.hidden, false);
+  assert.equal(toc(1280, { tocOpen: false }).list.hidden, true);
+  const t = toc(400); t.btn.click();
+  assert.equal(t.list.hidden, false);
+});
+
+// ---------- Karteikarten wiederholen: Knopf und Tasten ----------
+import { renderReview } from "../src/cards.js";
+const CARDS = [{ front: { text: "Frage A" }, back: { text: "Antwort A" } }, { front: { text: "Frage B" }, back: { text: "Antwort B" } }];
+test("Wiederholen: «Antwort zeigen» deckt auf; G heisst Gewusst, N heisst Nochmals; Leertaste deckt auf", () => {
+  const win = makeDom(); const el = win.document.createElement("div"); win.document.body.appendChild(el);
+  const rated = [];
+  renderReview(el, CARDS, { due: [0, 1], onRate: (i, ok) => rated.push([i, ok]) });
+  const reveal = el.querySelector('[data-act="review-reveal"]');
+  assert.equal(reveal.textContent, "Antwort zeigen");
+  reveal.click();
+  assert.match(el.querySelector(".card").textContent, /Antwort A/);
+  assert.equal(reveal.hidden, true);
+  const key = (k) => el.dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true }));
+  key("g");
+  assert.deepEqual(rated, [[0, true]]);
+  key(" ");
+  assert.match(el.querySelector(".card").textContent, /Antwort B/);
+  key("n");
+  assert.deepEqual(rated, [[0, true], [1, false]]);
+  assert.match(el.querySelector(".review-keys").textContent, /Leertaste: Antwort zeigen · G: Gewusst · N: Nochmals/);
+  assert.equal(el.querySelector('[data-act="review-known"]').getAttribute("aria-keyshortcuts"), "G");
+});
