@@ -234,6 +234,8 @@ test("gespeicherter Fortschritt: Lektion öffnet beim ersten ungesehenen Schritt
   // Nur das Häkchen des eben gesehenen Schritts erscheint mit Bewegung, nicht die von früher
   const btns = [...win.document.querySelectorAll(".steps button")];
   assert.deepEqual(btns.slice(0, 3).map((b) => [b.classList.contains("seen"), b.classList.contains("fresh")]), [[true, false], [true, false], [true, true]]);
+  await tick(750); // die Bewegung läuft nur einmal: danach ist «fresh» weg, sonst spränge das Häkchen nach dem Fokusmodus erneut
+  assert.equal(btns[2].classList.contains("fresh"), false);
 });
 test("Wiedergabe-Knopf zeigt nach dem Ende eines Schritts wieder «Wiedergabe»", async () => {
   const db = seeded(); db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false });

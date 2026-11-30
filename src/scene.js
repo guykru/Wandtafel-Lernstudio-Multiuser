@@ -161,6 +161,8 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function playFlow(svg, ids, { wait = () => pause(750) } = {}) {
   const doc = svg.ownerDocument;
   const my = bump(svg);
+  // «Ruhige Darstellung» oder «Bewegung reduzieren» im System: kein wandernder Punkt, kein Wechsel der Hervorhebung.
+  if (doc.documentElement?.classList.contains("calm") || doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return "done";
   for (const n of svg.querySelectorAll(".flowdot")) n.remove();
   const clear = () => { for (const n of svg.querySelectorAll(".station")) n.classList.remove("station"); };
   const dot = el(doc, "circle", { class: "flowdot", r: 10, cx: 0, cy: 0, "aria-hidden": "true" });

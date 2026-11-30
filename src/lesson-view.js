@@ -240,7 +240,7 @@ export function showLesson(ctx) {
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
-    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
+    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); } });
   cur.player = player;

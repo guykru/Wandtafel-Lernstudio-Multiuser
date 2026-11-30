@@ -680,3 +680,8 @@ body:has(.undo-stack .undo-band) .app { padding-bottom: 160px; }
 .low-add[open] > summary::before { content: "– "; }
 .low-delete { margin: 18px 0 0; }
 @media print { .low-box#next, .low-add, .low-delete, .low-row { display: none; } }
+
+/* Prüfung der Animationen (30.11.2026) */
+svg.board .gone.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { svg.board .el-group.draw .stroke, svg.board .draw .icon, svg.board .flowdot { animation: none; transition: none; } svg.map .node .trash { transition: none; } }
+@media print { #print-root svg.board rect.countbar { fill: #000 !important; } }

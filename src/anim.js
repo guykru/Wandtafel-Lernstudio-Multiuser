@@ -75,7 +75,7 @@ const PLAY = {
   },
   // Vorher/Nachher.
   swap(svg, a, quiet) {
-    for (const id of Array.isArray(a.hide) ? a.hide : []) byId(svg, id)?.classList.add("gone");
+    for (const id of Array.isArray(a.hide) ? a.hide : []) { const g = byId(svg, id); if (g) { g.classList.toggle("now", !!quiet); g.classList.add("gone"); } } // still: sofort weg, ohne Ausblenden
     for (const id of Array.isArray(a.show) ? a.show : []) { const g = byId(svg, id); if (g) { g.classList.remove("hidden", "gone"); if (!quiet) g.classList.add("swap-in"); } } // eigene Klasse: lässt sich mit dem Schalter «Vorher / Nachher» abstellen
   },
   // Die Tafel zoomt auf ein Element (bis zum nächsten Zeichnen).

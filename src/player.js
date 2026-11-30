@@ -102,7 +102,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (my !== token) return;
       speaking = false;
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
-      if (result !== "done") { through = false; pointAt(svg, null); setPlaying(false); return; }
+      if (result !== "done") { through = false; pointAt(svg, null); if (isImage) pulseSpots(imageEl, []); setPlaying(false); return; }
       finished = true;
       revealAll(svg);
       pointAt(svg, null);
@@ -167,7 +167,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
-    stop() { through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); setPlaying(false); },
+    stop() { through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); if (imageEl) pulseSpots(imageEl, []); setPlaying(false); },
     // Die Lektion ist gewachsen: war die Wiedergabe von selbst am Ende angekommen, läuft sie in den neuen Schritt weiter.
     more() { if (ended && !playing && index < lastOf()) { const again = heard; go(index + 1); if (again) through = true; } },
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).

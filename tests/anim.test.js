@@ -280,3 +280,9 @@ test("ein zweiter Zustandswechsel am selben Kasten pulsiert nochmals", () => {
   playAnim(svg, { type: "state", el: "b", sub: "zu" });
   assert.ok(g(svg, "b").classList.contains("state-pulse-b")); assert.equal(g(svg, "b").classList.contains("state-pulse"), false);
 });
+test("swap still angewendet: das Verschwundene ist sofort weg, ohne Ausblenden (Prüfung Animationen)", () => {
+  const quiet = board(); playAnim(quiet, { type: "swap", hide: ["b"] }, { quiet: true });
+  assert.ok(g(quiet, "b").classList.contains("gone") && g(quiet, "b").classList.contains("now"));
+  const live = board(); playAnim(live, { type: "swap", hide: ["b"] });
+  assert.ok(g(live, "b").classList.contains("gone") && !g(live, "b").classList.contains("now"));
+});
