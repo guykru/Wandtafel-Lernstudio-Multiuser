@@ -172,6 +172,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Heutiges Datum in der Zeit des Geräts (nicht UTC: sonst gilt kurz nach Mitternacht noch der Vortag)
   const today = () => { const d = now(), two = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
+  const where = () => win.location.hash || "#karte"; // aktuelle Ansicht
   const clearMode = () => state.settings.mode !== "normal"; // «Klar strukturiert» oder «Standard»
   const contentLanguage = () => cleanLanguage(state.settings.language);
   // Zweck: «Entdecken» (frei, ohne Bewertung) oder «Lernen» (Wiederholen nach Abstand, Lernbegleiter)
@@ -183,9 +184,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const purposeBtn = (id, label) => h("button", { type: "button", "data-purpose": id, "aria-pressed": "false", text: label, onclick: () => {
     if ((state.settings.purpose === "learn" ? "learn" : "explore") === id) return;
     keepSetting({ purpose: id, tutor: null }); applyPurpose();
-    const where = (win.location.hash || "#karte").slice(1);
+    const here = where().slice(1);
     if (mapView?.active()) mapView.refresh();
-    else if (where === "karten") {
+    else if (here === "karten") {
       // Eine laufende Wiederholung läuft zu Ende; der neue Modus gilt danach.
       const running = view.querySelector('[data-review="running"]');
       // Die gemischte Wiederholung ist selbst eine Lernhilfe: sie endet mit dem Wechsel zu «Entdecken».
@@ -194,8 +195,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       doc.getElementById("hard-cards")?.remove(); // Lernhilfe: gehört nicht in den Modus «Entdecken»
       if (!doc.getElementById("review-note")) running.after(h("p", { id: "review-note", class: "meta", role: "status", text: "Der Modus «Entdecken» gilt, sobald diese Wiederholung fertig ist." }));
     }
-    else if (where === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
-    else if (where === "lektion") state.current?.applyMode?.();
+    else if (here === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
+    else if (here === "lektion") state.current?.applyMode?.();
   } });
   const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
   const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false"); };
@@ -219,7 +220,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
     const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende
     if (cmdK && !macField) { ev.preventDefault(); const field = mapView?.active() ? doc.getElementById("map-search") : null; if (field && !field.closest("[hidden]")) { field.focus(); field.select?.(); } else quick.show(); return; }
-    const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
+    const keys = state.current?.keys, act = keys && where() === "#lektion" ? lessonAction(ev) : null;
     if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); const k = doc.getElementById("keys-help")?.closest("details"); if (k) { k.open = true; k.querySelector("summary")?.focus(); } return; } // «?»: gleich bei den Tastenkürzeln
     const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
     if (fn) { ev.preventDefault(); fn(); }
@@ -280,7 +281,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
   undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => !n.closest("[hidden]")); (vis(`#lesson-list button[data-id="${id}"]`) ?? vis(`svg.map [data-id="${id}"]`))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
-  const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
+  const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if (where() !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node);
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
@@ -299,7 +300,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (dictation.listening) { dictation.listening = false; dictation.stop(); }
     dictTarget = null;
   }
-  const onLesson = (cur) => state.current === cur && (win.location.hash || "#karte") === "#lektion";
+  const onLesson = (cur) => state.current === cur && where() === "#lektion";
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
@@ -317,7 +318,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
 
-  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => (win.location.hash || "#karte") === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, clock: () => now().getTime() });
+  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => where() === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, clock: () => now().getTime() });
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
@@ -347,7 +348,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Routing ----------
   function route() {
-    const name = (win.location.hash || "#karte").slice(1);
+    const name = where().slice(1);
     const id = VIEWS[name] ? name : "karte";
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); }

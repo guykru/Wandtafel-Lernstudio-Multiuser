@@ -19,9 +19,11 @@ export function sortLessons(lessons, progress = {}, sort = "title") {
   return list.sort(byTitle);
 }
 
+// Kleiner DOM-Helfer für beide Listen: Element mit Text und Attributen.
+const maker = (doc) => (tag, text, attrs = {}) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
 const trashBtn = (el, l, onDelete) => { const b = el("button", "Löschen", { type: "button", class: "row-delete", "data-act": "row-delete", "data-id": `delete:${l.id}`, "aria-label": `Lektion löschen: ${String(l.title ?? "")}`, title: "Lektion löschen" }); b.addEventListener("click", () => onDelete(l.id, String(l.title ?? ""))); return b; };
 export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen = () => {}, onDelete = null }) {
-  const el = (tag, text, attrs = {}) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const el = maker(doc);
   const table = el("table", undefined, { class: "lessonlist", "aria-label": "Lektionen" });
   const head = el("tr");
   for (const t of ["Lektion", "Art", "Gesehen", "Zuletzt gelernt"]) head.appendChild(el("th", t, { scope: "col" }));
@@ -47,7 +49,7 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
 // due: Map Lektion → Zahl fälliger Karten (nur Modus «Lernen»). closed: Set zugeklappter Themen; es gehört dem Aufrufer und überlebt so das Neuzeichnen.
 // pick: { has(id), toggle(id) } – im Löschmodus bekommt jede Zeile ein Kästchen zum Markieren.
 export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {}, pick = null, onDelete = null }) {
-  const el = (tag, text, attrs = {}) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const el = maker(doc);
   let n = 0; const uid = () => `topic-${++n}`; // Kennungen für aria-labelledby / aria-describedby, eindeutig innerhalb der Liste
   const subList = () => el("ul", undefined, { role: "list" }); // role: Safari lässt die Listen-Ansage sonst weg, sobald list-style fehlt
   // data-id auf jedem Knopf (eindeutig): daran findet die Landkarte nach dem Neuzeichnen den Knopf mit dem Tastaturfokus wieder.

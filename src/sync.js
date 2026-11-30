@@ -1,6 +1,7 @@
 // Abgleich der Lektionen: was ein Snapshot der Datenbank für die offene Lektion und die Landkarte bedeutet.
 // Neue Fassung (Fortschritt beginnt neu), Änderung aus einem anderen Fenster (Fortschritt bleibt), Teil-Aktualisierung, Löschen anderswo.
 export function createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
+  const where = () => win.location.hash || "#karte";
   return (list) => {
     state.lessons = list; onList(); // der Abgleich hat die Lektionen doch gebracht
     // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
@@ -10,8 +11,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
     for (const id of [...state.signatures.keys()]) if (!ids.has(id)) { state.signatures.delete(id); state.edits.delete(id); }
     if (state.current && wasListed && !ids.has(state.current.id) && !state.local.has(state.current.id) && !state.importing) {
       stopCurrent(); state.current = null;
-      const where = win.location.hash || "#karte";
-      if (where === "#lektion") showLesson(); else if (where === "#karten") showCards();
+      if (where() === "#lektion") showLesson(); else if (where() === "#karten") showCards();
     }
     for (const l of list) {
       const sig = signature(l), old = state.signatures.get(l.id);
@@ -29,7 +29,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
           Object.assign(open.lesson, { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt });
           const done = "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
-          if ((win.location.hash || "#karte") === "#lektion") {
+          if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
             if (open.canRefresh?.() === false) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`);
             else { const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
@@ -41,12 +41,12 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
       const edited = grown || (!!edit && edit !== wasEdit);
       if (!edited) store.resetProgress(l.id).catch(() => {});
-      if (edited && state.current?.id === l.id && (win.location.hash || "#karte") === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
+      if (edited && state.current?.id === l.id && where() === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
       else if (state.current?.id === l.id) {
         const fresh = { ...validateLesson(l).lesson, id: l.id };
         stopCurrent();
         state.current = { id: l.id, lesson: fresh, play: false, player: null, flash: fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert." };
-        if ((win.location.hash || "#karte") === "#lektion") showLesson();
+        if (where() === "#lektion") showLesson();
         else if (win.location.hash === "#karten") showCards();
       }
     }
