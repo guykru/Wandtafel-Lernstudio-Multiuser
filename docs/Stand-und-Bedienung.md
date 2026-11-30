@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 15:30 Uhr (zuletzt: «Sofort starten» beim Erstellen von Lektionen mit parallelem Anhang). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+Stand: 30.11.2026, 17:00 Uhr (zuletzt: vierte Prüfung der ganzen App und ihre Korrekturen). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
 
 ## Orte
 
@@ -51,6 +51,8 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 
 - Eine Zeile: auf breiten Fenstern links der gefüllte Knopf «Lektion erstellen», dann das Themenfeld, rechts die Länge. Auf schmalen Fenstern untereinander: Feld, Länge, Knopf. Die Tabulator-Reihenfolge ist überall Feld, Länge, Knopf.
 - Darunter «Oder aus:» mit der Auswahl Bildern, Website, Text, PDF. Ein Klick zeigt das Feld; ein Feld mit Inhalt bleibt sichtbar, und ein Hinweis sagt, warum es sich nicht schliessen lässt.
+- Eine Website-Adresse allein im Themenfeld gilt als Website (wie im Feld «Website»).
+- Nur eine Quelle auf einmal: Bilder, Website, Text und PDF lassen sich nicht mischen; die App sagt das, statt eine Quelle still zu übergehen.
 - Gibt es zum Thema schon eine Lektion, fragt die App: «Vorhandene öffnen» oder «Trotzdem neu erzeugen».
 - Text aus einem PDF oder aus dem Textfeld ist auf 600'000 Zeichen begrenzt (rund 300 Seiten).
 - **PDF:** Die PDF-Bibliothek (pdf.js 3.11.174 von cdnjs) wird seit 30.11.2026 mit Prüfsumme geladen. Lädt sie nicht, sagt die Meldung «Die PDF-Bibliothek konnte nicht geladen werden …». Siehe «Offene Punkte».
@@ -199,10 +201,12 @@ Gilt für neue Lektionen aus der Eingabe der Landkarte (Thema oder eingefügter 
 | Auto-Play | War die Wiedergabe am letzten vorhandenen Schritt von selbst zu Ende, läuft sie weiter, sobald der nächste da ist |
 | Anhang | Begriffe, Karteikarten, «Wie weiter?», Probleme und Praxis schreibt ein zweiter Aufruf, der neben den Schritten läuft. Sie erscheinen, sobald nichts läuft, der Schritt zu Ende gesprochen ist und nichts getippt oder ausgewählt wird (nicht mitten in eine Pause oder in «Mehr zu …» hinein); vorher sagt ein Hinweis «Der Anhang der Lektion ist da … Er erscheint nach diesem Schritt». Wer mitten im Satz pausiert und stehen bleibt, sieht den Anhang erst nach dem Ende eines Schritts. Scheitert der Aufruf, folgt ein zweiter Versuch; fehlt der Anhang dann immer noch, sagt eine Meldung, dass «Neu erzeugen» ihn nachholt |
 | Lektion verlassen | Die Lektion entsteht im Hintergrund fertig; es spielt nichts von selbst weiter |
+| Zweites Fenster der App | Sieht die Lektion beim Entstehen gespeichert, setzt aber ihren Fortschritt nicht zurück; kommt die fertige Fassung, zeigt es sie samt Begriffen und Karten. Eine Markierung «entsteht» älter als 15 Minuten (Fenster mitten im Entstehen geschlossen) gilt nicht mehr |
+| Frage gestellt | Solange die Antwort im aktuellen Schritt steht, wartet ein Neuaufbau bis zum nächsten Schritt |
 | Lektion unterwegs gelöscht | Sie bleibt gelöscht; nichts wird nachgespeichert |
 | Gesperrt, solange sie entsteht | «Neu erzeugen» und «Bild hinzufügen» |
 | Abbruch unterwegs | Was da ist, bleibt als Lektion; die Meldung «unvollständig» erscheint. Scheitert schon Schritt 1, entsteht keine Lektion |
-| Fenster geschlossen | Die Lektion bleibt mit den bis dahin gespeicherten Schritten, ohne Anhang und ohne Hinweis. «Neu erzeugen» im Menü «Mehr» holt den Rest |
+| Fenster geschlossen | Die Lektion bleibt mit den bis dahin gespeicherten Schritten, ohne Anhang und ohne Hinweis. «Neu erzeugen» im Menü «Mehr» holt den Rest (bei Lektionen aus eigenem Text: löschen und den Text nochmals einlesen) |
 
 - Die Gesamtdauer bleibt etwa gleich; kürzer wird die Wartezeit bis zum Start.
 - Nicht betroffen: Lektionen aus Tipps, «Als Lektion vertiefen», «Neu erzeugen» und aus Bildern. Sie öffnen weiterhin am Schluss, bekommen den Anhang aber ebenfalls aus dem zweiten Aufruf.
@@ -212,7 +216,7 @@ Gilt für neue Lektionen aus der Eingabe der Landkarte (Thema oder eingefügter 
 
 ## Produktnamen
 
-Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter Task), ob ein genanntes Produkt umbenannt wurde. Sie verwendet den aktuellen Namen und nennt beim ersten Vorkommen den früheren dazu («Microsoft Entra ID, früher Azure Active Directory»). Die Schnellversion stützt sich dabei auf das Wissen von Claude; ganz neue Umbenennungen findet nur die gründliche Recherche. Bei einer Lektion aus einer eigenen Unterlage gelten die Namen der Unterlage; der aktuelle Name kommt nur dazu, wenn er sicher ist. Bestehende Lektionen ändern sich erst beim Neuerzeugen.
+Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter Task, auch Begriffe und Karteikarten), ob ein genanntes Produkt umbenannt wurde. Sie verwendet den aktuellen Namen und nennt beim ersten Vorkommen den früheren dazu («Microsoft Entra ID, früher Azure Active Directory»). Die Schnellversion stützt sich dabei auf das Wissen von Claude; ganz neue Umbenennungen findet nur die gründliche Recherche. Bei einer Lektion aus einer eigenen Unterlage gelten die Namen der Unterlage; der aktuelle Name kommt nur dazu, wenn er sicher ist. Bestehende Lektionen ändern sich erst beim Neuerzeugen.
 
 ## Recherche und Warteschlange
 
@@ -290,6 +294,14 @@ Unter Einstellungen → «In diesem Fenster»:
 - **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.
 - **GitHub:** gemergte Remote-Branches lassen sich aus der Claude-Sitzung nicht löschen; im Repository «Automatically delete head branches» einschalten oder von Hand löschen.
 
+**Als Nächstes (Aufträge von Guy, 30.11.2026)**
+
+- Unterer Teil der Lektion analog zur Landkarte gestalten (Begriffe als Kasten mit Zeilen, «Wie weiter?» als Karten, «Wird erwähnt in» als Zeile, «Bild hinzufügen» zugeklappt).
+- Untersuchen, warum die Claude-Stimme manchmal mit englischem Akzent spricht.
+- Unabhängige Prüfung der Animationen.
+- Liste «Nach Thema» schöner und übersichtlicher (zuerst Mockup).
+- «Karte aufräumen» ordnet verwandte Themen nebeneinander an.
+
 **Von Guy zurückgestellt (30.11.2026, vorerst nicht beachten)**
 
 - Springen der Ansicht und «Diese Seite antwortet nicht»: keine Ursache in der App gefunden; nur wieder aufnehmen, wenn Guy es meldet.
@@ -298,6 +310,7 @@ Unter Einstellungen → «In diesem Fenster»:
 **Bewusst so gelassen**
 
 - Lernzeit, «Tage in Folge» und Wochenpunkte im Rückblick: Daten fehlen (siehe «Landkarte: unterer Teil»).
+- Aus der vierten Prüfung bewusst gelassen: Ein Ziehen auf der Karte geht verloren, wenn genau dann ein anderes Fenster etwas ändert. Drucken mit Cmd+P druckt die Ansicht im dunklen Design (zum Drucken gibt es den Spickzettel). Auf sehr schmalen Fenstern bricht die Kopfzeile ungleichmässig um. Der Fokus nach «Nochmals versuchen» in der Warteschlange fällt auf die Seite.
 - Tastatur und «Rückgängig»: Der Hinweis hat 10 Sekunden und liegt in der Tab-Reihenfolge am Ende der Seite; ein eigenes Kürzel (Cmd+Z) gibt es nicht.
 - Wird eine Lektion in einem Fenster gelöscht, während ein anderes gerade einen Schritt als gesehen speichert, bleibt ein winziger Fortschritts-Eintrag zurück. Er schadet nicht. Ein automatisches Aufräumen wäre riskant: Die App kann eine leere Lektionsliste nicht von einem Ladefehler unterscheiden und könnte echten Fortschritt löschen.
 - Scheitert das Löschen mitten in einer Lektion, kann diese schon Fortschritt und Verbindungen verloren haben. Die Lektion bleibt absichtlich bis zuletzt sichtbar, damit ein zweiter Versuch sie fertig löschen kann.
@@ -307,7 +320,7 @@ Unter Einstellungen → «In diesem Fenster»:
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1002 Tests), von neununddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1027 Tests), von vierundvierzig unabhängigen Reviews durchgesehen (darunter vier Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -328,7 +341,7 @@ Automatisch getestet (1002 Tests), von neununddreissig unabhängigen Reviews dur
 
 ## Aufbau des Codes
 
-- `src/app.js` (443 Zeilen, Limit 450 – vor der nächsten Erweiterung wieder entlasten): Start, Zustand, Kopfzeile, Hinweise, Tastatur, Wechsel zwischen den Ansichten.
+- `src/app.js` (449 Zeilen, Limit 450 – **vor der nächsten Erweiterung zwingend entlasten**): Start, Zustand, Kopfzeile, Hinweise, Tastatur, Wechsel zwischen den Ansichten.
 - `src/messages.js`: Beschriftungen und Meldungen zu Fehlern (`messageOf`, `formatDate`). `src/undo-delete.js`: Löschen einer Lektion mit «Rückgängig» (`has`, `start`, `cancel`, `cancelAll`).
 - Bedienung (30.11.2026): `quick-open.js` (Suchfenster und `findLessons`), `suggest.js` (Vorschläge unter dem Suchfeld der Landkarte), `keys.js` (Tastenkürzel und ihre Liste), `intro.js` (Info-Kasten), `swipe.js` (Wischen). Tests: `tests/ui-parts.test.js`, `tests/ui-app.test.js`.
 - Sofort starten: `live-create.js` (begleitet eine entstehende Lektion: speichern, öffnen, wachsen lassen, Abgleich übergehen), `generate.js` (`onDraft`, Anhang parallel), `player.js` (`more()`), `lesson-view.js` (`cur.grow`, `cur.settle`). Tests: `tests/sofort-generate.test.js`, `tests/sofort-app.test.js`.
@@ -338,7 +351,7 @@ Automatisch getestet (1002 Tests), von neununddreissig unabhängigen Reviews dur
 - Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
 - Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
 - Übergreifend: `extras.js`, `backup.js` (auch `saveBackup` für Einstellungen und «Alle Lektionen löschen»), `queue-run.js`, `sources.js` (Eingabe einordnen, PDF, nächster Lauf), `voice.js`, `voice-log.js`, `jump-log.js` (Sprünge, Neuladen, Hänger, Vollbild).
-- Tests zu den Befunden der App-Prüfungen: `tests/pruefung.test.js`; Animationen: `tests/anim.test.js`.
+- Tests zu den Befunden der App-Prüfungen: `tests/pruefung.test.js`, `tests/pruefung4.test.js` (vierte Prüfung); Animationen: `tests/anim.test.js`.
 - Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-30-sofort-starten-design.md`).
 - Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests. Tests halten die Grösse der Hauptdateien fest.
 - Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 30.11.2026 für die Produktnamen gemacht).
