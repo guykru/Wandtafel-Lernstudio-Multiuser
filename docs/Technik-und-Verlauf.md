@@ -140,3 +140,40 @@ Vier unabhängige Prüfer, danach je Paket eine Nachprüfung (zwei Pakete: Lekti
 - `player.js`: Option `listenThrough()`; Einstellung `listenThrough` (Standard true). Tests zum schrittweisen Verhalten starten über `startStepwise` (tests/helpers.js) mit `listenThrough: false`.
 - `lesson-head.js`: Inhalt anfangs zu, neue Einstellung `tocShown` (das alte `tocOpen` wird nicht mehr gelesen).
 - `lesson-view.js`: Knopf `research` in `.lesson-info` (Klasse `research-top`).
+
+## Bewusst so gelassen (aus «Stand und Bedienung» verschoben)
+
+- Lernzeit, «Tage in Folge» und Wochenpunkte im Rückblick: Daten fehlen (siehe «Landkarte: unterer Teil»).
+- Aus der vierten Prüfung bewusst gelassen: Ein Ziehen auf der Karte geht verloren, wenn genau dann ein anderes Fenster etwas ändert. Drucken mit Cmd+P druckt die Ansicht im dunklen Design (zum Drucken gibt es den Spickzettel). Auf sehr schmalen Fenstern bricht die Kopfzeile ungleichmässig um. Der Fokus nach «Nochmals versuchen» in der Warteschlange fällt auf die Seite.
+- Tastatur und «Rückgängig»: Der Hinweis hat 10 Sekunden und liegt in der Tab-Reihenfolge am Ende der Seite; ein eigenes Kürzel (Cmd+Z) gibt es nicht.
+- Wird eine Lektion in einem Fenster gelöscht, während ein anderes gerade einen Schritt als gesehen speichert, bleibt ein winziger Fortschritts-Eintrag zurück. Er schadet nicht. Ein automatisches Aufräumen wäre riskant: Die App kann eine leere Lektionsliste nicht von einem Ladefehler unterscheiden und könnte echten Fortschritt löschen.
+- Scheitert das Löschen mitten in einer Lektion, kann diese schon Fortschritt und Verbindungen verloren haben. Die Lektion bleibt absichtlich bis zuletzt sichtbar, damit ein zweiter Versuch sie fertig löschen kann.
+- Während «Alle löschen» kann kurz eine veraltete Kartenzeichnung erscheinen; sie korrigiert sich beim nächsten Zeichnen.
+- Scrollbalken-Ziehen ist im Sprung-Protokoll nicht erkennbar (der Browser meldet dafür kein Ereignis). Ein zweites Fenster der App bei lange verborgenem Tab kann als Absturz erscheinen.
+- Ein Verweis in der Liste kann auf ein Enkelthema zeigen, das weiter unten ohnehin steht.
+- Aus Runde 5 bewusst gelassen: «Öffnen» auf einer Tippkarte legt (wie «Als Lektion vertiefen») zusätzlich eine Verbindung an, kann also ein Hauptthema unter die aktuelle Lektion ziehen. «Karte aufräumen» füllt Zeilen zu vier Spalten; verwandte Themen am Zeilenende stehen darum manchmal auf zwei Zeilen. Der Fortschrittsbalken der Liste ist im Druck leer.
+
+## Noch nicht in der echten App geprüft
+
+Automatisch getestet (1356 Tests), von rund achtzig unabhängigen Reviews durchgesehen (darunter sieben Prüfungen der ganzen App, zuletzt Prüfung 7 am 30.11.2026 in drei Bereichen plus Sicherheit), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+
+1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
+2. Sicherung herunterladen: Nennt die Meldung die Bilder?
+3. Spickzettel drucken und herunterladen.
+4. «Gründlich recherchieren»: Startet der Task sofort, oder verlangt das Fenster eine Freigabe?
+5. Ein Prüfauftrag («Nur Probleme und Praxis prüfen») durch den geplanten Task.
+6. Tempowechsel während die Claude-Stimme spricht.
+7. «Erklär es selbst» mit einer echten Antwort von Claude.
+8. «Multiple Choice» mit echten Fragen von Claude: sinnvoll, falsche Antworten plausibel?
+9. Liste nach Thema mit den echten Lektionen: Stimmen Hauptthemen und Verweise?
+10. Karte und Bedienleiste auf dem Handy oder in einem schmalen Fenster.
+11. Mehrere und alle Lektionen löschen mit echten Daten (bei «alle» die Sicherung zuerst herunterladen und wieder einlesen).
+12. Pause mitten im Satz mit der Claude-Stimme, kurz und nach mehreren Minuten.
+13. Symbolknöpfe im Kontrastmodus des Systems.
+14. **Ausprobieren und Videos:** Findet der geplante Task bei «Gründlich recherchieren» ein passendes YouTube-Video, und öffnet der Link aus der App?
+15. **Runde 5 (30.11.2026):** «Karte aufräumen» mit den echten Lektionen (stehen verwandte Themen zusammen?), Liste «Nach Thema» auf dem Mac, Stimme bei Sätzen mit vielen englischen Fachbegriffen.
+16. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
+17. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
+18. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
+19. **Optimierung vom 30.11.2026:** Abschlusskarte am Ende einer echten Lektion; «Heute» und Karteikarten mit echten fälligen Karten (inkl. neuer Befehlskarten); «Klar strukturiert» bleibt nach jedem Schritt stehen; Leitfragen bei «Erklär es selbst».
+20. **Erzählmodus vom 30.11.2026:** Wie genau trifft der geschätzte Wort-Takt die Claude-Stimme (erscheinen Kästen zu früh oder zu spät)? Liefert die eingebaute Stimme auf dem Mac Wortgrenzen? Flug, aktive Kreide und Kreidestrich in Chrome und in der Desktop-App; Notiz im ruhigen Modus auf vollen Tafeln und im Design «Hell».
