@@ -83,3 +83,57 @@ test("die Tafel ist auf breiten Fenstern höchstens rund 55 % der Fensterhöhe h
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /@media \(min-width: 601px\) \{ :root:not\(\.focus-mode\) \.boardwrap > svg\.board \{ width: min\(100%, calc\(55vh \* 960 \/ 520\)\); margin-inline: auto; \} \}/);
 });
+
+// ---------- 4A Karteikarten: «Heute fällig» zuoberst, Antwort freiwillig eintippen ----------
+function twoLessons(db) {
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("lessons/hp", { ...sampleLesson(), id: "hp", title: "Host Pool", topic: "Host Pool" });
+  for (const id of ["l1", "hp"]) db.data.set("progress/" + id, { lessonId: id, seen: [0], lastVisit: "2026-11-20T10:00:00.000Z" });
+}
+test("Karteikarten im Modus Lernen: zuoberst «Heute fällig» über alle Lektionen mit «Wiederholen»", async () => {
+  const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
+  const { $, win } = await boot(db);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  win.location.hash = "#karten"; await waitFor(() => $("#due-all"));
+  assert.match($("#due-all").textContent, /Heute fällig: 2 Karten aus 2 Lektionen · ca\. 1 Min\./);
+  $('#due-all [data-act="due-all-review"]').click(); await tick(30);
+  assert.ok($("#mixed-from"), "gemischte Wiederholung über alle Lektionen");
+});
+test("Karteikarten ohne offene Lektion: «Heute fällig» steht trotzdem da", async () => {
+  const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
+  const { $ } = await boot(db, { hash: "#karten" });
+  await waitFor(() => $("#due-all"));
+  assert.match($("#due-all").textContent, /2 Karten aus 2 Lektionen/);
+});
+test("Wiederholen: freiwillige Antwort wird nach dem Aufdecken neben der richtigen gezeigt, Abweichungen markiert", () => {
+  const win = makeDom(); const el = win.document.createElement("div"); win.document.body.appendChild(el);
+  renderReview(el, [{ front: { text: "Cmdlet für Delivery Groups?" }, back: { text: "Get-BrokerDesktopGroup" } }], { due: [0] });
+  const field = el.querySelector("#review-answer");
+  assert.equal(field.getAttribute("aria-label"), "Deine Antwort (freiwillig)");
+  field.value = "Get-BrokerDeliveryGroup";
+  field.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  const cmp = el.querySelector(".review-compare");
+  assert.match(cmp.textContent, /Deine Antwort: Get-BrokerDeliveryGroup/);
+  assert.equal(cmp.querySelector("mark").textContent, "Get-BrokerDeliveryGroup");
+  assert.equal(field.hidden, true);
+});
+test("Wiederholen: gleiche Antwort (Gross/Klein, Leerzeichen egal) gilt als übereinstimmend; ohne Eingabe kein Vergleich", () => {
+  const win = makeDom(); const el = win.document.createElement("div"); win.document.body.appendChild(el);
+  renderReview(el, [{ front: { text: "F" }, back: { text: "Get-Service  Sense" } }, { front: { text: "G" }, back: { text: "x" } }], { due: [0, 1] });
+  el.querySelector("#review-answer").value = "get-service sense";
+  el.querySelector('[data-act="review-reveal"]').click();
+  assert.match(el.querySelector(".review-compare").textContent, /stimmt überein/);
+  el.querySelector('[data-act="review-known"]').click();
+  el.querySelector('[data-act="review-reveal"]').click();
+  assert.equal(el.querySelector(".review-compare").hidden, true);
+});
+import { renderReview } from "../src/cards.js";
+import { commandCards } from "../src/command-cards.js";
+test("aus Befehlen eines Schritts entstehen Karten: Vorderseite fragt nach dem Befehl, Rückseite ist der Befehl", () => {
+  const l = sampleLesson(); l.steps[1].commands = [{ shell: "PowerShell", code: "Get-BrokerDesktopGroup", note: "Listet alle Delivery Groups auf." }, { shell: "cmd", code: "gpupdate /force", note: "" }];
+  const c = commandCards(l);
+  assert.equal(c.length, 1);
+  assert.equal(c[0].front.text, "Welcher Befehl (PowerShell)? Listet alle Delivery Groups auf.");
+  assert.equal(c[0].back.text, "Get-BrokerDesktopGroup");
+  assert.equal(commandCards({ ...l, language: "en" })[0].front.text, "Which command (PowerShell)? Listet alle Delivery Groups auf.");
+});

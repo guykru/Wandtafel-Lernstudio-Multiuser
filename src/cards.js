@@ -34,16 +34,33 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     known.hidden = again.hidden = !back;
     reveal.hidden = back;
     hint.hidden = back;
+    typed.hidden = back;
+    if (back) compare(); else { compareBox.hidden = true; }
   };
   const answer = (ok) => {
     const i = queue.shift();
     onRate(i, ok);
     if (!ok) queue.push(i); // kommt in dieser Runde nochmals
-    back = false;
+    back = false; typed.value = "";
     if (!queue.length) { finish(); return; }
     show(); card.focus();
   };
   card.addEventListener("click", () => { back = !back; show(); });
+  // Freiwillig: die eigene Antwort zuerst eintippen (aktiver Abruf); nach dem Aufdecken steht sie neben der richtigen.
+  const typed = mk("input", "review-answer"); typed.type = "text"; typed.id = "review-answer"; typed.setAttribute("aria-label", "Deine Antwort (freiwillig)"); typed.placeholder = "Deine Antwort (freiwillig)"; typed.autocomplete = "off"; typed.spellcheck = false;
+  typed.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); reveal.click(); } });
+  const compareBox = mk("p", "meta review-compare"); compareBox.hidden = true; compareBox.setAttribute("translate", "no");
+  const norm = (s) => String(s).toLowerCase().replace(/\s+/g, " ").trim();
+  function compare() {
+    const mine = typed.value.trim();
+    compareBox.hidden = !mine;
+    if (!mine) return;
+    const right = String(list[queue[0]].back.text ?? "");
+    if (norm(mine) === norm(right)) { compareBox.replaceChildren(mk("span", "", `Deine Antwort: ${mine} – stimmt überein.`)); return; }
+    // Wörter, die in der richtigen Antwort nicht vorkommen, sind markiert.
+    const words = new Set(norm(right).split(" "));
+    compareBox.replaceChildren(mk("span", "", "Deine Antwort: "), ...mine.split(/(\s+)/).map((w) => (w.trim() && !words.has(norm(w)) ? mk("mark", "", w) : doc.createTextNode(w))));
+  }
   const reveal = btn("Antwort zeigen", () => { back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
   const known = btn("Gewusst", () => answer(true)); known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");
   const again = btn("Nochmals", () => answer(false)); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
@@ -59,7 +76,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     else if (k === "g" && back) { ev.preventDefault(); known.click(); }
     else if (k === "n" && back) { ev.preventDefault(); again.click(); }
   });
-  el.append(card, hint, bar, keys);
+  el.append(card, typed, compareBox, hint, bar, keys);
   show();
 }
 

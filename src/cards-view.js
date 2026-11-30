@@ -1,5 +1,5 @@
 // Ansicht «Karteikarten»: «Zeig mir, wo», durchblättern oder wiederholen, Karten bearbeiten. Bekommt von der App ein Paket (ctx).
-import { dueCards, nextDue, rate, cardKey } from "./review.js";
+import { dueCards, nextDue, rate, cardKey, dueSummary } from "./review.js";
 import { renderCards, renderReview } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderCardEditor } from "./card-editor.js";
@@ -8,11 +8,22 @@ import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
 
 export function showCards(ctx) {
-  const { again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
+  const { allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
   stopCurrent();
   const doc = view.ownerDocument;
   const cur = state.current;
-  if (!cur) { view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
+  // Zuoberst (Modus Lernen): was heute über alle Lektionen fällig ist – der feste Ort für die tägliche Wiederholung.
+  const dueAll = h("section", { id: "due-all", class: "note", "aria-label": "Heute fällig" }); dueAll.hidden = true;
+  if (learnMode() && store.ready) safe(() => store.listProgress(), {}).then((progress) => {
+    if (!dueAll.isConnected) return;
+    const due = dueSummary(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
+    const total = due.reduce((n, d) => n + d.due, 0);
+    if (!total) return;
+    dueAll.replaceChildren(h("p", { class: "today-head", text: `Heute fällig: ${total} ${total === 1 ? "Karte" : "Karten"}${due.length > 1 ? ` aus ${due.length} Lektionen` : ""} · ca. ${Math.max(1, Math.ceil(total / 2))} Min.` }),
+      h("button", { type: "button", class: "primary", "data-act": "due-all-review", text: "Wiederholen", onclick: reviewAll }));
+    dueAll.hidden = false;
+  });
+  if (!cur) { view.replaceChildren(dueAll, h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
   const lesson = cur.lesson, cards = cardsOf(lesson, cur.id);
   const box = h("div", {});
   const quizBox = h("div", {});
@@ -30,7 +41,7 @@ export function showCards(ctx) {
       redraw();
     },
     onRemove: (key) => change((x) => removeCard(x, lesson.cards, key)), onRestore: () => change(restoreHidden) });
-  view.replaceChildren(quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
+  view.replaceChildren(dueAll, quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
   if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
   const speak = (line) => voice.speak([line], {});
   if (!learnMode() || !store.ready || !cards.length) { renderCards(box, cards, { speak }); return; }

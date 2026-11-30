@@ -818,3 +818,10 @@ svg.board .gone.now { transition: none; }
 /* Tafel und Text (Paket B, Variante A): die Tafel höchstens rund 55 % der Fensterhöhe, damit die ersten Zeilen der Erklärung sichtbar sind.
    Über die Breite statt max-height, damit Zeiger und Markierungen deckungsgleich bleiben (wie im Vollbild). */
 @media (min-width: 601px) { :root:not(.focus-mode) .boardwrap > svg.board { width: min(100%, calc(55vh * 960 / 520)); margin-inline: auto; } }
+
+/* Karteikarten (Paket B, Variante A): «Heute fällig» zuoberst, Antwort freiwillig eintippen */
+#due-all { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+#due-all .today-head { margin: 0; font-weight: 600; }
+.review-answer { width: 100%; margin-top: 10px; font: 15px/1.4 ui-monospace, Menlo, monospace; }
+.review-compare { font-family: ui-monospace, Menlo, monospace; }
+.review-compare mark { background: transparent; color: var(--warn, #E07A6A); text-decoration: underline wavy; }
