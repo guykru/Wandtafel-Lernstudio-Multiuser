@@ -90,17 +90,22 @@ export function createMapView(ctx) {
     if (!st) return "";
     const left = (st.open ?? 0) + (st.working ?? 0);
     return {
-      running: `Arbeitet alles ab: Lauf ${Math.max(1, st.runs)}, noch ${left} offen. Pro Lauf schafft der Task höchstens 5; lass dieses Fenster offen.`,
-      done: "Die Warteschlange ist abgearbeitet.",
+      running: st.runs ? `Arbeitet alles ab: Lauf ${st.runs}, noch ${left} offen. Pro Lauf schafft der Task höchstens 5; lass dieses Fenster offen.`
+        : `Arbeitet alles ab: Ein Lauf ist schon unterwegs, danach geht es weiter. Noch ${left} offen; lass dieses Fenster offen.`,
+      done: st.failed ? `Die Warteschlange ist abgearbeitet, ${st.failed} mit Fehler.` : "Die Warteschlange ist abgearbeitet.",
       stalled: `Ein Lauf hat nichts abgearbeitet; das Abarbeiten hört hier auf. Noch ${st.open ?? 0} offen.`,
       stopped: "Abarbeiten angehalten. Ein laufender Lauf macht noch fertig.",
     }[st.kind] ?? runText(st.result, nextRunText());
   }
   function refreshQueue() {
     if (!mapParts) return;
-    if (drain?.last && mapParts.runQueue) {
-      mapParts.runQueue.textContent = drain.active() ? "Abarbeiten anhalten" : "Jetzt abarbeiten";
-      mapParts.queueMsg.textContent = drainText(drain.last);
+    // Stand von «Alles abarbeiten»: solange es läuft und 10 Minuten nach dem Ende; danach gilt er nicht mehr.
+    const drainShown = drain?.last && (drain.active() || now().getTime() - drain.last.at < 10 * 60000) ? drain.last : null;
+    if (drain && mapParts.runQueue) {
+      const label = drain.active() ? "Abarbeiten anhalten" : "Jetzt abarbeiten";
+      if (mapParts.runQueue.textContent !== label) mapParts.runQueue.textContent = label;
+      if (drainShown) { const t = drainText(drainShown); if (mapParts.queueMsg.textContent !== t) mapParts.queueMsg.textContent = t; } // gleicher Text: Vorleser nicht erneut stören
+      else if (drain.last) { drain.last = null; mapParts.queueMsg.textContent = ""; }
     }
     const items = state.queue.filter((q) => effectiveStatus(q, now()) !== "done")
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
@@ -115,8 +120,8 @@ export function createMapView(ctx) {
     }));
     mapParts.queueTitle.hidden = items.length === 0;
     // Sofort starten lohnt sich nur, wenn etwas wartet.
-    mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open");
-    mapParts.queueBar.querySelector('[data-act="run-queue"]').hidden = mapParts.queueBar.hidden;
+    mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drainShown; // beim Abarbeiten bleiben Knopf und Stand sichtbar
+    mapParts.queueBar.querySelector('[data-act="run-queue"]').hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drain?.active();
   }
 
   function showMap() {

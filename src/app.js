@@ -79,11 +79,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – nächster Lauf /, "");
   const startQueue = async () => runText(await queueRun.soon(), nextRunText()); // liefert die Meldung dazu
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
-  const queueCounts = () => { let open = 0, working = 0; for (const q of state.queue) { const st = effectiveStatus(q, now()); if (st === "open") open++; else if (st === "working") working++; } return { open, working }; };
+  const queueCounts = () => {
+    const c = { open: 0, working: 0, error: 0, openIds: [] };
+    for (const q of state.queue) { const st = effectiveStatus(q, now()); if (st === "open") { c.open++; c.openIds.push(q.id); } else if (st === "working") c.working++; else if (st === "error") c.error++; }
+    return c;
+  };
   let drainTick = null; // solange abgearbeitet wird, jede Minute nachsehen: ein Lauf, der ohne Rückmeldung endet, fällt so trotzdem auf
   const drainPoll = () => { drainTick = null; if (!drain.active()) return; drain.update(); drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); };
   const drain = createDrain({ fire: () => queueRun.fire(), counts: queueCounts, now: () => now().getTime(), onState: (st) => {
-    drain.last = st; if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
+    drain.last = { ...st, at: now().getTime() }; if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
     mapView?.refreshQueue?.();
   } });
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)

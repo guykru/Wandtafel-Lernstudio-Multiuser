@@ -1,42 +1,46 @@
 // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab: Der geplante Task schafft höchstens 5 Aufträge pro Lauf
 // (sonst wird ein Lauf zu lang). Ist ein Lauf fertig und noch etwas offen, startet die App ihn erneut – solange dieses Fenster offen ist.
-// fire(): startet den Task (Ergebnis wie queueRunner.fire). counts(): { open, working }. onState({ kind, ... }) meldet den Stand.
-const NO_START = 10 * 60000; // beginnt ein Lauf so lange nicht sichtbar, gilt er als vorbei
+// fire(): startet den Task (Ergebnis wie queueRunner.fire). counts(): { open, working, error, openIds }.
+// update() bei jeder Änderung der Warteschlange und regelmässig (die App: jede Minute) aufrufen. onState({ kind, ... }) meldet den Stand.
+const QUIET = 3 * 60000;     // so lange nichts «in Arbeit»: der Lauf ist vorbei (zwischen zwei Einträgen ist es nur Sekunden still)
+const NO_START = 10 * 60000; // beginnt ein Lauf so lange nicht sichtbar und ändert sich nichts, gilt er als gescheitert
 const MAX_RUNS = 40;
-const RETRY = 125000; // Sperrzeit von queue-run.js (120 s) plus Reserve
 
-export function createDrain({ fire, counts, now, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, onState = () => {} }) {
-  let on = false, phase = "", firedAt = 0, before = 0, runs = 0, timerToken = 0;
-  const end = (kind, extra = {}) => { on = false; phase = ""; timerToken++; onState({ kind, runs, ...extra }); };
-  const watch = () => { const my = ++timerToken; later(() => { if (on && my === timerToken) update(); }, NO_START + 1); };
+export function createDrain({ fire, counts, now, onState = () => {} }) {
+  let on = false, waiting = false, firedAt = 0, lastBusy = 0, seen = false, before = new Set(), errAtStart = 0, runs = 0;
+  const end = (kind, extra = {}) => { on = false; waiting = false; onState({ kind, runs, ...extra }); };
+  const report = (c) => onState({ kind: "running", runs, open: c.open, working: c.working });
   async function launch() {
+    const c = counts();
+    before = new Set(c.openIds); seen = false; waiting = false;
     const r = await fire();
     if (!on) return;
-    if (r === "recent") { phase = "retry"; const my = ++timerToken; later(() => { if (on && my === timerToken) launch(); }, RETRY); onState({ kind: "running", runs, ...counts() }); return; } // eben gestartet: nach der Sperrzeit nochmals
-    if (r === "unclear") { phase = "waiting"; firedAt = now(); watch(); onState({ kind: "running", runs, ...counts() }); return; } // läuft vielleicht doch: abwarten
-    if (r !== "started") { end("failed", { result: r }); return; }
-    runs++; phase = "waiting"; firedAt = now(); watch();
-    onState({ kind: "running", runs, ...counts() });
+    if (r === "started") runs++;
+    else if (r !== "recent" && r !== "unclear") { end("failed", { result: r }); return; }
+    // «recent» / «unclear»: ein Lauf ist (vielleicht) schon unterwegs – abwarten wie einen eigenen, nicht ein zweites Mal starten
+    waiting = true; firedAt = lastBusy = now();
+    report(counts());
   }
   async function update() {
     if (!on) return;
-    const { open, working } = counts();
-    if (!open && !working) { end("done"); return; }
-    if (phase === "waiting") {
-      if (working) { phase = "running"; onState({ kind: "running", runs, open, working }); return; }
-      if (now() - firedAt <= NO_START) return;
-    } else if (phase === "running") {
-      if (working) { onState({ kind: "running", runs, open, working }); return; }
-    } else return;
-    // Ein Lauf ist vorbei. Ohne Fortschritt nicht endlos weiter starten.
-    if (open >= before) { end("stalled", { open }); return; }
-    if (runs >= MAX_RUNS) { end("stalled", { open }); return; }
-    before = open; phase = "";
-    await launch();
+    const c = counts();
+    if (!c.open && !c.working) { end("done", { failed: Math.max(0, (c.error ?? 0) - errAtStart) }); return; }
+    if (!waiting) return;
+    const t = now();
+    if (c.working) { seen = true; lastBusy = t; report(c); return; }
+    const open = new Set(c.openIds);
+    const progressed = [...before].some((id) => !open.has(id)); // gezählt an den Einträgen vom Start: neue Aufträge stören nicht
+    if ((seen || progressed) && t - lastBusy >= QUIET) {
+      if (!progressed) { end("stalled", { open: c.open }); return; }
+      if (runs >= MAX_RUNS) { end("stalled", { open: c.open }); return; }
+      await launch();
+      return;
+    }
+    if (!seen && !progressed && t - firedAt > NO_START) end("stalled", { open: c.open });
   }
   return {
     active: () => on,
-    async start() { if (on) return; on = true; runs = 0; before = counts().open; await launch(); },
+    async start() { if (on) return; on = true; runs = 0; errAtStart = counts().error ?? 0; await launch(); },
     stop() { if (on) end("stopped"); },
     update,
   };

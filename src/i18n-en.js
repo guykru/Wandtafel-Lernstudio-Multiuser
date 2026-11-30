@@ -1569,6 +1569,8 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "next run shortly after $1"
 ],
 ["^(\\d+) Begriffe$", "$1 terms"],
+  ["^Die Warteschlange ist abgearbeitet, (\\d+) mit Fehler\\.$", "The queue is done, $1 with errors."],
+  ["^Arbeitet alles ab: Ein Lauf ist schon unterwegs, danach geht es weiter\\. Noch (\\d+) offen; lass dieses Fenster offen\\.$", "Processing everything: a run is already under way, then it continues. $1 left; keep this window open."],
   ["^Ein Lauf hat nichts abgearbeitet; das Abarbeiten hört hier auf\\. Noch (\\d+) offen\\.$", "A run processed nothing, so processing stops here. $1 left."],
   ["^Arbeitet alles ab: Lauf (\\d+), noch (\\d+) offen\\. Pro Lauf schafft der Task höchstens 5; lass dieses Fenster offen\\.$", "Processing everything: run $1, $2 left. The task handles at most 5 per run; keep this window open."],
   ["^Abgebrochen: (.+)$", "Stopped: $1"],

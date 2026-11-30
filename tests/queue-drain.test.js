@@ -3,36 +3,54 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createDrain } from "../src/queue-drain.js";
 
-function setup({ fire = async () => "started" } = {}) {
+const MIN = 60000;
+// Warteschlange als Liste { id, st }; counts() liefert, was die App aus state.queue zählt.
+function setup({ fire = async () => "started", n = 7 } = {}) {
   let t = 0; const timers = [];
-  const q = { open: 7, working: 0 };
+  const items = Array.from({ length: n }, (_, i) => ({ id: "q" + i, st: "open" }));
   const states = []; const fires = [];
-  const d = createDrain({ fire: async () => { fires.push(t); return fire(); }, counts: () => ({ ...q }), now: () => t, later: (fn, ms) => timers.push({ at: t + ms, fn }), onState: (s) => states.push(s) });
+  const counts = () => ({
+    open: items.filter((x) => x.st === "open").length, working: items.filter((x) => x.st === "working").length,
+    error: items.filter((x) => x.st === "error").length, openIds: items.filter((x) => x.st === "open").map((x) => x.id),
+  });
+  const d = createDrain({ fire: async () => { fires.push(t); return fire(); }, counts, now: () => t, later: (fn, ms) => timers.push({ at: t + ms, fn }), onState: (s) => states.push(s) });
   const advance = async (ms) => { t += ms; for (const x of timers.splice(0).sort((a, b) => a.at - b.at)) { if (x.at <= t) await x.fn(); else timers.push(x); } };
-  return { d, q, states, fires, advance, setT: (v) => { t = v; } };
+  const set = async (i, st) => { items[i].st = st; await d.update(); };
+  return { d, items, states, fires, advance, set, tick: async (ms) => { await advance(ms); await d.update(); } };
 }
 
-test("startet, wartet auf das Ende des Laufs und startet erneut, bis nichts mehr offen ist", async () => {
+test("ein Lauf ist erst vorbei, wenn eine Weile nichts mehr läuft – nicht in der Lücke zwischen zwei Einträgen", async () => {
   const s = setup();
   await s.d.start();
-  assert.equal(s.fires.length, 1);
-  s.q.working = 5; s.q.open = 2; await s.d.update();   // der Task hat angefangen
-  s.q.working = 0; await s.d.update();                  // Lauf fertig, 2 offen
-  assert.equal(s.fires.length, 2, "zweiter Lauf");
-  s.q.working = 2; s.q.open = 0; await s.d.update();
-  s.q.working = 0; await s.d.update();
+  await s.set(0, "working"); await s.set(0, "done");          // kurz working 0 zwischen zwei Einträgen
+  await s.tick(30000);
+  await s.set(1, "working");
+  assert.equal(s.fires.length, 1, "kein zweiter Start mitten im Lauf");
+  await s.set(1, "done");
+  await s.tick(4 * MIN);                                       // jetzt ist es ruhig: Lauf vorbei, noch 5 offen
   assert.equal(s.fires.length, 2);
-  assert.equal(s.d.active(), false);
-  assert.equal(s.states.at(-1).kind, "done");
 });
 
-test("ohne Fortschritt (gleich viele offen nach einem Lauf) hört es auf und sagt es", async () => {
+test("arbeitet alles ab und meldet am Schluss auch Fehler", async () => {
+  const s = setup({ n: 3 });
+  await s.d.start();
+  await s.set(0, "working"); await s.set(0, "done"); await s.set(1, "working"); await s.set(1, "error"); await s.set(2, "working"); await s.set(2, "done");
+  assert.equal(s.d.active(), false);
+  assert.equal(s.states.at(-1).kind, "done"); assert.equal(s.states.at(-1).failed, 1);
+});
+
+test("ohne Fortschritt hört es auf; neue Aufträge zählen nicht als Stillstand", async () => {
   const s = setup();
   await s.d.start();
-  s.q.working = 1; await s.d.update();
-  s.q.working = 0; s.q.open = 7; await s.d.update();
-  assert.equal(s.d.active(), false);
-  assert.equal(s.states.at(-1).kind, "stalled");
+  await s.set(0, "working"); await s.set(0, "open");
+  await s.tick(4 * MIN);
+  assert.equal(s.d.active(), false); assert.equal(s.states.at(-1).kind, "stalled");
+  const u = setup({ n: 2 });
+  await u.d.start();
+  await u.set(0, "working"); await u.set(0, "done");
+  u.items.push({ id: "neu1", st: "open" }, { id: "neu2", st: "open" });  // während des Laufs neu dazu: offen bleibt 3 > 2
+  await u.tick(4 * MIN);
+  assert.equal(u.d.active(), true); assert.equal(u.fires.length, 2);
 });
 
 test("lässt sich anhalten; ein Start, der nicht klappt, beendet den Ablauf mit Meldung", async () => {
@@ -44,17 +62,25 @@ test("lässt sich anhalten; ein Start, der nicht klappt, beendet den Ablauf mit 
   assert.equal(f.d.active(), false); assert.equal(f.states.at(-1).kind, "failed"); assert.equal(f.states.at(-1).result, "not_connected");
 });
 
-test("ein eben gestarteter Lauf («recent») sperrt den Start: nach der Sperrzeit wird erneut gestartet", async () => {
+test("ein eben gestarteter Lauf («recent») wird abgewartet, nicht ein zweites Mal gestartet", async () => {
   const s = setup({ fire: async () => (s.fires.length === 1 ? "recent" : "started") });
   await s.d.start();
   assert.equal(s.d.active(), true);
-  await s.advance(125001);
+  await s.tick(2 * MIN + 10000);
+  await s.set(0, "working");                                   // der fremde Lauf arbeitet noch
+  await s.tick(2 * MIN);
+  assert.equal(s.fires.length, 1);
+  await s.set(0, "done"); await s.tick(4 * MIN);
   assert.equal(s.fires.length, 2);
 });
 
-test("beginnt der Task nach 10 Minuten nicht sichtbar, gilt der Lauf als vorbei", async () => {
+test("ein schneller Lauf ohne sichtbares «working» wird an weniger offenen Einträgen erkannt; ganz ohne Start nach 10 Minuten", async () => {
   const s = setup();
   await s.d.start();
-  s.q.open = 3; await s.advance(10 * 60000 + 1);      // nichts lief sichtbar, aber es ist weniger offen
+  s.items[0].st = "done"; await s.tick(4 * MIN);
   assert.equal(s.fires.length, 2);
+  const w = setup();
+  await w.d.start();
+  await w.tick(9 * MIN); assert.equal(w.d.active(), true);
+  await w.tick(2 * MIN); assert.equal(w.d.active(), false); assert.equal(w.states.at(-1).kind, "stalled");
 });

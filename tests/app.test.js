@@ -1111,17 +1111,20 @@ test("«Jetzt abarbeiten» startet den geplanten Task einmal und meldet es", asy
   assert.match($("#queue-msg").textContent, /angehalten/);
   assert.equal(btn.textContent, "Jetzt abarbeiten");
 });
-test("«Jetzt abarbeiten» arbeitet alles ab: nach einem Lauf ohne Fortschritt hört es auf und sagt es", async () => {
+test("«Jetzt abarbeiten» arbeitet alles ab: der Knopf zum Anhalten bleibt im letzten Lauf, am Schluss steht «abgearbeitet»", async () => {
   const calls = [];
   const mcp = { callTool: async (...a) => { calls.push(a); return { payload: {} }; } };
   const { $, db } = await queued(mcp);
   $('[data-act="run-queue"]').click(); await tick(20);
   const put = async (st) => { await db.doc("queue/q1").set({ ...db.data.get("queue/q1"), status: st, startedAt: new Date().toISOString() }); await tick(20); };
-  await put("working");
-  await put("open");      // Lauf vorbei, aber nichts geschafft: hört auf
+  await put("working");   // letzter offener Eintrag in Arbeit: Anhalten bleibt möglich
+  assert.equal($('[data-act="run-queue"]').hidden, false);
+  assert.equal($('[data-act="run-queue"]').textContent, "Abarbeiten anhalten");
+  await put("done");
   assert.equal(calls.length, 1);
-  assert.match($("#queue-msg").textContent, /nichts abgearbeitet/);
-  assert.equal($('[data-act="run-queue"]').textContent, "Jetzt abarbeiten");
+  assert.match($("#queue-msg").textContent, /abgearbeitet/);
+  assert.equal($("#queue-msg").closest?.(".controls")?.hidden ?? false, false);
+  assert.equal($('[data-act="run-queue"]').hidden, true);
 });
 test("«Jetzt abarbeiten»: ohne Verbindung oder bei Fehler steht da, was zu tun ist; ohne offene Einträge gibt es den Knopf nicht", async () => {
   const a = await queued(null);
