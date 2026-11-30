@@ -201,14 +201,14 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
     const t = mk("text", { x: MAP.nodeW / 2, y: MAP.nodeH / 2 + 7 - (rows.length - 1) * 10, "text-anchor": "middle", translate: "no" });
     rows.forEach((row, k) => { const ts = mk("tspan", { x: MAP.nodeW / 2, dy: k ? 20 : 0 }); ts.textContent = row; t.appendChild(ts); });
     g.appendChild(t);
-    if (node.status === "researched") { // Häkchen oben rechts: mit Quellen recherchiert
+    if (node.steps > 0 && node.seen >= node.steps) { // Häkchen oben rechts: fertig (alle Schritte gesehen); «recherchiert» zeigt der durchgezogene Rahmen
       const mark = mk("g", { class: "mark", transform: `translate(${MAP.nodeW - 6} 6)`, "aria-hidden": "true" });
       mark.appendChild(mk("circle", { r: 11 }));
       mark.appendChild(mk("path", { d: "M-5 0.5 L-1.5 4 L5.5 -3.5" }));
       g.appendChild(mark);
     }
     let drag = null, moved = false, hold = null, held = false;
-    if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «recherchiert»)
+    if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «fertig»)
       const trash = mk("g", { class: "trash", transform: "translate(6 6)", "aria-hidden": "true" });
       const tt = mk("title"); tt.textContent = "Lektion löschen"; trash.appendChild(tt);
       g.setAttribute("aria-keyshortcuts", "Delete");

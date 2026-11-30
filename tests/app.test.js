@@ -148,10 +148,10 @@ test("Profil-Ansicht speichert Einstellungen", async () => {
   const db = fakeDb();
   const { $, submit } = await boot({ caps: { db }, hash: "#profil" });
   assert.equal($("#set-profile").value, "Citrix-/FSLogix-Admin");
-  $("#set-profile").value = "Netzwerk-Admin"; $("#set-autoplay").checked = false;
+  $("#set-profile").value = "Netzwerk-Admin"; $("#set-autoplay").checked = true;
   submit($("#settings-form")); await tick(30);
   assert.equal(db.data.get("settings/main").profile, "Netzwerk-Admin");
-  assert.equal(db.data.get("settings/main").autoPlay, false);
+  assert.equal(db.data.get("settings/main").autoPlay, true);
   assert.match($("#settings-msg").textContent, /Gespeichert/);
 });
 test("Karteikarten-Ansicht ohne offene Lektion zeigt einen Hinweis", async () => {
@@ -1308,7 +1308,7 @@ test("Einstellungen bieten zwei Versionen; «Klar strukturiert» ist vorgewählt
   $("#mode-clear").checked = true; $("#mode-clear").dispatchEvent(new win.Event("change", { bubbles: true }));
   assert.equal($("#set-calm").checked, true); assert.equal($("#set-autoplay").checked, false);
   submit($("#settings-form")); await tick(30);
-  assert.equal(db.data.get("settings/main").mode, "clear");
+  assert.equal(db.data.get("settings/main")?.mode ?? "clear", "clear"); // unverändert: nichts zu speichern
   assert.equal(win.document.documentElement.classList.contains("calm"), true);
 });
 test("Standard-Version: Lektionen entstehen ohne die strengen Sprachregeln, Vorschau-Zeilen sind ausgeblendet; die klare Version hat beides", async () => {

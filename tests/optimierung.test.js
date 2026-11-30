@@ -49,3 +49,40 @@ test("Werkzeugzeile der Landkarte hat Abstand zur Zeile «Zuletzt»", async () =
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.compact-head \.maptools[^{]*\{[^}]*margin-bottom:\s*(?:[6-9]|1\d)px/);
 });
+
+// ---------- «Klar strukturiert»: kein automatisches Weiterlaufen ----------
+async function playFirst(settings) {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", settings);
+  const r = await boot(db);
+  r.$('svg.map [data-id="l1"]').dispatchEvent(new r.win.MouseEvent("click", { bubbles: true })); await tick(30);
+  await tick(150);
+  return r;
+}
+test("«Klar strukturiert» ohne eigene Wahl: die Lektion bleibt nach Schritt 1 stehen", async () => {
+  const { $ } = await playFirst({ voice: "off" });
+  assert.match($(".count").textContent, /Schritt 1 \//);
+});
+test("«Klar strukturiert» mit altem gespeichertem autoPlay true (nie selbst gewählt): bleibt ebenfalls stehen", async () => {
+  const { $ } = await playFirst({ voice: "off", autoPlay: true, mode: "clear" });
+  assert.match($(".count").textContent, /Schritt 1 \//);
+});
+test("«Standard» läuft weiter; selbst gewähltes Weiterlaufen gilt auch in «Klar strukturiert»", async () => {
+  const a = await playFirst({ voice: "off", mode: "normal" });
+  assert.doesNotMatch(a.$(".count").textContent, /Schritt 1 \//);
+  const b = await playFirst({ voice: "off", mode: "clear", autoPlay: true, autoChosen: true });
+  assert.doesNotMatch(b.$(".count").textContent, /Schritt 1 \//);
+});
+test("Einstellungen: der Schalter zeigt in «Klar strukturiert» standardmässig «aus»; Ändern merkt sich die Wahl", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { voice: "off" });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/#profil" });
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f });
+  await tick();
+  const box = win.document.querySelector("#set-autoplay");
+  assert.equal(box.checked, false);
+  box.checked = true; box.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(30);
+  assert.equal(db.data.get("settings/main").autoPlay, true); assert.equal(db.data.get("settings/main").autoChosen, true);
+});
+test("«Klar strukturiert»: nach einem Schritt sagt die App, wie es weitergeht", async () => {
+  const { $ } = await playFirst({ voice: "off" });
+  assert.match($("#next-up").textContent, /^Schritt 1 fertig\. Weiter mit → oder «Weiter»\. Als Nächstes: Schritt 2/);
+});

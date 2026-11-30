@@ -9,7 +9,7 @@ import { jumpLogLines } from "./jump-log.js";
 let offVoices = null;
 
 export async function showSettings(ctx) {
-  const { fullscreen, reroute, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, band } = ctx;
+  const { autoOn, fullscreen, reroute, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, band } = ctx;
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
@@ -17,7 +17,7 @@ export async function showSettings(ctx) {
   const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "", maxlength: "500" });
   const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
   const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
-  const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
+  const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = autoOn(); let autoChosen = !!s.autoChosen; auto.addEventListener("change", () => { autoChosen = true; });
   // Lernhilfen: nur im Modus «Lernen», jede für sich abschaltbar
   const AIDS = [["aidTrouble", "Fehlersuche üben: Fälle aus «In der Praxis» (im Reiter «Üben»)"], ["aidMixed", "Gemischte Wiederholung: alle fälligen Karten quer über die Lektionen"],
     ["aidExplain", "Erklär es selbst: Rückmeldung von Claude auf deine eigenen Worte (ein kurzer Aufruf)"], ["aidHard", "Schwierige Karten: eigene Liste mit Sprung zum passenden Schritt"],
@@ -55,7 +55,7 @@ export async function showSettings(ctx) {
   const modeClear = h("input", { id: "mode-clear", type: "radio", name: "mode", value: "clear" });
   const modeNormal = h("input", { id: "mode-normal", type: "radio", name: "mode", value: "normal" });
   (clearMode() ? modeClear : modeNormal).checked = true;
-  const preset = () => { calm.checked = modeClear.checked; auto.checked = !modeClear.checked; lockAnims(); };
+  const preset = () => { calm.checked = modeClear.checked; auto.checked = !modeClear.checked; autoChosen = false; lockAnims(); };
   modeClear.addEventListener("change", preset); modeNormal.addEventListener("change", preset);
   const modeBox = h("fieldset", { class: "modes" }, h("legend", { text: "Version" }),
     h("label", { class: "mode" }, modeClear, h("span", {}, h("strong", { text: "Klar strukturiert" }),
@@ -125,7 +125,7 @@ export async function showSettings(ctx) {
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
-  const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
+  const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;

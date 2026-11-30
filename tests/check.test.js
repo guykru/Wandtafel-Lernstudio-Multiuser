@@ -201,7 +201,7 @@ test("Ergebnis kommt an, während «Karteikarten» offen ist: die Ansicht bleibt
 // ---------- Stimme in der App ----------
 test("Limit der Claude-Stimme mit ausgeschaltetem Einspringen: keine eingebaute Stimme, die Schritte laufen ohne Ton von selbst weiter und die Meldung nennt die Wartezeit", async () => {
   const { fakeSynth, FakeUtterance } = await import("./fakes.js");
-  const db = fakeDb(); db.data.set("lessons/l1", base()); db.data.set("settings/main", { voiceTakeover: false });
+  const db = fakeDb(); db.data.set("lessons/l1", base()); db.data.set("settings/main", { voiceTakeover: false, autoPlay: true, autoChosen: true }); // Weiterlaufen selbst gewählt (in «Klar strukturiert» sonst aus)
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   const synth = fakeSynth(); win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance;
   const tts = { calls: 0, onLine() {}, onState() {}, async speak() { tts.calls++; throw { code: "rate_limited", retryAfterMs: 25 * 60000 }; }, stop() {}, pause() {}, resume() {} };
@@ -241,7 +241,7 @@ test("Standard: bei Limit springt die eingebaute Stimme ein, mit Hinweis; der Sc
 });
 test("Einstellung «nach Demo oder Bild warten»: Standard ein; ausgeschaltet läuft die Wiedergabe über die Demo hinweg", async () => {
   const l = base(); l.steps[1].demo = { type: "toggle", prompt: "Was passiert?", switches: [{ id: "s", label: "Schalter", on: false }], outcomes: [{ when: { s: true }, text: "Folge", highlight: [] }], fallback: "Normal" };
-  const db = fakeDb(); db.data.set("lessons/l1", l);
+  const db = fakeDb(); db.data.set("lessons/l1", l); db.data.set("settings/main", { autoPlay: true, autoChosen: true });
   const { $, win } = await boot(db, "#profil");
   assert.equal($("#set-pause-demo").checked, true);
   $("#set-pause-demo").checked = false;
@@ -275,9 +275,9 @@ test("Einstellungen speichern sofort bei einer Änderung, ohne Knopf", async () 
   const db = fakeDb(); db.data.set("lessons/l1", base());
   const { $, win } = await boot(db, "#profil");
   assert.equal($('#settings-form button[type="submit"]'), null);
-  $("#set-autoplay").checked = false;
+  $("#set-autoplay").checked = true;
   $("#set-autoplay").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
-  assert.equal(db.data.get("settings/main").autoPlay, false);
+  assert.equal(db.data.get("settings/main").autoPlay, true);
   assert.equal($("#settings-msg").textContent, "Gespeichert");
 });
 test("Lektion: «Ablauf abspielen» und «Gesamtbild zeigen» liegen im Menü «Mehr», die Bedienleiste ist als solche markiert, Begriffe sind eine Liste", async () => {

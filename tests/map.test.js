@@ -105,11 +105,12 @@ test("renderMap: lange Titel stehen auf zwei Zeilen, der volle Titel ist immer a
   assert.equal(svg.getAttribute("viewBox"), "0 0 1400 900");
 });
 
-test("recherchierte Lektionen tragen ein Häkchen-Zeichen, Schnellversionen keines", () => {
+test("Optimierung: das Häkchen heisst nur «fertig» – recherchiert zeigt der Rahmen, nicht ein Häkchen", () => {
   const w = makeDom(); const svg = makeSvg(w);
-  renderMap(svg, layoutMap([{ id: "a", title: "A", status: "researched" }, { id: "b", title: "B", status: "quick" }], [], {}), {});
-  assert.ok(svg.querySelector('[data-id="a"] .mark'));
-  assert.equal(svg.querySelector('[data-id="b"] .mark'), null);
+  const steps = [{}, {}];
+  renderMap(svg, layoutMap([{ id: "a", title: "A", status: "researched", steps }, { id: "b", title: "B", status: "quick", steps }], [], {}, { a: { seen: [0] }, b: { seen: [0, 1] } }), {});
+  assert.equal(svg.querySelector('[data-id="a"] .mark'), null);
+  assert.ok(svg.querySelector('[data-id="b"] .mark'));
 });
 
 test("Fortschritt: ein Balken im Punkt zeigt den Anteil gesehener Schritte, ohne Fortschritt keiner", () => {
