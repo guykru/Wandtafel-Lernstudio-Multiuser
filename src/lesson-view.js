@@ -17,7 +17,7 @@ import { renderScene, revealAll } from "./scene.js"; import { settle } from "./a
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js";
 
 let offMenu = null;
 
@@ -130,7 +130,7 @@ export function showLesson(ctx) {
   const offerMore = (topic) => {
     const t = String(topic ?? "").trim();
     if (!t || editing()) return;
-    player.pause(); updatePlay();
+    if (!player.replaying()) player.pause(); updatePlay(); // ruhiger Modus: der Klick spricht eben den Satz nochmals (narrate-board.js)
     const from = moreBox.contains(doc.activeElement) || doc.activeElement === doc.body ? moreFrom : doc.activeElement; moreFrom = from; // «Schliessen» gibt den Fokus dorthin zurück
     moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
       h("div", { class: "controls" },
@@ -223,7 +223,7 @@ export function showLesson(ctx) {
   };
   let end = null; // Abschlusskarte, entsteht weiter unten
   const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
-    terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
+    terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t), narration: () => state.settings.narration, tr: (t) => translator.text(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); if (i !== total() - 1) end?.hide(); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow") || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches; }, /* ruhige Darstellung, Datenfluss aus oder «Bewegung reduzieren» im System: kein Ablauf (wie scene.js) */
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) end?.show(); if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${i + 1} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
@@ -408,7 +408,7 @@ export function showLesson(ctx) {
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age), voiceHint, stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age), voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),

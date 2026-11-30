@@ -1542,7 +1542,8 @@ test("englische Oberfläche: Kästen der Tafel sind englisch beschriftet", async
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { uiLanguage: "en", autoPlay: false });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   await openL1($, win); await tick(20);
-  assert.equal($('svg.board [data-el="b"]').getAttribute("aria-label"), "More about Host Pool");
+  // Standard «Klar strukturiert» mit ruhiger Darstellung: Erzählmodus ruhig, der Kasten spricht seinen Satz nochmals und bietet «Mehr zu …» an
+  assert.equal($('svg.board [data-el="b"]').getAttribute("aria-label"), "Hear the sentence about Host Pool again, more about it");
 });
 
 // ---------- Paket: Weiterlernen, Fortschritt, Liste, Sicherungs-Erinnerung, Schritt wiederholen, Spickzettel ----------

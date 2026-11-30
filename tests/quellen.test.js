@@ -64,10 +64,18 @@ test("neue Texte sind übersetzt", () => {
 });
 
 // Nachprüfung
-test("Task-Text: ohne vertrauenswürdige Quelle keine Lektion (error), einzelne Aussagen fallen weg, nichts wird aufgefüllt", () => {
-  assert.match(prompt, /Keine vertrauenswürdige Quelle gefunden\./);
+test("Task-Text: ohne vertrauenswürdige Quelle trotzdem eine Lektion, aber gekennzeichnet (Entscheid Guy); einzelne Aussagen ohne Beleg fallen weg", () => {
+  assert.match(prompt, /"unverified": true/);
+  assert.match(prompt, /"status": "quick"/);
   assert.match(prompt, /lass die Aussage weg/);
   assert.match(prompt, /Mindestzahlen .* gelten dann nicht/);
+  assert.doesNotMatch(prompt, /schreibe keine Lektion und kein Ergebnis/);
+});
+test("Lektion: «unverified» bleibt nur als true erhalten", () => {
+  const l = sampleLesson();
+  assert.equal(validateLesson({ ...l, unverified: true }).lesson.unverified, true);
+  assert.equal(validateLesson({ ...l, unverified: "ja" }).lesson.unverified, undefined);
+  assert.equal("unverified" in validateLesson(l).lesson, false);
 });
 test("Task-Text: Hersteller im weiten Sinn (Open Source, Normen, Behörden), Medien nur für aktuelle Ereignisse, kein Wikipedia als Beleg", () => {
   assert.match(prompt, /Open-Source-Projekte/); assert.match(prompt, /Normungsgremien/); assert.match(prompt, /zuständige Behörde/);

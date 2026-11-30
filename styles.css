@@ -849,3 +849,45 @@ svg.board .gone.now { transition: none; }
 /* Unterzeile enger gesetzt, wenn sie sonst nicht in den Kasten passt */
 svg.board text.sub.tight { font-size: 15px; }
 :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tight { font-size: 12px; }
+
+/* ---------- Erzählmodus (30.11.2026): Verknüpfung Text ↔ Tafel, Notiz, Nummern, Bewegung (src/narrate.js, src/narrate-board.js) ---------- */
+/* Farbtöne: Kontrast ≥ 4.5:1 auf allen Designs (geprüft in tests/narrate.test.js) */
+:root { --tint-1:#D9C7F2; --tint-2:#8EC1F0; --tint-3:#F0B46E; --tint-4:#7FD1BE; --tint-5:#F2A7B8; --tint-6:#C8DC86; }
+:root[data-theme="paper"] { --tint-1:#6B3FA0; --tint-2:#1F5C99; --tint-3:#8A4B00; --tint-4:#0B6655; --tint-5:#A3324F; --tint-6:#4A6410; }
+.tint-1 { --tint: var(--tint-1); } .tint-2 { --tint: var(--tint-2); } .tint-3 { --tint: var(--tint-3); } .tint-4 { --tint: var(--tint-4); } .tint-5 { --tint: var(--tint-5); } .tint-6 { --tint: var(--tint-6); }
+.spoken .w.link { color: var(--tint); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.spoken .w.said { font-weight: 700; }
+/* Hervorhebung des Worts ohne Fläche: eine Fläche im Farbton senkte den Kontrast unter 4.5:1 */
+.spoken .w.linked { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 3px; }
+/* Vorübergehende Zustände (Hervorhebung der Demo, Zeiger, Zustandswechsel) haben Vorrang vor dem Farbton; ein Akzent-Kasten behält seinen dicken Strich. */
+svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) .stroke, svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) .icon * { stroke: var(--tint); }
+svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) text.lbl, svg.board .el.tinted:not(.lit):not(.focus):not(.state-on) text.lbl.small { fill: var(--tint); }
+svg.board .el.linked .stroke { stroke-width: 5.5; } svg.board .el.linked text.lbl { font-weight: 700; }
+/* Nummern in der Reihenfolge des Erscheinens (story und calm) */
+svg.board .narr-num circle { fill: var(--accent); stroke: var(--board); stroke-width: 2; }
+svg.board .narr-num text, svg.board .el.tinted .narr-num text, svg.board .focus .narr-num text { fill: var(--accent-ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 15px; font-weight: 700; }
+/* calm: der aktuelle Satz als Notiz am Element, mit gestrichelter Linie */
+svg.board .narr-note { pointer-events: none; }
+svg.board .narr-tie { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 5; }
+svg.board .narr-paper { fill: var(--board-dark); fill-opacity: 0.94; stroke: var(--accent); stroke-width: 2; }
+svg.board .narr-text { fill: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 19px; }
+svg.board .narr-text .link { fill: var(--tint); text-decoration: underline; }
+svg.board .narr-text .said { font-weight: 700; }
+svg.board[data-narr="calm"] [role="button"] { cursor: pointer; }
+/* Ruhig und «Bewegung reduzieren»: absolut keine Bewegung an Tafel und Text (feste Regel) */
+svg.board[data-narr="calm"], svg.board[data-narr="calm"] * { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { svg.board, svg.board *, .spoken *, .narr-fly { animation: none !important; transition: none !important; } .narr-fly { display: none; } }
+/* story (D): Bewegung nur, wenn das System sie erlaubt und «Ruhige Darstellung» aus ist */
+svg.board .pointer .chalk { display: none; }
+svg.board[data-narr="story"] .pointer .chalk { display: inline; fill: var(--chalk); stroke: var(--line); stroke-width: 1; }
+svg.board[data-narr="story"] .pointer path { display: none; }
+.narr-fly { position: fixed; z-index: 50; pointer-events: none; white-space: nowrap; font-weight: 700; color: var(--tint); }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim-zoom) .boardwrap.narr-cam { overflow: hidden; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim-zoom) svg.board[data-narr="story"].cam:not(.zoomed) { transform-origin: 0 0; transform: translate(var(--cam-x, 0%), var(--cam-y, 0%)) scale(var(--cam-s, 1)); transition: transform .9s ease-in-out; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .pointer { transition: transform .7s ease-in-out; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .draw:not(.el-group) .stroke { animation: draw .9s ease-out; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .el-arrow.draw .stroke { animation: draw var(--draw-ms, .6s) linear; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .draw text { animation: fade .5s ease-out .35s both; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) .narr-fly { transform-origin: center; transition: transform .6s cubic-bezier(.3, .7, .3, 1); } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) .spoken .w.flying { opacity: .3; transition: opacity .2s; } }
+svg.board .narr-text.s1 { font-size: 17px; } svg.board .narr-text.s2 { font-size: 15px; }

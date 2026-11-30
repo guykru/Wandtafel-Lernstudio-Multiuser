@@ -68,3 +68,8 @@ test("Fokusmodus blendet den Kopf der Lektion aus (CSS-Regel intakt)", async () 
   assert.match(css, /:root\.focus-mode \.frame > \.lesson-info \{ display: none; \}/);
   assert.doesNotMatch(css, /> \n/, "keine abgeschnittene Selektorzeile");
 });
+
+test("Kopf: eine Lektion ohne vertrauenswürdige Quelle trägt den Warnhinweis statt «Schnellversion»", async () => {
+  const { $ } = await open({ status: "quick", unverified: true, sources: [] });
+  assert.equal($("#lesson-age").textContent, "Nicht belegt: keine vertrauenswürdige Quelle gefunden");
+});

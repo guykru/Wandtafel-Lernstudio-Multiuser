@@ -4,11 +4,13 @@ import { sceneOf } from "./schema.js";
 import { playAnim, resetAnim } from "./anim.js";
 import { renderDemo } from "./demo.js";
 import { renderImageStep, pulseSpots } from "./imageview.js";
+import { createNarrator } from "./narrate.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true,
-  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {} }) {
+  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
+  narration = () => "classic", tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
   let ended = false, heard = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
@@ -19,6 +21,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let finished = false; // der Schritt wurde zu Ende gesprochen
   let demoShown = -1;   // Schritt, dessen Demo gerade angezeigt wird
   let spokenRate;       // Tempo, mit dem die laufende Lesung begann
+  const narr = createNarrator({ svg, textEl, mode: narration, tr, onReplay: (k) => replayLine(k) });
+  let again = false; // ein Satz wird auf Klick nochmals gesprochen (calm)
+  let drawn = null; // Szene des gezeichneten Schritts (mit geerbten Elementen)
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
   // Begriffe der Lektion werden im Text anklickbar (längere zuerst, nur ganze Wörter).
@@ -71,6 +76,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       else imageEl.replaceChildren();
     }
     const full = sceneOf(lesson, index);
+    drawn = full;
     resetAnim(svg); renderScene(svg, full);
     revealQuiet(svg, full.inherited); // bei einem aufbauenden Schritt steht das Bisherige schon
     for (const l of full.carried) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // … samt dem Endzustand seiner Animationen
@@ -83,7 +89,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
   // keep: die Demo des Schritts behält ihren Zustand (Neustart des Satzes nach einem Tempowechsel).
   function go(i, from = 0, keep = false) {
-    gap = false; tail = false; ended = false; heard = false;
+    again = false; gap = false; tail = false; ended = false; heard = false;
     const prevIndex = index;
     index = Math.max(0, Math.min(lastOf(), i));
     const my = ++token;
@@ -94,10 +100,12 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const isImage = draw(step);
     if (start > 0 && !isImage) for (const l of step.lines.slice(0, start)) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // Zeile für Zeile, damit die Reihenfolge von Zeigen und Verblassen stimmt
     const lost = showLines(step);
+    narr.prepare(step, drawn.elements, isImage);
+    if (start > 0) narr.quiet(start);
     if (start === 0) onLine(index, -1, step.lines.length);
     if (!same) { renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index; }
     speaking = true;
-    onStep(index); refocus(lost);
+    onStep(index); narr.afterStep(); refocus(lost);
     setPlaying(true);
     spokenRate = rate();
     voice.speak(step.lines.slice(start), { rate: spokenRate, onLine: (n) => {
@@ -107,14 +115,16 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       onLine(index, k, step.lines.length);
       const shown = step.lines[k]?.reveal ?? [];
       if (isImage) pulseSpots(imageEl, shown);
+      else if (narr.active()) narr.line(k); // Erzählmodus: Elemente erscheinen beim Wort
       else { reveal(svg, shown); playAnim(svg, step.lines[k]?.anim); pointAt(svg, step.lines[k]?.focus ?? shown.at(-1) ?? null); }
       markLine(k);
-    } }).then(async (result) => {
+    }, onWord: narr.active() ? (n, w, rest) => { if (my === token) narr.word(n + start, w, rest); } : null }).then(async (result) => {
       if (my !== token) return;
       speaking = false;
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
       if (result !== "done") { through = false; pointAt(svg, null); if (isImage) pulseSpots(imageEl, []); setPlaying(false); return; }
       finished = true;
+      narr.end();
       revealAll(svg);
       pointAt(svg, null);
       if (isImage) pulseSpots(imageEl, []);
@@ -142,7 +152,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   }
 
   function show(i) {
-    gap = false; tail = false; ended = false;
+    again = false; gap = false; tail = false; ended = false;
     index = Math.max(0, Math.min(lastOf(), i));
     token++;
     voice.stop();
@@ -152,12 +162,39 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     for (const l of step.lines) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // geerbte Zustände hat draw() schon gesetzt
     pointAt(svg, null);
     const lost = showLines(step);
+    narr.prepare(step, drawn.elements, !!step.image && !!imageEl); narr.quiet(step.lines.length);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index;
     speaking = false; finished = true;
     line = step.lines.length - 1;
-    onStep(index); refocus(lost);
+    onStep(index); narr.afterStep(); refocus(lost);
     onLine(index, line, step.lines.length);
     setPlaying(false);
+  }
+
+  // Ruhiger Modus: Klick auf ein Element spricht den Satz, in dem es erscheint, nochmals – nur diesen Satz.
+  // Die Tafel bleibt, wie sie ist; danach steht die Wiedergabe wieder dort, wo sie war.
+  function replayLine(k) {
+    const step = lesson.steps[index];
+    if (!step?.lines[k]) return;
+    // Was vom Ablauf noch ansteht, gilt danach wieder (Pause vor dem nächsten Schritt, «Am Stück anhören», Ende der Lektion).
+    const was = { gap, ended, heard, through, line };
+    // Mitten im Ablauf am Schluss des Schritts: der Schritt ist gesprochen und gilt als gesehen (wie bei einem von Hand neu gestarteten Ablauf).
+    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (through || (auto && !waitsForUser(step))) && index < lastOf(); }
+    gap = false; tail = false;
+    const my = ++token;
+    voice.stop(); stopFlow(svg); again = true;
+    speaking = true; line = k;
+    onLine(index, k, step.lines.length); markLine(k);
+    setPlaying(true);
+    voice.speak([step.lines[k]], { rate: rate(), onLine: () => { if (my === token) narr.replay(k); }, onWord: (n, w, rest) => { if (my === token) narr.word(k, w, rest); } }).then((result) => {
+      if (my !== token) return;
+      speaking = false; again = false;
+      ({ gap, ended, heard, line } = was);
+      through = result === "done" ? was.through : false; // von aussen angehalten: «Am Stück anhören» endet wie bei jeder Unterbrechung
+      narr.end(); if (!finished) pointAt(svg, null);
+      if (was.line >= 0) { onLine(index, was.line, step.lines.length); markLine(was.line); } // Satzleiste und Text zeigen wieder, wo die Wiedergabe steht
+      setPlaying(false);
+    });
   }
 
   return {
@@ -185,14 +222,15 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
-    stop() { through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); if (imageEl) pulseSpots(imageEl, []); pointAt(svg, null); stopFlow(svg); setPlaying(false); },
+    stop() { again = false; through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); narr.stop(); if (imageEl) pulseSpots(imageEl, []); pointAt(svg, null); stopFlow(svg); setPlaying(false); },
     // Die Lektion ist gewachsen: war die Wiedergabe von selbst am Ende angekommen, läuft sie in den neuen Schritt weiter.
     more() { if (ended && !playing && index < lastOf()) { const again = heard; go(index + 1); if (again) through = true; } },
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
     stepDone: () => finished && !speaking && !tail,
     isSpeaking: () => speaking, // ein Satz des Schritts ist unterwegs (nicht in der Pause zwischen Schritten oder im Ablauf)
     state: () => ({ index, playing }),
-    isThrough: () => through, // «Am Stück anhören» läuft
+    isThrough: () => through,
+    replaying: () => again, // ein Satz wird auf Klick nochmals gesprochen // «Am Stück anhören» läuft
     position: () => ({ index, line }),
   };
 }

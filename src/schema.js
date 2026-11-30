@@ -345,6 +345,8 @@ export function validateLesson(raw) {
       kind: ["vendor", "science", "expert"].includes(s.kind) ? s.kind : "",
     })),
     usedProfile: r.usedProfile === true,
+    // Recherche ohne vertrauenswürdige Quelle: Lektion aus Claude-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
+    ...(r.unverified === true ? { unverified: true } : {}),
     cloud: r.cloud === true,
     terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).map((t) => ({ term: t.term.trim(), hint: str(t.hint) })),
     next: cleanTips(r.next, 5),

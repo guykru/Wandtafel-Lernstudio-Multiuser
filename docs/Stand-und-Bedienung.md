@@ -311,7 +311,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1267 Tests), von rund achtzig unabhängigen Reviews durchgesehen (darunter sieben Prüfungen der ganzen App, zuletzt Prüfung 7 am 30.11.2026 in drei Bereichen plus Sicherheit), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1331 Tests), von rund achtzig unabhängigen Reviews durchgesehen (darunter sieben Prüfungen der ganzen App, zuletzt Prüfung 7 am 30.11.2026 in drei Bereichen plus Sicherheit), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -332,6 +332,7 @@ Automatisch getestet (1267 Tests), von rund achtzig unabhängigen Reviews durchg
 17. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
 18. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
 19. **Optimierung vom 30.11.2026:** Abschlusskarte am Ende einer echten Lektion; «Heute» und Karteikarten mit echten fälligen Karten (inkl. neuer Befehlskarten); «Klar strukturiert» bleibt nach jedem Schritt stehen; Leitfragen bei «Erklär es selbst».
+20. **Erzählmodus vom 30.11.2026:** Wie genau trifft der geschätzte Wort-Takt die Claude-Stimme (erscheinen Kästen zu früh oder zu spät)? Liefert die eingebaute Stimme auf dem Mac Wortgrenzen? Flug, Kamera und Kreidestrich in Chrome und in der Desktop-App; Notiz im ruhigen Modus auf vollen Tafeln und im Design «Hell».
 
 ## Alle Lektionen erneuern (30.11.2026)
 
@@ -364,10 +365,33 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - «Bestätigen» der Task-ID zeigt die bisherige und die neue ID nebeneinander. PDFs höchstens 50 MB und 500 Seiten. Sicherungen höchstens 2000 Lektionen, 10000 Verbindungen, 2000 Extras.
 - Der Task bearbeitet Website- und PDF-Einträge zuletzt.
 
+## Erzählmodus (30.11.2026)
+
+Die Tafel folgt dem gesprochenen Wort statt dem ganzen Satz, und Text und Tafel sind sichtbar verknüpft. Mockups: `docs/mockups/` (D = Erzählmodus, C mit A = ruhig).
+
+**Einstellung:** Einstellungen → «Stimme und Wiedergabe» → «Schrift, Stimme und Tafel»:
+- «Erzählmodus (mit Bewegung)» – Standard.
+- «Ruhig: Satz am Kasten».
+- «Wie bisher (pro Satz)».
+Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animationen in Lektionen» aus oder meldet das System «Bewegung reduzieren», gilt statt des Erzählmodus automatisch «Ruhig»; ein Satz im Block sagt das. Mit ausgeschaltetem «Hineinzoomen» bleibt die Kamera stehen. Die Einstellung geht in die Sicherung.
+
+**Hinweis in der Lektion (einmalig):** Verhindert «Ruhige Darstellung» den Erzählmodus, steht oben in der Lektion «Neu: Erzählmodus – die Tafel zeichnet im Takt der Stimme. Er braucht Bewegung; «Ruhige Darstellung» ist eingeschaltet.» mit «Erzählmodus einschalten» (schaltet «Ruhige Darstellung» aus und wählt den Erzählmodus) und «Ruhig bleiben». Beide Knöpfe schliessen den Hinweis für immer (Feld `narrationHint`). Er erscheint nicht, wenn das System «Bewegung reduzieren» meldet, die Animationen aus sind oder «Ruhig» bzw. «Wie bisher» gewählt ist.
+
+**In beiden Modi:**
+- Ein Kasten erscheint, wenn sein Wort gesprochen wird (Beschriftung oder ihr erstes Wort ab 4 Zeichen, Wortanfang genügt: «Benutzers» passt zu «Benutzer»). Ein Wort gehört nur einem Element; ganze und genaue Treffer gehen vor. Ohne passendes Wort erscheint er wie bisher am Satzanfang; Pfeile, sobald Anfang und Ziel dastehen.
+- Verknüpfte Wörter im Erklärtext sind farbig und unterstrichen, im selben Farbton wie ihr Element. Maus oder Tastaturfokus auf dem Wort hebt das Element hervor und umgekehrt. Das gesprochene Wort ist fett.
+- Nummern (1, 2, 3 …) zeigen, in welcher Reihenfolge die Elemente im Schritt erschienen sind; sie bleiben stehen.
+- Spulen, Satzleiste, Sprung zu einem Schritt, Gesamtbild und Spickzettel zeigen wie bisher sofort alles des Satzes.
+- Genauigkeit: Die eingebaute Stimme meldet Wortgrenzen (wortgenau, wo der Browser sie liefert). Bei der Claude-Stimme und ohne Stimme ist der Takt geschätzt (aus Satzlänge und Tempo; bei der Claude-Stimme nach jedem Satz an ihr wirkliches Tempo angepasst). Pause hält ihn an.
+
+**Erzählmodus (mit Bewegung):** Rahmen werden mit Kreide gezeichnet, Pfeile bis zum Satzende gezogen; das gesprochene Wort fliegt aus dem Text zur Beschriftung (nicht, wenn der Text nicht sichtbar ist, z. B. im Vollbild ohne Text); der Zeiger ist ein Kreidestück und gleitet; die Kamera zoomt sanft auf das neue Element und zeigt im letzten Satz und am Schrittende wieder das Gesamtbild (nicht in schmalen Fenstern, in denen die Tafel seitlich rollt). Der Datenfluss auf Pfeilen läuft über den Rest des Satzes.
+
+**Ruhig (ohne jede Bewegung):** Der aktuelle Satz steht als Notiz auf der Tafel beim Element, von dem er handelt, mit gestrichelter Linie; ist darunter kein Platz, am nächsten freien Rand (auf vollen Tafeln dort, wo sie am wenigsten verdeckt, notfalls schmaler und gekürzt). Vorleseprogramme lesen weiterhin den Erklärtext. Klick oder Enter auf ein Element spricht seinen Satz nochmals; bei Kästen erscheint zusätzlich wie bisher «Mehr zu …».
+
 ## Quellen und Aktualität (30.11.2026)
 
 - Die gründliche Recherche (geplanter Task) verwendet nur vertrauenswürdige Quellen: zuerst den Hersteller, dann wissenschaftlich belegte Quellen (begutachtete Artikel, Übersichtsarbeiten, Leitlinien; massgebend bei Themen ausserhalb der IT), ergänzend renommierte Fachblogs. Ob ein Blog renommiert ist, beurteilt der Task selbst (Entscheid Guy). Keine Foren, Frage-Antwort-Seiten, Seiten ohne Autor oder Datum, Inhaltsfarmen.
 - Immer der neueste Stand: neuere vertrauenswürdige Quelle gilt; Widersprüche werden in der Lektion genannt; bei Cloud-Themen eine Quelle älter als 12 Monate nur, wenn es keine neuere gibt.
-- Ohne Beleg keine Aussage: Findet der Task zum Kern eines Themas keine vertrauenswürdige Quelle, schreibt er keine Lektion; der Auftrag steht dann mit «Keine vertrauenswürdige Quelle gefunden.» in der Warteschlange (die Schnellversion bleibt). Als Hersteller gelten auch Open-Source-Projekte, Normungsgremien und Behörden. Nur für aktuelle Ereignisse zählen ergänzend anerkannte Redaktionen (mindestens zwei unabhängige). Wikipedia ist kein Beleg. Von Guy am 30.11.2026 bestätigt (Redaktionen bei aktuellen Ereignissen; ohne Quelle keine Lektion).
+- Ohne Beleg keine Aussage; findet der Task zum Kern eines Themas keine vertrauenswürdige Quelle, schreibt er trotzdem eine Lektion aus Claude-Wissen, aber gekennzeichnet: Abzeichen «Nicht belegt: keine vertrauenswürdige Quelle gefunden», Stand «Schnellversion» (nicht «Recherchiert»), ohne Quellen, und der erste Satz sagt es (Entscheid Guy, 30.11.2026). Als Hersteller gelten auch Open-Source-Projekte, Normungsgremien und Behörden. Nur für aktuelle Ereignisse zählen ergänzend anerkannte Redaktionen (mindestens zwei unabhängige; von Guy bestätigt). Wikipedia ist kein Beleg.
 - Die Regeln gelten, sobald der geplante Task den neuen Text hat (am 30.11.2026 aktualisiert).
 - Unter «Quellen» stehen neu Art (Hersteller, Wissenschaft, Fachblog) und Datum jeder Quelle; bei Cloud-Themen ist eine Quelle älter als 12 Monate als «evtl. veraltet» markiert. Gilt für neu recherchierte Lektionen; bestehende zeigen ihre Quellen wie bisher ohne Zusatz.
