@@ -135,6 +135,8 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       if (!alive()) return;
       onLine(i);
       await wait(Math.max(1500, lines[i].text.length * 60));
+      await whilePaused(); // Pause im letzten Satz: der Schritt gilt erst nach «Wiedergabe» als fertig
+      if (!alive()) return;
     }
   }
 

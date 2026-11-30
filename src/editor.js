@@ -71,7 +71,10 @@ export function renderSpotEditor(el, image, { url = "" } = {}) {
       text.addEventListener("input", () => set(s.id, (q) => ({ ...q, text: text.value })));
       const nextWrap = doc.createElement("label"); nextWrap.className = "check";
       const next = doc.createElement("input"); next.type = "checkbox"; next.className = "spot-next"; next.checked = s.next;
-      next.addEventListener("change", () => { spots = spots.map((q) => ({ ...q, next: q.id === s.id ? next.checked : (next.checked ? false : q.next) })); draw(); });
+      next.addEventListener("change", () => {
+        spots = spots.map((q) => ({ ...q, next: q.id === s.id ? next.checked : (next.checked ? false : q.next) })); draw();
+        list.querySelectorAll(".spot-next")[spots.findIndex((q) => q.id === s.id)]?.focus(); // draw() ersetzt den Haken: der Fokus bleibt beim neuen Haken derselben Markierung
+      });
       nextWrap.appendChild(next); nextWrap.appendChild(doc.createTextNode("führt zum nächsten Schritt"));
       const del = doc.createElement("button"); del.type = "button"; del.className = "spot-delete"; del.textContent = "Markierung löschen";
       del.addEventListener("click", () => { spots = spots.filter((q) => q.id !== s.id); if (selected === s.id) selected = spots[0]?.id ?? null; refocus = true; draw(); });

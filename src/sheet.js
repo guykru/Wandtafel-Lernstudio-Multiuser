@@ -2,6 +2,7 @@
 import { renderScene, revealAll } from "./scene.js";
 import { sceneOf } from "./schema.js";
 import { settle } from "./anim.js";
+import { riskyCommand, FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -15,7 +16,7 @@ export function sheetData(lesson, extras = null) {
   const pr = lesson.practice ?? {};
   const practice = { requirements: (pr.requirements ?? []).map(String), pitfalls: (pr.pitfalls ?? []).map((x) => ({ symptom: String(x.symptom ?? ""), cause: String(x.cause ?? ""), fix: String(x.fix ?? "") })),
     guide: (pr.guide ?? []).map((g) => ({ title: String(g.title ?? ""), action: String(g.action ?? ""), check: String(g.check ?? ""), commands: (g.commands ?? []).map((c) => String(c.code ?? "")) })) };
-  return { title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, notes, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
+  return { fromSource: ["website", "document"].includes(lesson.sourceType), title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, notes, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
 }
 
 export function buildSheet(doc, lesson, extras = null) {
@@ -45,12 +46,14 @@ export function buildSheet(doc, lesson, extras = null) {
   }
   if (d.commands.length) {
     const box = part("sheet-commands", "Befehle");
+    if (d.fromSource) box.appendChild(el("p", "meta source-note", FROM_SOURCE)); // wie im Reiter «Befehle»
     for (const c of d.commands) {
       // Inhalte der Lektion bleiben unübersetzt, die eigene Beschriftung «Schritt N» nicht
       const row = el("div", "sheet-command");
       const label = el("p", "meta"); label.appendChild(doc.createTextNode(`Schritt ${c.step}`));
       if (c.shell) { label.appendChild(doc.createTextNode(" · ")); const sh = el("span", "", c.shell); sh.setAttribute("translate", "no"); label.appendChild(sh); }
       row.appendChild(label);
+      if (riskyCommand(c.code)) row.appendChild(el("p", "risk-note", RISK_NOTE));
       const pre = el("pre"); pre.setAttribute("translate", "no"); pre.appendChild(el("code", "", c.code)); row.appendChild(pre);
       if (c.note) { const note = el("p", "", c.note); note.setAttribute("translate", "no"); row.appendChild(note); }
       box.appendChild(row);
@@ -72,11 +75,12 @@ export function buildSheet(doc, lesson, extras = null) {
     }
     if (d.practice.guide.length) {
       box.appendChild(el("p", "meta", "Schritt-für-Schritt-Anleitung"));
-      const ol = no(el("ol"));
+      if (d.fromSource && d.practice.guide.some((g) => g.commands.length)) box.appendChild(el("p", "meta source-note", FROM_SOURCE));
+      const ol = el("ol"); // Inhalte einzeln unübersetzt: die Warnung dazwischen wird übersetzt
       for (const g of d.practice.guide) {
-        const li = el("li"); li.appendChild(el("strong", "", g.title)); li.appendChild(el("p", "", g.action));
-        for (const c of g.commands) { const pre = el("pre"); pre.appendChild(el("code", "", c)); li.appendChild(pre); }
-        if (g.check) li.appendChild(el("p", "", "✓ " + g.check));
+        const li = el("li"); li.appendChild(no(el("strong", "", g.title))); li.appendChild(no(el("p", "", g.action)));
+        for (const c of g.commands) { if (riskyCommand(c)) li.appendChild(el("p", "risk-note", RISK_NOTE)); const pre = no(el("pre")); pre.appendChild(el("code", "", c)); li.appendChild(pre); }
+        if (g.check) li.appendChild(no(el("p", "", "✓ " + g.check)));
         ol.appendChild(li);
       }
       box.appendChild(ol);
@@ -98,20 +102,21 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 // Eigenständige Datei ohne Skripte; alle Inhalte sind maskiert. labels: Überschriften in der Sprache der Oberfläche.
 export function sheetHtml(lesson, labels = {}, lang = "de", extras = null) {
-  const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", ...labels };
+  const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE, ...labels };
   const d = sheetData(lesson, extras);
+  const warn = (code) => (riskyCommand(code) ? `<p><strong>${esc(L.risk)}</strong></p>` : ""), source = d.fromSource ? `<p class="m">${esc(L.fromSource)}</p>` : ""; // Prüfhinweis und Warnung wie in der App
   const out = [`<!DOCTYPE html><html lang="${lang === "en" ? "en" : "de"}"><head><meta charset="utf-8"><title>${esc(d.title)}</title>`,
     "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;color:#111}h1{font-size:1.5em;margin:0 0 .2em}h2{font-size:1.05em;margin:1.2em 0 .3em;border-bottom:1px solid #999}pre{background:#f2f2f2;padding:.5em .7em;white-space:pre-wrap;word-break:break-word;margin:.2em 0}dt{font-weight:600}dd{margin:0 0 .4em 1em}.m{color:#555;font-size:.85em;margin:.6em 0 0}</style></head><body>",
     `<h1>${esc(d.title)}</h1>`, d.asOf ? `<p class="m">${esc(L.asOf)} ${esc(dateOf(d.asOf))}</p>` : "",
     `<h2>${esc(L.steps)}</h2><ol>${d.steps.map((s) => `<li>${esc(s.title)}</li>`).join("")}</ol>`];
   if (d.terms.length) out.push(`<h2>${esc(L.terms)}</h2><dl>${d.terms.map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.hint)}</dd>`).join("")}</dl>`);
-  if (d.commands.length) out.push(`<h2>${esc(L.commands)}</h2>${d.commands.map((c) => `<p class="m">${esc(L.step)} ${c.step}${c.shell ? " · " + esc(c.shell) : ""}</p><pre>${esc(c.code)}</pre>${c.note ? `<p>${esc(c.note)}</p>` : ""}`).join("")}`);
+  if (d.commands.length) out.push(`<h2>${esc(L.commands)}</h2>${source}${d.commands.map((c) => `<p class="m">${esc(L.step)} ${c.step}${c.shell ? " · " + esc(c.shell) : ""}</p>${warn(c.code)}<pre>${esc(c.code)}</pre>${c.note ? `<p>${esc(c.note)}</p>` : ""}`).join("")}`);
   if (d.issues.length) out.push(`<h2>${esc(L.issues)}</h2>${d.issues.map((x) => `<p><strong>${esc(x.title)}</strong>${x.text ? ": " + esc(x.text) : ""}</p>`).join("")}`);
   if (d.hasPractice) {
     out.push(`<h2>${esc(L.practice)}</h2>`);
     if (d.practice.requirements.length) out.push(`<p class="m">${esc(L.requirements)}</p><ul>${d.practice.requirements.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`);
     if (d.practice.pitfalls.length) out.push(`<p class="m">${esc(L.pitfalls)}</p><ul>${d.practice.pitfalls.map((x) => `<li><strong>${esc(x.symptom)}</strong>${[x.cause, x.fix].filter(Boolean).map((t) => " – " + esc(t)).join("")}</li>`).join("")}</ul>`);
-    if (d.practice.guide.length) out.push(`<p class="m">${esc(L.guide)}</p><ol>${d.practice.guide.map((g) => `<li><strong>${esc(g.title)}</strong><p>${esc(g.action)}</p>${g.commands.map((c) => `<pre>${esc(c)}</pre>`).join("")}${g.check ? `<p>✓ ${esc(g.check)}</p>` : ""}</li>`).join("")}</ol>`);
+    if (d.practice.guide.length) out.push(`<p class="m">${esc(L.guide)}</p>${d.practice.guide.some((g) => g.commands.length) ? source : ""}<ol>${d.practice.guide.map((g) => `<li><strong>${esc(g.title)}</strong><p>${esc(g.action)}</p>${g.commands.map((c) => `${warn(c)}<pre>${esc(c)}</pre>`).join("")}${g.check ? `<p>✓ ${esc(g.check)}</p>` : ""}</li>`).join("")}</ol>`);
   }
   if (d.notes.length) out.push(`<h2>${esc(L.notes)}</h2>${d.notes.map((n) => `<p class="m">${esc(n.question)}</p><p>${esc(n.answer)}</p>`).join("")}`);
   out.push("</body></html>");

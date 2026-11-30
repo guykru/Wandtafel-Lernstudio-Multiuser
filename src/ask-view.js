@@ -4,7 +4,7 @@ import { renderScene, revealAll } from "./scene.js";
 
 // onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
 export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, onAnswer = () => {} }) {
-  const { SVG_NS, clearMode, dictation, doc, h, keepSetting, languageOf, messageOf, onLesson, profile, sample, setDictTarget, tutorOn, voice } = ctx;
+  const { SVG_NS, clearMode, dictation, doc, h, keepSetting, languageOf, messageOf, onLesson, profile, sample, setDictTarget, speechRate, tutorOn, voice } = ctx;
   // Fragen
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
   const noteBox = h("div", {});
@@ -34,7 +34,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
       if (askInput.value === question) askInput.value = ""; // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes
-      voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
+      voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate() }); // im gewählten Sprechtempo
     } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { asking = false; }
   };
   // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung

@@ -1,8 +1,9 @@
 // Kasten «In der Praxis»: Voraussetzungen, häufige Fehler und eine Schritt-für-Schritt-Anleitung auf Wunsch.
+import { riskyCommand, FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 export const GUIDE_WAYS = [["portal", "Grafische Oberfläche (Portal, Konsole)"], ["cli", "Befehlszeile (PowerShell, CLI)"]];
 
-// note: Hinweis zum Stand; onGenerate(via) liefert die Schritte der Anleitung oder wirft; messageOf macht aus einem Fehler einen Text.
-export function buildPractice(doc, { practice, note = "", canGenerate = true, onGenerate = async () => [], messageOf = () => "Das hat nicht geklappt. Versuch es nochmals." }) {
+// fromSource: die Lektion stammt aus einer Website oder Unterlage (Prüfhinweis bei Befehlen). note: Hinweis zum Stand; onGenerate(via) liefert die Schritte der Anleitung oder wirft; messageOf macht aus einem Fehler einen Text.
+export function buildPractice(doc, { practice, fromSource = false, note = "", canGenerate = true, onGenerate = async () => [], messageOf = () => "Das hat nicht geklappt. Versuch es nochmals." }) {
   if (!practice) return null;
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const own = (n) => { n.setAttribute("translate", "no"); return n; }; // Inhalt der Lektion
@@ -38,6 +39,7 @@ export function buildPractice(doc, { practice, note = "", canGenerate = true, on
     btn.textContent = guide?.length ? "Anleitung neu erzeugen" : "Anleitung erzeugen";
     slot.replaceChildren();
     if (!guide?.length) return;
+    if (fromSource && guide.some((g) => (g.commands ?? []).length)) slot.appendChild(el("p", "meta source-note", FROM_SOURCE));
     const ol = el("ol", "guide"); ol.id = "guide-steps";
     for (const g of guide) {
       const li = el("li");
@@ -45,6 +47,7 @@ export function buildPractice(doc, { practice, note = "", canGenerate = true, on
       li.appendChild(own(el("p", "", g.action)));
       for (const c of g.commands ?? []) {
         if (c.shell) li.appendChild(own(el("p", "meta", c.shell)));
+        if (riskyCommand(c.code)) li.appendChild(el("p", "risk-note", RISK_NOTE)); // Warnung als Text, wie im Reiter «Befehle»
         const pre = own(el("pre")); pre.appendChild(el("code", "", c.code)); li.appendChild(pre);
         if (c.note) li.appendChild(own(el("p", "meta", c.note)));
       }
