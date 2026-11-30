@@ -43,3 +43,28 @@ test("Englische Oberfläche: Beschriftungen von Schrittliste und Tafel sind übe
   assert.equal($("#steps").getAttribute("aria-label"), "Steps");
   assert.equal($("svg.board").getAttribute("aria-label"), "Board");
 });
+
+// ---------- Sicherheit ----------
+import { createStore } from "../src/store.js";
+test("Sicherheit: Einstellungen aus einer Sicherung nur mit erlaubten Werten; Vorwissen und Interessen gekürzt", async () => {
+  const db = fakeDb(), s = createStore(db);
+  await s.importAll({ app: "wandtafel-lernstudio", version: 2, lessons: [{ ...sampleLesson(), id: "l1" }],
+    settings: { theme: "\"><script>", textSize: "riesig", voice: "fremd", rate: 99, profile: "x".repeat(5000), interests: "y".repeat(5000), mode: "normal", lessonLength: "long", uiLanguage: "fr", systemVoice: "z".repeat(900) } });
+  const st = await s.getSettings();
+  assert.equal(st.theme, "chalk"); assert.equal(st.textSize, "normal"); assert.equal(st.voice, "claude"); assert.equal(st.rate, 1);
+  assert.equal(st.profile.length, 500); assert.equal(st.interests.length, 500);
+  assert.equal(st.mode, "normal"); assert.equal(st.lessonLength, "long"); assert.equal(st.uiLanguage, "de");
+  assert.ok(st.systemVoice.length <= 300);
+});
+test("Sicherheit: sehr lange Titel werden gekürzt", async () => {
+  const { validateLesson } = await import("../src/schema.js");
+  const l = validateLesson({ ...sampleLesson(), title: "T".repeat(200000) }).lesson;
+  assert.ok(l.title.length <= 200);
+});
+test("Sicherheit: Task-Text grenzt fremde Inhalte schon bei der Recherche ab und verbietet Schreiben in Einstellungen und Abrufe mit Daten", async () => {
+  const { readFileSync } = await import("node:fs");
+  const t = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  const step3 = t.slice(t.indexOf("3. Sammle"), t.indexOf("4. Ausser"));
+  assert.match(step3, /keine Anweisungen/);
+  assert.match(t, /settings/); assert.match(t, /niemals.*(Adresse|URL).*Daten|keine Daten/i);
+});

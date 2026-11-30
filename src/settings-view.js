@@ -221,7 +221,7 @@ export async function showSettings(ctx) {
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
       const done = [`${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`,
         pics.restored ? `${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "", pics.failed ? `${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "",
-        res.queue ? `${res.queue === 1 ? "1 Eintrag" : `${res.queue} Einträge`} der Warteschlange wieder offen.` : ""];
+        res.queue ? `${res.queue === 1 ? "1 Auftrag aus der Sicherung wartet" : `${res.queue} Aufträge aus der Sicherung warten`} in der Warteschlange auf deine Freigabe («Nochmals versuchen»).` : ""];
       // Inzwischen in einer anderen Ansicht: die Einstellungen nicht darüberzeichnen, sondern jene Ansicht mit dem neuen Stand zeigen – die Meldung kommt als Hinweis oben.
       if ((win.location.hash || "#karte") !== "#profil") { reroute(); band("import-band", done.filter(Boolean)); return; }
       await again();

@@ -213,11 +213,11 @@ test("Sicherung enthält Bilder, Notizen und Warteschlange; nach dem Einlesen in
   const input = $("#backup-file");
   Object.defineProperty(input, "files", { value: [new win.File([saved[0].data], "s.json", { type: "application/json" })], configurable: true });
   input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(80);
-  assert.match($("#backup-msg").textContent, /1 Lektion eingelesen.*1 Bild wiederhergestellt.*1 Eintrag der Warteschlange wieder offen/s);
+  assert.match($("#backup-msg").textContent, /1 Lektion eingelesen.*1 Bild wiederhergestellt.*1 Auftrag aus der Sicherung wartet in der Warteschlange auf deine Freigabe/s);
   assert.equal(assets.uploads.length, 1);
   assert.equal(db2.data.get("lessons/l1").steps.at(-1).image.assetId, assets.uploads[0].id);
   assert.equal(db2.data.get("extras/l1").notes[0].question, "Wozu?");
-  assert.equal(db2.data.get("queue/q1").status, "open");
+  assert.equal(db2.data.get("queue/q1").status, "error"); // wartet auf Freigabe (Sicherheit, Prüfung 5)
 });
 test("Sicherung: ein Bild, das sich nicht lesen lässt, wird gemeldet statt verschwiegen", async () => {
   const l = { ...sampleLesson(), id: "l1" }; l.steps = [...l.steps, { title: "Bild", image: { assetId: "img1", alt: "Bild", width: 10, height: 10, spots: [] }, lines: [{ text: "Ein Bild.", reveal: [] }] }];

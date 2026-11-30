@@ -82,7 +82,8 @@ test("importAll stellt Notizen, eigene Karten, Warteschlange mit Text und Tipps 
   assert.deepEqual((await b.getExtras("l1")).cards, [{ front: "V", back: "H" }]);
   const queue = await b.listQueue();
   assert.equal(queue.length, 2);
-  assert.ok(queue.every((q) => q.status === "open"));
+  // Sicherheit (Prüfung 5): eingelesene Aufträge laufen nicht von selbst, sie warten auf «Nochmals versuchen»
+  assert.ok(queue.every((q) => q.status === "error" && /Sicherung/.test(q.error)));
   assert.equal(db.data.get(`queueText/${qid}_1`).text.length, 5000);
   assert.deepEqual(await b.getTips(), [{ topic: "FSLogix", why: "passt" }]);
   assert.equal(res.queue, 2);
@@ -104,7 +105,7 @@ test("importAll: Warteschlange ohne passende Lektion, mit schon vorhandener Lekt
   const queue = await b.listQueue();
   assert.deepEqual(queue.map((q) => q.id).sort(), ["q3", "q7"]);
   const q3 = queue.find((q) => q.id === "q3");
-  assert.equal(q3.status, "open"); assert.equal(q3.startedAt, undefined); assert.equal(q3.createdAt, "2026-11-27T10:00:00.000Z");
+  assert.equal(q3.status, "error"); assert.match(q3.error, /Sicherung/); assert.equal(q3.startedAt, undefined); assert.equal(q3.createdAt, "2026-11-27T10:00:00.000Z");
   assert.equal(queue.find((q) => q.id === "q7").status, "error");
   assert.deepEqual((await b.getTips()).map((t) => t.topic), ["Eigener Tipp"], "eigene Tipps bleiben");
 });

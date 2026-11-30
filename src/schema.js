@@ -317,7 +317,7 @@ export function validateLesson(raw) {
     schemaVersion: 1,
     id: str(r.id),
     language: lang,
-    title: str(r.title, "Ohne Titel") || "Ohne Titel",
+    title: (str(r.title, "Ohne Titel") || "Ohne Titel").slice(0, 200),
     topic: str(r.topic, str(r.title)),
     status: r.status === "researched" ? "researched" : "quick",
     asOf: /^\d{4}-\d{2}-\d{2}$/.test(str(r.asOf)) ? r.asOf : "",
