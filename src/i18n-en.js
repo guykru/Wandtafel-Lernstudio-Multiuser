@@ -1260,7 +1260,8 @@ export const EN = new Map([
 ["Gross", "Large"],
 ["Textgrösse (Erklärtext, Begriffe)", "Text size (explanation, terms)"],
 ["Automatisch (wie das System)", "Automatic (like the system)"],
-["Hell", "Light"]
+["Hell", "Light"],
+["1 Begriff", "1 term"], ["Wird erwähnt in:", "Mentioned in:"], ["Öffnen", "Open"], ["Bild wählen", "Choose image"], ["Unterthema", "subtopic"], ["Unterthemen", "subtopics"]
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
@@ -1566,5 +1567,6 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 [
 "^nächster Lauf kurz nach (.+)$",
 "next run shortly after $1"
-]
+],
+["^(\\d+) Begriffe$", "$1 terms"], ["^Öffnen: (.+)$", "Open: $1"]
 ]).map(([re, to]) => [new RegExp(re, "u"), to]);

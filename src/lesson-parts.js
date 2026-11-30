@@ -84,13 +84,13 @@ export function sheetPart(ctx, lesson, id) {
 export function backlinksPart(ctx, cur) {
   const { h, safe, store, onLesson, allLessons, openLesson } = ctx;
   // Rückverweise: wo diese Lektion erwähnt wird
-  const backBox = h("section", { id: "backlinks", "aria-label": "Rückverweise" });
+  const backBox = h("section", { id: "backlinks", class: "low-row", "aria-label": "Rückverweise" });
   backBox.hidden = true;
   safe(() => store.listEdges(), []).then((edges) => {
     if (!onLesson(cur)) return;
     const from = backlinks(allLessons(), edges, cur.id);
     backBox.hidden = from.length === 0;
-    backBox.replaceChildren(h("h3", { class: "hand", text: "Wird erwähnt in" }), h("div", { class: "chips" }, ...from.map((l) => h("button", { type: "button", class: "chip", translate: "no", text: l.title, onclick: () => openLesson(l.id, { play: false }) }))));
+    backBox.replaceChildren(h("span", { class: "meta low-label", text: "Wird erwähnt in:" }), ...from.map((l) => h("button", { type: "button", class: "chip", translate: "no", text: l.title, onclick: () => openLesson(l.id, { play: false }) })));
   });
   return backBox;
 }

@@ -327,6 +327,7 @@ export function createMapView(ctx) {
           h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }));
       }
       listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
+      mapParts?.mapTools.classList.toggle("list-on", listOn);
       listSel.hidden = !listOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
       listBox.hidden = !listOn || lessons.length === 0;
       mapWrap.hidden = listOn;
@@ -354,7 +355,7 @@ export function createMapView(ctx) {
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
     mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
-    mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
+    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn)); // zusammen: in der Liste rechts, auch beim Umbruch
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });

@@ -119,3 +119,25 @@ test("buildTopicList: eine Lektion ohne Titel bekommt einen Platzhalter; zugekla
   assert.equal(doc.querySelector('li[data-id="x"] button.linklike').textContent, "(ohne Titel)");
   assert.equal(closed.size, 0);
 });
+
+// Mockup A (30.11.2026): Zeilen mit Fortschrittsbalken, Abzeichen, Häkchen bei fertigen Lektionen.
+test("buildTopicList A: Balken und «2 / 4» rechts, Zahl der Unterthemen als Abzeichen", () => {
+  const { $ } = setup();
+  const row = $('li[data-id="a"] > .topic-row');
+  const bar = row.querySelector(".topic-bar");
+  assert.equal(bar.getAttribute("aria-hidden"), "true");
+  assert.equal(bar.querySelector("i").style.width, "50%");
+  const count = row.querySelector(".topic-count");
+  assert.equal(count.textContent, "2 / 4 gesehen");
+  assert.equal(count.querySelector(".sr-only").textContent, " gesehen", "«gesehen» nur für Vorleseprogramme");
+  const subs = row.querySelector(".badge.topic-subs");
+  assert.equal(subs.textContent, "2 Unterthemen");
+  assert.equal(subs.querySelector(".sr-only").textContent, " Unterthemen");
+  assert.equal($('li[data-id="d"] > .topic-row .topic-bar i').style.width, "0%", "ohne Schritte leer");
+});
+test("buildTopicList A: fertige Lektion hat ein Häkchen; fällige Karten als hervorgehobenes Abzeichen", () => {
+  const { $ } = setup({ progress: { a: { seen: [0, 1, 2, 3] } }, due: new Map([["c", 3]]) });
+  assert.ok($('li[data-id="a"] > .topic-row').classList.contains("done"));
+  assert.ok(!$('li[data-id="c"] > .topic-row').classList.contains("done"));
+  assert.equal($('li[data-id="c"] > .topic-row .badge.topic-due').textContent, "3 Karten fällig");
+});

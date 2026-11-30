@@ -19,6 +19,24 @@ export function splitText(text, limit = TTS_LIMIT) {
 
 // fallback(): true, wenn bei Limit oder Ausfall die eingebaute Stimme einspringen soll (Schalter in den Einstellungen).
 // onNotice(code): die Claude-Stimme ist ausgefallen und der Grund soll sichtbar werden. clock: Uhr in Millisekunden (für Tests).
+// Sprache, mit der eine Zeile gelesen wird. Ohne Angabe rät die Claude-Stimme je Zeile und hält einen deutschen Satz
+// voller englischer Fachbegriffe manchmal für Englisch (englischer Akzent). Darum geht jede Zeile mit Sprache hinaus:
+// ohne oder mit unbrauchbarer Angabe Deutsch; ein Satz, der als fremdsprachig markiert ist, aber deutsche Füllwörter
+// enthält, ist in Wahrheit Deutsch mit Fachbegriffen.
+// Eindeutig deutsche Füllwörter (nicht auch niederländisch, dänisch oder englisch wie die, den, der, im, mit).
+const GERMAN = /(?:^|[^\p{L}])(?:das|und|ist|sind|nicht|ein|eine|einen|einem|einer|wird|werden|auf|für|bei|zum|zur|vom|oder|auch|sich|nach|über|haben|kann|muss|wenn|dann|weil|dieser|diese|dieses|erhalten|braucht)(?=$|[^\p{L}])/giu;
+// Weitere deutsche Wörter, die allein nichts beweisen, zusammen mit einem eindeutigen aber schon.
+const WEAK = /(?:^|[^\p{L}])(?:der|die|den|dem|des|im|mit)(?=$|[^\p{L}])/giu;
+export function speechLanguage(line) {
+  const m = /^([a-z]{2})(?:[-_]([a-z]{2}))?$/i.exec(String(line?.language ?? "").trim());
+  if (!m) return "de";
+  const lang = m[1].toLowerCase() + (m[2] ? "-" + m[2].toUpperCase() : "");
+  if (lang.startsWith("de")) return lang;
+  const text = String(line?.text ?? "");
+  const strong = text.match(GERMAN)?.length ?? 0, weak = text.match(WEAK)?.length ?? 0;
+  return strong >= 2 || (strong >= 1 && (weak >= 1 || /[äöüÄÖÜ]/.test(text))) ? "de" : lang;
+}
+
 export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts;
@@ -68,7 +86,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   async function speakClaude(lines, from, onLine, rate, alive) {
     // Stücke bilden, dann in Aufrufe bis TTS_LIMIT packen
     const parts = [];
-    lines.forEach((l, i) => { if (i >= from) for (const t of splitText(l.text)) parts.push({ text: t, language: l.language, id: String(i) }); });
+    lines.forEach((l, i) => { if (i >= from) for (const t of splitText(l.text)) parts.push({ text: t, language: speechLanguage(l), id: String(i) }); });
     let last = -1;
     lineCb = (id) => { const i = Number(id); if (alive() && Number.isInteger(i) && i !== last) { last = i; onLine(i); } };
     let batch = [], size = 0;
@@ -97,7 +115,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         if (!alive() || i >= lines.length) return resolve();
         const u = new Utt(lines[i].text);
         utterance = u;
-        const lang = lines[i].language || "de";
+        const lang = speechLanguage(lines[i]);
         const own = lang === "de" ? chosenVoice() : undefined;
         if (own) { u.voice = own; u.lang = own.lang; }
         else u.lang = LANG[lang] ?? lang;

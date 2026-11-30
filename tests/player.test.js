@@ -435,3 +435,17 @@ test("wachsende Lektion: «Am Stück anhören» läuft in neue Schritte weiter, 
   player.more(); await tick(); await tick(); await tick();
   assert.equal(steps.at(-1), 3, "läuft durch beide neuen Schritte");
 });
+test("Bildschritt: nach «Stopp» blinkt keine Markierung weiter (Prüfung Animationen)", async () => {
+  const { player, imageEl } = setup({ mutate: withImage, wait: hang });
+  player.go(1); await tick();
+  assert.equal(imageEl.querySelector('[data-spot="s1"]').classList.contains("pulse"), true);
+  player.stop(); await tick();
+  assert.equal(imageEl.querySelectorAll(".spot.pulse").length, 0);
+});
+test("stop(): Kreidezeiger weg und ein laufender Ablauf hält an (Nachprüfung)", async () => {
+  const { player, svg } = setup({ wait: hang });
+  player.go(0); await tick();
+  player.stop(); await tick();
+  assert.equal(svg.querySelectorAll(".focus").length, 0);
+  assert.equal(svg.querySelector(".flowdot"), null);
+});

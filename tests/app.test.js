@@ -234,6 +234,8 @@ test("gespeicherter Fortschritt: Lektion öffnet beim ersten ungesehenen Schritt
   // Nur das Häkchen des eben gesehenen Schritts erscheint mit Bewegung, nicht die von früher
   const btns = [...win.document.querySelectorAll(".steps button")];
   assert.deepEqual(btns.slice(0, 3).map((b) => [b.classList.contains("seen"), b.classList.contains("fresh")]), [[true, false], [true, false], [true, true]]);
+  await tick(750); // die Bewegung läuft nur einmal: danach ist «fresh» weg, sonst spränge das Häkchen nach dem Fokusmodus erneut
+  assert.equal(btns[2].classList.contains("fresh"), false);
 });
 test("Wiedergabe-Knopf zeigt nach dem Ende eines Schritts wieder «Wiedergabe»", async () => {
   const db = seeded(); db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false });
@@ -437,7 +439,7 @@ test("Lektion zeigt «Wie weiter?» mit den Tipps der Lektion", async () => {
   const db = seeded({ next: NEXT });
   const { $, $$, win } = await boot({ caps: { db } });
   await openL1($, win);
-  assert.deepEqual($$("#next .tip").map((b) => b.textContent), ["Windows 365", "Scaling Plan"]);
+  assert.deepEqual($$("#next .tip-title").map((b) => b.textContent), ["Windows 365", "Scaling Plan"]);
   assert.match($("#next").textContent, /Cloud-PC als Alternative/);
 });
 test("Lektion ohne Tipps zeigt den Abschnitt nicht", async () => {
@@ -692,7 +694,7 @@ test("Antwort mit Skizze: das kleine Tafelbild steht in der Notiz", async () => 
   assert.equal($(".note svg.mini").querySelectorAll("[data-el]").length, 2);
 });
 test("«Ablauf abspielen» erscheint nur bei Schritten mit Ablauf", async () => {
-  const db = quiet(fakeDb()); const l = sampleLesson(); l.steps[0].flow = ["a", "b"]; db.data.set("lessons/l1", { ...l, id: "l1" });
+  const db = quiet(fakeDb()); db.data.set("settings/main", { ...db.data.get("settings/main"), calm: false }); /* bei ruhiger Darstellung gibt es keinen Ablauf */ const l = sampleLesson(); l.steps[0].flow = ["a", "b"]; db.data.set("lessons/l1", { ...l, id: "l1" });
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win);
   assert.equal($('[data-act="flow"]').hidden, false);
@@ -1444,7 +1446,8 @@ test("englische Oberfläche lässt Inhalte in Ruhe: Lektion «Einstellungen» au
   await openL1($, win); await tick(20);
   assert.equal($("#issues .issue strong").textContent, "Speichern");
   assert.equal($("#issues .issue p").textContent, "Abbrechen");
-  assert.equal($("#next .chip").textContent, "Recherche");
+  assert.equal($("#next .tip-title").textContent, "Recherche");
+  assert.equal($("#next .tip").textContent, "Create lesson");
   assert.equal($('#issues [data-act="troubleshoot"]').textContent, "Explain the troubleshooting path");
 });
 test("«Neu erzeugen»: eine unvollständige Fassung ersetzt die Lektion nicht; während des Laufs ist der Knopf gesperrt; recherchierte Lektionen haben ihn nicht", async () => {

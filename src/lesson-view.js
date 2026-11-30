@@ -1,4 +1,5 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
+import { lowerPart } from "./lesson-lower.js";
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from "./schema.js";
 import { createGrowth, watchIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
@@ -238,8 +239,8 @@ export function showLesson(ctx) {
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
-      flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
-    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
+      flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm"); }, /* ruhige Darstellung: kein Ablauf */
+    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); } });
   cur.player = player;
@@ -353,7 +354,7 @@ export function showLesson(ctx) {
         if (e?.code !== "left" && onLesson(cur)) say(messageOf(e));
       } finally { adding = false; addBtn.disabled = false; }
     });
-    addBox = h("div", { class: "newtopic" }, h("label", { for: "add-image-file", class: "hand", text: "Bild als neuen Schritt hinzufügen" }), file,
+    addBox = h("div", { class: "newtopic" }, h("label", { for: "add-image-file", text: "Bild wählen" }), file,
       h("label", { class: "check" }, hold, "nicht an Claude senden"), h("div", { class: "controls" }, addBtn),
       h("p", { class: "meta", text: canSendImages ? "Das Bild wird privat gespeichert und zum Erklären an Claude gesendet." : "Das Bild wird privat gespeichert. Du beschriftest es selbst." }));
   }
@@ -416,7 +417,7 @@ export function showLesson(ctx) {
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
   const noRegen = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
   // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.
-  function lockBuilding(on) { regenBtn.hidden = on || noRegen; if (addBox) addBox.hidden = on; }
+  function lockBuilding(on) { regenBtn.hidden = on || noRegen; if (addBox) { addBox.hidden = on; if (addBox.parentElement) addBox.parentElement.hidden = on; } }
   lockBuilding(growth.building());
   const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
@@ -428,10 +429,6 @@ export function showLesson(ctx) {
     const t = doc.getElementById("tutor"); if (t) t.checked = tutorOn();
   };
   cur.applyMode();
-  // Begriffe: eine Liste, Knopf zum Vertiefen mit der Erklärung daneben
-  const chips = h("dl", { id: "glossary", class: "chips glossary", translate: "no", "aria-label": "Begriffe zum Vertiefen" },
-    ...lesson.terms.flatMap((t) => [h("dt", {}, h("button", { type: "button", class: "chip", text: t.term, onclick: () => branch(t.term) })), h("dd", { text: t.hint || "" })]));
-
   view.replaceChildren(...[
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
@@ -449,11 +446,7 @@ export function showLesson(ctx) {
       tabs.panel("text", nextUp, spoken), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
-    lesson.terms.length ? h("h3", { class: "hand", text: "Begriffe zum Vertiefen" }) : null, lesson.terms.length ? chips : null,
-    lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
-      ...lesson.next.map((t) => h("p", { translate: "no" }, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
-        t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
-    backBox, addBox, h("p", {}, deleteBtn)].filter(Boolean));
+    ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn })].filter(Boolean));
   // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {

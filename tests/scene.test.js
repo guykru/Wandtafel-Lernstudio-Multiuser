@@ -167,3 +167,14 @@ test("pointAt zeigt nicht auf ein Element, das noch nicht an der Tafel steht", (
   pointAt(svg, "a");
   assert.equal(svg.querySelector("g.pointer").classList.contains("hidden"), false);
 });
+test("playFlow: bei «Ruhiger Darstellung» kein Punkt und kein Wechsel der Stationen (Prüfung Animationen)", async () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  renderScene(svg, scene()); revealAll(svg);
+  win.document.documentElement.classList.add("calm");
+  let waits = 0;
+  const r = await playFlow(svg, ["a", "b"], { wait: async () => { waits++; } });
+  assert.equal(r, "done");
+  assert.equal(waits, 0);
+  assert.equal(svg.querySelector(".flowdot"), null);
+  assert.equal(svg.querySelectorAll(".station").length, 0);
+});

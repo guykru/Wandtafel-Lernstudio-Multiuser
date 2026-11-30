@@ -622,7 +622,7 @@ kbd { font: inherit; font-size: 0.85rem; border: 1px solid var(--line); border-b
 .info-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 
 /* Landkarte unten: Lernpfade, Rückblick, Tipps (30.11.2026) */
-#paths, section.week { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+#paths, section.week, .low-box { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
 .box-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; } .box-head h3 { margin: 0; } .box-head > button { margin-left: auto; } .box-head .msg { margin-left: auto; } .box-head .msg + button { margin-left: 0; }
 button.linklike { border: 0; padding: 6px 4px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 #paths .path { display: grid; grid-template-columns: minmax(0, 220px) minmax(60px, 1fr) max-content minmax(0, 300px); gap: 16px; align-items: center; margin: 0; padding: 10px 0; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); }
@@ -634,12 +634,12 @@ button.linklike { border: 0; padding: 6px 4px; color: var(--accent); text-decora
 .week-top { display: flex; align-items: flex-end; gap: 12px 28px; flex-wrap: wrap; } .week-top h3 { margin: 0 8px 0 0; align-self: center; }
 .stat { display: grid; } .stat .num { font-size: 26px; font-weight: 700; line-height: 1; color: var(--accent); } .stat .meta { margin: 2px 0 0; }
 section.week .chips { margin: 12px 0 0; align-items: center; } section.week > p.meta { margin: 10px 0 0; }
-#tips .tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#tips .tips, .low-box .tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tip-card { display: flex; flex-direction: column; gap: 6px; background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 16px; }
 .tip-card .tip-title, .tip-card .tip-why { overflow-wrap: anywhere; } .tip-card .tip-why { flex: 1; margin: 0; line-height: 1.45; } .tip-card .tip { align-self: flex-start; margin-top: 4px; }
 .icon-refresh::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; background: currentColor; -webkit-mask: var(--ic-refresh) center / contain no-repeat; mask: var(--ic-refresh) center / contain no-repeat; }
 :root { --ic-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7'/%3E%3Cpath d='M21 4v5h-5'/%3E%3C/svg%3E"); }
-@media (max-width: 760px) { #paths .path { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; } #paths .path .path-bar { grid-column: 1 / -1; grid-row: 2; } #paths .path-next, #paths .path-done { grid-column: 1 / -1; justify-self: start; } #tips .tips { grid-template-columns: minmax(0, 1fr); } .week-top h3 { flex-basis: 100%; } }
+@media (max-width: 760px) { #paths .path { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; } #paths .path .path-bar { grid-column: 1 / -1; grid-row: 2; } #paths .path-next, #paths .path-done { grid-column: 1 / -1; justify-self: start; } #tips .tips, .low-box .tips { grid-template-columns: minmax(0, 1fr); } .week-top h3 { flex-basis: 100%; } }
 @media print { #paths, section.week, #tips { display: none; } }
 :root.focus-mode #intro { display: none; }
 :root:has(.playbar) .undo-stack { bottom: 132px; }
@@ -666,3 +666,48 @@ svg.map .node:hover .trash, svg.map .node:focus .trash, svg.map .node.show-trash
 .form fieldset { min-width: 0; } .form select { max-width: 100%; }
 body:has(.undo-stack .undo-band) .app { padding-bottom: 160px; }
 #set-queue-task[aria-invalid="true"] { border-color: #E07A6A; }
+
+/* Lektion unten im Stil der Landkarte (30.11.2026) */
+#terms #glossary { margin: 0; gap: 0 16px; }
+#terms #glossary dt, #terms #glossary dd { padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); }
+@media (max-width: 600px) { #terms #glossary dd { border-top: 0; padding-top: 0; margin-bottom: 0; } }
+.low-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0; }
+.low-row .low-label { margin-right: 4px; }
+.low-add { margin: 14px 0; }
+.low-add > summary { cursor: pointer; display: inline-block; padding: 8px 14px; border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 10px; list-style: none; }
+.low-add > summary::-webkit-details-marker { display: none; }
+.low-add > summary::before { content: "+ "; }
+.low-add[open] > summary::before { content: "– "; }
+.low-delete { margin: 18px 0 0; }
+@media print { .low-box#next, .low-add, .low-delete, .low-row { display: none; } }
+
+/* Prüfung der Animationen (30.11.2026) */
+svg.board .gone.now { transition: none; }
+@media (prefers-reduced-motion: reduce) { svg.board .el-group.draw .stroke, svg.board .draw .icon, svg.board .flowdot { animation: none; transition: none; } svg.map .node .trash { transition: none; } }
+@media print { #print-root svg.board rect.countbar { fill: #000 !important; } }
+
+/* Liste «Nach Thema», Mockup A (30.11.2026): ruhige Zeilen, Balken und Stand rechts, Abzeichen, feine Führungslinie, Papierkorb beim Darüberfahren */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.topiclist .topic-row { align-items: center; gap: 12px; padding: 8px 6px; border-bottom: 0; border-radius: 8px; }
+.topiclist > li + li > .topic-row { border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent); }
+.topiclist .topic-row:hover { background: color-mix(in srgb, var(--chalk) 5%, transparent); }
+.topiclist ul { border-left: 1px dashed color-mix(in srgb, var(--line) 55%, transparent); margin-left: 13px; padding-left: 6px; }
+.topiclist .topic-main { align-items: center; gap: 4px 8px; }
+.topiclist .topic-row .linklike { text-decoration: none; }
+.topiclist .topic-row .linklike:hover, .topiclist .topic-row .linklike:focus-visible { text-decoration: underline; }
+.topiclist .topic-row.done .linklike::after { content: " ✓"; content: " ✓" / ""; color: var(--accent); } /* nur Bild: der Stand steht schon in «n / n gesehen» */
+.topiclist .badge { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--line) 30%, transparent); color: var(--chalk-dim); }
+.topiclist .badge.topic-due { background: var(--accent); color: var(--accent-ink); }
+.topic-bar { flex: 0 0 120px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 35%, transparent); overflow: hidden; }
+.topic-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.topiclist .topic-count { flex: 0 0 auto; min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.topiclist .row-delete { margin-left: 0; opacity: 0; }
+.topiclist .topic-row:hover .row-delete, .topiclist .row-delete:focus-visible { opacity: 1; }
+@media (hover: none) { .topiclist .row-delete { opacity: .65; } }
+@media (max-width: 600px) { .topic-bar { flex-basis: 56px; } .topiclist ul { margin-left: 6px; padding-left: 4px; } }
+@media (forced-colors: active) { .topic-bar i { background: Highlight; } .topiclist .row-delete { opacity: 1; } }
+
+/* «Als Karte» bleibt in der Liste rechts wie «Als Liste»; Abstand zwischen Eingabe und «Oder aus:» (30.11.2026) */
+.maptools .view-tools { display: flex; flex-wrap: wrap; gap: inherit; align-items: center; }
+.maptools.list-on .view-tools { margin-left: auto; }
+#new-form .sources { margin-top: 14px; }
