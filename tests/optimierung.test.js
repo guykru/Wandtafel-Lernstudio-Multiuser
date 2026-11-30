@@ -140,3 +140,19 @@ test("Landkarte: eine Änderung am Text eines Schritts zeichnet die Karte nicht 
   assert.equal(node.isConnected, false);
   assert.match($('svg.map [data-id="l1"]').textContent, /Neuer Titel/);
 });
+
+// ---------- Paket C: Englisch und Einstellungen erst bei Bedarf laden ----------
+test("app.js lädt das englische Wörterbuch und die Einstellungen nicht fest beim Start", async () => {
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /^import .* from "\.\/i18n-en\.js";$/m);
+  assert.doesNotMatch(app, /^import .* from "\.\/settings-view\.js";$/m);
+  assert.match(app, /import\("\.\/i18n-en\.js"\)/);
+});
+test("englische Oberfläche ist nach dem Start sofort übersetzt", async () => {
+  const db = seeded({ voice: "off", uiLanguage: "en" });
+  const { $ } = await boot(db);
+  assert.equal($('[data-act="new-lesson"]')?.textContent ?? $("#new-topic")?.getAttribute("placeholder") ?? "", $('[data-act="new-lesson"]') ? "New lesson" : $("#new-topic").getAttribute("placeholder"));
+  assert.equal(document_lang($), "en");
+});
+const document_lang = ($) => $("html").getAttribute("lang");

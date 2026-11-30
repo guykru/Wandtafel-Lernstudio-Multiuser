@@ -8,10 +8,8 @@ import { createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { createQueueRunner, runText } from "./queue-run.js";
 import { createTranslator } from "./i18n.js";
-import { EN, EN_PATTERNS } from "./i18n-en.js";
 import { createMapView } from "./map-view.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
-import { showSettings as showSettingsView } from "./settings-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
 import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
@@ -140,13 +138,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
   applyTheme(settingsLoaded ? state.settings.theme : startTheme);
   // Sprache der Bedienoberfläche: Deutsch im Code, Englisch als Übersetzung an Ort und Stelle
-  const translator = createTranslator(root, EN, EN_PATTERNS);
-  const applyUiLanguage = (lang) => {
+  // Das englische Wörterbuch (rund 86 KB) lädt erst, wenn Englisch gewählt ist.
+  const translator = createTranslator(root);
+  let english = null;
+  const loadEnglish = () => (english ??= import("./i18n-en.js").then((m) => { translator.load(m.EN, m.EN_PATTERNS); }));
+  const applyUiLanguage = async (lang) => {
     const en = lang === "en";
     doc.documentElement.lang = en ? "en" : "de";
-    if (en) translator.enable(); else translator.disable();
+    if (en) { await loadEnglish(); if (doc.documentElement.lang === "en") translator.enable(); } else translator.disable();
   };
-  applyUiLanguage(state.settings.uiLanguage);
+  await applyUiLanguage(state.settings.uiLanguage);
   // Animationen in Lektionen: jede Art lässt sich abschalten (Klasse am Wurzelelement, den Rest erledigt das CSS).
   const applyAnims = () => { for (const k of ["Flow", "State", "Swap", "Zoom", "Count", "Feedback"]) doc.documentElement.classList.toggle(`no-anim-${k.toLowerCase()}`, state.settings.anim === false || state.settings[`anim${k}`] === false); };
   const applyText = () => { const t = state.settings.textSize; if (t === "large" || t === "xlarge") doc.documentElement.setAttribute("data-text", t); else doc.documentElement.removeAttribute("data-text"); };
@@ -341,7 +342,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
   const settingsCtx = { autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
-  async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
+  async function showSettings() { mapView.clear(); const { showSettings: show } = await import("./settings-view.js"); await show(settingsCtx); } // lädt erst beim ersten Öffnen
 
   const mapCtx = { changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
