@@ -50,3 +50,26 @@ test("Sicherung: narration geht mit, unbekannte Werte werden abgewiesen", async 
 test("Englische Oberfläche: neue Texte sind übersetzt", () => {
   for (const t of ["Schrift, Stimme und Tafel", "Erzählmodus (mit Bewegung)", "Ruhig: Satz am Kasten", "Wie bisher (pro Satz)"]) assert.ok(EN.has(t), t);
 });
+
+const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+test("Lektion: Standard Erzählmodus – Wörter verknüpft, Element und Wort im selben Farbton; «Wie bisher» ohne", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "off", autoPlay: false, calm: false });
+  const { win, $ } = await boot(db);
+  await openL1($, win);
+  await waitFor(() => $(".spoken [data-link]"));
+  const link = $('.spoken [data-link="a"]');
+  const tint = [...link.classList].find((c) => /^tint-\d$/.test(c));
+  assert.ok($('svg.board [data-el="a"]').classList.contains(tint));
+  assert.equal($("svg.board").getAttribute("data-narr"), "story");
+  db.data.set("settings/main", { voice: "off", autoPlay: false, narration: "classic" });
+  const second = await boot(db);
+  await openL1(second.$, second.win);
+  assert.equal(second.$(".spoken [data-link]"), null);
+  assert.equal(second.$("svg.board").hasAttribute("data-narr"), false);
+});
+test("Lektion: «Ruhige Darstellung» macht aus dem Erzählmodus den ruhigen Modus", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "off", autoPlay: false, calm: true });
+  const { win, $ } = await boot(db);
+  await openL1($, win);
+  assert.equal($("svg.board").getAttribute("data-narr"), "calm");
+});

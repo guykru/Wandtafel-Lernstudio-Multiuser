@@ -847,3 +847,16 @@ svg.board .gone.now { transition: none; }
 /* Unterzeile enger gesetzt, wenn sie sonst nicht in den Kasten passt */
 svg.board text.sub.tight { font-size: 15px; }
 :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tight { font-size: 12px; }
+
+/* ---------- Erzählmodus (30.11.2026): Verknüpfung Text ↔ Tafel, Notiz, Nummern, Bewegung (src/narrate.js, src/narrate-board.js) ---------- */
+/* Farbtöne: Kontrast ≥ 4.5:1 auf allen Designs (geprüft in tests/narrate.test.js) */
+:root { --tint-1:#D9C7F2; --tint-2:#8EC1F0; --tint-3:#F0B46E; --tint-4:#7FD1BE; --tint-5:#F2A7B8; --tint-6:#C8DC86; }
+:root[data-theme="paper"] { --tint-1:#6B3FA0; --tint-2:#1F5C99; --tint-3:#8A4B00; --tint-4:#0B6655; --tint-5:#A3324F; --tint-6:#4A6410; }
+.tint-1 { --tint: var(--tint-1); } .tint-2 { --tint: var(--tint-2); } .tint-3 { --tint: var(--tint-3); } .tint-4 { --tint: var(--tint-4); } .tint-5 { --tint: var(--tint-5); } .tint-6 { --tint: var(--tint-6); }
+.spoken .w.link { color: var(--tint); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.spoken .w.said { font-weight: 700; }
+.spoken .w.linked { background: color-mix(in srgb, var(--tint) 22%, transparent); border-radius: 4px; }
+svg.board .el.tinted .stroke, svg.board .el.tinted .icon * { stroke: var(--tint); }
+svg.board .el.tinted text.lbl, svg.board .el.tinted text.lbl.small { fill: var(--tint); }
+svg.board .el.tinted.focus .stroke { stroke-width: 4.5; }
+svg.board .el.linked .stroke { stroke-width: 5.5; } svg.board .el.linked text.lbl { font-weight: 700; }
