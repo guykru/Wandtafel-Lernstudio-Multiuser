@@ -140,6 +140,7 @@ export function showLesson(ctx) {
     const t = String(topic ?? "").trim();
     if (!t || editing()) return;
     player.pause(); updatePlay();
+    const from = doc.activeElement; // «Schliessen» gibt den Fokus dorthin zurück
     moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => { moreBox.replaceChildren(); sendQuestion(`Was ist «${t}» und welche Rolle spielt es hier?`); } }),
@@ -148,7 +149,7 @@ export function showLesson(ctx) {
           moreBox.replaceChildren();
           try { if (!getLater().includes(t)) await keepLater([...getLater(), t]); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
         } }),
-        h("button", { type: "button", text: "Schliessen", onclick: () => moreBox.replaceChildren() }))));
+        h("button", { type: "button", text: "Schliessen", onclick: () => { moreBox.replaceChildren(); if (from?.isConnected) from.focus?.({ preventScroll: true }); } }))));
     moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur
   };
   const topicOf = (id) => {

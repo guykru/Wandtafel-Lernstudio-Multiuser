@@ -41,3 +41,14 @@ test("gescanntes PDF ohne Text → Fehler no_text", async () => {
 test("kaputtes PDF → Fehler bad_pdf", async () => {
   await assert.rejects(extractPdfText(file, { pdfjs: { getDocument: () => ({ promise: Promise.reject(new Error("x")) }) } }), { code: "bad_pdf" });
 });
+test("nextRun stimmt auch in den Nächten der Zeitumstellung", () => {
+  assert.equal(nextRun(new Date("2026-10-24T20:30:00Z")).toISOString(), "2026-10-25T06:00:00.000Z"); // 22:30 Sommerzeit → 07:00 Winterzeit
+  assert.equal(nextRun(new Date("2026-03-28T21:30:00Z")).toISOString(), "2026-03-29T05:00:00.000Z"); // 22:30 Winterzeit → 07:00 Sommerzeit
+});
+test("die PDF-Bibliothek wird mit Prüfsumme geladen", async () => {
+  let script = null;
+  const doc = { createElement: () => (script = {}), head: { appendChild(s) { queueMicrotask(() => s.onerror()); } } };
+  await assert.rejects(extractPdfText({ arrayBuffer: async () => new ArrayBuffer(1) }, { doc }));
+  assert.match(script.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+  assert.equal(script.crossOrigin, "anonymous");
+});

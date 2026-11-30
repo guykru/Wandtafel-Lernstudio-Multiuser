@@ -159,3 +159,10 @@ test("renderMap: ein abgebrochenes Ziehen (pointercancel) lässt den Punkt nicht
   assert.equal(moves.length, 0);
   assert.ok(before);
 });
+test("Kreis mit Zugang von aussen: die Lektion hängt unter dem Thema ausserhalb des Kreises statt als eigenes Hauptthema", () => {
+  const ls = [{ id: "a", title: "A" }, { id: "b", title: "B" }, { id: "x", title: "X" }];
+  const t = topicTree(ls, [{ from: "a", to: "b" }, { from: "b", to: "a" }, { from: "x", to: "a" }]);
+  assert.deepEqual(t.map((n) => n.lesson.id), ["x"]);
+  assert.deepEqual(t[0].children.map((n) => n.lesson.id), ["a"]);
+  assert.deepEqual(t[0].children[0].children.map((n) => n.lesson.id), ["b"]);
+});

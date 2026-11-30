@@ -2277,3 +2277,33 @@ test("Animationen: solange «Ruhige Darstellung» an ist, sind die Schalter gesp
   assert.equal($("#set-anim").disabled, true); assert.equal($("#set-animFlow").disabled, true);
   assert.match($("#anim-set").textContent, /«Ruhige Darstellung» ist an/);
 });
+
+// ---------- ältere offene Punkte ----------
+test("Sicherung einlesen und inzwischen die Ansicht wechseln: die Meldung erscheint trotzdem, als schliessbarer Hinweis", async () => {
+  const { $, win } = await threeLessons();
+  win.location.hash = "#profil"; await tick(40);
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "neu1" }] });
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]);
+  win.location.hash = "#karte"; await tick(200);
+  const band = win.document.querySelector("#import-band");
+  assert.match(band.textContent, /1 Lektion eingelesen/);
+  band.querySelector("button").click();
+  assert.equal(win.document.querySelector("#import-band"), null);
+});
+test("Landkarte: wird sie neu gezeichnet, bleibt der Fokus auf derselben Lektion", async () => {
+  const { $, win } = await threeLessons();
+  const node = win.document.querySelector("svg.map .node"); const id = node.getAttribute("data-id");
+  node.focus();
+  $('[data-act="tidy"]').click(); await tick(60);
+  assert.equal(win.document.activeElement?.getAttribute?.("data-id"), id);
+  assert.ok(win.document.activeElement.isConnected);
+});
+test("«Mehr zu …» schliessen: der Fokus geht zurück zum Begriff, nicht ins Leere", async () => {
+  const { $, win } = await lessonOpen();
+  const term = win.document.querySelector(".spoken button, svg.board [role=button]");
+  assert.ok(term, "ein anklickbarer Begriff");
+  term.focus(); term.dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick();
+  const close = [...$("#more-box").querySelectorAll("button")].find((b) => b.textContent === "Schliessen");
+  close.click(); await tick();
+  assert.equal(win.document.activeElement, term);
+});

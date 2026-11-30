@@ -44,6 +44,7 @@ export function createMapView(ctx) {
     mapParts.svg.classList.toggle("tidy", mapParts.tidy);
     mapParts.bulk.keep(new Set(lessons.map((l) => l.id)));
     const parts = mapParts;
+    const held = mapParts.svg.contains(doc.activeElement) ? doc.activeElement.getAttribute("data-id") : null; // Fokus auf einer Lektion: nach dem Neuzeichnen wieder dorthin
     const layout = layoutMap(lessons, edges, positions, progress);
     parts.mapW = layout.w;
     renderMap(mapParts.svg, layout, {
@@ -62,6 +63,7 @@ export function createMapView(ctx) {
         }).catch(() => {});
       },
     });
+    if (held) [...mapParts.svg.querySelectorAll(".node")].find((n) => n.getAttribute("data-id") === held)?.focus?.({ preventScroll: true });
     parts.applyZoom(); parts.applySearch(); parts.bulk.mark(parts.svg, parts.tidy);
     parts.refreshExtras();
     refreshQueue();

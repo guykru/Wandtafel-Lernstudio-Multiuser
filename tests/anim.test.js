@@ -273,3 +273,10 @@ test("gemessen zu breit: statt beides abzuschneiden gilt das Neuere; ein Browser
   win.SVGElement.prototype.getComputedTextLength = function () { throw new Error("nicht gezeichnet"); };
   assert.doesNotThrow(() => playAnim(svg, { type: "state", el: "w", sub: "offen" }));
 });
+test("ein zweiter Zustandswechsel am selben Kasten pulsiert nochmals", () => {
+  const svg = board();
+  playAnim(svg, { type: "state", el: "b", sub: "offen" });
+  assert.ok(g(svg, "b").classList.contains("state-pulse"));
+  playAnim(svg, { type: "state", el: "b", sub: "zu" });
+  assert.ok(g(svg, "b").classList.contains("state-pulse-b")); assert.equal(g(svg, "b").classList.contains("state-pulse"), false);
+});

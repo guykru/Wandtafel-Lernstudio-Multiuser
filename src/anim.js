@@ -67,7 +67,10 @@ const PLAY = {
   state(svg, a, quiet) {
     const g = byId(svg, a.el);
     if (!g) return;
-    g.classList.add("state-on"); g.classList.toggle("state-pulse", !quiet);
+    g.classList.add("state-on");
+    // Zwei Klassen mit derselben Bewegung im Wechsel: so pulsiert auch ein zweiter Wechsel am selben Kasten.
+    const again = g.classList.contains("state-pulse"); g.classList.remove("state-pulse", "state-pulse-b");
+    if (!quiet) g.classList.add(again ? "state-pulse-b" : "state-pulse");
     setSub(svg, g, a.sub);
   },
   // Vorher/Nachher.

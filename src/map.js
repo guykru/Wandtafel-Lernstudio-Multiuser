@@ -17,7 +17,14 @@ function tree(lessons, edges) {
   for (const l of list) {
     const seen = new Set([l.id]);
     let p = parentOf.get(l.id);
-    while (p) { if (seen.has(p)) { parentOf.delete(l.id); break; } seen.add(p); p = parentOf.get(p); }
+    let loop = false;
+    while (p) { if (seen.has(p)) { loop = true; break; } seen.add(p); p = parentOf.get(p); }
+    if (!loop) continue;
+    parentOf.delete(l.id);
+    // Führt von ausserhalb des Kreises eine Verbindung her, hängt die Lektion dort – statt als eigenes Hauptthema zu erscheinen.
+    const under = (id) => { for (let q = id, n = 0; q && n < list.length + 1; q = parentOf.get(q), n++) if (q === l.id) return true; return false; };
+    const other = links.find((e) => e.to === l.id && !under(e.from));
+    if (other) parentOf.set(l.id, other.from);
   }
   return { list, links, parentOf };
 }

@@ -100,7 +100,7 @@ test("buildTopicList: doppelte Verbindungen zeigen die Lektion einmal; ein Thema
   assert.equal(t.getAttribute("aria-label"), "Verweise zeigen");
   assert.doesNotMatch(doc.querySelector('li[data-id="c"] > .topic-row').textContent, /Unterthem/);
 });
-test("buildTopicList: Verweis auf ein Hauptthema wird in Worten erklärt", () => {
+test("buildTopicList: ein Kreis mit Zugang von aussen hängt unter dem Thema ausserhalb", () => {
   // d ist Hauptthema (keine eingehende erste Verbindung ausser im Kreis); b erwähnt a, a ist Hauptthema und nicht Vorfahre von z
   const ls = [{ id: "a", title: "A", steps }, { id: "z", title: "Z", steps }];
   const doc = makeDom().document;
@@ -108,9 +108,9 @@ test("buildTopicList: Verweis auf ein Hauptthema wird in Worten erklärt", () =>
   const three = [...ls, { id: "k", title: "K", steps }];
   doc.body.appendChild(buildTopicList(doc, { lessons: three, edges: [{ from: "a", to: "k" }, { from: "k", to: "a" }, { from: "z", to: "a" }] }));
   // a hängt unter z? Nein: erste Verbindung nach a ist k->a (sortiert «ka» vor «za»), der Kreis a<->k wird gebrochen: a wird Hauptthema, z verweist auf a.
-  const ref = doc.querySelector('li[data-id="z"] li.topic-ref');
-  assert.ok(ref);
-  assert.match(ref.textContent, /ist schon ein eigenes Hauptthema/);
+  // Seit 30.11.2026: führt von ausserhalb des Kreises eine Verbindung her (z -> a), hängt a dort statt als eigenes Hauptthema zu erscheinen.
+  assert.ok(doc.querySelector('li[data-id="z"] li[data-id="a"]'), "a steht unter z");
+  assert.equal(doc.querySelector('li[data-id="z"] li.topic-ref'), null);
   assert.equal(doc.querySelector('li[data-id="k"] li.topic-ref'), null, "kein Verweis auf das eigene Elternthema");
 });
 test("buildTopicList: eine Lektion ohne Titel bekommt einen Platzhalter; zugeklappte Themen ohne Unterthemen werden vergessen", () => {

@@ -350,3 +350,13 @@ test("Multiple Choice: sind die Fragen älter als die Lektion, steht ein Hinweis
   assert.ok(db.data.get("extras/l1").quizSig.length > 3);
   assert.notEqual(db.data.get("extras/l1").quizSig, "alt|x|y");
 });
+test("Schwierige Karten: die Liste zieht nach, sobald eine Karte beim Wiederholen schwierig wird", async () => {
+  const db = seeded({ purpose: "learn", autoPlay: false, voice: "off" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 0, due: NOW.toISOString(), misses: 1 } } });
+  const a = await boot({ db });
+  await openL1(a.$, a.win); a.win.location.hash = "#karten"; await tick(60);
+  assert.equal(a.$("#hard-cards"), null);
+  const btn = (t) => [...a.win.document.querySelectorAll("button")].find((b) => b.textContent === t);
+  btn("Nochmals").click(); await tick(20);
+  assert.match(a.$("#hard-cards summary").textContent, /1 schwierige Karte/);
+});

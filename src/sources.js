@@ -2,6 +2,8 @@
 export const LARGE_TEXT = 60000;
 export const RUN_HOURS = [7, 10, 13, 16, 19, 22];
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+// SHA-512 von pdf.min.js aus dem npm-Paket pdfjs-dist@3.11.174 (cdnjs liefert dieselbe Datei aus). Bei einem Versionswechsel neu berechnen.
+const PDFJS_SRI = "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==";
 
 export function classifyInput({ topic, text, url, pdfText } = {}) {
   const u = String(url ?? "").trim();
@@ -30,7 +32,12 @@ export function nextRun(now = new Date()) {
   const slot = RUN_HOURS.find((x) => x * 60 > minutesNow);
   const target = slot !== undefined ? slot * 60 : 24 * 60 + RUN_HOURS[0] * 60;
   const startOfMinute = now.getTime() - now.getSeconds() * 1000 - now.getMilliseconds();
-  return new Date(startOfMinute + (target - (h * 60 + m)) * 60000);
+  const guess = new Date(startOfMinute + (target - (h * 60 + m)) * 60000);
+  // Liegt eine Zeitumstellung dazwischen, steht die Uhr in Zürich dann eine Stunde daneben: um diese Abweichung korrigieren.
+  const got = zurichParts(guess), want = target % (24 * 60);
+  let off = want - (got.h * 60 + got.m);
+  if (off > 12 * 60) off -= 24 * 60; else if (off < -12 * 60) off += 24 * 60;
+  return off ? new Date(guess.getTime() + off * 60000) : guess;
 }
 
 export function formatRun(date) {
@@ -42,6 +49,7 @@ function loadPdfjs(doc = globalThis.document) {
   return new Promise((resolve, reject) => {
     const s = doc.createElement("script");
     s.src = PDFJS + "pdf.min.js";
+    s.integrity = PDFJS_SRI; s.crossOrigin = "anonymous"; // Prüfsumme: eine veränderte Datei wird nicht ausgeführt
     s.onload = () => {
       const lib = globalThis.pdfjsLib;
       if (!lib) return reject(new Error("pdfjs"));
@@ -53,10 +61,10 @@ function loadPdfjs(doc = globalThis.document) {
   });
 }
 
-export async function extractPdfText(file, { pdfjs } = {}) {
+export async function extractPdfText(file, { pdfjs, doc } = {}) {
   let text;
   try {
-    const lib = pdfjs ?? (await loadPdfjs());
+    const lib = pdfjs ?? (await loadPdfjs(doc));
     const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
     const pages = [];
     for (let n = 1; n <= pdf.numPages; n++) {
