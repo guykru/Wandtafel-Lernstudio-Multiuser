@@ -1,4 +1,5 @@
 // Klick-Demos: Schalter-Diagramm (toggle) und schematisches Fenster (window).
+import { hostOf } from "./lesson-links.js";
 export function evaluateToggle(demo, state) {
   const s = state ?? {};
   for (const o of demo?.outcomes ?? []) {
@@ -190,13 +191,15 @@ export function renderWatch(el, { watch = [], query = "", quick = false, id = ""
     const a = node(doc, "a", "real-link"); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
     a.append(node(doc, "span", "real-icon", KIND[kind] ?? "▶"));
     const t = node(doc, "span", "", text); if (own) t.setAttribute("translate", "no"); a.append(t); // nur Inhalte aus der Recherche bleiben unübersetzt
-    if (extra) a.append(extra);
+    if (extra) a.append(...[extra].flat());
     links.appendChild(a);
   };
   for (const w of watch) {
     const note = node(doc, "span", "real-note"); note.append(node(doc, "span", "", "✓ aus der Recherche"));
     if (w.note) { const n = node(doc, "span", "", ` · ${w.note}`); n.setAttribute("translate", "no"); note.append(n); }
-    link(w.url, w.title, note, w.kind, true);
+    // Der Hostname steht immer sichtbar neben dem Titel: so zeigt sich, wohin der Link wirklich führt.
+    const host = hostOf(w.url); const where = node(doc, "span", "real-host", host ? `(${host})` : ""); where.setAttribute("translate", "no");
+    link(w.url, w.title, [where, note], w.kind, true);
   }
   const q = String(query).trim();
   if (q) link(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "Videos auf YouTube suchen", node(doc, "span", "real-note", "Suche, kein geprüfter Link"), "video");

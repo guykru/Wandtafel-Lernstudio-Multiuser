@@ -3,6 +3,7 @@ import { generateGuide } from "./generate.js";
 import { backlinks } from "./paths.js";
 import { buildPractice } from "./practice-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
+import { FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 import { pickCards, renderSelftest } from "./selftest.js";
 import { cardKey } from "./review.js";
 
@@ -37,7 +38,7 @@ export function practicePart(ctx, cur, lesson, quick) {
   const { doc, sample, messageOf, profile, languageOf, clearMode, store, state, formatDate } = ctx;
   // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
   const practiceBox = buildPractice(doc, {
-    practice: lesson.practice,
+    practice: lesson.practice, fromSource: ["website", "document"].includes(lesson.sourceType), // Prüfhinweis wie im Reiter «Befehle»
     note: standNote(lesson, quick, formatDate, "«Gründlich recherchieren» prüft gegen aktuelle Quellen."),
     canGenerate: !!sample, messageOf,
     onGenerate: async (via) => {
@@ -73,7 +74,7 @@ export function sheetPart(ctx, lesson, id) {
       } }),
       h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
         if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
-        const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen" }).map(([k, v]) => [k, translator.text(v)]));
+        const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE }).map(([k, v]) => [k, translator.text(v)]));
         try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage, extrasOf(id)) }); sheetMsg.textContent = "Spickzettel übergeben."; }
         catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
       } }),
