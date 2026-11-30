@@ -69,6 +69,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     return run;
   };
   const ready = !!db;
+  const changes = new Map(); // Lektion -> Nummer der jüngsten eigenen Änderung der Extras (für die verzögerte Prüfung)
   const pending = new Map(); // normalisierter Titel -> Promise<{id, created}>
 
   async function all(name) {
@@ -112,35 +113,47 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   }
   // Fortschritt: nur die eigenen Felder schreiben (update), damit ein anderes Fenster, das gleichzeitig andere Felder ändert
   // (gesehene Schritte hier, Kartenstand dort), nichts verliert. update der echten db verlangt das Dokument (sonst invalid_argument)
-  // und führt verschachtelte Objekte rekursiv zusammen: Wer einen Schlüssel entfernen will, schreibt das Ganze (siehe moveCardState).
-  const holder = newId(); // Halter der kurzen Sperre beim Anlegen (acquire), je Fenster
+  // und führt verschachtelte Objekte rekursiv zusammen; Arrays (seen) werden ersetzt.
+  // Lesen und Schreiben laufen deshalb unter der kurzen Sperre der db (acquire): sonst ersetzt ein Fenster die Liste «seen»,
+  // die ein anderes eben um einen Schritt ergänzt hat (Prüfung 7). Die db kennt keine Freigabe: die Sperre läuft nach ttlMs ab,
+  // dasselbe Fenster verlängert sie sofort, ein anderes wartet so lange.
+  const holder = newId(); // Halter der kurzen Sperre (acquire), je Fenster
   const gone = (e) => ["invalid_argument", "not_found"].includes(e?.code);
   const pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); // kurz und begrenzt (nicht unref: sonst endete ein Warten unter Node nie)
-  async function writeProgress(lessonId, fields) {
-    const ref = db.doc(`progress/${lessonId}`), data = clone({ lessonId, ...fields });
-    const tryUpdate = async () => {
-      if (!(await ref.get()).exists) return false;
-      try { await ref.update(data); return true; } catch (e) { if (gone(e) && !(await ref.get()).exists) return false; throw e; } // inzwischen gelöscht: neu anlegen
-    };
-    if (await tryUpdate()) return;
-    // Anlegen: ohne Ersatzwerte, nur die eigenen Felder. Legen zwei Fenster gleichzeitig an, gewönne sonst das zweite set und das erste ginge verloren.
-    // Mit Sperre (acquire): nur wer sie hat, legt an; die anderen warten kurz und führen dann per update zusammen.
+  async function locked(ref, fn) {
     if (typeof ref.acquire === "function") {
       for (let i = 0; i < 40; i++) {
         let lease = null;
-        try { lease = await ref.acquire({ holder, ttlMs: 3000 }); } catch { break; } // ohne Sperre weiter wie unten
-        if (lease?.acquired) { if (!(await tryUpdate())) await ref.set(data); return; }
+        try { lease = await ref.acquire({ holder, ttlMs: 1000 }); } catch { break; } // ohne Sperre weiter wie unten
+        if (lease?.acquired) return fn(true);
         await pause(40 + Math.random() * 80);
-        if (await tryUpdate()) return;
       }
     }
-    await ref.set(data);
-    // Ohne Sperre: nachlesen und fehlende eigene Felder nachtragen (ein gleichzeitiges set eines anderen Fensters hat sie vielleicht überschrieben)
-    const after = await ref.get();
-    const cur = after.exists ? after.data() : null;
-    if (!cur) { await ref.set(data); return; }
-    const missing = Object.fromEntries(Object.entries(data).filter(([k, v]) => JSON.stringify(cur[k]) !== JSON.stringify(k === "cards" && cur[k] ? { ...cur[k], ...v } : v)));
-    if (Object.keys(missing).length) await ref.update(missing);
+    return fn(false); // ohne Sperre: Schreiben mit Nachlesen und Nachtragen (nur bestmöglich, siehe Doku)
+  }
+  const readDoc = async (ref) => { const s = await ref.get(); return s.exists ? s.data() : null; };
+  // make: die Felder oder eine Funktion, die sie aus dem frisch gelesenen Stand bildet (null: nichts zu schreiben).
+  // add: ein Schritt, der danach in «seen» stehen muss (markSeen); ohne Sperre wird die Vereinigung nachgetragen.
+  async function writeProgress(lessonId, make, { add } = {}) {
+    const ref = db.doc(`progress/${lessonId}`);
+    return locked(ref, async (safe) => {
+      const cur = await readDoc(ref);
+      const fields = typeof make === "function" ? make(cur) : make;
+      if (!fields) return;
+      const data = clone({ lessonId, ...fields });
+      if (cur) { try { await ref.update(data); } catch (e) { if (!gone(e) || (await readDoc(ref))) throw e; await ref.set(data); } } // inzwischen gelöscht: neu anlegen
+      else await ref.set(data); // Anlegen: ohne Ersatzwerte, nur die eigenen Felder
+      if (safe) return;
+      // Ohne Sperre: nachlesen und fehlende eigene Felder nachtragen (ein gleichzeitiges Schreiben eines anderen Fensters hat sie vielleicht ersetzt)
+      const after = await readDoc(ref);
+      if (!after) { await ref.set(data); return; }
+      const missing = {};
+      for (const [k, v] of Object.entries(data)) {
+        if (k === "seen" && add !== undefined) { const has = Array.isArray(after.seen) ? after.seen : []; if (!has.includes(add)) missing.seen = [...new Set([...has, ...v])].sort((a, b) => a - b); }
+        else if (JSON.stringify(after[k]) !== JSON.stringify(k === "cards" && after[k] ? { ...after[k], ...v } : v)) missing[k] = v;
+      }
+      if (Object.keys(missing).length) await ref.update(missing);
+    });
   }
   const writeExtras = (lessonId, x) => (isEmpty(x) ? db.doc(`extras/${lessonId}`).delete() : db.doc(`extras/${lessonId}`).set({ lessonId, ...x }));
   // Weicht der gespeicherte Stand von «mine» ab, die Änderung einmal auf ihn anwenden. Ist sie schon enthalten (duplicate_card), bleibt er.
@@ -206,7 +219,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async exportAll() {
       if (!ready) NO_DB();
       const [lessons, edges, map, progress, extras, queueAll, texts] = await Promise.all(["lessons", "edges", "map", "progress", "extras", "queue", "queueText"].map(all));
-      const queue = queueAll.filter((q) => q.status !== "done");
+      // Erledigte Prüfaufträge, deren Ergebnis noch nicht in der Lektion steht (applyChecks), gehen mit: sonst wäre die Prüfung verloren
+      const queue = queueAll.filter((q) => q.status !== "done" || (q.type === "check" && q.result && typeof q.result === "object"));
       const open = new Set(queue.map((q) => q.id));
       return { app: "wandtafel-lernstudio", version: 2, exportedAt: now().toISOString(), lessons, edges, map, progress, extras, queue,
         queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
@@ -215,6 +229,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async importAll(dump) {
       if (!ready) NO_DB();
       if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." };
+      // Obergrenzen (Sicherheit, Prüfung 7): eine riesige Datei soll die App nicht minutenlang blockieren; geprüft, bevor etwas geschrieben wird
+      const count = (v) => (Array.isArray(v) ? v.length : 0);
+      if (dump.lessons.length > 2000 || count(dump.edges) > 10000 || count(dump.extras) > 2000) {
+        throw { code: "bad_backup", message: "Die Sicherung ist zu gross: höchstens 2000 Lektionen, 10000 Verbindungen und 2000 Einträge mit Notizen und eigenen Karten." };
+      }
       const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
       const ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
       const ids = new Set();
@@ -229,10 +248,19 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
       for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
       for (const m of list(dump.map)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) });
+      const withProgress = new Set();
       for (const pr of list(dump.progress)) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
-        if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: (Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) });
+        if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { await db.doc(`progress/${id}`).set({ lessonId: id, seen: (Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) }); withProgress.add(id); }
+      }
+      // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
+      for (const id of ids) {
+        if (withProgress.has(id)) continue;
+        const old = await one(`progress/${id}`);
+        if (!old) continue;
+        if (keep(old).cards) await db.doc(`progress/${id}`).set({ lessonId: id, seen: [], lastVisit: "", ...keep(old) });
+        else await db.doc(`progress/${id}`).delete();
       }
       // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
       if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
@@ -262,7 +290,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const texts = list(dump.queueText).filter((t) => okId(t.queueId) && Number.isInteger(t.part) && t.part >= 0 && typeof t.text === "string");
       let queued = 0;
       for (const q of list(dump.queue).slice(0, 50)) {
-        if (!okId(q.id) || !["research", "refresh", "check", "url", "pdf"].includes(q.type) || q.status === "done") continue;
+        // Erledigt zählt nur ein Prüfauftrag mit Ergebnis, das noch in die Lektion muss (applyChecks prüft es wie jedes andere)
+        const checked = q.type === "check" && q.status === "done" && q.result && typeof q.result === "object" && !Array.isArray(q.result) && JSON.stringify(q.result).length <= 100000;
+        if (!okId(q.id) || !["research", "refresh", "check", "url", "pdf"].includes(q.type) || (q.status === "done" && !checked)) continue;
         if (["refresh", "check"].includes(q.type) && typeof q.lessonId !== "string") continue;
         if (q.type === "url" && !/^https:\/\/\S+$/.test(typeof q.url === "string" ? q.url : "")) continue;
         if (q.lessonId !== undefined ? !ids.has(q.lessonId) : have.has(q.id)) continue;
@@ -280,6 +310,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         item.profile = ownProfile;
         item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";
         if (parts.length) item.textParts = parts.length;
+        if (checked) { item.status = "done"; item.result = clone(q.result); delete item.error; }
         await db.doc(`queue/${q.id}`).set(item);
         queued++;
       }
@@ -307,9 +338,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     resetProgress(lessonId) {
       return inTurn(lessonId, async () => {
         if (!ready) return;
-        const kept = keep(await one(`progress/${lessonId}`));
-        if (kept.cards) await writeProgress(lessonId, { seen: [], lastVisit: "" }); // der Kartenstand bleibt, auch einer, den ein anderes Fenster eben geschrieben hat
-        else await db.doc(`progress/${lessonId}`).delete();
+        const ref = db.doc(`progress/${lessonId}`);
+        // unter der Sperre: der Kartenstand bleibt, auch einer, den ein anderes Fenster eben geschrieben hat
+        await locked(ref, async () => { if (keep(await readDoc(ref)).cards) await ref.update({ seen: [], lastVisit: "" }); else await ref.delete(); });
       });
     },
     // Die Anleitung «In der Praxis» kommt in die Fassung, die jetzt gespeichert ist – nicht in die, die beim Öffnen galt.
@@ -324,15 +355,15 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     },
     async markSeenNow(lessonId, stepIndex) {
       if (!ready) return;
-      const p = await one(`progress/${lessonId}`);
-      const seen = Array.isArray(p?.seen) ? p.seen : [];
-      if (seen.includes(stepIndex)) {
-        // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde
-        if (now().getTime() - Date.parse(p?.lastVisit || "") < 3600000) return;
-        await writeProgress(lessonId, { seen, lastVisit: now().toISOString() });
-        return;
-      }
-      await writeProgress(lessonId, { seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
+      // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde (ohne Sperre geprüft, damit ein blosses Blättern nichts sperrt)
+      const recent = (p) => (Array.isArray(p?.seen) ? p.seen : []).includes(stepIndex) && now().getTime() - Date.parse(p?.lastVisit || "") < 3600000;
+      if (recent(await one(`progress/${lessonId}`))) return;
+      // Die Liste «seen» ersetzt das update ganz: deshalb aus dem unter der Sperre frisch gelesenen Stand bilden (bestehende Daten: seen als Array)
+      await writeProgress(lessonId, (p) => {
+        if (recent(p)) return null;
+        const seen = Array.isArray(p?.seen) ? p.seen : [];
+        return { seen: seen.includes(stepIndex) ? seen : [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() };
+      }, { add: stepIndex });
     },
     async setSeenNow(lessonId, seen) {
       if (!ready) return;
@@ -345,13 +376,22 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       return inTurn(lessonId, async () => {
         const ok = (k) => /^c_[0-9a-f]{8}$/.test(String(k));
         if (!ready || !ok(from) || !ok(to) || from === to) return false;
-        const p = await one(`progress/${lessonId}`);
-        const cards = cleanCards(p?.cards);
-        if (!cards[from]) return false; // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt
-        cards[to] = cards[from]; delete cards[from];
-        // Einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen): das ganze frisch gelesene Dokument schreiben
-        await db.doc(`progress/${lessonId}`).set(clone({ ...p, lessonId, cards }));
-        return true;
+        const ref = db.doc(`progress/${lessonId}`);
+        return locked(ref, async (safe) => {
+          const p = await readDoc(ref);
+          const cards = cleanCards(p?.cards);
+          if (!cards[from]) return false; // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt
+          const state = cards[from];
+          if (safe) {
+            // Unter der Sperre: einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen), also das ganze frisch gelesene Dokument
+            cards[to] = state; delete cards[from];
+            await ref.set(clone({ ...p, lessonId, cards }));
+          } else {
+            // Ohne Sperre nie das ganze Dokument (es überschriebe gleichzeitige Änderungen): neuer Schlüssel, der alte auf null (cleanCards übergeht ihn)
+            await ref.update(clone({ cards: { [to]: { misses: 0, ...state }, [from]: null } }));
+          }
+          return true;
+        });
       });
     },
     // Welche Bilder einer Sicherung schon hochgeladen wurden (alte Kennung → neue), damit ein zweites Einlesen sie nicht verdoppelt.
@@ -367,12 +407,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     },
     async rateCardNow(lessonId, key, known) {
       if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
-      const p = (await one(`progress/${lessonId}`)) ?? {};
-      const cards = cleanCards(p.cards);
-      cards[key] = rate(cards[key], known, now());
+      let next = null;
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
-      await writeProgress(lessonId, { cards: { [key]: { misses: 0, ...cards[key] } } });
-      return cards[key];
+      await writeProgress(lessonId, (p) => { next = rate(cleanCards(p?.cards)[key], known, now()); return { cards: { [key]: { misses: 0, ...next } } }; });
+      return next;
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
     listExtras({ fresh = false } = {}) {
@@ -386,12 +424,15 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const turn = `x:${lessonId}`;
       return inTurn(turn, async () => {
         if (!ready) NO_DB();
+        const mineNo = (changes.get(lessonId) ?? 0) + 1; // Zähler je Lektion: die jüngste eigene Änderung
+        changes.set(lessonId, mineNo);
         const next = cleanExtras(change(cleanExtras(await one(`extras/${lessonId}`))));
         await writeExtras(lessonId, next);
         // Ein anderes Fenster kann zwischen Lesen und Schreiben dasselbe Dokument geschrieben haben (es liest und schreibt das Ganze):
         // gleich nachlesen und einmal zusammenführen; ein Schreiben, das noch unterwegs war, fängt eine zweite, kurz und zufällig verzögerte Prüfung.
         const settled = await reconcileExtras(lessonId, change, next, true);
-        later(() => inTurn(turn, () => reconcileExtras(lessonId, change, settled, false)).catch(() => {}), 80 + Math.random() * 120);
+        // Folgte inzwischen eine neuere eigene Änderung derselben Lektion, gilt deren Prüfung: diese hier verfällt (sonst holte sie z. B. eine eben gelöschte Karte zurück, Prüfung 7).
+        later(() => inTurn(turn, () => (changes.get(lessonId) === mineNo ? reconcileExtras(lessonId, change, settled, false) : null)).catch(() => {}), 80 + Math.random() * 120);
         return settled;
       });
     },

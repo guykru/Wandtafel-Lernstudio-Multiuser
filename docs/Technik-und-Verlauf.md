@@ -66,9 +66,20 @@ Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle
 ## Prüfung 6, Teil Daten (30.11.2026)
 
 - Fortschritt: Schreiben nur der eigenen Felder mit `update`. Vertrag der echten db: `update` verlangt das Dokument (sonst `invalid_argument`) und führt verschachtelte Objekte rekursiv zusammen; wer einen Schlüssel entfernt (moveCardState), schreibt das ganze Dokument. Anlegen mit kurzer Sperre (`acquire`), ohne Sperre mit Nachlesen und Nachtragen. Die Attrappe `fakeDb` bildet das nach.
+- Ehrliche Grenze (Prüfung 7): Nur mit `acquire` ist das gleichzeitige Schreiben aus zwei Fenstern sicher. Ohne `acquire` (eine ältere oder andere db) ist es nicht sicher: Nachlesen und Nachtragen fangen die meisten Überschneidungen ab, aber ein Schreiben, das erst nach dem eigenen Nachlesen eintrifft, kann ein Feld ersetzen. Die echte db des Artifacts hat `acquire`.
 - Extras: nach dem Schreiben sofort und nochmals kurz, zufällig verzögert nachlesen; bei Abweichung die Änderung einmal auf den neuen Stand anwenden.
 - Eigene Fassungen von Lektionskarten merken sich ihr Original (`from`). Alte Sicherungen und vorher bearbeitete Karten haben das Feld nicht: Dort zählt eine Karte mit geänderter Vorderseite weiterhin als «ausgeblendet» und kommt mit «wieder zeigen» als Original zurück (bewusst so belassen).
 - Task-ID: gestartet wird nur eine ID, die dieses Gerät gemerkt hat (localStorage). Erste Nutzung merkt still; nach dem Leeren steht ein Marker «-», eine danach eingetragene fremde ID braucht «Bestätigen».
+
+## Prüfung 7, Teil Daten (30.11.2026)
+
+- Fortschritt: Lesen und Schreiben laufen unter der kurzen Sperre der db (`acquire`, 1 Sekunde, ohne Freigabe: sie läuft ab; dasselbe Fenster verlängert sofort, ein anderes wartet so lange). So ersetzt kein Fenster mehr die Liste «seen», die ein anderes eben ergänzt hat; ohne Sperre wird nach dem Schreiben nachgelesen und die Vereinigung nachgetragen. Bestehende Daten (seen als Array) bleiben gültig.
+- moveCardState schreibt das ganze Dokument nur unter der Sperre; ohne Sperre nur den neuen Schlüssel und den alten auf `null` (cleanCards übergeht ihn).
+- Extras: die verzögerte zweite Prüfung verfällt, sobald im selben Fenster eine neuere Änderung derselben Lektion folgte (Zähler je Lektion); sie wendet die Änderung nur erneut an, wenn sie im Stand fehlt.
+- Einlesen: Lektion aus der Datei ohne Fortschritt-Eintrag beginnt bei den gesehenen Schritten neu, der Kartenstand bleibt. Obergrenzen: 2000 Lektionen, 10000 Verbindungen, 2000 Extras. Erledigte Prüfaufträge mit noch nicht übernommenem Ergebnis gehen in die Sicherung und kommen beim Einlesen zurück.
+- Warteschlange: kommt ein Auftrag, während der erste Start noch unterwegs ist, zählt die Sperrzeit ab dessen Ende (der zweite Lauf fällt nicht mehr aus). Vor jedem Start und beim Öffnen der Einstellungen wird die Task-ID frisch gelesen; «Bestätigen» zeigt bisherige und neue ID nebeneinander.
+- Task-Text: Einträge vom type "url" und "pdf" (fremde Inhalte) kommen zuletzt; "guide" und "guideVia" sind im Format als optional genannt.
+- Sicherheit: Bild-Kennungen auch in ungeprüften Lektionen nur mit erlaubten Zeichen; PDF höchstens 50 MB und 500 Seiten.
 
 ## Optimierung (30.11.2026, Pakete A, B und C)
 

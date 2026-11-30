@@ -3,14 +3,20 @@ const GUARD = 120000; // so lange nach einem Start kein zweiter: der laufende Ta
 
 // mcp: Connector-Zugang der App (oder null). task: { server, tool }. taskId(): ID des geplanten Tasks oder "". hasOpen(): steht noch etwas Offenes in der Warteschlange?
 // trusted(): hat dieses Gerät die ID bestätigt? (Sicherheit, Prüfung 6: die ID steht in der Datenbank, dorthin könnte ein manipulierter Task schreiben)
-export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, later = (fn, ms) => setTimeout(fn, ms), timeoutMs = 20000 }) {
-  let firedAt = -Infinity, busy = false, follow = false;
-  async function fire() {
-    if (busy || now() - firedAt < GUARD) return "recent";
+// later: Zeitgeber für den Folgestart (unref: unter Node hält er den Prozess nicht offen; im Browser ohne Wirkung)
+export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, before = async () => {}, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, timeoutMs = 20000 }) {
+  let firedAt = -Infinity, busy = null, follow = false;
+  // before(): liest die Einstellungen frisch (ein anderes Fenster kann die Task-ID geändert haben, Prüfung 7); Fehler dabei halten den Start nicht auf.
+  function fire() {
+    if (busy || now() - firedAt < GUARD) return Promise.resolve("recent");
+    busy = start().finally(() => { busy = null; });
+    return busy;
+  }
+  async function start() {
+    try { await before(); } catch { /* mit dem bekannten Stand weiter */ }
     if (!taskId()) return "no_task";
     if (!trusted()) return "task_changed";
     if (!mcp) return "no_mcp";
-    busy = true;
     try {
       let timer;
       // Hängt der Aufruf (Netz, offene Freigabe im Hauptfenster), gilt der Start nach dem Zeitlimit als unklar.
@@ -24,16 +30,25 @@ export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true
       if (["server_not_connected", "needs_reauth", "selection_required", "server_not_found"].includes(code)) return "not_connected";
       if (["approval_required", "not_in_manifest", "consent_required", "not_granted", "blocked_by_policy"].includes(code)) return "needs_approval";
       return "failed";
-    } finally { busy = false; }
+    }
   }
   // Nach einem neuen Auftrag: sofort starten. Läuft schon ein eben gestarteter Lauf, hat er den neuen Auftrag vielleicht nicht mehr gelesen:
   // dann folgt nach der Sperrzeit genau ein weiterer Start, falls dann noch etwas offen ist.
+  // Ist der erste Start noch unterwegs (callTool), zählt die Sperrzeit erst ab seinem Ende (Prüfung 7: sonst fiel der zweite Lauf aus).
+  const plan = (again) => later(async () => {
+    follow = false;
+    if (!hasOpen()) return;
+    // Wieder «recent» (inzwischen ein anderer Start): genau einmal neu planen
+    if ((await fire()) === "recent" && again && !follow) { follow = true; plan(false); }
+  }, Math.max(1000, GUARD - (now() - firedAt)) + 5000);
   async function soon() {
+    const running = busy;
     const r = await fire();
     if (r !== "recent") return r;
     if (!follow) {
       follow = true;
-      later(async () => { follow = false; if (hasOpen()) await fire(); }, Math.max(1000, GUARD - (now() - firedAt)) + 5000);
+      const wait = running ?? busy;
+      if (wait) wait.then(() => plan(true), () => plan(true)); else plan(true);
     }
     return "queued";
   }

@@ -23,6 +23,7 @@ import { createMapCreate } from "./map-create.js";
 export function createMapView(ctx) {
   const { drain, deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
+  let arranging = false; // «Karte aufräumen» speichert gerade (auch über ein Neuzeichnen der Ansicht hinweg)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
   // Direkt löschen (Karte oder Liste). War der Tastaturfokus dort, geht er danach zum Nachbarn statt verloren.
@@ -111,11 +112,14 @@ export function createMapView(ctx) {
     const items = state.queue.filter((q) => effectiveStatus(q, now()) !== "done")
       .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
     const act = (label, name, fn) => h("button", { type: "button", "data-act": name, text: label, onclick: async () => {
-      try { await fn(); state.queue = await store.listQueue(); refreshQueue(); } catch (e) { if (mapParts) mapParts.msg.textContent = messageOf(e); }
+      try { await fn(); state.queue = await store.listQueue(); refreshQueue(); } catch (e) { if (mapParts) mapParts.queueMsg.textContent = messageOf(e); } // Meldung bei der Warteschlange, nicht oben (Prüfung 7)
     } });
     mapParts.queue.replaceChildren(...items.map((q) => {
       const failed = effectiveStatus(q, now()) === "error";
-      return h("li", {}, q.type === "check" ? h("span", { text: "Probleme und Praxis prüfen: " }) : null, h("span", { text: `${q.topic || q.url || "Eintrag"} – ${queueLabel(q, now())} ` }),
+      const name = q.topic || q.url || "Eintrag";
+      // Der Fehlertext steht in einem eigenen Element: so übersetzt ihn das Wörterbuch (Prüfung 7)
+      const label = failed ? [h("span", { text: `${name} – Fehler:` }), " ", h("span", { class: "queue-error", text: q.error ? String(q.error) : "unbekannt" }), " "] : [h("span", { text: `${name} – ${queueLabel(q, now())} ` })];
+      return h("li", {}, q.type === "check" ? h("span", { text: "Probleme und Praxis prüfen: " }) : null, ...label,
         failed ? act("Nochmals versuchen", "queue-retry", () => store.retryQueue(q.id)) : null,
         failed ? act("Entfernen", "queue-remove", () => store.removeQueue(q.id)) : null);
     }));
@@ -222,10 +226,13 @@ export function createMapView(ctx) {
     const zoomFit = () => { mapZoom = MAP.w / (mapParts?.mapW ?? MAP.w); applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });
     const arrangeBtn = h("button", { type: "button", "data-act": "arrange", text: "Karte aufräumen", onclick: () => {
+      if (arranging) return; // läuft schon: kein zweiter, paralleler Lauf (Prüfung 7)
       arrangeBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Alle Punkte neu anordnen? Deine eigene Anordnung geht dabei verloren." }),
         h("div", { class: "controls" },
           h("button", { type: "button", class: "primary", "data-act": "arrange-confirm", text: "Neu anordnen", onclick: async () => {
-            arrangeBox.replaceChildren();
+            if (arranging) return;
+            arranging = true; arrangeBtn.disabled = true;
+            arrangeBox.replaceChildren(h("p", { class: "msg", role: "status", text: "Die Karte wird aufgeräumt …" }));
             try {
               // Ohne die Verbindungen gäbe es keine Bäume: dann lieber gar nicht anordnen.
               const [edges, before] = await Promise.all([store.listEdges({ fresh: true }), store.listPositions({ fresh: true })]);
@@ -242,10 +249,11 @@ export function createMapView(ctx) {
               }
               mapZoom = 1;
               if (mapParts) refreshMap();
-            } catch (e) { msg.textContent = messageOf(e); }
+            } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); }
           } }),
           h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); arrangeBtn.focus?.(); } }))));
     } });
+    arrangeBtn.disabled = arranging; // die Ansicht wurde während des Aufräumens neu gezeichnet
     const mapOnly = [searchWrap, searchMsg,
       h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
       h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Karte vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
