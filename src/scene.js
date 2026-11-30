@@ -57,6 +57,17 @@ export function wrapText(text, maxChars) {
   return [lines[0], second + "…"];
 }
 
+// Unterzeile eines Kastens: eine Zeile; passt sie nicht, zwei Zeilen (wenn Platz ist), sonst enger gesetzt, sonst mit «…» gekürzt.
+// Nie stumm abgeschnitten (früher fiel alles nach der ersten Zeile weg). room: freie Höhe unter der Beschriftung.
+export function subLines(text, width, room, maxChars) {
+  const wide = wrapText(text, maxChars);
+  if (wide.length === 1) return { lines: wide, cls: "sub" };
+  if (room >= 36) return { lines: wide, cls: "sub" }; // zwei Zeilen à 20 px passen auch in einen Kasten mit Symbol (gemessen)
+  const tight = wrapText(text, Math.floor(width / 8.5));
+  if (tight.length === 1) return { lines: tight, cls: "sub tight" };
+  return { lines: [tight[0].replace(/…$/, "") + "…"], cls: "sub tight" };
+}
+
 function addText(doc, g, lines, x, y, cls, lineHeight) {
   const t = el(doc, "text", { x, y, class: cls, "text-anchor": "middle" });
   lines.forEach((line, i) => {
@@ -119,10 +130,11 @@ export function renderScene(svg, scene) {
         const lines = wrapText(b.label, maxChars);
         const ICON = 30;
         const shift = b.icon ? (ICON + 4) / 2 : 0;
-        const top = cy + 6 - (lines.length - 1) * 12 - (b.sub ? 10 : 0) + shift;
+        const sub = b.sub ? subLines(b.sub, b.w, b.h - (b.icon ? ICON + 4 : 0) - lines.length * 24 - 12, maxChars + 4) : null;
+        const top = cy + 6 - (lines.length - 1) * 12 - (sub ? 10 * sub.lines.length : 0) + shift;
         if (b.icon) addIcon(doc, g, b.icon, cx, top - 22 - ICON / 2, ICON);
         addText(doc, g, lines, cx, top, "lbl", 24);
-        if (b.sub) addText(doc, g, wrapText(b.sub, maxChars + 4).slice(0, 1), cx, top + lines.length * 24, "sub", 20);
+        if (sub) addText(doc, g, sub.lines, cx, top + lines.length * 24 - (sub.lines.length > 1 ? 2 : 0), sub.cls, 18); // zwei Zeilen etwas enger: Abstand zum Rand
       }
     }
     svg.appendChild(g);

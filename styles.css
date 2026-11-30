@@ -837,3 +837,7 @@ svg.board .gone.now { transition: none; }
 .renew-all #renew-msg:empty { min-height: 0; margin: 0; }
 .renew-all .renew-run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .renew-all .renew-run:has(> [hidden]:only-of-type) #renew-progress:empty { display: none; }
 .renew-all #renew-progress:empty { display: none; } .renew-all #renew-ask:empty { display: none; }
+
+/* Unterzeile enger gesetzt, wenn sie sonst nicht in den Kasten passt */
+svg.board text.sub.tight { font-size: 15px; }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tight { font-size: 12px; }

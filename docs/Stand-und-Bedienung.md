@@ -427,3 +427,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - **Sofort in diesem Fenster:** nur Schnellversionen aus Claude-Wissen, nacheinander, solange das Fenster offen ist; braucht das Claude-Kontingent. Vor dem Erzeugen und vor dem Speichern wird jede Lektion frisch geprüft: gelöscht, anderswo geändert, neue Bilder oder inzwischen recherchiert → übersprungen. «Nach dieser Lektion aufhören»; ein Limit beendet den Lauf. Der Lauf übersteht einen Wechsel der Ansicht; ein zweiter ist solange gesperrt.
 - Nie erneuert: Lektionen mit eigenen Bildern, aus eigenen Unterlagen oder Websites, gerade entstehende und schon wartende. Seit diesem Stand hat auch die einzelne Lektion aus einer Unterlage oder Website kein «Gründlich recherchieren» mehr.
 - Gesehene Schritte beginnen neu, der Kartenstand bleibt.
+
+## Unterzeile in Kästen (30.11.2026)
+
+Passt die Unterzeile eines Kastens nicht auf eine Zeile, steht sie auf zwei Zeilen (auch mit Symbol), sonst enger gesetzt, sonst mit «…» gekürzt. Früher fiel alles nach der ersten Zeile still weg («Update für» statt «Update für Windows Server»). Ändert eine Animation «Zustand» die Unterzeile, gilt weiter eine Zeile mit Messung und «…».
