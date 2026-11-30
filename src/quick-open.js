@@ -3,6 +3,16 @@
 import { searchContent } from "./search.js";
 
 const MAX = 8;
+// Treffer für eine Eingabe: zuerst im Titel, dann im Inhalt; ohne Eingabe die ersten Lektionen nach Titel.
+export function findLessons(lessons, extras, query) {
+  const q = String(query ?? "").trim().toLowerCase();
+  const all = [...lessons].filter((l) => l && typeof l === "object").sort((a, b) => String(a.title).localeCompare(String(b.title), "de"));
+  if (!q) return all.slice(0, MAX).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
+  const byTitle = all.filter((l) => String(l.title ?? "").toLowerCase().includes(q)).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
+  const seen = new Set(byTitle.map((r) => r.id));
+  const inside = searchContent(all, extras, q).filter((r) => !seen.has(r.id)).map((r) => ({ id: r.id, title: r.title || "Lektion", step: r.hits[0]?.step ?? null, where: r.hits[0]?.where ?? "", hint: r.hits[0]?.text ?? "" }));
+  return [...byTitle, ...inside].slice(0, MAX);
+}
 export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) {
   let items = [], at = 0, back = null;
   const input = h("input", { type: "search", id: "quick-input", role: "combobox", "aria-expanded": "true", "aria-controls": "quick-list", "aria-autocomplete": "list", "aria-label": "Lektion suchen", placeholder: "Lektion oder Begriff suchen", autocomplete: "off" });
@@ -12,15 +22,7 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) 
   const node = h("div", { id: "quick-open", role: "dialog", "aria-modal": "true", "aria-label": "Schnellsuche" }, panel);
   node.hidden = true;
 
-  function find(query) {
-    const q = String(query ?? "").trim().toLowerCase();
-    const all = [...lessons()].filter((l) => l && typeof l === "object").sort((a, b) => String(a.title).localeCompare(String(b.title), "de"));
-    if (!q) return all.slice(0, MAX).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
-    const byTitle = all.filter((l) => String(l.title ?? "").toLowerCase().includes(q)).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
-    const seen = new Set(byTitle.map((r) => r.id));
-    const inside = searchContent(all, extras(), q).filter((r) => !seen.has(r.id)).map((r) => ({ id: r.id, title: r.title || "Lektion", step: r.hits[0]?.step ?? null, where: r.hits[0]?.where ?? "", hint: r.hits[0]?.text ?? "" }));
-    return [...byTitle, ...inside].slice(0, MAX);
-  }
+  const find = (query) => findLessons(lessons(), extras(), query);
   function mark() {
     [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === at ? "true" : "false"));
     if (list.children[at]) input.setAttribute("aria-activedescendant", list.children[at].id); else input.removeAttribute("aria-activedescendant");

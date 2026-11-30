@@ -19,11 +19,13 @@ export function sortLessons(lessons, progress = {}, sort = "title") {
   return list.sort(byTitle);
 }
 
-export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen = () => {} }) {
+const trashBtn = (el, l, onDelete) => { const b = el("button", "Löschen", { type: "button", class: "row-delete", "data-act": "row-delete", "data-id": `delete:${l.id}`, "aria-label": `Lektion löschen: ${String(l.title ?? "")}`, title: "Lektion löschen" }); b.addEventListener("click", () => onDelete(l.id, String(l.title ?? ""))); return b; };
+export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen = () => {}, onDelete = null }) {
   const el = (tag, text, attrs = {}) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
   const table = el("table", undefined, { class: "lessonlist", "aria-label": "Lektionen" });
   const head = el("tr");
   for (const t of ["Lektion", "Art", "Gesehen", "Zuletzt gelernt"]) head.appendChild(el("th", t, { scope: "col" }));
+  if (onDelete) head.appendChild(el("th", undefined, { scope: "col", "aria-label": "Löschen" }));
   const thead = el("thead"); thead.appendChild(head); table.appendChild(thead);
   const body = el("tbody");
   for (const l of sortLessons(lessons, progress, sort)) {
@@ -34,6 +36,7 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
     tr.appendChild(el("td", l.status === "researched" ? "Recherchiert" : "Schnellversion"));
     tr.appendChild(el("td", `${seenCount(l, progress)} / ${stepsOf(l)}`));
     tr.appendChild(el("td", localDay(progress[l.id]?.lastVisit)));
+    if (onDelete) { const td = el("td"); td.appendChild(trashBtn(el, l, onDelete)); tr.appendChild(td); }
     body.appendChild(tr);
   }
   table.appendChild(body);
@@ -43,7 +46,7 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
 // Liste nach Thema: Hauptthema, darunter eingerückt die Unterthemen – dieselbe Zuordnung wie auf der Karte.
 // due: Map Lektion → Zahl fälliger Karten (nur Modus «Lernen»). closed: Set zugeklappter Themen; es gehört dem Aufrufer und überlebt so das Neuzeichnen.
 // pick: { has(id), toggle(id) } – im Löschmodus bekommt jede Zeile ein Kästchen zum Markieren.
-export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {}, pick = null }) {
+export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {}, pick = null, onDelete = null }) {
   const el = (tag, text, attrs = {}) => { const n = doc.createElement(tag); if (text !== undefined) n.textContent = text; for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
   let n = 0; const uid = () => `topic-${++n}`; // Kennungen für aria-labelledby / aria-describedby, eindeutig innerhalb der Liste
   const subList = () => el("ul", undefined, { role: "list" }); // role: Safari lässt die Listen-Ansage sonst weg, sobald list-style fehlt
@@ -73,7 +76,7 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
     if (node.children.length) main.appendChild(el("span", node.children.length === 1 ? "1 Unterthema" : `${node.children.length} Unterthemen`, { class: "meta" }));
     const d = due?.get(l.id) ?? 0;
     if (d > 0) main.appendChild(el("span", d === 1 ? "1 Karte fällig" : `${d} Karten fällig`, { class: "meta topic-due" }));
-    row.appendChild(main); li.appendChild(row);
+    row.appendChild(main); if (onDelete && !pick) row.appendChild(trashBtn(el, l, onDelete)); li.appendChild(row);
     if (sub) {
       for (const k of node.children) sub.appendChild(item(k));
       // Verweise: das Thema hängt schon an anderer Stelle – hier nur markiert, damit man es nicht für ein zweites hält.

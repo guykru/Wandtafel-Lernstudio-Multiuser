@@ -603,3 +603,19 @@ test("Task-Text enthält die Regeln für «klar strukturiert» und verlangt kein
   assert.doesNotMatch(md, /kompakt in einer Zeile/);
   assert.doesNotMatch(md, /Antworte nur mit dem JSON-Objekt/);
 });
+
+test("Produktnamen: jede neue Lektion soll Umbenennungen prüfen und den früheren und den aktuellen Namen nennen – auch die Schnellversion und der geplante Task", async () => {
+  const whole = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30" });
+  assert.match(whole, /umbenannt/); assert.match(whole, /früher/); assert.match(whole, /aktuellen Namen/);
+  const first = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", part: 1, length: "long" });
+  assert.match(first, /umbenannt/);
+  const closing = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", part: { tail: true, outline: ["a"] } });
+  assert.doesNotMatch(closing, /umbenannt/, "der Abschluss-Aufruf schreibt keine Schritte");
+  const mid = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", length: "long", part: { outline: ["a", "b", "c", "d", "e", "f"], done: 4, to: 6, last: true } });
+  assert.doesNotMatch(mid, /Produktnamen/, "Folge-Teile: die Namen stehen schon im ersten Teil");
+  assert.match(whole, /formerly/, "englische Lektionen bekommen ihr eigenes Beispiel");
+  const doc = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", sourceText: "Azure AD Connect" });
+  assert.match(doc, /wie sie in der Unterlage stehen/); assert.doesNotMatch(doc, /Prüfe bei jedem Produkt/);
+  const { LESSON_RULES } = await import("../src/generate.js");
+  assert.match(LESSON_RULES, /umbenannt/);
+});

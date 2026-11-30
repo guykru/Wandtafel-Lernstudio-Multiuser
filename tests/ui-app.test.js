@@ -99,14 +99,14 @@ test("Textgrösse: Normal, Gross, Sehr gross – gilt sofort, wird gespeichert u
 });
 
 // ---------- 4: Schnellsuche ----------
-test("Schnellsuche: Ctrl+K oder der Knopf in der Kopfzeile öffnet sie von jeder Ansicht; Enter öffnet die Lektion", async () => {
+test("Schnellsuche: Ctrl+K öffnet sie ausserhalb der Landkarte; Enter öffnet die Lektion", async () => {
   const { win, $ } = await boot({ hash: "#profil" });
   assert.equal($("#quick-open").hidden, true);
   key(win, "k", { ctrlKey: true }); await tick();
   assert.equal($("#quick-open").hidden, false);
   key(win, "Escape", {}, $("#quick-input")); await tick();
   assert.equal($("#quick-open").hidden, true);
-  $('.topbar [data-act="quick-open"]').click(); await tick();
+  key(win, "k", { ctrlKey: true }); await tick();
   const input = $("#quick-input"); input.value = "fslogix"; input.dispatchEvent(new win.Event("input", { bubbles: true }));
   key(win, "Enter", {}, input); await tick(60);
   assert.equal(win.location.hash, "#lektion");
@@ -116,6 +116,7 @@ test("eine zum Löschen vorgemerkte Lektion erscheint nicht in der Schnellsuche"
   const { win, $ } = await boot();
   await openL1($, win);
   $('[data-act="delete"]').click(); await tick(40);
+  win.location.hash = "#profil"; await tick(40);
   key(win, "k", { metaKey: true }); await tick();
   assert.deepEqual([...win.document.querySelectorAll("#quick-list .quick-title")].map((n) => n.textContent), ["FSLogix Profile"]);
 });
@@ -242,4 +243,100 @@ test("? im Vollbild beendet das Vollbild und zeigt den Info-Kasten", async () =>
   key(win, "?"); await tick();
   assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
   assert.ok($("#intro"));
+});
+
+// ---------- Vorschläge im Suchfeld der Landkarte (30.11.2026) ----------
+test("Suchfeld der Landkarte schlägt beim Tippen Lektionen vor: Titel zuerst, dann Inhalt; Pfeile wählen, Enter öffnet", async () => {
+  const db = seeded();
+  db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 2, question: "Wozu Profile?", answer: "Für die Anmeldung.", at: NOW.toISOString() }] });
+  const { win, $, $$ } = await boot({ db });
+  const s = $("#map-search"), list = $("#map-suggest");
+  assert.equal(list.hidden, true); assert.equal(s.getAttribute("role"), "combobox"); assert.equal(s.getAttribute("aria-expanded"), "false");
+  s.focus(); s.value = "profile"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  assert.equal(list.hidden, false); assert.equal(s.getAttribute("aria-expanded"), "true");
+  assert.deepEqual($$("#map-suggest [role=option] .quick-title").map((n) => n.textContent), ["FSLogix Profile", "Azure Virtual Desktop"]);
+  assert.equal($$("#map-suggest [role=option]")[0].getAttribute("aria-selected"), "true");
+  key(win, "ArrowDown", {}, s);
+  assert.equal($$("#map-suggest [role=option]")[1].getAttribute("aria-selected"), "true");
+  assert.equal(s.getAttribute("aria-activedescendant"), $$("#map-suggest [role=option]")[1].id);
+  key(win, "Enter", {}, s); await tick(60);
+  assert.equal(win.location.hash, "#lektion");
+  assert.equal($(".frame h2").textContent, "Azure Virtual Desktop");
+  assert.match($(".count").textContent, /Schritt 3 \//, "öffnet beim Schritt des Treffers");
+});
+test("Vorschläge: Escape schliesst die Liste und lässt den Text stehen; leeres Feld zeigt keine; ein Klick öffnet", async () => {
+  const { win, $, $$ } = await boot();
+  const s = $("#map-search");
+  s.focus(); s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  key(win, "Escape", {}, s);
+  assert.equal($("#map-suggest").hidden, true); assert.equal(s.value, "fslogix");
+  s.value = ""; s.dispatchEvent(new win.Event("input", { bubbles: true }));
+  assert.equal($("#map-suggest").hidden, true);
+  s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true })); await tick();
+  $$("#map-suggest [role=option]")[0].dispatchEvent(new win.MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  $$("#map-suggest [role=option]")[0].click(); await tick(60);
+  assert.equal($(".frame h2").textContent, "FSLogix Profile");
+});
+test("Kopfzeile ohne Knopf «Suchen»; Cmd/Ctrl+K springt auf der Landkarte ins Suchfeld, sonst öffnet es das Suchfenster", async () => {
+  const { win, $ } = await boot();
+  assert.equal($('.topbar [data-act="quick-open"]'), null);
+  key(win, "k", { ctrlKey: true }); await tick();
+  assert.equal(win.document.activeElement, $("#map-search")); assert.equal($("#quick-open").hidden, true);
+  win.location.hash = "#profil"; await tick(40);
+  key(win, "k", { ctrlKey: true }); await tick();
+  assert.equal($("#quick-open").hidden, false);
+});
+
+// ---------- Lektion direkt auf der Landkarte löschen (30.11.2026) ----------
+test("Landkarte: der Papierkorb an einer Lektion löscht sie ohne Löschmodus, mit «Rückgängig»; die Lektion wird dabei nicht geöffnet", async () => {
+  const { win, db, $ } = await boot({ undoMs: 60 });
+  const trash = $('svg.map [data-id="l1"] .trash');
+  assert.ok(trash, "jede Lektion hat einen Papierkorb");
+  trash.dispatchEvent(new win.MouseEvent("pointerdown", { bubbles: true }));
+  trash.dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(20);
+  assert.equal(win.location.hash || "#karte", "#karte");
+  assert.deepEqual(nodes(win), ["l2"]);
+  assert.match($(".undo-band").textContent, /«Azure Virtual Desktop» gelöscht\./);
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+  $('svg.map [data-id="l2"] .trash').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(140);
+  assert.equal(db.data.has("lessons/l2"), false);
+});
+test("Landkarte: Entf oder Rücktaste auf einer fokussierten Lektion löscht sie; im Löschmodus gibt es weder Taste noch Papierkorb", async () => {
+  const { win, $ } = await boot();
+  const g = $('svg.map [data-id="l2"]'); g.focus();
+  key(win, "Delete", {}, g); await tick(20);
+  assert.deepEqual(nodes(win), ["l1"]);
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  key(win, "Backspace", {}, $('svg.map [data-id="l1"]')); await tick(20);
+  assert.deepEqual(nodes(win), ["l2"]);
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  $('[data-act="tidy"]').click(); await tick(20);
+  assert.equal($("svg.map .trash"), null);
+  key(win, "Delete", {}, $('svg.map [data-id="l1"]')); await tick(20);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+});
+test("«Als Liste»: jede Zeile hat einen Papierkorb mit dem Titel im Namen; er löscht mit «Rückgängig»", async () => {
+  const { win, $, $$ } = await boot();
+  $('[data-act="list-view"]').click(); await tick(20);
+  const btns = $$('#lesson-list [data-act="row-delete"]');
+  assert.equal(btns.length, 2);
+  assert.match(btns[0].getAttribute("aria-label"), /^Lektion löschen: /);
+  const title = btns[0].getAttribute("aria-label").replace("Lektion löschen: ", "");
+  btns[0].click(); await tick(20);
+  assert.equal($$('#lesson-list [data-act="row-delete"]').length, 1);
+  assert.ok($(".undo-band").textContent.includes(title));
+});
+test("nach dem Löschen auf der Landkarte bleibt der Tastaturfokus in der Nähe: auf der nächsten Lektion bzw. dem nächsten Papierkorb; Cmd+Rücktaste löscht nicht", async () => {
+  const { win, $, $$ } = await boot();
+  const g = $('svg.map [data-id="l1"]'); g.focus();
+  assert.equal(g.getAttribute("aria-keyshortcuts"), "Delete");
+  key(win, "Backspace", { metaKey: true }, g); await tick(20);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+  key(win, "Delete", {}, g); await tick(20);
+  assert.equal(win.document.activeElement, $('svg.map [data-id="l2"]'));
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  $('[data-act="list-view"]').click(); await tick(20);
+  const first = $$('#lesson-list [data-act="row-delete"]')[0]; first.focus(); first.click(); await tick(20);
+  assert.equal(win.document.activeElement, $('#lesson-list [data-act="row-delete"]'));
 });
