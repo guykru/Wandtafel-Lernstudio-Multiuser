@@ -84,3 +84,29 @@ test("ein schneller Lauf ohne sichtbares «working» wird an weniger offenen Ein
   await w.tick(9 * MIN); assert.equal(w.d.active(), true);
   await w.tick(2 * MIN); assert.equal(w.d.active(), false); assert.equal(w.states.at(-1).kind, "stalled");
 });
+
+test("ein Eintrag, der hängen bleibt («working» ohne jede Änderung), blockiert nicht stundenlang: nach 30 Minuten gilt der Lauf als vorbei", async () => {
+  const s = setup();
+  await s.d.start();
+  await s.set(0, "working"); await s.set(0, "done"); await s.set(1, "working"); // Lauf bricht mitten in Eintrag 1 ab
+  for (let i = 0; i < 31; i++) await s.tick(MIN);
+  assert.equal(s.fires.length, 2);
+});
+
+test("arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab", async () => {
+  const s = setup();
+  s.items[0].st = "working";
+  await s.d.start();
+  assert.equal(s.fires.length, 0); assert.equal(s.d.active(), true);
+  await s.set(0, "done"); await s.tick(4 * MIN);
+  assert.equal(s.fires.length, 1);
+});
+
+test("jeder Startversuch zählt («unclear» eingeschlossen); nach der Höchstzahl hört es mit eigener Meldung auf", async () => {
+  const s = setup({ n: 200, fire: async () => "unclear" });
+  await s.d.start();
+  for (let k = 0; k < 30 && s.d.active(); k++) { const i = s.items.findIndex((x) => x.st === "open"); await s.set(i, "working"); await s.set(i, "done"); await s.tick(4 * MIN); }
+  assert.equal(s.d.active(), false);
+  assert.equal(s.states.at(-1).kind, "limit");
+  assert.ok(s.fires.length <= 10);
+});

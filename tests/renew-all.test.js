@@ -77,6 +77,8 @@ test("Einstellungen: «Alle Lektionen erneuern» nennt die Zahlen und fragt vor 
   assert.match(box.textContent, /Sofort in diesem Fenster \(1 Schnellversion\)/);
   $('[data-act="renew-queue"]').click();
   assert.match($("#renew-ask").textContent, /2 Lektionen in die Warteschlange stellen\?/);
+  assert.match($("#renew-ask").textContent, /in einem Lauf/); // seit 30.11.2026: alles in einem Lauf, nicht 5 pro Lauf
+  assert.doesNotMatch($("#renew-ask").textContent, /höchstens 5/);
   $('[data-act="renew-confirm"]').click();
   await waitFor(() => [...db.data.keys()].filter((k) => k.startsWith("queue/")).length === 2);
   await waitFor(() => /2 Lektionen stehen in der Warteschlange/.test($("#renew-msg").textContent));
