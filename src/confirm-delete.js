@@ -1,6 +1,6 @@
 // Rückfrage vor dem Löschen einer Lektion, in der Seite (kein Dialog des Browsers).
 export function createConfirmDelete({ h, now, removeLesson, messageOf }) {
-  // Rückfrage in der Seite; `after` läuft nach erfolgreichem Löschen.
+  // `after` läuft nach erfolgreichem Löschen.
   return function confirmDelete(box, { id, title, say, after, returnFocus }) {
     const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
     const shown = now().getTime(), twice = (ev) => ev.detail > 1 && now().getTime() - shown < 700; // der zweite Klick eines Doppelklicks zählt nicht
