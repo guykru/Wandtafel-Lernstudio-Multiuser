@@ -196,7 +196,7 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 :root.focus-mode .frame > .ask, :root.focus-mode [data-act="research"], :root.focus-mode [data-act="cards"] { display: none; }
 :root.focus-mode .app { max-width: none; padding: 8px 16px; }
 :root.focus-mode .frame { border-width: 0; padding: 0; background: none; box-shadow: none; }
-:root.focus-mode svg.board { display: block; width: min(100%, calc((100vh - 190px) * 960 / 520)); margin-inline: auto; } /* Breite statt max-height: so deckt sich die Zeichnung mit dem Element (wichtig für den Zoom-Mittelpunkt) */
+:root.focus-mode .boardwrap > svg.board { display: block; width: min(100%, calc((100vh - 190px) * 960 / 520)); margin-inline: auto; } /* Breite statt max-height: so deckt sich die Zeichnung mit dem Element (wichtig für den Zoom-Mittelpunkt) */
 
 /* Spul-Balken */
 .seekbar { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; }

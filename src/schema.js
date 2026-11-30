@@ -282,8 +282,8 @@ export function sceneOf(lesson, index) {
     chain.unshift(steps[k]); j = k;
   }
   const before = chain.flatMap((st) => st.scene.elements);
-  // carried: Animationen der Schritte davor – ihr Endzustand gilt auf der geerbten Tafel weiter.
-  return { elements: [...before, ...step.scene.elements], inherited: before.map((e) => e.id), carried: chain.flatMap((st) => arr(st.lines).map((l) => l.anim).filter(Boolean)) };
+  // carried: die Zeilen der Schritte davor (was sie zeigen und ihre Animation) – ihr Endzustand gilt auf der geerbten Tafel weiter, in dieser Reihenfolge.
+  return { elements: [...before, ...step.scene.elements], inherited: before.map((e) => e.id), carried: chain.flatMap((st) => arr(st.lines).map((l) => ({ reveal: arr(l.reveal), anim: l.anim }))) };
 }
 
 function fallbackLesson(base = {}) {

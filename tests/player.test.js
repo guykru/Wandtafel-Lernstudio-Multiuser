@@ -382,3 +382,11 @@ test("beim Spulen steht wieder da, was nach einem Verblassen in einer späteren 
   player.show(0);
   assert.equal(svg.querySelector('[data-el="b"]').classList.contains("gone"), false);
 });
+
+test("geerbte Tafel im Player: Zeigen und Verblassen der Schritte davor in ihrer Reihenfolge", async () => {
+  const { player, svg } = animSetup([
+    { title: "A", scene: animScene, lines: [{ text: "Eins.", reveal: ["a", "b", "p"], anim: { type: "swap", hide: ["b"], show: [] } }, { text: "Zwei.", reveal: ["b"] }] },
+    { title: "B", builds: true, scene: { elements: [{ type: "box", id: "c", col: 4, row: 1, label: "C" }] }, lines: [{ text: "Drei.", reveal: ["c"] }] }]);
+  player.go(1); await tick();
+  assert.equal(svg.querySelector('[data-el="b"]').classList.contains("gone"), false);
+});

@@ -41,7 +41,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
           try { await Promise.race([job, timer.then(() => { throw { code: "timeout" }; })]); }
           catch (e) {
             // Wird der Auftrag später doch fertig, zieht die Anzeige nach; ein neuer Versuch wartet auf denselben Auftrag.
-            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { draw(); after(); } }, () => { pending.delete(id); }); }
+            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { if (allBefore) { const before = allBefore; picked.clear(); for (const b of before) if (b !== id) picked.add(b); } draw(); after(); } }, () => { pending.delete(id); }); }
             throw e;
           } finally { timer.cancel?.(); }
           pending.delete(id); picked.delete(id); done++;
@@ -66,7 +66,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     const first = allIds();
     if (!first.length) return;
     draw(); // ein früherer Ablauf ist damit erledigt
-    const my = run;
+    const my = run, opened = clock();
     // Die Lektionen werden erst jetzt gezählt: was inzwischen dazukam oder verschwand, stimmt in der Rückfrage.
     const before = [...picked];
     const go = (note) => { if (busy || my !== run) return; const ids = allIds(); picked.clear(); for (const id of ids) picked.add(id); onChange(); if (ids.length) ask(note, true, before); else box.replaceChildren(); };
@@ -80,7 +80,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
       h("p", { text: first.length === 1 ? "Die eine Lektion löschen?" : `Alle ${first.length} Lektionen löschen?` }),
       h("p", { text: backup ? "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. Sichere die Landkarte zuerst: Aus der Datei lässt sich alles wieder einlesen." : "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. In diesem Fenster lässt sich keine Sicherung herunterladen." }),
       status, h("div", { class: "controls" }, save, skip,
-        h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: () => { draw(); returnFocus?.focus?.(); } }))));
+        h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: (ev) => { if (ev?.detail > 1 && clock() - opened < 700) return; draw(); returnFocus?.focus?.(); } }))));
     (save ?? box.querySelector('[data-act="delete-cancel"]'))?.focus?.();
   }
   const api = {

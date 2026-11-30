@@ -101,7 +101,8 @@ test("ein weiterzeichnender Schritt kennt die Animationen der Schritte davor (f�
   ];
   const { lesson } = validateLesson(raw);
   assert.deepEqual(lesson.steps[1].lines[0].anim, { type: "zoom", el: "a" }, "darf auf Fr체heres zeigen");
-  assert.deepEqual(sceneOf(lesson, 1).carried, [{ type: "state", el: "b", sub: "offen" }, { type: "flow", along: ["p1"] }]);
+  assert.deepEqual(sceneOf(lesson, 1).carried.map((l) => l.anim), [{ type: "state", el: "b", sub: "offen" }, { type: "flow", along: ["p1"] }]);
+  assert.deepEqual(sceneOf(lesson, 1).carried[0].reveal, ["a", "b", "c", "p1", "p2"]);
   assert.deepEqual(sceneOf(lesson, 0).carried, []);
 });
 
@@ -219,4 +220,28 @@ test("settle(): was nach einem Verblassen in einer sp채teren Zeile wieder ersche
   const win = makeDom(); const svg = makeSvg(win); renderScene(svg, sceneOf(lesson, 0)); revealAll(svg);
   settle(svg, lesson, 0);
   assert.equal(g(svg, "b").classList.contains("gone"), false);
+});
+
+// ---------- Nachpr체fung ----------
+test("ein zweiter Zoom im selben Schritt wandert zum neuen Element, auch wenn die gezoomte Tafel breiter misst als ihr Rahmen", () => {
+  const svg = board();
+  playAnim(svg, { type: "zoom", el: "a" }); const first = svg.style.getPropertyValue("--zx");
+  Object.defineProperty(svg.parentElement, "scrollWidth", { value: 1800, configurable: true }); Object.defineProperty(svg.parentElement, "clientWidth", { value: 960, configurable: true });
+  playAnim(svg, { type: "zoom", el: "c" });
+  assert.notEqual(svg.style.getPropertyValue("--zx"), first);
+});
+test("geerbte Tafel: was im Schritt davor nach einem Verblassen wieder erschien, steht auch im n채chsten Schritt", () => {
+  const raw = sampleLesson();
+  raw.steps = [
+    { title: "A", scene, lines: [{ text: "Eins.", reveal: ["a", "b", "c", "p1", "p2"], anim: { type: "swap", hide: ["b"], show: [] } }, { text: "Zwei.", reveal: ["b"] }] },
+    { title: "B", builds: true, scene: { elements: [{ type: "box", id: "d", col: 0, row: 3, label: "Neu" }] }, lines: [{ text: "Drei.", reveal: ["d"] }] }];
+  const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win); renderScene(svg, sceneOf(lesson, 1)); revealAll(svg);
+  settle(svg, lesson, 1);
+  assert.equal(g(svg, "b").classList.contains("gone"), false);
+});
+test("ein hoher Kasten beh채lt sein Symbol auch mit Balken", () => {
+  const svg = boardOf([{ type: "box", id: "t", col: 0, row: 0, rowSpan: 2, label: "Host", icon: "server" }]);
+  playAnim(svg, { type: "count", el: "t", to: 3, max: 5 });
+  assert.ok(g(svg, "t").querySelector(".icon"));
 });

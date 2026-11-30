@@ -63,7 +63,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const full = sceneOf(lesson, index);
     resetAnim(svg); renderScene(svg, full);
     revealQuiet(svg, full.inherited); // bei einem aufbauenden Schritt steht das Bisherige schon
-    for (const a of full.carried) playAnim(svg, a, { quiet: true }); // … samt dem Endzustand seiner Animationen
+    for (const l of full.carried) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // … samt dem Endzustand seiner Animationen
     return isImage;
   }
   let through = false;

@@ -22,7 +22,8 @@ function setSub(svg, g, text, tight = false) {
   if (!sub || tight) {
     const cy = Number(g.getAttribute("data-cy"));
     let icon = g.querySelector(".icon");
-    if (icon && (rows > 1 || tight)) { icon.remove(); icon = null; }
+    const roomy = Number(rect?.getAttribute("height")) >= 130; // hoher Kasten: Platz für Symbol, Beschriftung, Unterzeile und Balken
+    if (icon && !roomy && (rows > 1 || tight)) { icon.remove(); icon = null; }
     const top = cy + 6 - (rows - 1) * 12 - 10 + (icon ? 17 : 0); // wie scene.js mit Unterzeile
     if (lbl) {
       const delta = top - Number(lbl.getAttribute("y"));
@@ -66,7 +67,7 @@ const PLAY = {
     const g = byId(svg, a.el);
     if (!g || quiet) return;
     const wrap = svg.parentElement;
-    if (wrap && wrap.scrollWidth > wrap.clientWidth + 1) return; // schmales Fenster: die Tafel rollt seitlich, ein Zoom zeigte den falschen Ausschnitt
+    if (wrap && !svg.classList.contains("zoomed") && wrap.scrollWidth > wrap.clientWidth + 1) return; // schmales Fenster: die Tafel rollt seitlich, ein Zoom zeigte den falschen Ausschnitt
     // Ausdehnung des Elements: der Rahmen des Kastens, sonst ein Rasterfeld um die Mitte.
     const rect = g.querySelector("rect.stroke"), cx = Number(g.getAttribute("data-cx")), cy = Number(g.getAttribute("data-cy"));
     const w = Number(rect?.getAttribute("width")) || 136, h = Number(rect?.getAttribute("height")) || 106;
@@ -104,7 +105,7 @@ export function resetAnim(svg) {
 }
 // Endzustand eines fertig gezeigten Schritts: die Animationen der Schritte davor (geerbte Tafel) und seine eigenen, ohne Bewegung.
 export function settle(svg, lesson, index) {
-  for (const a of sceneOf(lesson, index).carried) playAnim(svg, a, { quiet: true });
+  for (const l of sceneOf(lesson, index).carried) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); }
   // Zeile für Zeile: erst zeigen, was die Zeile aufdeckt (auch nach einem Verblassen), dann ihre Animation.
   for (const l of lesson?.steps?.[index]?.lines ?? []) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); }
 }

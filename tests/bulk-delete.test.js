@@ -282,3 +282,10 @@ test("der zweite Klick eines Doppelklicks schliesst die Rückfrage nicht gleich 
   $('[data-act="delete-cancel"]').dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 2, bubbles: true }));
   assert.ok($('[data-act="delete-confirm"]'));
 });
+
+test("auch «Abbrechen» im ersten Schritt von «Alle löschen» ignoriert den zweiten Klick eines Doppelklicks", () => {
+  const { doc, btn, $ } = setupAll({ backup: null });
+  btn.dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 1, bubbles: true }));
+  $('[data-act="delete-cancel"]').dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 2, bubbles: true }));
+  assert.ok($('[data-act="delete-all-skip"]'));
+});
