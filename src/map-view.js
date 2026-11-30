@@ -223,7 +223,7 @@ export function createMapView(ctx) {
     });
     const fitZoom = () => MAP.w / (mapParts?.mapW ?? MAP.w);
     const applyZoom = () => { const z = mapZoom ?? fitZoom(); svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * z)}%`; svg.style.setProperty("--zoom", String(z)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
-    const zoomBy = (f) => { mapZoom = Math.max(0.3, Math.min(3, (mapZoom ?? fitZoom()) * f)); applyZoom(); };
+    const zoomBy = (f) => { mapZoom = Math.max(Math.min(0.3, fitZoom() * 0.5), Math.min(3, (mapZoom ?? fitZoom()) * f)); /* sehr breite Karte: die Untergrenze liegt unter «ganze Karte» */ applyZoom(); };
     const zoomFit = () => { mapZoom = null; applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });
     const arrangeBtn = h("button", { type: "button", "data-act": "arrange", text: "Karte aufräumen", onclick: () => {

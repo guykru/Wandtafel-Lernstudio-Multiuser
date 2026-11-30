@@ -35,3 +35,10 @@ test("Task-Text: Aufträge mit first: true kommen vor allen anderen an die Reihe
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
   assert.match(text, /"first": true[^.]*zuerst/);
 });
+
+test("Task-Text: first gilt nur bei research, refresh und check; url und pdf bleiben in jedem Fall zuletzt (Prüfer W2)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(text, /"first" gilt nur bei type "research", "refresh" und "check"/);
+  assert.match(text, /bei "url" und "pdf" ignorierst du das Feld/);
+});

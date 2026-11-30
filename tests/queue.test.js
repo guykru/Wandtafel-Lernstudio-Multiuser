@@ -29,3 +29,10 @@ test("queueLabel für working, done und error", () => {
 test("queueLabel: ein Auftrag aus der Lektion (first) wartet nicht auf den nächsten Lauf", () => {
   assert.equal(queueLabel({ status: "open", type: "research", first: true }, now), "Als Nächstes an der Reihe");
 });
+
+test("Englisch: Zeile der Warteschlange mit Vorrang ist übersetzt (Prüfer W1)", async () => {
+  const { EN_PATTERNS } = await import("../src/i18n-en.js");
+  const t = "FSLogix – Als Nächstes an der Reihe";
+  const hit = EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean);
+  assert.equal(hit, "FSLogix – Next in line");
+});

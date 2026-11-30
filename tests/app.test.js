@@ -1084,14 +1084,31 @@ test("Zoom-Knöpfe vergrössern und verkleinern die Karte; «Ganze Karte» passt
 test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Karte aufräumen» dabei (Wunsch 1.12.2026)", async () => {
   const db = fakeDb();
   for (let i = 0; i < 12; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
-  db.data.set("map/m0", { x: 2600, y: 300 }); // weit rechts: die Karte ist breiter als die Grundgrösse
+  db.data.set("map/m0", { x: 4200, y: 300 }); // weit rechts: die Karte ist viel breiter als die Grundgrösse
   const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
   const w = () => parseFloat($("svg.map").style.width);
   assert.equal(w(), 100, "anfangs ganze Karte");
   $('[data-act="zoom-in"]').click(); $('[data-act="zoom-in"]').click();
   assert.ok(w() > 100);
+  $('[data-act="zoom-fit"]').click();
+  // sehr breite Karte: «−» verkleinert auch unter der sonstigen Untergrenze, «+» vergrössert in kleinen Schritten (Prüfer W4)
+  const fit = w(); $('[data-act="zoom-out"]').click(); assert.ok(w() <= fit, `− ${w()} <= ${fit}`);
+  $('[data-act="zoom-fit"]').click(); $('[data-act="zoom-in"]').click(); assert.ok(w() > fit && w() < fit * 1.4, `+ ${w()}`);
+  $('[data-act="zoom-in"]').click(); $('[data-act="zoom-in"]').click();
   $('[data-act="arrange"]').click(); $('[data-act="arrange-confirm"]').click(); await tick(60);
   assert.equal(w(), 100, "nach dem Aufräumen ganze Karte");
+  $('[data-act="zoom-in"]').click(); assert.ok(w() > 100);
+});
+test("Karte: nach «Karte aufräumen» gilt wieder «ganze Karte», auch wenn sie danach breiter wird", async () => {
+  const db = fakeDb();
+  for (let i = 0; i < 6; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  const w = () => parseFloat($("svg.map").style.width);
+  $('[data-act="zoom-in"]').click(); $('[data-act="zoom-in"]').click();
+  $('[data-act="arrange"]').click(); $('[data-act="arrange-confirm"]').click(); await tick(60);
+  db.data.set("map/m0", { x: 2600, y: 300 });
+  win.location.hash = "#profil"; await tick(40); win.location.hash = "#karte"; await tick(60);
+  assert.equal(w(), 100);
 });
 test("«Karte aufräumen» fragt nach und speichert dann für alle Punkte neue Plätze", async () => {
   const { $, db } = await bigMap();

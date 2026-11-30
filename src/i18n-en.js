@@ -1577,6 +1577,10 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "$1 – waiting – next run shortly after $2"
 ],
 [
+"^(.+) – Als Nächstes an der Reihe$",
+"$1 – Next in line"
+],
+[
 "^(.+) – In Arbeit$",
 "$1 – in progress"
 ],
