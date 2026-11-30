@@ -178,3 +178,17 @@ test("playFlow: bei «Ruhiger Darstellung» kein Punkt und kein Wechsel der Stat
   assert.equal(svg.querySelector(".flowdot"), null);
   assert.equal(svg.querySelectorAll(".station").length, 0);
 });
+
+// Unterzeile (30.11.2026): nicht mehr stillschweigend nach dem ersten Wort abschneiden.
+test("Unterzeile: passt sie nicht auf eine Zeile, steht sie auf zwei Zeilen oder enger gesetzt – nie stumm abgeschnitten", () => {
+  const w = makeDom(); const svg = makeSvg(w);
+  renderScene(svg, { elements: [
+    { type: "box", id: "a", col: 0, row: 0, label: "KB5005292", sub: "Update für Windows Server", icon: "cloud" },
+    { type: "box", id: "b", col: 2, row: 0, label: "Host Pool", sub: "Gruppe von Session Hosts" },
+    { type: "box", id: "c", col: 4, row: 0, label: "Zwei Zeilen lange Beschriftung", sub: "Eine sehr lange Unterzeile, die nirgends Platz hat", icon: "cloud" },
+  ] });
+  const sub = (id) => svg.querySelector(`[data-el="${id}"] text.sub`).textContent;
+  assert.match(sub("a"), /Windows/);
+  assert.match(sub("b"), /Hosts/);
+  assert.match(sub("c"), /…$/, "zu lang: mit Auslassungszeichen statt stumm");
+});
