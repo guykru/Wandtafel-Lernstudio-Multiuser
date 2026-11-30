@@ -1,0 +1,278 @@
+# Wandtafel Lernstudio – Stand und Bedienung
+
+Stand: 30.11.2026, 10:45 Uhr (nach Animationen in Lektionen, der dritten Prüfung der ganzen App, dem Abarbeiten der offenen Punkte und dem Entlasten von `app.js`). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+
+## Orte
+
+- App: https://claude.ai/artifact/8r9jTsWE4CfuoVmUGti6tE
+- Quellcode: GitHub `guykru/Wandtafel-Lernstudio` (privat), Branch `main`, mit `README.md` und `EINRICHTUNG.md`
+- Design-Varianten (Lektion): https://claude.ai/artifact/PVPQni2e1YvvGmvEbu7FXz
+- Mockups Kopfbereich der Landkarte (A, B, C; gebaut sind A «Ausführlich» und C «Kompakt»): https://claude.ai/artifact/Ei5DJapJCq9MvsgnA81YuK
+- Mockups Animationen in Lektionen (sechs Arten und Einstellungen): https://claude.ai/artifact/Gx3ok2HjxUqYnWXQeF5SwF
+- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen.
+
+## Zwei Modi
+
+| Modus | Was er tut |
+|---|---|
+| Entdecken (Standard) | Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern. Keine Lernhilfen. |
+| Lernen | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Landkarte zeigt, was fällig ist. Der Lernbegleiter ist bei Fragen eingeschaltet. Dazu die fünf Lernhilfen (siehe unten). |
+
+Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstellungen unter «Lernen». Ein Wechsel gilt sofort, auch bei offener Lektion; ein laufender Selbsttest beginnt dabei neu.
+
+## Kopfzeile
+
+- Links das Logo der App (Holzrahmen, grüne Tafel, «W» in Kreide) und der Titel. Dasselbe Logo ist als Seitensymbol hinterlegt und steht im Dock der Mac-App. Das Symbol im Browser-Tab von claude.ai kann die App nicht ersetzen.
+- Rechts neben dem Umschalter der Modi: Symbol-Knopf **«Ganzer Bildschirm»** (Browser-Vollbild, gilt in jeder Ansicht). Er fehlt, wenn das Fenster kein Browser-Vollbild erlaubt.
+- Darunter können schliessbare Hinweise stehen (z. B. das Ergebnis eines Einlesens, wenn du die Einstellungen inzwischen verlassen hast).
+
+## Ansichten
+
+| Ansicht | Inhalt |
+|---|---|
+| Landkarte | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Lernpfade, «Rückblick: letzte 7 Tage», Merkliste, Tipps, Warteschlange mit «Jetzt abarbeiten» |
+| Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten), Begriffe als Liste, «Wird erwähnt in», «Wie weiter?» |
+| Karteikarten | Modus Entdecken: durchblättern. Modus Lernen: fällige Karten wiederholen, darunter alle Karten und die schwierigen Karten (die Liste zieht nach jeder Bewertung nach). «Karten bearbeiten» für eigene Karten |
+| Einstellungen | Zwei Spalten: Darstellung (mit Animationen), Lernen (mit Modus und Lernhilfen), Stimme und Wiedergabe, Technik. Jede Änderung wird sofort gespeichert; geschrieben wird nur das geänderte Feld. Dazu Sicherung, «App aktualisieren», Status des Fensters mit zwei Protokollen |
+
+### Landkarte: Kopfbereich
+
+Umschalten unter Einstellungen → «Darstellung» → «Kopfbereich der Landkarte».
+
+| Fassung | Aufbau |
+|---|---|
+| **Kompakt (Standard)** | Zuoberst eine Zeile: gefüllter Knopf «+ Neue Lektion», Suchfeld, Zoom, «Ganze Karte», «Karte aufräumen», «Als Liste». «Neue Lektion» klappt die Eingabe auf und zu. «Weiterlernen» ist eine schmale Zeile darunter. Ohne Lektionen ist die Eingabe offen – auch nachdem die letzte Lektion gelöscht wurde |
+| Ausführlich | Die Eingabe ist immer sichtbar, darunter die Zeile mit den Werkzeugen. «Weiterlernen» steht rechts neben den Quellen |
+
+Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
+
+- Eine Zeile: auf breiten Fenstern links der gefüllte Knopf «Lektion erstellen», dann das Themenfeld, rechts die Länge. Auf schmalen Fenstern untereinander: Feld, Länge, Knopf. Die Tabulator-Reihenfolge ist überall Feld, Länge, Knopf.
+- Darunter «Oder aus:» mit der Auswahl Bildern, Website, Text, PDF. Ein Klick zeigt das Feld; ein Feld mit Inhalt bleibt sichtbar, und ein Hinweis sagt, warum es sich nicht schliessen lässt.
+- Gibt es zum Thema schon eine Lektion, fragt die App: «Vorhandene öffnen» oder «Trotzdem neu erzeugen».
+- Text aus einem PDF oder aus dem Textfeld ist auf 600'000 Zeichen begrenzt (rund 300 Seiten).
+- **PDF:** Die PDF-Bibliothek (pdf.js 3.11.174 von cdnjs) wird seit 30.11.2026 mit Prüfsumme geladen. Lädt sie nicht, sagt die Meldung «Die PDF-Bibliothek konnte nicht geladen werden …». Siehe «Offene Punkte».
+
+### Landkarte: Karte und «Als Liste»
+
+- Wird die Karte neu gezeichnet, bleibt der Tastaturfokus auf derselben Lektion.
+- Standard der Liste ist die Sortierung **«Nach Thema»**: Hauptthema, darunter eingerückt die Unterthemen, beliebig tief. Die Zuordnung ist dieselbe wie auf der Karte. Eine vor dieser Neuerung gespeicherte Sortierung gilt nicht mehr; eine danach gewählte bleibt.
+- Themen mit Unterthemen lassen sich auf- und zuklappen. Das bleibt, solange das Fenster offen ist.
+- Pro Zeile: Titel, «2 / 5 gesehen», Zahl der Unterthemen, im Modus Lernen fällige Karten.
+- Ein Thema, das schon anderswo hängt, steht an weiteren Stellen nur als markierter Verweis: «↪ Titel – steht schon unter: Elternthema».
+- **Kreise:** Verbinden sich Lektionen im Kreis, wird der Kreis an einer Stelle aufgetrennt. Führt von ausserhalb eine Verbindung in den Kreis, wird dort getrennt: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
+- Die flachen Sortierungen Titel, «Zuletzt gelernt» und Fortschritt bleiben wählbar.
+- Auf schmalen Fenstern behält die Karte eine lesbare Mindestgrösse und lässt sich im Rahmen verschieben.
+
+### Landkarte: Lektionen löschen
+
+- «Lektionen löschen» einschalten. Auf der Karte markiert ein Klick eine Lektion (nochmals: hebt auf); in der Liste hat jede Zeile ein Kästchen, auch ein Klick auf den Titel markiert.
+- Darunter: «n Lektionen markiert», «n Lektionen löschen», «Auswahl aufheben». Die Auswahl gilt für Karte und Liste gemeinsam.
+- «n Lektionen löschen» fragt einmal nach und nennt die Titel. Unterlektionen bleiben erhalten.
+- In jeder Rückfrage steht «Abbrechen» vor «Endgültig löschen». Der zweite Klick eines Doppelklicks zählt in den ersten 0,7 Sekunden nicht – weder als Bestätigung noch als Abbruch (gilt auch für «Lektion löschen» in der Lektion).
+- **«Alle Lektionen löschen»** (nur im Löschmodus):
+  1. Zuerst wird die Sicherung angeboten: «Sicherung herunterladen» oder «Ohne Sicherung fortfahren». Während die Sicherung läuft, ist das Überspringen gesperrt. Scheitert die Sicherung, geht es nicht weiter.
+  2. Danach die Rückfrage «Alle n Lektionen endgültig löschen?» mit den Titeln (ab 13 gekürzt). Die Lektionen werden dafür neu gezählt. Fehlt eine Lektion in der Sicherungsdatei, steht eine auffällige Warnung darüber.
+  3. Erst das Häkchen «Ja, alle n Lektionen löschen» gibt «Endgültig löschen» frei.
+  4. «Abbrechen» stellt die Auswahl von vorher wieder her. Dasselbe gilt, wenn während der Rückfrage anderswo eine Lektion verschwindet.
+- Während des Löschens gibt es keine Knöpfe. Scheitert es mittendrin, nennt die Meldung Zahl und Grund; der Rest bleibt markiert. Hängt das Löschen einer Lektion länger als 30 Sekunden, endet der Lauf mit einer Meldung; wird der Auftrag später doch fertig, zieht die Anzeige nach und eine Meldung sagt es.
+- «Fertig» hebt die Auswahl auf. Im Löschmodus zeigt die Liste immer «Nach Thema».
+
+## Lektion
+
+- **Kopf:** Stand, Quelle und Umfang stehen in einer Zeile. Die Quellen sind zugeklappt («5 Quellen»). «Aktuelle Probleme» und «In der Praxis» sind zugeklappt kurze Knöpfe nebeneinander.
+- **Schritte:** Gesehene Schritte tragen ein Häkchen.
+- **Bedienleiste:** oben die Satzleiste («Satz 3 / 4», «Schritt wiederholen»), darunter «Zurück», «Wiedergabe» (hervorgehoben), «Weiter», «Vollbild», «Mehr». Beides bleibt beim Scrollen am unteren Fensterrand (auf Fenstern unter 520 px Höhe nicht).
+  - **Schmale Fenster (bis 600 px):** Die Leiste bleibt niedrig (rund 105 statt 187 px): Satzleiste in einer Zeile, «Schritt wiederholen» als Symbol ↻, alle fünf Knöpfe in einer Reihe. «Schritt 1 / 5 · 2 gesehen» ist dort nur im Vollbild sichtbar; sonst steht die Angabe in der Schrittleiste darüber.
+  - **Satzleiste:** Spulen im selben Schritt und «Schritt wiederholen» lassen den offenen Reiter und «Mehr zu …» stehen. Mit den Pfeiltasten startet erst nach kurzer Ruhe eine Lesung (schont das Kontingent der Claude-Stimme). Vorleseprogramme hören «Satz 2 von 4».
+  - **Menü «Mehr»:** liegt bis 760 px Breite über die ganze Breite.
+- **Pause und Wiedergabe:** «Wiedergabe» macht dort weiter, wo pausiert wurde. Nach einer Pause von mehreren Minuten beendet Claude die Lesung; dann beginnt der angehaltene Satz von vorn (die Claude-Stimme kann nicht mitten in einen Satz springen), nicht der ganze Schritt. Pause während der Ablauf-Animation am Schrittende startet den Schritt nicht neu.
+- **«Vollbild»:** zeigt nur Tafel, Text und Bedienung und schaltet zusätzlich das Browser-Vollbild ein, wenn das Fenster es erlaubt. Escape oder «Vollbild beenden» beendet beides. War das Browser-Vollbild schon über die Kopfzeile an, bleibt es beim Beenden an.
+- **Menü «Mehr»:** Stimme, Sprechtempo, «Ablauf abspielen», «Gesamtbild zeigen», «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», «Neu erzeugen», «Am Stück anhören», «Spickzettel», Karteikarten.
+- **Reiter unter der Tafel:**
+
+| Reiter | Inhalt | Wählbar |
+|---|---|---|
+| Erklärung | Gesprochener Text und «Als Nächstes» | Immer |
+| Befehle | Befehle des Schritts mit «Kopieren» | Wenn der Schritt Befehle hat |
+| Ausprobieren | Demo des Schritts | Wenn der Schritt eine Demo hat |
+| Fragen und Notizen | Fragefeld, Lernbegleiter, Antwort, «Meine Notizen» | Immer |
+| Selbsttest (Modus Lernen: «Üben») | Fragen aus den Karteikarten; im Modus Lernen zusätzlich «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice» | Wenn die Lektion Karten oder Lernhilfen hat |
+
+  Bei einem neuen Schritt (auch per Klick auf den Schritt-Knopf) gilt wieder «Erklärung» – ausser du tippst gerade im offenen Reiter oder hast dort Fragen angefangen; dann bleibt er stehen. Ein Punkt am Reiter zeigt Inhalt an. Pfeiltasten, Pos1 und Ende wechseln den Reiter.
+- Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16).
+- Themen anklicken: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». «Schliessen» gibt den Fokus an den angeklickten Begriff zurück.
+
+## Animationen in Lektionen
+
+Seit 29.11.2026. Eine Animation gehört zu einem Satz und startet mit ihm. Claude setzt sie beim Erzeugen einer Lektion (Schnellversion und geplanter Task); **bestehende Lektionen haben keine**, bis sie neu erzeugt oder neu recherchiert werden.
+
+| Art | Was zu sehen ist |
+|---|---|
+| Datenfluss auf Pfeilen | Ein Paket wandert über einen oder mehrere Pfeile |
+| Zustandswechsel | Ein Kasten bekommt Akzentfarbe, pulsiert kurz und zeigt eine neue Unterzeile (z. B. «eingehängt»). Ein zweiter Wechsel am selben Kasten pulsiert nochmals |
+| Vorher / Nachher | Elemente verblassen, andere blenden ein |
+| Hineinzoomen | Die Tafel zoomt auf ein Element und bleibt so bis zum nächsten Schritt. Stärke und Mittelpunkt richten sich nach dem Element, es bleibt ganz im Bild. Nur beim letzten Satz eines Schritts ohne Ablauf und ohne Demo; nicht auf Fenstern, in denen die Tafel seitlich rollt |
+| Zähler und Balken | Im Kasten wächst ein Balken, die Zahl steht als Unterzeile |
+| Rückmeldung beim Üben | Die richtige Antwort bei Multiple Choice leuchtet kurz auf; das Häkchen eines eben gesehenen Schritts erscheint mit Bewegung |
+
+- **Abschalten:** Einstellungen → «Darstellung» → «Animationen»: ein Hauptschalter und sechs einzelne Schalter. Standard: alles ein. Ohne Hauptschalter sind die einzelnen gesperrt, ihr Wert bleibt.
+- **«Ruhige Darstellung» zeigt keine Animationen** (Entscheid von Guy, 30.11.2026). Sie ist in der Version «Klar strukturiert» standardmässig ein. Solange sie an ist, sind die Animations-Schalter gesperrt, und ein Satz sagt warum. Auch die Systemeinstellung «Bewegung reduzieren» schaltet alles ab.
+- **Der Endzustand gilt immer:** Zustand, Vorher/Nachher und Zähler verändern die Tafel auch ohne Bewegung – beim Spulen, bei abgeschalteter Animation, im nächsten weiterzeichnenden Schritt, auf dem Spickzettel und im Gesamtbild. Dabei gilt die Reihenfolge der Sätze.
+- **Unterzeile im Kasten:** Für die neue Unterzeile rückt die Beschriftung hoch. In niedrigen Kästen weicht ein Symbol, wenn sonst kein Platz ist (zweizeilige Beschriftung oder Balken). Zähler und Zustand am selben Kasten stehen gemeinsam («18 Sitzungen · voll»), wenn es Platz hat; sonst gilt das Neuere. Gekürzt wird nach gemessener Breite.
+- Verblasste Elemente sind auch mit der Tastatur nicht mehr erreichbar. Unbrauchbare Animationen fallen beim Prüfen der Lektion weg.
+- Nicht enthalten: zählende Ziffern, Animationen in Bildschritten, Bearbeiten von Animationen im Editor.
+
+## Lernhilfen (nur im Modus «Lernen»)
+
+Jede ist unter Einstellungen → «Lernen» einzeln abschaltbar.
+
+| Hilfe | Wo | Was sie tut |
+|---|---|---|
+| Fehlersuche üben | Lektion, Reiter «Üben» | Zeigt ein Symptom aus «In der Praxis»; Ursache und Behebung erscheinen nach «Auflösen». Ohne Aufruf von Claude |
+| Erklär es selbst | Lektion, Reiter «Üben» | Du schreibst zwei, drei Sätze; Claude nennt, was stimmt, was fehlt und was nicht stimmt. Ein kurzer Aufruf |
+| Multiple Choice | Lektion, Reiter «Üben» | Auswahlfragen mit vier Antworten und kurzer Begründung. Claude schreibt sie beim ersten Aufklappen einmal, danach kommen sie aus dem Speicher |
+| Gemischte Wiederholung | Landkarte, Zeile «Heute» | Ab zwei Lektionen mit fälligen Karten: alle fälligen Karten bunt gemischt |
+| Schwierige Karten | Karteikarten | Karten, die mindestens zweimal nicht gewusst wurden, mit Sprung zum passenden Schritt. Die Liste zieht nach jeder Bewertung nach und bleibt dabei aufgeklappt |
+
+### Multiple Choice im Detail
+
+- Die Reihenfolge der Antworten wird bei jeder Anzeige gemischt. Die Rückmeldung steht in Worten da.
+- «Neue Fragen erzeugen» steht immer unter den Fragen und ersetzt die gespeicherten.
+- Wurde die Lektion seit dem Schreiben der Fragen geändert, steht ein Hinweis dabei.
+- Unter drei brauchbaren Fragen gilt der Versuch als misslungen; «Nochmals versuchen» wiederholt ihn.
+- Ohne Claude und ohne gespeicherte Fragen fehlt der Bereich.
+
+## Eigenes zu einer Lektion
+
+| Funktion | Bedienung | Wichtig zu wissen |
+|---|---|---|
+| Notizen | Unter einer Antwort «Als Notiz speichern» | Bleiben bei einer neuen Fassung der Lektion, stehen auf dem Spickzettel, höchstens 40 pro Lektion |
+| Eigene Karten | Karteikarten → «Karten bearbeiten» | Eigene Karte schreiben, Karte der Lektion ändern oder ausblenden |
+| Suche im Inhalt | Suchfeld auf der Landkarte | Findet Text in Schritten, Befehlen, Begriffen, Karten, «In der Praxis» und Notizen |
+| Wochenrückblick | Landkarte → «Rückblick: letzte 7 Tage» | Gelernte und abgeschlossene Lektionen, offene Lernpfade |
+
+Notizen, eigene Karten, ausgeblendete Karten und die Auswahlfragen liegen in der Sammlung `extras`, getrennt von der Lektion.
+
+## Recherche und Warteschlange
+
+- «Gründlich recherchieren», «Nur Probleme und Praxis prüfen» und ein neuer Auftrag aus Website oder PDF **starten den geplanten Task sofort**.
+- Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Technik», und das Fenster kann den Connector «Claude Code Remote» erreichen.
+- Teil-Aktualisierung: Der Task recherchiert nur «Aktuelle Probleme» und «In der Praxis». Schritte, Bilder und Fortschritt bleiben. Das Ergebnis bleibt in der Warteschlange, bis es in der Lektion steht.
+- Die Anzeige «nächster Lauf» stimmt auch in den Nächten der Zeitumstellung.
+
+## Stimme
+
+- Claude-Stimme im Hauptfenster der Claude-Desktop-App und in Chrome; sonst die eingebaute Stimme des Systems. In der installierten Mac-App gibt es die Claude-Stimme nicht; eine hochwertigere macOS-Stimme lässt sich in den Systemeinstellungen laden und in der App wählen.
+- Die Claude-Stimme hat ein Kontingent pro Stunde. Ein Tempowechsel während des Vorlesens startet die Lesung nicht neu.
+- **Bei Limit oder Ausfall** springt standardmässig die eingebaute Stimme ein. Oben in der Lektion steht der Grund und, wenn bekannt, die Uhrzeit, ab der die Claude-Stimme wieder frei ist. Nur eine neu gewählte Stimme hebt die Sperre vorzeitig auf.
+- Schalter: «Bei Limit oder Ausfall … springt die eingebaute Stimme ein» (Standard: ein) und «Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich» (Standard: ein).
+- Beim Verlassen von Lektion oder Karteikarten verstummt die Stimme.
+- «Am Stück anhören» beginnt pro Schritt eine neue Lesung (bekannte Grenze; eine durchgehende Lesung wäre ein eigener Umbau).
+
+## Mehrere Fenster
+
+- Bearbeitet ein Fenster eine Lektion (Bildmarkierung, Bildschritt), behält das andere Fenster Fortschritt und Position und zeigt einen Hinweis.
+- Eine neue Fassung (Task, «Neu erzeugen») setzt die gesehenen Schritte zurück; der Kartenstand bleibt.
+- Einstellungen aus zwei Fenstern überschreiben sich nicht.
+
+## Protokolle zur Fehlersuche
+
+Unter Einstellungen → «In diesem Fenster»:
+
+- «Stimme: n Einträge in dieser Sitzung»: Abbrüche der Claude-Stimme, lange Pausen («zu lange pausiert · geht nach «Wiedergabe» beim Satz weiter») und ein Zeitlimit ohne Pause («Zeitlimit der Stimme · geht beim Satz weiter»).
+- **«Ansicht und Vollbild: n Einträge in dieser Sitzung»** (höchstens 30, übersteht ein Neuladen, solange der Tab offen bleibt; zwei Instanzen im selben Tab mischen ihre Einträge):
+
+| Eintrag | Bedeutung |
+|---|---|
+| «von 0 nach 434 · Seitenhöhe … · Fokus … · Auslöser … · n ms nach: …» | Die Ansicht ist ohne Eingabe gesprungen. Der Auslöser nennt einen Aufruf aus der Seite (mit Datei und Zeile) oder «kein Aufruf aus der App (Browser oder Umgebung)» |
+| «App geladen (neu geladen / erster Aufruf)» | Die Seite wurde geladen |
+| «App geladen … – vermutlich zweites Fenster der App im selben Tab (oder Absturz direkt vor dem Neuladen)» | Beim Laden gab es ein frisches Lebenszeichen einer anderen Instanz |
+| «Seite wird entladen» | Ordentliches Neuladen oder Schliessen |
+| «Vorherige Seite endete ohne Abmeldung … letztes Lebenszeichen hh:mm:ss» | Absturz, oder der Browser hat die Seite beendet |
+| «Vorherige Seite wurde vom Browser entladen (Speicher sparen) …» | Der Browser hat den Tab im Hintergrund entladen; kein Absturz |
+| «Seite hat n s nicht reagiert» | Die App hing (Lücke von 4 Sekunden bis 2 Minuten) |
+| «Pause oder Hänger von n min (meist Ruhezustand oder angehaltenes Fenster)» | Lücke über 2 Minuten |
+| «Browser-Vollbild ein / aus», «… von aussen beendet» | Zustand des Browser-Vollbilds |
+| ««App aktualisieren» gedrückt» | Der Knopf in den Einstellungen wurde benutzt |
+
+- «Browser-Vollbild: verfügbar / nicht verfügbar».
+
+## Sicherung
+
+- Enthält Lektionen, eigene Bilder (bis 100 MB zusammen), Notizen, eigene Karten, Auswahlfragen, Landkarte, Fortschritt samt Kartenstand, offene Warteschlange, Tipps und Einstellungen.
+- **Einlesen:** Gibt es Lektionen aus der Datei schon, fragt die App zuerst. Inhalt und Fortschritt dieser Lektionen werden ersetzt. Notizen, eigene Karten und Auswahlfragen bleiben und werden ergänzt. Unsinnig grosse Kartenpositionen werden begrenzt.
+- Verlässt du die Einstellungen, bevor das Einlesen fertig ist, erscheint das Ergebnis als schliessbarer Hinweis über der Ansicht.
+- Fehlende Bilder werden neu hochgeladen; dieselbe Sicherung ein zweites Mal einzulesen lädt sie nicht doppelt hoch.
+- Vor «Alle Lektionen löschen» wird die Sicherung angeboten (siehe oben).
+
+## Versionen und Sprache
+
+- Version «Klar strukturiert» (Standard, für Lernende im Autismus-Spektrum) oder «Standard».
+- Bedienoberfläche Deutsch oder Englisch; Sprache neuer Lektionen getrennt davon.
+- Designs: Kreidetafel, Schiefertafel, fleXunite (ohne Logo von fleXunite), Dunkel. «Ruhige Darstellung» schaltet alle Animationen ab.
+- Im Kontrastmodus des Systems zeigen die Symbolknöpfe ihren Text statt des Symbols.
+
+## Wichtig beim Veröffentlichen
+
+- Jede neu veröffentlichte Fassung lädt eine offene App neu. Das beendet ein laufendes Browser-Vollbild und eine laufende Wiedergabe. Am 29.11.2026 führten mehrere Veröffentlichungen kurz nacheinander dazu, dass Guy im Browser immer wieder aus dem Vollbild fiel; nach einer Pause blieb das Vollbild an.
+- Darum: Änderungen bündeln statt mehrmals kurz hintereinander veröffentlichen. Sagt Guy «nicht veröffentlichen», sammeln und auf «weiter» warten.
+
+## Offene Punkte
+
+**Braucht eine Rückmeldung von Guy**
+
+- **Prüfsumme der PDF-Bibliothek (30.11.2026):** Der Wert ist aus dem npm-Paket `pdfjs-dist@3.11.174` berechnet; gegen die Datei, die cdnjs ausliefert, liess er sich aus der Claude-Sitzung nicht prüfen. Stimmt er nicht, lässt sich kein PDF einlesen (Meldung «Die PDF-Bibliothek konnte nicht geladen werden …»). Einmal ein PDF hochladen; scheitert es, die Prüfsumme in `src/sources.js` (`PDFJS_SRI`) wieder entfernen. Der Worker der Bibliothek ist von der Prüfsumme nicht erfasst.
+- **Springen der Ansicht (ungeklärt):** Am 29.11.2026 in der Claude-Desktop-App mit der Claude-Stimme aufgetreten (von 0 auf 434, Fokus auf «Weiter», Schritt 5). Zwei Prüfungen fanden keine Ursache in der App. Hinweis: 434 entspricht genau einem Seiten-Scroll des Browsers (Leertaste auf der Seite, Bild-ab, Klick in die Scrollbahn) bei rund 496 px Fensterhöhe. Nächster Schritt: die Protokollzeile vom nächsten Sprung mit der Fensterhöhe vergleichen.
+- **Neuladen und «Diese Seite antwortet nicht» (ungeklärt):** nur im Browser, nicht in der Desktop-App. Kein Hänger gefunden. Plausibel: Der Browser hat den Tab entladen, um Speicher zu sparen; das Protokoll unterscheidet das jetzt von einem Absturz.
+- **Pause/Wiedergabe mit der Claude-Stimme:** Die Korrektur beruht auf der Annahme, dass Claude die Lesung nach langer Pause beendet. Startet der Schritt auch nach einer kurzen Pause neu, die Protokollzeile der Stimme auswerten.
+- **Browser-Vollbild:** funktioniert bei Guy im Browser; in der Desktop-App noch nicht bestätigt.
+- **App ohne Claude-Konto für andere (Idee von Guy, nichts entschieden):** drei Wege besprochen – Nur-Lese-Fassung als statische Seite (kleiner Aufwand), eigenständige App mit eigenem Server und API-Schlüssel (gross), Mischform mit Zugangscode. Empfehlung: mit der Nur-Lese-Fassung beginnen. Die Claude-Stimme gibt es ausserhalb von Claude nicht.
+- **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.
+- **GitHub:** gemergte Remote-Branches lassen sich aus der Claude-Sitzung nicht löschen; im Repository «Automatically delete head branches» einschalten oder von Hand löschen.
+
+**Bewusst so gelassen**
+
+- Wird eine Lektion in einem Fenster gelöscht, während ein anderes gerade einen Schritt als gesehen speichert, bleibt ein winziger Fortschritts-Eintrag zurück. Er schadet nicht. Ein automatisches Aufräumen wäre riskant: Die App kann eine leere Lektionsliste nicht von einem Ladefehler unterscheiden und könnte echten Fortschritt löschen.
+- Scheitert das Löschen mitten in einer Lektion, kann diese schon Fortschritt und Verbindungen verloren haben. Die Lektion bleibt absichtlich bis zuletzt sichtbar, damit ein zweiter Versuch sie fertig löschen kann.
+- Während «Alle löschen» kann kurz eine veraltete Kartenzeichnung erscheinen; sie korrigiert sich beim nächsten Zeichnen.
+- Scrollbalken-Ziehen ist im Sprung-Protokoll nicht erkennbar (der Browser meldet dafür kein Ereignis). Ein zweites Fenster der App bei lange verborgenem Tab kann als Absturz erscheinen.
+- Ein Verweis in der Liste kann auf ein Enkelthema zeigen, das weiter unten ohnehin steht.
+
+## Noch nicht in der echten App geprüft
+
+Automatisch getestet (943 Tests), von zweiunddreissig unabhängigen Reviews durchgesehen (darunter drei Prüfungen der ganzen App), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+
+1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
+2. Sicherung herunterladen: Nennt die Meldung die Bilder?
+3. Spickzettel drucken und herunterladen.
+4. «Gründlich recherchieren»: Startet der Task sofort, oder verlangt das Fenster eine Freigabe?
+5. Ein Prüfauftrag («Nur Probleme und Praxis prüfen») durch den geplanten Task.
+6. Tempowechsel während die Claude-Stimme spricht.
+7. «Erklär es selbst» mit einer echten Antwort von Claude.
+8. «Multiple Choice» mit echten Fragen von Claude: sinnvoll, falsche Antworten plausibel?
+9. Liste nach Thema mit den echten Lektionen: Stimmen Hauptthemen und Verweise?
+10. Karte und Bedienleiste auf dem Handy oder in einem schmalen Fenster.
+11. Mehrere und alle Lektionen löschen mit echten Daten (bei «alle» die Sicherung zuerst herunterladen und wieder einlesen).
+12. Pause mitten im Satz mit der Claude-Stimme, kurz und nach mehreren Minuten.
+13. Symbolknöpfe im Kontrastmodus des Systems.
+14. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
+
+## Aufbau des Codes
+
+- `src/app.js` (418 Zeilen, Limit 450): Start, Zustand, Kopfzeile, Hinweise, Wechsel zwischen den Ansichten. Am 30.11.2026 entlastet: feste Texte in `messages.js`, Lösch-Rückfrage in `confirm-delete.js`.
+- `src/messages.js`: Beschriftungen und Meldungen zu Fehlern (`messageOf`, `formatDate`). `src/confirm-delete.js`: Rückfrage vor dem Löschen einer Lektion.
+- Kopfzeile: `logo.js` (Logo, Seitensymbol, Dock), `fullscreen.js` (Browser-Vollbild über einen Soll-Zustand).
+- Landkarte: `map-view.js` (355 Zeilen, Limit 480), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
+- Lektion: `lesson-view.js` (454 Zeilen, Limit 480), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
+- Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
+- Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
+- Übergreifend: `extras.js`, `backup.js` (auch `saveBackup` für Einstellungen und «Alle Lektionen löschen»), `queue-run.js`, `sources.js` (Eingabe einordnen, PDF, nächster Lauf), `voice.js`, `voice-log.js`, `jump-log.js` (Sprünge, Neuladen, Hänger, Vollbild).
+- Tests zu den Befunden der App-Prüfungen: `tests/pruefung.test.js`; Animationen: `tests/anim.test.js`.
+- Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-29-animationen-design.md`).
+- Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests. Tests halten die Grösse der Hauptdateien fest.
+- Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 29.11.2026 für die Animationen gemacht).
+- Eine neue Sammlung in der Datenbank braucht eine Regel in der Deklaration (siehe `EINRICHTUNG.md`).
+- ESLint kommt seit 30.11.2026 mit `npm install` (`npm run lint`).
+- Arbeitsweise: Superpowers-Skills (Tests zuerst, unabhängige Prüfung nach jedem Paket, Abschluss mit frischem Testlauf). Nach Korrekturen wird selbständig zusammengeführt und veröffentlicht, gebündelt (siehe «Wichtig beim Veröffentlichen»).
+- Falle beim Bearbeiten: Viele Zeilen enthalten mehrere Anweisungen. Ein Kommentar am Zeilenende mitten in einer solchen Zeile schluckt den Rest der Zeile.
+- Dieses Dokument: im Repository unter `docs/Stand-und-Bedienung.md` pflegen und von dort ins Project schreiben.
