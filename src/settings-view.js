@@ -36,6 +36,10 @@ export async function showSettings(ctx) {
   animBoxes[0][2].addEventListener("change", lockAnims); calm.addEventListener("change", lockAnims); lockAnims();
   const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
+  // Am Stück (Standard seit 30.11.2026): die Wiedergabe läuft bis zum Schluss; die beiden Schalter darunter gelten nur, wenn das aus ist.
+  const through = h("input", { id: "set-listen-through", type: "checkbox" }); through.checked = s.listenThrough !== false;
+  const lockPlay = () => { for (const box of [auto, pauseDemo]) box.disabled = through.checked; };
+  through.addEventListener("change", lockPlay); lockPlay();
   // Erzählmodus (30.11.2026): wie Schrift, Stimme und Tafel zusammenspielen. Unbekannte Werte gelten als Erzählmodus.
   const NARR = [["story", "Erzählmodus (mit Bewegung)"], ["calm", "Ruhig: Satz am Kasten"], ["classic", "Wie bisher (pro Satz)"]];
   const narrNow = NARR.some(([v]) => v === s.narration) ? s.narration : "story";
@@ -154,7 +158,7 @@ export async function showSettings(ctx) {
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
   const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -187,6 +191,7 @@ export async function showSettings(ctx) {
     group("set-voice-group", "Stimme und Wiedergabe",
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
+      h("label", { class: "check" }, through, "Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg"),
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote),

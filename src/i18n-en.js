@@ -1023,7 +1023,8 @@ export const EN = new Map([
 ["Die Claude-Stimme hat ihr Limit erreicht. Bis dahin läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.", "The Claude voice has reached its limit. Until it is free again the lesson continues without sound. For sound, choose the built-in voice in the “More” menu."],
 ["Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.", "The Claude voice cannot be reached right now. For the time being the lesson continues without sound. For sound, choose the built-in voice in the “More” menu."]
 ,
-["Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich", "After a step with a demo or an image, playback waits for you"]
+["Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich", "After a step with a demo or an image, playback waits for you"],
+["Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg", "Play lessons in one go: to the end, including across demos and images"]
 ,
 ["Die Claude-Stimme hat ihr Limit erreicht. Bis dahin läuft die Lektion ohne Ton.", "The Claude voice has reached its limit. For now the lesson runs without sound."],
 ["Die Claude-Stimme ist gerade nicht erreichbar. Bis dahin spricht die eingebaute Stimme.", "The Claude voice cannot be reached right now. For now the built-in voice speaks."],

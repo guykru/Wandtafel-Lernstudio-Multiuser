@@ -28,3 +28,16 @@ export async function waitFor(cond, { timeout = 2000, step = 5 } = {}) {
   while (Date.now() < end) { if (await cond()) return; await new Promise((r) => setTimeout(r, step)); }
   if (!(await cond())) throw new Error("waitFor: Bedingung nicht erfüllt");
 }
+
+// Tests zum schrittweisen Verhalten (Auto-Play, Halt bei Demo): «Am Stück abspielen» ist seit 30.11.2026 Standard,
+// hier bleibt es aus, solange der Test es nicht selbst setzt.
+export async function startStepwise(startApp, opts) {
+  const db = await opts.claude?.use?.("db");
+  if (db?.data) {
+    const set = db.data.set.bind(db.data);
+    const fix = (v) => (v && typeof v === "object" && !("listenThrough" in v) ? { ...v, listenThrough: false } : v);
+    db.data.set = (k, v) => set(k, k === "settings/main" ? fix(v) : v);
+    db.data.set("settings/main", db.data.get("settings/main") ?? {});
+  }
+  return startApp(opts);
+}

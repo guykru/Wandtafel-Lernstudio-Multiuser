@@ -5,21 +5,16 @@ import { readFileSync } from "node:fs";
 import { setupNarr, el, tick } from "./narr-helpers.js";
 import { EN_PATTERNS } from "../src/i18n-en.js";
 
-const num = (svg, id) => el(svg, id).querySelector(".narr-num")?.textContent ?? null;
 const note = (svg) => svg.querySelector("g.narr-note");
 const rectOf = (n) => ({ x: Number(n.getAttribute("x")), y: Number(n.getAttribute("y")), w: Number(n.getAttribute("width")), h: Number(n.getAttribute("height")) });
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-test("calm: Nummern in der Reihenfolge des Erscheinens, ohne Pfeile; sie bleiben nach dem Schritt stehen", async () => {
-  const { svg, player, timer, next } = setupNarr({ mode: "calm" });
-  player.go(0); await tick();
-  assert.equal(num(svg, "a"), null);
-  timer.advance(250); assert.equal(num(svg, "a"), "1");
-  assert.equal(el(svg, "a").querySelector(".narr-num").getAttribute("aria-hidden"), "true");
-  await next(); timer.advance(900);
-  assert.equal(num(svg, "b"), "2"); assert.equal(num(svg, "ab"), null);
-  await next();
-  assert.equal(num(svg, "a"), "1"); assert.equal(num(svg, "b"), "2");
+test("keine Nummern an den Elementen (Rückmeldung 30.11.2026: nicht selbsterklärend)", async () => {
+  for (const mode of ["calm", "story"]) {
+    const { svg, player, timer, next } = setupNarr({ mode });
+    player.go(0); await tick(); timer.advance(250); await next(); timer.advance(900); await next();
+    assert.equal(svg.querySelector(".narr-num"), null, mode);
+  }
 });
 test("calm: Notiz mit dem Satz beim Element, gestrichelte Linie, gesprochenes Wort fett, verknüpftes Wort farbig; für Vorleser verborgen", async () => {
   const { svg, player, timer, next } = setupNarr({ mode: "calm" });
@@ -80,18 +75,13 @@ test("calm: anklickbare Elemente sind mit der Tastatur erreichbar und beschrifte
   assert.equal(el(svg, "ab").hasAttribute("tabindex"), false, "Pfeile nicht");
   assert.ok(EN_PATTERNS.some(([re]) => re.test("Satz zu Benutzer nochmals anhören, mehr dazu")));
 });
-test("story: Nummern ja, Notiz nein; Klick spricht nicht nochmals", async () => {
+test("story: Notiz nein; Klick spricht nicht nochmals", async () => {
   const { win, svg, player, timer, voice } = setupNarr({ mode: "story" });
   player.go(0); await tick(); timer.advance(250);
-  assert.equal(num(svg, "a"), "1"); assert.equal(note(svg), null);
+  assert.equal(note(svg), null);
   let calls = 0; const speak = voice.speak; voice.speak = (...a) => { calls++; return speak(...a); };
   el(svg, "a").dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
   assert.equal(calls, 0);
-});
-test("Spulen: Nummern der übersprungenen Sätze in ihrer Reihenfolge", async () => {
-  const { svg, player } = setupNarr({ mode: "calm" });
-  player.go(0, 1); await tick();
-  assert.equal(num(svg, "a"), "1");
 });
 test("calm und «Bewegung reduzieren»: im CSS keine Übergänge und Animationen an Tafel und Text", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");

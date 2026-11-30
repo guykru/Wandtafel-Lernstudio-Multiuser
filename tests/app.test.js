@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startApp } from "../src/app.js";
+import { startApp as startAppRaw } from "../src/app.js";
+import { startStepwise } from "./helpers.js";
+const startApp = (o) => startStepwise(startAppRaw, o);
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, fakeTts, fakeDictation, fakeSynth, FakeUtterance, VOICES, noWait, fakeAssets, withImages } from "./fakes.js";
 import { sampleLesson, waitFor } from "./helpers.js";
@@ -71,7 +73,7 @@ test("ungültige URL zeigt eine Meldung und legt nichts an", async () => {
   $("#new-url").value = "foo";
   submit($("#new-form")); await tick();
   assert.match($("#new-msg").textContent, /https:\/\//);
-  assert.equal(db.data.size, 0);
+  assert.equal([...db.data.keys()].filter((k) => k !== "settings/main").length, 0);
 });
 test("alle Fähigkeiten null → App rendert, Hinweise sichtbar", async () => {
   const { $, $$ } = await boot({});
@@ -1169,8 +1171,8 @@ test("selten Gebrauchtes liegt im Menü «Mehr»; Zurück, Wiedergabe, Weiter un
   const { $ } = await lessonOpen();
   const more = $("details#lesson-more");
   assert.equal(more.querySelector("summary").textContent, "Mehr");
-  for (const sel of ["#rate", '[data-act="research"]', '[data-act="cards"]', '[data-act="regenerate"]']) assert.ok(more.querySelector(sel), sel);
-  for (const sel of ['[data-act="prev"]', '[data-act="play"]', '[data-act="next"]', '[data-act="focus"]']) assert.equal(more.querySelector(sel), null, sel);
+  for (const sel of ["#rate", '[data-act="cards"]', '[data-act="regenerate"]']) assert.ok(more.querySelector(sel), sel);
+  for (const sel of ['[data-act="prev"]', '[data-act="play"]', '[data-act="next"]', '[data-act="focus"]', '[data-act="research"]']) assert.equal(more.querySelector(sel), null, sel);
 });
 test("«Neu erzeugen» fragt nach, ersetzt die Lektion unter derselben id und setzt den Fortschritt zurück", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false });

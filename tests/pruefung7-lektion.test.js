@@ -1,7 +1,9 @@
 // Prüfung 7: Befunde rund um die Lektion (Neu erzeugen, Fokus, Sprechtempo, Ablauf, Links und Befehle aus Quellen) (30.11.2026).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startApp } from "../src/app.js";
+import { startApp as startAppRaw } from "../src/app.js";
+import { startStepwise } from "./helpers.js";
+const startApp = (o) => startStepwise(startAppRaw, o);
 import { createPlayer } from "../src/player.js";
 import { createVoice } from "../src/voice.js";
 import { renderSpotEditor } from "../src/editor.js";

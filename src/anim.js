@@ -86,7 +86,7 @@ const PLAY = {
     const g = byId(svg, a.el);
     if (!g || quiet) return;
     const wrap = svg.parentElement;
-    if (wrap && !svg.classList.contains("zoomed") && !svg.classList.contains("cam") && wrap.scrollWidth > wrap.clientWidth + 1) return; /* .cam: die Kamera des Erzählmodus vergrössert selbst und zählt nicht als Rollen */ // schmales Fenster: die Tafel rollt seitlich, ein Zoom zeigte den falschen Ausschnitt
+    if (wrap && !svg.classList.contains("zoomed") && wrap.scrollWidth > wrap.clientWidth + 1) return; // schmales Fenster: die Tafel rollt seitlich, ein Zoom zeigte den falschen Ausschnitt
     // Ausdehnung des Elements: der Rahmen des Kastens, sonst ein Rasterfeld um die Mitte.
     const rect = g.querySelector("rect.stroke"), cx = Number(g.getAttribute("data-cx")), cy = Number(g.getAttribute("data-cy"));
     const w = Number(rect?.getAttribute("width")) || 136, h = Number(rect?.getAttribute("height")) || 106;

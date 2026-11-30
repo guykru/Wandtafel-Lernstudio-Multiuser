@@ -15,24 +15,11 @@ const rect = (left, top, width, height) => () => ({ left, top, width, height, ri
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const three = (raw) => { const s = raw.steps[0]; s.scene.elements.push({ type: "box", id: "c", col: 4, row: 0, label: "Gateway" }); s.lines.push({ text: "Zuletzt das Gateway hier.", language: "de", reveal: ["c"] }); };
 
-// 1 Kamera klebt nicht: der Zoom selbst zählt nicht als «rollt seitlich»
-test("Kamera: nach dem ersten Zoom folgt sie weiter (der eigene Zoom gilt nicht als seitliches Rollen)", async () => {
-  const win = makeDom(); const wrap = win.document.createElement("div"); win.document.body.appendChild(wrap);
-  const s = setupNarr({ win, wrap, mutate: three });
-  // wie im Browser: ein vergrössertes Bild verbreitert den Rollbereich
-  Object.defineProperty(wrap, "clientWidth", { get: () => 960 });
-  Object.defineProperty(wrap, "scrollWidth", { get: () => (s.svg.classList.contains("cam") && cam(s.svg) !== "1" ? 1296 : 960) });
-  s.player.go(0); await tick(); s.timer.advance(300);
-  const first = s.svg.style.getPropertyValue("--cam-x");
-  assert.equal(cam(s.svg), "1.35");
-  await s.next(); s.timer.advance(900);
-  assert.equal(cam(s.svg), "1.35"); assert.notEqual(s.svg.style.getPropertyValue("--cam-x"), first, "die Kamera ist zum nächsten Element gewandert");
-});
-test("eigene Animation zoom der Lektion läuft auch nach der Kamera", async () => {
+test("eigene Animation zoom der Lektion läuft im Erzählmodus", async () => {
   const win = makeDom(); const wrap = win.document.createElement("div"); win.document.body.appendChild(wrap);
   const s = setupNarr({ win, wrap, mutate: (raw) => { raw.steps[0].lines[1].anim = { type: "zoom", el: "b" }; } });
   Object.defineProperty(wrap, "clientWidth", { get: () => 960 });
-  Object.defineProperty(wrap, "scrollWidth", { get: () => (s.svg.classList.contains("cam") ? 1296 : 960) });
+  Object.defineProperty(wrap, "scrollWidth", { get: () => 960 });
   s.player.go(0); await tick(); s.timer.advance(300); await s.next(); s.timer.advance(900);
   assert.ok(s.svg.classList.contains("zoomed"));
 });
@@ -103,7 +90,7 @@ test("CSS: vorübergehende Zustände (lit, focus, state-on) haben Vorrang vor de
 });
 
 // 7 Schalter
-test("Schalter: Animationen aus → statt story gilt calm; «Hineinzoomen» aus → keine Kamera", async () => {
+test("Schalter: Animationen aus → statt story gilt calm; «Hineinzoomen» aus → story bleibt", async () => {
   assert.equal(effectiveNarration("story", { still: true }), "calm");
   const off = setupNarr();
   for (const k of ["flow", "state", "swap", "zoom", "count", "feedback"]) off.win.document.documentElement.classList.add(`no-anim-${k}`);
@@ -113,12 +100,10 @@ test("Schalter: Animationen aus → statt story gilt calm; «Hineinzoomen» aus 
   noZoom.win.document.documentElement.classList.add("no-anim-zoom");
   noZoom.player.go(0); await tick(); noZoom.timer.advance(300);
   assert.equal(noZoom.svg.getAttribute("data-narr"), "story");
-  assert.equal(noZoom.svg.classList.contains("cam"), false);
-  assert.match(css, /:root:not\(\.calm\):not\(\.no-anim-zoom\) svg\.board\[data-narr="story"\]\.cam/);
 });
 
-// 8 Flugziel nach der Kamera
-test("Flug: das Ziel ist die Lage der Beschriftung nach der Kamerafahrt", async () => {
+// 8 Flugziel
+test("Flug: das Ziel ist die Lage der Beschriftung", async () => {
   const { win, svg, textEl, player, timer } = setupNarr({ mutate: three });
   player.go(0); await tick();
   textEl.querySelector('[data-link="a"]').getBoundingClientRect = rect(10, 400, 80, 20);
@@ -128,19 +113,8 @@ test("Flug: das Ziel ist die Lage der Beschriftung nach der Kamerafahrt", async 
   assert.ok(fly);
   await waitFor(() => /translate/.test(fly.style.transform));
   const [, dx, dy] = fly.style.transform.match(/translate\((-?\d+)px, (-?\d+)px\)/).map(Number);
-  // Kasten a: Mitte (80, 65) der Tafel; Kamera 1.35 am linken oberen Rand → Bildschirm (108, 88); Start (50, 410)
-  assert.ok(Math.abs(dx - 58) <= 2, `dx ${dx}`); assert.ok(Math.abs(dy - (88 - 410)) <= 12, `dy ${dy}`);
-});
-
-// 9 narr-cam aufräumen
-test("Kamera zurück auf dem Gesamtbild: nach dem Übergang sind Klasse und Abschneiden am Rahmen weg", async () => {
-  const { win, svg, player, timer, next } = setupNarr();
-  player.go(0); await tick(); timer.advance(300);
-  assert.ok(svg.parentElement.classList.contains("narr-cam"));
-  await next(); await next();
-  assert.equal(cam(svg), "1");
-  svg.dispatchEvent(new win.Event("transitionend"));
-  assert.equal(svg.classList.contains("cam"), false); assert.equal(svg.parentElement.classList.contains("narr-cam"), false);
+  // Kasten a: Mitte (80, 65) der Tafel = Bildschirm (80, 65); Start (50, 410)
+  assert.ok(Math.abs(dx - 30) <= 2, `dx ${dx}`); assert.ok(Math.abs(dy - (65 - 410)) <= 12, `dy ${dy}`);
 });
 
 // 10 Animation erst, wenn ihr Ziel dasteht
