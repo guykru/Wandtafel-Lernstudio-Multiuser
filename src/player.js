@@ -21,6 +21,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let finished = false; // der Schritt wurde zu Ende gesprochen
   let demoShown = -1;   // Schritt, dessen Demo gerade angezeigt wird
   let spokenRate;       // Tempo, mit dem die laufende Lesung begann
+  let spokenMode;       // gewählte Stimme, mit der sie begann (Stumm oder Stimmwechsel in der Pause: der Satz beginnt neu)
+  // Die gewählte, nicht die gerade wirksame Stimme: springt bei einem Limit die Ersatzstimme ein, ist das kein Wechsel.
+  const chosen = () => voice.wanted?.() ?? voice.mode?.();
   const narr = createNarrator({ svg, textEl, mode: narration, tr, onReplay: (k) => replayLine(k) });
   let again = false; // ein Satz wird auf Klick nochmals gesprochen (calm)
   let drawn = null; // Szene des gezeichneten Schritts (mit geerbten Elementen)
@@ -107,7 +110,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     speaking = true;
     onStep(index); narr.afterStep(); refocus(lost);
     setPlaying(true);
-    spokenRate = rate();
+    spokenRate = rate(); spokenMode = chosen();
     voice.speak(step.lines.slice(start), { rate: spokenRate, onLine: (n) => {
       if (my !== token) return;
       const k = n + start;
@@ -182,7 +185,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); }
     gap = false; tail = false;
     const my = ++token;
-    voice.stop(); stopFlow(svg); again = true;
+    voice.stop(); stopFlow(svg); again = true; spokenRate = rate(); spokenMode = chosen();
     speaking = true; line = k;
     onLine(index, k, step.lines.length); markLine(k);
     setPlaying(true);
@@ -204,7 +207,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     show(i) { through = false; show(i); },
     seek(k) { through = false; go(index, k); },
     // Den laufenden Satz neu beginnen (z. B. nach einem Tempowechsel): «Am Stück anhören» läuft dabei weiter.
-    resay(k) { go(index, k); },
+    resay(k) { go(index, k, true); }, // keep: eine Demo behält ihren Zustand
     next() { through = false; if (index < lastOf()) go(index + 1); },
     prev() { through = false; if (index > 0) go(index - 1); },
     // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
@@ -213,7 +216,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (speaking && !playing) {
         // In der Pause wurde das Tempo geändert und die eingebaute Stimme spricht: sie kann es nicht übernehmen, also den Satz im neuen Tempo neu beginnen.
         // Die Claude-Stimme übernimmt es selbst (ein Neustart zählt zum Kontingent), ohne Stimme gibt es kein Tempo: dort einfach fortsetzen.
-        if (rate() !== spokenRate && voice.mode?.() === "system") go(index, Math.max(0, line), true);
+        if ((rate() !== spokenRate && voice.mode?.() === "system") || (!again && chosen() !== spokenMode)) go(index, Math.max(0, line), true);
         else { setPlaying(true); voice.resume(); }
       }
       else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran

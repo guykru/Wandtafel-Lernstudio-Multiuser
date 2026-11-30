@@ -190,3 +190,67 @@ test("«Gründlich recherchieren» in der Lektion legt den Auftrag mit Vorrang a
   assert.equal(q.first, true); assert.equal(q.type, "research");
   await waitFor(() => /Als Nächstes an der Reihe/.test($('[data-act="research"]').textContent));
 });
+
+// ---------- Stumm gilt sofort ----------
+async function speaking() {
+  const synth = fakeSynth(); synth.auto = false; // der Satz wird «gerade gesprochen»
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "system", listenThrough: false, autoPlay: false });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  win.speechSynthesis = synth; win.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: () => new Promise(() => {}) /* ohne Ton dauert ein Satz «ewig»: er bleibt im Gang */, shrink: async (f) => f });
+  await tick(); await tick();
+  const $ = (s) => win.document.querySelector(s);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="mute"]'));
+  await waitFor(() => synth.spoken.length > 0);
+  return { synth, $, win };
+}
+test("Stumm gilt sofort: der laufende Satz verstummt, die Lektion läuft ohne Ton weiter (Wunsch 1.12.2026)", async () => {
+  const { synth, $ } = await speaking();
+  const cancelled = synth.cancelled, spoken = synth.spoken.length;
+  $('[data-act="mute"]').click(); await tick(); await tick();
+  assert.ok(synth.cancelled > cancelled, "die Stimme wurde abgebrochen");
+  assert.equal(synth.spoken.length, spoken, "nichts Neues gesprochen");
+  assert.match($('[data-act="play"]').textContent, /Pause/, "die Wiedergabe läuft weiter");
+});
+test("Ton wieder ein gilt sofort: der laufende Satz wird wieder gesprochen", async () => {
+  const { synth, $ } = await speaking();
+  $('[data-act="mute"]').click(); await tick(); await tick();
+  const spoken = synth.spoken.length;
+  $('[data-act="mute"]').click();
+  await waitFor(() => synth.spoken.length > spoken);
+});
+test("Stumm in der Pause: «Wiedergabe» setzt danach ohne Ton fort", async () => {
+  const { synth, $ } = await speaking();
+  $('[data-act="play"]').click(); await tick();            // Pause
+  $('[data-act="mute"]').click(); await tick();
+  const cancelled = synth.cancelled, spoken = synth.spoken.length;
+  $('[data-act="play"]').click(); await tick(); await tick();
+  assert.ok(synth.cancelled > cancelled, "die angehaltene Lesung wird abgebrochen, nicht fortgesetzt");
+  assert.equal(synth.spoken.length, spoken);
+  assert.match($('[data-act="play"]').textContent, /Pause/);
+});
+
+test("Pause und «Wiedergabe»: springt die Ersatzstimme von selbst ein (Limit), beginnt der Satz nicht neu (Prüfer 3)", async () => {
+  const raw = sampleLesson(); const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win); const mk = () => win.document.createElement("div");
+  let eff = "claude", speaks = 0, resumes = 0;
+  const voice = { mode: () => eff, wanted: () => "claude", speak: () => { speaks++; return new Promise(() => {}); }, pause() {}, resume() { resumes++; }, stop() {}, setRate: () => true };
+  const player = createPlayer({ lesson, svg, textEl: mk(), demoEl: mk(), voice, wait: noWait });
+  player.go(0); await tick();
+  player.pause(); eff = "system";           // inzwischen gilt die Ersatzstimme, gewählt bleibt Claude
+  player.play(); await tick();
+  assert.equal(speaks, 1, "keine neue Lesung"); assert.equal(resumes, 1);
+});
+test("Stumm mitten in einer am Stück laufenden Lektion: Hinweis, dass sie am Ende des Schritts hält (Prüfer 5)", async () => {
+  const synth = fakeSynth(); synth.auto = false;
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "system", autoPlay: false });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  win.speechSynthesis = synth; win.SpeechSynthesisUtterance = function (t) { this.text = t; };
+  await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: () => new Promise(() => {}), shrink: async (f) => f });
+  await tick(); await tick();
+  const $ = (s) => win.document.querySelector(s);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="mute"]'));
+  await waitFor(() => synth.spoken.length > 0);
+  $('[data-act="mute"]').click(); await tick();
+  assert.match(win.document.body.textContent, /Ohne Ton hält die Wiedergabe am Ende des Schritts/);
+});
