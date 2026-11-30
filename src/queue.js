@@ -1,7 +1,7 @@
 // Anzeige der Warteschlange. Ein Eintrag, der zu lange «in Arbeit» ist, gilt wieder als offen.
 import { nextRun, formatRun } from "./sources.js";
 
-export const STALE_MS = 6 * 3600000;
+export const STALE_MS = 45 * 60000; // gleich wie im Task-Text (task/build-prompt.js)
 
 export function effectiveStatus(item, now = new Date()) {
   const s = item?.status;

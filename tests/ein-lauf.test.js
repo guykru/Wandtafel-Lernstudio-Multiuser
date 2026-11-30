@@ -42,3 +42,10 @@ test("Task-Text: first gilt nur bei research, refresh und check; url und pdf ble
   assert.match(text, /"first" gilt nur bei type "research", "refresh" und "check"/);
   assert.match(text, /bei "url" und "pdf" ignorierst du das Feld/);
 });
+
+test("Task-Text: ein hängender Eintrag gilt nach 45 Minuten wieder als offen (wie in der App)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.doesNotMatch(text, /6 Stunden/);
+  assert.equal(text.match(/45 Minuten/g)?.length, 2);
+});

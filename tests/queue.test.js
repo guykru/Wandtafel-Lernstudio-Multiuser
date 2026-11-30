@@ -5,9 +5,9 @@ import { effectiveStatus, queueLabel, STALE_MS } from "../src/queue.js";
 const now = new Date("2026-11-28T11:00:00Z"); // 12:00 Zürich
 const ago = (h) => new Date(now.getTime() - h * 3600000).toISOString();
 test("working seit 7 h → open; seit 1 h → working", () => {
-  assert.equal(STALE_MS, 6 * 3600000);
-  assert.equal(effectiveStatus({ status: "working", startedAt: ago(7) }, now), "open");
-  assert.equal(effectiveStatus({ status: "working", startedAt: ago(1) }, now), "working");
+  assert.equal(STALE_MS, 45 * 60000); // 1.12.2026: ein abgebrochener Lauf (Nutzungslimit) blockierte den Eintrag sonst 6 Stunden
+  assert.equal(effectiveStatus({ status: "working", startedAt: ago(1) }, now), "open");
+  assert.equal(effectiveStatus({ status: "working", startedAt: ago(0.5) }, now), "working");
   assert.equal(effectiveStatus({ status: "working" }, now), "open");
 });
 test("done, error, open bleiben; Unbekanntes gilt als open", () => {
