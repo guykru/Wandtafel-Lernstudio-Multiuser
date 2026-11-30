@@ -171,3 +171,11 @@ test("«Erklär es selbst» zeigt die Leitfragen zur Auswahl; die gewählte geht
   $('[data-act="explain-send"]').click(); await tick(40);
   assert.match(prompts.at(-1), /Leitfrage: Was passiert, wenn Host Pool fehlt/);
 });
+
+// ---------- Löschen nicht auf der Hauptfläche ----------
+test("«Lektionen löschen» steht in der Werkzeugzeile der Landkarte, nicht mehr unter der Karte", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", lessonWith()); db.data.set("settings/main", { voice: "off" });
+  const { $ } = await boot(db);
+  const b = $('[data-act="tidy"]');
+  assert.ok(b.closest(".maptools"), "in der Werkzeugzeile");
+});
