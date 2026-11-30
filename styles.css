@@ -711,3 +711,6 @@ svg.board .gone.now { transition: none; }
 .maptools .view-tools { display: flex; flex-wrap: wrap; gap: inherit; align-items: center; }
 .maptools.list-on .view-tools { margin-left: auto; }
 #new-form .sources { margin-top: 14px; }
+/* Abstände der geöffneten Quellenfelder (30.11.2026) */
+.source-fields { gap: 12px; margin: 14px 0 18px; }
+.source-fields:not(:has(> :not([hidden]))) { margin: 0; }
