@@ -130,7 +130,7 @@ export function showLesson(ctx) {
   const offerMore = (topic) => {
     const t = String(topic ?? "").trim();
     if (!t || editing()) return;
-    player.pause(); updatePlay();
+    if (!player.replaying()) player.pause(); updatePlay(); // ruhiger Modus: der Klick spricht eben den Satz nochmals (narrate-board.js)
     const from = moreBox.contains(doc.activeElement) || doc.activeElement === doc.body ? moreFrom : doc.activeElement; moreFrom = from; // «Schliessen» gibt den Fokus dorthin zurück
     moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
       h("div", { class: "controls" },

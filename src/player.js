@@ -22,6 +22,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let demoShown = -1;   // Schritt, dessen Demo gerade angezeigt wird
   let spokenRate;       // Tempo, mit dem die laufende Lesung begann
   const narr = createNarrator({ svg, textEl, mode: narration, tr, onReplay: (k) => replayLine(k) });
+  let again = false; // ein Satz wird auf Klick nochmals gesprochen (calm)
   let drawn = null; // Szene des gezeichneten Schritts (mit geerbten Elementen)
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
@@ -88,7 +89,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
   // keep: die Demo des Schritts behält ihren Zustand (Neustart des Satzes nach einem Tempowechsel).
   function go(i, from = 0, keep = false) {
-    gap = false; tail = false; ended = false; heard = false;
+    again = false; gap = false; tail = false; ended = false; heard = false;
     const prevIndex = index;
     index = Math.max(0, Math.min(lastOf(), i));
     const my = ++token;
@@ -151,7 +152,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   }
 
   function show(i) {
-    gap = false; tail = false; ended = false;
+    again = false; gap = false; tail = false; ended = false;
     index = Math.max(0, Math.min(lastOf(), i));
     token++;
     voice.stop();
@@ -177,13 +178,13 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     if (!step?.lines[k]) return;
     through = false; gap = false; tail = false; ended = false; heard = false;
     const my = ++token, before = line;
-    voice.stop(); stopFlow(svg);
+    voice.stop(); stopFlow(svg); again = true;
     speaking = true; line = k;
     onLine(index, k, step.lines.length); markLine(k);
     setPlaying(true);
     voice.speak([step.lines[k]], { rate: rate(), onLine: () => { if (my === token) narr.replay(k); }, onWord: (n, w, rest) => { if (my === token) narr.word(k, w, rest); } }).then(() => {
       if (my !== token) return;
-      speaking = false; line = before;
+      speaking = false; line = before; again = false;
       narr.end(); if (!finished) pointAt(svg, null);
       if (before >= 0) { onLine(index, before, step.lines.length); markLine(before); } // Satzleiste und Text zeigen wieder, wo die Wiedergabe steht
       setPlaying(false);
@@ -215,14 +216,15 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
-    stop() { through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); narr.stop(); if (imageEl) pulseSpots(imageEl, []); pointAt(svg, null); stopFlow(svg); setPlaying(false); },
+    stop() { again = false; through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); narr.stop(); if (imageEl) pulseSpots(imageEl, []); pointAt(svg, null); stopFlow(svg); setPlaying(false); },
     // Die Lektion ist gewachsen: war die Wiedergabe von selbst am Ende angekommen, läuft sie in den neuen Schritt weiter.
     more() { if (ended && !playing && index < lastOf()) { const again = heard; go(index + 1); if (again) through = true; } },
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
     stepDone: () => finished && !speaking && !tail,
     isSpeaking: () => speaking, // ein Satz des Schritts ist unterwegs (nicht in der Pause zwischen Schritten oder im Ablauf)
     state: () => ({ index, playing }),
-    isThrough: () => through, // «Am Stück anhören» läuft
+    isThrough: () => through,
+    replaying: () => again, // ein Satz wird auf Klick nochmals gesprochen // «Am Stück anhören» läuft
     position: () => ({ index, line }),
   };
 }

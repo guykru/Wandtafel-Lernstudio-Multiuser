@@ -7,7 +7,7 @@ import { makeDom, makeSvg } from "./dom.js";
 import { noWait, fakeTimer } from "./fakes.js";
 
 export const tick = () => new Promise((r) => setTimeout(r, 5));
-// Stimme aus: Satz 1 dauert 1500 ms («Benutzer» ab 4/28 → 214 ms), Satz 2 1500 ms («Host» ab 13/23 → 848 ms).
+// Stimme aus: Satz 1 dauert 1680 ms («Benutzer» ab 4/28 → 240 ms, «meldet» → 780 ms), Satz 2 1500 ms («Host» ab 13/23 → 848 ms).
 export function setupNarr({ mode = "story", mutate, win = makeDom() } = {}) {
   const raw = sampleLesson(); if (mutate) mutate(raw);
   const { lesson } = validateLesson(raw);
