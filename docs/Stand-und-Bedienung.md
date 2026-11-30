@@ -14,7 +14,7 @@ Stand: 30.11.2026, 19:30 Uhr (zuletzt: Kopf der Lektion, Einstellungen, Suche, A
 - Mockups Kopf der Lektion (A, B, C; gebaut ist B mit Abzeichen): https://claude.ai/artifact/GtxZqPnPcHi2hco8fFUPgN
 - Mockup Einstellungen aufgeräumt (gebaut): https://claude.ai/artifact/WnEZrGeW8eC6e9ZVcf1sR1
 - Mockups Ausprobieren (A, B; gebaut ist A): https://claude.ai/artifact/E4UoeNFTh7FwkbuiieKZnx
-- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen. Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
+- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen. Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
 
 ## Zwei Modi
 
@@ -44,7 +44,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 
 ### Landkarte: Kopfbereich
 
-Umschalten unter Einstellungen → «Darstellung» → «Kopfbereich der Landkarte».
+Umschalten unter Einstellungen → «Aussehen» → «Kopfbereich der Landkarte».
 
 | Fassung | Aufbau |
 |---|---|
@@ -168,7 +168,7 @@ Seit 29.11.2026. Eine Animation gehört zu einem Satz und startet mit ihm. Claud
 | Zähler und Balken | Im Kasten wächst ein Balken, die Zahl steht als Unterzeile |
 | Rückmeldung beim Üben | Die richtige Antwort bei Multiple Choice leuchtet kurz auf; das Häkchen eines eben gesehenen Schritts erscheint mit Bewegung |
 
-- **Abschalten:** Einstellungen → «Darstellung» → «Animationen»: ein Hauptschalter und sechs einzelne Schalter. Standard: alles ein. Ohne Hauptschalter sind die einzelnen gesperrt, ihr Wert bleibt.
+- **Abschalten:** Einstellungen → «Aussehen» → «Animationen»: ein Hauptschalter, die einzelnen Schalter unter «Animationen einzeln». Standard: «Ruhige Darstellung» ein, also keine Animationen. Ohne Hauptschalter sind die einzelnen gesperrt, ihr Wert bleibt.
 - **«Ruhige Darstellung» zeigt keine Animationen** (Entscheid von Guy, 30.11.2026). Sie ist in der Version «Klar strukturiert» standardmässig ein. Solange sie an ist, sind die Animations-Schalter gesperrt, und ein Satz sagt warum. Auch die Systemeinstellung «Bewegung reduzieren» schaltet alles ab.
 - **Der Endzustand gilt immer:** Zustand, Vorher/Nachher und Zähler verändern die Tafel auch ohne Bewegung – beim Spulen, bei abgeschalteter Animation, im nächsten weiterzeichnenden Schritt, auf dem Spickzettel und im Gesamtbild. Dabei gilt die Reihenfolge der Sätze.
 - **Unterzeile im Kasten:** Für die neue Unterzeile rückt die Beschriftung hoch. In niedrigen Kästen weicht ein Symbol, wenn sonst kein Platz ist (zweizeilige Beschriftung oder Balken). Zähler und Zustand am selben Kasten stehen gemeinsam («18 Sitzungen · voll»), wenn es Platz hat; sonst gilt das Neuere. Gekürzt wird nach gemessener Breite.
@@ -238,7 +238,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 ## Recherche und Warteschlange
 
 - «Gründlich recherchieren», «Nur Probleme und Praxis prüfen» und ein neuer Auftrag aus Website oder PDF **starten den geplanten Task sofort**.
-- Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Technik», und das Fenster kann den Connector «Claude Code Remote» erreichen.
+- Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Daten und Technik», und das Fenster kann den Connector «Claude Code Remote» erreichen.
 - Teil-Aktualisierung: Der Task recherchiert nur «Aktuelle Probleme» und «In der Praxis». Schritte, Bilder und Fortschritt bleiben. Das Ergebnis bleibt in der Warteschlange, bis es in der Lektion steht.
 - Die Anzeige «nächster Lauf» stimmt auch in den Nächten der Zeitumstellung.
 
@@ -260,7 +260,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 
 ## Protokolle zur Fehlersuche
 
-Unter Einstellungen → «In diesem Fenster»:
+Unter Einstellungen → «Daten und Technik» → «Dieses Fenster»:
 
 - «Stimme: n Einträge in dieser Sitzung»: Abbrüche der Claude-Stimme, lange Pausen («zu lange pausiert · geht nach «Wiedergabe» beim Satz weiter») und ein Zeitlimit ohne Pause («Zeitlimit der Stimme · geht beim Satz weiter»).
 - **«Ansicht und Vollbild: n Einträge in dieser Sitzung»** (höchstens 30, übersteht ein Neuladen, solange der Tab offen bleibt; zwei Instanzen im selben Tab mischen ihre Einträge):
@@ -380,3 +380,12 @@ Automatisch getestet (1075 Tests), von zweiundfünfzig unabhängigen Reviews dur
 - Falle bei Klassennamen: `styles.css` ist eine einzige Datei. Vor einem neuen, kurzen Klassennamen danach suchen (am 30.11.2026 kollidierten `.quick` mit der Legende und `.bar` mit der Titelleiste der Demo-Fenster).
 - Falle beim Bearbeiten: Viele Zeilen enthalten mehrere Anweisungen. Ein Kommentar am Zeilenende mitten in einer solchen Zeile schluckt den Rest der Zeile.
 - Dieses Dokument: im Repository unter `docs/Stand-und-Bedienung.md` pflegen und von dort ins Project schreiben.
+
+## Prüfung 5 (30.11.2026)
+
+Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle Befunde behoben:
+- Bricht das Schreiben einer Lektion mittendrin ab, bleiben die fertigen Schritte und der schon laufende Anhang (Begriffe, Karten) erhalten; die Lektion gilt als unvollständig.
+- Nach «Rückgängig» steht der Fokus wieder auf der Lektion. «?» öffnet die Anleitung direkt bei «Tastenkürzel». Escape beendet im Vollbild das Vollbild.
+- «Gespeichert» und Fehler stehen in der klebenden Abschnittsleiste der Einstellungen.
+- Sicherheit: Aufträge aus einer Sicherung laufen erst nach Freigabe. Eingelesene Einstellungen werden geprüft und gekürzt. Der pdf.js-Worker läuft nur mit passender Prüfsumme und ohne eval. Der Task-Text grenzt fremde Inhalte ab und verbietet andere Werkzeuge.
+- Bewusst offen: Wer eine geteilte Kopie sieht, kann Einstellungen und Warteschlange lesen (siehe EINRICHTUNG.md, «Grenzen»).

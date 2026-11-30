@@ -99,3 +99,20 @@ test("Escape im Vollbild beendet das Vollbild, auch wenn die (verborgene) Anleit
   win.document.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await tick();
   assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
 });
+
+// ---------- Sicherheit: pdf.js ----------
+import { workerBlobUrl, extractPdfText } from "../src/sources.js";
+test("der pdf.js-Worker wird nur mit passender Prüfsumme geladen und als Blob-Adresse gesetzt", async () => {
+  const seen = [];
+  const url = await workerBlobUrl({ fetch: async (u, o) => { seen.push([u, o]); return { ok: true, blob: async () => new Blob(["x"]) }; }, URL: { createObjectURL: () => "blob:w" } });
+  assert.equal(url, "blob:w");
+  assert.match(seen[0][0], /pdf\.worker\.min\.js$/);
+  assert.match(seen[0][1].integrity, /^sha512-BbrZ76UNZq5/);
+  await assert.rejects(workerBlobUrl({ fetch: async () => { throw new TypeError("integrity"); }, URL: { createObjectURL: () => "" } }));
+});
+test("pdf.js läuft ohne eval", async () => {
+  let opts;
+  const pdfjs = { getDocument: (o) => { opts = o; return { promise: Promise.resolve({ numPages: 1, getPage: async () => ({ getTextContent: async () => ({ items: [{ str: "Hallo Welt" }] }) }) }) }; } };
+  await extractPdfText({ arrayBuffer: async () => new ArrayBuffer(1), name: "a.pdf" }, { pdfjs });
+  assert.equal(opts.isEvalSupported, false);
+});
