@@ -55,12 +55,7 @@ export function createMapView(ctx) {
       onMove: (id, pos) => {
         // Am Rand abgelegt: die Karte wächst, sobald die Position gespeichert ist.
         const grow = pos.x > layout.w - MAP.nodeW - 60 || pos.y > layout.h - MAP.nodeH - 60;
-        const hadFocus = doc.activeElement?.getAttribute?.("data-id") === id;
-        store.savePosition(id, pos).then(async () => {
-          if (!grow || mapParts !== parts) return;
-          await refreshMap();
-          if (hadFocus) [...parts.svg.querySelectorAll(".node")].find((g) => g.getAttribute("data-id") === id)?.focus?.({ preventScroll: true });
-        }).catch(() => {});
+        store.savePosition(id, pos).then(() => { if (grow && mapParts === parts) return refreshMap(); }).catch(() => {}); // den Fokus hält refreshMap selbst
       },
     });
     if (held) [...mapParts.svg.querySelectorAll(".node")].find((n) => n.getAttribute("data-id") === held)?.focus?.({ preventScroll: true });

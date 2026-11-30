@@ -16,23 +16,11 @@ import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
 import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
+import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate } from "./messages.js";
+import { createConfirmDelete } from "./confirm-delete.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
-const SOURCE_LABEL = { claude: "Claude-Wissen", document: "eigene Unterlage", website: "Website", research: "Recherche" };
-const VOICE_LABEL = { claude: "Claude-Stimme", system: "Eingebaute Stimme", off: "Ohne Stimme" };
-const MESSAGES = {
-  no_sample: "Erzeugen ist hier nicht möglich. Öffne die App in Claude.",
-  rate_limited: "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",
-  not_granted: "Der Zugriff auf Claude wurde nicht erlaubt. Ohne ihn kann die App keine Lektionen erzeugen.",
-  no_db: "Speichern ist hier nicht möglich.",
-  quota_exceeded: "Der Speicher der App ist voll.",
-  image_rejected: "Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
-  images_unavailable: "In diesem Fenster kann die App keine Bilder an Claude senden.",
-};
-const INPUT_CODES = ["too_long", "empty", "bad_url", "no_text", "bad_pdf", "no_pdfjs", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "too_many_notes", "bad_backup", "explain_short"];
-const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
-const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
 export async function startApp({ claude, document: doc, now = () => new Date(), wait, shrink = shrinkImage, reload } = {}) {
   const win = doc.defaultView;
@@ -270,22 +258,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (wasCurrent) state.current = null;
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
-  // Rückfrage in der Seite; `after` läuft nach erfolgreichem Löschen.
-  function confirmDelete(box, { id, title, say, after, returnFocus }) {
-    const confirmBtn = h("button", { type: "button", "data-act": "delete-confirm", text: "Endgültig löschen" });
-    const shown = now().getTime(), twice = (ev) => ev.detail > 1 && now().getTime() - shown < 700; // der zweite Klick eines Doppelklicks zählt nicht
-    const cancelBtn = h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: (ev) => { if (twice(ev)) return; box.replaceChildren(); returnFocus?.focus(); } });
-    confirmBtn.addEventListener("click", async (ev) => {
-      if (twice(ev)) return;
-      confirmBtn.disabled = true;
-      try { await removeLesson(id); box.replaceChildren(); after(); }
-      catch (e) { confirmBtn.disabled = false; say(messageOf(e)); }
-    });
-    box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Lektion löschen" },
-      h("p", { text: `«${title}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` }),
-      h("div", { class: "controls" }, cancelBtn, confirmBtn)));
-    cancelBtn.focus();
-  }
+  const confirmDelete = createConfirmDelete({ h, now, removeLesson, messageOf });
 
   // ---------- Landkarte ----------
   // Die Ansicht liegt in map-view.js; sie wird weiter unten erzeugt, sobald alles da ist, was sie braucht.
