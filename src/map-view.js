@@ -21,7 +21,7 @@ import { createMapCreate } from "./map-create.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
+  const { deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let mapZoom = 1; // 1 = Grundgrösse der Punkte; bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
@@ -51,6 +51,7 @@ export function createMapView(ctx) {
     const layout = layoutMap(lessons, edges, positions, progress);
     parts.mapW = layout.w;
     renderMap(mapParts.svg, layout, {
+      onDelete: parts.tidy ? null : deleteLesson, // ohne Löschmodus: direkt löschen, mit «Rückgängig»
       onOpen: (id) => {
         if (!parts.tidy) { openLesson(id, { play: true }); return; }
         parts.bulk.toggle(id); // im Löschmodus: markieren; gelöscht wird unten, nach einer Rückfrage für alle
@@ -62,7 +63,7 @@ export function createMapView(ctx) {
       },
     });
     if (held) [...mapParts.svg.querySelectorAll(".node")].find((n) => n.getAttribute("data-id") === held)?.focus?.({ preventScroll: true });
-    parts.applyZoom(); parts.applySearch(); parts.bulk.mark(parts.svg, parts.tidy);
+    parts.applyZoom(); parts.applySearch(); parts.suggest.refresh(); parts.bulk.mark(parts.svg, parts.tidy);
     parts.refreshExtras();
     refreshQueue();
     refreshTips();
@@ -320,10 +321,10 @@ export function createMapView(ctx) {
       tidyBtn.hidden = lessons.length === 0;
       const openIt = (id) => openLesson(id, { play: true });
       // Im Löschmodus immer die Liste nach Thema, mit einem Kästchen pro Zeile.
-      if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null,
+      if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null, onDelete: mapParts?.tidy ? null : deleteLesson,
         onOpen: mapParts?.tidy ? (id) => { bulk.toggle(id); refreshExtras(); } : openIt, // im Löschmodus markiert auch der Titel, wie auf der Karte
         due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null }));
-      else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt }));
+      else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt, onDelete: deleteLesson }));
       else listBox.replaceChildren();
       // Sicherung
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);
@@ -338,7 +339,7 @@ export function createMapView(ctx) {
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
+    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(listSel); mapTools.appendChild(listBtn);
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt

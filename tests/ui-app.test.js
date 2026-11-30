@@ -286,3 +286,44 @@ test("Kopfzeile ohne Knopf «Suchen»; Cmd/Ctrl+K springt auf der Landkarte ins 
   key(win, "k", { ctrlKey: true }); await tick();
   assert.equal($("#quick-open").hidden, false);
 });
+
+// ---------- Lektion direkt auf der Landkarte löschen (30.11.2026) ----------
+test("Landkarte: der Papierkorb an einer Lektion löscht sie ohne Löschmodus, mit «Rückgängig»; die Lektion wird dabei nicht geöffnet", async () => {
+  const { win, db, $ } = await boot({ undoMs: 60 });
+  const trash = $('svg.map [data-id="l1"] .trash');
+  assert.ok(trash, "jede Lektion hat einen Papierkorb");
+  trash.dispatchEvent(new win.MouseEvent("pointerdown", { bubbles: true }));
+  trash.dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(20);
+  assert.equal(win.location.hash || "#karte", "#karte");
+  assert.deepEqual(nodes(win), ["l2"]);
+  assert.match($(".undo-band").textContent, /«Azure Virtual Desktop» gelöscht\./);
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+  $('svg.map [data-id="l2"] .trash').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(140);
+  assert.equal(db.data.has("lessons/l2"), false);
+});
+test("Landkarte: Entf oder Rücktaste auf einer fokussierten Lektion löscht sie; im Löschmodus gibt es weder Taste noch Papierkorb", async () => {
+  const { win, $ } = await boot();
+  const g = $('svg.map [data-id="l2"]'); g.focus();
+  key(win, "Delete", {}, g); await tick(20);
+  assert.deepEqual(nodes(win), ["l1"]);
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  key(win, "Backspace", {}, $('svg.map [data-id="l1"]')); await tick(20);
+  assert.deepEqual(nodes(win), ["l2"]);
+  $('[data-act="undo-delete"]').click(); await tick(20);
+  $('[data-act="tidy"]').click(); await tick(20);
+  assert.equal($("svg.map .trash"), null);
+  key(win, "Delete", {}, $('svg.map [data-id="l1"]')); await tick(20);
+  assert.deepEqual(nodes(win), ["l1", "l2"]);
+});
+test("«Als Liste»: jede Zeile hat einen Papierkorb mit dem Titel im Namen; er löscht mit «Rückgängig»", async () => {
+  const { win, $, $$ } = await boot();
+  $('[data-act="list-view"]').click(); await tick(20);
+  const btns = $$('#lesson-list [data-act="row-delete"]');
+  assert.equal(btns.length, 2);
+  assert.match(btns[0].getAttribute("aria-label"), /^Lektion löschen: /);
+  const title = btns[0].getAttribute("aria-label").replace("Lektion löschen: ", "");
+  btns[0].click(); await tick(20);
+  assert.equal($$('#lesson-list [data-act="row-delete"]').length, 1);
+  assert.ok($(".undo-band").textContent.includes(title));
+});

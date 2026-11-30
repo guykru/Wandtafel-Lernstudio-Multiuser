@@ -611,6 +611,11 @@ test("Produktnamen: jede neue Lektion soll Umbenennungen prüfen und den früher
   assert.match(first, /umbenannt/);
   const closing = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", part: { tail: true, outline: ["a"] } });
   assert.doesNotMatch(closing, /umbenannt/, "der Abschluss-Aufruf schreibt keine Schritte");
+  const mid = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", length: "long", part: { outline: ["a", "b", "c", "d", "e", "f"], done: 4, to: 6, last: true } });
+  assert.doesNotMatch(mid, /Produktnamen/, "Folge-Teile: die Namen stehen schon im ersten Teil");
+  assert.match(whole, /formerly/, "englische Lektionen bekommen ihr eigenes Beispiel");
+  const doc = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", sourceText: "Azure AD Connect" });
+  assert.match(doc, /wie sie in der Unterlage stehen/); assert.doesNotMatch(doc, /Prüfe bei jedem Produkt/);
   const { LESSON_RULES } = await import("../src/generate.js");
   assert.match(LESSON_RULES, /umbenannt/);
 });

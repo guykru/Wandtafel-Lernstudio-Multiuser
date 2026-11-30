@@ -20,7 +20,7 @@ export function lessonAction(ev) {
   return null;
 }
 
-const KEYS = [["Leertaste", "Wiedergabe oder Pause"], ["← →", "Schritt zurück oder weiter"], ["R", "Schritt wiederholen"], ["1 bis 9", "zu diesem Schritt springen"], ["F", "Vollbild ein oder aus"], ["Cmd+K oder Ctrl+K", "Schnellsuche"], ["?", "diese Hilfe ein oder aus"]];
+const KEYS = [["Leertaste", "Wiedergabe oder Pause"], ["← →", "Schritt zurück oder weiter"], ["R", "Schritt wiederholen"], ["1 bis 9", "zu diesem Schritt springen"], ["F", "Vollbild ein oder aus"], ["Cmd+K oder Ctrl+K", "Suche"], ["?", "diese Hilfe ein oder aus"]];
 // Die Liste der Tastenkürzel, für den Info-Kasten (intro.js).
 export function keysList(h) {
   return h("div", { id: "keys-help", role: "group", "aria-label": "Tastenkürzel" }, h("h3", { class: "hand", text: "Tastenkürzel" }),

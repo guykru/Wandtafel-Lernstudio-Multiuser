@@ -136,7 +136,8 @@ export function titleLines(title) {
   return rows.map((r, i) => (i === rows.length - 1 ? cut(r, more) : cut(r, false)));
 }
 
-export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } = {}) {
+// onDelete(id, title): gibt es ihn, hat jede Lektion einen Papierkorb (sichtbar beim Überfahren, bei Fokus oder nach langem Drücken) und Entf/Rücktaste löscht.
+export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, onDelete = null } = {}) {
   const doc = svg.ownerDocument;
   const mk = (name, attrs = {}) => { const n = doc.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
   while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -163,9 +164,18 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
       mark.appendChild(mk("path", { d: "M-5 0.5 L-1.5 4 L5.5 -3.5" }));
       g.appendChild(mark);
     }
-    let drag = null, moved = false;
+    let drag = null, moved = false, hold = null, held = false;
+    if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «recherchiert»)
+      const trash = mk("g", { class: "trash", transform: "translate(6 6)", "aria-hidden": "true" });
+      trash.appendChild(mk("circle", { r: 12 })); trash.appendChild(mk("path", { d: "M-5 -4h10M-2 -4v-2h4v2M-4 -4l1 9h6l1 -9" }));
+      trash.addEventListener("pointerdown", (ev) => ev.stopPropagation()); // kein Ziehen, kein Öffnen
+      trash.addEventListener("click", (ev) => { ev.stopPropagation(); onDelete(node.id, node.title); });
+      g.appendChild(trash);
+    }
     const toSvg = (ev) => { const r = svg.getBoundingClientRect(); const s = r.width ? W / r.width : 1; return { x: (ev.clientX - r.left) * s, y: (ev.clientY - r.top) * s }; };
-    g.addEventListener("pointerdown", (ev) => { const p = toSvg(ev); drag = { dx: p.x - node.x, dy: p.y - node.y, sx: p.x, sy: p.y }; moved = false; g.setPointerCapture?.(ev.pointerId); });
+    g.addEventListener("pointerdown", (ev) => { const p = toSvg(ev); drag = { dx: p.x - node.x, dy: p.y - node.y, sx: p.x, sy: p.y }; moved = false; g.setPointerCapture?.(ev.pointerId);
+      // Langes Drücken (Touch): der Papierkorb bleibt stehen, die Lektion öffnet dabei nicht.
+      held = false; clearTimeout(hold); if (onDelete && ev.pointerType === "touch") hold = setTimeout(() => { if (!moved) { held = true; g.classList.add("show-trash"); } }, 550); });
     g.addEventListener("pointermove", (ev) => {
       if (!drag) return;
       const p = toSvg(ev);
@@ -178,11 +188,12 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {} } 
         if (l.to === node.id) { n.setAttribute("x2", node.x + MAP.nodeW / 2); n.setAttribute("y2", node.y + MAP.nodeH / 2); }
       }
     });
-    g.addEventListener("pointerup", () => { if (drag && moved) onMove(node.id, { x: node.x, y: node.y }); drag = null; });
-    g.addEventListener("pointercancel", () => { drag = null; moved = false; }); // System hat das Ziehen abgebrochen (z. B. Geste): nichts speichern, nicht weiter folgen
-    g.addEventListener("click", () => { if (moved) { moved = false; return; } onOpen(node.id); });
+    g.addEventListener("pointerup", () => { clearTimeout(hold); if (drag && moved) onMove(node.id, { x: node.x, y: node.y }); drag = null; });
+    g.addEventListener("pointercancel", () => { clearTimeout(hold); drag = null; moved = false; }); // System hat das Ziehen abgebrochen (z. B. Geste): nichts speichern, nicht weiter folgen
+    g.addEventListener("click", () => { if (moved) { moved = false; return; } if (held) { held = false; return; } onOpen(node.id); });
     g.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onOpen(node.id); return; }
+      if (onDelete && (ev.key === "Delete" || ev.key === "Backspace") && !ev.repeat && ev.target === g) { ev.preventDefault(); onDelete(node.id, node.title); return; }
       const d = ev.shiftKey ? { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[ev.key] : null;
       if (!d) return; // Umschalt + Pfeiltasten verschieben den Knoten
       ev.preventDefault();

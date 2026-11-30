@@ -45,7 +45,6 @@ export const LESSON_RULES = `Regeln:
 - Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3). Kein Element darf über den Rand ragen, Kästen dürfen sich nicht überlappen (ausser innerhalb einer "group").
 - 5 bis 8 Schritte. Pro Schritt 2 bis 4 Zeilen in "lines" und höchstens 8 Kästen, Symbole, Rahmen und Notizen; Pfeile zählen nicht mit. Jede id ist innerhalb eines Schritts eindeutig.
 - Jede Zeile nennt in "reveal" die Elemente, die genau bei diesem Satz auf der Tafel erscheinen. Jedes Element erscheint in genau einer Zeile (Ausnahme: Elemente, die über "anim" mit "swap" in "show" erscheinen). "reveal" darf leer sein, wenn ein Satz nichts Neues zeigt. Ein Pfeil erscheint erst, wenn Anfang und Ziel sichtbar sind.
-- Produktnamen: Prüfe bei jedem Produkt, Dienst und Feature, das du nennst, ob es umbenannt wurde. Verwende überall den aktuellen Namen und nenne beim ersten Vorkommen im gesprochenen Text einmal den früheren dazu (Beispiel: «Microsoft Entra ID, früher Azure Active Directory»). Fragt das Thema nach einem alten Namen, sag im ersten Schritt, wie es heute heisst. Bist du beim aktuellen Namen nicht sicher, sag das in einem Satz, statt zu raten. Erfinde keine Umbenennung.
 - "focus" nennt das eine Element, auf das beim Sprechen dieses Satzes gezeigt wird. Es darf ein schon sichtbares Element sein. Setze es bei jedem Satz, der von einem bestimmten Element handelt.
 - "flow" ist optional: Beschreibt der Schritt einen Ablauf (eine Anmeldung, einen Datenweg, eine Reihenfolge), nenne die Stationen als ids von Kästen oder Symbolen in der Reihenfolge, in der sie durchlaufen werden. Ein Punkt wandert dann von Station zu Station. Lass es weg, wenn nichts abläuft.
 - "anim" ist optional und gehört zu genau einer Zeile: eine kleine Animation, die mit diesem Satz startet. Setze sie nur, wo Bewegung etwas erklärt, höchstens bei zwei bis drei Sätzen pro Schritt, und nur auf Elemente, die bei diesem Satz schon sichtbar sind oder mit ihm erscheinen. Formen:
@@ -63,6 +62,7 @@ export const LESSON_RULES = `Regeln:
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "slider" zeigt, wie sich eine Grösse auswirkt (z. B. Anzahl Benutzer, Auslastung, Wartezeit), mit 2 bis 5 Bereichen; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
+- Produktnamen: Prüfe bei jedem Produkt, Dienst und Feature, das du nennst, ob es umbenannt wurde. Verwende überall den aktuellen Namen und nenne beim ersten Vorkommen im gesprochenen Text einmal den früheren dazu, in der Sprache der Lektion (deutsch: «Microsoft Entra ID, früher Azure Active Directory»; englisch: «Microsoft Entra ID, formerly Azure Active Directory»). Fragt das Thema nach einem alten Namen, sag im ersten Schritt, wie es heute heisst. Bist du beim aktuellen Namen nicht sicher, sag das in einem Satz, statt zu raten. Erfinde keine Umbenennung.
 - Erklärtext auf Deutsch in Schweizer Schreibweise (immer "ss", nie Eszett). Fachbegriffe bleiben englisch, so wie sie im Produkt heissen. "language" steht einmal oben in der Lektion und ist "de"; eine Zeile oder Kartenseite bekommt nur dann ein eigenes "language" (Kartenseite dann als { "text": …, "language": … }), wenn sie bewusst in einer anderen Sprache ist (z. B. "en", "it").
 - Lass weg, was dem Standard entspricht: "colSpan" und "rowSpan" mit Wert 1, "accent", "builds", "anim" und "demo", wenn sie nicht zutreffen, sowie leere Listen ("flow", "commands", "reveal"). Das Format oben zeigt alle Felder, die es gibt, nicht die, die jeder Schritt braucht.
 - "cloud" ist true bei Cloud- und SaaS-Themen, die sich laufend ändern, sonst false.
@@ -131,9 +131,12 @@ function formatFor(kind) {
   if (kind === "closing") return ["{", ...closing, "}"].join("\n");
   return [...lines.slice(0, from - 1), "  ]", "}"].join("\n"); // nur die Schritte
 }
-function rulesFor(kind, length, later = false) {
+// Aus einer eigenen Unterlage: deren Namen gelten; der aktuelle Name kommt nur dazu, wenn er sicher ist.
+const PRODUCT_DOC = "- Produktnamen: Verwende die Namen so, wie sie in der Unterlage stehen. Weisst du sicher, dass ein Produkt, Dienst oder Feature inzwischen umbenannt wurde, nenne beim ersten Vorkommen im gesprochenen Text einmal den aktuellen Namen dazu, in der Sprache der Lektion (deutsch: «Azure Active Directory, heute Microsoft Entra ID»; englisch: «Azure Active Directory, now Microsoft Entra ID»). Erfinde keine Umbenennung.";
+function rulesFor(kind, length, later = false, fromDoc = false) {
   // later: ein Folge-Teil. Die Namen stehen dann schon im ersten Teil, die Regel zu Produktnamen entfällt.
-  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n").filter((l) => !later || !l.startsWith("- Produktnamen:"));
+  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n").filter((l) => !later || !l.startsWith("- Produktnamen:"))
+    .map((l) => (fromDoc && l.startsWith("- Produktnamen:") ? PRODUCT_DOC : l));
   if (kind === "all") return lines.join("\n");
   if (kind === "closing") return lines.filter((l) => (alwaysRule(l) && !l.startsWith("- Lass weg, was dem Standard")) || closingRule(l)).join("\n");
   return lines.filter((l) => !closingRule(l)).join("\n");
@@ -163,7 +166,7 @@ ${profileBlock(profile)}${parent}${src}
 Format (JSON):
 ${formatFor(kind)}
 ${kind === "closing" ? "" : `\n${DEMO_FORMAT}\n`}
-${rulesFor(kind, length, !!part && part !== 1)}
+${rulesFor(kind, length, !!part && part !== 1, !!sourceText)}
 
 ${task}`, language, !clear ? false : !part ? true : part === 1 ? { first: true, last: false } : part.tail ? "language" : { first: false, last: part.last !== false });
 }

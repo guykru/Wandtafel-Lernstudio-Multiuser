@@ -645,8 +645,18 @@ section.week .chips { margin: 12px 0 0; align-items: center; } section.week > p.
 :root:has(.playbar) .undo-stack { bottom: 132px; }
 /* Vorschläge unter dem Suchfeld der Landkarte */
 .search-wrap { position: relative; display: inline-block; max-width: 100%; } .search-wrap[hidden] { display: none; }
-.suggest { position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: max(100%, min(460px, calc(100vw - 32px))); max-height: 50vh; overflow-y: auto; list-style: none; margin: 0; padding: 6px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.maptools .search-wrap { width: min(320px, 100%); } .compact-head .maptools .search-wrap { flex: 1 1 220px; width: auto; } .maptools .search-wrap #map-search { width: 100%; }
+.suggest { position: absolute; left: 0; top: calc(100% + 4px); z-index: 20; width: 100%; min-width: min(280px, calc(100vw - 32px)); max-height: 50vh; overflow-y: auto; list-style: none; margin: 0; padding: 6px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 .suggest[hidden] { display: none; }
 .suggest li { padding: 7px 10px; border-radius: 8px; cursor: pointer; border-left: 3px solid transparent; }
 .suggest li[aria-selected="true"], .suggest li:hover { background: var(--accent-soft); } .suggest li[aria-selected="true"] { border-left-color: var(--accent); }
 @media print { .suggest { display: none; } }
+/* Lektion direkt auf der Landkarte löschen: Papierkorb an der Lektion und in der Liste */
+svg.map .node .trash { opacity: 0; cursor: pointer; transition: opacity .12s; } svg.map .node .trash circle { fill: var(--board-dark); stroke: var(--line); stroke-width: 1.5; } svg.map .node .trash path { fill: none; stroke: var(--chalk); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.map .node:hover .trash, svg.map .node:focus .trash, svg.map .node.show-trash .trash { opacity: 1; } svg.map .node .trash:hover circle { stroke: var(--accent); } svg.map .node .trash:hover path { stroke: var(--accent); }
+@media (hover: none) { svg.map .node:focus:not(.show-trash) .trash { opacity: 0; } svg.map .node:not(.show-trash) .trash { pointer-events: none; } }
+.row-delete { font-size: 0; width: 34px; min-height: 34px; padding: 0; margin-left: auto; flex: none; border-color: transparent; opacity: .65; } .row-delete:hover, .row-delete:focus-visible { opacity: 1; border-color: var(--line); }
+.row-delete::before { content: ""; display: inline-block; width: 16px; height: 16px; vertical-align: middle; background: currentColor; -webkit-mask: var(--ic-trash) center / contain no-repeat; mask: var(--ic-trash) center / contain no-repeat; }
+:root { --ic-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'/%3E%3C/svg%3E"); }
+@media (forced-colors: active) { .row-delete { font-size: 13px; width: auto; padding: 0 8px; } .row-delete::before { display: none; } }
+@media print { svg.map .node .trash, .row-delete { display: none; } }
