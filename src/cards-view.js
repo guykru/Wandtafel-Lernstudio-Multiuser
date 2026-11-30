@@ -6,6 +6,7 @@ import { renderCardEditor } from "./card-editor.js";
 import { addCard, editCard, removeCard, restoreHidden, hiddenCount } from "./extras.js";
 import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
+import { rateOf } from "./voice.js";
 
 export function showCards(ctx) {
   const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
@@ -43,7 +44,7 @@ export function showCards(ctx) {
     onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change((x) => restoreHidden(x, baseCardsOf(lesson))) });
   view.replaceChildren(dueAll, quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
   if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
-  const speak = (line) => voice.speak([line], {});
+  const speak = (line) => voice.speak([line], { rate: rateOf(state.settings) }); // im gewählten Sprechtempo
   if (!learnMode() || !store.ready || !cards.length) { renderCards(box, cards, { speak }); return; }
   // Modus Lernen: zuerst die fälligen Karten, darunter alle zum Durchblättern
   const all = h("div", {});

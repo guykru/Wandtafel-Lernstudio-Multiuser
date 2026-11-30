@@ -2,6 +2,7 @@
 import { mixedDue } from "./mixed.js";
 import { renderReview } from "./cards.js";
 import { rate } from "./review.js";
+import { rateOf } from "./voice.js";
 
 export function showMixed(ctx) {
   const { again, allLessons, cardsOf, h, now, safe, state, stopCurrent, store, view, voice, win } = ctx;
@@ -19,7 +20,7 @@ export function showMixed(ctx) {
     if (!onView()) return;
     const items = mixedDue(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
     const states = new Map(items.map((x) => [x, progress[x.lessonId]?.cards?.[x.key]]));
-    renderReview(box, items.map((x) => x.card), { due: items.map((_, i) => i), speak: (line) => voice.speak([line], {}),
+    renderReview(box, items.map((x) => x.card), { due: items.map((_, i) => i), speak: (line) => voice.speak([line], { rate: rateOf(state.settings) }), /* im gewählten Sprechtempo */
       onShow: (i) => { from.replaceChildren(h("span", { text: "Aus der Lektion: " }), h("span", { translate: "no", text: items[i].title })); },
       onDone: () => { from.replaceChildren(); },
       onRate: (i, known) => { const x = items[i]; states.set(x, rate(states.get(x), known, now())); store.rateCard(x.lessonId, x.key, known).catch(() => {}); } });

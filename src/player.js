@@ -8,7 +8,7 @@ import { renderImageStep, pulseSpots } from "./imageview.js";
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true,
-  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {} }) {
+  onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {} }) {
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
   let ended = false, heard = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
@@ -18,6 +18,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let line = -1;   // zuletzt begonnener Satz des Schritts
   let finished = false; // der Schritt wurde zu Ende gesprochen
   let demoShown = -1;   // Schritt, dessen Demo gerade angezeigt wird
+  let spokenRate;       // Tempo, mit dem die laufende Lesung begann
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };
 
   // Begriffe der Lektion werden im Text anklickbar (längere zuerst, nur ganze Wörter).
@@ -42,7 +43,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   }
 
   // Die Absätze entstehen einmal je Schritt; beim Satzwechsel wandert nur die Klasse «now» (ein Begriff im Text behält so den Tastaturfokus).
+  // Gibt true zurück, wenn der Fokus auf einem der ersetzten Begriffe lag (er fiele sonst auf die Seite zurück).
   function showLines(step) {
+    const doc = textEl.ownerDocument, had = !!doc.activeElement && doc.activeElement !== textEl && textEl.contains(doc.activeElement);
     textEl.replaceChildren();
     step.lines.forEach((l) => {
       const p = textEl.ownerDocument.createElement("p");
@@ -50,7 +53,10 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       p.lang = l.language || "de"; // immer: die Seite selbst kann in einer anderen Sprache sein
       textEl.appendChild(p);
     });
+    return had;
   }
+  // Nach onStep: der Schritttitel steht dann schon (die Ansicht setzt den Fokus dorthin).
+  const refocus = (lost) => { const a = textEl.ownerDocument.activeElement; if (lost && (!a || a === textEl.ownerDocument.body)) onFocusLost(); };
   function markLine(current) {
     [...textEl.children].forEach((p, k) => p.classList.toggle("now", k === current));
   }
@@ -86,13 +92,14 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     line = start - 1; finished = false;
     const isImage = draw(step);
     if (start > 0 && !isImage) for (const l of step.lines.slice(0, start)) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // Zeile für Zeile, damit die Reihenfolge von Zeigen und Verblassen stimmt
-    showLines(step);
+    const lost = showLines(step);
     if (start === 0) onLine(index, -1, step.lines.length);
     if (!same) { renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index; }
     speaking = true;
-    onStep(index);
+    onStep(index); refocus(lost);
     setPlaying(true);
-    voice.speak(step.lines.slice(start), { rate: rate(), onLine: (n) => {
+    spokenRate = rate();
+    voice.speak(step.lines.slice(start), { rate: spokenRate, onLine: (n) => {
       if (my !== token) return;
       const k = n + start;
       line = k;
@@ -143,11 +150,11 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     revealAll(svg);
     for (const l of step.lines) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // geerbte Zustände hat draw() schon gesetzt
     pointAt(svg, null);
-    showLines(step);
+    const lost = showLines(step);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index;
     speaking = false; finished = true;
     line = step.lines.length - 1;
-    onStep(index);
+    onStep(index); refocus(lost);
     onLine(index, line, step.lines.length);
     setPlaying(false);
   }
@@ -164,7 +171,11 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
     listenAll() { through = true; go(0); },
     play() {
-      if (speaking && !playing) { setPlaying(true); voice.resume(); }
+      if (speaking && !playing) {
+        // In der Pause wurde das Tempo geändert und die Stimme kann es nicht übernehmen (eingebaute Stimme): den Satz im neuen Tempo neu beginnen.
+        if (rate() !== spokenRate && !voice.setRate?.(rate())) go(index, Math.max(0, line));
+        else { setPlaying(true); voice.resume(); }
+      }
       else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
       else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },

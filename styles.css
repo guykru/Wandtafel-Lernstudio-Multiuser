@@ -212,6 +212,10 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 .command pre { margin: 0; padding: 10px 12px; overflow-x: auto; background: rgba(0, 0, 0, 0.28); }
 .command code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9rem; white-space: pre; }
 .command > .meta { margin: 6px 10px 8px; }
+/* Prüfung 7: Hinweis bei Befehlen aus einer Quelle, Warnung bei riskanten Mustern (immer mit Text, nicht nur Farbe) */
+.commands .source-note { margin: 0 0 8px; }
+.command.risky { border-color: var(--warn, #E07A6A); border-width: 2px; }
+.command .risk-note { margin: 6px 10px; font-size: 0.85rem; font-weight: 600; }
 
 /* Aktuelle Probleme */
 .issues { border: 1px solid #E9A23B; border-left-width: 4px; border-radius: 10px; padding: 10px 14px; margin: 10px 0; }
@@ -781,6 +785,8 @@ svg.board .gone.now { transition: none; }
 .demo .real-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; color: var(--chalk); text-decoration: none; font-size: 0.9rem; }
 .demo .real-link:hover, .demo .real-link:focus-visible { border-color: var(--accent); color: var(--accent); }
 .demo .real-note { font-size: 0.75rem; color: var(--chalk-dim); }
+.demo .real-host { font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sources .host { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 .demo .demo-real > .meta { margin: 6px 0 0; }
 @media (max-width: 600px) { .demo .demo-compare { grid-template-columns: minmax(0, 1fr); } }
 @media print { .demo .demo-real { display: none; } }
