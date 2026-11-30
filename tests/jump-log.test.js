@@ -169,3 +169,13 @@ test("auch scrollTo auf einem Element und focus auf einem SVG-Teil werden mitges
   assert.match(log2.list().at(-1).cause, /scrollTo/);
   assert.ok(log);
 });
+test("zwei Instanzen im selben Tab überschreiben sich das Protokoll nicht", () => {
+  const mem = new Map(); const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  let t = 1000; const clock = () => t;
+  const a = createJumpLog(makeDom(), { clock, storage }); t += 10; a.event("A1");
+  t += 10; const b = createJumpLog(makeDom(), { clock, storage }); t += 10; b.event("B1");
+  t += 10; a.event("A2");
+  const texts = JSON.parse(mem.get("wandtafel.jumps")).map((e) => e.text);
+  for (const x of ["A1", "B1", "A2"]) assert.ok(texts.includes(x), `${x} fehlt: ${texts.join(" | ")}`);
+  assert.deepEqual(texts.filter((x) => ["A1", "B1", "A2"].includes(x)), ["A1", "B1", "A2"]);
+});

@@ -9,7 +9,17 @@ const KEY = "wandtafel.jumps", MAX = 30;
 export function createJumpLog(win, { clock = () => Date.now(), context = () => "", storage = null, every = null, visible = () => true, navType = () => "", discarded = () => false } = {}) {
   let entries = [];
   try { const old = JSON.parse(storage?.getItem(KEY) ?? "[]"); if (Array.isArray(old)) entries = old.filter((e) => e && typeof e === "object" && Number.isFinite(e.at)).slice(-MAX); } catch { /* dann ohne Früheres */ }
-  const keep = () => { if (entries.length > MAX) entries = entries.slice(-MAX); try { storage?.setItem(KEY, JSON.stringify(entries)); } catch { /* nur Komfort */ } };
+  const usable = (list) => (Array.isArray(list) ? list.filter((e) => e && typeof e === "object" && Number.isFinite(e.at)) : []);
+  // Vor dem Schreiben mischen: Läuft im selben Tab eine zweite Instanz, gehen ihre Einträge nicht verloren.
+  const keep = () => {
+    try {
+      const mine = new Set(entries.map((e) => `${e.at}|${e.text}`));
+      const others = usable(JSON.parse(storage?.getItem(KEY) ?? "[]")).filter((e) => !mine.has(`${e.at}|${e.text}`));
+      if (others.length) entries = [...entries, ...others].sort((p, q) => p.at - q.at);
+    } catch { /* dann nur die eigenen */ }
+    if (entries.length > MAX) entries = entries.slice(-MAX);
+    try { storage?.setItem(KEY, JSON.stringify(entries)); } catch { /* nur Komfort */ }
+  };
   const event = (text) => { entries.push({ at: clock(), text: String(text), context: String(context() ?? "") }); keep(); };
   if (storage) {
     // Endete die vorherige Seite ohne «Seite wird entladen», ist sie abgestürzt oder wurde vom Browser beendet (z. B. nach «Seite antwortet nicht»).

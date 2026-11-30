@@ -41,7 +41,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
           try { await Promise.race([job, timer.then(() => { throw { code: "timeout" }; })]); }
           catch (e) {
             // Wird der Auftrag später doch fertig, zieht die Anzeige nach; ein neuer Versuch wartet auf denselben Auftrag.
-            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { if (allBefore) { const before = allBefore; picked.clear(); for (const b of before) if (b !== id) picked.add(b); } draw(); after(); } }, () => { pending.delete(id); }); }
+            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { if (allBefore) { const before = allBefore; picked.clear(); for (const b of before) if (b !== id) picked.add(b); } draw(); after(); say("Eine Lektion, deren Löschen hing, ist jetzt gelöscht."); if (!box.contains(box.ownerDocument.activeElement)) returnFocus?.focus?.(); } }, () => { pending.delete(id); }); }
             throw e;
           } finally { timer.cancel?.(); }
           pending.delete(id); picked.delete(id); done++;

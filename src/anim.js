@@ -13,10 +13,14 @@ const make = (svg, name, attrs) => { const n = svg.ownerDocument.createElementNS
 // Ein Symbol im Kasten weicht, wenn sonst kein Platz ist (zweizeilige Beschriftung oder Balken).
 function setSub(svg, g, text, tight = false) {
   if (!text) return;
+  // Zähler und Zustand am selben Kasten: beides zeigen, wenn es Platz hat; sonst gilt das Neuere.
+  g.setAttribute(tight ? "data-sub-count" : "data-sub-state", String(text));
+  const both = [g.getAttribute("data-sub-count"), g.getAttribute("data-sub-state")].filter(Boolean).join(" · ");
   const rect = g.querySelector("rect.stroke");
   const w = Number(rect?.getAttribute("width")) || 136;
   const max = Math.max(6, Math.floor(w / 11)) + 4;
-  const shown = String(text).length > max ? `${String(text).slice(0, max - 1)}…` : String(text);
+  const fits = both.length <= max ? both : String(text);
+  const shown = fits.length > max ? `${fits.slice(0, max - 1)}…` : fits;
   let sub = g.querySelector("text.sub");
   const lbl = g.querySelector("text.lbl"), rows = Math.max(1, lbl?.querySelectorAll("tspan").length ?? 1);
   if (!sub || tight) {
@@ -34,6 +38,11 @@ function setSub(svg, g, text, tight = false) {
     sub.setAttribute("y", String(lbl ? top + rows * 24 : cy + 28));
   }
   sub.textContent = shown;
+  // Wo der Browser messen kann, zählt die wirkliche Breite: kürzen, bis der Text in den Kasten passt.
+  if (typeof sub.getComputedTextLength === "function") {
+    let t = shown, n = 0;
+    while (t.length > 2 && sub.getComputedTextLength() > w - 12 && n++ < 40) { t = `${t.replace(/…$/, "").slice(0, -1)}…`; sub.textContent = t; }
+  }
 }
 
 const PLAY = {

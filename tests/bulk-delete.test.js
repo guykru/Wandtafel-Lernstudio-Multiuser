@@ -289,3 +289,14 @@ test("auch «Abbrechen» im ersten Schritt von «Alle löschen» ignoriert den z
   $('[data-act="delete-cancel"]').dispatchEvent(new (doc.defaultView.MouseEvent)("click", { detail: 2, bubbles: true }));
   assert.ok($('[data-act="delete-all-skip"]'));
 });
+test("wird ein hängender Auftrag doch fertig, während eine Rückfrage offen ist, sagt eine Meldung, was geschah, und der Fokus bleibt in der App", async () => {
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box); const back = doc.createElement("button"); doc.body.appendChild(back);
+  const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
+  let finish; const said = [];
+  const bulk = createBulkDelete({ h, box, remove: (id) => (id === "a" ? new Promise((r) => { finish = r; }) : Promise.resolve()), say: (t) => said.push(t), limit: () => Promise.resolve(), returnFocus: back, titleOf: (id) => `Lektion ${id}` });
+  bulk.toggle("a"); bulk.toggle("b"); box.querySelector('[data-act="delete-picked"]').click(); box.querySelector('[data-act="delete-confirm"]').click(); await tick(); await tick();
+  box.querySelector('[data-act="delete-picked"]').click(); // Rückfrage ist wieder offen
+  finish(); await tick(); await tick();
+  assert.equal(said.at(-1), "Eine Lektion, deren Löschen hing, ist jetzt gelöscht.");
+  assert.equal(doc.activeElement === back || box.contains(doc.activeElement), true);
+});

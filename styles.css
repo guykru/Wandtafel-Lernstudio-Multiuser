@@ -568,3 +568,17 @@ svg.board.zoomed { transform-origin: var(--zx, 50%) var(--zy, 50%); animation: z
 svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { svg.board .swap-in { animation: none; } }
 @media print { svg.board rect.countbar { fill: #000 !important; } }
+
+/* Schmale Fenster: die angeheftete Bedienleiste bleibt niedrig – Satzleiste in einer Zeile, «Schritt wiederholen» als Symbol (der Name bleibt für Vorleseprogramme) */
+@media (max-width: 600px) {
+  .playbar > .seekbar { flex-wrap: nowrap; gap: 8px; }
+  .playbar > .seekbar input[type="range"] { min-width: 0; }
+  .playbar > .seekbar .meta { min-width: 0; white-space: nowrap; font-size: 0.8rem; }
+  .playbar > .seekbar [data-act="replay"] { font-size: 0; padding: 4px 10px; min-width: 44px; min-height: 36px; }
+  .playbar > .seekbar [data-act="replay"]::before { content: "↻"; font-size: 1.2rem; line-height: 1; }
+  .frame > .playbar { gap: 4px; padding-top: 6px; }
+  .frame > .playbar > button, .frame > .playbar .moremenu > summary { padding: 8px 8px; font-size: 0.85rem; min-height: 40px; }
+  .frame > .playbar [data-act="play"] { min-width: 0; flex: 1 0 auto; }
+  /* «Schritt 1 / 5 · 2 gesehen» steht schon in der Schrittleiste: hier nur noch für Vorleseprogramme */
+  .frame > .playbar > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

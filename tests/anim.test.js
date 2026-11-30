@@ -245,3 +245,22 @@ test("ein hoher Kasten behält sein Symbol auch mit Balken", () => {
   playAnim(svg, { type: "count", el: "t", to: 3, max: 5 });
   assert.ok(g(svg, "t").querySelector(".icon"));
 });
+
+// ---------- letzte offene Punkte ----------
+test("Zustand und Zähler am selben Kasten teilen sich die Unterzeile, wenn beides Platz hat; sonst gilt das Neuere", () => {
+  const svg = boardOf([{ type: "box", id: "w", col: 0, row: 1, colSpan: 2, label: "Host" }, { type: "box", id: "n", col: 3, row: 1, label: "Host" }]);
+  playAnim(svg, { type: "count", el: "w", to: 18, max: 20, unit: "Sitzungen" }); playAnim(svg, { type: "state", el: "w", sub: "voll" });
+  assert.equal(g(svg, "w").querySelector("text.sub").textContent, "18 Sitzungen · voll");
+  playAnim(svg, { type: "count", el: "w", to: 20, max: 20, unit: "Sitzungen" });
+  assert.equal(g(svg, "w").querySelector("text.sub").textContent, "20 Sitzungen · voll", "ein neuer Wert ersetzt den alten");
+  playAnim(svg, { type: "count", el: "n", to: 18, max: 20, unit: "Sitzungen" }); playAnim(svg, { type: "state", el: "n", sub: "ausgelastet" });
+  assert.equal(g(svg, "n").querySelector("text.sub").textContent, "ausgelastet");
+});
+test("die Unterzeile wird nach ihrer gemessenen Breite gekürzt, wenn der Browser sie messen kann", () => {
+  const win = makeDom(); const svg = makeSvg(win);
+  win.SVGElement.prototype.getComputedTextLength = function () { return this.textContent.length * 14; };
+  renderScene(svg, { elements: [{ type: "box", id: "a", col: 0, row: 1, label: "Host" }] }); revealAll(svg);
+  playAnim(svg, { type: "state", el: "a", sub: "WWWWWWWWWWWW" });
+  const sub = g(svg, "a").querySelector("text.sub");
+  assert.ok(sub.textContent.length * 14 <= 136 - 12 && sub.textContent.endsWith("…"), sub.textContent);
+});

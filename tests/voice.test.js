@@ -351,3 +351,8 @@ test("kommt das Zeitlimit erst kurz nach «Wiedergabe» an, läuft die Lesung tr
   assert.equal(await v.speak(lines, { onLine() {} }), "done");
   assert.equal(tts.calls.length, 2);
 });
+test("Protokoll: ein Zeitlimit ohne Pause heisst nicht «zu lange pausiert»", async () => {
+  const v = mk({ tts: scriptedTts([{ throw: { code: "stopped", reason: "time_limit" } }, "ok"]), synth: null, mode: "claude" });
+  await v.speak(lines, { onLine() {} });
+  assert.equal(v.log().at(-1).outcome, "resumed");
+});

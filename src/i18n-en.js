@@ -1175,7 +1175,7 @@ export const EN = new Map([
 ["1 Lektion markiert.", "1 lesson selected."],
 ["1 Lektion löschen", "Delete 1 lesson"],
 ["Auswahl aufheben", "Clear selection"],
-["1 Lektion gelöscht.", "1 lesson deleted."],
+["1 Lektion gelöscht.", "1 lesson deleted."], ["Eine Lektion, deren Löschen hing, ist jetzt gelöscht.", "A lesson whose deletion was stuck has now been deleted."], ["geht beim Satz weiter", "continues at the sentence"],
 ["Zum Löschen markieren", "Select for deletion"],
 ["Markierte Lektionen", "Selected lessons"],
 ["Klick auf Lektionen, um sie zu markieren. Gelöscht wird erst nach einer Rückfrage.", "Click lessons to select them. Nothing is deleted until you confirm."]
