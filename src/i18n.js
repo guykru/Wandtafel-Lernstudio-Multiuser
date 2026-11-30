@@ -3,7 +3,7 @@
 // wie sie sind: Bereiche mit translate="no" werden übersprungen, und es zählt nur der ganze Text eines Elements.
 const ATTRS = ["placeholder", "aria-label", "title", "aria-valuetext"];
 
-export function createTranslator(root, dict, patterns = []) {
+export function createTranslator(root, dict = new Map(), patterns = []) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
   const texts = new Map();   // Textknoten -> { de, en }
@@ -66,6 +66,8 @@ export function createTranslator(root, dict, patterns = []) {
   }
 
   return {
+    // Wörterbuch nachladen (es kommt erst, wenn Englisch gewählt ist).
+    load(d, p = []) { dict = d; patterns = p; },
     active: () => on,
     size: () => texts.size + attrs.size,
     // Für Texte in geschützten Bereichen, die die App selbst setzt (z. B. Beschriftungen auf der Tafel)

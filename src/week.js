@@ -40,7 +40,7 @@ export function renderWeek(doc, s, { learn = false, open = () => {} } = {}) {
   top.appendChild(mk("h3", "hand", "Letzte 7 Tage"));
   const stat = (k, label) => { const d = mk("div", "stat"); d.appendChild(mk("span", "num", String(k))); d.appendChild(mk("span", "meta", label)); top.appendChild(d); };
   stat(s.visited.length, s.visited.length === 1 ? "Lektion geöffnet" : "Lektionen geöffnet"); stat(s.completed, "abgeschlossen");
-  if (learn) { stat(s.reviewed, s.reviewed === 1 ? "Karte wiederholt" : "Karten wiederholt"); stat(s.dueNow, "heute fällig"); stat(s.dueSoon, "in 7 Tagen fällig"); }
+  if (learn) { stat(s.reviewed, s.reviewed === 1 ? "Karte wiederholt" : "Karten wiederholt"); stat(s.dueSoon, "in 7 Tagen fällig"); }
   box.appendChild(top);
   if (!s.visited.length) box.appendChild(mk("p", "meta", "In den letzten 7 Tagen hast du keine Lektion geöffnet."));
   else {

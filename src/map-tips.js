@@ -26,7 +26,7 @@ export function createMapTips(ctx, parts) {
       h("button", { type: "button", class: "chip tip", translate: "no", "data-act": "later-create", text: topic, onclick: async () => {
         // Gibt es zum Thema schon eine Lektion, wird sie geöffnet statt neu erzeugt.
         const key = normalizeTitle(topic);
-        const known = store.ready ? await safe(() => store.findByTitle(topic), null)
+        const known = store.ready ? await safe(() => store.findByTitle(topic, state.lessons), null)
           : [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key)?.id ?? null;
         if (known) { try { await changeLater((list) => list.filter((x) => x !== topic)); } catch { /* bleibt stehen */ } await openLesson(known, { play: true }); return; }
         await createTip({ topic, why: "", from: null }, async () => { await changeLater((list) => list.filter((x) => x !== topic)); });
@@ -57,7 +57,7 @@ export function createMapTips(ctx, parts) {
     try {
       let partial = false;
       const make = async () => { const r = await generateQuick(sample, { topic: t.topic, title: t.topic, profile: profile(), parentTitle: t.from?.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode() }); partial = !!r.incomplete; return r.lesson; };
-      const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
+      const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make, state.lessons)).id : await keepLesson(await make());
       await done();
       if (parts() === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
     } catch (e) { if (parts() === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.tipsMsg.textContent)) q.tipsMsg.textContent = ""; }

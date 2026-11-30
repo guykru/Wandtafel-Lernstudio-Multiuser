@@ -14,7 +14,7 @@ const GUIDE = [
   ["2. In der Lektion", [
     "Oben: Abzeichen mit Stand, Umfang, Quellen und «In der Praxis». «Inhalt» klappt die Liste der Schritte auf und zu.",
     "Claude zeichnet jeden Schritt an die Tafel und liest dazu vor. «Wiedergabe», «Zurück» und «Weiter» steuern; «Schritt wiederholen» beginnt den Schritt neu.",
-    "Unter der Tafel die Reiter: Erklärung (der gesprochene Text), Befehle, Ausprobieren (Demo zum Anklicken), Fragen und Notizen, Selbsttest.",
+    "Unter der Tafel die Reiter: Erklärung (der gesprochene Text), Befehle, Ausprobieren (Demo zum Anklicken), Fragen und Notizen, Üben.",
     "Ganz unten: Begriffe zum Vertiefen, «Wie weiter?» mit passenden nächsten Themen und «Wird erwähnt in».",
     "«Mehr» enthält Stimme und Tempo, «Am Stück anhören», «Spickzettel» zum Drucken, «Neu erzeugen» und die Karteikarten.",
   ]],

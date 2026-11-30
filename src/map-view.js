@@ -246,7 +246,7 @@ export function createMapView(ctx) {
     // Legende: woran man recherchierte Lektionen erkennt
     const legendDone = h("span", { class: "legend-item researched" });
     const legendQuick = h("span", { class: "legend-item quick" });
-    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick);
+    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick, h("span", { class: "legend-item finished", text: "✓ fertig" }));
     // Weiterlernen: die zuletzt gelernte Lektion, ein Klick führt zurück
     const resumeBox = h("section", { id: "resume", class: "resume", "aria-label": "Weiterlernen" });
     resumeBox.hidden = true; sources.row.appendChild(resumeBox); // in der Zeile der Quellen, rechts: kein eigener Kasten mehr
@@ -301,7 +301,7 @@ export function createMapView(ctx) {
       const same = (el) => (at.getAttribute("data-id") !== null ? el.getAttribute("data-id") === at.getAttribute("data-id") : at.getAttribute("data-act") !== null && el.getAttribute("data-act") === at.getAttribute("data-act") && el.textContent === at.textContent);
       const mark = home ? { id: home.id } : null;
       drawExtras();
-      todayBox.hidden = [...todayBox.children].every((c) => c.hidden);
+      todayBox.hidden = [...todayBox.children].filter((c) => c.tagName !== "H3").every((c) => c.hidden);
       if (mark && !view.contains(doc.activeElement)) [...(doc.getElementById(mark.id)?.querySelectorAll("button, a, summary") ?? [])].find(same)?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
@@ -324,7 +324,7 @@ export function createMapView(ctx) {
         const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(h("span", { class: "meta", text: "Zuletzt:" }), h("span", { class: "resume-title", translate: "no", text: r.title }),
           h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }),
-          h("button", { type: "button", class: "primary", "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) }));
+          h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button.primary") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
       }
       listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
       mapParts?.mapTools.classList.toggle("list-on", listOn);
@@ -355,11 +355,11 @@ export function createMapView(ctx) {
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
     mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, laterBox, laterList, legend, legendDone, legendQuick };
-    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn)); // zusammen: in der Liste rechts, auch beim Umbruch
+    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn, tidyBtn)); // zusammen: in der Liste rechts, auch beim Umbruch; «Lektionen löschen» als selten gebrauchtes Werkzeug am Ende
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap();
   }
 

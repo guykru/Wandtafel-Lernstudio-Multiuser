@@ -88,7 +88,7 @@ test("der Anhang erscheint, sobald er da ist und nichts läuft: Begriffe, «Wie 
 });
 test("Auto-Play: war die Wiedergabe am letzten vorhandenen Schritt zu Ende, läuft sie weiter, sobald der nächste da ist", async () => {
   const sample = slowSample();
-  const { $, create } = await boot({ sample, settings: { autoPlay: true, voice: "off", pauseAtDemo: false } });
+  const { $, create } = await boot({ sample, settings: { autoPlay: true, autoChosen: true, voice: "off", pauseAtDemo: false } });
   await create(); await tick(40);
   assert.match($(".count").textContent, /Schritt 1 \//);
   await sample.step(); await tick(40);
@@ -131,7 +131,7 @@ test("der Fortschritt wird beim Wachsen nicht zurückgesetzt", async () => {
 // ---------- Nachprüfung ----------
 test("Auto-Play: wer die Lektion verlässt, hört nichts mehr – ein neuer Schritt startet keine Wiedergabe im Hintergrund", async () => {
   const sample = slowSample();
-  const { win, db, $, create } = await boot({ sample, settings: { autoPlay: true, voice: "off", pauseAtDemo: false } });
+  const { win, db, $, create } = await boot({ sample, settings: { autoPlay: true, autoChosen: true, voice: "off", pauseAtDemo: false } });
   await create(); await tick(40);
   const id = [...db.data.keys()].find((k) => k.startsWith("lessons/")).slice(8);
   win.location.hash = "#karte"; await tick(40);

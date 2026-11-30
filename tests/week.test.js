@@ -53,9 +53,9 @@ test("renderWeek: Entdecken zeigt Lektionen und Pfade, keine Kartenzahlen; ein K
   assert.deepEqual(opened, ["b"]);
   assert.equal(box.querySelector(".chip").getAttribute("translate"), "no");
 });
-test("renderWeek: Lernen zeigt die Kartenzahlen", () => {
+test("renderWeek: Lernen zeigt die Kartenzahlen (heute fällig steht nur in «Heute»)", () => {
   const box = renderWeek(makeDom().document, weekSummary(lessons, progress, [], now), { learn: true });
-  assert.deepEqual([...box.querySelectorAll(".stat")].map((s) => s.textContent), ["2Lektionen geöffnet", "1abgeschlossen", "2Karten wiederholt", "1heute fällig", "2in 7 Tagen fällig"]);
+  assert.deepEqual([...box.querySelectorAll(".stat")].map((s) => s.textContent), ["2Lektionen geöffnet", "1abgeschlossen", "2Karten wiederholt", "2in 7 Tagen fällig"]);
 });
 test("renderWeek: ohne Besuch ein ruhiger Hinweis", () => {
   const box = renderWeek(makeDom().document, weekSummary(lessons, {}, [], now));

@@ -21,3 +21,10 @@ export function sampleLesson() {
     cards: [{ front: { text: "Host Pool?", language: "de" }, back: { text: "Gruppe von Session Hosts", language: "de" } }],
   };
 }
+
+// Wartet, bis cond() wahr ist (statt einer festen Pause): robust auch, wenn die Tests parallel laufen.
+export async function waitFor(cond, { timeout = 2000, step = 5 } = {}) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (await cond()) return; await new Promise((r) => setTimeout(r, step)); }
+  if (!(await cond())) throw new Error("waitFor: Bedingung nicht erfüllt");
+}

@@ -8,16 +8,16 @@ import { createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { createQueueRunner, runText } from "./queue-run.js";
 import { createTranslator } from "./i18n.js";
-import { EN, EN_PATTERNS } from "./i18n-en.js";
 import { createMapView } from "./map-view.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
-import { showSettings as showSettingsView } from "./settings-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
 import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
+import { createLessonSync } from "./sync.js";
+import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
 import { introBox } from "./intro.js";
 import { createLive } from "./live-create.js";
@@ -139,19 +139,25 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
   applyTheme(settingsLoaded ? state.settings.theme : startTheme);
   // Sprache der Bedienoberfläche: Deutsch im Code, Englisch als Übersetzung an Ort und Stelle
-  const translator = createTranslator(root, EN, EN_PATTERNS);
-  const applyUiLanguage = (lang) => {
+  // Das englische Wörterbuch (rund 86 KB) lädt erst, wenn Englisch gewählt ist.
+  const translator = createTranslator(root);
+  let english = null;
+  const loadEnglish = () => (english ??= import("./i18n-en.js").then((m) => { translator.load(m.EN, m.EN_PATTERNS); return true; }, () => { english = null; return false; }));
+  // Lädt das Wörterbuch nicht (Netz), bleibt die Oberfläche deutsch; ein späterer Wechsel versucht es nochmals.
+  const applyUiLanguage = async (lang) => {
     const en = lang === "en";
     doc.documentElement.lang = en ? "en" : "de";
-    if (en) translator.enable(); else translator.disable();
+    if (en) { const ok = await loadEnglish(); if (!ok) { doc.documentElement.lang = "de"; return; } if (doc.documentElement.lang === "en") translator.enable(); } else translator.disable();
   };
-  applyUiLanguage(state.settings.uiLanguage);
+  await applyUiLanguage(state.settings.uiLanguage);
   // Animationen in Lektionen: jede Art lässt sich abschalten (Klasse am Wurzelelement, den Rest erledigt das CSS).
   const applyAnims = () => { for (const k of ["Flow", "State", "Swap", "Zoom", "Count", "Feedback"]) doc.documentElement.classList.toggle(`no-anim-${k.toLowerCase()}`, state.settings.anim === false || state.settings[`anim${k}`] === false); };
   const applyText = () => { const t = state.settings.textSize; if (t === "large" || t === "xlarge") doc.documentElement.setAttribute("data-text", t); else doc.documentElement.removeAttribute("data-text"); };
   const applyCalm = (on) => { doc.documentElement.classList.toggle("calm", !!on); applyAnims(); applyText(); }; // ruhige Darstellung: keine Animationen; die Schalter der Animationen gehen mit
   // Ohne ausdrückliche Wahl folgt die ruhige Darstellung der Version.
   const calmOn = () => state.settings.calm ?? (state.settings.mode !== "normal");
+  // Weiterlaufen: in «Klar strukturiert» nur, wenn selbst gewählt (ein alter, gespeicherter Standardwert zählt nicht).
+  const autoOn = () => (state.settings.mode !== "normal" && !state.settings.autoChosen ? false : (state.settings.autoPlay ?? state.settings.mode === "normal"));
   applyCalm(calmOn());
   themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
   // Vorwissen und Interessen gehen zusammen als Profil in die Erzeugung.
@@ -169,6 +175,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Heutiges Datum in der Zeit des Geräts (nicht UTC: sonst gilt kurz nach Mitternacht noch der Vortag)
   const today = () => { const d = now(), two = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
+  const where = () => win.location.hash || "#karte"; // aktuelle Ansicht
   const clearMode = () => state.settings.mode !== "normal"; // «Klar strukturiert» oder «Standard»
   const contentLanguage = () => cleanLanguage(state.settings.language);
   // Zweck: «Entdecken» (frei, ohne Bewertung) oder «Lernen» (Wiederholen nach Abstand, Lernbegleiter)
@@ -180,9 +187,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const purposeBtn = (id, label) => h("button", { type: "button", "data-purpose": id, "aria-pressed": "false", text: label, onclick: () => {
     if ((state.settings.purpose === "learn" ? "learn" : "explore") === id) return;
     keepSetting({ purpose: id, tutor: null }); applyPurpose();
-    const where = (win.location.hash || "#karte").slice(1);
+    const here = where().slice(1);
     if (mapView?.active()) mapView.refresh();
-    else if (where === "karten") {
+    else if (here === "karten") {
       // Eine laufende Wiederholung läuft zu Ende; der neue Modus gilt danach.
       const running = view.querySelector('[data-review="running"]');
       // Die gemischte Wiederholung ist selbst eine Lernhilfe: sie endet mit dem Wechsel zu «Entdecken».
@@ -191,8 +198,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       doc.getElementById("hard-cards")?.remove(); // Lernhilfe: gehört nicht in den Modus «Entdecken»
       if (!doc.getElementById("review-note")) running.after(h("p", { id: "review-note", class: "meta", role: "status", text: "Der Modus «Entdecken» gilt, sobald diese Wiederholung fertig ist." }));
     }
-    else if (where === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
-    else if (where === "lektion") state.current?.applyMode?.();
+    else if (here === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
+    else if (here === "lektion") state.current?.applyMode?.();
   } });
   const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
   const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false"); };
@@ -216,7 +223,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
     const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende
     if (cmdK && !macField) { ev.preventDefault(); const field = mapView?.active() ? doc.getElementById("map-search") : null; if (field && !field.closest("[hidden]")) { field.focus(); field.select?.(); } else quick.show(); return; }
-    const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
+    const keys = state.current?.keys, act = keys && where() === "#lektion" ? lessonAction(ev) : null;
     if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); const k = doc.getElementById("keys-help")?.closest("details"); if (k) { k.open = true; k.querySelector("summary")?.focus(); } return; } // «?»: gleich bei den Tastenkürzeln
     const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
     if (fn) { ev.preventDefault(); fn(); }
@@ -241,7 +248,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // Eigenes zu einer Lektion (Notizen, eigene Karten): im Zustand gehalten, damit jede Ansicht sofort damit rechnet.
   const extrasOf = (id) => cleanExtras(state.extras[id]);
-  const cardsOf = (lesson, id = lesson?.id) => mergeCards(lesson?.cards, state.extras[id], languageOf(lesson));
+  // Karten der Lektion, dazu Karten aus ihren Befehlen (ausser es gibt schon eine Karte mit diesem Befehl als Antwort).
+  const baseCardsOf = (lesson) => { const base = Array.isArray(lesson?.cards) ? lesson.cards : [], backs = new Set(base.map((c) => String(c?.back?.text ?? c?.back ?? "").trim()));
+    return [...base, ...commandCards(lesson).filter((c) => !backs.has(c.back.text))]; }; // auch der Karten-Editor rechnet damit (Ausblenden, Duplikate)
+  const cardsOf = (lesson, id = lesson?.id) => mergeCards(baseCardsOf(lesson), state.extras[id], languageOf(lesson));
   async function changeExtras(id, fn) {
     const next = store.ready ? await store.changeExtras(id, fn) : cleanExtras(fn(extrasOf(id)));
     state.extras = { ...state.extras, [id]: next };
@@ -277,7 +287,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
   undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => !n.closest("[hidden]")); (vis(`#lesson-list button[data-id="${id}"]`) ?? vis(`svg.map [data-id="${id}"]`))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
-  const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
+  const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if (where() !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node);
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
@@ -296,7 +306,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (dictation.listening) { dictation.listening = false; dictation.stop(); }
     dictTarget = null;
   }
-  const onLesson = (cur) => state.current === cur && (win.location.hash || "#karte") === "#lektion";
+  const onLesson = (cur) => state.current === cur && where() === "#lektion";
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
@@ -314,16 +324,18 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
 
-  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => (win.location.hash || "#karte") === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, clock: () => now().getTime() });
+  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => where() === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, clock: () => now().getTime() });
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
+  const lessonCtx = { autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
   function showLesson() { mapView.clear(); showLessonView(lessonCtx); }
 
   // ---------- Karteikarten ----------
   // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
-  const cardsCtx = { again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win };
+  // Karten einer bestimmten Lektion wiederholen (aus «Heute fällig», wenn die gemischte Wiederholung aus ist)
+  const reviewLesson = async (id) => { const lesson = await loadLesson(id); if (!lesson) return; stopCurrent(); state.current = { id, lesson, play: false, player: null, seen: new Set((state.progress[id]?.seen ?? []).filter((i) => i < lesson.steps.length)) }; remember(id); if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten"; };
+  const cardsCtx = { baseCardsOf, reviewLesson, reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, state, stopCurrent, store, view, voice, win };
   function showCards() { mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } }
   // Gemischte Wiederholung über alle Lektionen: läuft in der Ansicht «Karteikarten», bis man sie verlässt.
   const reviewAll = () => { state.mixed = true; if (win.location.hash !== "#karten") win.location.hash = "#karten"; else showCards(); };
@@ -336,15 +348,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
-  const settingsCtx = { keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
-  async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
+  const settingsCtx = { autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  async function showSettings() { mapView.clear(); const { showSettings: show } = await import("./settings-view.js"); await show(settingsCtx); } // lädt erst beim ersten Öffnen
 
   const mapCtx = { changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------
   function route() {
-    const name = (win.location.hash || "#karte").slice(1);
+    const name = where().slice(1);
     const id = VIEWS[name] ? name : "karte";
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); }
@@ -361,14 +373,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   win.addEventListener("hashchange", route);
 
   // ---------- Daten ----------
-  await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
-  const loaded = await safe(() => store.listLessons(), null); state.lessons = loaded ?? [];
-  const loadBand = !loaded && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
-  await safe(() => store.pruneQueue(), null);
-  state.queue = await safe(() => store.listQueue(), []);
-  state.tips = await safe(() => store.getTips(), []);
-  later = await safe(() => store.getLater(), []);
-  state.extras = await safe(() => store.listExtras(), {});
+  // Alles Unabhängige gleichzeitig laden; die Warteschlange einmal lesen und für Prüfen und Aufräumen weitergeben.
+  const [queue0, loaded, tips0, later0, extras0] = await Promise.all([safe(() => store.listQueue(), null), safe(() => store.listLessons(), null), safe(() => store.getTips(), []), safe(() => store.getLater(), []), safe(() => store.listExtras(), {})]);
+  const checked = queue0 ? await safe(() => store.applyChecks(queue0), []) : await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
+  state.lessons = (checked?.length ? await safe(() => store.listLessons(), null) : null) ?? loaded ?? [];
+  const loadBand = !loaded && !state.lessons.length && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
+  await safe(() => store.pruneQueue(checked?.length ? null : queue0), null);
+  state.queue = await safe(() => store.listQueue(), []); state.tips = tips0; later = later0; state.extras = extras0;
   for (const l of state.lessons) { state.signatures.set(l.id, signature(l)); state.edits.set(l.id, String(l.editedAt ?? "")); }
   const lastId = recall();
   if (win.location.hash === "#lektion" || win.location.hash === "#karten") {
@@ -386,57 +397,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     watchWarned = true;
     bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." }));
   }
-  store.watchLessons((list) => {
-    state.lessons = list; loadBand?.remove(); // der Abgleich hat die Lektionen doch gebracht
-    // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
-    const ids = new Set(list.map((l) => l.id));
-    // Nur eine Lektion, die schon einmal in der Liste stand, gilt als gelöscht (eine eben erzeugte kann noch unterwegs sein).
-    const wasListed = !!state.current && state.signatures.has(state.current.id);
-    for (const id of [...state.signatures.keys()]) if (!ids.has(id)) { state.signatures.delete(id); state.edits.delete(id); }
-    if (state.current && wasListed && !ids.has(state.current.id) && !state.local.has(state.current.id) && !state.importing) {
-      stopCurrent(); state.current = null;
-      const where = win.location.hash || "#karte";
-      if (where === "#lektion") showLesson(); else if (where === "#karten") showCards();
-    }
-    for (const l of list) {
-      const sig = signature(l), old = state.signatures.get(l.id);
-      state.signatures.set(l.id, sig);
-      const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id) ?? ""; state.edits.set(l.id, edit);
-      if (live.skip(l.id, sig)) continue; // entsteht gerade in diesem Fenster: keine «neue Fassung»
-      // Entsteht sie in einem anderen Fenster, ist kein Zwischenstand und auch die fertige Fassung keine «neue Fassung»: der Fortschritt bleibt.
-      const other = live.other(l), grown = other === "done";
-      if (other === "draft") continue;
-      // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
-      const open = state.current?.id === l.id ? state.current : null;
-      if (open && old === sig && !state.importing && !grown) {
-        const fresh = validateLesson(l).lesson;
-        if (sideOf(fresh) !== sideOf(open.lesson)) {
-          // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
-          Object.assign(open.lesson, { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt });
-          const done = "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
-          if ((win.location.hash || "#karte") === "#lektion") {
-            // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
-            if (open.canRefresh?.() === false) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`);
-            else { const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
-          }
-        }
-      }
-      if (old === undefined || (old === sig && !grown) || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
-      // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
-      // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
-      const edited = grown || (!!edit && edit !== wasEdit);
-      if (!edited) store.resetProgress(l.id).catch(() => {});
-      if (edited && state.current?.id === l.id && (win.location.hash || "#karte") === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
-      else if (state.current?.id === l.id) {
-        const fresh = { ...validateLesson(l).lesson, id: l.id };
-        stopCurrent();
-        state.current = { id: l.id, lesson: fresh, play: false, player: null, flash: fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert." };
-        if ((win.location.hash || "#karte") === "#lektion") showLesson();
-        else if (win.location.hash === "#karten") showCards();
-      }
-    }
-    if (mapView.active()) mapView.refresh();
-  }, watchFailed);
+  store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove() }), watchFailed);
   store.watchQueue((list) => {
     state.queue = list;
     if (list.some((q) => q.type === "check" && q.status === "done")) store.applyChecks().catch(() => {});

@@ -1,1 +1,1 @@
-{"name":"wandtafel","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js","lint":"eslint src"},"devDependencies":{"eslint":"^9.39.5","jsdom":"^25.0.0"}}
+{"name":"wandtafel","private":true,"type":"module","scripts":{"test":"node --test --test-concurrency=4 tests/*.test.js","lint":"eslint src"},"devDependencies":{"eslint":"^9.39.5","jsdom":"^25.0.0"}}

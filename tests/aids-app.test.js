@@ -22,10 +22,10 @@ const seeded = (settings = { purpose: "learn", autoPlay: false, voice: "off" }) 
 const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
 const toggle = (el, win) => { el.open = true; el.dispatchEvent(new win.Event("toggle")); };
 
-test("Modus Entdecken: keine Lernhilfen – der Reiter heisst «Selbsttest», weder Fehlersuche noch «Erklär es selbst»", async () => {
+test("Modus Entdecken: keine Lernhilfen – der Reiter heisst immer «Üben», weder Fehlersuche noch «Erklär es selbst»", async () => {
   const { $, win } = await boot({ db: seeded({ purpose: "explore", autoPlay: false, voice: "off" }) });
   await openL1($, win);
-  assert.equal($("#tab-test").textContent, "Selbsttest");
+  assert.equal($("#tab-test").textContent, "Üben");
   assert.equal($("#trouble").hidden, true); assert.equal($("#explain").hidden, true);
   assert.ok($("#panel-test").classList.contains("single"));
 });
@@ -52,7 +52,7 @@ test("Lernhilfen lassen sich in den Einstellungen einzeln abschalten", async () 
   a.win.location.hash = "#karte"; await tick(30);
   await openL1(a.$, a.win);
   assert.equal(a.$("#trouble").hidden, true); assert.equal(a.$("#explain").hidden, true);
-  assert.equal(a.$("#tab-test").textContent, "Selbsttest");
+  assert.equal(a.$("#tab-test").textContent, "Üben");
 });
 test("Erklär es selbst: Rückmeldung in drei Listen, der Knopf springt zum genannten Schritt; zu kurzer Text gibt einen Hinweis ohne Aufruf", async () => {
   const sample = fakeSample([JSON.stringify({ right: ["Der Host Pool ist richtig beschrieben."], gaps: ["Der Scaling Plan fehlt."], wrong: [], step: 3 })]);
@@ -118,7 +118,7 @@ test("Moduswechsel bei offener Lektion gilt sofort: in «Entdecken» verschwinde
   await openL1($, win);
   assert.equal($("#tab-test").textContent, "Üben");
   $('#purpose [data-purpose="explore"]').click(); await tick(30);
-  assert.equal($("#tab-test").textContent, "Selbsttest");
+  assert.equal($("#tab-test").textContent, "Üben");
   assert.equal($("#trouble").hidden, true); assert.equal($("#explain").hidden, true);
   assert.ok($("#panel-test").classList.contains("single"));
   $("#explain-input").value = "Ein Host Pool ist eine Gruppe von Session Hosts für die Benutzer.";
