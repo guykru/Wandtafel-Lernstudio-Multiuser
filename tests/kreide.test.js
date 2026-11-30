@@ -165,3 +165,18 @@ test("App: mit Stimme läuft «Wiedergabe» bis zum Schluss durch, ohne Auto-Pla
   await waitFor(() => /Schritt 5 \/ 5/.test(win.document.body.textContent));
   assert.doesNotMatch($("#next-up")?.textContent ?? "", /Weiter mit →/);
 });
+
+// ---------- Anleitung passt zum neuen Standard ----------
+import { introBox } from "../src/intro.js";
+import { EN } from "../src/i18n-en.js";
+test("Anleitung: beschreibt am Stück, Stumm und den Recherche-Knopf im Kopf; jeder Satz hat eine englische Fassung", () => {
+  const win = makeDom(); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (typeof v !== "function") n.setAttribute(k, v); } for (const c of kids.flat()) n.append(c); return n; };
+  const box = introBox(h, { onClose: () => {} });
+  const text = box.textContent;
+  assert.match(text, /läuft die Lektion bis zum Schluss/);
+  assert.match(text, /«Stumm»/);
+  assert.match(text, /«Gründlich recherchieren» oben in der Lektion/);
+  assert.doesNotMatch(text, /«Mehr» → «Gründlich recherchieren»|automatisches Weiterlaufen/);
+  for (const li of box.querySelectorAll("li")) assert.ok(EN.has(li.textContent), li.textContent);
+});
