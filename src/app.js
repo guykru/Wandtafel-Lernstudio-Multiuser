@@ -19,6 +19,7 @@ import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
 import { createQuickOpen } from "./quick-open.js";
+import { introBox } from "./intro.js";
 import { lessonAction } from "./keys.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -208,6 +209,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
     if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K")) { ev.preventDefault(); quick.show(); return; }
     const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
+    if (act === "help") { ev.preventDefault(); doc.querySelector('[data-act="intro"]')?.click(); return; }
     const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
     if (fn) { ev.preventDefault(); fn(); }
   });
@@ -267,6 +269,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const deleteLesson = (id, title) => { undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node); nav.insertBefore(h("button", { type: "button", "data-act": "quick-open", title: "Schnellsuche (Cmd+K oder Ctrl+K)", text: "Suchen", onclick: () => quick.show() }), purposeBox);
+  // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
+  const infoBtn = h("button", { type: "button", class: "info-btn", "data-act": "intro", "aria-label": "So funktioniert die App", title: "So funktioniert die App", "aria-expanded": "false", text: "i" });
+  infoBtn.onclick = () => { const open = doc.getElementById("intro"); if (open) open.remove(); else { bands.after(introBox(h, { onClose: () => { infoBtn.setAttribute("aria-expanded", "false"); infoBtn.focus(); } })); doc.getElementById("intro").scrollIntoView?.({ block: "nearest" }); } infoBtn.setAttribute("aria-expanded", open ? "false" : "true"); };
+  nav.insertBefore(infoBtn, purposeBox);
 
   // ---------- Landkarte ----------
   // Die Ansicht liegt in map-view.js; sie wird weiter unten erzeugt, sobald alles da ist, was sie braucht.

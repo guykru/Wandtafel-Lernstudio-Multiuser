@@ -1,4 +1,4 @@
-// Tastenkürzel in der Lektion: welche Taste welche Aktion meint, und die Hilfe dazu.
+// Tastenkürzel in der Lektion: welche Taste welche Aktion meint, und die Liste dazu.
 // In Feldern, Reitern, Menüs und der Schnellsuche gehören die Tasten dem Element; auf Knöpfen und Links gilt alles ausser der Leertaste.
 const OWN = "input, textarea, select, [contenteditable], #edit-box, [role=tab], [role=option], .moremenu, #quick-open";
 const PRESS = "button, a, summary";
@@ -19,10 +19,10 @@ export function lessonAction(ev) {
   return null;
 }
 
-const KEYS = [["Leertaste", "Wiedergabe oder Pause"], ["← →", "Schritt zurück oder weiter"], ["R", "Schritt wiederholen"], ["1 bis 9", "zu diesem Schritt springen"], ["F", "Vollbild ein oder aus"], ["Cmd+K oder Ctrl+K", "Schnellsuche"], ["?", "diese Hilfe"]];
-export function keysHelp(h, onClose) {
-  return h("div", { id: "keys-help", class: "note", role: "group", "aria-label": "Tastenkürzel" }, h("p", { class: "hand", text: "Tastenkürzel" }),
+const KEYS = [["Leertaste", "Wiedergabe oder Pause"], ["← →", "Schritt zurück oder weiter"], ["R", "Schritt wiederholen"], ["1 bis 9", "zu diesem Schritt springen"], ["F", "Vollbild ein oder aus"], ["Cmd+K oder Ctrl+K", "Schnellsuche"], ["?", "diese Hilfe ein oder aus"]];
+// Die Liste der Tastenkürzel, für den Info-Kasten (intro.js).
+export function keysList(h) {
+  return h("div", { id: "keys-help", role: "group", "aria-label": "Tastenkürzel" }, h("h3", { class: "hand", text: "Tastenkürzel" }),
     h("dl", { class: "keys" }, ...KEYS.flatMap(([k, what]) => [h("dt", {}, h("kbd", { text: k })), h("dd", { text: what })])),
-    h("p", { class: "meta", text: "In einem Textfeld gelten die Tasten dem Feld." }),
-    h("div", { class: "controls" }, h("button", { type: "button", text: "Schliessen", onclick: onClose })));
+    h("p", { class: "meta", text: "Gelten in der Lektion. In einem Textfeld gelten die Tasten dem Feld." }));
 }

@@ -1204,7 +1204,7 @@ export const EN = new Map([
 ["«App aktualisieren» gedrückt", "“Update app” pressed"],
 ["So funktioniert die App", "How the app works"],
 ["Gib oben ein Thema ein und wähle «Lektion erstellen». Claude zeichnet es Schritt für Schritt an die Tafel und liest dazu vor.", "Enter a topic at the top and choose “Create lesson”. Claude draws it on the board step by step and reads along."],
-["In der Lektion steuerst du mit Wiedergabe, Zurück und Weiter – oder mit Leertaste und Pfeiltasten. Die Taste ? zeigt alle Tastenkürzel.", "In a lesson you use Play, Back and Next – or the space bar and arrow keys. The ? key shows all keyboard shortcuts."],
+["In der Lektion steuerst du mit Wiedergabe, Zurück und Weiter – oder mit Leertaste und Pfeiltasten. Die Tastenkürzel stehen gleich hier unten.", "In a lesson you use Play, Back and Next – or the space bar and arrow keys. The keyboard shortcuts are listed just below."],
 ["Oben rechts wählst du den Modus: «Entdecken» zum freien Stöbern, «Lernen» mit Karteikarten, die zur Wiederholung wiederkommen.", "At the top right you choose the mode: “Explore” for free browsing, “Learn” with flashcards that come back for review."],
 ["Verstanden", "Got it"],
 ["Tastenkürzel", "Keyboard shortcuts"],
@@ -1215,8 +1215,8 @@ export const EN = new Map([
 ["zu diesem Schritt springen", "jump to this step"],
 ["Vollbild ein oder aus", "Full screen on or off"],
 ["Cmd+K oder Ctrl+K", "Cmd+K or Ctrl+K"],
-["diese Hilfe", "this help"],
-["In einem Textfeld gelten die Tasten dem Feld.", "In a text field the keys belong to the field."],
+["diese Hilfe ein oder aus", "this help on or off"],
+["Gelten in der Lektion. In einem Textfeld gelten die Tasten dem Feld.", "They work in a lesson. In a text field the keys belong to the field."],
 ["gelöscht.", "deleted."],
 ["Rückgängig", "Undo"],
 ["Suchen", "Search"],
@@ -1230,8 +1230,6 @@ export const EN = new Map([
 ["Sehr gross", "Very large"],
 ["Gross", "Large"],
 ["Textgrösse (Erklärtext, Begriffe)", "Text size (explanation, terms)"],
-["Einführung wieder zeigen", "Show the introduction again"],
-["Die Einführung erscheint wieder auf der Landkarte.", "The introduction appears on the map again."],
 ["Automatisch (wie das System)", "Automatic (like the system)"],
 ["Hell", "Light"]
 ]);

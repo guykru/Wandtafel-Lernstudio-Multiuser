@@ -10,7 +10,6 @@ import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, check
 import { renderScene, revealAll } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
-import { keysHelp } from "./keys.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js";
 
@@ -245,9 +244,7 @@ export function showLesson(ctx) {
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
     replay: () => replayBtn.click(), focus: () => focusBtn.click(), step: (i) => { if (i < lesson.steps.length) toStep(i); },
-    help: () => { if (keysBox.firstChild) keysBox.replaceChildren(); else { keysBox.replaceChildren(keysHelp(h, () => keysBox.replaceChildren())); keysBox.scrollIntoView?.({ block: "nearest" }); } },
   };
-  const keysBox = h("div", { id: "keys-box" });
   onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no" });
   const editing = () => { if (!editBox.firstChild) return false; say("Speichere die Markierungen oder brich ab."); return true; };
@@ -432,8 +429,8 @@ export function showLesson(ctx) {
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
-            flowBtn, overviewBtn, research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("button", { type: "button", "data-act": "keys-help", text: "Tastenkürzel", onclick: () => cur.keys.help() }), h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-      regenBox, sheetBox, overviewBox, keysBox, moreBox, tabs.bar,
+            flowBtn, overviewBtn, research, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+      regenBox, sheetBox, overviewBox, moreBox, tabs.bar,
       tabs.panel("text", nextUp, spoken), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),

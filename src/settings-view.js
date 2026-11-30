@@ -130,7 +130,6 @@ export async function showSettings(ctx) {
       h("label", {}, "Design", themeSel),
       h("label", {}, "Kopfbereich der Landkarte", headSel),
       h("label", {}, "Textgrösse (Erklärtext, Begriffe)", textSel),
-      h("p", {}, h("button", { type: "button", "data-act": "intro-again", text: "Einführung wieder zeigen", onclick: (ev) => { keepSetting({ introSeen: false }); ev.currentTarget.textContent = "Die Einführung erscheint wieder auf der Landkarte."; ev.currentTarget.disabled = true; } })),
       modeBox,
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("fieldset", { class: "modes", id: "anim-set" }, h("legend", { text: "Animationen" }), ...animBoxes.map(([, label, box], i) => h("label", { class: i ? "check sub" : "check" }, box, label)),

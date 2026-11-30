@@ -8,7 +8,7 @@ import { sampleLesson } from "./helpers.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 const NOW = new Date("2026-11-30T09:00:00Z");
-const SET = { autoPlay: false, voice: "off", introSeen: true };
+const SET = { autoPlay: false, voice: "off" };
 function seeded(settings = SET) { const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "FSLogix Profile" }); db.data.set("settings/main", settings); return db; }
 async function boot({ db = seeded(), hash = "", undoMs = 10000, before = () => {} } = {}) {
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
@@ -45,7 +45,7 @@ test("nach der Frist ist die Lektion wirklich gelöscht", async () => {
 });
 
 // ---------- 2: Tastenkürzel ----------
-test("Tastenkürzel in der Lektion: Ziffer springt zum Schritt, F schaltet das Vollbild, ? zeigt die Hilfe", async () => {
+test("Tastenkürzel in der Lektion: Ziffer springt zum Schritt, F schaltet das Vollbild, ? öffnet die Hilfe hinter dem Info-Knopf", async () => {
   const { win, $ } = await boot();
   await openL1($, win);
   key(win, "2"); await tick();
@@ -56,7 +56,8 @@ test("Tastenkürzel in der Lektion: Ziffer springt zum Schritt, F schaltet das V
   assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
   assert.equal($("#keys-help"), null);
   key(win, "?"); await tick();
-  assert.match($("#keys-help").textContent, /Leertaste.*Wiedergabe.*Schritt wiederholen/s);
+  assert.match($("#intro #keys-help").textContent, /Leertaste.*Wiedergabe.*Schritt wiederholen/s);
+  assert.equal($('[data-act="intro"]').getAttribute("aria-expanded"), "true");
   key(win, "?"); await tick();
   assert.equal($("#keys-help"), null);
 });
@@ -74,14 +75,15 @@ test("Tastenkürzel gelten auch mit dem Fokus auf einem Knopf, aber nicht in ein
   assert.match($(".count").textContent, /Schritt 2 \//);
   assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
 });
-test("R wiederholt den Schritt; im Menü «Mehr» steht der Eintrag «Tastenkürzel»", async () => {
+test("R wiederholt den Schritt; die Tastenkürzel stehen nur hinter dem Info-Knopf", async () => {
   const { win, $ } = await boot();
   await openL1($, win);
   let replays = 0; $('[data-act="replay"]').addEventListener("click", () => { replays++; });
   key(win, "r"); await tick();
   assert.equal(replays, 1, "R wirkt wie der Knopf «Schritt wiederholen»");
-  $('[data-act="keys-help"]').click(); await tick();
-  assert.ok($("#keys-help"));
+  assert.equal($('[data-act="keys-help"]'), null); assert.equal($("#keys-box"), null);
+  $('[data-act="intro"]').click();
+  assert.ok($("#intro #keys-help"));
 });
 
 // ---------- 3: Textgrösse ----------
@@ -147,18 +149,18 @@ test("Design: «Hell» ist wählbar; «Automatisch» folgt dem System und wechse
 });
 
 // ---------- 7: Einführung ----------
-test("Einführung: beim ersten Start über der Landkarte; «Verstanden» merkt es sich; in den Einstellungen wieder einblendbar", async () => {
-  const db = seeded({ autoPlay: false, voice: "off" });
-  const { win, $ } = await boot({ db });
-  assert.equal($("#intro").querySelectorAll("li").length, 3);
-  $('[data-act="intro-close"]').click(); await tick(40);
+test("Einführung: steht hinter dem Info-Knopf in der Kopfzeile, nicht von selbst auf der Landkarte; «Verstanden» schliesst sie", async () => {
+  const { win, $ } = await boot({ db: seeded({ autoPlay: false, voice: "off" }) });
   assert.equal($("#intro"), null);
-  assert.equal(db.data.get("settings/main").introSeen, true);
-  const b = await boot({ db });
-  assert.equal(b.$("#intro"), null);
-  b.win.location.hash = "#profil"; await tick(40);
-  b.$('[data-act="intro-again"]').click(); await tick(40);
-  assert.equal(db.data.get("settings/main").introSeen, false);
-  b.win.location.hash = "#karte"; await tick(40);
-  assert.ok(b.$("#intro"));
+  const btn = $('[data-act="intro"]');
+  assert.equal(btn.getAttribute("aria-label"), "So funktioniert die App"); assert.equal(btn.getAttribute("aria-expanded"), "false");
+  btn.click();
+  assert.equal($("#intro").querySelectorAll("li").length, 3); assert.equal(btn.getAttribute("aria-expanded"), "true");
+  win.location.hash = "#profil"; await tick(40);
+  assert.ok($("#intro"), "bleibt beim Wechsel der Ansicht stehen");
+  $('[data-act="intro-close"]').click();
+  assert.equal($("#intro"), null); assert.equal(btn.getAttribute("aria-expanded"), "false");
+  btn.click(); btn.click();
+  assert.equal($("#intro"), null, "der Knopf schaltet um");
+  assert.equal($('[data-act="intro-again"]'), null);
 });

@@ -611,9 +611,11 @@ svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { fro
 /* Tastenkürzel, Einführung, Rückgängig */
 .keys { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 8px 0; } .keys dd { margin: 0; color: var(--chalk-dim); }
 kbd { font: inherit; font-size: 0.85rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
-.intro h3 { margin: 0 0 6px; font-size: 24px; color: var(--accent); } .intro ol { margin: 0 0 10px; padding-left: 22px; } .intro li { margin: 4px 0; }
+.intro h3 { margin: 10px 0 6px; font-size: 24px; color: var(--accent); } .intro ol { margin: 0 0 10px; padding-left: 22px; } .intro li { margin: 4px 0; }
 /* «Rückgängig» schwebt unten im Fenster: sichtbar, egal wie weit die Seite gescrollt ist */
 .undo-band { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 30; margin: 0; width: max-content; max-width: calc(100vw - 24px); padding: 10px 14px; font-size: 15px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
 .undo-band ~ .undo-band { bottom: 72px; } .undo-band .undo-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50vw; }
 @media print { .undo-band, #quick-open { display: none !important; } }
 .undo-band button { margin-left: 12px; border-color: currentColor; padding: 2px 12px; font-weight: 600; }
+.info-btn { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-weight: 700; font-style: italic; font-family: Georgia, "Times New Roman", serif; }
+.info-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
