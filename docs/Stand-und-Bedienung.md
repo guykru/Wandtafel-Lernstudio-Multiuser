@@ -401,7 +401,7 @@ Zwei unabhängige Prüfungen (Leistung/Code, Bedienung/Lernwert) mit Vorschläge
 - «Klar strukturiert»: Schritte laufen nicht mehr von selbst weiter, ausser man schaltet es in den Einstellungen selbst ein (Feld `autoChosen`). Nach jedem Schritt: «Schritt n fertig. Weiter mit → oder «Weiter».»
 - Häkchen auf der Landkarte heisst nur noch «fertig» (alle Schritte gesehen); «recherchiert» zeigt der durchgezogene Rahmen. Legende mit «✓ fertig». Der Reiter heisst immer «Üben».
 - Schmale Fenster (unter 600 px): «Inhalt» ist anfangs zu, damit die Tafel sichtbar ist.
-- Kleiner Abstand unter der Werkzeugzeile der Landkarte. «Lektionen löschen» steht jetzt in der Werkzeugzeile (neben «Als Liste»).
+- Kleiner Abstand unter der Werkzeugzeile der Landkarte. «Lektionen löschen» steht wie vorher unter der Karte (Wunsch von Guy).
 
 **Lernen**
 - Abschlusskarte nach dem letzten Schritt: Schritte als Liste, «Kurz prüfen» (öffnet «Üben»), «Nächstes Thema», Hinweis zu den Karten. Im Modus Entdecken einmal: «Sollen die Karten ab morgen wiederkommen?» (Ja / Nein / Nicht mehr fragen, Feld `learnOffer`).

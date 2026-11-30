@@ -173,11 +173,12 @@ test("«Erklär es selbst» zeigt die Leitfragen zur Auswahl; die gewählte geht
 });
 
 // ---------- Löschen nicht auf der Hauptfläche ----------
-test("«Lektionen löschen» steht in der Werkzeugzeile der Landkarte, nicht mehr unter der Karte", async () => {
+test("«Lektionen löschen» steht wieder unter der Karte, nicht in der Werkzeugzeile (Wunsch von Guy)", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", lessonWith()); db.data.set("settings/main", { voice: "off" });
   const { $ } = await boot(db);
   const b = $('[data-act="tidy"]');
-  assert.ok(b.closest(".maptools"), "in der Werkzeugzeile");
+  assert.equal(b.closest(".maptools"), null);
+  assert.ok(b.closest(".tidy-row"), "unter der Karte");
 });
 
 // ---------- Nachprüfung ----------
