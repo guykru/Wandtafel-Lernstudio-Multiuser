@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 30.11.2026, 17:00 Uhr (zuletzt: vierte Prüfung der ganzen App und ihre Korrekturen). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
+Stand: 30.11.2026, 18:30 Uhr (zuletzt: Runde 5 – Lektion unten, Stimme, Animationen, Liste nach Thema, Karte aufräumen). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`.
 
 ## Orte
 
@@ -10,6 +10,7 @@ Stand: 30.11.2026, 17:00 Uhr (zuletzt: vierte Prüfung der ganzen App und ihre K
 - Mockups Kopfbereich der Landkarte (A, B, C; gebaut sind A «Ausführlich» und C «Kompakt»): https://claude.ai/artifact/Ei5DJapJCq9MvsgnA81YuK
 - Mockups Animationen in Lektionen (sechs Arten und Einstellungen): https://claude.ai/artifact/Gx3ok2HjxUqYnWXQeF5SwF
 - Mockups Lernpfade, Rückblick, Tipps (A, B, C; gebaut ist A): https://claude.ai/artifact/P7KQ3TXqaxyeqdcEVRq31z
+- Mockups Liste «Nach Thema» (A, B; gebaut ist A): https://claude.ai/artifact/B6sZedFue7dc3QiAnALE8X
 - Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Technik». Sein Text kennt seit 29.11.2026 die Animationen. Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen.
 
 ## Zwei Modi
@@ -50,7 +51,7 @@ Umschalten unter Einstellungen → «Darstellung» → «Kopfbereich der Landkar
 Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 
 - Eine Zeile: auf breiten Fenstern links der gefüllte Knopf «Lektion erstellen», dann das Themenfeld, rechts die Länge. Auf schmalen Fenstern untereinander: Feld, Länge, Knopf. Die Tabulator-Reihenfolge ist überall Feld, Länge, Knopf.
-- Darunter «Oder aus:» mit der Auswahl Bildern, Website, Text, PDF. Ein Klick zeigt das Feld; ein Feld mit Inhalt bleibt sichtbar, und ein Hinweis sagt, warum es sich nicht schliessen lässt.
+- Darunter, mit etwas Abstand, «Oder aus:» mit der Auswahl Bildern, Website, Text, PDF. Ein Klick zeigt das Feld; ein Feld mit Inhalt bleibt sichtbar, und ein Hinweis sagt, warum es sich nicht schliessen lässt.
 - Eine Website-Adresse allein im Themenfeld gilt als Website (wie im Feld «Website»).
 - Nur eine Quelle auf einmal: Bilder, Website, Text und PDF lassen sich nicht mischen; die App sagt das, statt eine Quelle still zu übergehen.
 - Gibt es zum Thema schon eine Lektion, fragt die App: «Vorhandene öffnen» oder «Trotzdem neu erzeugen».
@@ -319,10 +320,11 @@ Unter Einstellungen → «In diesem Fenster»:
 - Während «Alle löschen» kann kurz eine veraltete Kartenzeichnung erscheinen; sie korrigiert sich beim nächsten Zeichnen.
 - Scrollbalken-Ziehen ist im Sprung-Protokoll nicht erkennbar (der Browser meldet dafür kein Ereignis). Ein zweites Fenster der App bei lange verborgenem Tab kann als Absturz erscheinen.
 - Ein Verweis in der Liste kann auf ein Enkelthema zeigen, das weiter unten ohnehin steht.
+- Aus Runde 5 bewusst gelassen: «Öffnen» auf einer Tippkarte legt (wie «Als Lektion vertiefen») zusätzlich eine Verbindung an, kann also ein Hauptthema unter die aktuelle Lektion ziehen. «Karte aufräumen» füllt Zeilen zu vier Spalten; verwandte Themen am Zeilenende stehen darum manchmal auf zwei Zeilen. Der Fortschrittsbalken der Liste ist im Druck leer.
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1027 Tests), von vierundvierzig unabhängigen Reviews durchgesehen (darunter vier Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1048 Tests), von sechsundvierzig unabhängigen Reviews durchgesehen (darunter vier Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?
@@ -337,9 +339,10 @@ Automatisch getestet (1027 Tests), von vierundvierzig unabhängigen Reviews durc
 11. Mehrere und alle Lektionen löschen mit echten Daten (bei «alle» die Sicherung zuerst herunterladen und wieder einlesen).
 12. Pause mitten im Satz mit der Claude-Stimme, kurz und nach mehreren Minuten.
 13. Symbolknöpfe im Kontrastmodus des Systems.
-14. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
-15. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
-16. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
+14. **Runde 5 (30.11.2026):** «Karte aufräumen» mit den echten Lektionen (stehen verwandte Themen zusammen?), Liste «Nach Thema» auf dem Mac, Stimme bei Sätzen mit vielen englischen Fachbegriffen.
+15. **Animationen mit einer echten, neu erzeugten Lektion:** Setzt Claude sie sinnvoll und nicht zu oft? Passen Unterzeilen und Balken in die Kästen? «Vorher / Nachher» und «Rückmeldung beim Üben» wurden nur automatisch getestet.
+16. **Bedienung vom 30.11.2026:** Wischen auf einem Touch-Gerät; Design «Hell» und «Automatisch» mit echten Lektionen (Lesbarkeit der Tafel); Schnellsuche mit vielen Lektionen; «Rückgängig» nach dem Löschen; Papierkorb auf der Karte per langem Drücken auf einem Touch-Gerät.
+17. **Sofort starten mit dem echten Claude:** Öffnet die Lektion nach Schritt 1? Kommen die Schritte laufend? Passen Karteikarten und Begriffe zum Inhalt, obwohl sie nur aus dem Plan entstehen?
 
 ## Aufbau des Codes
 
@@ -349,12 +352,12 @@ Automatisch getestet (1027 Tests), von vierundvierzig unabhängigen Reviews durc
 - Sofort starten: `live-create.js` (begleitet eine entstehende Lektion: speichern, öffnen, wachsen lassen, Abgleich übergehen), `generate.js` (`onDraft`, Anhang parallel), `player.js` (`more()`), `lesson-view.js` (`cur.grow`, `cur.settle`). Tests: `tests/sofort-generate.test.js`, `tests/sofort-app.test.js`.
 - Kopfzeile: `logo.js` (Logo, Seitensymbol, Dock), `fullscreen.js` (Browser-Vollbild über einen Soll-Zustand).
 - Landkarte: `map-view.js` (365 Zeilen, Limit 480), `paths-view.js` (Zeilen der Lernpfade), `map-create.js` (neue Lektion aus der Eingabe), `map-tips.js` (Tipps und Merkliste), `map.js` (Baum für Karte und Liste, Kreise), `listview.js`, `compact-head.js`, `source-chips.js`, `bulk-delete.js`, `due-box.js`, `search.js`, `week.js`.
-- Lektion: `lesson-view.js` (470 Zeilen, Limit 480 – vor der nächsten Erweiterung entlasten), `lesson-grow.js` (wachsende Schrittleiste, `watchIdle` für den wartenden Neuaufbau), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
+- Lektion: `lesson-view.js` (463 Zeilen, Limit 480), `lesson-lower.js` (unterer Teil: Begriffe, «Wie weiter?», Rückverweise, Bild hinzufügen, Löschen), `lesson-grow.js` (wachsende Schrittleiste, `watchIdle` für den wartenden Neuaufbau), `lesson-parts.js`, `tabs.js`, `ask-view.js`, `notes-view.js`, `aids-view.js` (mit `trouble.js`, `explain.js`, `mc.js`), `selftest.js`, `player.js`, `scene.js` (Tafel zeichnen), `anim.js` (Animationen abspielen und still anwenden; `settle()` für den Endzustand).
 - Animationen im Datenmodell: Feld `anim` an einer Zeile, geprüft in `schema.js` (`cleanAnim`); `sceneOf(...).carried` liefert die Zeilen der geerbten Schritte (was sie zeigen und ihre Animation). Bewegung entscheidet allein das CSS (Klassen `no-anim-…` am Wurzelelement, gesetzt in `app.js`).
 - Karteikarten: `cards-view.js`, `card-editor.js`, `mixed-view.js` (mit `mixed.js`), `hard.js`.
 - Übergreifend: `extras.js`, `backup.js` (auch `saveBackup` für Einstellungen und «Alle Lektionen löschen»), `queue-run.js`, `sources.js` (Eingabe einordnen, PDF, nächster Lauf), `voice.js`, `voice-log.js`, `jump-log.js` (Sprünge, Neuladen, Hänger, Vollbild).
 - Tests zu den Befunden der App-Prüfungen: `tests/pruefung.test.js`, `tests/pruefung4.test.js` (vierte Prüfung); Animationen: `tests/anim.test.js`.
-- Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-30-sofort-starten-design.md`).
+- Design-Dokumente: `docs/superpowers/specs/` (zuletzt `2026-11-30-lektion-unten-design.md`).
 - Regel: Eine neue Funktion kommt als eigene Datei mit eigenen Tests. Tests halten die Grösse der Hauptdateien fest.
 - Nach Änderungen an den Format-Texten in `src/generate.js` oder an `task/build-prompt.js`: Task-Text neu erzeugen und den geplanten Task aktualisieren (zuletzt am 30.11.2026 für die Produktnamen gemacht).
 - Eine neue Sammlung in der Datenbank braucht eine Regel in der Deklaration (siehe `EINRICHTUNG.md`).
