@@ -37,9 +37,6 @@ export function speechLanguage(line) {
   return strong >= 2 || (strong >= 1 && (weak >= 1 || /[äöüÄÖÜ]/.test(text))) ? "de" : lang;
 }
 
-// Gewähltes Sprechtempo aus den Einstellungen (für Ansichten ohne eigene Tempo-Auswahl); ohne gültigen Wert: Standardtempo.
-export const rateOf = (settings) => { const r = Number(settings?.rate); return r > 0 && r <= 2 ? r : undefined; };
-
 export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts;

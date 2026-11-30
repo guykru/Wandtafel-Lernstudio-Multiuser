@@ -3,13 +3,22 @@ import { generateQuick, progressNote } from "./generate.js";
 
 export const REGEN_CHANGED = "Die Lektion wurde inzwischen geändert. Die neu erzeugte Fassung wird nicht gespeichert.";
 export const REGEN_RESEARCH = "Für diese Lektion wartet eine Recherche. Erzeuge sie danach neu.";
+export const REGEN_CHECK = "Für diese Lektion wartet eine Prüfung. Erzeuge sie danach neu.";
+export const REGEN_DROPPED = "Die neu erzeugte Fassung wurde nicht gespeichert, weil die Lektion zum Löschen vorgemerkt war.";
+// Wartender Auftrag beim Namen: «check» prüft nur Probleme und Praxis, alle anderen recherchieren.
+const waitingText = (q) => (q?.type === "check" ? REGEN_CHECK : REGEN_RESEARCH);
+// Eine Meldung für das nächste Öffnen der Lektion (die Ansicht war nicht offen); lesson-view.js zeigt sie einmal.
+export function takeFlash(state, id) { const t = state.regenFlash?.get(id) ?? ""; state.regenFlash?.delete(id); return t; }
 
 // v: was die Ansicht mitgibt – editing(), busy/busyOf/release (laufende Arbeiten je Lektion), stop() (Wiedergabe anhalten), say(), stale() (andere Fassung als die gezeigte), showNewer().
 export function regenPart(ctx, cur, lesson, v) {
   const { allLessons, clearMode, contentLanguage, h, lessonLength, messageOf, onLesson, openLesson, pendingFor, profile, sample, signature, state, store, today, win } = ctx;
   const { editing, busy, busyOf, release, stop, say, stale, showNewer } = v;
   // Meldung in der offenen Ansicht dieser Lektion (auch wenn sie inzwischen neu aufgebaut wurde)
-  const notice = (t) => { if (state.current?.id === cur.id && win.location.hash === "#lektion") state.current.notice?.(t); };
+  const notice = (t) => {
+    if (state.current?.id === cur.id && win.location.hash === "#lektion" && state.current.notice) state.current.notice(t);
+    else (state.regenFlash ?? (state.regenFlash = new Map())).set(cur.id, t); // nicht offen: beim nächsten Öffnen zeigen
+  };
   // Gibt es die Lektion noch? Zum Löschen vorgemerkt (Rückgängig läuft) oder schon gelöscht zählt als weg.
   const exists = () => allLessons().some((l) => l.id === cur.id);
   const regenBox = h("div", { id: "regen-box" });
@@ -23,7 +32,7 @@ export function regenPart(ctx, cur, lesson, v) {
   async function confirm() {
     if (busyOf()) { if (busyOf() === "image") { regenBox.replaceChildren(); say("Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist."); } return; }
     // Wie bei «Bild hinzufügen»: eine wartende Recherche würde die neue Fassung ohnehin ersetzen.
-    if (pendingFor(cur.id)) { regenBox.replaceChildren(); say(REGEN_RESEARCH); regenBtn.focus?.(); return; }
+    if (pendingFor(cur.id)) { regenBox.replaceChildren(); say(waitingText(pendingFor(cur.id))); regenBtn.focus?.(); return; }
     const mark = { kind: "regenerate" }; regenBtn.disabled = true; busy.set(cur.id, mark); cur.busy = "regenerate";
     regenBox.replaceChildren(); stop(); say("Die Lektion wird neu erzeugt …");
     try {
@@ -32,9 +41,9 @@ export function regenPart(ctx, cur, lesson, v) {
       // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht.
       if (r.incomplete || (r.noAppendix && (lesson.cards.length || lesson.terms.length))) { if (onLesson(cur)) say("Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals."); return; }
       // Inzwischen gelöscht (auch: Rückgängig läuft noch) oder eine andere Fassung (z. B. recherchiert): nichts speichern.
-      if (!exists()) return;
+      if (!exists()) { if (state.lessons.some((l) => l.id === cur.id) || state.local.has(cur.id)) notice(REGEN_DROPPED); return; } // vorgemerkt: kommt die Lektion mit «Rückgängig» zurück, steht der Grund beim Öffnen da
       if (stale()) { notice(REGEN_CHANGED); return; }
-      if (pendingFor(cur.id)) { notice(REGEN_RESEARCH); return; } // inzwischen eine Recherche angestossen: sie hat Vorrang
+      if (pendingFor(cur.id)) { notice(waitingText(pendingFor(cur.id))); return; } // inzwischen eine Recherche angestossen: sie hat Vorrang
       const full = { ...r.lesson, id: cur.id };
       // Eine schon erzeugte Anleitung bleibt erhalten.
       if (lesson.practice?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: lesson.practice.guide, guideVia: lesson.practice.guideVia };

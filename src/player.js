@@ -81,14 +81,15 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   const waitsForUser = (step) => (!!step.demo || !!step.image) && pauseAtDemo() !== false;
 
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
-  function go(i, from = 0) {
+  // keep: die Demo des Schritts behält ihren Zustand (Neustart des Satzes nach einem Tempowechsel).
+  function go(i, from = 0, keep = false) {
     gap = false; tail = false; ended = false; heard = false;
     const prevIndex = index;
     index = Math.max(0, Math.min(lastOf(), i));
     const my = ++token;
     const step = lesson.steps[index];
     const start = Math.max(0, Math.min(step.lines.length - 1, Number.isInteger(from) ? from : 0));
-    const same = prevIndex === index && start > 0 && demoShown === index; // Spulen im selben Schritt: die Demo behält ihren Zustand
+    const same = prevIndex === index && (start > 0 || keep) && demoShown === index; // Spulen im selben Schritt: die Demo behält ihren Zustand
     line = start - 1; finished = false;
     const isImage = draw(step);
     if (start > 0 && !isImage) for (const l of step.lines.slice(0, start)) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // Zeile für Zeile, damit die Reihenfolge von Zeigen und Verblassen stimmt
@@ -172,8 +173,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     listenAll() { through = true; go(0); },
     play() {
       if (speaking && !playing) {
-        // In der Pause wurde das Tempo geändert und die Stimme kann es nicht übernehmen (eingebaute Stimme): den Satz im neuen Tempo neu beginnen.
-        if (rate() !== spokenRate && !voice.setRate?.(rate())) go(index, Math.max(0, line));
+        // In der Pause wurde das Tempo geändert und die eingebaute Stimme spricht: sie kann es nicht übernehmen, also den Satz im neuen Tempo neu beginnen.
+        // Die Claude-Stimme übernimmt es selbst (ein Neustart zählt zum Kontingent), ohne Stimme gibt es kein Tempo: dort einfach fortsetzen.
+        if (rate() !== spokenRate && voice.mode?.() === "system") go(index, Math.max(0, line), true);
         else { setPlaying(true); voice.resume(); }
       }
       else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran

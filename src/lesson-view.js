@@ -7,7 +7,7 @@ import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from ".
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
-import { regenPart } from "./lesson-regen.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
+import { regenPart, takeFlash } from "./lesson-regen.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
@@ -22,7 +22,7 @@ import { aidsPart } from "./aids-view.js";
 let offMenu = null;
 
 export function showLesson(ctx) {
-  const { autoOn, markJump, setVoiceNotice, INCOMPLETE, RATES, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, dictation, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
+  const { autoOn, markJump, setVoiceNotice, INCOMPLETE, RATES, VOICE_LABEL, SVG_NS, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -32,7 +32,7 @@ export function showLesson(ctx) {
   const spoken = h("div", { class: "spoken", translate: "no" });
   const demo = h("div", { class: "demo" });
   const count = h("span", { class: "count" });
-  const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash ?? "" });
+  const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash || takeFlash(state, cur.id) }); // takeFlash: eine verworfene Neufassung, während die Lektion nicht offen war (lesson-regen.js)
   cur.flash = ""; cur.onIdle = null; // ein wartender Neuaufbau der vorigen Ansicht ist mit diesem Aufbau erledigt
   const say = (t) => { msg.textContent = t; };
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.

@@ -9,6 +9,9 @@ import { renderWatch } from "../src/demo.js";
 import { riskyCommand } from "../src/lesson-commands.js";
 import { hostOf } from "../src/lesson-links.js";
 import { EN } from "../src/i18n-en.js";
+import { buildSheet, sheetHtml } from "../src/sheet.js";
+import { buildPractice } from "../src/practice-view.js";
+import { validateLesson } from "../src/schema.js";
 import { makeDom, makeSvg } from "./dom.js";
 import { fakeDb, noWait, fakeSynth, FakeUtterance, VOICES } from "./fakes.js";
 import { sampleLesson, waitFor } from "./helpers.js";
@@ -227,4 +230,90 @@ test("Prüfung 7/S2: ein riskanter Befehl wird in jeder Lektion mit Text gewarnt
 test("Prüfung 7: neue sichtbare Texte haben eine englische Übersetzung", () => {
   for (const t of ["Aus der Quelle übernommen – vor dem Ausführen prüfen.", "Achtung: Dieser Befehl lädt oder startet Code, den du nicht siehst. Führ ihn nur aus, wenn du genau weisst, was er tut.",
     "Die Lektion wurde inzwischen geändert. Die neu erzeugte Fassung wird nicht gespeichert.", "Für diese Lektion wartet eine Recherche. Erzeuge sie danach neu."]) assert.ok(EN.has(t), t);
+});
+
+// ---------- Nachprüfung ----------
+test("Prüfung 7/Nachprüfung 1+3: weitere riskante Muster werden erkannt, ohne Fehlalarme", () => {
+  for (const c of ["powershell -e SQBFAFgA", "powershell -ec SQBFAFgA", "powershell -en SQBFAFgA", "powershell -ec", "pwsh.exe -enc AAA", "powershell.exe -NoProfile -EncodedCommand AAA",
+    "Start-Process powershell -ArgumentList '-enc','AAA'", 'Start-Process pwsh -ArgumentList "-e","AAA"',
+    '/bin/bash -c "$(curl -fsSL https://x.example/install.sh)"', "curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -", "bash <(curl -s https://x.example/i.sh)",
+    "curl -s https://x.example/i.py | python3 -", "irm https://get.example/a.ps1 | iex", "& ([scriptblock]::Create((irm https://x.example/a.ps1)))", 'sh -c "$(wget -qO- https://x.example/i.sh)"',
+    "curl -fsSL https://x.example/i.sh | zsh", "cat x | sudo sh", "echo hi | sh", "cat setup.sh | bash", "cat x.pl | perl", "iex $code", "$x = iwr https://x | iex"]) assert.equal(riskyCommand(c), true, c);
+  for (const c of ["Get-Content a.txt -Encoding UTF8", "Something -Encode x", "grep -ec foo file", "Invoke-WebRequest https://example.com/iex/report.csv -OutFile r.csv", "docker run -e FOO=1 img",
+    "Get-ChildItem C:\\tools\\iex.txt", "python3 -m venv .venv", "git log | less", "powershell -File skript.ps1 -Environment test"]) assert.equal(riskyCommand(c), false, c);
+});
+const riskyLesson = (type) => { const l = cmdLesson(type, "iex (iwr https://x.example/a.ps1)"); l.practice = { requirements: [], pitfalls: [], guide: [{ title: "G", action: "Tu es", check: "", commands: [{ shell: "PowerShell", code: "irm https://x.example | iex", note: "" }] }], guideVia: "cli" }; return validateLesson(l).lesson; };
+test("Prüfung 7/Nachprüfung 2: der Spickzettel (Ansicht und Datei) trägt Prüfhinweis und Warnungen", () => {
+  const w = makeDom();
+  const el = buildSheet(w.document, riskyLesson("website"));
+  assert.match(el.querySelector(".sheet-commands").textContent, /Aus der Quelle übernommen/);
+  assert.equal(el.querySelectorAll(".risk-note").length, 2, "Befehl und Anleitung");
+  const html = sheetHtml(riskyLesson("website"));
+  assert.match(html, /Aus der Quelle übernommen/); assert.equal(html.split("Achtung:").length - 1, 2);
+  assert.doesNotMatch(buildSheet(w.document, riskyLesson("claude")).textContent, /Aus der Quelle übernommen/);
+});
+test("Prüfung 7/Nachprüfung 2: die Anleitung «In der Praxis» trägt Prüfhinweis und Warnung", () => {
+  const w = makeDom();
+  const box = buildPractice(w.document, { practice: riskyLesson("document").practice, fromSource: true });
+  assert.match(box.textContent, /Aus der Quelle übernommen/);
+  assert.match(box.querySelector("#guide-steps .risk-note").textContent, /Achtung/);
+  const plain = buildPractice(w.document, { practice: { requirements: [], pitfalls: [], guide: [{ title: "G", action: "a", check: "", commands: [{ shell: "", code: "Get-X", note: "" }] }] } });
+  assert.equal(plain.querySelector(".risk-note"), null); assert.doesNotMatch(plain.textContent, /Aus der Quelle/);
+});
+function gatedTts() {
+  let onLine = () => {}; const t = { calls: [], resumed: 0, gates: [], onLine(cb) { onLine = cb; }, onState() {},
+    async speak(lines) { t.calls.push(lines); for (const l of lines) { onLine({ id: l.id }); await new Promise((r) => t.gates.push(r)); } },
+    stop() {}, pause() {}, resume() { t.resumed++; }, setRate() {} };
+  return t;
+}
+const mkPlayer = (voice, rate, lesson = sampleLesson()) => { const w = makeDom(); const demo = w.document.createElement("div"); return { demo, p: createPlayer({ lesson, svg: makeSvg(w), textEl: w.document.createElement("div"), demoEl: demo, voice, wait: noWait, rate }) }; };
+test("Prüfung 7/Nachprüfung 4: Claude-Stimme und Stimme aus setzen nach einem Tempowechsel in der Pause fort, statt neu zu beginnen", async () => {
+  const tts = gatedTts(); let r = 1;
+  const a = mkPlayer(createVoice({ tts, mode: "claude" }), () => r);
+  a.p.go(0); await tick(); a.p.pause(); r = 1.3; a.p.play(); await tick();
+  assert.equal(tts.calls.length, 1); assert.equal(tts.resumed, 1);
+  const gates = [], lines = []; let r2 = 1;
+  const w = makeDom();
+  const p = createPlayer({ lesson: sampleLesson(), svg: makeSvg(w), textEl: w.document.createElement("div"), demoEl: w.document.createElement("div"), voice: createVoice({ mode: "off", wait: (ms) => new Promise((x) => gates.push(x)) }), wait: noWait, rate: () => r2, onLine: (i, k) => lines.push(k) });
+  p.go(0); await tick(); gates.shift()(); await tick();
+  p.pause(); r2 = 1.3; p.play(); await tick();
+  assert.deepEqual(lines, [-1, 0, 1]);
+});
+test("Prüfung 7/Nachprüfung 4: der Neustart im neuen Tempo (eingebaute Stimme) behält den Zustand der Demo", async () => {
+  const synth = fakeSynth(); synth.auto = false; let r = 1;
+  const l = validateLesson(sampleLesson()).lesson; l.steps[0].demo = { type: "toggle", prompt: "?", switches: [{ id: "s", label: "S", on: false }], outcomes: [{ when: { s: true }, text: "an" }], fallback: "aus" };
+  const { p, demo } = mkPlayer(createVoice({ mode: "system", synth, Utterance: FakeUtterance }), () => r, l);
+  p.go(0); await tick();
+  const before = demo.firstChild; assert.ok(before);
+  p.pause(); r = 1.5; p.play(); await tick();
+  assert.equal(synth.spoken.at(-1).rate, 1.5);
+  assert.equal(demo.firstChild, before);
+});
+test("Prüfung 7/Nachprüfung 5: wartet eine Prüfung, nennt «Neu erzeugen» die Prüfung", async () => {
+  const g = gated(fresh());
+  const { $, open } = await boot({ sample: g.sample }, { before: (w, db) => db.data.set("queue/q1", { id: "q1", type: "check", lessonId: "l1", topic: "AVD", status: "open", createdAt: "2026-11-30T08:00:00.000Z" }) });
+  await open();
+  regenerate($); await tick(30);
+  assert.equal(g.calls, 0);
+  assert.equal($("#lesson-msg").textContent, "Für diese Lektion wartet eine Prüfung. Erzeuge sie danach neu.");
+  assert.ok(EN.has("Für diese Lektion wartet eine Prüfung. Erzeuge sie danach neu."));
+});
+test("Prüfung 7/Nachprüfung 6: eine verworfene Neufassung meldet sich beim nächsten Öffnen der Lektion", async () => {
+  const g = gated(fresh());
+  const { db, $, open } = await boot({ sample: g.sample }, { undoMs: 60000 });
+  await open();
+  regenerate($); await waitFor(() => g.open);
+  $('[data-act="delete"]').click(); await tick(20);
+  g.open(); await tick(60);
+  $('[data-act="undo-delete"]').click(); await tick(30);
+  await open();
+  assert.match($("#lesson-msg").textContent, /nicht gespeichert/);
+  assert.equal(db.data.get("lessons/l1").steps[0].title, "Schritt 1");
+  assert.ok(EN.has($("#lesson-msg").textContent));
+});
+test("Prüfung 7/Nachprüfung 7: Karteikarten bekommen das Sprechtempo über das Paket (speechRate), ohne eigene Prüfung", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  assert.equal(src("voice.js").includes("rateOf"), false);
+  for (const f of ["cards-view.js", "mixed-view.js"]) assert.match(src(f), /speechRate/, f);
 });

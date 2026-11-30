@@ -1,4 +1,4 @@
-:root { --board:#2f4636; --board-dark:#273b2d; --wood:#6b4a2b; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --accent-ink:#412402; --line:#888780;
+:root { --board:#2f4636; --board-dark:#273b2d; --wood:#6b4a2b; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --accent-ink:#412402; --line:#888780; --warn:#E07A6A;
   --page:#1d2a21; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(250, 199, 117, 0.14); --accent-mid:rgba(250, 199, 117, 0.32); }
 /* Dunkles, modernes Design: ruhige Flächen, klare Schrift, Türkis als Akzent */
 :root[data-theme="modern"] { --board:#1b1e24; --board-dark:#262a31; --wood:#3a3f48; --chalk:#E9E7E0; --chalk-dim:#AFADA5; --accent:#5DCAA5; --accent-ink:#04342C; --line:#85837d;
@@ -10,7 +10,7 @@
 :root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#2A3620; --chalk:#F4F7EF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
   --page:#050704; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
 /* Hell: Papier statt Tafel, dunkle Schrift, ein tiefes Grün als Akzent */
-:root[data-theme="paper"] { --board:#FBFAF6; --board-dark:#F1EEE6; --wood:#CFC8B8; --chalk:#23262B; --chalk-dim:#555B63; --accent:#0F6E56; --accent-ink:#FFFFFF; --line:#868B93;
+:root[data-theme="paper"] { --board:#FBFAF6; --board-dark:#F1EEE6; --wood:#CFC8B8; --chalk:#23262B; --chalk-dim:#555B63; --accent:#0F6E56; --accent-ink:#FFFFFF; --line:#868B93; --warn:#B3412F;
   --page:#EDEAE2; --hand-font:system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#F1EEE6; --accent-soft:rgba(15, 110, 86, 0.10); --accent-mid:rgba(15, 110, 86, 0.26); color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -214,7 +214,7 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 .command > .meta { margin: 6px 10px 8px; }
 /* Prüfung 7: Hinweis bei Befehlen aus einer Quelle, Warnung bei riskanten Mustern (immer mit Text, nicht nur Farbe) */
 .commands .source-note { margin: 0 0 8px; }
-.command.risky { border-color: var(--warn, #E07A6A); border-width: 2px; }
+.command.risky { border-color: var(--warn); border-width: 2px; }
 .command .risk-note { margin: 6px 10px; font-size: 0.85rem; font-weight: 600; }
 
 /* Aktuelle Probleme */
@@ -827,7 +827,7 @@ svg.board .gone.now { transition: none; }
 #due-all .today-head { margin: 0; font-weight: 600; }
 .review-answer { width: 100%; margin-top: 10px; font: 15px/1.4 ui-monospace, Menlo, monospace; }
 .review-compare { font-family: ui-monospace, Menlo, monospace; }
-.review-compare mark { background: transparent; color: var(--warn, #E07A6A); text-decoration: underline wavy; }
+.review-compare mark { background: transparent; color: var(--warn); text-decoration: underline wavy; }
 .explain-q { border: 0; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
 .explain-q legend { padding: 0; margin-bottom: 4px; }
 .today.today-steps > * { flex: none; } /* untereinander: keine Höhe aus der Zeilen-Fassung erben */
