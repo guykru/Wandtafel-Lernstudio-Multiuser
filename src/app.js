@@ -30,7 +30,7 @@ const MESSAGES = {
   image_rejected: "Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
   images_unavailable: "In diesem Fenster kann die App keine Bilder an Claude senden.",
 };
-const INPUT_CODES = ["too_long", "empty", "bad_url", "no_text", "bad_pdf", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "too_many_notes", "bad_backup", "explain_short"];
+const INPUT_CODES = ["too_long", "empty", "bad_url", "no_text", "bad_pdf", "no_pdfjs", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "too_many_notes", "bad_backup", "explain_short"];
 const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");
 
@@ -334,8 +334,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const fetchBlob = async (id) => { const r = await win.fetch("/_blob/" + id); if (!r.ok) throw new Error("image"); return r.blob(); };
   // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
-  // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id).
-  const band = (id, text) => { doc.getElementById(id)?.remove(); bands.appendChild(h("div", { id, class: "band", role: "status" }, h("span", { text: text + " " }), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
+  // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
+  const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
   const settingsCtx = { band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 

@@ -52,3 +52,9 @@ test("die PDF-Bibliothek wird mit Prüfsumme geladen", async () => {
   assert.match(script.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
   assert.equal(script.crossOrigin, "anonymous");
 });
+test("lässt sich die PDF-Bibliothek nicht laden, sagt die Meldung das – und nicht, das PDF sei unlesbar", async () => {
+  let removed = 0;
+  const doc = { createElement: () => ({ remove() { removed++; } }), head: { appendChild(s) { queueMicrotask(() => s.onerror()); } } };
+  await assert.rejects(extractPdfText({ arrayBuffer: async () => new ArrayBuffer(1) }, { doc }), { code: "no_pdfjs" });
+  assert.equal(removed, 1);
+});

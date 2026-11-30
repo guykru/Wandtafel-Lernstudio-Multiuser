@@ -143,7 +143,8 @@ test("topicTree: doppelte Verbindungen ergeben einen Verweis; kein Verweis auf d
   const ls = [{ id: "a", title: "A" }, { id: "x", title: "X" }, { id: "y", title: "Y" }, { id: "z", title: "Z" }];
   // a->x, x->y; y->x und y->a zeigen auf Vorfahren; z->y doppelt
   const t = topicTree(ls, [{ from: "a", to: "x" }, { from: "x", to: "y" }, { from: "y", to: "x" }, { from: "y", to: "a" }, { from: "z", to: "y" }, { from: "z", to: "y", term: "nochmal" }]);
-  assert.deepEqual(shape(t), [["a", [["x", [["y", [], []]], []]], []], ["z", [], ["y<x"]]]);
+  // Seit 30.11.2026: a->x->y->a ist ein Kreis mit Zugang von aussen (z->y). Er wird bei y geschnitten und hängt unter z; jede Lektion steht genau einmal.
+  assert.deepEqual(shape(t), [["z", [["y", [["a", [["x", [], []]], []]], ["x<a"]]], []]]);
 });
 test("renderMap: ein abgebrochenes Ziehen (pointercancel) lässt den Punkt nicht am Zeiger kleben", () => {
   const win = makeDom(); const svg = makeSvg(win);
@@ -165,4 +166,11 @@ test("Kreis mit Zugang von aussen: die Lektion hängt unter dem Thema ausserhalb
   assert.deepEqual(t.map((n) => n.lesson.id), ["x"]);
   assert.deepEqual(t[0].children.map((n) => n.lesson.id), ["a"]);
   assert.deepEqual(t[0].children[0].children.map((n) => n.lesson.id), ["b"]);
+});
+test("Kreis mit Zugang von aussen an einer anderen Stelle: geschnitten wird dort, wo die Verbindung von aussen ankommt", () => {
+  const ls = [{ id: "a", title: "A" }, { id: "b", title: "B" }, { id: "c", title: "C" }, { id: "x", title: "X" }];
+  const t = topicTree(ls, [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "a" }, { from: "x", to: "c" }]);
+  assert.deepEqual(t.map((n) => n.lesson.id), ["x"]);
+  const chain = []; for (let n = t[0]; n; n = n.children[0]) chain.push(n.lesson.id);
+  assert.deepEqual(chain, ["x", "c", "a", "b"]);
 });

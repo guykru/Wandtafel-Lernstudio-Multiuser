@@ -45,7 +45,7 @@ export function showCards(ctx) {
     const after = () => { const t = nextDue(cards, states, now()); if (!t) return ""; const d = new Date(t); return `Die nächste Karte dieser Lektion ist am ${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} fällig.`; };
     // Schwierige Karten: mehrmals nicht gewusst, mit Sprung zum passenden Schritt
     const showHard = () => {
-      doc.getElementById("hard-cards")?.remove();
+      const old = box.querySelector("#hard-cards") ?? doc.getElementById("hard-cards"), open = !!old?.open, focused = !!old?.contains(doc.activeElement); old?.remove(); // aufgeklappt und Fokus bleiben erhalten
       const hard = aid("aidHard") ? hardCards(cards, states) : [];
       if (hard.length) editor.before(h("details", { id: "hard-cards" }, h("summary", { text: hard.length === 1 ? "1 schwierige Karte" : `${hard.length} schwierige Karten` }),
       h("p", { class: "meta", text: "Diese Karten hast du mehrmals nicht gewusst. Sie verschwinden hier, sobald sie sitzen." }),
@@ -53,6 +53,9 @@ export function showCards(ctx) {
         return h("div", { class: "card-row" }, h("p", { translate: "no" }, h("strong", { text: x.card.front.text }), doc.createTextNode(" – " + x.card.back.text)),
           h("div", { class: "controls" }, h("span", { class: "meta", text: `${x.misses}-mal nicht gewusst` }),
             i !== null ? h("button", { type: "button", "data-act": "hard-step", onclick: () => openLesson(cur.id, { play: false, startAt: i }) }, h("span", { text: `Zu Schritt ${i + 1}` })) : null)); })));
+      const fresh = doc.getElementById("hard-cards");
+      if (fresh && open) fresh.open = true;
+      if (fresh && focused) fresh.querySelector("summary")?.focus?.({ preventScroll: true });
     };
     showHard();
     renderReview(box, cards, { speak, due: dueCards(cards, states, now()), after,

@@ -20,11 +20,15 @@ function tree(lessons, edges) {
     let loop = false;
     while (p) { if (seen.has(p)) { loop = true; break; } seen.add(p); p = parentOf.get(p); }
     if (!loop) continue;
-    parentOf.delete(l.id);
-    // Führt von ausserhalb des Kreises eine Verbindung her, hängt die Lektion dort – statt als eigenes Hauptthema zu erscheinen.
-    const under = (id) => { for (let q = id, n = 0; q && n < list.length + 1; q = parentOf.get(q), n++) if (q === l.id) return true; return false; };
-    const other = links.find((e) => e.to === l.id && !under(e.from));
-    if (other) parentOf.set(l.id, other.from);
+    // Die Glieder des Kreises, von l aus rückwärts.
+    const ring = [l.id];
+    for (let q = parentOf.get(l.id), n = 0; q && q !== l.id && n < list.length; q = parentOf.get(q), n++) ring.push(q);
+    if (parentOf.get(ring.at(-1)) !== l.id) continue; // l hängt nur unter einem Kreis: der wird bei seinen eigenen Gliedern gelöst, l behält sein Elternthema
+    const inRing = new Set(ring);
+    // Führt von ausserhalb eine Verbindung in den Kreis, wird dort geschnitten: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
+    const below = (id) => { for (let q = id, n = 0; q && n < list.length + 1; q = parentOf.get(q), n++) if (inRing.has(q)) return true; return false; };
+    const entry = links.find((e) => inRing.has(e.to) && !below(e.from));
+    if (entry) parentOf.set(entry.to, entry.from); else parentOf.delete(l.id);
   }
   return { list, links, parentOf };
 }

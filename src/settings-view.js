@@ -168,6 +168,7 @@ export async function showSettings(ctx) {
   });
   const backupFile = h("input", { id: "backup-file", type: "file", accept: "application/json,.json", "aria-label": "Sicherungsdatei auswählen" });
   backupFile.addEventListener("change", async () => {
+    band("import-band", []); // ein Hinweis vom letzten Einlesen gilt nicht mehr
     const file = backupFile.files?.[0];
     if (!file) return;
     backupMsg.textContent = "Die Sicherung wird eingelesen …";
@@ -205,7 +206,7 @@ export async function showSettings(ctx) {
         pics.restored ? `${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "", pics.failed ? `${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "",
         res.queue ? `${res.queue === 1 ? "1 Eintrag" : `${res.queue} Einträge`} der Warteschlange wieder offen.` : ""];
       // Inzwischen in einer anderen Ansicht: die Einstellungen nicht darüberzeichnen, sondern jene Ansicht mit dem neuen Stand zeigen – die Meldung kommt als Hinweis oben.
-      if ((win.location.hash || "#karte") !== "#profil") { reroute(); band("import-band", done.filter(Boolean).join(" ")); return; }
+      if ((win.location.hash || "#karte") !== "#profil") { reroute(); band("import-band", done.filter(Boolean)); return; }
       await again();
       const m = doc.getElementById("backup-msg");
       if (m) sentences(m, done);

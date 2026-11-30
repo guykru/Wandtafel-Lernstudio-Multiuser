@@ -2287,6 +2287,7 @@ test("Sicherung einlesen und inzwischen die Ansicht wechseln: die Meldung ersche
   win.location.hash = "#karte"; await tick(200);
   const band = win.document.querySelector("#import-band");
   assert.match(band.textContent, /1 Lektion eingelesen/);
+  assert.match(band.querySelector("span").textContent, /^1 Lektion eingelesen\. Einträge mit derselben Kennung wurden ersetzt\.$/, "jeder Teil für sich, damit die englische Oberfläche ihn übersetzen kann");
   band.querySelector("button").click();
   assert.equal(win.document.querySelector("#import-band"), null);
 });

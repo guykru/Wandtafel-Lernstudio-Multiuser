@@ -360,3 +360,12 @@ test("Schwierige Karten: die Liste zieht nach, sobald eine Karte beim Wiederhole
   btn("Nochmals").click(); await tick(20);
   assert.match(a.$("#hard-cards summary").textContent, /1 schwierige Karte/);
 });
+test("Schwierige Karten: eine aufgeklappte Liste bleibt beim Bewerten aufgeklappt", async () => {
+  const db = seeded({ purpose: "learn", autoPlay: false, voice: "off" });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 0, due: NOW.toISOString(), misses: 3 } } });
+  const a = await boot({ db });
+  await openL1(a.$, a.win); a.win.location.hash = "#karten"; await tick(60);
+  a.$("#hard-cards").open = true;
+  [...a.win.document.querySelectorAll("button")].find((b) => b.textContent === "Nochmals").click(); await tick(20);
+  assert.equal(a.$("#hard-cards").open, true);
+});

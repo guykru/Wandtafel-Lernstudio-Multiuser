@@ -49,14 +49,14 @@ function loadPdfjs(doc = globalThis.document) {
   return new Promise((resolve, reject) => {
     const s = doc.createElement("script");
     s.src = PDFJS + "pdf.min.js";
-    s.integrity = PDFJS_SRI; s.crossOrigin = "anonymous"; // Prüfsumme: eine veränderte Datei wird nicht ausgeführt
+    s.integrity = PDFJS_SRI; s.crossOrigin = "anonymous"; // Prüfsumme für pdf.min.js: eine veränderte Datei wird nicht ausgeführt (der Worker ist davon nicht erfasst)
     s.onload = () => {
       const lib = globalThis.pdfjsLib;
       if (!lib) return reject(new Error("pdfjs"));
       lib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
       resolve(lib);
     };
-    s.onerror = () => reject(new Error("pdfjs"));
+    s.onerror = () => { s.remove?.(); reject(new Error("pdfjs")); };
     doc.head.appendChild(s);
   });
 }
@@ -72,7 +72,8 @@ export async function extractPdfText(file, { pdfjs, doc } = {}) {
       pages.push(content.items.map((i) => i.str).join(" ").replace(/\s+/g, " ").trim());
     }
     text = pages.filter(Boolean).join("\n\n");
-  } catch {
+  } catch (e) {
+    if (e?.message === "pdfjs") throw { code: "no_pdfjs", message: "Die PDF-Bibliothek konnte nicht geladen werden. Prüf die Verbindung und versuch es nochmals." };
     throw { code: "bad_pdf", message: "Dieses PDF konnte nicht gelesen werden." };
   }
   if (!text.trim()) throw { code: "no_text", message: "Dieses PDF enthält keinen lesbaren Text." };
