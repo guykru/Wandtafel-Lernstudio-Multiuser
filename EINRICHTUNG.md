@@ -99,7 +99,7 @@ Deine Lektionen bleiben dabei erhalten. In der App lädt «Einstellungen» → �
 
 ## Daten sichern und umziehen
 
-«Einstellungen» → «Sicherung herunterladen» schreibt Lektionen, Landkarte, Fortschritt und Einstellungen in eine Datei. «Sicherung einlesen» stellt sie wieder her, auch in einer anderen Kopie der App. Eigene Bilder sind mit in der Datei, soweit sie sich laden lassen; die Meldung nennt fehlende. Aufträge aus der Warteschlange kommen als «wartet auf Freigabe» zurück und laufen erst nach «Nochmals versuchen».
+«Einstellungen» → «Sicherung herunterladen» schreibt Lektionen, Landkarte, Fortschritt und Einstellungen in eine Datei. «Sicherung einlesen» stellt sie wieder her, auch in einer anderen Kopie der App. Eigene Bilder sind mit in der Datei, soweit sie sich laden lassen; die Meldung nennt fehlende. Aufträge aus der Warteschlange erscheinen mit dem Hinweis «Aus einer Sicherung eingelesen» und laufen erst nach «Nochmals versuchen».
 
 ## Grenzen
 

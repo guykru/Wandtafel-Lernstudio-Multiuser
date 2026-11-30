@@ -166,11 +166,11 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         ids.add(raw.id);
       }
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
-      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "") });
+      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
       for (const m of list(dump.map)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) });
       for (const pr of list(dump.progress)) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
-        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? ""), ...keep(pr) });
+        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) });
       }
       // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
       if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
@@ -188,7 +188,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         await db.doc("settings/main").set(clone(next));
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
-      if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string")]);
+      if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string").map((t) => t.slice(0, 200))]);
       // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
       for (const x of list(dump.extras)) {
         if (!ids.has(x.id)) continue;

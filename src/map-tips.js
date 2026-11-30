@@ -60,7 +60,7 @@ export function createMapTips(ctx, parts) {
       const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make)).id : await keepLesson(await make());
       await done();
       if (parts() === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
-    } catch (e) { if (parts() === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; }
+    } catch (e) { if (parts() === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.tipsMsg.textContent)) q.tipsMsg.textContent = ""; }
   }
   return { currentTips, refreshTips, createTip };
 }

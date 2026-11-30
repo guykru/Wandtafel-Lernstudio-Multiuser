@@ -57,8 +57,14 @@ export async function workerBlobUrl({ fetch = globalThis.fetch, URL = globalThis
   return URL.createObjectURL(await r.blob());
 }
 
+// Setzt den geprüften Worker; scheitert das, gilt die Bibliothek als nicht geladen (ein späterer Versuch lädt den Worker neu).
+export async function loadPdfjsFor(lib, env) {
+  if (lib.GlobalWorkerOptions.workerSrc) return lib;
+  try { lib.GlobalWorkerOptions.workerSrc = await workerBlobUrl(env); return lib; } catch { throw new Error("pdfjs"); }
+}
+
 function loadPdfjs(doc = globalThis.document) {
-  if (globalThis.pdfjsLib) return Promise.resolve(globalThis.pdfjsLib);
+  if (globalThis.pdfjsLib) return loadPdfjsFor(globalThis.pdfjsLib);
   return new Promise((resolve, reject) => {
     const s = doc.createElement("script");
     s.src = PDFJS + "pdf.min.js";
@@ -66,7 +72,7 @@ function loadPdfjs(doc = globalThis.document) {
     s.onload = async () => {
       const lib = globalThis.pdfjsLib;
       if (!lib) return reject(new Error("pdfjs"));
-      try { lib.GlobalWorkerOptions.workerSrc = await workerBlobUrl(); resolve(lib); } catch (e) { reject(e); }
+      loadPdfjsFor(lib).then(resolve, reject);
     };
     s.onerror = () => { s.remove?.(); reject(new Error("pdfjs")); };
     doc.head.appendChild(s);

@@ -116,3 +116,27 @@ test("pdf.js läuft ohne eval", async () => {
   await extractPdfText({ arrayBuffer: async () => new ArrayBuffer(1), name: "a.pdf" }, { pdfjs });
   assert.equal(opts.isEvalSupported, false);
 });
+
+// ---------- Nachprüfung ----------
+test("Rückgängig in der Listenansicht: der Fokus steht auf dem Listeneintrag", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zwei" }); db.data.set("settings/main", { autoPlay: false, voice: "off" });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/" });
+  win.localStorage.setItem("wandtafel.mapview", "list");
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f, undoMs: 2000 });
+  await tick();
+  const $ = (q) => win.document.querySelector(q);
+  assert.ok($('#lesson-list button[data-id="l1"]'), "Listenansicht aktiv");
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.KeyboardEvent("keydown", { key: "Delete", bubbles: true })); await tick(40);
+  $('[data-act="undo-delete"]').click(); await tick(60);
+  const a = win.document.activeElement;
+  assert.equal(a?.closest?.("#lesson-list") ? a.getAttribute("data-id") : null, "l1");
+});
+test("pdf.js: scheitert der Worker, lautet die Meldung «Bibliothek», und ein zweiter Versuch lädt den Worker neu", async () => {
+  const { loadPdfjsFor } = await import("../src/sources.js");
+  let tries = 0;
+  const lib = { GlobalWorkerOptions: {} };
+  const fetchFail = async () => { tries++; throw new TypeError("blocked"); };
+  await assert.rejects(loadPdfjsFor(lib, { fetch: fetchFail, URL: { createObjectURL: () => "blob:x" } }), (e) => e.message === "pdfjs");
+  const ok = await loadPdfjsFor(lib, { fetch: async () => ({ ok: true, blob: async () => new Blob(["x"]) }), URL: { createObjectURL: () => "blob:x" } });
+  assert.equal(ok.GlobalWorkerOptions.workerSrc, "blob:x"); assert.equal(tries, 1);
+});

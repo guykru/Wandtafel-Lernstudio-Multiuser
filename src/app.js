@@ -276,7 +276,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
-  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) doc.querySelector(`svg.map [data-id="${id}"], #lesson-list [data-id="${id}"]`)?.focus?.(); } }, /* nach «Rückgängig» zurück auf die Lektion */ say: (t, why) => band("undo-failed", [t, why]) });
+  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => !n.closest("[hidden]")); (vis(`#lesson-list button[data-id="${id}"]`) ?? vis(`svg.map [data-id="${id}"]`))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node);

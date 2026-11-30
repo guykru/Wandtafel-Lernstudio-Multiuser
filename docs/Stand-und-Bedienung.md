@@ -308,7 +308,7 @@ Unter Einstellungen → «Daten und Technik» → «Dieses Fenster»:
 
 **Braucht eine Rückmeldung von Guy**
 
-- **Prüfsumme der PDF-Bibliothek (30.11.2026):** Der Wert ist aus dem npm-Paket `pdfjs-dist@3.11.174` berechnet; gegen die Datei, die cdnjs ausliefert, liess er sich aus der Claude-Sitzung nicht prüfen. Stimmt er nicht, lässt sich kein PDF einlesen (Meldung «Die PDF-Bibliothek konnte nicht geladen werden …»). Einmal ein PDF hochladen; scheitert es, die Prüfsumme in `src/sources.js` (`PDFJS_SRI`) wieder entfernen. Der Worker der Bibliothek ist von der Prüfsumme nicht erfasst.
+- **Prüfsumme der PDF-Bibliothek (30.11.2026):** Der Wert ist aus dem npm-Paket `pdfjs-dist@3.11.174` berechnet; gegen die Datei, die cdnjs ausliefert, liess er sich aus der Claude-Sitzung nicht prüfen. Stimmt er nicht, lässt sich kein PDF einlesen (Meldung «Die PDF-Bibliothek konnte nicht geladen werden …»). Einmal ein PDF hochladen; scheitert es, die Prüfsumme in `src/sources.js` (`PDFJS_SRI`) wieder entfernen. Seit Prüfung 5 lädt die App auch den Worker selbst mit Prüfsumme (fetch, dann Blob-Adresse); das braucht im Artifact-Fenster Zugriff auf cdnjs per fetch und Worker aus blob:. Einmal ein PDF im echten Fenster einlesen.
 - **Pause/Wiedergabe mit der Claude-Stimme:** Die Korrektur beruht auf der Annahme, dass Claude die Lesung nach langer Pause beendet. Startet der Schritt auch nach einer kurzen Pause neu, die Protokollzeile der Stimme auswerten.
 - **Browser-Vollbild:** funktioniert bei Guy im Browser; in der Desktop-App noch nicht bestätigt.
 - **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.
@@ -337,7 +337,7 @@ Unter Einstellungen → «Daten und Technik» → «Dieses Fenster»:
 
 ## Noch nicht in der echten App geprüft
 
-Automatisch getestet (1075 Tests), von zweiundfünfzig unabhängigen Reviews durchgesehen (darunter vier Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
+Automatisch getestet (1091 Tests), von vierundfünfzig unabhängigen Reviews durchgesehen (darunter fünf Prüfungen der ganzen App, zuletzt am 30.11.2026 in drei Bereichen plus Sicherheit mit Sichtprüfung im Browser), Ansichten im Browser angesehen. Der Prüfer konnte nicht prüfen: die echten Claude-Dienste (Stimme, Download, Bilder), Safari, Firefox, Touch-Geräte, einen echten Bildschirmleser, den Kontrastmodus und das Drucken. Offen in der echten App:
 
 1. **Ein PDF hochladen** (Prüfsumme der PDF-Bibliothek, siehe oben).
 2. Sicherung herunterladen: Nennt die Meldung die Bilder?

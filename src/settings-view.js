@@ -13,8 +13,8 @@ export async function showSettings(ctx) {
   const again = () => showSettings(ctx);
   stopCurrent();
   const s = state.settings;
-  const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau" });
-  const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "" });
+  const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau", maxlength: "500" });
+  const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "", maxlength: "500" });
   const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
   const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
   const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = !!s.autoPlay;
