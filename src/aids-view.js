@@ -1,6 +1,6 @@
 // Lernhilfen im Reiter «Üben» der Lektion (nur Modus «Lernen», einzeln abschaltbar): «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice».
 import { renderTrouble } from "./trouble.js";
-import { explainFeedback } from "./explain.js";
+import { explainFeedback, guideQuestions } from "./explain.js";
 import { generateQuiz, renderMc } from "./mc.js";
 import { setQuiz } from "./extras.js";
 
@@ -19,7 +19,15 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   }
   // Erklär es selbst: eigene Worte, Rückmeldung von Claude (ein kurzer Aufruf)
   if (sample) {
-    const input = h("textarea", { id: "explain-input", rows: "4", maxlength: "1500", "aria-label": "Deine Erklärung in eigenen Worten", placeholder: "Erklär in zwei, drei Sätzen, was du verstanden hast." });
+    // Leitfragen statt leerem Feld: eine wählen, die Antwort darauf in eigenen Worten (Vorwissen nur, wenn es eingeschaltet ist).
+    const st = ctx.state?.settings ?? {};
+    const qs = guideQuestions(lesson, st.profileOn ? String(st.profile ?? "") : "");
+    let question = qs[0];
+    const input = h("textarea", { id: "explain-input", rows: "4", maxlength: "1500", "aria-label": "Deine Erklärung in eigenen Worten", placeholder: question });
+    const choose = h("fieldset", { class: "explain-q" }, h("legend", { class: "meta", text: "Wähl eine Leitfrage:" }),
+      ...qs.map((q, k) => { const r = h("input", { type: "radio", name: "explain-q", value: String(k) }); r.checked = k === 0;
+        r.addEventListener("change", () => { if (r.checked) { question = q; input.setAttribute("placeholder", q); } });
+        return h("label", { class: "check", translate: "no" }, r, h("span", { text: " " + q })); }));
     const msg = h("p", { class: "msg", role: "status" });
     const result = h("div", { id: "explain-result", "aria-live": "polite" });
     const list = (title, items, cls) => (items.length ? h("div", { class: `explain-list ${cls}` }, h("p", { class: "meta", text: title }), h("ul", { translate: "no" }, ...items.map((t) => h("li", { text: t })))) : null);
@@ -27,7 +35,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       if (send.disabled || !aid("aidExplain")) return; // nur im Modus «Lernen»
       send.disabled = true; msg.textContent = "Claude liest deine Erklärung …"; result.replaceChildren();
       try {
-        const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode() });
+        const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode(), question });
         if (!onLesson(cur) || !result.isConnected) return;
         msg.textContent = "";
         result.replaceChildren(...[list("Das stimmt", f.right, "ok"), list("Das fehlt noch", f.gaps, "gap"), list("Das stimmt so nicht", f.wrong, "bad"),
@@ -36,7 +44,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     } });
     const box = h("details", { id: "explain", class: "selftest" }, h("summary", { text: "Erklär es selbst" }),
       h("p", { class: "meta", text: "Schreib in eigenen Worten, was du aus der Lektion mitnimmst. Claude sagt dir, was stimmt, was fehlt und was nicht stimmt." }),
-      input, h("div", { class: "controls" }, send), msg, result);
+      choose, input, h("div", { class: "controls" }, send), msg, result);
     out.push(box); keys.set(box, "aidExplain");
   }
   // Multiple Choice: Claude schreibt die Fragen beim ersten Aufklappen einmal; danach kommen sie aus dem Speicher.

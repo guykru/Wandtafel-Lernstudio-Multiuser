@@ -825,3 +825,5 @@ svg.board .gone.now { transition: none; }
 .review-answer { width: 100%; margin-top: 10px; font: 15px/1.4 ui-monospace, Menlo, monospace; }
 .review-compare { font-family: ui-monospace, Menlo, monospace; }
 .review-compare mark { background: transparent; color: var(--warn, #E07A6A); text-decoration: underline wavy; }
+.explain-q { border: 0; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+.explain-q legend { padding: 0; margin-bottom: 4px; }

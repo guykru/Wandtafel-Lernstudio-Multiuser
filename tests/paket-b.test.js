@@ -137,3 +137,37 @@ test("aus Befehlen eines Schritts entstehen Karten: Vorderseite fragt nach dem B
   assert.equal(c[0].back.text, "Get-BrokerDesktopGroup");
   assert.equal(commandCards({ ...l, language: "en" })[0].front.text, "Which command (PowerShell)? Listet alle Delivery Groups auf.");
 });
+
+// ---------- Erklär es selbst mit Leitfragen ----------
+import { guideQuestions, buildExplainPrompt } from "../src/explain.js";
+test("Leitfragen: drei konkrete Fragen; mit Vorwissen der Vergleich mit der eigenen Umgebung", () => {
+  const l = { ...sampleLesson(), title: "Azure Virtual Desktop", terms: [{ term: "Host Pool", hint: "" }] };
+  const q = guideQuestions(l, "Citrix-/FSLogix-Admin");
+  assert.equal(q.length, 3);
+  assert.equal(q[0], "Wozu braucht es Azure Virtual Desktop? Welches Problem löst es?");
+  assert.equal(q[1], "Was passiert, wenn Host Pool fehlt oder falsch eingerichtet ist?");
+  assert.equal(q[2], "Was entspricht dem in deiner Umgebung (Citrix-/FSLogix-Admin), und was ist anders?");
+  assert.match(guideQuestions(l, "")[2], /^Wie erklärst du Azure Virtual Desktop/);
+  assert.match(guideQuestions({ ...l, language: "en" }, "")[0], /^Why is Azure Virtual Desktop needed\?/);
+});
+test("die gewählte Leitfrage steht im Auftrag an Claude", () => {
+  const p = buildExplainPrompt({ lesson: sampleLesson(), text: "Meine Erklärung in eigenen Worten.", question: "Wozu braucht es X? Welches Problem löst es?" });
+  assert.match(p, /Die Person beantwortet diese Leitfrage: Wozu braucht es X\? Welches Problem löst es\?/);
+});
+test("«Erklär es selbst» zeigt die Leitfragen zur Auswahl; die gewählte geht mit", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", lessonWith({ terms: [{ term: "Host Pool", hint: "" }] })); db.data.set("settings/main", { voice: "off", purpose: "learn", autoPlay: false });
+  const prompts = [];
+  const sample = async (p) => { prompts.push(p); return { text: '{"right":["ok"],"gaps":[],"wrong":[],"step":0}' }; };
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/" });
+  await startApp({ claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f });
+  await tick();
+  const $ = (s) => win.document.querySelector(s);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  const radios = [...win.document.querySelectorAll('#explain input[name="explain-q"]')];
+  assert.equal(radios.length, 3); assert.equal(radios[0].checked, true);
+  radios[1].checked = true; radios[1].dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.match($("#explain-input").getAttribute("placeholder"), /Was passiert, wenn Host Pool/);
+  $("#explain-input").value = "Wenn der Host Pool fehlt, gibt es keine Sitzungen für die Benutzer.";
+  $('[data-act="explain-send"]').click(); await tick(40);
+  assert.match(prompts.at(-1), /Leitfrage: Was passiert, wenn Host Pool fehlt/);
+});
