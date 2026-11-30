@@ -10,6 +10,6 @@ export const MESSAGES = {
   image_rejected: "Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
   images_unavailable: "In diesem Fenster kann die App keine Bilder an Claude senden.",
 };
-const INPUT_CODES = ["too_long", "empty", "bad_url", "no_text", "bad_pdf", "no_pdfjs", "no_assets", "upload_failed", "bad_files", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "too_many_notes", "bad_backup", "explain_short"];
+const INPUT_CODES = ["too_long", "empty", "bad_url", "no_text", "bad_pdf", "no_pdfjs", "no_assets", "upload_failed", "bad_files", "mixed_sources", "too_many_steps", "need_topic", "busy_research", "empty_card", "duplicate_card", "too_many_cards", "too_many_notes", "bad_backup", "explain_short"];
 export const messageOf = (e) => MESSAGES[e?.code] ?? (INPUT_CODES.includes(e?.code) && e.message ? e.message : "Das hat nicht geklappt. Versuch es nochmals.");
 export const formatDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso ?? "") ? iso.split("-").reverse().join(".") : "unbekannt");

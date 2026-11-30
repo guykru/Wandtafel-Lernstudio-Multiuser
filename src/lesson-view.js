@@ -17,7 +17,7 @@ import { aidsPart } from "./aids-view.js";
 let offMenu = null;
 
 export function showLesson(ctx) {
-  const { markJump, setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
+  const { markJump, setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, dictation, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -65,7 +65,7 @@ export function showLesson(ctx) {
   };
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
-  cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
   let queuing = false;
   research.addEventListener("click", async () => {
     if (pendingFor(cur.id) || queuing) return;
@@ -152,7 +152,7 @@ export function showLesson(ctx) {
         h("button", { type: "button", "data-act": "deepen-term", text: "Als Lektion vertiefen", onclick: () => { moreBox.replaceChildren(); branch(t); } }),
         h("button", { type: "button", "data-act": "later", text: "Für später merken", onclick: async () => {
           moreBox.replaceChildren();
-          try { if (!getLater().includes(t)) await keepLater([...getLater(), t]); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
+          try { await changeLater((list) => (list.includes(t) ? list : [...list, t])); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
         } }),
         h("button", { type: "button", text: "Schliessen", onclick: () => { moreBox.replaceChildren(); (from?.isConnected ? from : playBtn)?.focus?.({ preventScroll: true }); } }))));
     moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur
@@ -237,7 +237,7 @@ export function showLesson(ctx) {
   };
   const player = createPlayer({ lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: !!state.settings.autoPlay, pauseAtDemo: () => state.settings.pauseAtDemo !== false, wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
-    onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); const same = i === shownStep; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+    onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
@@ -250,7 +250,7 @@ export function showLesson(ctx) {
   // Die Lektion wächst: neue Schritte anhängen, ohne die Ansicht neu aufzubauen. War die Wiedergabe von selbst am Ende, läuft sie weiter.
   cur.grow = (steps, outline) => { if (editing()) return; growth.grow(steps, outline); afterGrowth(); player.more(); updatePlay(); };
   // Das Entstehen ist zu Ende: der Anhang kommt in die Lektion; «Neu erzeugen» und «Bild hinzufügen» sind wieder da.
-  cur.settle = (full) => { growth.settle(full); afterGrowth(); lockBuilding(false); if (/werden noch geschrieben/.test(msg.textContent)) say(""); };
+  cur.settle = (full) => { growth.settle(full); afterGrowth(); lockBuilding(false); player.more(); if (/werden noch geschrieben/.test(msg.textContent)) say(""); };
   cur.keys = {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },

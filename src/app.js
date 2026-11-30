@@ -163,6 +163,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Merkliste
   let later = [];
   const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
+  // Merkliste ändern: zuerst den gespeicherten Stand lesen, damit ein Eintrag aus einem anderen Fenster nicht verloren geht.
+  let laterChain = Promise.resolve(); // nacheinander: zwei schnelle Änderungen lesen nicht denselben alten Stand
+  const changeLater = (fn) => (laterChain = laterChain.catch(() => {}).then(async () => { const fresh = store.ready ? await store.getLater().catch(() => later) : later; await keepLater(fn(fresh)); }));
   // Heutiges Datum in der Zeit des Geräts (nicht UTC: sonst gilt kurz nach Mitternacht noch der Vortag)
   const today = () => { const d = now(), two = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
@@ -262,8 +265,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const wasCurrent = state.current?.id === id;
     if (wasCurrent) stopCurrent();
     const pictures = imageAssetIds(everyLesson().find((l) => l.id === id));
-    if (store.ready) await store.deleteLesson(id); else state.local.delete(id);
-    live.cancel(id); // entsteht sie noch, wird nichts mehr nachgespeichert
+    await live.cancel(id); // entsteht sie noch: nichts mehr nachspeichern und ein laufendes Speichern abwarten
+    try { if (store.ready) await store.deleteLesson(id); else state.local.delete(id); } catch (e) { live.resume(id); throw e; }
     await deleteImages(assets, pictures);
     state.lessons = state.lessons.filter((l) => l.id !== id);
     state.queue = state.queue.filter((q) => q.lessonId !== id);
@@ -311,11 +314,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
 
-  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => (win.location.hash || "#karte") === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready });
+  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => (win.location.hash || "#karte") === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, clock: () => now().getTime() });
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
+  const lessonCtx = { changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
   function showLesson() { mapView.clear(); showLessonView(lessonCtx); }
 
   // ---------- Karteikarten ----------
@@ -336,7 +339,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const settingsCtx = { keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
-  const mapCtx = { live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
+  const mapCtx = { changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------
@@ -400,9 +403,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       state.signatures.set(l.id, sig);
       const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id) ?? ""; state.edits.set(l.id, edit);
       if (live.skip(l.id, sig)) continue; // entsteht gerade in diesem Fenster: keine «neue Fassung»
+      // Entsteht sie in einem anderen Fenster, ist kein Zwischenstand und auch die fertige Fassung keine «neue Fassung»: der Fortschritt bleibt.
+      const other = live.other(l), grown = other === "done";
+      if (other === "draft") continue;
       // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
       const open = state.current?.id === l.id ? state.current : null;
-      if (open && old === sig && !state.importing) {
+      if (open && old === sig && !state.importing && !grown) {
         const fresh = validateLesson(l).lesson;
         if (sideOf(fresh) !== sideOf(open.lesson)) {
           // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
@@ -415,10 +421,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
           }
         }
       }
-      if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
+      if (old === undefined || (old === sig && !grown) || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
-      const edited = !!edit && edit !== wasEdit;
+      const edited = grown || (!!edit && edit !== wasEdit);
       if (!edited) store.resetProgress(l.id).catch(() => {});
       if (edited && state.current?.id === l.id && (win.location.hash || "#karte") === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
       else if (state.current?.id === l.id) {

@@ -38,7 +38,7 @@ export async function showSettings(ctx) {
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;
   const voiceSel = h("select", { id: "set-voice" });
   for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
-  voiceSel.value = s.voice;
+  voiceSel.value = ["claude", "system", "off"].includes(s.voice) ? s.voice : "claude";
   const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
   const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Karte" }), h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }));
   headSel.value = s.mapHeader === "full" ? "full" : "compact"; // Standard: kompakt
@@ -71,7 +71,9 @@ export async function showSettings(ctx) {
       h("span", { class: "meta", text: " Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern." }))),
     h("label", { class: "mode" }, purposeLearn, h("span", {}, h("strong", { text: "Lernen" }),
       h("span", { class: "meta", text: " Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder, die Landkarte zeigt, was fällig ist, und bei Fragen stellt der Lernbegleiter eine Rückfrage." }))));
-  const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false" });
+  const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false", "aria-describedby": "set-queue-task-hint" });
+  const TASK_HINT = "Die ID beginnt mit trig_, danach 6 bis 64 Buchstaben oder Ziffern. Sie wird erst gespeichert, wenn sie stimmt.";
+  const taskHint = h("p", { id: "set-queue-task-hint", class: "msg", role: "status" });
   const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
     onclick: () => { jumps.event("«App aktualisieren» gedrückt"); if (reload) reload(); else win.location.reload(); } });
   // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
@@ -106,16 +108,19 @@ export async function showSettings(ctx) {
     // Konnten die gespeicherten Einstellungen nicht geladen werden, zeigt das Formular nur Standardwerte: nichts überschreiben.
     if (store.ready && !settingsLoaded) { msg.textContent = "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst."; return; }
     const task = taskId.value.trim();
-    if (task && !TASK_ID.test(task)) { msg.textContent = "Die ID des geplanten Tasks beginnt mit trig_ und enthält nur Buchstaben und Ziffern."; return; }
+    // Eine ungültige ID hält die übrigen Einstellungen nicht auf: sie bleibt ungespeichert, der Hinweis steht beim Feld.
+    const badTask = !!task && !TASK_ID.test(task);
+    taskId.setAttribute("aria-invalid", badTask ? "true" : "false"); taskHint.textContent = badTask ? TASK_HINT : "";
     // Verglichen wird mit dem, was das Formular zuletzt zeigte – nicht mit dem Stand im Speicher: sonst schriebe die nächste Änderung
     // die noch angezeigten alten Werte über das, was ein anderes Fenster inzwischen geändert hat.
     const now = read();
+    if (badTask) now.queueTask = shown.queueTask;
     const patch = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(shown[k])));
     if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
     shown = now;
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
-    try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
+    try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
@@ -150,7 +155,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
     h("fieldset", { class: "group" }, h("legend", { text: "Technik" }),
-      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId)),
+      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint),
     msg);
   const extra = h("div", {});
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }),

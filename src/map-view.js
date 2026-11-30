@@ -34,13 +34,16 @@ export function createMapView(ctx) {
     deleteLesson(id, title);
     if (!home || i < 0) return;
     const to = next === null ? null : [...(doc.querySelector(onMap ? "svg.map" : "#lesson-list")?.querySelectorAll(sel) ?? [])].find((n) => n.getAttribute("data-id") === next);
+    if (!allLessons().length) { mapParts?.openForm?.(true); mapParts?.topic?.focus?.({ preventScroll: true }); return; } // die letzte Lektion: weiter mit einer neuen
     (to ?? doc.getElementById("map-search"))?.focus?.({ preventScroll: true });
   }
+  let drawn = 0; // jedes Neuzeichnen bekommt eine Nummer: ein älteres, das später fertig wird, zeichnet nicht über ein neueres
   async function refreshMap() {
     if (!mapParts) return;
-    const lessons = allLessons();
+    const mine = ++drawn;
     const [edges, positions, progress, extras] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {}), safe(() => store.listExtras(), null)]);
-    if (!mapParts) return;
+    if (!mapParts || mine !== drawn) return;
+    const lessons = allLessons(); // erst jetzt: der Stand nach dem Warten (gelöscht, zurückgeholt, neu)
     state.progress = progress; state.edges = edges;
     if (extras && store.ready) state.extras = extras;
     mapParts.empty.hidden = lessons.length > 0;
@@ -161,7 +164,7 @@ export function createMapView(ctx) {
     const searchBox = h("div", { id: "search-box" });
     let inside = [], insideKey = "[]";
     const openHit = (id, step) => openLesson(id, { play: false, startAt: step ?? undefined });
-    const applySearch = () => {
+    const applySearch = (scroll) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
       const q = search.value.trim().toLowerCase();
       const nodes = [...svg.querySelectorAll(".node")];
       let hitCount = 0, first = null;
@@ -176,7 +179,7 @@ export function createMapView(ctx) {
       if (key !== insideKey) { insideKey = key; searchBox.replaceChildren(renderSearch(doc, inside, openHit)); }
       const n = inside.reduce((k, r) => k + r.hits.length, 0);
       searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : n ? (n === 1 ? "1 Treffer im Inhalt" : `${n} Treffer im Inhalt`) : "Kein Treffer") : "";
-      if (first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (scroll === true && first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
       return nodes.filter((g) => g.classList.contains("hit"));
     };
     // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche auf der Karte vor.
@@ -186,7 +189,7 @@ export function createMapView(ctx) {
     search.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter") return;
       ev.preventDefault();
-      const found = applySearch();
+      const found = applySearch(true);
       if (found.length === 1) openLesson(found[0].getAttribute("data-id"), { play: true });
       else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });

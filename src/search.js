@@ -9,7 +9,7 @@ const MAX_LESSONS = 8, MAX_HITS = 3, SNIPPET = 120;
 function snippet(text, at, len) {
   if (text.length <= SNIPPET) return text;
   const from = Math.max(0, Math.min(at - 40, text.length - SNIPPET));
-  const cut = text.slice(from, from + SNIPPET - 2).trim();
+  const cut = text.slice(from, from + SNIPPET - 2).trim().replace(from > 0 ? /^[\s.,;:!?)\]]+/ : /^$/, ""); // kein «…. Die»
   return `${from > 0 ? "…" : ""}${cut}${from + SNIPPET - 2 < text.length ? "…" : ""}`.slice(0, SNIPPET + Math.max(0, len - SNIPPET));
 }
 

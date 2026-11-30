@@ -28,6 +28,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
         h("div", { class: "controls" }, h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) }),
           notes.keepButton(question.trim(), answer.text, stepIndex()))));
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
+      cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
       askInput.value = "";
       voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], {});
     } catch (e) { if (onLesson(cur)) say(messageOf(e)); }

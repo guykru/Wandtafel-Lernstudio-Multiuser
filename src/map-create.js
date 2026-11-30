@@ -17,6 +17,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
     try {
       const picked = Array.from(p.images?.files ?? []);
       if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
+      if (picked.length && (p.text.value.trim() || p.pdf.files?.length)) throw { code: "mixed_sources", message: "Nimm eine Quelle auf einmal: Bilder, Website, Text oder PDF. Leere die anderen Felder." };
       if (picked.length) {
         if (picked.length > 1 && !p.topic.value.trim()) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
         // Zurückhalten wird pro Datei-Objekt gemerkt; fehlt der Eintrag, wird nicht gesendet.
@@ -41,7 +42,8 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       }
       const file = p.pdf.files?.[0];
       let pdfText;
-      if (file && !p.url.value.trim()) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
+      if (file && (p.url.value.trim() || p.text.value.trim())) throw { code: "mixed_sources", message: "Nimm eine Quelle auf einmal: Website, Text oder PDF. Leere die anderen Felder." };
+      if (file) { say("Das PDF wird gelesen …"); pdfText = await extractPdfText(file); }
       const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
       const route = classifyInput(input);
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
@@ -75,11 +77,11 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
           onProgress: (pr) => say(`Die Tafel wird vorbereitet … ${progressNote(pr)}`), onDraft: (l, info) => { session.draft(l, info); } });
       } catch (e) {
         if (!session.hasDraft()) throw e;
-        await session.finish(null, { incomplete: true }); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion
-        if (parts() === p) say(""); else if (parts()) refreshMap();
+        const id = await session.finish(null, { incomplete: true }); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion
+        if (parts() === p) { say(""); if (!session.opened()) await openLesson(id, { play: true }); } else if (parts()) refreshMap();
         return;
       }
-      const opened = session.hasDraft();
+      const opened = session.opened();
       const id = await session.finish(result.lesson, { incomplete: result.incomplete, noAppendix: result.noAppendix });
       if (parts() === p) say("");
       if (opened) { if (parts()) refreshMap(); return; }

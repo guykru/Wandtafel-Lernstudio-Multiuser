@@ -6,7 +6,12 @@ const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
 const PDFJS_SRI = "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==";
 
 export function classifyInput({ topic, text, url, pdfText } = {}) {
-  const u = String(url ?? "").trim();
+  // Nur eine Quelle auf einmal: sonst würde eine still verworfen.
+  const filled = [String(url ?? "").trim(), String(text ?? "").trim(), String(pdfText ?? "").trim()].filter(Boolean).length;
+  if (filled > 1) throw { code: "mixed_sources", message: "Nimm eine Quelle auf einmal: Website, Text oder PDF. Leere die anderen Felder." };
+  // Eine Adresse allein im Themenfeld ist eine Website.
+  const lone = String(topic ?? "").trim();
+  const u = String(url ?? "").trim() || (!filled && /^https?:\/\/\S+$/i.test(lone) ? lone : "");
   if (u) {
     let ok = false;
     try { ok = new URL(u).protocol === "https:"; } catch { ok = false; }

@@ -10,7 +10,7 @@ const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true,
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {} }) {
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
-  let ended = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
+  let ended = false, heard = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
   let tail = false; // der letzte Satz ist gesprochen, der Ablauf am Schluss des Schritts läuft noch
@@ -73,7 +73,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
 
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
   function go(i, from = 0) {
-    gap = false; tail = false; ended = false;
+    gap = false; tail = false; ended = false; heard = false;
     const prevIndex = index;
     index = Math.max(0, Math.min(lastOf(), i));
     const my = ++token;
@@ -117,7 +117,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
       const wants = through || (auto && !waitsForUser(step));
-      if (through && index >= lastOf()) through = false; // am Stück angehört: am Schluss gilt wieder die normale Einstellung
+      if (through && index >= lastOf()) { through = false; heard = true; } // am Stück angehört: am Schluss gilt wieder die normale Einstellung (heard: falls die Lektion noch wächst)
       const onward = wants && index < lastOf();
       ended = wants && !onward;
       // In der Pause fertig geworden (Pause während des Ablaufs): «Wiedergabe» geht danach zum nächsten Schritt, nicht nochmals durch diesen.
@@ -163,13 +163,13 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
       else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
-    pause() { through = false; ended = false; if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
+    pause() { through = false; ended = false; heard = false; if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
-    stop() { through = false; ended = false; token++; speaking = false; tail = false; voice.stop(); setPlaying(false); },
+    stop() { through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); setPlaying(false); },
     // Die Lektion ist gewachsen: war die Wiedergabe von selbst am Ende angekommen, läuft sie in den neuen Schritt weiter.
-    more() { if (ended && !playing && index < lastOf()) go(index + 1); },
+    more() { if (ended && !playing && index < lastOf()) { const again = heard; go(index + 1); if (again) through = true; } },
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
     stepDone: () => finished && !speaking && !tail,
     state: () => ({ index, playing }),
