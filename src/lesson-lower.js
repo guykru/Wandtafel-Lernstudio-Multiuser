@@ -2,7 +2,7 @@
 // «Wird erwähnt in» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst.
 import { normalizeTitle } from "./schema.js";
 
-export function lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn }) {
+export function lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, watchBox = null }) {
   const { h, allLessons } = ctx;
   const out = [];
   if (lesson.terms.length) {
@@ -23,6 +23,7 @@ export function lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn }) {
           h("button", { type: "button", class: "tip", "aria-label": `${label}: ${t.topic}`, text: label, onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await branch(t.topic); } finally { b.disabled = false; } } }));
       }))));
   }
+  if (watchBox) out.push(watchBox);
   if (backBox) out.push(backBox);
   if (addBox) { const d = h("details", { id: "add-image", class: "low-add" }, h("summary", { text: "Bild als neuen Schritt hinzufügen" }), addBox); d.hidden = !!addBox.hidden; out.push(d); } // solange die Lektion entsteht: ganz verborgen
   out.push(h("p", { class: "low-delete" }, deleteBtn));
