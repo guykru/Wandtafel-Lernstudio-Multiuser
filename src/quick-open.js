@@ -1,0 +1,55 @@
+// Schnellsuche (Cmd+K / Ctrl+K): eine Lektion von überall finden und öffnen. Treffer im Titel zuerst, dann im Inhalt (search.js).
+// lessons(), extras(): der aktuelle Stand. open(id, step): Lektion öffnen (step = Schritt des Treffers oder null).
+import { searchContent } from "./search.js";
+
+const MAX = 8;
+export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) {
+  let items = [], at = 0, back = null;
+  const input = h("input", { type: "search", id: "quick-input", role: "combobox", "aria-expanded": "true", "aria-controls": "quick-list", "aria-autocomplete": "list", "aria-label": "Lektion suchen", placeholder: "Lektion oder Begriff suchen", autocomplete: "off" });
+  const list = h("ul", { id: "quick-list", role: "listbox", "aria-label": "Treffer" });
+  const status = h("p", { class: "meta", role: "status" });
+  const panel = h("div", { class: "quick-panel" }, input, list, status, h("p", { class: "meta", text: "↑ ↓ wählen · Enter öffnen · Escape schliessen" }));
+  const node = h("div", { id: "quick-open", class: "quick", role: "dialog", "aria-modal": "true", "aria-label": "Schnellsuche" }, panel);
+  node.hidden = true;
+
+  function find(query) {
+    const q = String(query ?? "").trim().toLowerCase();
+    const all = [...lessons()].filter((l) => l && typeof l === "object").sort((a, b) => String(a.title).localeCompare(String(b.title), "de"));
+    if (!q) return all.slice(0, MAX).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
+    const byTitle = all.filter((l) => String(l.title ?? "").toLowerCase().includes(q)).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
+    const seen = new Set(byTitle.map((r) => r.id));
+    const inside = searchContent(all, extras(), q).filter((r) => !seen.has(r.id)).map((r) => ({ id: r.id, title: r.title || "Lektion", step: r.hits[0]?.step ?? null, hint: r.hits[0] ? `${r.hits[0].where}: ${r.hits[0].text}` : "" }));
+    return [...byTitle, ...inside].slice(0, MAX);
+  }
+  function mark() {
+    [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === at ? "true" : "false"));
+    if (list.children[at]) input.setAttribute("aria-activedescendant", list.children[at].id); else input.removeAttribute("aria-activedescendant");
+    list.children[at]?.scrollIntoView?.({ block: "nearest" });
+  }
+  function draw() {
+    items = find(input.value); at = 0;
+    list.replaceChildren(...items.map((r, i) => h("li", { id: `quick-opt-${i}`, role: "option", onclick: () => choose(i) },
+      h("span", { class: "quick-title", translate: "no", text: r.title }), r.hint ? h("span", { class: "meta quick-hint", translate: "no", text: ` ${r.hint}` }) : null)));
+    status.textContent = items.length ? "" : (input.value.trim() ? "Nichts gefunden." : "Noch keine Lektionen.");
+    mark();
+  }
+  function hide(refocus = true) {
+    if (node.hidden) return;
+    node.hidden = true; input.blur();
+    if (refocus && back?.isConnected) back.focus?.({ preventScroll: true });
+    back = null;
+  }
+  function choose(i) { const r = items[i]; if (!r) return; hide(false); open(r.id, r.step); }
+  input.addEventListener("input", draw);
+  input.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); hide(); }
+    else if (ev.key === "Enter") { ev.preventDefault(); choose(at); }
+    else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); if (items.length) { at = (at + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; mark(); } }
+  });
+  node.addEventListener("click", (ev) => { if (ev.target === node) hide(); }); // Klick neben das Feld schliesst
+  return {
+    node, hide,
+    isOpen: () => !node.hidden,
+    show() { if (!node.hidden) { input.focus(); return; } back = doc.activeElement; input.value = ""; node.hidden = false; draw(); input.focus(); },
+  };
+}
