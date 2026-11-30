@@ -1,14 +1,16 @@
 // Anzeige der Warteschlange. Ein Eintrag, der zu lange «in Arbeit» ist, gilt wieder als offen.
 import { nextRun, formatRun } from "./sources.js";
 
-export const STALE_MS = 6 * 3600000;
+export const STALE_MS = 45 * 60000; // gleich wie im Task-Text (task/build-prompt.js)
 
 export function effectiveStatus(item, now = new Date()) {
   const s = item?.status;
   if (s === "done" || s === "error") return s;
   if (s === "working") {
     const started = Date.parse(item.startedAt ?? "");
-    return Number.isFinite(started) && now.getTime() - started < STALE_MS ? "working" : "open";
+    const age = now.getTime() - started;
+    // Liegt startedAt deutlich in der Zukunft, stimmt die Uhr des Tasks nicht: ein solcher Eintrag sperrt nicht.
+    return Number.isFinite(started) && age < STALE_MS && age > -15 * 60000 ? "working" : "open";
   }
   return "open";
 }
