@@ -10,12 +10,13 @@ import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, check
 import { renderScene, revealAll } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
+import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js";
 
 let offMenu = null;
 
 export function showLesson(ctx) {
-  const { markJump, setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
+  const { markJump, setVoiceNotice, INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, getLater, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setDictTarget, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
@@ -242,7 +243,9 @@ export function showLesson(ctx) {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
+    replay: () => replayBtn.click(), focus: () => focusBtn.click(), step: (i) => { if (i < lesson.steps.length) toStep(i); },
   };
+  onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no" });
   const editing = () => { if (!editBox.firstChild) return false; say("Speichere die Markierungen oder brich ab."); return true; };
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
@@ -344,10 +347,8 @@ export function showLesson(ctx) {
   }
 
   // Löschen mit Rückfrage in der Seite
-  const deleteBox = h("div", { id: "delete-box" });
-  const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen" });
-  deleteBtn.addEventListener("click", () => confirmDelete(deleteBox, { id: cur.id, title: lesson.title, say, returnFocus: deleteBtn,
-    after: () => { if ((win.location.hash || "#karte") === "#lektion") win.location.hash = "#karte"; } }));
+  // Kein Rückfragen: die Lektion verschwindet, oben steht 10 Sekunden lang «Rückgängig» (undo-delete.js).
+  const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen", onclick: () => deleteLesson(cur.id, lesson.title) });
 
   // Verzweigen
   let branching = false;
@@ -437,7 +438,7 @@ export function showLesson(ctx) {
     lesson.next.length ? h("section", { id: "next", "aria-label": "Tipps zum Weiterlernen" }, h("h3", { class: "hand", text: "Wie weiter?" }),
       ...lesson.next.map((t) => h("p", { translate: "no" }, h("button", { type: "button", class: "chip tip", text: t.topic, onclick: () => branch(t.topic) }),
         t.why ? h("span", { class: "meta", text: " " + t.why }) : null))) : null,
-    backBox, addBox, h("p", {}, deleteBtn), deleteBox].filter(Boolean));
+    backBox, addBox, h("p", {}, deleteBtn)].filter(Boolean));
   // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {

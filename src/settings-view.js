@@ -118,7 +118,9 @@ export async function showSettings(ctx) {
     try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
-  const read = () => ({ mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
+  const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
+  textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
+  const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
@@ -127,6 +129,7 @@ export async function showSettings(ctx) {
     h("fieldset", { class: "group" }, h("legend", { text: "Darstellung" }),
       h("label", {}, "Design", themeSel),
       h("label", {}, "Kopfbereich der Landkarte", headSel),
+      h("label", {}, "Textgrösse (Erklärtext, Begriffe)", textSel),
       modeBox,
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Zeichen-Animationen und ohne Blinken"),
       h("fieldset", { class: "modes", id: "anim-set" }, h("legend", { text: "Animationen" }), ...animBoxes.map(([, label, box], i) => h("label", { class: i ? "check sub" : "check" }, box, label)),
@@ -186,6 +189,7 @@ export async function showSettings(ctx) {
       let res, pics;
       try {
         pics = await restoreImages(dump, assets, await store.getImageMap().catch(() => ({}))); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
+        ctx.keepPending?.(); // vorgemerkte Löschungen gelten nicht für frisch eingelesene Lektionen
         try { res = await store.importAll(pics.dump); } catch (e) {
           // Nichts Verwaistes zurücklassen – aber Bilder behalten, auf die schon geschriebene Lektionen zeigen.
           const used = new Set((await store.listLessons().catch(() => pics.dump.lessons)).flatMap(imageAssetIds));

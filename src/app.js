@@ -17,12 +17,15 @@ import { cleanExtras, mergeCards } from "./extras.js";
 import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate } from "./messages.js";
-import { createConfirmDelete } from "./confirm-delete.js";
+import { createUndoDelete } from "./undo-delete.js";
+import { createQuickOpen } from "./quick-open.js";
+import { introBox } from "./intro.js";
+import { lessonAction } from "./keys.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
 
-export async function startApp({ claude, document: doc, now = () => new Date(), wait, shrink = shrinkImage, reload } = {}) {
+export async function startApp({ claude, document: doc, now = () => new Date(), wait, shrink = shrinkImage, reload, undoMs = 10000 } = {}) {
   const win = doc.defaultView;
   const root = doc.getElementById("app");
   const h = (tag, props = {}, ...children) => {
@@ -43,10 +46,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Gerüst
   const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, logoSvg(doc), h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
   // Designs zur Auswahl; die Wahl gilt sofort und wird gespeichert.
-  const THEMES = [["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["flexunite", "fleXunite"], ["modern", "Dunkel"]];
+  const THEMES = [["auto", "Automatisch (wie das System)"], ["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["flexunite", "fleXunite"], ["modern", "Dunkel"], ["paper", "Hell"]];
+  const systemLight = win.matchMedia?.("(prefers-color-scheme: light)"); // «Automatisch»: helles System → Hell, dunkles → Kreidetafel
   const applyTheme = (t) => {
     const theme = THEMES.some(([id]) => id === t) ? t : "chalk";
-    doc.documentElement.setAttribute("data-theme", theme);
+    doc.documentElement.setAttribute("data-theme", theme === "auto" ? (systemLight?.matches ? "paper" : "chalk") : theme);
     themeSel.value = theme;
     try { win.localStorage.setItem("wandtafel.theme", theme); } catch { /* nur Komfort */ }
     return theme;
@@ -55,6 +59,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let startTheme = "chalk";
   try { startTheme = win.localStorage.getItem("wandtafel.theme") || "chalk"; } catch { /* Standard */ }
   applyTheme(startTheme); // sofort, damit beim Laden nichts umspringt
+  systemLight?.addEventListener?.("change", () => { if (themeSel.value === "auto") applyTheme("auto"); });
   const navLinks = {};
   for (const [id, label] of Object.entries(VIEWS)) { navLinks[id] = h("a", { href: "#" + id, text: label }); nav.appendChild(navLinks[id]); }
   const bands = h("div", { id: "bands" });
@@ -142,7 +147,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   applyUiLanguage(state.settings.uiLanguage);
   // Animationen in Lektionen: jede Art lässt sich abschalten (Klasse am Wurzelelement, den Rest erledigt das CSS).
   const applyAnims = () => { for (const k of ["Flow", "State", "Swap", "Zoom", "Count", "Feedback"]) doc.documentElement.classList.toggle(`no-anim-${k.toLowerCase()}`, state.settings.anim === false || state.settings[`anim${k}`] === false); };
-  const applyCalm = (on) => { doc.documentElement.classList.toggle("calm", !!on); applyAnims(); }; // ruhige Darstellung: keine Animationen; die Schalter der Animationen gehen mit
+  const applyText = () => { const t = state.settings.textSize; if (t === "large" || t === "xlarge") doc.documentElement.setAttribute("data-text", t); else doc.documentElement.removeAttribute("data-text"); };
+  const applyCalm = (on) => { doc.documentElement.classList.toggle("calm", !!on); applyAnims(); applyText(); }; // ruhige Darstellung: keine Animationen; die Schalter der Animationen gehen mit
   // Ohne ausdrückliche Wahl folgt die ruhige Darstellung der Version.
   const calmOn = () => state.settings.calm ?? (state.settings.mode !== "normal");
   applyCalm(calmOn());
@@ -200,14 +206,16 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
+    const cmdK = (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K");
+    if (quick.isOpen()) { if (ev.key === "Escape") { ev.preventDefault(); quick.hide(); } else if (cmdK) { ev.preventDefault(); quick.show(); } return; } // offen: Tasten gehören der Schnellsuche
+    if (ev.key === "Escape" && doc.getElementById("intro")) { ev.preventDefault(); infoBtn.click(); return; }
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
-    const keys = state.current?.keys;
-    if (!keys || (win.location.hash || "#karte") !== "#lektion" || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.defaultPrevented) return;
-    const t = ev.target;
-    if (t?.closest?.("input, textarea, select, button, a, summary, [contenteditable], #edit-box")) return;
-    const act = { ArrowRight: keys.next, ArrowLeft: keys.prev, " ": keys.toggle }[ev.key];
-    if (!act) return;
-    ev.preventDefault(); act();
+    const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende
+    if (cmdK && !macField) { ev.preventDefault(); quick.show(); return; }
+    const keys = state.current?.keys, act = keys && (win.location.hash || "#karte") === "#lektion" ? lessonAction(ev) : null;
+    if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); return; }
+    const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
+    if (fn) { ev.preventDefault(); fn(); }
   });
 
   async function safe(fn, fallback) {
@@ -222,7 +230,10 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
   const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? []]); // was eine Teil-Aktualisierung ändert
-  const allLessons = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
+  // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
+  const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
+  const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
+  let undo = null;
 
   // Eigenes zu einer Lektion (Notizen, eigene Karten): im Zustand gehalten, damit jede Ansicht sofort damit rechnet.
   const extrasOf = (id) => cleanExtras(state.extras[id]);
@@ -240,6 +251,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     return id;
   }
   async function loadLesson(id) {
+    if (undo?.has(id)) return null; // zum Löschen vorgemerkt: gilt als weg
     const raw = store.ready ? await store.getLesson(id) : state.local.get(id);
     return raw ? { ...validateLesson(raw).lesson, id } : null;
   }
@@ -248,7 +260,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   async function removeLesson(id) {
     const wasCurrent = state.current?.id === id;
     if (wasCurrent) stopCurrent();
-    const pictures = imageAssetIds(allLessons().find((l) => l.id === id));
+    const pictures = imageAssetIds(everyLesson().find((l) => l.id === id));
     if (store.ready) await store.deleteLesson(id); else state.local.delete(id);
     await deleteImages(assets, pictures);
     state.lessons = state.lessons.filter((l) => l.id !== id);
@@ -258,7 +270,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (wasCurrent) state.current = null;
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
-  const confirmDelete = createConfirmDelete({ h, now, removeLesson, messageOf });
+  const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
+  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: () => { if (mapView?.active()) mapView.refresh(); }, say: (t, why) => band("undo-failed", [t, why]) });
+  const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if ((win.location.hash || "#karte") !== "#karte") win.location.hash = "#karte"; };
+  const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
+  root.appendChild(quick.node); nav.insertBefore(h("button", { type: "button", "data-act": "quick-open", title: "Schnellsuche (Cmd+K oder Ctrl+K)", text: "Suchen", onclick: () => quick.show() }), purposeBox);
+  // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
+  const infoBtn = h("button", { type: "button", class: "info-btn", "data-act": "intro", "aria-label": "So funktioniert die App", title: "So funktioniert die App", "aria-expanded": "false", text: "i" });
+  infoBtn.onclick = () => { const open = doc.getElementById("intro"); if (open) { const inside = open.contains(doc.activeElement); open.remove(); if (inside) infoBtn.focus(); } else { bands.after(introBox(h, { onClose: () => { infoBtn.setAttribute("aria-expanded", "false"); infoBtn.focus(); } })); doc.getElementById("intro").scrollIntoView?.({ block: "nearest" }); } infoBtn.setAttribute("aria-expanded", open ? "false" : "true"); };
+  nav.insertBefore(infoBtn, purposeBox);
 
   // ---------- Landkarte ----------
   // Die Ansicht liegt in map-view.js; sie wird weiter unten erzeugt, sobald alles da ist, was sie braucht.
@@ -277,6 +297,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let opening = 0;
   async function openLesson(id, { play = false, flash = "", startAt } = {}) {
     const mine = ++opening; // bei zwei schnellen Klicks zählt der letzte
+    undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
     if (mine !== opening) return;
     if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }
@@ -291,7 +312,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, confirmDelete, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
+  const lessonCtx = { markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
   function showLesson() { mapView.clear(); showLessonView(lessonCtx); }
 
   // ---------- Karteikarten ----------
@@ -309,7 +330,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
-  const settingsCtx = { band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  const settingsCtx = { keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   async function showSettings() { mapView.clear(); await showSettingsView(settingsCtx); }
 
   const mapCtx = { downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };

@@ -12,7 +12,7 @@ async function boot({ caps = {}, hash = "", prepare } = {}) {
   if (prepare) prepare(win);
   if (hash) win.location.hash = hash;
   const claude = { use: async (n) => caps[n] ?? null };
-  await startApp({ claude, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f });
+  await startApp({ claude, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
   await tick();
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
   const submit = (form) => form.dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
@@ -274,27 +274,14 @@ test("ohne eingebaute Stimmen fehlt die Auswahl und es steht ein Hinweis da", as
   assert.equal($("#set-system-voice"), null);
   assert.match($("#status").textContent, /Eingebaute Stimme: nicht verfügbar/);
 });
-test("Lektion löschen: erst Rückfrage, Abbrechen ändert nichts", async () => {
-  const db = seeded();
-  const { $, win } = await boot({ caps: { db } });
-  await openL1($, win);
-  assert.equal($('[data-act="delete-confirm"]'), null);
-  $('[data-act="delete"]').click(); await tick();
-  assert.match($("#delete-box").textContent, /«Azure Virtual Desktop» wirklich löschen\? Das lässt sich nicht rückgängig machen\./);
-  assert.equal(db.data.has("lessons/l1"), true);
-  $('[data-act="delete-cancel"]').click(); await tick();
-  assert.equal($('[data-act="delete-confirm"]'), null);
-  assert.equal(db.data.has("lessons/l1"), true);
-});
-test("Lektion löschen: Bestätigen entfernt sie und führt zur Landkarte; Unterlektion bleibt", async () => {
+test("Lektion löschen: nach der Frist für «Rückgängig» ist sie entfernt, die Landkarte steht da; Unterlektion bleibt", async () => {
   const db = seeded();
   db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
   db.data.set("edges/l1_l2", { from: "l1", to: "l2", term: "Scaling Plan" });
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "" });
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win);
-  $('[data-act="delete"]').click(); await tick();
-  $('[data-act="delete-confirm"]').click(); await tick(40);
+  $('[data-act="delete"]').click(); await tick(140);
   assert.equal(win.location.hash, "#karte");
   assert.equal(db.data.has("lessons/l1"), false);
   assert.equal(db.data.has("edges/l1_l2"), false);
@@ -308,8 +295,7 @@ test("Lektion löschen: Bestätigen entfernt sie und führt zur Landkarte; Unter
 test("Lektion löschen ohne Speicher entfernt sie aus der Sitzung", async () => {
   const { $, submit, win } = await boot({ caps: { sample: fakeSample([JSON.stringify(sampleLesson())]) } });
   $("#new-topic").value = "AVD"; submit($("#new-form")); await tick(40);
-  $('[data-act="delete"]').click(); await tick();
-  $('[data-act="delete-confirm"]').click(); await tick(40);
+  $('[data-act="delete"]').click(); await tick(140);
   assert.equal(win.location.hash, "#karte");
   assert.equal($("svg.map .node"), null);
 });
@@ -417,8 +403,10 @@ const NEXT = [{ topic: "Windows 365", why: "Cloud-PC als Alternative" }, { topic
 test("Landkarte zeigt Tipps aus den Lektionen, ohne schon vorhandene Themen", async () => {
   const db = seeded({ next: NEXT }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
   const { $, $$ } = await boot({ caps: { db, sample: fakeSample([]) } });
-  assert.deepEqual($$("#tips .tip").map((b) => b.textContent), ["Windows 365"]);
-  assert.match($("#tips").textContent, /Cloud-PC als Alternative/);
+  assert.deepEqual($$("#tips .tip-card .tip-title").map((b) => b.textContent), ["Windows 365"]);
+  assert.equal($("#tips .tip-card .tip").textContent, "Lektion erstellen");
+  assert.match($("#tips .tip-card").textContent, /Cloud-PC als Alternative/);
+  assert.equal($("#tips .tip-title").getAttribute("translate"), "no");
 });
 test("Klick auf einen Tipp erzeugt die Lektion und verbindet sie mit ihrer Herkunft", async () => {
   const db = seeded({ next: NEXT });
@@ -436,7 +424,7 @@ test("«Neue Tipps holen» fragt Claude, zeigt die Tipps und speichert sie", asy
   const { $, $$ } = await boot({ caps: { db, sample } });
   assert.equal($$("#tips .tip").length, 0);
   $('[data-act="more-tips"]').click(); await tick(30);
-  assert.deepEqual($$("#tips .tip").map((b) => b.textContent), ["Intune"]);
+  assert.deepEqual($$("#tips .tip-title").map((b) => b.textContent), ["Intune"]);
   assert.deepEqual(db.data.get("settings/tips").items, [{ topic: "Intune", why: "Geräteverwaltung" }]);
 });
 test("ohne Lektionen oder ohne Claude gibt es keinen Tipps-Knopf", async () => {
@@ -557,8 +545,7 @@ test("Lektion mit Bildern löschen entfernt auch die Bilder", async () => {
   const db = seededImage(); const assets = fakeAssets();
   const { $, win } = await boot({ caps: { db, assets } });
   await openL1($, win);
-  $('[data-act="delete"]').click(); await tick();
-  $('[data-act="delete-confirm"]').click(); await tick(40);
+  $('[data-act="delete"]').click(); await tick(140);
   assert.equal(db.data.has("lessons/l1"), false);
   assert.deepEqual(assets.deleted, ["asset900"]);
 });
@@ -848,7 +835,7 @@ test("Design-Knopf wechselt zwischen Kreidetafel und dunklem Design und merkt es
   const { $, win } = await boot({ caps: { db }, hash: "#profil" });
   const root = win.document.documentElement;
   assert.equal(root.getAttribute("data-theme"), "chalk");
-  assert.deepEqual([...$('[data-act="theme"]').options].map((o) => o.value), ["chalk", "slate", "flexunite", "modern"]);
+  assert.deepEqual([...$('[data-act="theme"]').options].map((o) => o.value), ["auto", "chalk", "slate", "flexunite", "modern", "paper"]);
   assert.equal($('[data-act="theme"]').value, "chalk");
   for (const t of ["modern", "slate", "flexunite"]) {
     pickTheme(win, $, t); await tick(30);
@@ -1813,7 +1800,7 @@ test("Lernbegleiter: im Modus Lernen eingeschaltet, im Modus Entdecken aus; eing
 test("Lernpfad: eine Lektion mit Unterlektionen erscheint als Pfad mit Stand; «Weiter» öffnet die nächste offene Lektion", async () => {
   const { $, win } = await learnSetup({}, (db) => { db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2, 3, 4], lastVisit: "2026-11-27T10:00:00.000Z" }); });
   assert.match($("#paths").textContent, /Azure Virtual Desktop/);
-  assert.match($("#paths").textContent, /1 von 2 Lektionen/);
+  assert.match($("#paths .path-count").textContent, /^1 von 2$/);
   $('#paths [data-act="path-next"]').click(); await tick(40);
   assert.equal(win.location.hash, "#lektion");
   assert.match($(".frame h2").textContent, /Host Pool/);
@@ -2007,11 +1994,19 @@ test("Lernpfade: höchstens drei offen, die zuletzt benutzten zuerst, der Rest a
   db.data.set("progress/k4", { lessonId: "k4", seen: [0], lastVisit: "2026-11-27T10:00:00.000Z" });
   db.data.set("progress/r2", { lessonId: "r2", seen: [0], lastVisit: "2026-11-26T10:00:00.000Z" });
   const { $, $$ } = await boot({ caps: { db, sample: fakeSample([]) } });
-  const top = $$("#paths > .path strong").map((n) => n.textContent);
-  assert.equal(top.length, 3);
-  assert.deepEqual(top.slice(0, 2), ["Wurzel 4", "Wurzel 2"]);
-  assert.equal($$("#paths details .path").length, 2);
-  assert.match($("#paths details summary").textContent, /2 weitere/);
+  const shown = () => $$("#paths .path").filter((r) => !r.hidden).map((r) => r.querySelector(".path-title").textContent);
+  assert.equal(shown().length, 3);
+  assert.deepEqual(shown().slice(0, 2), ["Wurzel 4", "Wurzel 2"]);
+  assert.match($("#paths .meta").textContent, /5 Pfade · 2 angefangen/);
+  const all = $('#paths [data-act="paths-all"]');
+  assert.equal(all.textContent, "Alle 5 zeigen"); assert.equal(all.getAttribute("aria-expanded"), "false");
+  all.click();
+  assert.equal(shown().length, 5);
+  assert.equal($('#paths [data-act="paths-all"]').textContent, "Weniger zeigen"); assert.equal($('#paths [data-act="paths-all"]').getAttribute("aria-expanded"), "true");
+  assert.equal($$("#paths .path-next.primary").length, 1, "nur der oberste offene Pfad ist hervorgehoben");
+  assert.match($("#paths .path-next").textContent, /^Weiter: /);
+  const bar = $("#paths .path .path-bar");
+  assert.equal(bar.getAttribute("role"), "img"); assert.match(bar.getAttribute("aria-label"), /von 2 Lektionen/);
 });
 test("Fokus behalten verträgt Kennungen mit Sonderzeichen", async () => {
   const db = fakeDb();
