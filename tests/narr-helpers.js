@@ -8,10 +8,12 @@ import { noWait, fakeTimer } from "./fakes.js";
 
 export const tick = () => new Promise((r) => setTimeout(r, 5));
 // Stimme aus: Satz 1 dauert 1680 ms («Benutzer» ab 4/28 → 240 ms, «meldet» → 780 ms), Satz 2 1500 ms («Host» ab 13/23 → 848 ms).
-export function setupNarr({ mode = "story", mutate, win = makeDom() } = {}) {
+export function setupNarr({ mode = "story", mutate, win = makeDom(), wrap = null } = {}) {
   const raw = sampleLesson(); if (mutate) mutate(raw);
   const { lesson } = validateLesson(raw);
   const svg = makeSvg(win);
+  const box = wrap ?? win.document.createElement("div"); box.classList.add("boardwrap"); if (!box.isConnected) win.document.body.appendChild(box);
+  box.appendChild(svg);
   const textEl = win.document.createElement("div"); win.document.body.appendChild(textEl);
   const demoEl = win.document.createElement("div");
   let release = () => {}; const gate = () => new Promise((r) => { release = r; });

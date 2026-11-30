@@ -58,7 +58,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
   // Vor den Lauschern der Ansicht: im ruhigen Modus spricht ein Element seinen Satz nochmals. Das Angebot «Mehr zu …»
   // der Ansicht kommt danach trotzdem (sie hält die Wiedergabe dafür nicht an), sonst wäre es im ruhigen Modus nicht mehr erreichbar.
   svg.addEventListener("click", (ev) => { const id = idOf(ev); if (clickable(id)) onReplay(lineOf(id)); }, true);
-  svg.addEventListener("keydown", (ev) => { if (ev.key !== "Enter" && ev.key !== " ") return; const id = idOf(ev); if (clickable(id)) onReplay(lineOf(id)); }, true);
+  svg.addEventListener("keydown", (ev) => { if (ev.key !== "Enter" && ev.key !== " ") return; const id = idOf(ev); if (clickable(id)) { ev.preventDefault(); onReplay(lineOf(id)); } }, true); // Leertaste: nicht rollen
 
   function number(id) {
     const e = plan.byId.get(id), g = byId(svg, id), b = boxes.get(id);

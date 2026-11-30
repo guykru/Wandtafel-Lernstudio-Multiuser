@@ -50,16 +50,19 @@ function setSub(svg, g, text, tight = false) {
 }
 
 const PLAY = {
-  // Pakete wandern nacheinander über die Pfeile.
-  flow(svg, a, quiet) {
+  // Pakete wandern nacheinander über die Pfeile. span: Dauer in ms, über die sie laufen (Erzählmodus: Rest des Satzes), sonst fest.
+  flow(svg, a, quiet, { span } = {}) {
     for (const n of svg.querySelectorAll(".packet")) n.remove();
     if (quiet) return;
-    (Array.isArray(a.along) ? a.along : []).forEach((id, i) => {
+    const along = Array.isArray(a.along) ? a.along : [];
+    const per = Number(span) > 0 ? Math.round(Math.max(300, Math.min(3000, span / Math.max(1, along.length)))) : 0;
+    along.forEach((id, i) => {
       const arrow = byId(svg, id), line = arrow?.querySelector("line");
       if (!line || arrow.classList.contains("hidden") || arrow.classList.contains("gone")) return; // über einen Pfeil, der nicht (mehr) dasteht, wandert nichts
       const dot = make(svg, "rect", { class: "packet", x: -9, y: -8, width: 18, height: 16, rx: 3, "aria-hidden": "true" });
       for (const k of ["x1", "y1", "x2", "y2"]) dot.style.setProperty(`--${k}`, `${line.getAttribute(k)}px`);
-      dot.style.animationDelay = `${(i * 0.9).toFixed(1)}s`;
+      dot.style.animationDelay = per ? `${i * per}ms` : `${(i * 0.9).toFixed(1)}s`;
+      if (per) dot.style.animationDuration = `${per}ms`;
       svg.appendChild(dot);
     });
   },
@@ -110,9 +113,9 @@ const PLAY = {
   },
 };
 
-export function playAnim(svg, anim, { quiet = false } = {}) {
+export function playAnim(svg, anim, { quiet = false, span } = {}) {
   const run = anim && typeof anim === "object" ? PLAY[anim.type] : null;
-  if (run) run(svg, anim, quiet);
+  if (run) run(svg, anim, quiet, { span });
 }
 // Vor dem Neuzeichnen: was an der Tafel selbst hängt, zurücknehmen (der Inhalt wird ohnehin neu gezeichnet).
 export function resetAnim(svg) {
