@@ -260,6 +260,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Löscht eine Lektion überall (Datenbank oder Sitzung) und räumt den Zustand auf.
   async function removeLesson(id) {
     const wasCurrent = state.current?.id === id;
+    live.cancel(id); // entsteht sie noch, wird nichts mehr nachgespeichert
     if (wasCurrent) stopCurrent();
     const pictures = imageAssetIds(everyLesson().find((l) => l.id === id));
     if (store.ready) await store.deleteLesson(id); else state.local.delete(id);

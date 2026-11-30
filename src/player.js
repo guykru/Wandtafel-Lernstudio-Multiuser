@@ -116,8 +116,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      if (through && index >= lastOf()) through = false; // am Stück angehört: am Schluss gilt wieder die normale Einstellung
       const wants = through || (auto && !waitsForUser(step));
+      if (through && index >= lastOf()) through = false; // am Stück angehört: am Schluss gilt wieder die normale Einstellung
       const onward = wants && index < lastOf();
       ended = wants && !onward;
       // In der Pause fertig geworden (Pause während des Ablaufs): «Wiedergabe» geht danach zum nächsten Schritt, nicht nochmals durch diesen.
@@ -163,13 +163,15 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
       else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
-    pause() { through = false; if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
+    pause() { through = false; ended = false; if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
-    stop() { through = false; token++; speaking = false; tail = false; voice.stop(); setPlaying(false); },
+    stop() { through = false; ended = false; token++; speaking = false; tail = false; voice.stop(); setPlaying(false); },
     // Die Lektion ist gewachsen: war die Wiedergabe von selbst am Ende angekommen, läuft sie in den neuen Schritt weiter.
     more() { if (ended && !playing && index < lastOf()) go(index + 1); },
+    // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
+    stepDone: () => finished && !speaking && !tail,
     state: () => ({ index, playing }),
     position: () => ({ index, line }),
   };

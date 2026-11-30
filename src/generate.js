@@ -236,11 +236,20 @@ function digestOf(steps) {
   }).join("\n");
 }
 
-// Der Plan (Liste der Schritt-Titel), sobald er im Antworttext vollständig steht.
+// Der Plan (Liste der Schritt-Titel), sobald er im Antworttext vollständig steht. Liest zeichengenau: ein «]» in einem Titel beendet die Liste nicht.
 function outlineIn(text) {
-  const m = /"outline"\s*:\s*(\[[^\]]*\])/.exec(String(text ?? ""));
+  const t = String(text ?? ""), m = /"outline"\s*:\s*\[/.exec(t);
   if (!m) return null;
-  try { const o = JSON.parse(m[1]); return Array.isArray(o) && o.length && o.every((t) => typeof t === "string") ? o.slice(0, MAX_STEPS) : null; } catch { return null; }
+  const from = m.index + m[0].length - 1;
+  let inString = false, escaped = false;
+  for (let i = from + 1; i < t.length; i++) {
+    const c = t[i];
+    if (inString) { if (escaped) escaped = false; else if (c === "\\") escaped = true; else if (c === '"') inString = false; continue; }
+    if (c === '"') inString = true;
+    else if (c === "]") { try { const o = JSON.parse(t.slice(from, i + 1)); return Array.isArray(o) && o.length && o.every((x) => typeof x === "string") ? o.slice(0, MAX_STEPS) : null; } catch { return null; } }
+    else if (c === "[" || c === "{") return null;
+  }
+  return null;
 }
 
 export async function generateQuick(sample, args) {
@@ -283,7 +292,11 @@ export async function generateQuick(sample, args) {
       // Enthält die Antwort den Anhang schon, braucht es keinen zweiten Aufruf.
       if (!raw.terms && !raw.cards) {
         startTail(outlineIn(JSON.stringify({ outline: raw.outline })) ?? raw.steps.map((st) => String(st?.title ?? "")).slice(0, MAX_STEPS));
-        addTail(raw, await tailP);
+        const titles = outlineIn(JSON.stringify({ outline: raw.outline })) ?? raw.steps.map((st) => String(st?.title ?? "")).slice(0, MAX_STEPS);
+        let t = await tailP;
+        // Der Anhang darf einmal scheitern (z. B. Limit, weil zwei Aufrufe nebeneinander liefen): ein zweiter Versuch nach den Schritten.
+        if (!t) { tailP = null; startTail(titles); t = await tailP; }
+        addTail(raw, t);
       }
     }
     // Abgeschnitten oder kaputt: die fertigen Schritte bleiben, nur der Rest wird nachgeholt.
@@ -329,8 +342,8 @@ export async function generateQuick(sample, args) {
     }
     incomplete = failed || open;
     // Kam kein Schlussteil an, holt ein eigener, kleiner Aufruf Begriffe, Karten und Tipps nach (läuft er schon, wird er abgewartet).
-    if (!closed && !failed && steps.length && (tailP || calls < MAX_CALLS)) {
-      startTail(outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? "")));
+    if (!closed && steps.length && (tailP || (!failed && calls < MAX_CALLS))) {
+      if (!failed) startTail(outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? "")));
       addTail(raw, await tailP); // scheitert er, sind die Schritte da; Begriffe und Karten fehlen dann
     }
   }
@@ -338,7 +351,8 @@ export async function generateQuick(sample, args) {
   // Bilder kommen nur über den Bild-Weg in eine Lektion, nie aus einer Antwort ohne Bild.
   for (const st of raw.steps) if (st && typeof st === "object") delete st.image;
   const { lesson, problems } = build(raw);
-  return { lesson, problems, incomplete };
+  // noAppendix: Begriffe und Karteikarten fehlen (der Anhang kam nicht an).
+  return { lesson, problems, incomplete, noAppendix: !lesson.terms.length && !lesson.cards.length };
 }
 
 export function buildTipsPrompt({ titles, profile }) {

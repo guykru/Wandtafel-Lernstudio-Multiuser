@@ -75,12 +75,12 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
           onProgress: (pr) => say(`Die Tafel wird vorbereitet … ${progressNote(pr)}`), onDraft: (l, info) => { session.draft(l, info); } });
       } catch (e) {
         if (!session.hasDraft()) throw e;
-        await session.finish(null, true); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion
+        await session.finish(null, { incomplete: true }); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion
         if (parts() === p) say(""); else if (parts()) refreshMap();
         return;
       }
       const opened = session.hasDraft();
-      const id = await session.finish(result.lesson, result.incomplete);
+      const id = await session.finish(result.lesson, { incomplete: result.incomplete, noAppendix: result.noAppendix });
       if (parts() === p) say("");
       if (opened) { if (parts()) refreshMap(); return; }
       if (parts() === p) {

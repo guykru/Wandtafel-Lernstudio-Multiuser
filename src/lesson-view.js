@@ -1,5 +1,6 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from "./schema.js";
+import { createGrowth } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
 import { deleteImages, imageUrl } from "./images.js";
@@ -33,9 +34,12 @@ export function showLesson(ctx) {
   setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
 
   // Vorhersehbar: vorab sagen, wie viel kommt und wie lange es etwa dauert (rund 2,3 Wörter pro Sekunde).
-  const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0);
-  const minutes = Math.max(1, Math.round(words / 2.3 / 60));
-  const plan = h("p", { id: "lesson-plan", class: "meta", text: `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · etwa ${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · du bestimmst das Tempo` });
+  const plan = h("p", { id: "lesson-plan", class: "meta" });
+  const showPlan = () => {
+    const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0), minutes = Math.max(1, Math.round(words / 2.3 / 60));
+    plan.textContent = `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · etwa ${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · du bestimmst das Tempo`;
+  };
+  showPlan();
   plan.hidden = !clearMode();
   const meta = h("p", { class: "meta" }, `${/^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? `Stand: ${formatDate(lesson.asOf)} · ` : ""}Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
   // Quellen: zugeklappt nur die Anzahl; die Liste erscheint erst beim Aufklappen.
@@ -92,13 +96,10 @@ export function showLesson(ctx) {
   const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
   const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: String(i + 1) }), h("span", { text: " " + st.title }));
   const stepBtns = lesson.steps.map((st, i) => { const b = stepBtn(st, i); stepList.appendChild(h("li", {}, b)); return b; });
-  // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben.
-  let planned = ctx.planOf?.(cur.id) ?? null;
-  const total = () => Math.max(lesson.steps.length, planned?.length ?? 0);
-  const pendingBtn = (title, i) => h("button", { type: "button", class: "pending", disabled: "", title: `${title} – wird noch geschrieben` }, h("b", { text: String(i + 1) }), h("span", { text: " " + title }));
-  const drawPending = () => { [...stepList.children].slice(lesson.steps.length).forEach((li) => li.remove()); for (let i = lesson.steps.length; i < total(); i++) stepList.appendChild(h("li", {}, pendingBtn(planned[i], i))); };
-  drawPending();
-  if (planned && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
+  // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben (lesson-grow.js).
+  const growth = createGrowth({ h, lesson, stepList, stepBtns, stepBtn, planned: ctx.planOf?.(cur.id) ?? null });
+  const total = growth.total;
+  if (growth.building() && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
   const showCount = (i) => {
     count.textContent = `Schritt ${i + 1} / ${total()} · ${seenSet.size} gesehen`;
     stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
@@ -107,7 +108,7 @@ export function showLesson(ctx) {
   const nextUp = h("p", { id: "next-up", class: "meta" });
   nextUp.hidden = !clearMode();
   const showNextUp = (i) => {
-    nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${i + 2} – ${lesson.steps[i + 1].title}` : i < total() - 1 ? `Als Nächstes: Schritt ${i + 2} – ${planned[i + 1]} (wird noch geschrieben)` : "Das ist der letzte Schritt. Danach endet die Lektion.";
+    nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${i + 2} – ${lesson.steps[i + 1].title}` : growth.pendingAfter(i) !== null ? `Als Nächstes: Schritt ${i + 2} – ${growth.pendingAfter(i)} (wird noch geschrieben)` : "Das ist der letzte Schritt. Danach endet die Lektion.";
   };
   // Gesamtbild: das Bild von Schritt 1 einblenden, um ein Detail einzuordnen
   const overviewBox = h("div", { id: "overview-box" });
@@ -240,23 +241,17 @@ export function showLesson(ctx) {
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
-    onState: (st) => { updatePlay(); if (!st.playing && cur.onIdle) setTimeout(() => { if (cur.onIdle && cur.canRefresh?.() !== false) cur.onIdle(); }, 0); } });
+    onState: (st) => {
+      updatePlay();
+      // Wartet ein Neuaufbau (der Anhang ist da): erst nach einem zu Ende gesprochenen Schritt, nie mitten in eine Pause oder Auswahl hinein.
+      if (!st.playing && cur.onIdle && player.stepDone()) setTimeout(() => { if (!cur.onIdle || moreBox.firstChild || cur.canRefresh?.() === false) return; const inside = view.contains(doc.activeElement); cur.onIdle(); if (inside) doc.querySelector('[data-act="play"]')?.focus?.({ preventScroll: true }); }, 0);
+    } });
   cur.player = player;
+  const afterGrowth = () => { const at = Math.min(player.state().index, lesson.steps.length - 1); if (at !== player.state().index) player.show(at); showCount(at); showNextUp(at); showPlan(); };
   // Die Lektion wächst: neue Schritte anhängen, ohne die Ansicht neu aufzubauen. War die Wiedergabe von selbst am Ende, läuft sie weiter.
-  cur.grow = (steps, outline) => {
-    if (Array.isArray(outline) && outline.length) planned = outline;
-    for (let k = lesson.steps.length; k < steps.length; k++) { lesson.steps.push(steps[k]); const b = stepBtn(steps[k], k); stepBtns.push(b); const li = stepList.children[k]; if (li) li.replaceChildren(b); else stepList.appendChild(h("li", {}, b)); }
-    drawPending();
-    const at = player.state().index; showCount(at); showNextUp(at);
-    player.more(); updatePlay();
-  };
-  // Das Entstehen ist zu Ende: der Anhang kommt in die Lektion, nie geschriebene Schritte verschwinden aus der Leiste.
-  cur.settle = (full) => {
-    cur.grow(full.steps, null); planned = null; drawPending();
-    Object.assign(lesson, { terms: full.terms, cards: full.cards, next: full.next, issues: full.issues, practice: full.practice });
-    const at = player.state().index; showCount(at); showNextUp(at);
-    if (/werden noch geschrieben/.test(msg.textContent)) say("");
-  };
+  cur.grow = (steps, outline) => { if (editing()) return; growth.grow(steps, outline); afterGrowth(); player.more(); updatePlay(); };
+  // Das Entstehen ist zu Ende: der Anhang kommt in die Lektion; «Neu erzeugen» und «Bild hinzufügen» sind wieder da.
+  cur.settle = (full) => { growth.settle(full); afterGrowth(); lockBuilding(false); if (/werden noch geschrieben/.test(msg.textContent)) say(""); };
   cur.keys = {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
@@ -406,7 +401,7 @@ export function showLesson(ctx) {
             const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
               onProgress: (p) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … ${progressNote(p)}`); } });
             // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht.
-            if (r.incomplete) { if (onLesson(cur)) say("Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals."); return; }
+            if (r.incomplete || (r.noAppendix && (lesson.cards.length || lesson.terms.length))) { if (onLesson(cur)) say("Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals."); return; }
             const full = { ...r.lesson, id: cur.id };
             // Eine schon erzeugte Anleitung bleibt erhalten.
             if (lesson.practice?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: lesson.practice.guide, guideVia: lesson.practice.guideVia };
@@ -420,7 +415,10 @@ export function showLesson(ctx) {
         h("button", { type: "button", text: "Abbrechen", onclick: () => { regenBox.replaceChildren(); regenBtn.focus?.(); } }))));
   } });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
-  regenBtn.hidden = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
+  const noRegen = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
+  // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.
+  function lockBuilding(on) { regenBtn.hidden = on || noRegen; if (addBox) addBox.hidden = on; }
+  lockBuilding(growth.building());
   const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
   cur.applyMode = () => {

@@ -70,6 +70,26 @@ test("scheitert der Anhang, bleibt die Lektion mit allen Schritten; ein Fehler i
   const { lesson, incomplete } = await generateQuick(sample, { ...args, onDraft: () => { throw new Error("x"); } });
   assert.equal(lesson.steps.length, L.steps.length); assert.equal(lesson.cards.length, 0); assert.equal(incomplete, false);
 });
+test("der Anhang darf einmal scheitern: ein zweiter Versuch folgt nach den Schritten; fehlt er ganz, meldet das Ergebnis noAppendix", async () => {
+  let tails = 0;
+  const sample = async (prompt, opts) => {
+    if (/Alle Schritte gibt es schon/.test(prompt)) { tails++; if (tails === 1) throw { code: "rate_limited" }; return { text: TAIL, truncated: false }; }
+    opts?.onText?.({ text: BODY.slice(0, BODY.indexOf('"steps"')) }); return { text: BODY, truncated: false };
+  };
+  const ok = await generateQuick(sample, args);
+  assert.equal(tails, 2); assert.equal(ok.lesson.cards.length, L.cards.length); assert.equal(ok.noAppendix, false);
+  const none = await generateQuick(streamer({ body: BODY, tail: null }), args);
+  assert.equal(none.noAppendix, true);
+});
+test("ein «]» in einem Titel des Plans beendet den Plan nicht: der Anhang startet trotzdem aus dem Antwortstrom", async () => {
+  const o = ["Teil [A] zuerst", ...outline.slice(1)];
+  const body = JSON.stringify({ title: L.title, topic: L.topic, cloud: true, outline: o, steps: L.steps });
+  const sample = streamer({ body, tail: TAIL, chunks: 12, bodyDelay: 2 });
+  const drafts = [];
+  await generateQuick(sample, { ...args, onDraft: (l, info) => drafts.push(info.outline) });
+  assert.ok(sample.calls.find((c) => c.isTail).at < sample.bodyDone);
+  assert.deepEqual(drafts.at(-1), o);
+});
 test("aus einer eigenen Unterlage: auch der Anhang bekommt die Unterlage", async () => {
   const sample = streamer({ body: BODY, tail: TAIL });
   await generateQuick(sample, { ...args, sourceText: "Geheimwort Zitronenfalter" });

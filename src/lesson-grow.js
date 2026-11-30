@@ -1,0 +1,37 @@
+// Eine Lektion, die noch entsteht («Sofort starten»): Die Schrittleiste zeigt geplante Schritte gesperrt und gibt sie einzeln frei.
+// lesson.steps wächst dabei an Ort; die Ansicht wird nicht neu aufgebaut. planned: Titel aller geplanten Schritte oder null.
+export function createGrowth({ h, lesson, stepList, stepBtns, stepBtn, planned = null }) {
+  const total = () => Math.max(lesson.steps.length, planned?.length ?? 0);
+  const pendingBtn = (title, i) => h("button", { type: "button", class: "pending", disabled: "", title: `${title} – wird noch geschrieben` }, h("b", { text: String(i + 1) }), h("span", { text: " " + title }));
+  function drawPending() {
+    [...stepList.children].slice(lesson.steps.length).forEach((li) => li.remove());
+    for (let i = lesson.steps.length; i < total(); i++) stepList.appendChild(h("li", {}, pendingBtn(planned[i], i)));
+  }
+  drawPending();
+  return {
+    total, building: () => planned !== null,
+    // Titel des nächsten, noch nicht geschriebenen Schritts nach Schritt i (oder null).
+    pendingAfter: (i) => (i >= lesson.steps.length - 1 && i < total() - 1 ? planned[i + 1] : null),
+    // Neue Schritte anhängen. Liefert, ob etwas dazukam.
+    grow(steps, outline) {
+      if (Array.isArray(outline) && outline.length) planned = outline;
+      const from = lesson.steps.length;
+      for (let k = from; k < steps.length; k++) {
+        lesson.steps.push(steps[k]);
+        const b = stepBtn(steps[k], k); stepBtns.push(b);
+        const li = stepList.children[k];
+        if (li) li.replaceChildren(b); else stepList.appendChild(h("li", {}, b));
+      }
+      drawPending();
+      return lesson.steps.length > from;
+    },
+    // Das Entstehen ist zu Ende: die fertige Lektion gilt. Geplante, nie geschriebene Schritte verschwinden; überzählige Entwurfs-Schritte auch.
+    settle(full) {
+      this.grow(full.steps, null);
+      planned = null;
+      if (full.steps.length < lesson.steps.length) { lesson.steps.length = full.steps.length; stepBtns.length = full.steps.length; }
+      drawPending();
+      Object.assign(lesson, { terms: full.terms, cards: full.cards, next: full.next, issues: full.issues, practice: full.practice });
+    },
+  };
+}
