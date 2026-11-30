@@ -1,13 +1,16 @@
 // Bildschritt: Screenshot mit anklickbaren Markierungen. Texte nur über textContent.
+// Inhalte aus der Lektion (Beschriftung, Erklärung) tragen translate="no"; die Texte der App («Markierung 1», Hinweise) werden übersetzt.
 export function renderImageStep(el, image, { url = "", onNext = () => {}, canNext = false, quiz = null } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const info = doc.createElement("div");
   info.className = "spotinfo"; info.setAttribute("aria-live", "polite");
-  const say = (label, text) => {
+  const keep = (n, own) => { if (own) n.setAttribute("translate", "no"); return n; };
+  // ownLabel / ownText: der Text stammt aus der Lektion
+  const say = (label, text, { ownLabel = false, ownText = false } = {}) => {
     info.replaceChildren();
-    if (label) { const l = doc.createElement("p"); l.className = "label hand"; l.textContent = label; info.appendChild(l); }
-    if (text) { const t = doc.createElement("p"); t.className = "text"; t.textContent = text; info.appendChild(t); }
+    if (label) { const l = keep(doc.createElement("p"), ownLabel); l.className = "label hand"; l.textContent = label; info.appendChild(l); }
+    if (text) { const t = keep(doc.createElement("p"), ownText); t.className = "text"; t.textContent = text; info.appendChild(t); }
   };
   if (!url) {
     const p = doc.createElement("p"); p.className = "meta"; p.textContent = "Das Bild ist hier nicht verfügbar.";
@@ -30,11 +33,12 @@ export function renderImageStep(el, image, { url = "", onNext = () => {}, canNex
     b.style.left = s.x + "%"; b.style.top = s.y + "%"; b.style.width = s.w + "%"; b.style.height = s.h + "%";
     // In einer Aufgabe verrät nichts die Lösung: keine Nummer, keine Beschriftung.
     b.setAttribute("aria-label", quiz ? `Stelle ${i + 1}` : s.label || `Markierung ${i + 1}`);
+    if (!quiz && s.label) b.setAttribute("translate", "no"); // Beschriftung aus der Lektion
     if (!quiz) { const n = doc.createElement("span"); n.className = "num"; n.textContent = String(i + 1); n.setAttribute("aria-hidden", "true"); b.appendChild(n); }
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
       if (quiz) { quiz.onPick(s.id); return; }
-      if (s.next && canNext) onNext(); else say(s.label || `Markierung ${i + 1}`, s.text);
+      if (s.next && canNext) onNext(); else say(s.label || `Markierung ${i + 1}`, s.text, { ownLabel: !!s.label, ownText: true });
     });
     shot.appendChild(b);
   });

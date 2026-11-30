@@ -249,7 +249,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
     ids = new Set(image.spots.map((sp) => sp.id));
     let imgLines = cleanLines(raw.lines, ids, ids, lang);
     const imgTitle = str(raw.title, where);
-    if (!imgLines.length) imgLines = [{ text: image.alt || imgTitle, language: "de", reveal: [] }];
+    if (!imgLines.length) imgLines = [{ text: image.alt || imgTitle, language: lang, reveal: [] }]; // Ersatzzeile in der Sprache der Lektion
     return { title: imgTitle, scene: { elements: [] }, lines: imgLines, demo: null, image, ...cleanCommands(raw.commands) };
   }
   if (isObj(raw.scene) && Array.isArray(raw.scene.elements)) {
@@ -264,7 +264,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   const kinds = { all, solid: stations, boxes };
   let lines = cleanLines(raw.lines, ids, all, lang, kinds);
   const title = str(raw.title, where);
-  if (!lines.length) lines = [{ text: title, language: "de", reveal: [] }];
+  if (!lines.length) lines = [{ text: title, language: lang, reveal: [] }]; // Ersatzzeile in der Sprache der Lektion
   const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
   const demo = cleanDemo(raw.demo, all);
   // Zoom verdeckt den Rest der Tafel: nur beim letzten Satz und nicht, wenn danach noch ein Ablauf oder eine Demo auf der Tafel spielt.

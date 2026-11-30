@@ -125,7 +125,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   if (!store.ready) bands.appendChild(h("div", { class: "band", role: "status", text: "Speichern ist hier nicht möglich. Lektionen gehen beim Schliessen verloren." }));
   if (!sample) bands.appendChild(h("div", { class: "band", role: "status", text: MESSAGES.no_sample }));
 
-  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), edits: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {}, mixed: false };
+  const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), edits: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {}, mixed: false, busy: new Map() }; // busy: laufende Arbeiten je Lektion (Neu erzeugen, Bild hinzufügen)
   // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
   const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
   const settingsLoaded = !!loadedSettings;
@@ -388,7 +388,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const name = where().slice(1);
     const id = VIEWS[name] ? name : "karte";
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
-    if (id !== "lektion") { stopCurrent(); setFocusMode(false); }
+    if (id !== "lektion") { stopCurrent(); setFocusMode(false); doc.getElementById("print-root")?.remove(); } // die Druckkopie des Spickzettels gehört zur Lektion
     if (id !== "karten") state.mixed = false;
     if (id !== "profil") settingsOpen++; // ein noch ladendes «Einstellungen» zeichnet danach nicht mehr
     if (id === "karte") mapView.show();

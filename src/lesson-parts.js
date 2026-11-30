@@ -56,15 +56,18 @@ export function sheetPart(ctx, lesson, id) {
   const { h, doc, win, downloads, translator, state, view, extrasOf } = ctx;
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const sheetBox = h("div", { id: "sheet-box" });
+  // Die Druckkopie gilt nur für den einen Druck: beim Neuaufbau, Zuklappen und nach dem Drucken kommt sie weg.
+  const dropPrint = () => doc.getElementById("print-root")?.remove();
+  dropPrint();
   const sheetBtn = h("button", { type: "button", "data-act": "sheet", "aria-pressed": "false", text: "Spickzettel", onclick: () => {
-    if (sheetBox.firstChild) { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); return; }
+    if (sheetBox.firstChild) { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); dropPrint(); return; }
     const sheetMsg = h("span", { id: "sheet-msg", class: "msg", role: "status" });
     const tools = h("div", { class: "controls sheet-tools" },
       h("button", { type: "button", "data-act": "sheet-print", text: "Drucken", onclick: () => {
         // Eine Kopie direkt unter body: beim Drucken ist nur sie sichtbar (siehe @media print).
-        doc.getElementById("print-root")?.remove();
+        dropPrint();
         const copy = sheetBox.querySelector("#sheet")?.cloneNode(true);
-        if (copy) { copy.removeAttribute("id"); doc.body.appendChild(h("div", { id: "print-root" }, copy)); }
+        if (copy) { copy.removeAttribute("id"); doc.body.appendChild(h("div", { id: "print-root" }, copy)); win.addEventListener?.("afterprint", dropPrint, { once: true }); }
         try { if (typeof win.print !== "function") throw new Error("no print"); win.print(); sheetMsg.textContent = "Öffnet sich kein Druckdialog, lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
         catch { sheetMsg.textContent = "Drucken ist in diesem Fenster nicht möglich. Lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
       } }),
@@ -74,7 +77,7 @@ export function sheetPart(ctx, lesson, id) {
         try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage, extrasOf(id)) }); sheetMsg.textContent = "Spickzettel übergeben."; }
         catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
       } }),
-      h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); doc.getElementById("print-root")?.remove(); view.querySelector("#lesson-more summary")?.focus(); } }), sheetMsg);
+      h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); dropPrint(); view.querySelector("#lesson-more summary")?.focus(); } }), sheetMsg);
     sheetBox.replaceChildren(tools, buildSheet(doc, lesson, extrasOf(id)));
     sheetBtn.setAttribute("aria-pressed", "true");
   } });
