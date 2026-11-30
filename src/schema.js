@@ -104,6 +104,9 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
   return { elements: out, ids: new Set(out.map((e) => e.id)) };
 }
 
+// Wirkung eines Zustands in «Ausprobieren»: höchstens drei kurze Punkte mit Richtung (↑ mehr, ↓ weniger).
+const cleanEffects = (v) => arr(v).filter((e) => isObj(e) && str(e.text).trim() && ["up", "down"].includes(e.dir)).slice(0, 3).map((e) => ({ text: e.text.trim().slice(0, 60), dir: e.dir }));
+const takeawayOf = (raw) => (str(raw.takeaway).trim() ? { takeaway: raw.takeaway.trim().slice(0, 200) } : {});
 function cleanDemo(raw, ids) {
   if (!isObj(raw)) return null;
   if (raw.type === "toggle") {
@@ -115,8 +118,10 @@ function cleanDemo(raw, ids) {
       when: Object.fromEntries(Object.entries(o.when).filter(([k, v]) => known.has(k) && typeof v === "boolean")),
       text: o.text,
       highlight: arr(o.highlight).filter((id) => ids.has(id)),
+      ...(cleanEffects(o.effects).length ? { effects: cleanEffects(o.effects) } : {}),
     }));
-    return { type: "toggle", prompt: str(raw.prompt), switches, outcomes, fallback: str(raw.fallback) };
+    const base = cleanEffects(raw.baseEffects);
+    return { type: "toggle", prompt: str(raw.prompt), switches, outcomes, fallback: str(raw.fallback), ...(base.length ? { baseEffects: base } : {}), ...takeawayOf(raw) };
   }
   if (raw.type === "window") {
     const screens = arr(raw.screens).filter((s) => isObj(s) && str(s.id)).map((s) => ({
@@ -128,7 +133,7 @@ function cleanDemo(raw, ids) {
     }));
     if (!screens.length) return null;
     const start = screens.some((s) => s.id === raw.start) ? raw.start : screens[0].id;
-    return { type: "window", title: str(raw.title), start, screens };
+    return { type: "window", title: str(raw.title), start, screens, ...takeawayOf(raw) };
   }
   if (raw.type === "slider") {
     // Regler: ein Wert, mehrere Bereiche mit je einer Folge
@@ -141,7 +146,7 @@ function cleanDemo(raw, ids) {
     const step = raw.step > 0 && raw.step <= max - min ? raw.step : 1;
     // Der Startwert liegt auf einer Stufe: sonst rückt ihn der Browser zurecht und «Zurücksetzen» stimmt nie.
     const snap = (v) => Number((min + Math.round((Math.max(min, Math.min(max, v)) - min) / step) * step).toFixed(6));
-    return { type: "slider", prompt: str(raw.prompt), label: str(raw.label).trim() || "Wert", unit: str(raw.unit).slice(0, 20), min, max, step, start: Math.min(max, snap(num(raw.start, min))), ranges };
+    return { type: "slider", prompt: str(raw.prompt), label: str(raw.label).trim() || "Wert", unit: str(raw.unit).slice(0, 20), min, max, step, start: Math.min(max, snap(num(raw.start, min))), ranges, ...takeawayOf(raw) };
   }
   return null;
 }
@@ -331,6 +336,9 @@ export function validateLesson(raw) {
     cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front, lang), back: side(c.back, lang) }))
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
+    // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
+    watch: r.status === "researched" ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && /^https:\/\/\S+$/.test(str(x.url))).slice(0, 3)
+      .map((x) => ({ title: x.title.trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).

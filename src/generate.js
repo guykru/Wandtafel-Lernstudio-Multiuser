@@ -34,7 +34,8 @@ export const LESSON_FORMAT = `{
 
 export const DEMO_FORMAT = `Demo-Formen (für "demo"):
 { "type": "toggle", "prompt": "Was passiert, wenn …?", "switches": [ { "id": "s1", "label": "Schalter", "on": false } ],
-  "outcomes": [ { "when": { "s1": true }, "text": "Folge in einem Satz", "highlight": ["a"] } ], "fallback": "Normalzustand in einem Satz" }
+  "outcomes": [ { "when": { "s1": true }, "text": "Folge in einem Satz", "highlight": ["a"], "effects": [ { "text": "CPU", "dir": "down" } ] } ], "fallback": "Normalzustand in einem Satz",
+  "baseEffects": [ { "text": "CPU", "dir": "up" } ], "takeaway": "Die Kernaussage der Demo in einem Satz" }
 { "type": "window", "title": "Fenstertitel", "start": "w1",
   "screens": [ { "id": "w1", "heading": "Abschnitt", "fields": [ { "label": "Feld", "value": "Wert" } ],
     "buttons": [ { "label": "Weiter", "goto": "w2" }, { "label": "Info", "goto": null, "note": "Hinweis in einem Satz" } ] } ] }
@@ -60,6 +61,7 @@ export const LESSON_RULES = `Regeln:
 - Symbole machen die Tafel anschaulich: Ein Kasten kann mit "icon" ein Symbol über der Beschriftung tragen, und "type": "icon" zeichnet ein freistehendes Symbol mit Beschriftung darunter (gut für Personen, Geräte, Dienste). Erlaubte Namen, nur diese: ${ICON_NAMES.join(", ")}. Setze ein Symbol nur, wenn es wirklich zum Inhalt passt (bei Themen ausserhalb der IT passt oft keines); nicht jeder Kasten braucht eines. "icon" ist optional.
 - Beschriftungen auf der Tafel sind kurz: "label" höchstens 3 Wörter, "sub" höchstens 5 Wörter, der "text" einer Notiz höchstens 8 Wörter; ein Bezeichner wie ein Registry-Wert oder ein Befehlsname zählt als ein Wort. Die Erklärung steht in den gesprochenen Zeilen.
 - Mindestens ein Schritt hat eine Demo. "toggle" zeigt Ursache und Folge; "slider" zeigt, wie sich eine Grösse auswirkt (z. B. Anzahl Benutzer, Auslastung, Wartezeit), mit 2 bis 5 Bereichen; "window" ist ein vereinfachtes, schematisches Einstellungsfenster, kein Nachbau einer echten Oberfläche.
+- Jede Demo hat "takeaway": die Kernaussage in einem Satz. Bei "toggle" mit genau einem Schalter stehen beide Zustände nebeneinander: "baseEffects" (Wirkung im Ausgangszustand) und "effects" der Folge nennen je 1 bis 3 kurze Stichworte mit "dir" "up" (mehr, steigt) oder "down" (weniger, sinkt). Keine erfundenen Zahlen; lass "effects" weg, wenn es keine klare Richtung gibt.
 - 4 bis 8 Einträge in "terms": Begriffe, die sich als eigene Lektion vertiefen lassen. 5 bis 8 Karteikarten in "cards".
 - 3 bis 5 Einträge in "next": Themen, die über diese Lektion hinausführen und sich als Nächstes lohnen (Nachbarthemen, der nächste Schritt in die Tiefe, eine sinnvolle Alternative). Keine Wiederholung der Begriffe aus "terms". "topic" ist ein kurzer Titel, "why" ein Satz.
 - Produktnamen: Prüfe bei jedem Produkt, Dienst und Feature, das du nennst, ob es umbenannt wurde. Verwende überall den aktuellen Namen und nenne beim ersten Vorkommen im gesprochenen Text einmal den früheren dazu, in der Sprache der Lektion (deutsch: «Microsoft Entra ID, früher Azure Active Directory»; englisch: «Microsoft Entra ID, formerly Azure Active Directory»). Fragt das Thema nach einem alten Namen, sag im ersten Schritt, wie es heute heisst. Bist du beim aktuellen Namen nicht sicher, sag das in einem Satz, statt zu raten. Erfinde keine Umbenennung.

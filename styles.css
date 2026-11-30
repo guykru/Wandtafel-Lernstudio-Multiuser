@@ -771,3 +771,25 @@ svg.board .gone.now { transition: none; }
 .search-more > summary { cursor: pointer; font-size: 14px; color: var(--chalk-dim); }
 .search-more[open] > summary { color: var(--accent); margin-bottom: 6px; }
 .search-hit mark, .suggest mark, #quick-list mark { background: var(--accent-mid); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+/* «Ausprobieren» Variante A (30.11.2026): Vorher/Nachher nebeneinander, Merksatz, «Echt ansehen» */
+.demo .demo-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 4px; }
+.demo .demo-state { border: 1px solid color-mix(in srgb, var(--line) 50%, transparent); border-radius: 10px; padding: 10px 12px; opacity: .75; }
+.demo .demo-state.on { opacity: 1; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.demo .state-head { margin: 0 0 4px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--chalk-dim); }
+.demo .state-on { font-weight: 700; color: var(--chalk); }
+.demo .demo-state.on .state-on { color: var(--accent); }
+.demo .state-text { margin: 0; }
+.demo .effects { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.9rem; }
+.demo .effects .up { color: #F2A07B; } .demo .effects .down { color: #8FD19E; }
+:root[data-theme="paper"] .demo .effects .up { color: #A0471C; } :root[data-theme="paper"] .demo .effects .down { color: #1E7A3A; }
+.demo .demo-take { margin: 12px 0 0; padding: 6px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
+.demo .demo-real { margin-top: 14px; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--line) 60%, transparent); }
+.demo .demo-real h4 { margin: 0 0 8px; font-size: 0.95rem; }
+.demo .real-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo .real-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; color: var(--chalk); text-decoration: none; font-size: 0.9rem; }
+.demo .real-link:hover, .demo .real-link:focus-visible { border-color: var(--accent); color: var(--accent); }
+.demo .real-note { font-size: 0.75rem; color: var(--chalk-dim); }
+.demo .demo-real > .meta { margin: 6px 0 0; }
+@media (max-width: 600px) { .demo .demo-compare { grid-template-columns: minmax(0, 1fr); } }
+@media print { .demo .demo-real { display: none; } }
