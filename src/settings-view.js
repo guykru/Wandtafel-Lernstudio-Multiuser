@@ -133,9 +133,9 @@ export async function showSettings(ctx) {
   const extra = h("div", { class: "tech-extra" });
   const count = (boxes) => boxes.filter(([, , b]) => b.checked).length;
   const animSum = h("summary", {}), aidSum = h("summary", {});
-  const sums = () => { animSum.textContent = `Animationen einzeln (${count(animBoxes.slice(1))} von ${animBoxes.length - 1} ein)`; aidSum.textContent = `Lernhilfen im Modus «Lernen» (${count(aidBoxes)} von ${aidBoxes.length} ein)`; };
+  const sums = () => { animSum.textContent = `Animationen einzeln (${calm.checked || !animBoxes[0][2].checked ? 0 : count(animBoxes.slice(1))} von ${animBoxes.length - 1} ein)`; /* gesperrte zählen nicht */ aidSum.textContent = `Lernhilfen im Modus «Lernen» (${count(aidBoxes)} von ${aidBoxes.length} ein)`; };
   sums();
-  const group = (id, legend, ...kids) => h("fieldset", { class: "group", id }, h("legend", { text: legend }), ...kids);
+  const group = (id, legend, ...kids) => h("fieldset", { class: "group", id, tabindex: "-1" }, h("legend", { text: legend }), ...kids);
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); },
     onchange: (ev) => { sums(); if (ev.target?.id === "backup-file") return; save(); } }, // die Sicherungsdatei ist keine Einstellung
     group("set-look", "Aussehen",
@@ -163,12 +163,11 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
     group("set-tech", "Daten und Technik",
-      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, extra),
-    msg);
+      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, extra));
   const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]];
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
-    onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.querySelector("select, input, button, summary")?.focus?.({ preventScroll: true }); } })));
-  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, form));
+    onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));
+  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, msg, form));
   shown = read(); // Ausgangsstand des Formulars
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
@@ -242,12 +241,12 @@ export async function showSettings(ctx) {
     } catch (e) { backupMsg.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
   } });
   if (store.ready) {
-    extra.appendChild(h("h4", { text: "Sicherung" }));
+    extra.appendChild(h("h3", { text: "Sicherung" }));
     extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allem: Lektionen und eigene Bilder, Notizen und eigene Karten, Landkarte, Fortschritt, offene Warteschlange, Tipps und Einstellungen." }));
     extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filepick" }, "Sicherung einlesen: ", backupFile)));
     extra.appendChild(backupMsg);
   }
-  extra.appendChild(h("h4", { text: "App aktualisieren" }));
+  extra.appendChild(h("h3", { text: "App aktualisieren" }));
   extra.appendChild(h("p", { class: "meta", text: "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten." }));
   extra.appendChild(h("p", {}, updateBtn));
   const FEATURES = [voice.available().includes("claude"), hasSystem, dictation.available, !!sample, store.ready, fullscreen.enabled(), !!assets, canSendImages];

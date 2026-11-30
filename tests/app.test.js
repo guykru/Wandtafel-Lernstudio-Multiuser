@@ -1411,7 +1411,7 @@ test("die Landkarte erklärt mit einer Legende, woran man recherchierte Lektione
 });
 
 // ---------- Paket 4: Einstellungen gegliedert, Probleme einklappbar, Version greift sofort ----------
-test("Einstellungen sind in Abschnitte gegliedert; das Design steht im Abschnitt «Darstellung»", async () => {
+test("Einstellungen sind in Abschnitte gegliedert; das Design steht im Abschnitt «Aussehen»", async () => {
   const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
   assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme und Wiedergabe", "Daten und Technik"]);
   assert.ok($('#settings-form fieldset.group [data-act="theme"]'));
@@ -1426,7 +1426,7 @@ test("Einstellungen aufgeräumt (Mockup 30.11.2026): Sprungmarken, Themen zusamm
   const tech = group("Daten und Technik");
   for (const id of ["#set-queue-task", "#backup-file", '[data-act="update"]', "#status", "#voice-log", "#jump-log"]) assert.ok(tech.contains($(id)), id);
   assert.equal($("#anim-more").tagName, "DETAILS"); assert.equal($("#anim-more").open, false); assert.ok($("#anim-more").contains($("#set-animFlow")));
-  assert.match($("#anim-more > summary").textContent, /Animationen einzeln \(6 von 6 ein\)/);
+  assert.match($("#anim-more > summary").textContent, /Animationen einzeln \(0 von 6 ein\)/); // Standard «Klar strukturiert»: ruhige Darstellung an, gesperrte Schalter zählen nicht
   assert.equal($("#aids-more").open, false); assert.match($("#aids-more > summary").textContent, /Lernhilfen im Modus «Lernen» \(5 von 5 ein\)/);
   assert.equal($("#status").closest("details")?.open, false);
   assert.match($("#status").closest("details").querySelector("summary").textContent, /Dieses Fenster: \d von 8 Funktionen verfügbar/);

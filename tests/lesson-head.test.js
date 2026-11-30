@@ -62,3 +62,9 @@ test("«Inhalt» klappt das Inhaltsverzeichnis zu; das bleibt beim nächsten Öf
   $('[data-act="toc"]').click(); await tick();
   assert.equal($("#steps").hidden, false);
 });
+test("Fokusmodus blendet den Kopf der Lektion aus (CSS-Regel intakt)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /:root\.focus-mode \.frame > \.lesson-info \{ display: none; \}/);
+  assert.doesNotMatch(css, /> \n/, "keine abgeschnittene Selektorzeile");
+});
