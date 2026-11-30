@@ -7,13 +7,16 @@ import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 
 export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
   const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue } = ctx;
-  let creating = false;
+  let creating = null; // die laufende Erstellung (ein eigenes Objekt je Aufruf): nur sie gibt das Formular wieder frei
+  const spans = (list) => list.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })]); // je Satz ein Element
   async function createFromInput() {
     const p = parts();
     if (!p) return;
     if (creating) { p.msg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
-    const say = (t) => { p.msg.textContent = t; };
-    creating = true;
+    // t: ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die englische Oberfläche jeden übersetzt)
+    const say = (t) => { if (Array.isArray(t)) p.msg.replaceChildren(...spans(t)); else p.msg.textContent = t; };
+    const me = {};
+    creating = me;
     try {
       const picked = Array.from(p.images?.files ?? []);
       if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
@@ -25,18 +28,22 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         const held = new Map(picked.map((f, i) => [f, boxes[i] ? boxes[i].checked : true]));
         const { images: stored, problems } = await storeImages(picked, say);
         const ids = stored.map((im) => im.assetId);
-        let id;
+        let id, incomplete = false;
         try {
           say("Die Bilder werden angeschaut und die Tafel vorbereitet …");
           const result = await generateFromImages(sample, { topic: p.topic.value, profile: profile(), today: today(), language: contentLanguage(), clear: clearMode(),
             images: stored.map((im) => ({ assetId: im.assetId, blob: im.blob, send: canSendImages && held.get(im.file) === false })) });
-          id = await keepLesson(result.lesson);
+          id = await keepLesson(result.lesson); incomplete = !!result.incomplete;
           // Bilder, die es nicht in die Lektion geschafft haben, bleiben nicht liegen.
           const kept = new Set(imageAssetIds(result.lesson));
           await deleteImages(assets, ids.filter((x) => !kept.has(x)));
         } catch (e) { await deleteImages(assets, ids); throw e; }
         p.images.value = ""; p.imageList.replaceChildren(); p.topic.value = "";
-        if (parts() === p) { await openLesson(id, { play: true }); if (problems.length && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = problems.join(" "); } }
+        if (parts() === p) {
+          await openLesson(id, { play: true });
+          const note = [...problems, ...(incomplete ? ["Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."] : [])]; // abgeschnittene Antwort (generateFromImages)
+          if (note.length && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.replaceChildren(...spans(note)); }
+        }
         else if (parts()) refreshMap();
         return;
       }
@@ -54,8 +61,14 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();
-        say("In der Warteschlange."); say(`In der Warteschlange. ${await startQueue()}`); // gleich anstossen statt auf den nächsten Lauf zu warten
+        // Felder leeren und das Formular freigeben, bevor auf den Start des Tasks gewartet wird: der kann dauern,
+        // und was inzwischen eingetippt oder erstellt wird, soll weder gelöscht noch als «entsteht gerade» abgewiesen werden.
         p.url.value = ""; p.text.value = ""; p.topic.value = ""; p.pdf.value = "";
+        say("In der Warteschlange.");
+        const shown = p.msg.firstChild;
+        if (creating === me) creating = null;
+        const started = await startQueue(); // gleich anstossen statt auf den nächsten Lauf zu warten
+        if (parts() === p && p.msg.firstChild === shown) say(["In der Warteschlange.", started]); // nur, wenn Ansicht und Meldung noch dieselben sind
         return;
       }
       // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.
@@ -89,7 +102,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         await openLesson(id, { play: true });
         if (result.incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
       } else if (parts()) refreshMap();
-    } catch (e) { say(messageOf(e)); } finally { creating = false; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; } // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
+    } catch (e) { say(messageOf(e)); } finally { if (creating === me) creating = null; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; } // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
   }
   return createFromInput;
 }

@@ -75,6 +75,19 @@ export async function showSettings(ctx) {
   const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false", "aria-describedby": "set-queue-task-hint" });
   const TASK_HINT = "Die ID beginnt mit trig_, danach 6 bis 64 Buchstaben oder Ziffern. Sie wird erst gespeichert, wenn sie stimmt.";
   const taskHint = h("p", { id: "set-queue-task-hint", class: "msg", role: "status" });
+  // Sicherheit (Prüfung 6): Steht in den Einstellungen eine ID, die dieses Gerät nicht kennt (anderswo geändert), startet «Jetzt abarbeiten» sie erst nach Bestätigen.
+  const taskConfirm = h("p", { id: "set-queue-task-confirm", class: "note" });
+  const showConfirm = () => {
+    const id = ctx.queueTaskId?.() ?? "";
+    if (!id || ctx.taskTrusted?.() !== false) { taskConfirm.replaceChildren(); taskConfirm.hidden = true; return; }
+    taskConfirm.hidden = false;
+    // Bestätigt wird genau die ID, die beim Zeichnen zu sehen war; hat sie sich inzwischen geändert, wird nur neu gezeichnet.
+    taskConfirm.replaceChildren(h("span", { text: "Die Task-ID wurde geändert. Prüf sie und bestätige sie, damit «Jetzt abarbeiten» diesen Task startet." }), " ",
+      h("button", { type: "button", "data-act": "confirm-task", text: "Bestätigen", onclick: () => {
+        if ((ctx.queueTaskId?.() ?? "") === id) { ctx.confirmTask?.(id); msg.textContent = "Gespeichert"; }
+        showConfirm();
+      } }));
+  };
   const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",
     onclick: () => { jumps.event("«App aktualisieren» gedrückt"); if (reload) reload(); else win.location.reload(); } });
   // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
@@ -121,7 +134,10 @@ export async function showSettings(ctx) {
     shown = now;
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
-    try { if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch }; msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
+    try {
+      if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
+      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
+      msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
@@ -164,12 +180,13 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
     group("set-tech", "Daten und Technik",
-      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, renewBox(ctx), extra));
+      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, renewBox(ctx), extra));
   const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]];
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, msg, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
     onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, form));
   shown = read(); // Ausgangsstand des Formulars
+  showConfirm();
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
   // Jeder Satz als eigenes Stück: so lässt sich jeder für sich übersetzen.

@@ -2,11 +2,13 @@
 const GUARD = 120000; // so lange nach einem Start kein zweiter: der laufende Task soll nicht doppelt angestossen werden
 
 // mcp: Connector-Zugang der App (oder null). task: { server, tool }. taskId(): ID des geplanten Tasks oder "". hasOpen(): steht noch etwas Offenes in der Warteschlange?
-export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, later = (fn, ms) => setTimeout(fn, ms), timeoutMs = 20000 }) {
+// trusted(): hat dieses Gerät die ID bestätigt? (Sicherheit, Prüfung 6: die ID steht in der Datenbank, dorthin könnte ein manipulierter Task schreiben)
+export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, later = (fn, ms) => setTimeout(fn, ms), timeoutMs = 20000 }) {
   let firedAt = -Infinity, busy = false, follow = false;
   async function fire() {
     if (busy || now() - firedAt < GUARD) return "recent";
     if (!taskId()) return "no_task";
+    if (!trusted()) return "task_changed";
     if (!mcp) return "no_mcp";
     busy = true;
     try {
@@ -45,6 +47,7 @@ export function runText(state, next = "") {
     started: "Der Lauf ist gestartet. Recherchierte Lektionen erscheinen in einigen Minuten von selbst.",
     queued: "Ein Lauf wurde eben gestartet. Dein Auftrag kommt gleich danach in einem zweiten Lauf an die Reihe.",
     recent: "Der Lauf wurde eben gestartet. Gib ihm ein paar Minuten.",
+    task_changed: "Die Task-ID wurde geändert. Bestätige sie in den Einstellungen unter «Daten und Technik».",
     no_task: "Es ist noch kein geplanter Task eingetragen. Trag seine ID in den Einstellungen unter «Geplanter Task» ein.",
     no_mcp: `Sofort starten ist in diesem Fenster nicht möglich.${wait}`,
     not_connected: `Der Connector «Claude Code Remote» ist in diesem Fenster nicht verbunden.${wait}`,

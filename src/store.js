@@ -2,13 +2,21 @@
 import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
+import { LENGTHS } from "./generate.js";
 
 export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocOpen: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], mapHeader: ["compact", "full"],
   purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"] };
+const QUEUE_ALLOWED = { length: LENGTHS, language: ["de", "en"], mode: ["clear", "normal"] };
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300 };
 export const TEXT_PART = 20000;
+// Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
+export function profileOf(settings) {
+  const known = settings?.profileOn ? String(settings.profile ?? "").trim() : "";
+  const likes = String(settings?.interests ?? "").trim();
+  return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
+}
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const newId = () => globalThis.crypto.randomUUID();
@@ -27,7 +35,8 @@ const cleanCards = (raw) => {
 // Was beim Schreiben der gesehenen Schritte erhalten bleibt
 const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(cards).length ? { cards } : {}; };
 
-export function createStore(rawDb, { now = () => new Date() } = {}) {
+// later: für die verzögerte zweite Prüfung der Extras (Tests können sie ersetzen)
+export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); } } = {}) {
   // Die Landkarte fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
   // jeder eigene Schreibvorgang in eine Sammlung macht deren Liste sofort wieder frisch.
   const memo = new Map();
@@ -46,7 +55,8 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       const d = rawDb.doc(path);
       // Vor und nach dem Schreiben vergessen: wer während des Schreibens liest, soll danach keinen alten Stand behalten.
       const fresh = (p) => { forget(path); return Promise.resolve(p).finally(() => forget(path)); };
-      return { get: () => d.get(), set: (v) => fresh(d.set(v)), update: (v) => fresh(d.update(v)), delete: () => fresh(d.delete()) };
+      return { get: () => d.get(), set: (v) => fresh(d.set(v)), update: (v) => fresh(d.update(v)), delete: () => fresh(d.delete()),
+        ...(typeof d.acquire === "function" ? { acquire: (o) => d.acquire(o) } : {}) }; // kurze Sperre, falls die db sie kennt
     },
     collection: (name) => rawDb.collection(name),
   };
@@ -100,6 +110,50 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     const edge = (await all("edges")).find((e) => normalizeTitle(e.term) === key && ids.has(e.to));
     return edge ? edge.to : null;
   }
+  // Fortschritt: nur die eigenen Felder schreiben (update), damit ein anderes Fenster, das gleichzeitig andere Felder ändert
+  // (gesehene Schritte hier, Kartenstand dort), nichts verliert. update der echten db verlangt das Dokument (sonst invalid_argument)
+  // und führt verschachtelte Objekte rekursiv zusammen: Wer einen Schlüssel entfernen will, schreibt das Ganze (siehe moveCardState).
+  const holder = newId(); // Halter der kurzen Sperre beim Anlegen (acquire), je Fenster
+  const gone = (e) => ["invalid_argument", "not_found"].includes(e?.code);
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); // kurz und begrenzt (nicht unref: sonst endete ein Warten unter Node nie)
+  async function writeProgress(lessonId, fields) {
+    const ref = db.doc(`progress/${lessonId}`), data = clone({ lessonId, ...fields });
+    const tryUpdate = async () => {
+      if (!(await ref.get()).exists) return false;
+      try { await ref.update(data); return true; } catch (e) { if (gone(e) && !(await ref.get()).exists) return false; throw e; } // inzwischen gelöscht: neu anlegen
+    };
+    if (await tryUpdate()) return;
+    // Anlegen: ohne Ersatzwerte, nur die eigenen Felder. Legen zwei Fenster gleichzeitig an, gewönne sonst das zweite set und das erste ginge verloren.
+    // Mit Sperre (acquire): nur wer sie hat, legt an; die anderen warten kurz und führen dann per update zusammen.
+    if (typeof ref.acquire === "function") {
+      for (let i = 0; i < 40; i++) {
+        let lease = null;
+        try { lease = await ref.acquire({ holder, ttlMs: 3000 }); } catch { break; } // ohne Sperre weiter wie unten
+        if (lease?.acquired) { if (!(await tryUpdate())) await ref.set(data); return; }
+        await pause(40 + Math.random() * 80);
+        if (await tryUpdate()) return;
+      }
+    }
+    await ref.set(data);
+    // Ohne Sperre: nachlesen und fehlende eigene Felder nachtragen (ein gleichzeitiges set eines anderen Fensters hat sie vielleicht überschrieben)
+    const after = await ref.get();
+    const cur = after.exists ? after.data() : null;
+    if (!cur) { await ref.set(data); return; }
+    const missing = Object.fromEntries(Object.entries(data).filter(([k, v]) => JSON.stringify(cur[k]) !== JSON.stringify(k === "cards" && cur[k] ? { ...cur[k], ...v } : v)));
+    if (Object.keys(missing).length) await ref.update(missing);
+  }
+  const writeExtras = (lessonId, x) => (isEmpty(x) ? db.doc(`extras/${lessonId}`).delete() : db.doc(`extras/${lessonId}`).set({ lessonId, ...x }));
+  // Weicht der gespeicherte Stand von «mine» ab, die Änderung einmal auf ihn anwenden. Ist sie schon enthalten (duplicate_card), bleibt er.
+  // loud: andere Fehler gehen an den Aufrufer (seine Änderung ist dann nicht gespeichert); in der verzögerten Prüfung gibt es keinen Aufrufer mehr.
+  async function reconcileExtras(lessonId, change, mine, loud) {
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const after = cleanExtras(await one(`extras/${lessonId}`));
+    if (same(after, mine)) return mine;
+    let again;
+    try { again = cleanExtras(change(after)); } catch (e) { if (e?.code === "duplicate_card" || !loud) return after; throw e; }
+    if (!same(again, after)) await writeExtras(lessonId, again);
+    return again;
+  }
   async function addEdge(from, to, term) {
     if (!from || from === to) return;
     const ref = db.doc(`edges/${from}_${to}`);
@@ -135,7 +189,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       if (!ready) NO_DB();
       const [edges, queue] = await Promise.all([all("edges"), all("queue")]);
       for (const q of queue.filter((x) => x.lessonId === id)) {
-        for (let i = 0; i < (q.textParts ?? 0); i++) await db.doc(`queueText/${q.id}_${i}`).delete();
+        for (let i = 0; i < (Number.isInteger(q.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0); i++) await db.doc(`queueText/${q.id}_${i}`).delete(); // begrenzt wie in removeQueue
         await db.doc(`queue/${q.id}`).delete();
       }
       for (const e of edges.filter((x) => x.from === id || x.to === id)) await db.doc(`edges/${e.id}`).delete();
@@ -162,12 +216,14 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       if (!ready) NO_DB();
       if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." };
       const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
+      const ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
       const ids = new Set();
       let skipped = 0;
       for (const raw of dump.lessons) {
         if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
         const { lesson } = validateLesson(raw);
-        await saveLesson({ ...lesson, id: raw.id });
+        // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
+        await saveLesson({ ...lesson, id: raw.id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
         ids.add(raw.id);
       }
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
@@ -175,7 +231,8 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       for (const m of list(dump.map)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) });
       for (const pr of list(dump.progress)) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
-        if (ids.has(id) && Array.isArray(pr.seen)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: pr.seen.filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) });
+        // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
+        if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) await db.doc(`progress/${id}`).set({ lessonId: id, seen: (Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) });
       }
       // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
       if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
@@ -215,7 +272,12 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         for (const t of parts) await db.doc(`queueText/${q.id}_${t.part}`).set({ queueId: q.id, part: t.part, text: t.text.slice(0, TEXT_PART) });
         // Sicherheit (Prüfung 5): Aufträge aus einer Datei laufen nicht von selbst; «Nochmals versuchen» gibt sie frei.
         const item = { id: q.id, type: q.type, status: "error", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
-        for (const k of ["topic", "url", "lessonId", "profile", "length", "language", "mode", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, 2000);
+        for (const k of ["topic", "url", "lessonId", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, 2000);
+        // Sicherheit (Prüfung 6): Länge, Sprache und Version nur mit erlaubten Werten; das Profil ist das eigene (es fliesst in den Auftrag an Claude)
+        if (QUEUE_ALLOWED.length.includes(q.length)) item.length = q.length;
+        if (QUEUE_ALLOWED.language.includes(q.language)) item.language = q.language;
+        if (QUEUE_ALLOWED.mode.includes(q.mode)) item.mode = q.mode;
+        item.profile = ownProfile;
         item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";
         if (parts.length) item.textParts = parts.length;
         await db.doc(`queue/${q.id}`).set(item);
@@ -246,7 +308,7 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       return inTurn(lessonId, async () => {
         if (!ready) return;
         const kept = keep(await one(`progress/${lessonId}`));
-        if (kept.cards) await db.doc(`progress/${lessonId}`).set({ lessonId, seen: [], lastVisit: "", ...kept });
+        if (kept.cards) await writeProgress(lessonId, { seen: [], lastVisit: "" }); // der Kartenstand bleibt, auch einer, den ein anderes Fenster eben geschrieben hat
         else await db.doc(`progress/${lessonId}`).delete();
       });
     },
@@ -267,15 +329,15 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       if (seen.includes(stepIndex)) {
         // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde
         if (now().getTime() - Date.parse(p?.lastVisit || "") < 3600000) return;
-        await db.doc(`progress/${lessonId}`).set({ ...keep(p), lessonId, seen, lastVisit: now().toISOString() });
+        await writeProgress(lessonId, { seen, lastVisit: now().toISOString() });
         return;
       }
-      await db.doc(`progress/${lessonId}`).set({ ...keep(p), lessonId, seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
+      await writeProgress(lessonId, { seen: [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() });
     },
     async setSeenNow(lessonId, seen) {
       if (!ready) return;
       const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
-      await db.doc(`progress/${lessonId}`).set({ ...keep(await one(`progress/${lessonId}`)), lessonId, seen: clean, lastVisit: now().toISOString() });
+      await writeProgress(lessonId, { seen: clean, lastVisit: now().toISOString() });
     },
     // Wiederholen nach Abstand: Bewertung einer Karteikarte (Fach und nächster Termin)
     // Eine Karte hat eine neue Vorderseite bekommen: ihr Wiederholungsstand zieht auf den neuen Schlüssel um.
@@ -287,7 +349,8 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
         const cards = cleanCards(p?.cards);
         if (!cards[from]) return false; // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt
         cards[to] = cards[from]; delete cards[from];
-        await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
+        // Einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen): das ganze frisch gelesene Dokument schreiben
+        await db.doc(`progress/${lessonId}`).set(clone({ ...p, lessonId, cards }));
         return true;
       });
     },
@@ -307,7 +370,8 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
       const p = (await one(`progress/${lessonId}`)) ?? {};
       const cards = cleanCards(p.cards);
       cards[key] = rate(cards[key], known, now());
-      await db.doc(`progress/${lessonId}`).set({ lessonId, seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards });
+      // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
+      await writeProgress(lessonId, { cards: { [key]: { misses: 0, ...cards[key] } } });
       return cards[key];
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
@@ -319,11 +383,16 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     async getExtras(lessonId) { return cleanExtras(await one(`extras/${lessonId}`)); },
     // Liest den gespeicherten Stand, wendet die Änderung an und schreibt ihn; nacheinander pro Lektion.
     changeExtras(lessonId, change) {
-      return inTurn(`x:${lessonId}`, async () => {
+      const turn = `x:${lessonId}`;
+      return inTurn(turn, async () => {
         if (!ready) NO_DB();
         const next = cleanExtras(change(cleanExtras(await one(`extras/${lessonId}`))));
-        if (isEmpty(next)) await db.doc(`extras/${lessonId}`).delete(); else await db.doc(`extras/${lessonId}`).set({ lessonId, ...next });
-        return next;
+        await writeExtras(lessonId, next);
+        // Ein anderes Fenster kann zwischen Lesen und Schreiben dasselbe Dokument geschrieben haben (es liest und schreibt das Ganze):
+        // gleich nachlesen und einmal zusammenführen; ein Schreiben, das noch unterwegs war, fängt eine zweite, kurz und zufällig verzögerte Prüfung.
+        const settled = await reconcileExtras(lessonId, change, next, true);
+        later(() => inTurn(turn, () => reconcileExtras(lessonId, change, settled, false)).catch(() => {}), 80 + Math.random() * 120);
+        return settled;
       });
     },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
@@ -355,7 +424,9 @@ export function createStore(rawDb, { now = () => new Date() } = {}) {
     async removeQueue(id) {
       if (!ready) NO_DB();
       const q = await one(`queue/${id}`);
-      for (let i = 0; i < (q?.textParts ?? 0); i++) await db.doc(`queueText/${id}_${i}`).delete();
+      // Die Zahl der Textteile kommt aus der Datenbank (Task, Sicherung): begrenzt wie beim Einlesen (höchstens 60 Teile)
+      const parts = Number.isInteger(q?.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0;
+      for (let i = 0; i < parts; i++) await db.doc(`queueText/${id}_${i}`).delete();
       await db.doc(`queue/${id}`).delete();
     },
     async retryQueue(id) {

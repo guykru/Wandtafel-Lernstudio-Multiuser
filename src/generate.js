@@ -508,15 +508,18 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   let reply;
   try { reply = await sample(localize(buildImagesPrompt({ topic: t, count: sendable.length, profile, today }), language, clear ? "language" : false), { modelTier: "complex", cache: false, images: sendable.map((i) => i.blob) }); }
   catch (e) { throw fail(e); }
-  const raw = reply?.truncated ? null : parseLessonText(reply?.text);
+  // Abgeschnitten oder kaputt: wie bei readPart zählt, was an Schritten vollständig ist; die Lektion gilt dann als unvollständig.
+  const { value: raw, cut } = readPart(reply);
   if (!raw || !Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
   const used = bindImages(raw.steps, sendable);
   const extra = [...sendable.filter((_, i) => !used.has(i)), ...images.filter((i) => !i.send)].map((i) => emptyImageStep(i.assetId, language));
   const steps = fitSteps(raw.steps, extra);
   const ownTitle = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : "";
-  return validateLesson({ ...raw, language: cleanLanguage(language), steps, id: "", topic: t || ownTitle || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
+  const { stepsClosed, ...body } = raw;
+  const r = validateLesson({ ...body, language: cleanLanguage(language), steps, id: "", topic: t || ownTitle || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
     title: t || ownTitle || "Screenshot",
     status: "quick", sourceType: "document", sources: [], asOf: today, usedProfile: !!String(profile ?? "").trim() });
+  return cut ? { ...r, incomplete: true } : r;
 }
 
 // Ein einzelner Bildschritt für eine bestehende Lektion.

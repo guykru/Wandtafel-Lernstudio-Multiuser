@@ -178,7 +178,7 @@ export function createMapView(ctx) {
     const tidyHint = h("span", { class: "meta", text: "Klick auf Lektionen, um sie zu markieren. Gelöscht wird erst nach einer Rückfrage." });
     tidyHint.hidden = true; tidyBtn.hidden = true;
     const deleteBox = h("div", { id: "map-delete-box" });
-    const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); if (!allLessons().length) { mapParts?.openForm?.(true); topic.focus?.(); } }, messageOf, returnFocus: tidyBtn,
+    const bulk = createBulkDelete({ h, box: deleteBox, titleOf: (id) => allLessons().find((l) => l.id === id)?.title ?? "Lektion", remove: removeLesson, say: (t) => { if (Array.isArray(t)) msg.replaceChildren(...t.filter(Boolean).flatMap((x, i) => [...(i ? [" "] : []), h("span", { text: x })])); else msg.textContent = t; }, after: () => { if (mapParts) refreshMap(); if (!allLessons().length) { mapParts?.openForm?.(true); topic.focus?.(); } }, messageOf, returnFocus: tidyBtn,
       backup: downloads && store.ready ? async (ids) => { const r = await saveBackup({ store, downloads, fetchBlob, today }); keepSetting({ lastBackup: now().toISOString() }); return backupSentences(r, ids); } : null,
       onChange: () => { if (mapParts) { bulk.mark(svg, mapParts.tidy); for (const c of listBox.querySelectorAll('input[data-act="pick"]')) c.checked = bulk.has(c.getAttribute("data-id").slice(5)); } } }); // die Markierung auf der Karte folgt jeder Änderung, auch aus der Liste
     const allBtn = bulk.allButton(() => allLessons().map((l) => l.id)); allBtn.hidden = true;

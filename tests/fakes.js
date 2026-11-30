@@ -38,17 +38,28 @@ export function fakeSample(answers) {
   return fn;
 }
 
+const isPlain = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const deepMerge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = isPlain(v) && isPlain(a?.[k]) ? deepMerge(a[k], v) : v; return o; };
 export function fakeDb() {
   const data = new Map();
   const listeners = [];
   const notify = () => listeners.forEach((l) => l());
+  const leases = new Map();
   const db = {
-    data, writes: 0,
+    data, writes: 0, acquires: 0, leases,
     doc(path) {
       return {
         async get() { const d = data.get(path); return { exists: d !== undefined, data: () => (d === undefined ? undefined : structuredClone(d)), id: path.split("/").pop() }; },
         async set(v) { db.writes++; data.set(path, structuredClone(v)); notify(); },
-        async update(v) { db.writes++; if (!data.has(path)) throw { code: "not_found" }; data.set(path, { ...data.get(path), ...structuredClone(v) }); notify(); },
+        // wie die echte db: verlangt das Dokument (sonst invalid_argument), führt verschachtelte Objekte rekursiv zusammen (Arrays und einfache Werte ersetzt)
+        async update(v) { db.writes++; if (!data.has(path)) throw { code: "invalid_argument", message: "missing document" }; data.set(path, deepMerge(data.get(path), structuredClone(v))); notify(); },
+        // kurze, kooperative Sperre (Lease) wie die echte db: belegt → { acquired: false }; derselbe Halter verlängert; läuft von selbst ab
+        async acquire({ holder, ttlMs = 30000 } = {}) {
+          const t = Date.now(), cur = leases.get(path), ttl = Math.min(600000, Math.max(1000, ttlMs || 30000));
+          if (cur && cur.until > t && cur.holder !== holder) return { acquired: false, expiresAt: new Date(cur.until).toISOString() };
+          leases.set(path, { holder, until: t + ttl }); db.acquires++;
+          return { acquired: true, holder, expiresAt: new Date(t + ttl).toISOString() };
+        },
         async delete() { db.writes++; data.delete(path); notify(); },
       };
     },

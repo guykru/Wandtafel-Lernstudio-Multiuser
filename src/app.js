@@ -1,7 +1,7 @@
 // Verdrahtung: Fähigkeiten laden, Ansichten zeichnen, Aktionen ausführen.
 import { validateLesson, imageAssetIds } from "./schema.js";
 import { createVoice } from "./voice.js";
-import { createStore } from "./store.js";
+import { createStore, profileOf } from "./store.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
 import { createDictation } from "./ask.js";
@@ -74,8 +74,22 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger" };
   const TASK_ID = /^trig_[A-Za-z0-9]{6,64}$/;
   const queueTaskId = () => { const v = String(state.settings.queueTask ?? "").trim(); return TASK_ID.test(v) ? v : ""; };
+  // Sicherheit (Prüfung 6): Die ID steht in settings/main, und dorthin könnte ein manipulierter Task schreiben. Gestartet wird nur eine ID,
+  // die auf diesem Gerät eingetragen oder bestätigt wurde (localStorage). Ohne localStorage (Fehler) gilt wie bisher die ID aus den Einstellungen.
+  // Erste Nutzung: Ist auf dem Gerät noch keine ID gemerkt, wird die aktuelle still gemerkt und gilt; bestätigen muss man nur eine abweichende.
+  const TASK_KEY = "wandtafel.queueTask";
+  const confirmedTask = () => {
+    try {
+      const kept = win.localStorage.getItem(TASK_KEY);
+      if (kept === null && queueTaskId()) { win.localStorage.setItem(TASK_KEY, queueTaskId()); return queueTaskId(); }
+      return kept ?? "";
+    } catch { return null; }
+  };
+  // Geleert: ein Marker statt Löschen. Still übernommen wird nur, wenn das Gerät noch gar nichts gemerkt hat (null), nie nach dem Leeren.
+  const confirmTask = (id) => { try { win.localStorage.setItem(TASK_KEY, id || "-"); } catch { /* ohne localStorage wie bisher */ } };
+  const taskTrusted = () => { const c = confirmedTask(); return c === null || c === queueTaskId(); };
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
-  const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
+  const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – nächster Lauf /, "");
   const startQueue = async () => runText(await queueRun.soon(), nextRunText()); // liefert die Meldung dazu
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
@@ -174,11 +188,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   applyCalm(calmOn());
   themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
   // Vorwissen und Interessen gehen zusammen als Profil in die Erzeugung.
-  const profile = () => {
-    const known = state.settings.profileOn ? String(state.settings.profile ?? "").trim() : "";
-    const likes = String(state.settings.interests ?? "").trim();
-    return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
-  };
+  const profile = () => profileOf(state.settings);
   // Merkliste
   let later = [];
   const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
@@ -361,8 +371,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
-  const settingsCtx = { allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
-  async function showSettings() { mapView.clear(); const { showSettings: show } = await import("./settings-view.js"); await show(settingsCtx); } // lädt erst beim ersten Öffnen
+  const settingsCtx = { queueTaskId, taskTrusted, confirmTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  let settingsOpen = 0; // zählt jedes Öffnen und jeden Wechsel der Ansicht
+  async function showSettings() {
+    const my = ++settingsOpen;
+    mapView.clear();
+    const { showSettings: show } = await import("./settings-view.js"); // lädt erst beim ersten Öffnen
+    if (my !== settingsOpen || where() !== "#profil") return; // inzwischen zu einer anderen Ansicht gewechselt: nicht darüber zeichnen
+    await show(settingsCtx);
+  }
 
   const mapCtx = { drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
@@ -374,6 +391,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); doc.getElementById("print-root")?.remove(); } // die Druckkopie des Spickzettels gehört zur Lektion
     if (id !== "karten") state.mixed = false;
+    if (id !== "profil") settingsOpen++; // ein noch ladendes «Einstellungen» zeichnet danach nicht mehr
     if (id === "karte") mapView.show();
     else if (id === "lektion") showLesson();
     else if (id === "karten") showCards();

@@ -110,7 +110,7 @@ export function renewBox(ctx) {
     sentences(msg, [`${r.stopped ? "Angehalten" : "Fertig"}: ${r.done === 1 ? "1 Lektion" : `${r.done} Lektionen`} neu erzeugt.`,
       r.kept ? (r.kept === 1 ? "1 Lektion kam unvollständig an und bleibt, wie sie war." : `${r.kept} Lektionen kamen unvollständig an und bleiben, wie sie waren.`) : "",
       r.skipped ? (r.skipped === 1 ? "1 Lektion wurde inzwischen geändert oder gelöscht und übersprungen." : `${r.skipped} Lektionen wurden inzwischen geändert oder gelöscht und übersprungen.`) : "",
-      r.error ? `Abgebrochen: ${messageOf(r.error)}` : ""]);
+      ...(r.error ? ["Abgebrochen:", messageOf(r.error)] : [])]); // je Satz ein Element: der Grund wird für sich übersetzt
     return true;
   };
   const attach = () => { if (run) { run.onChange = () => label(); run.show = (r) => { label(); return show(r); }; } };

@@ -1,5 +1,6 @@
 // Mehrere Lektionen markieren und zusammen löschen (Landkarte und Liste im Modus «Lektionen löschen»).
 // box: hier stehen Zahl, Knöpfe und die Rückfrage. remove(id) löscht eine Lektion; after() zeichnet danach neu.
+// say(t): t ist ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die Übersetzung greift).
 // onChange(): die Auswahl hat sich geändert (die Karte zeichnet die Markierung nach). returnFocus: dorthin geht der Fokus, wenn alles gelöscht ist.
 export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, clock = () => Date.now(), limit = () => { let t; return Object.assign(new Promise((r) => { t = globalThis.setTimeout(r, 30000); t.unref?.(); }), { cancel: () => globalThis.clearTimeout(t) }); } }) {
   const picked = new Set();
@@ -47,7 +48,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
           pending.delete(id); picked.delete(id); done++;
         } // limit: ein hängender Speicher blockiert nicht für immer
         say(many(done, "1 Lektion gelöscht.", "% Lektionen gelöscht."));
-      } catch (e) { say(`${done} von ${n} gelöscht. ${messageOf(e)}`); }
+      } catch (e) { say([`${done} von ${n} gelöscht.`, messageOf(e)]); } // je Satz ein Stück: einzeln übersetzbar
       finally { busy = false; draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
     });
     const what = all && n > 1 ? h("p", { text: `Alle ${n} Lektionen endgültig löschen? Das lässt sich nicht rückgängig machen.` }) : n === 1 ? h("p", { text: `«${titleOf(ids[0])}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` })
