@@ -524,7 +524,7 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 .compact-head .maptools [data-act="new-lesson"]::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 7px; vertical-align: -2px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M12%205v14M5%2012h14%27%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; }
 .compact-head .maptools #map-search { flex: 1 1 220px; width: auto; }
 .compact-head .maptools .grow { display: none; }
-.compact-head #new-form { margin-top: 10px; }
+.compact-head #new-form { margin-top: 20px; }
 .compact-head #new-form > label.hand { display: none; } /* der Knopf «Neue Lektion» sagt schon, worum es geht; das Feld behält seinen Namen */
 .compact-head .today .resume { flex: 1 1 100%; background: var(--board-dark); border-radius: 12px; padding: 6px 6px 6px 16px; font-size: 14px; }
 .compact-head .today .resume [data-act="resume"] { margin-left: auto; }
@@ -660,3 +660,5 @@ svg.map .node:hover .trash, svg.map .node:focus .trash, svg.map .node.show-trash
 :root { --ic-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'/%3E%3C/svg%3E"); }
 @media (forced-colors: active) { .row-delete { font-size: 13px; width: auto; padding: 0 8px; } .row-delete::before { display: none; } }
 @media print { svg.map .node .trash, .row-delete { display: none; } }
+/* Sofort starten: geplante, noch nicht geschriebene Schritte */
+.steps button.pending { opacity: .5; border-style: dashed; cursor: default; }

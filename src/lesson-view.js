@@ -90,21 +90,24 @@ export function showLesson(ctx) {
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
   const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte", translate: "no", lang });
   const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
-  const stepBtns = lesson.steps.map((st, i) => {
-    const b = h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } },
-      h("b", { text: String(i + 1) }), h("span", { text: " " + st.title }));
-    stepList.appendChild(h("li", {}, b));
-    return b;
-  });
+  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: String(i + 1) }), h("span", { text: " " + st.title }));
+  const stepBtns = lesson.steps.map((st, i) => { const b = stepBtn(st, i); stepList.appendChild(h("li", {}, b)); return b; });
+  // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben.
+  let planned = ctx.planOf?.(cur.id) ?? null;
+  const total = () => Math.max(lesson.steps.length, planned?.length ?? 0);
+  const pendingBtn = (title, i) => h("button", { type: "button", class: "pending", disabled: "", title: `${title} – wird noch geschrieben` }, h("b", { text: String(i + 1) }), h("span", { text: " " + title }));
+  const drawPending = () => { [...stepList.children].slice(lesson.steps.length).forEach((li) => li.remove()); for (let i = lesson.steps.length; i < total(); i++) stepList.appendChild(h("li", {}, pendingBtn(planned[i], i))); };
+  drawPending();
+  if (planned && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
   const showCount = (i) => {
-    count.textContent = `Schritt ${i + 1} / ${lesson.steps.length} · ${seenSet.size} gesehen`;
+    count.textContent = `Schritt ${i + 1} / ${total()} · ${seenSet.size} gesehen`;
     stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
   };
   // Vorhersehbar: immer sichtbar, was als Nächstes kommt
   const nextUp = h("p", { id: "next-up", class: "meta" });
   nextUp.hidden = !clearMode();
   const showNextUp = (i) => {
-    nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${i + 2} – ${lesson.steps[i + 1].title}` : "Das ist der letzte Schritt. Danach endet die Lektion.";
+    nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${i + 2} – ${lesson.steps[i + 1].title}` : i < total() - 1 ? `Als Nächstes: Schritt ${i + 2} – ${planned[i + 1]} (wird noch geschrieben)` : "Das ist der letzte Schritt. Danach endet die Lektion.";
   };
   // Gesamtbild: das Bild von Schritt 1 einblenden, um ein Detail einzuordnen
   const overviewBox = h("div", { id: "overview-box" });
@@ -237,8 +240,23 @@ export function showLesson(ctx) {
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image; },
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (fresh) stepBtns[i]?.classList.add("fresh"); store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
-    onState: () => updatePlay() });
+    onState: (st) => { updatePlay(); if (!st.playing && cur.onIdle) setTimeout(() => { if (cur.onIdle && cur.canRefresh?.() !== false) cur.onIdle(); }, 0); } });
   cur.player = player;
+  // Die Lektion wächst: neue Schritte anhängen, ohne die Ansicht neu aufzubauen. War die Wiedergabe von selbst am Ende, läuft sie weiter.
+  cur.grow = (steps, outline) => {
+    if (Array.isArray(outline) && outline.length) planned = outline;
+    for (let k = lesson.steps.length; k < steps.length; k++) { lesson.steps.push(steps[k]); const b = stepBtn(steps[k], k); stepBtns.push(b); const li = stepList.children[k]; if (li) li.replaceChildren(b); else stepList.appendChild(h("li", {}, b)); }
+    drawPending();
+    const at = player.state().index; showCount(at); showNextUp(at);
+    player.more(); updatePlay();
+  };
+  // Das Entstehen ist zu Ende: der Anhang kommt in die Lektion, nie geschriebene Schritte verschwinden aus der Leiste.
+  cur.settle = (full) => {
+    cur.grow(full.steps, null); planned = null; drawPending();
+    Object.assign(lesson, { terms: full.terms, cards: full.cards, next: full.next, issues: full.issues, practice: full.practice });
+    const at = player.state().index; showCount(at); showNextUp(at);
+    if (/werden noch geschrieben/.test(msg.textContent)) say("");
+  };
   cur.keys = {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },

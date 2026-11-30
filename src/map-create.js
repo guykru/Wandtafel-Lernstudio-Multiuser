@@ -6,7 +6,7 @@ import { deleteImages } from "./images.js";
 import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 
 export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
-  const { messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue } = ctx;
+  const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue } = ctx;
   let creating = false;
   async function createFromInput() {
     const p = parts();
@@ -67,13 +67,25 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       }
       p.dupOk = null;
       say("Die Tafel wird vorbereitet …");
-      const { lesson, incomplete } = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-        onProgress: (p) => say(`Die Tafel wird vorbereitet … ${progressNote(p)}`) });
-      const id = await keepLesson(lesson);
-      say("");
+      // Sofort starten: beim ersten fertigen Schritt öffnet die Lektion, der Rest wächst hinein (live-create.js).
+      const session = live.start({ mayOpen: () => parts() === p });
+      let result;
+      try {
+        result = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
+          onProgress: (pr) => say(`Die Tafel wird vorbereitet … ${progressNote(pr)}`), onDraft: (l, info) => { session.draft(l, info); } });
+      } catch (e) {
+        if (!session.hasDraft()) throw e;
+        await session.finish(null, true); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion
+        if (parts() === p) say(""); else if (parts()) refreshMap();
+        return;
+      }
+      const opened = session.hasDraft();
+      const id = await session.finish(result.lesson, result.incomplete);
+      if (parts() === p) say("");
+      if (opened) { if (parts()) refreshMap(); return; }
       if (parts() === p) {
         await openLesson(id, { play: true });
-        if (incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
+        if (result.incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
       } else if (parts()) refreshMap();
     } catch (e) { say(messageOf(e)); } finally { creating = false; }
   }
