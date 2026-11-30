@@ -300,9 +300,7 @@ test("Kopf der Lektion: Angaben stehen in einer Zeile, Hinweise nebeneinander; n
   await openL1($, win);
   const info = $(".lesson-info");
   assert.ok(info.contains($("#lesson-plan")));
-  assert.match(info.textContent, /Quelle:/);
-  const flags = $(".lesson-flags");
-  assert.ok(flags.contains($("#issues")) && flags.contains($("#practice")));
+  assert.ok(info.contains($("#issues")) && info.contains($("#practice")), "Probleme und Praxis als Abzeichen in derselben Zeile");
   assert.ok($(".step-title").textContent.length > 0);
 });
 test("Quellen sind zugeklappt: zu sehen ist nur die Anzahl, die Liste steht im aufklappbaren Teil; ohne Quellen gibt es ihn nicht", async () => {
@@ -314,8 +312,7 @@ test("Quellen sind zugeklappt: zu sehen ist nur die Anzahl, die Liste steht im a
   assert.equal(box.tagName, "DETAILS"); assert.equal(box.open, false);
   assert.equal(box.querySelector("summary").textContent, "2 Quellen");
   assert.equal(box.querySelectorAll("li a").length, 2);
-  assert.doesNotMatch($(".lesson-info > .meta").textContent, /Doku A/);
-  assert.match($(".lesson-info > .meta").textContent, /Quelle: Recherche|Quelle:/);
+  assert.doesNotMatch($("#sources > summary").textContent, /Doku A/);
   win.location.hash = "#karte"; await tick(30);
   $('svg.map [data-id="l2"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
   assert.equal($("#sources"), null);

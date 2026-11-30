@@ -1,0 +1,25 @@
+// Kopf der Lektion (Variante B, 30.11.2026): Angaben als kleine Abzeichen in einer Zeile.
+// «Recherchiert» / «Schnellversion» steht weiter oben rechts; hier nur, was das Abzeichen nicht sagt.
+export function headPills(ctx, lesson, { quick, own }) {
+  const { h, formatDate } = ctx;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? h("span", { id: "lesson-date", class: "pill", text: `Stand ${formatDate(lesson.asOf)}` }) : null;
+  const source = lesson.sourceType === "website" ? h("span", { class: "pill", text: "Quelle: Website" }) : null;
+  const plan = h("span", { id: "lesson-plan", class: "pill" });
+  const showPlan = () => {
+    const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0), minutes = Math.max(1, Math.round(words / 2.3 / 60));
+    plan.textContent = `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · ~${minutes} Min.`;
+  };
+  showPlan();
+  const age = !own && (quick || lesson.cloud) ? h("span", { id: "lesson-age", class: "pill warn", text: quick ? "Schnellversion: evtl. veraltet" : "Cloud-Thema: ändert sich oft" }) : null;
+  return { date, source, plan, showPlan, age };
+}
+
+// «Inhalt»: klappt das Inhaltsverzeichnis der Schritte zu und auf. Die Wahl bleibt (Einstellung tocOpen).
+export function tocToggle(ctx, stepList) {
+  const { h, state, keepSetting } = ctx;
+  const btn = h("button", { type: "button", class: "pill toc-toggle", "data-act": "toc", "aria-controls": "steps", text: "Inhalt" });
+  const set = (open) => { stepList.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); };
+  set(state.settings?.tocOpen !== false);
+  btn.addEventListener("click", () => { const open = stepList.hidden; set(open); keepSetting({ tocOpen: open }); });
+  return btn;
+}

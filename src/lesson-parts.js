@@ -19,7 +19,7 @@ export function issuesPart(ctx, lesson, quick, branch) {
   const { h, formatDate } = ctx;
   // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
   const issuesBox = lesson.issues?.length ? h("details", { id: "issues", class: "issues" },
-    h("summary", { text: lesson.issues.length > 1 ? `${lesson.issues.length} aktuelle Probleme mit dieser Technologie` : "1 aktuelles Problem mit dieser Technologie" }),
+    h("summary", { text: lesson.issues.length > 1 ? `${lesson.issues.length} aktuelle Probleme` : "1 aktuelles Problem" }),
     h("p", { class: "meta", text: standNote(lesson, quick, formatDate, "«Gründlich recherchieren» prüft den aktuellen Stand.") }),
     ...lesson.issues.map((x) => {
       // Rückmeldung direkt beim Knopf: die Meldezeile der Lektion liegt weit unten.

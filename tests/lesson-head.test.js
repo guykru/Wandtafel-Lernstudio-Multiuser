@@ -1,0 +1,64 @@
+// Kopf der Lektion: Angaben als Abzeichen, Schritte als Inhaltsverzeichnis (Variante B, 30.11.2026).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { startApp } from "../src/app.js";
+import { makeDom } from "./dom.js";
+import { fakeDb, fakeSample, noWait } from "./fakes.js";
+import { sampleLesson } from "./helpers.js";
+
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+const NOW = new Date("2026-11-30T09:00:00Z");
+async function open(extra = {}, settings = { autoPlay: false, voice: "off", mode: "clear" }) {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", ...extra }); db.data.set("settings/main", settings);
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
+  await tick();
+  const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  return { $, $$, win };
+}
+
+test("Kopf: Stand, Umfang, Quellen, Praxis und Hinweis zum Stand als Abzeichen in einer Zeile", async () => {
+  const { $ } = await open({ status: "researched", cloud: true, asOf: "2026-11-30", sourceType: "research",
+    sources: [{ title: "A", url: "https://learn.microsoft.com/a" }, { title: "B", url: "https://learn.microsoft.com/b" }],
+    practice: { requirements: ["Lizenz"], pitfalls: [], guide: null } });
+  const info = $(".lesson-info");
+  assert.equal($("#lesson-date").textContent, "Stand 30.11.2026");
+  assert.match($("#lesson-plan").textContent, /^5 Schritte · ~\d+ Min\.$/);
+  assert.equal($("#sources > summary").textContent, "2 Quellen");
+  assert.ok(info.contains($("#practice")), "«In der Praxis» steht in derselben Zeile");
+  assert.equal($("#practice > summary").textContent, "In der Praxis");
+  assert.equal($("#lesson-age").textContent, "Cloud-Thema: ändert sich oft");
+  assert.ok($(".head .badge").textContent.includes("Recherchiert"), "«Recherchiert» bleibt oben rechts");
+  assert.doesNotMatch(info.textContent, /Quelle: Recherche|evtl\. veraltet/);
+});
+test("Kopf: Schnellversion nennt «evtl. veraltet»; Website als Quelle bleibt sichtbar; aktuelle Probleme als Abzeichen", async () => {
+  const { $ } = await open({ status: "quick", sourceType: "website", issues: [{ title: "X", text: "Y" }, { title: "Z", text: "W" }] });
+  assert.equal($("#lesson-age").textContent, "Schnellversion: evtl. veraltet");
+  assert.match($(".lesson-info").textContent, /Quelle: Website/);
+  assert.equal($("#issues > summary").textContent, "2 aktuelle Probleme");
+  assert.ok($(".lesson-info").contains($("#issues")));
+});
+test("Schritte als Inhaltsverzeichnis: drei Spalten von oben nach unten, volle Titel", async () => {
+  const { $, $$ } = await open();
+  const list = $("#steps");
+  assert.ok(list.classList.contains("toc"));
+  assert.equal(list.style.getPropertyValue("--rows"), "2", "5 Schritte → 2 Zeilen je Spalte");
+  const b = $$("#steps button")[0];
+  assert.equal(b.querySelector(".step-name").textContent, sampleLesson().steps[0].title);
+});
+test("«Inhalt» klappt das Inhaltsverzeichnis zu; das bleibt beim nächsten Öffnen", async () => {
+  const { $, win } = await open();
+  const t = $('[data-act="toc"]');
+  assert.equal(t.getAttribute("aria-controls"), "steps");
+  assert.equal(t.getAttribute("aria-expanded"), "true");
+  assert.equal($("#steps").hidden, false);
+  t.click(); await tick();
+  assert.equal($("#steps").hidden, true);
+  assert.equal(t.getAttribute("aria-expanded"), "false");
+  win.location.hash = "#karte"; await tick(30);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  assert.equal($("#steps").hidden, true, "bleibt zu");
+  $('[data-act="toc"]').click(); await tick();
+  assert.equal($("#steps").hidden, false);
+});

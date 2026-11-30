@@ -7,7 +7,7 @@ export function buildPractice(doc, { practice, note = "", canGenerate = true, on
   const el = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const own = (n) => { n.setAttribute("translate", "no"); return n; }; // Inhalt der Lektion
   const box = el("details", "practice"); box.id = "practice";
-  box.appendChild(el("summary", "", "In der Praxis: Voraussetzungen, häufige Fehler, Anleitung"));
+  box.appendChild(el("summary", "", "In der Praxis"));
   if (note) box.appendChild(el("p", "meta", note));
   if (practice.requirements?.length) {
     box.appendChild(el("h4", "", "Voraussetzungen und Abhängigkeiten"));

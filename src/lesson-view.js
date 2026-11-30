@@ -1,5 +1,6 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { lowerPart } from "./lesson-lower.js";
+import { headPills, tocToggle } from "./lesson-head.js";
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from "./schema.js";
 import { createGrowth, watchIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
@@ -34,22 +35,15 @@ export function showLesson(ctx) {
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
   setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
 
-  // Vorhersehbar: vorab sagen, wie viel kommt und wie lange es etwa dauert (rund 2,3 Wörter pro Sekunde).
-  const plan = h("p", { id: "lesson-plan", class: "meta" });
-  const showPlan = () => {
-    const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0), minutes = Math.max(1, Math.round(words / 2.3 / 60));
-    plan.textContent = `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · etwa ${minutes} ${minutes === 1 ? "Minute" : "Minuten"} · du bestimmst das Tempo`;
-  };
-  showPlan();
-  plan.hidden = !clearMode();
-  const meta = h("p", { class: "meta" }, `${/^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? `Stand: ${formatDate(lesson.asOf)} · ` : ""}Quelle: ${SOURCE_LABEL[lesson.sourceType] ?? "Claude-Wissen"}`);
   // Quellen: zugeklappt nur die Anzahl; die Liste erscheint erst beim Aufklappen.
   const n = lesson.sources.length;
   const sourcesBox = n ? h("details", { id: "sources", class: "sources" }, h("summary", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }),
     h("ul", {}, ...lesson.sources.map((s) => h("li", {}, s.url.startsWith("https://") ? h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", translate: "no", text: s.title || s.url }) : h("span", { translate: "no", text: s.title })))))
     : null;
   const own = lesson.sourceType === "document";
-  if (!own && (quick || lesson.cloud)) meta.appendChild(h("span", { text: quick ? " · Schnellversion aus Claude-Wissen, evtl. veraltet" : " · Cloud-Thema, evtl. veraltet" }));
+  // Kopf als Abzeichen (lesson-head.js); der Umfang ist vorhersehbar vorab genannt, nur in der klaren Version
+  const pills = headPills(ctx, lesson, { quick, own }), plan = pills.plan, showPlan = pills.showPlan;
+  plan.hidden = !clearMode();
 
   // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
   const issuesBox = issuesPart(ctx, lesson, quick, (...a) => branch(...a));
@@ -93,9 +87,9 @@ export function showLesson(ctx) {
 
   const seenSet = cur.seen ?? (cur.seen = new Set());
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
-  const stepList = h("ol", { id: "steps", class: "steps", "aria-label": "Schritte", translate: "no", lang });
+  const stepList = h("ol", { id: "steps", class: "steps toc", "aria-label": "Schritte", translate: "no", lang });
   const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
-  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: String(i + 1) }), h("span", { text: " " + st.title }));
+  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: String(i + 1) }), h("span", { class: "step-name", text: st.title }));
   const stepBtns = lesson.steps.map((st, i) => { const b = stepBtn(st, i); stepList.appendChild(h("li", {}, b)); return b; });
   // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben (lesson-grow.js).
   const growth = createGrowth({ h, lesson, stepList, stepBtns, stepBtn, planned: ctx.planOf?.(cur.id) ?? null });
@@ -433,7 +427,7 @@ export function showLesson(ctx) {
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, meta, plan, sourcesBox), voiceHint, h("div", { class: "lesson-flags" }, issuesBox, practiceBox), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age), voiceHint, stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
