@@ -65,7 +65,7 @@ export function showLesson(ctx) {
   };
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
-  cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !noteBox.firstChild && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
   let queuing = false;
   research.addEventListener("click", async () => {
     if (pendingFor(cur.id) || queuing) return;
@@ -250,7 +250,7 @@ export function showLesson(ctx) {
   // Die Lektion wächst: neue Schritte anhängen, ohne die Ansicht neu aufzubauen. War die Wiedergabe von selbst am Ende, läuft sie weiter.
   cur.grow = (steps, outline) => { if (editing()) return; growth.grow(steps, outline); afterGrowth(); player.more(); updatePlay(); };
   // Das Entstehen ist zu Ende: der Anhang kommt in die Lektion; «Neu erzeugen» und «Bild hinzufügen» sind wieder da.
-  cur.settle = (full) => { growth.settle(full); afterGrowth(); lockBuilding(false); if (/werden noch geschrieben/.test(msg.textContent)) say(""); };
+  cur.settle = (full) => { growth.settle(full); afterGrowth(); lockBuilding(false); player.more(); if (/werden noch geschrieben/.test(msg.textContent)) say(""); };
   cur.keys = {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },

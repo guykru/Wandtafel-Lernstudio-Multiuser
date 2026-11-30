@@ -4,6 +4,9 @@
 const READY = "Begriffe und Karteikarten sind da.";
 const WAITING = "Der Anhang der Lektion ist da (Begriffe, Karteikarten, Tipps). Er erscheint nach diesem Schritt.";
 const MISSING = "Begriffe und Karteikarten kamen nicht an. «Neu erzeugen» im Menü «Mehr» holt sie nach.";
+// Lektionen aus einer eigenen Unterlage haben kein «Neu erzeugen».
+const MISSING_DOC = "Begriffe und Karteikarten kamen nicht an. Lies den Text nochmals ein, wenn du sie brauchst.";
+const INCOMPLETE_DOC = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und lies den Text nochmals ein, wenn dir Schritte fehlen.";
 export function createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson, onLessonView, incompleteText, hasStore, clock = () => Date.now() }) {
   const building = new Map(); // id → { outline, cancelled, sig, until }  (until: nach dem Abschluss noch kurz Nachzügler des Abgleichs übergehen)
   const cur = (id) => (state.current?.id === id ? state.current : null);
@@ -31,7 +34,10 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
     // Für die Lektionsansicht: der Plan einer entstehenden Lektion (oder null).
     planOf: (id) => { const b = building.get(id); return b && !b.until && !b.cancelled ? b.outline : null; },
     // Die Lektion wurde gelöscht: weitere Entwürfe und die fertige Fassung werden nicht mehr gespeichert.
-    cancel(id) { const b = building.get(id); if (b) b.cancelled = true; },
+    // Liefert ein Versprechen, das wartet, bis ein gerade laufendes Speichern fertig ist (danach kann sicher gelöscht werden).
+    cancel(id) { const b = building.get(id); if (!b) return Promise.resolve(); b.cancelled = true; return Promise.resolve(b.wait?.()).catch(() => {}); },
+    // Das Löschen scheiterte: die Lektion bleibt und darf weiter entstehen.
+    resume(id) { const b = building.get(id); if (b) b.cancelled = false; },
     // Für den Abgleich: true = diese Fassung gehört zum Entstehen und wird übergangen.
     skip(id, sig) {
       const b = building.get(id);
@@ -41,7 +47,7 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
     },
     // Eine Sitzung für eine Lektion. mayOpen(): die Person ist noch dort, wo sie die Lektion bestellt hat.
     start({ mayOpen = () => true } = {}) {
-      let id = null, last = null, chain = Promise.resolve();
+      let id = null, last = null, opened = false, chain = Promise.resolve();
       const then = (fn) => { chain = chain.then(fn, fn); chain.catch(() => {}); return chain; };
       const gone = () => id !== null && building.get(id)?.cancelled;
       return {
@@ -50,13 +56,13 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           if (gone()) return;
           last = lesson;
           if (id === null) {
-            id = await keepLesson(lesson);
-            building.set(id, { outline });
-            if (mayOpen()) await openLesson(id, { play: true });
+            id = await keepLesson({ ...lesson, building: true }); // building: andere Fenster sehen, dass die Lektion noch entsteht
+            building.set(id, { outline, wait: () => chain });
+            if (mayOpen()) { opened = true; await openLesson(id, { play: true }); }
             return;
           }
           if (outline.length) building.get(id).outline = outline;
-          await keepLesson({ ...lesson, id });
+          await keepLesson({ ...lesson, id, building: true });
           if (!gone()) apply(id, lesson, false);
         }),
         // Die fertige Lektion (oder, nach einem Abbruch, der letzte Entwurf als unvollständige Lektion). noAppendix: Begriffe und Karten fehlen.
@@ -73,13 +79,15 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
           const c = cur(id);
           if (c) {
             const got = full.terms.length || full.cards.length || full.next.length || full.issues.length;
-            const text = incomplete ? incompleteText : noAppendix ? MISSING : got ? READY : "";
-            if (got) rebuild(id, text, `${incomplete ? `${incompleteText} ` : ""}${WAITING}`);
+            const doc = full.sourceType === "document", inc = doc ? INCOMPLETE_DOC : incompleteText;
+            const text = incomplete ? inc : noAppendix ? (doc ? MISSING_DOC : MISSING) : got ? READY : "";
+            if (got) rebuild(id, text, `${incomplete ? `${inc} ` : ""}${WAITING}`);
             else if (onLessonView()) c.notice?.(text); else c.flash = text; // nicht in der Lektion: die Meldung steht beim nächsten Öffnen da
           }
           return id;
         }),
         hasDraft: () => last !== null,
+        opened: () => opened,
       };
     },
   };

@@ -83,3 +83,60 @@ test("gemischte Quellen werden abgelehnt statt still verworfen", () => {
   assert.throws(() => classifyInput({ url: "https://a.ch", pdfText: "PDF" }), { code: "mixed_sources" });
   assert.throws(() => classifyInput({ text: "Text", pdfText: "PDF" }), { code: "mixed_sources" });
 });
+
+// ---------- Lektion und Erzeugen ----------
+import { generateQuick, buildLessonPrompt } from "../src/generate.js";
+import { createLive } from "../src/live-create.js";
+
+test("ein zweites Fenster setzt den Fortschritt einer Lektion nicht zurück, die gerade entsteht (Entwürfe sind markiert)", async () => {
+  const db = seeded();
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "2026-11-30T08:00:00Z" });
+  await boot({ db }); // das zweite Fenster
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", building: true, steps: sampleLesson().steps.slice(0, 3) }); await tick(30);
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", building: true, steps: sampleLesson().steps.slice(0, 4) }); await tick(30);
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1" }); await tick(30);
+  assert.deepEqual(db.data.get("progress/l1")?.seen, [0, 1]);
+});
+test("live-create: Entwürfe werden mit building gespeichert, die fertige Fassung ohne; ein Löschen wartet auf den laufenden Entwurf", async () => {
+  const saved = []; let slow = null;
+  const state = { current: null };
+  const live = createLive({ state, keepLesson: async (l) => { if (slow) await slow; saved.push({ ...l }); return "x1"; }, openLesson: async () => {}, signature: () => "s", stopCurrent: () => {}, showLesson: () => {}, onLessonView: () => false, incompleteText: "", hasStore: () => true });
+  const s = live.start();
+  const L = sampleLesson();
+  s.draft({ ...L, steps: L.steps.slice(0, 1) }, { outline: [] }); await tick();
+  let release; slow = new Promise((r) => { release = r; });
+  s.draft({ ...L, steps: L.steps.slice(0, 2) }, { outline: [] }); await tick();
+  let cancelled = false; const c = live.cancel("x1").then(() => { cancelled = true; });
+  await tick(); assert.equal(cancelled, false, "wartet auf den Entwurf, der gerade gespeichert wird");
+  release(); await c;
+  assert.equal(saved.length, 2); assert.equal(saved[0].building, true); assert.equal(saved[1].building, true);
+  await s.finish({ ...L, terms: [], cards: [], next: [], issues: [] }, {});
+  assert.equal(saved.length, 2, "nach dem Löschen wird nichts mehr gespeichert");
+});
+test("live-create: wird der erste Entwurf nicht gespeichert, gilt die Lektion nicht als geöffnet", async () => {
+  let n = 0;
+  const live = createLive({ state: { current: null }, keepLesson: async () => { if (++n === 1) throw { code: "x" }; return "x1"; }, openLesson: async () => {}, signature: () => "s", stopCurrent: () => {}, showLesson: () => {}, onLessonView: () => false, incompleteText: "", hasStore: () => true });
+  const s = live.start();
+  s.draft({ ...sampleLesson(), steps: sampleLesson().steps.slice(0, 1) }, {}); await tick();
+  assert.equal(s.opened(), false);
+});
+test("bricht ein späterer Teil ab, bleiben die schon gestreamten Schritte dieses Teils erhalten", async () => {
+  const L = sampleLesson(); const o = ["A", "B", "C", "D", "E", "F"];
+  const st = (t) => ({ ...L.steps[0], title: t });
+  const p1 = JSON.stringify({ title: "Lang", topic: "Lang", cloud: false, outline: o, steps: o.slice(0, 4).map(st) });
+  const p2 = '{"steps":[' + JSON.stringify(st("E")) + ',' + JSON.stringify(st("F")).slice(0, 30);
+  let call = 0;
+  const sample = async (prompt, opts) => {
+    if (/Alle Schritte gibt es schon/.test(prompt)) return { text: JSON.stringify({ terms: L.terms, cards: L.cards }), truncated: false };
+    call++;
+    if (call === 1) { opts?.onText?.({ text: p1 }); return { text: p1, truncated: false }; }
+    opts?.onText?.({ text: p2 }); throw { code: "failed" };
+  };
+  const r = await generateQuick(sample, { topic: "Lang", today: "2026-11-30", length: "long" });
+  assert.deepEqual(r.lesson.steps.map((s) => s.title), ["A", "B", "C", "D", "E"]);
+  assert.equal(r.incomplete, true);
+});
+test("die Regel zu Produktnamen gilt auch für den Anhang (Begriffe, Karten, Tipps)", () => {
+  const tail = buildLessonPrompt({ topic: "Azure AD", today: "2026-11-30", part: { outline: ["a"], tail: true } });
+  assert.match(tail, /Produktnamen/);
+});

@@ -264,8 +264,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const wasCurrent = state.current?.id === id;
     if (wasCurrent) stopCurrent();
     const pictures = imageAssetIds(everyLesson().find((l) => l.id === id));
-    if (store.ready) await store.deleteLesson(id); else state.local.delete(id);
-    live.cancel(id); // entsteht sie noch, wird nichts mehr nachgespeichert
+    await live.cancel(id); // entsteht sie noch: nichts mehr nachspeichern und ein laufendes Speichern abwarten
+    try { if (store.ready) await store.deleteLesson(id); else state.local.delete(id); } catch (e) { live.resume(id); throw e; }
     await deleteImages(assets, pictures);
     state.lessons = state.lessons.filter((l) => l.id !== id);
     state.queue = state.queue.filter((q) => q.lessonId !== id);
@@ -313,6 +313,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
 
+  const growing = new Set(); // Lektionen, die in einem anderen Fenster gerade entstehen
   const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => (win.location.hash || "#karte") === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready });
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
@@ -402,6 +403,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       state.signatures.set(l.id, sig);
       const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id) ?? ""; state.edits.set(l.id, edit);
       if (live.skip(l.id, sig)) continue; // entsteht gerade in diesem Fenster: keine «neue Fassung»
+      // Entsteht sie in einem anderen Fenster (building), ist jeder Zwischenstand und auch die fertige Fassung keine «neue Fassung»: der Fortschritt bleibt.
+      if (l.building) { growing.add(l.id); continue; }
+      const grown = growing.delete(l.id);
       // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
       const open = state.current?.id === l.id ? state.current : null;
       if (open && old === sig && !state.importing) {
@@ -420,7 +424,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (old === undefined || old === sig || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
-      const edited = !!edit && edit !== wasEdit;
+      const edited = grown || (!!edit && edit !== wasEdit);
       if (!edited) store.resetProgress(l.id).catch(() => {});
       if (edited && state.current?.id === l.id && (win.location.hash || "#karte") === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
       else if (state.current?.id === l.id) {

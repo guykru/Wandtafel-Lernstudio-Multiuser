@@ -122,7 +122,7 @@ function profileBlock(profile) {
 // Ein Teil einer langen Lektion bekommt nur, was er braucht: Schritte ohne die Regeln für Begriffe, Karten, Tipps,
 // Probleme und Praxis; der Schlussteil nur diese. Das spart bei jedem Aufruf Eingabe.
 const closingRule = (line) => /^- ("issues"|"practice" beschreibt|4 bis 8 Einträge in "terms"|3 bis 5 Einträge in "next")/.test(line);
-const alwaysRule = (line) => /^(Regeln:|- Erklärtext |- Lass weg, was dem Standard|- Antworte nur mit dem JSON-Objekt)/.test(line);
+const alwaysRule = (line) => /^(Regeln:|- Erklärtext |- Produktnamen:|- Lass weg, was dem Standard|- Antworte nur mit dem JSON-Objekt)/.test(line);
 function formatFor(kind) {
   if (kind === "all") return LESSON_FORMAT;
   const lines = LESSON_FORMAT.split("\n");
@@ -135,7 +135,7 @@ function formatFor(kind) {
 const PRODUCT_DOC = "- Produktnamen: Verwende die Namen so, wie sie in der Unterlage stehen. Weisst du sicher, dass ein Produkt, Dienst oder Feature inzwischen umbenannt wurde, nenne beim ersten Vorkommen im gesprochenen Text einmal den aktuellen Namen dazu, in der Sprache der Lektion (deutsch: «Azure Active Directory, heute Microsoft Entra ID»; englisch: «Azure Active Directory, now Microsoft Entra ID»). Erfinde keine Umbenennung.";
 function rulesFor(kind, length, later = false, fromDoc = false) {
   // later: ein Folge-Teil. Die Namen stehen dann schon im ersten Teil, die Regel zu Produktnamen entfällt.
-  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n").filter((l) => !later || !l.startsWith("- Produktnamen:"))
+  const lines = LESSON_RULES.replace(STEP_RULE, stepRule(length)).split("\n").filter((l) => !later || kind === "closing" || !l.startsWith("- Produktnamen:"))
     .map((l) => (fromDoc && l.startsWith("- Produktnamen:") ? PRODUCT_DOC : l));
   if (kind === "all") return lines.join("\n");
   if (kind === "closing") return lines.filter((l) => (alwaysRule(l) && !l.startsWith("- Lass weg, was dem Standard")) || closingRule(l)).join("\n");
@@ -327,14 +327,16 @@ export async function generateQuick(sample, args) {
       const of = Math.max(partNo + 1, outline.length ? 1 + Math.ceil(Math.max(0, outline.length - PART) / PART) : 2);
       progress({ part: ++partNo, of, steps: done + 1 });
       calls++;
-      let two;
-      // Ein späterer Teil darf scheitern: was schon da ist, bleibt als unvollständige Lektion erhalten.
-      try { two = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last, digest: digestOf(steps) } }), { onSteps: (n) => progress({ part: partNo, of, steps: done + n }),
-        onPartial: (text) => { const p = parsePartial(text); if (p) draft([...steps.slice(0, done), ...p.steps].slice(0, MAX_STEPS), raw, outline); } })); }
-      catch (e) { if (!steps.length) throw e; failed = true; break; }
+      let two, streamed = [];
       // Ohne Plan kann die Antwort schon geschriebene Schritte wiederholen: dann zählen nur die neuen.
+      const fresh = (got) => { if (outline.length) return got; const seen = new Set(known); return got.filter((st) => { const k = normalizeTitle(String(st?.title ?? "")); if (k && seen.has(k)) return false; seen.add(k); return true; }); };
+      // Ein späterer Teil darf scheitern: was schon da ist, bleibt als unvollständige Lektion erhalten – auch die Schritte, die von diesem Teil schon vollständig ankamen.
+      try { two = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last, digest: digestOf(steps) } }), { onSteps: (n) => progress({ part: partNo, of, steps: done + n }),
+        onPartial: (text) => { const p = parsePartial(text); if (p) { streamed = p.steps; draft([...steps.slice(0, done), ...fresh(p.steps)].slice(0, MAX_STEPS), raw, outline); } } })); }
+      catch (e) { if (!steps.length) throw e; steps.push(...fresh(streamed).slice(0, MAX_STEPS - done)); failed = true; break; }
       const got = Array.isArray(two.value.steps) ? two.value.steps : [];
-      const more = outline.length ? got : got.filter((st) => { const k = normalizeTitle(String(st?.title ?? "")); if (k && known.has(k)) return false; known.add(k); return true; });
+      const more = fresh(got);
+      for (const st of more) known.add(normalizeTitle(String(st?.title ?? "")));
       steps.push(...more.slice(0, MAX_STEPS - done));
       draft(steps, raw, outline);
       const v = two.value;

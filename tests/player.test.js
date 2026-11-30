@@ -425,3 +425,13 @@ test("wachsende Lektion: more() tut nichts, wenn von Hand pausiert wurde oder oh
   player.next(); await tick();
   assert.equal(player.state().index, 1, "«Weiter» erreicht den neuen Schritt");
 });
+test("wachsende Lektion: «Am Stück anhören» läuft in neue Schritte weiter, auch ohne Auto-Play", async () => {
+  const extra = [];
+  const { player, lesson, steps } = setup({ autoPlay: false, mutate: (raw) => { for (const st of raw.steps) delete st.demo; extra.push(...raw.steps.splice(2)); } });
+  player.listenAll(); await tick(); await tick(); await tick();
+  assert.equal(player.state().index, 1);
+  const more = validateLesson({ ...sampleLesson(), steps: extra.map((st) => { const c = { ...st }; delete c.demo; return c; }) }).lesson.steps;
+  lesson.steps.push(more[0], more[1]);
+  player.more(); await tick(); await tick(); await tick();
+  assert.equal(steps.at(-1), 3, "läuft durch beide neuen Schritte");
+});
