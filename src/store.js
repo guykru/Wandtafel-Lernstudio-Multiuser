@@ -3,7 +3,7 @@ import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: true, voiceTakeover: true, pauseAtDemo: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocOpen: true, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", lastBackup: "", backupSnooze: "" };
 export const TEXT_PART = 20000;
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
