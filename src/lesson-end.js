@@ -1,10 +1,11 @@
 // Abschluss der Lektion (Paket B, Variante A): nach dem letzten Schritt eine Karte unter der Tafel.
 // Kernpunkte (die Schritte), kurze Abrufübung, nächstes Thema und was mit den Karteikarten geschieht.
-export function endCard(ctx, { lesson, cards, onTest, onNext }) {
+export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
   const { h, doc, keepSetting, learnMode, state } = ctx;
-  const box = h("section", { id: "lesson-end", class: "lesson-end", role: "status", "aria-labelledby": "lesson-end-head" });
+  const box = h("section", { id: "lesson-end", class: "lesson-end", "aria-labelledby": "lesson-end-head" }); // keine Live-Region: Liste und Knöpfe würden sonst ganz vorgelesen
   box.hidden = true;
   const offerOn = () => state.settings?.learnOffer !== false;
+  let cards = [];
   const cardsLine = () => {
     const n = cards.length;
     if (!n) return null;
@@ -13,12 +14,13 @@ export function endCard(ctx, { lesson, cards, onTest, onNext }) {
     // Modus Entdecken: einmal anbieten, was die verteilte Wiederholung bringt – ohne den Modus aufzudrängen.
     const line = h("p", { class: "meta end-offer" },
       h("span", { text: n === 1 ? "Soll die Karte dieser Lektion ab morgen wiederkommen? (Modus «Lernen») " : `Sollen die ${n} Karten dieser Lektion ab morgen wiederkommen? (Modus «Lernen») ` }),
-      h("button", { type: "button", "data-act": "end-learn-yes", text: "Ja", onclick: () => { doc.querySelector('[data-purpose="learn"]')?.click(); } }), " ",
+      h("button", { type: "button", "data-act": "end-learn-yes", text: "Ja", onclick: () => { doc.querySelector('[data-purpose="learn"]')?.click(); line.remove(); } }), " ",
       h("button", { type: "button", "data-act": "end-learn-no", text: "Nein", onclick: () => line.remove() }), " ",
       h("button", { type: "button", "data-act": "end-learn-never", text: "Nicht mehr fragen", onclick: () => { keepSetting({ learnOffer: false }); line.remove(); } }));
     return line;
   };
   const draw = () => {
+    cards = typeof cardsNow === "function" ? cardsNow() : cardsNow; // beim Zeigen: bei einer wachsenden Lektion kommen die Karten zuletzt
     const next = lesson.next?.[0]?.topic;
     box.replaceChildren(
       h("h3", { id: "lesson-end-head", class: "hand" }, h("span", { text: "Lektion fertig: " }), h("span", { translate: "no", text: lesson.title })),

@@ -142,11 +142,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Das englische Wörterbuch (rund 86 KB) lädt erst, wenn Englisch gewählt ist.
   const translator = createTranslator(root);
   let english = null;
-  const loadEnglish = () => (english ??= import("./i18n-en.js").then((m) => { translator.load(m.EN, m.EN_PATTERNS); }));
+  const loadEnglish = () => (english ??= import("./i18n-en.js").then((m) => { translator.load(m.EN, m.EN_PATTERNS); return true; }, () => { english = null; return false; }));
+  // Lädt das Wörterbuch nicht (Netz), bleibt die Oberfläche deutsch; ein späterer Wechsel versucht es nochmals.
   const applyUiLanguage = async (lang) => {
     const en = lang === "en";
     doc.documentElement.lang = en ? "en" : "de";
-    if (en) { await loadEnglish(); if (doc.documentElement.lang === "en") translator.enable(); } else translator.disable();
+    if (en) { const ok = await loadEnglish(); if (!ok) { doc.documentElement.lang = "de"; return; } if (doc.documentElement.lang === "en") translator.enable(); } else translator.disable();
   };
   await applyUiLanguage(state.settings.uiLanguage);
   // Animationen in Lektionen: jede Art lässt sich abschalten (Klasse am Wurzelelement, den Rest erledigt das CSS).
@@ -376,7 +377,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const [queue0, loaded, tips0, later0, extras0] = await Promise.all([safe(() => store.listQueue(), null), safe(() => store.listLessons(), null), safe(() => store.getTips(), []), safe(() => store.getLater(), []), safe(() => store.listExtras(), {})]);
   const checked = queue0 ? await safe(() => store.applyChecks(queue0), []) : await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
   state.lessons = (checked?.length ? await safe(() => store.listLessons(), null) : null) ?? loaded ?? [];
-  const loadBand = !loaded && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
+  const loadBand = !loaded && !state.lessons.length && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
   await safe(() => store.pruneQueue(checked?.length ? null : queue0), null);
   state.queue = await safe(() => store.listQueue(), []); state.tips = tips0; later = later0; state.extras = extras0;
   for (const l of state.lessons) { state.signatures.set(l.id, signature(l)); state.edits.set(l.id, String(l.editedAt ?? "")); }

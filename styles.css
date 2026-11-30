@@ -467,7 +467,6 @@ button.topic-toggle { cursor: pointer; border-radius: 6px; min-height: 28px; } b
 .topic-row .linklike:hover, .topic-row .linklike:focus-visible { color: var(--accent); }
 .topic-ref .topic-row { font-style: italic; } .topic-ref .linklike { color: var(--chalk-dim); text-decoration-style: dashed; }
 .topic-due { color: var(--accent); }
-@media (max-width: 600px) { }
 .steps button.seen b::after { content: "✓"; font-size: 0.7em; margin-left: 2px; } /* gesehen: nicht nur über die Deckkraft erkennbar */
 @media (max-width: 600px) { svg.map { min-width: calc(720px * var(--zoom, 1)); } } /* schmale Fenster: Karte bleibt lesbar und lässt sich im Rahmen verschieben, statt auf Briefmarkengrösse zu schrumpfen */
 .topbar [data-act="fullscreen"] { order: 99; margin-left: auto; } /* ganz rechts, nach dem Umschalter; auch wenn die Zeile umbricht */

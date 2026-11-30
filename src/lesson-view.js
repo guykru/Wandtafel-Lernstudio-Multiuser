@@ -237,14 +237,14 @@ export function showLesson(ctx) {
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t),
     onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); if (i !== total() - 1) end?.hide(); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); stepTitle.textContent = lesson.steps[i].title; editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm"); }, /* ruhige Darstellung: kein Ablauf */
-    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) end?.show(); if (!autoOn() && i < total() - 1) { showNextUp(i); nextUp.textContent = `Schritt ${i + 1} fertig. Weiter mit → oder «Weiter». ${nextUp.textContent}`; } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
-      if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent) say("Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion."); } },
+    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) end?.show(); if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${i + 1} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
+      if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent && end?.box.hidden) say("Alle Schritte gesehen. Im Reiter «Üben» warten Fragen zur Lektion."); } }, /* mit Abschlusskarte: kein doppelter Hinweis */
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); } });
   cur.player = player;
   // Wartet ein Neuaufbau (der Anhang ist da), läuft er, sobald er nichts wegnimmt (lesson-grow.js).
   const tryIdle = watchIdle({ view, doc, alive: () => state.current === cur && cur.player === player, quiet: () => !player.state().playing && player.stepDone() && !moreBox.firstChild && cur.canRefresh?.() !== false, pending: () => cur.onIdle });
   cur.tryIdle = tryIdle;
-  const afterGrowth = () => { const at = Math.min(player.state().index, lesson.steps.length - 1); if (at !== player.state().index) player.show(at); showCount(at); showNextUp(at); showPlan(); };
+  const afterGrowth = () => { const at = Math.min(player.state().index, lesson.steps.length - 1); if (at < total() - 1) end?.hide(); /* gewachsen: noch nicht fertig */ if (at !== player.state().index) player.show(at); showCount(at); showNextUp(at); showPlan(); };
   // Die Lektion wächst: neue Schritte anhängen, ohne die Ansicht neu aufzubauen. War die Wiedergabe von selbst am Ende, läuft sie weiter.
   cur.grow = (steps, outline) => { if (editing()) return; growth.grow(steps, outline); afterGrowth(); player.more(); updatePlay(); };
   // Das Entstehen ist zu Ende: der Anhang kommt in die Lektion; «Neu erzeugen» und «Bild hinzufügen» sind wieder da.
@@ -263,7 +263,7 @@ export function showLesson(ctx) {
   // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
   const notes = notesPart(ctx, cur, lesson, { onChange: (n) => tabs.dot("ask", n > 0), goStep: toStep });
   const selfBox = selftestPart(ctx, cur, lesson);
-  end = endCard(ctx, { lesson, cards: ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: () => doc.querySelector("#next .tip")?.click() });
+  end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: () => { const t = lesson.next?.[0]?.topic; if (t) branch(t); } });
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index });
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);

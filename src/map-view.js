@@ -246,7 +246,7 @@ export function createMapView(ctx) {
     // Legende: woran man recherchierte Lektionen erkennt
     const legendDone = h("span", { class: "legend-item researched" });
     const legendQuick = h("span", { class: "legend-item quick" });
-    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick);
+    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick, h("span", { class: "legend-item finished", text: "✓ fertig" }));
     // Weiterlernen: die zuletzt gelernte Lektion, ein Klick führt zurück
     const resumeBox = h("section", { id: "resume", class: "resume", "aria-label": "Weiterlernen" });
     resumeBox.hidden = true; sources.row.appendChild(resumeBox); // in der Zeile der Quellen, rechts: kein eigener Kasten mehr
@@ -324,7 +324,7 @@ export function createMapView(ctx) {
         const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(h("span", { class: "meta", text: "Zuletzt:" }), h("span", { class: "resume-title", translate: "no", text: r.title }),
           h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }),
-          h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
+          h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button.primary") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
       }
       listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
       mapParts?.mapTools.classList.toggle("list-on", listOn);

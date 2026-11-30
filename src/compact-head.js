@@ -8,7 +8,7 @@ export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, ope
   set(open);
   mapTools.prepend(btn);
   // «Heute» als nummerierte Reihenfolge: zuerst die fälligen Karten, dann Weiterlernen (Paket B, Variante A).
-  todayBox.classList.add("today-steps"); todayBox.setAttribute("aria-labelledby", "today-head");
+  todayBox.classList.add("today-steps"); todayBox.setAttribute("role", "region"); todayBox.setAttribute("aria-labelledby", "today-head");
   const due = todayBox.querySelector("#due");
   if (due) due.after(resumeBox); else todayBox.prepend(resumeBox);
   todayBox.prepend(h("h3", { id: "today-head", class: "hand", text: "Heute" }));

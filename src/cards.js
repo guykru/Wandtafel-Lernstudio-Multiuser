@@ -49,17 +49,19 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   // Freiwillig: die eigene Antwort zuerst eintippen (aktiver Abruf); nach dem Aufdecken steht sie neben der richtigen.
   const typed = mk("input", "review-answer"); typed.type = "text"; typed.id = "review-answer"; typed.setAttribute("aria-label", "Deine Antwort (freiwillig)"); typed.placeholder = "Deine Antwort (freiwillig)"; typed.autocomplete = "off"; typed.spellcheck = false;
   typed.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); reveal.click(); } });
-  const compareBox = mk("p", "meta review-compare"); compareBox.hidden = true; compareBox.setAttribute("translate", "no");
+  const compareBox = mk("p", "meta review-compare"); compareBox.hidden = true;
   const norm = (s) => String(s).toLowerCase().replace(/\s+/g, " ").trim();
   function compare() {
     const mine = typed.value.trim();
     compareBox.hidden = !mine;
     if (!mine) return;
     const right = String(list[queue[0]].back.text ?? "");
-    if (norm(mine) === norm(right)) { compareBox.replaceChildren(mk("span", "", `Deine Antwort: ${mine} – stimmt überein.`)); return; }
+    // Feste Wörter übersetzbar, die Antwort selbst nicht.
+    const own = (...kids) => { const s = mk("span"); s.setAttribute("translate", "no"); s.append(...kids); return s; };
+    if (norm(mine) === norm(right)) { compareBox.replaceChildren(mk("span", "", "Deine Antwort:"), " ", own(mine), " ", mk("span", "", "– stimmt überein.")); return; }
     // Wörter, die in der richtigen Antwort nicht vorkommen, sind markiert.
     const words = new Set(norm(right).split(" "));
-    compareBox.replaceChildren(mk("span", "", "Deine Antwort: "), ...mine.split(/(\s+)/).map((w) => (w.trim() && !words.has(norm(w)) ? mk("mark", "", w) : doc.createTextNode(w))));
+    compareBox.replaceChildren(mk("span", "", "Deine Antwort:"), " ", own(...mine.split(/(\s+)/).map((w) => (w.trim() && !words.has(norm(w)) ? mk("mark", "", w) : doc.createTextNode(w)))));
   }
   const reveal = btn("Antwort zeigen", () => { back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
   const known = btn("Gewusst", () => answer(true)); known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");

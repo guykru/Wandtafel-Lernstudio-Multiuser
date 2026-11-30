@@ -173,6 +173,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     // Der Schritt ist zu Ende gesprochen (kein Satz, kein Ablauf mehr unterwegs).
     stepDone: () => finished && !speaking && !tail,
     state: () => ({ index, playing }),
+    isThrough: () => through, // «Am Stück anhören» läuft
     position: () => ({ index, line }),
   };
 }
