@@ -827,3 +827,8 @@ svg.board .gone.now { transition: none; }
 .review-compare mark { background: transparent; color: var(--warn, #E07A6A); text-decoration: underline wavy; }
 .explain-q { border: 0; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
 .explain-q legend { padding: 0; margin-bottom: 4px; }
+.today.today-steps > * { flex: none; } /* untereinander: keine Höhe aus der Zeilen-Fassung erben */
+.today.today-steps .today-item button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.lesson-end button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.lesson-end { scroll-margin-bottom: 200px; } /* die angeheftete Bedienleiste verdeckt sie nicht */
+#due-all button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }

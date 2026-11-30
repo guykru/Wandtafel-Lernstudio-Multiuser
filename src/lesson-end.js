@@ -31,7 +31,8 @@ export function endCard(ctx, { lesson, cards, onTest, onNext }) {
   };
   return {
     box,
-    show() { if (!box.hidden) return; draw(); box.hidden = false; },
+    // Sichtbar machen, ohne zu springen: nur so weit rollen, dass die Karte ins Bild kommt (nicht, während jemand tippt).
+    show() { if (!box.hidden) return; draw(); box.hidden = false; if (!doc.activeElement?.closest?.("input, textarea")) box.scrollIntoView?.({ block: "nearest" }); },
     hide() { box.hidden = true; },
   };
 }
