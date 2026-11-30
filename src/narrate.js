@@ -2,7 +2,7 @@
 // story: mit Bewegung (Strich, Zeiger, Kamera, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
 // classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Nummern, Kamera …), steht in narrate-board.js.
 import { wordsOf, findWord } from "./word-sync.js";
-import { reveal, pointAt } from "./scene.js";
+import { reveal, revealQuiet, pointAt } from "./scene.js";
 import { playAnim } from "./anim.js";
 import { createBoard } from "./narrate-board.js";
 
@@ -94,16 +94,17 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     }
     return out;
   }
-  function appear(k, w, rest, live = true) {
+  // live: im Takt der Stimme; quiet: ohne Zeichnen (Spulen, show) – was schon dasteht, wird nicht nochmals gezeichnet.
+  function appear(k, w, rest, live = true, quiet = false) {
     const fresh = due(k, w, !live);
     if (!fresh.length) return fresh;
     for (const id of fresh) shown.add(`${k}:${id}`);
-    reveal(svg, fresh);
+    (quiet ? revealQuiet : reveal)(svg, fresh);
     board.appeared(fresh, { k, w, rest, live });
     return fresh;
   }
   // Satz k mit allem fertig zeigen (der nächste Satz beginnt oder der Schritt endet).
-  function finish(k) { if (k >= 0 && k < plan.lines.length) appear(k, Infinity, 0, false); }
+  function finish(k, quiet = false) { if (k >= 0 && k < plan.lines.length) appear(k, Infinity, 0, false, quiet); }
   // Zeiger: zum zuletzt erschienenen Element des Satzes, mit focus dorthin, sobald es dasteht.
   function point(k, fresh = []) {
     const L = plan.lines[k];
@@ -156,7 +157,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     // Sätze vor «upto» stehen schon (Spulen, Sprung, show): ohne Takt, Nummern in ihrer Reihenfolge.
     quiet(upto) {
       if (!plan) return;
-      for (let k = 0; k < Math.min(upto, plan.lines.length); k++) finish(k);
+      for (let k = 0; k < Math.min(upto, plan.lines.length); k++) finish(k, true);
     },
     // Satz k beginnt: was davor kam, steht ganz; Elemente ohne Wort erscheinen jetzt.
     line(k) {

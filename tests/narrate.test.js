@@ -96,6 +96,7 @@ test("Spulen, Sprung und show(): Endzustand wie bisher, ohne Wort-Takt", async (
   assert.equal(hidden(svg, "a"), false, "Satz 1 steht beim Spulen");
   player.show(2); await tick();
   assert.equal(svg.querySelectorAll("[data-el].hidden").length, 0);
+  assert.equal(svg.querySelectorAll("[data-el].draw").length, 0, "nichts wird nochmals gezeichnet (keine Bewegung beim Sprung)");
   assert.equal(textEl.querySelectorAll(".said").length, 0);
   assert.ok(textEl.querySelector('[data-link="a"]'), "verknüpft auch ohne Abspielen");
 });
