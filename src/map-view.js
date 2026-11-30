@@ -6,7 +6,7 @@ import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
 import { weekSummary, renderWeek } from "./week.js";
 import { renderPaths } from "./paths-view.js";
-import { searchContent, renderSearch } from "./search.js";
+import { searchContent, renderSearch, findAt } from "./search.js";
 import { attachSuggest } from "./suggest.js";
 import { findLessons } from "./quick-open.js";
 import { renderDue } from "./due-box.js";
@@ -169,14 +169,14 @@ export function createMapView(ctx) {
       const nodes = [...svg.querySelectorAll(".node")];
       let hitCount = 0, first = null;
       for (const g of nodes) {
-        const hit = !!q && (g.querySelector("title")?.textContent ?? "").toLowerCase().includes(q);
+        const hit = !!q && findAt(g.querySelector("title")?.textContent ?? "", q) >= 0; // Wortanfang, wie in den Vorschlägen
         g.classList.toggle("hit", hit); g.classList.toggle("dim", !!q && !hit);
         if (hit) { hitCount++; first ??= g; }
       }
       // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen. Nur neu aufbauen, wenn sich die Treffer ändern (sonst ginge der Fokus verloren).
       inside = searchContent(allLessons(), state.extras, q);
       const key = JSON.stringify(inside);
-      if (key !== insideKey) { insideKey = key; searchBox.replaceChildren(renderSearch(doc, inside, openHit)); }
+      if (key !== insideKey) { insideKey = key; const wasOpen = !!searchBox.querySelector(".search-more")?.open; searchBox.replaceChildren(renderSearch(doc, inside, openHit)); const d = searchBox.querySelector(".search-more"); if (d && wasOpen) d.open = true; } /* aufgeklappt bleibt beim Weitertippen aufgeklappt */
       const n = inside.reduce((k, r) => k + r.hits.length, 0);
       searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : n ? (n === 1 ? "1 Treffer im Inhalt" : `${n} Treffer im Inhalt`) : "Kein Treffer") : "";
       if (scroll === true && first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });

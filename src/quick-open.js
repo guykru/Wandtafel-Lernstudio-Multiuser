@@ -1,16 +1,27 @@
 // Schnellsuche (Cmd+K / Ctrl+K): eine Lektion von überall finden und öffnen. Treffer im Titel zuerst, dann im Inhalt (search.js).
 // lessons(), extras(): der aktuelle Stand. open(id, step): Lektion öffnen (step = Schritt des Treffers oder null).
-import { searchContent } from "./search.js";
+import { searchContent, findAt } from "./search.js";
+import { suggestItem } from "./suggest.js";
 
 const MAX = 8;
 // Treffer für eine Eingabe: zuerst im Titel, dann im Inhalt; ohne Eingabe die ersten Lektionen nach Titel.
+// Kurzer Hinweis, in dem die Fundstelle vorne steht (die Zeile wird abgeschnitten): hint und wo darin der Treffer ist.
+function near(h) {
+  if (!h) return { hint: "" };
+  if (!Number.isInteger(h.at) || h.at <= 20) return { hint: h.text, hintAt: h.at, hintLen: h.len };
+  // an einer Wort- oder Pfadgrenze kurz vor der Fundstelle beginnen, sonst hart 12 Zeichen davor
+  const cut = Math.max(...[" ", "\\", "/", "-"].map((c) => h.text.lastIndexOf(c, h.at - 1)).filter((i) => i >= h.at - 24));
+  const from = Number.isFinite(cut) && cut >= 0 ? cut + 1 : h.at - 12;
+  return { hint: `…${h.text.slice(from)}`, hintAt: h.at - from + 1, hintLen: h.len };
+}
 export function findLessons(lessons, extras, query) {
   const q = String(query ?? "").trim().toLowerCase();
   const all = [...lessons].filter((l) => l && typeof l === "object").sort((a, b) => String(a.title).localeCompare(String(b.title), "de"));
   if (!q) return all.slice(0, MAX).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
-  const byTitle = all.filter((l) => String(l.title ?? "").toLowerCase().includes(q)).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
+  const byTitle = all.filter((l) => findAt(String(l.title ?? ""), q) >= 0).map((l) => ({ id: l.id, title: String(l.title ?? "Lektion"), step: null, hint: "" }));
   const seen = new Set(byTitle.map((r) => r.id));
-  const inside = searchContent(all, extras, q).filter((r) => !seen.has(r.id)).map((r) => ({ id: r.id, title: r.title || "Lektion", step: r.hits[0]?.step ?? null, where: r.hits[0]?.where ?? "", hint: r.hits[0]?.text ?? "" }));
+  const inside = searchContent(all, extras, q).filter((r) => !seen.has(r.id)).slice(0, 3) // Titel zuerst; aus dem Inhalt höchstens drei, gekennzeichnet
+    .map((r) => ({ id: r.id, title: r.title || "Lektion", step: r.hits[0]?.step ?? null, where: r.hits[0]?.where ?? "", ...near(r.hits[0]), inContent: true }));
   return [...byTitle, ...inside].slice(0, MAX);
 }
 export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) {
@@ -30,8 +41,7 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open }) 
   }
   function draw() {
     items = find(input.value); at = 0;
-    list.replaceChildren(...items.map((r, i) => h("li", { id: `quick-opt-${i}`, role: "option", onclick: () => choose(i) },
-      h("span", { class: "quick-title", translate: "no", text: r.title }), r.hint ? h("span", { class: "meta quick-hint" }, h("span", { text: r.where }), h("span", { translate: "no", text: `: ${r.hint}` })) : null)));
+    list.replaceChildren(...items.map((r, i) => suggestItem(h, items, i, `quick-opt-${i}`, () => choose(i))));
     status.textContent = items.length ? "" : (input.value.trim() ? "Nichts gefunden." : "Noch keine Lektionen.");
     mark();
   }
