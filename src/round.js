@@ -1,0 +1,89 @@
+// Idee 8 «Fünf-Minuten-Runde» (Modus «Lernen»): fällige Karten, eine Tafel zum Wiederaufbauen und ein Störfall, gemischt, nach rund fünf Minuten fertig.
+// Kein Punktestand, kein Zeitdruck: die Zeit steht erst am Schluss da.
+import { mixedDue } from "./mixed.js";
+import { rebuildSteps, renderRebuild } from "./rebuild.js";
+import { fitIncident, renderIncident } from "./incident.js";
+import { cleanExtras } from "./extras.js";
+import { renderTrouble } from "./trouble.js";
+
+const MAX_CARDS = 4;
+const side = (s) => String(typeof s === "object" && s ? s.text ?? "" : s ?? "");
+// Aufgaben der Runde. lessons: mit Karten (cardsOf). extras: state.extras. Ohne Material: [].
+export function planRound({ lessons, progress, extras = {}, now, rnd = Math.random }) {
+  const cards = mixedDue(lessons, progress, now, rnd).slice(0, MAX_CARDS).map((c) => ({ kind: "card", ...c }));
+  const started = lessons.filter((l) => progress?.[l.id]?.lastVisit || (progress?.[l.id]?.seen ?? []).length);
+  const pick = (list) => list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];
+  const boards = started.filter((l) => rebuildSteps(l).length);
+  const tasks = [...cards];
+  if (boards.length) tasks.push({ kind: "rebuild", lesson: pick(boards) });
+  const incidents = started.map((l) => ({ lesson: l, inc: fitIncident(cleanExtras(extras[l.id]).incident, l) })).filter((x) => x.inc);
+  const pits = started.flatMap((l) => (l.practice?.pitfalls ?? []).filter((p) => p?.symptom && (p.cause || p.fix)).map((p) => ({ lesson: l, pitfall: p })));
+  if (incidents.length) tasks.push({ kind: "incident", ...pick(incidents) });
+  else if (pits.length) tasks.push({ kind: "trouble", ...pick(pits) });
+  return tasks.length >= 2 ? tasks : [];
+}
+const summary = (tasks) => {
+  const n = (k) => tasks.filter((t) => t.kind === k).length, c = n("card"), b = n("rebuild"), s = n("incident"), f = n("trouble");
+  return [c ? `${c} ${c === 1 ? "Karte" : "Karten"}` : "", b ? "1 Tafel" : "", s ? "1 Störfall" : "", f ? "1 Fall" : ""].filter(Boolean);
+};
+
+// ctx: { h, doc, view, store, state, now, openLesson, translator }. onExit(): zurück zur Landkarte.
+export function showRound(ctx, tasks, { onExit }) {
+  const { h, view, store, now } = ctx;
+  let at = -1, started = 0;
+  const dots = h("div", { class: "round-dots", "aria-hidden": "true" });
+  const bar = h("progress", { max: String(tasks.length), value: "0", "aria-label": "Fortschritt der Runde" });
+  const where = h("p", { class: "meta" }), stage = h("div", { class: "round-stage" }), msg = h("p", { class: "msg", role: "status" }), foot = h("div", { class: "controls" });
+  const root = h("section", { id: "round", class: "frame round", "aria-label": "Fünf-Minuten-Runde" }, h("h2", { class: "hand", text: "Fünf-Minuten-Runde" }), dots, where, stage, msg, foot, bar);
+  const next = () => { at++; draw(); };
+  const btn = (text, act, fn, primary = false) => h("button", { type: "button", "data-act": act, ...(primary ? { class: "primary" } : {}), text, onclick: fn });
+  function draw() {
+    dots.replaceChildren(...tasks.map((t, k) => h("span", { class: `round-dot ${t.kind === "card" ? "is-card" : "is-task"}${k < at ? " done" : ""}${k === at ? " now" : ""}` })));
+    bar.value = Math.max(0, Math.min(tasks.length, at));
+    msg.textContent = ""; foot.replaceChildren();
+    if (at < 0) {
+      where.textContent = "Zeile «Heute» auf der Landkarte";
+      stage.replaceChildren(h("p", { class: "hand round-big" }, h("span", { text: "Heute:" }), " ", ...summary(tasks).flatMap((s, k) => [k ? " · " : "", h("span", { text: s })]).filter(Boolean)), h("p", { class: "meta", text: "rund 5 Minuten" }),
+        h("p", { text: "Kurze Aufgaben aus verschiedenen Lektionen, bunt gemischt. Kein Punktestand, kein Druck." }));
+      foot.replaceChildren(btn("Runde starten", "round-start", () => { started = now().getTime(); next(); }, true), btn("Zur Landkarte", "round-exit", onExit));
+      return;
+    }
+    if (at >= tasks.length) {
+      const s = Math.max(0, Math.round((now().getTime() - started) / 1000));
+      where.textContent = "Abschluss";
+      stage.replaceChildren(h("p", { class: "hand round-big", text: `Fertig nach ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` }), h("p", { class: "meta", text: "Nächste Runde: morgen" }));
+      foot.replaceChildren(btn("Zur Landkarte", "round-exit", onExit, true));
+      foot.querySelector("button")?.focus?.();
+      return;
+    }
+    const t = tasks[at], skip = btn("Überspringen", "round-skip", next);
+    if (t.kind === "card") {
+      const k = tasks.slice(0, at + 1).filter((x) => x.kind === "card").length, total = tasks.filter((x) => x.kind === "card").length;
+      where.replaceChildren(h("span", { text: `Karte ${k} von ${total}` }), " · ", h("span", { translate: "no", text: t.title }));
+      const back = h("p", { class: "answer", translate: "no", text: side(t.card.back) }); back.hidden = true;
+      const rate = async (known) => { try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } next(); };
+      const flip = btn("Umdrehen", "round-flip", () => { back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", () => rate(true), true), btn("Nochmals", "round-again", () => rate(false))); foot.querySelector("button")?.focus?.(); }, true);
+      stage.replaceChildren(h("p", { class: "hand round-big", translate: "no", text: side(t.card.front) }), back);
+      foot.replaceChildren(flip, skip);
+    } else if (t.kind === "rebuild") {
+      where.replaceChildren(h("span", { text: "Tafel aufbauen" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
+      const done = btn("Erledigt, weiter", "round-next", next, true); done.hidden = true;
+      renderRebuild(stage, ctx, t.lesson, { goStep: (i) => ctx.openLesson(t.lesson.id, { startAt: i, play: true }), onDone: () => { done.hidden = false; } });
+      foot.replaceChildren(done, skip);
+    } else if (t.kind === "incident") {
+      where.replaceChildren(h("span", { text: "Störfall" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
+      const done = btn("Erledigt, weiter", "round-next", next, true); done.hidden = true;
+      renderIncident(stage, ctx, t.lesson, t.inc, { onDone: () => { done.hidden = false; } });
+      foot.replaceChildren(done, skip);
+    } else {
+      where.replaceChildren(h("span", { text: "Fehlersuche" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
+      renderTrouble(stage, [t.pitfall]);
+      foot.replaceChildren(btn("Erledigt, weiter", "round-next", next, true), skip);
+    }
+    (stage.querySelector("button") ?? foot.querySelector("button"))?.focus?.();
+  }
+  view.replaceChildren(root);
+  draw();
+  return root;
+}
+export { summary as roundSummary };

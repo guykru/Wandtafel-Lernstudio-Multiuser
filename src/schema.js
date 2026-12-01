@@ -309,7 +309,9 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   // Zoom verdeckt den Rest der Tafel: nur beim letzten Satz und nicht, wenn danach noch ein Ablauf oder eine Demo auf der Tafel spielt.
   lines = lines.map((l, i) => { if (l.anim?.type !== "zoom" || (i === lines.length - 1 && flow.length < 2 && !demo)) return l; kinds.dropped = (kinds.dropped ?? 0) + 1; const { anim: _zoom, ...rest } = l; return rest; });
   if (kinds.dropped) problems.push(`${where}: ${kinds.dropped === 1 ? "eine Animation" : `${kinds.dropped} Animationen`} ohne gültige Angaben entfernt`);
-  return { title, scene: { elements }, lines, demo, ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands) };
+  // branch: als Abzweigung angehängte Antwort auf eine Frage (Idee 1, «Die Frage wird zur Tafel»); im Inhalt als «3a» numeriert.
+  const branch = isObj(raw.branch) && plain(raw.branch.question).trim() ? { branch: { question: cut(plain(raw.branch.question).trim(), 300) } } : {};
+  return { title, scene: { elements }, lines, demo, ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands), ...branch };
 }
 
 // Das ganze Tafelbild eines Schritts: bei "builds" samt allem, was davor schon stand.

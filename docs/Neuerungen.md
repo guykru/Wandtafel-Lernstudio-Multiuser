@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen
 
-Stand: 1.12.2026 (zuletzt: Prüfung 10). Fortsetzung von «Wandtafel Lernstudio – Stand und Bedienung» (am 1.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben): Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026. Wo dieses Dokument dem älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen.md`.
+Stand: 1.12.2026 (zuletzt: Entdecken und Lernen). Fortsetzung von «Wandtafel Lernstudio – Stand und Bedienung» (am 1.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben): Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026. Wo dieses Dokument dem älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen.md`.
 
 ## Erzählmodus (30.11.2026)
 
@@ -143,3 +143,27 @@ Drei unabhängige Prüfer (Funktion, Recherche, Oberfläche), danach ein Nachpr�
 - **Jetzt:** Eine zu breite Beschriftung wird kleiner gesetzt, bis sie mit 8 px Abstand zum Rand passt (höchstens auf 55 % der Grundgrösse; reicht das nicht, wird die Zeile gestaucht). Kurze Beschriftungen bleiben unverändert. Gilt für Kästen (auch mit Symbol und Unterzeile), freistehende Symbole, Rahmen und Notizen, in allen Designs.
 - Der Text bleibt ganz lesbar; gekürzt mit «…» wird wie bisher erst ab 17 Zeichen ohne Leerzeichen.
 - Technik: `scene.js` schätzt die Breite beim Zeichnen (`estWidth`, `fitFactor`) und misst im Browser nach, sobald die Schrift geladen ist (`fitLabels`, über eine Zeichenfläche, damit auch verborgene Elemente stimmen). Die Grösse steht als `--fit` am Text; `styles.css` rechnet `calc(24px * var(--fit, 1))`. Tests: `tests/beschriftung.test.js`. In Chrome (headless) in der Kreideschrift und im Design «Hell» nachgemessen: alle Beschriftungen innerhalb des Kastens.
+
+## Entdecken und Lernen (Mockups umgesetzt, 1.12.2026)
+
+Alle acht Ideen aus dem Mockup-Canvas «Entdecken und Lernen» sind eingebaut. Ideen 1–4 gelten in beiden Modi, 5–8 nur im Modus «Lernen». Die vier Lernhilfen 5–8 sind unter Einstellungen → Lernhilfen einzeln abschaltbar (Standard: ein). Keine neue Bewegung: alle Hervorhebungen sind Farben, Strichelungen und Notizen.
+
+**Entdecken**
+1. **Frage wird zur Tafel:** Eine Frage unter «Fragen und Notizen» beantwortet Claude, wo es passt, mit 1–2 Zusatzschritten an der Tafel (sonst wie bisher als Text). Sie laufen als Entwurf ab; die Leiste darunter bietet «Als Abzweigung anhängen» (erscheint in «Inhalt» als Schritt 1a, 1b …) und «Verwerfen». Ein Entwurf schreibt keinen Fortschritt. Nicht beim Lernbegleiter und nicht bei Lektionen mit mehr als 14 Schritten.
+2. **«Was wäre, wenn … ausfällt?»:** Klick auf einen Kasten → «Mehr zu …» → neuer Knopf. Rot = fällt aus, gestrichelt = betroffen, unverändert = bleibt heil; ein Satz erklärt die Folge, «Zurücksetzen» stellt die Tafel wieder her.
+3. **Zwei Dinge nebeneinander:** Lektion → «Mehr» → «Vergleichen mit …» (andere Lektion oder freier Begriff). Drei Spalten (eigenes / gemeinsam / anderes) und ein Satz zum Kernunterschied; «Nur Unterschiede zeigen» blendet Gemeinsames ab.
+4. **Roter Faden:** Landkarte → «Weg zeigen», Von/Nach wählen. Die Stationen stehen auf einer kleinen Tafel im Feld; ein fehlendes Zwischenstück steht rot gestrichelt als «fehlt: …» mit «Fehlende Lektion erzeugen». Auf der Karte sind die Stationen hervorgehoben. «Als Lernpfad speichern» legt den Weg unter «Lernpfade» ab (geht in die Sicherung); bei einer Lücke erst nach dem Erzeugen.
+
+**Lernen** (Reiter «Üben» bzw. Landkarte)
+5. **Tafel aus dem Kopf aufbauen:** leere Tafel, Kästen in der richtigen Reihenfolge setzen; danach «stimmt» oder «hier stand: …». Keine Note.
+6. **Störfall üben:** Claude erzeugt einmal pro Lektion einen Fall (1–3 Runden, 2–4 Möglichkeiten); gespeichert mit der Lektion. «Lage neu beginnen» und «Neuer Fall».
+7. **«Erklär es mir»:** per Stimme oder Text erklären; Genanntes wird hell, Ausgelassenes bleibt blass mit «Genannt: n von m. Ausgelassen: …».
+8. **Fünf-Minuten-Runde:** Knopf in der Zeile «Heute» der Landkarte. Bis 4 fällige Karten, 1 Tafel, 1 Fall, gemischt aus mehreren Lektionen; Karten zählen wie im Kartenstapel. Kein Punktestand.
+
+**Kosten:** Ideen 1, 2, 3, 4 und 6 rufen Claude auf (Ergebnisse von 2, 3 und 6 werden zwischengespeichert); 5, 7 und 8 laufen ohne Claude.
+
+**Nachprüfung (unabhängiger Prüfer):** behoben: Antwort erschien nach einem Bildschritt im folgenden Tafelschritt; Antwort-Kästen auf belegten Feldern; bei offenem Entwurf konnten «Markierungen speichern», «Bildschritt löschen» und «Bild hinzufügen» den Entwurf mitspeichern (jetzt Hinweis «Häng die Antwort an der Tafel zuerst an oder verwirf sie.»); Notizen und Lernhilfen zählten im Entwurf falsche Schrittnummern; Färbung von «Was wäre, wenn» blieb beim Klick auf einen anderen Kasten; Roter Faden markierte die Karte nach dem Schliessen; fehlende englische Texte. Offen (klein): Fokus nach einigen Knöpfen landet oben auf der Seite; Zähler «Schritt n / m» zeigt bei Abzweigungen die Position statt «1a»; Doppelklick auf «Was wäre, wenn» fragt zweimal; zwischengespeicherte Vergleiche erkennen eine neue Fassung der Lektion nicht; beim Import gehen über 12 Lernpfade die eingelesenen verloren.
+
+**Abweichungen vom Mockup:** Das fehlende Zwischenstück steht auf der Routen-Tafel, nicht als Phantomknoten auf der Landkarte. Der Vergleich sitzt im Menü «Mehr» der Lektion.
+
+**Technik:** neue Module `board-mini.js`, `rebuild.js`, `explain-board.js`, `board-answer.js`, `branch-view.js`, `what-if.js`, `incident.js`, `route.js`, `compare.js`, `round.js`; `schema.js` behält `branch.question`; `extras.js` speichert `incident`; `store.js` `getRoutes`/`saveRoutes` (in Sicherung und Import). Tests: `tests/ueben-tafel.test.js`, `entdecken-tafel.test.js`, `faden-vergleich-runde.test.js`. In Chrome (headless) mit einem Ersatz für Claude an Bildschirmfotos kontrolliert. Nicht geprüft: echte Claude-Antworten, Diktat mit echtem Mikrofon, Touch-Geräte, Safari, Firefox.

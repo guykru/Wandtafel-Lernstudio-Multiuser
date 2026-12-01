@@ -1,6 +1,7 @@
 // Eigenes zu einer Lektion: Notizen aus Antworten, eigene Karteikarten, ausgeblendete Karten der Lektion.
 // Liegt getrennt von der Lektion (Sammlung «extras»), damit eine neue Fassung der Lektion es nicht überschreibt.
 import { cardKey } from "./review.js";
+import { cleanIncident } from "./incident.js";
 
 export const MAX_NOTES = 40;
 export const MAX_OWN_CARDS = 40;
@@ -44,16 +45,18 @@ export function cleanExtras(raw) {
     .filter((c) => { const k = cardKey(c); if (cardKeys.has(k)) return false; cardKeys.add(k); return true; }).slice(0, MAX_OWN_CARDS);
   const hidden = [...new Set(arr(r.hidden).filter((k) => typeof k === "string" && /^c_[0-9a-f]{8}$/.test(k)))].slice(0, 200);
   const quiz = cleanQuiz(r.quiz);
-  return { notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "" };
+  const incident = cleanIncident(r.incident);
+  return { notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "" };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
   const a = cleanExtras(mine), b = cleanExtras(theirs);
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
-    quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig });
+    quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig });
 }
-export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length);
+export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident);
+export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
 export function mergeCards(lessonCards, extras, language = "de") {

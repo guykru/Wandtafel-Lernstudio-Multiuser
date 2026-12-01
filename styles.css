@@ -969,3 +969,46 @@ svg.map.tidy .node.picked text { fill: var(--chalk); text-decoration: line-throu
 @media (pointer: coarse) { button, .pill, nav a, select, summary { min-height: 44px; } .pill, nav a { display: inline-flex; align-items: center; }
   .lesson-info > .pill, .lesson-info > details > summary, .steps.toc button, .settings-nav button, .maptools button, .maptools #map-search, .icon-btn, .maptools [data-act="zoom-out"], .maptools [data-act="zoom-in"] { min-height: 44px; }
   .topbar button, .icon-btn { min-width: 44px; } }
+/* Üben an der Tafel (1.12.2026): «Tafel aus dem Kopf aufbauen» und «Erklär es mir». Ohne Bewegung: nur Farben und Striche. */
+svg.board.mini .el.slot-empty .stroke { stroke-dasharray: 8 6; }
+svg.board.mini .el.slot-empty { opacity: .6; }
+svg.board.mini .el.slot-wait { opacity: .25; }
+svg.board.mini .el.slot-bad .stroke, svg.board.mini .el.said .stroke { stroke: var(--accent); }
+svg.board.mini .el.slot-bad text, svg.board.mini .el.said text { fill: var(--accent); }
+svg.board.mini .el.said .icon * { stroke: var(--accent); }
+svg.board.mini .el.unsaid, svg.board.mini .el.arrow-off { opacity: .22; }
+svg.board.mini .el.missed .stroke { stroke: var(--warn); stroke-dasharray: 8 6; }
+svg.board.mini .el.missed text { fill: var(--warn); }
+svg.board.mini .el.missed .icon * { stroke: var(--warn); }
+svg.board text.slot-note { font-family: var(--hand-font); font-size: 20px; fill: var(--accent); }
+svg.board text.slot-note.ok { fill: var(--chalk-dim); }
+.rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }
+/* Entdecken (1.12.2026): «Was wäre, wenn …», Störfall und Antwort an der Tafel. Ohne Bewegung. */
+svg.board .el.what-down .stroke, svg.board .el.chk-bad .stroke { stroke: var(--warn) !important; fill: color-mix(in srgb, var(--warn) 18%, transparent) !important; } /* stärker als die Farbtöne des Erzählmodus */
+svg.board .el.what-down text, svg.board .el.chk-bad text { fill: var(--warn) !important; }
+svg.board .el.what-down .icon *, svg.board .el.chk-bad .icon * { stroke: var(--warn) !important; }
+svg.board .el.what-hit { opacity: .75; }
+svg.board .el.what-hit .stroke { stroke-dasharray: 8 6 !important; }
+svg.board .el.chk-ok .stroke { fill: color-mix(in srgb, var(--chalk) 8%, transparent); }
+svg.board text.chk-note { font-family: var(--hand-font); font-size: 20px; fill: var(--warn); }
+svg.board text.chk-note.ok { fill: var(--chalk-dim); }
+.draft-bar { border-left: 4px solid var(--accent); }
+.incident-lage { margin: 0 0 8px; }
+/* Roter Faden, Vergleich und Fünf-Minuten-Runde (1.12.2026). Ohne Bewegung. */
+svg.map .node.route-off { opacity: .35; }
+svg.map .node.route-on rect:first-of-type { stroke: var(--accent); stroke-width: 4; }
+svg.board .el.cmp-dim { opacity: .25; }
+svg.board .el.cmp-hi .stroke { stroke: var(--accent); }
+svg.board .el.cmp-hi text { fill: var(--accent); }
+#route-box:not(:empty) { margin: 8px 0; }
+#route-box svg.board.mini .el-box:not(.accent) .stroke { stroke: var(--warn); stroke-dasharray: 8 6; }
+#route-box svg.board.mini .el-box:not(.accent) text { fill: var(--warn); }
+.round { padding: 16px; }
+.round-dots { display: flex; gap: 10px; margin: 6px 0; }
+.round-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--chalk); box-sizing: border-box; }
+.round-dot.is-task { border-color: var(--accent); }
+.round-dot.done { background: var(--chalk); }
+.round-dot.is-task.done { background: var(--accent); }
+.round-dot.now { outline: 2px solid var(--accent); outline-offset: 2px; }
+.round-big { font-size: 1.6em; margin: 8px 0; }
+.round progress { width: 100%; accent-color: var(--accent); }

@@ -2,7 +2,10 @@
 import { renderTrouble } from "./trouble.js";
 import { explainFeedback, guideQuestions } from "./explain.js";
 import { generateQuiz, renderMc } from "./mc.js";
-import { setQuiz } from "./extras.js";
+import { setQuiz, setIncident } from "./extras.js";
+import { canIncident, generateIncident, renderIncident, fitIncident } from "./incident.js";
+import { rebuildSteps, renderRebuild } from "./rebuild.js";
+import { renderExplainBoard } from "./explain-board.js";
 
 // goStep(i): öffnet Schritt i der Lektion. Liefert { nodes, sync }: die aufklappbaren Bereiche und sync(), das sie nach Modus und Einstellungen
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
@@ -95,6 +98,45 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     // Solange Claude schreibt oder Fragen angefangen sind, wird die Lektion nicht unter den Händen neu aufgebaut.
     cur.aidBusy = () => busy || (box.open && !box.hidden && !!body.querySelector(".mc-q"));
     out.push(box); keys.set(box, "aidQuiz");
+  }
+  // Tafel aus dem Kopf aufbauen und «Erklär es mir»: an einer Tafel mit mindestens drei Kästen, ohne Aufruf von Claude
+  if (rebuildSteps(lesson).length) {
+    for (const [id, key, title, lead, render] of [
+      ["rebuild", "aidRebuild", "Tafel aus dem Kopf aufbauen", "Die Tafel ist leer. Setz die Kästen in der Reihenfolge, in der die Erklärung sie brachte. Danach siehst du, wo du abgewichen bist. Keine Note.", renderRebuild],
+      ["explain-board", "aidExplainBoard", "Erklär es mir", "Du erklärst den Schritt per Stimme oder Text, die Tafel zeichnet mit. Was du nennst, wird hell. Was du auslässt, bleibt blass stehen.", renderExplainBoard]]) {
+      const body = h("div", {});
+      const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
+      box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep }); });
+      out.push(box); keys.set(box, key);
+    }
+  }
+  // Störfall-Szenario: Claude schreibt die Lage einmal (aus «In der Praxis» und «Aktuelle Probleme»); danach kommt sie aus dem Speicher.
+  if (canIncident(lesson) && (sample || extrasOf(cur.id).incident)) {
+    const { store, state, signature, allLessons } = ctx;
+    const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
+    let busy = false;
+    const stored = () => fitIncident(extrasOf(cur.id).incident, lesson);
+    const show = () => { const inc = stored(); msg.textContent = ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null }); };
+    const make = async (replace = false) => {
+      if (busy || !aid("aidIncident")) return;
+      busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";
+      try {
+        if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) show(); return; } }
+        const inc = await generateIncident(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
+        if (!aid("aidIncident") || !allLessons().some((l) => l.id === cur.id)) return;
+        await changeExtras(cur.id, (x) => setIncident(x, inc, signature(lesson)));
+        if (onLesson(cur) && body.isConnected) show();
+      } catch (e) {
+        if (!onLesson(cur)) return;
+        if (stored()) show();
+        else body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "incident-retry", text: "Nochmals versuchen", onclick: () => make(true) })));
+        msg.textContent = messageOf(e);
+      } finally { busy = false; }
+    };
+    const box = h("details", { id: "incident", class: "selftest" }, h("summary", { text: "Störfall üben" }),
+      h("p", { class: "meta", text: "Eine Lage aus «In der Praxis»: Du wählst, was du prüfst. Die Tafel zeigt, was jede Prüfung ergibt." }), body, msg);
+    box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidIncident")) return; if (stored()) show(); else make(); });
+    out.push(box); keys.set(box, "aidIncident");
   }
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };
   sync();

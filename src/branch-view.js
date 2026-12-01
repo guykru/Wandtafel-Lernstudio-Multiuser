@@ -1,0 +1,57 @@
+// Idee 1 «Die Frage wird zur Tafel»: Die Antwort steht als Entwurf in der Lektion (nach dem aktuellen Schritt) und läuft wie jeder Schritt.
+// «Als Abzweigung anhängen» speichert sie (Schritt «3a»), «Verwerfen» stellt die Lektion wieder her. Der Entwurf schreibt keinen Fortschritt.
+import { sceneOf } from "./schema.js";
+
+// Nummer eines Schritts im Inhalt: Abzweigungen heissen nach dem Schritt davor «3a», «3b».
+export function stepLabel(lesson, i) {
+  const steps = lesson?.steps ?? [];
+  let n = 0, letter = 0;
+  for (let k = 0; k <= i && k < steps.length; k++) { if (steps[k]?.branch) letter++; else { n++; letter = 0; } }
+  return steps[i]?.branch ? `${Math.max(1, n)}${String.fromCharCode(96 + Math.min(26, letter))}` : String(n);
+}
+// Fügt die Antwort bei «at» ein. Zeichnete der folgende Schritt auf der Tafel davor weiter, wird er eigenständig (mit allem, was dort stand),
+// damit die Antwort nicht in seiner Tafel erscheint.
+export function insertBranch(lesson, at, answer) {
+  const steps = [...lesson.steps];
+  let k = at; while (steps[k]?.image) k++; // Bildschritte dazwischen zeichnen nichts; massgebend ist der nächste Tafelschritt
+  const next = steps[k];
+  if (next?.builds) { const { builds: _b, ...rest } = next; steps[k] = { ...rest, scene: { elements: sceneOf(lesson, k).elements } }; }
+  steps.splice(at, 0, ...answer);
+  return { ...lesson, steps };
+}
+// Schritt i des Entwurfs in der gespeicherten Lektion (null: ein Schritt der Antwort).
+export const originalIndex = (cur, i) => { const d = cur?.draft; if (!d) return i; return i < d.at ? i : i >= d.at + d.n ? i - d.n : null; };
+
+export function previewBranch(ctx, cur, { at, steps, question }) {
+  const { state, again } = ctx;
+  cur.player?.stop?.();
+  const shift = (i) => (i >= at ? i + steps.length : i);
+  state.current = { ...cur, lesson: insertBranch(cur.lesson, at, steps), player: null, play: true, startAt: at, seen: new Set([...(cur.seen ?? [])].map(shift)),
+    draft: { at, n: steps.length, question, original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "" };
+  again();
+}
+
+// Leiste über den Reitern, solange ein Entwurf offen ist. saveEdited(steps, startAt, remap): speichert die Lektion (lesson-view.js).
+export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null }) {
+  const d = cur.draft;
+  if (!d) return null;
+  const { h, state, again, messageOf } = ctx;
+  const mine = lesson.steps.slice(d.at, d.at + d.n), labels = mine.map((_, k) => stepLabel(lesson, d.at + k));
+  const text = mine.flatMap((s) => (s.lines ?? []).map((l) => l.text)).join(" ");
+  const keep = h("button", { type: "button", class: "primary", "data-act": "branch-keep", text: "Als Abzweigung anhängen", onclick: async () => {
+    if (keep.disabled) return;
+    keep.disabled = true; cur.draft = null;
+    cur.flash = `Angehängt als Schritt ${labels[0]} «${mine[0].title}». Die Abzweigung steht ab jetzt in «Inhalt».`;
+    try { await saveEdited(lesson.steps, d.at, (i) => i); }
+    catch (e) { cur.draft = d; cur.flash = ""; keep.disabled = false; say(messageOf(e)); }
+  } });
+  const drop = h("button", { type: "button", "data-act": "branch-drop", text: "Verwerfen", onclick: () => {
+    cur.player?.stop?.();
+    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: Math.max(0, d.at - 1), seen: d.originalSeen ?? new Set(), flash: "Die Antwort ist verworfen." };
+    again();
+  } });
+  return h("div", { id: "draft-bar", class: "note draft-bar" },
+    h("p", { class: "hand", translate: "no", text: d.question }),
+    h("p", { class: "meta", text: `Antwort auf deine Frage: ${labels.length > 1 ? `Schritte ${labels.join(" und ")}` : `Schritt ${labels[0]}`}. Noch nicht gespeichert.` }),
+    h("div", { class: "controls" }, keep, drop, keepNote ? keepNote(d.question, text) : null));
+}
