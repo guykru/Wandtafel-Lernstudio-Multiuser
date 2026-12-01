@@ -1,3 +1,4 @@
+import { publicHttps, BAD_URL } from "./schema.js";
 // Eingang für Thema, Text, PDF und URL; Laufzeiten des geplanten Tasks.
 export const LARGE_TEXT = 60000;
 export const RUN_HOURS = [7, 10, 13, 16, 19, 22];
@@ -14,9 +15,8 @@ export function classifyInput({ topic, text, url, pdfText } = {}) {
   const lone = String(topic ?? "").trim();
   const u = String(url ?? "").trim() || (!filled && /^https?:\/\/\S+$/i.test(lone) ? lone : "");
   if (u) {
-    let ok = false;
-    try { ok = new URL(u).protocol === "https:"; } catch { ok = false; }
-    if (!ok) throw { code: "bad_url", message: "Die Adresse muss mit https:// beginnen." };
+    if (!/^https:\/\//i.test(u)) throw { code: "bad_url", message: "Die Adresse muss mit https:// beginnen." };
+    if (!publicHttps(u)) throw { code: "bad_url", message: BAD_URL };
     return { route: "queue", queueType: "url", url: u };
   }
   const body = String(pdfText ?? text ?? "");

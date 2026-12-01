@@ -81,10 +81,10 @@ test("Englisch: die neuen Texte sind übersetzt", () => {
   for (const t of ["Wird jetzt recherchiert", "Geschätzter Fortschritt", "Wird jetzt recherchiert – dauert einige Minuten (seit 3 Min.). Die neue Fassung erscheint von selbst.", "Wird jetzt geprüft – dauert einige Minuten (seit weniger als 1 Min.). Das Ergebnis erscheint von selbst."]) assert.ok(lookup(EN, pats, t), t);
 });
 test("Übernimmt der Task den gestarteten Auftrag nicht innert 3 Minuten, verschwindet der Balken wieder (kein Dauer-«Wird jetzt recherchiert»)", async () => {
-  const { researchProgress } = await import("../src/research-progress.js");
-  assert.ok(researchProgress); // der Balken selbst zeigt, was since() liefert; die Frist steckt in der Lektion:
-  const src = (await import("node:fs")).readFileSync(new URL("../src/lesson-view.js", import.meta.url), "utf8");
-  assert.match(src, /mine !== null && now\(\)\.getTime\(\) - mine < 180000 \? mine : null/);
+  const { runningSince } = await import("../src/research-progress.js");
+  const t = Date.parse(NOW);
+  assert.equal(runningSince({ id: "q", status: "open" }, t - 179000, new Date(t)), t - 179000);
+  assert.equal(runningSince({ id: "q", status: "open" }, t - 181000, new Date(t)), null);
 });
 
 // ---------- Nachprüfung ----------

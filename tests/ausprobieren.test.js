@@ -38,7 +38,7 @@ test("Schema: takeaway, effects und baseEffects bleiben; Unbrauchbares fällt we
 test("Schema: «watch» (geprüfte Videos und Demos) nur bei recherchierten Lektionen, nur https, höchstens 3", () => {
   const w = [{ title: "Video", url: "https://www.youtube.com/watch?v=abc", kind: "video", note: "Offizieller Kanal" }, { title: "X", url: "http://x.ch", kind: "doc" },
     { title: "Lab", url: "https://learn.microsoft.com/lab", kind: "lab" }, { title: "Y", url: "https://y.ch", kind: "quatsch" }, { title: "Z", url: "https://z.ch", kind: "doc" }, { title: "Q", url: "https://q.ch", kind: "doc" }];
-  const r = validateLesson({ ...sampleLesson(), status: "researched", watch: w }).lesson.watch;
+  const r = validateLesson({ ...sampleLesson(), status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }], watch: w }).lesson.watch;
   assert.deepEqual(r.map((x) => x.title), ["Video", "Lab", "Y"]);
   assert.equal(r[2].kind, "doc");
   assert.deepEqual(validateLesson({ ...sampleLesson(), status: "quick", watch: w }).lesson.watch, [], "Schnellversion: nichts Ungeprüftes");
@@ -56,7 +56,7 @@ test("«Echt ansehen»: geprüfte Links aus der Recherche, sonst eine YouTube-Su
 test("Lektion: unter der Demo steht «Echt ansehen» mit der Suche zu Lektion und Schritt", async () => {
   const { startApp } = await import("../src/app.js");
   const { fakeDb, fakeSample, noWait } = await import("./fakes.js");
-  const raw = { ...sampleLesson(), id: "l1", status: "researched", watch: [{ title: "Exclusions erklärt", url: "https://www.youtube.com/watch?v=abc", kind: "video" }] };
+  const raw = { ...sampleLesson(), id: "l1", status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }], watch: [{ title: "Exclusions erklärt", url: "https://www.youtube.com/watch?v=abc", kind: "video" }] };
   raw.steps[0].demo = one();
   const db = fakeDb(); db.data.set("lessons/l1", raw); db.data.set("settings/main", { autoPlay: false, voice: "off", listenThrough: false });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');

@@ -133,7 +133,7 @@ test("Stil: in der Pause bleibt die Beschriftung eines eben gezeichneten Kastens
 test("Animationen aus: die Tafel bewegt sich auch im Modus «Wie bisher» nicht (Tafel K2)", async () => {
   const a = await app({ settings: { anim: false, calm: false, narration: "classic", voice: "off" } });
   assert.ok(a.win.document.documentElement.classList.contains("no-anim"));
-  assert.match(css, /:root\.no-anim svg\.board, :root\.no-anim svg\.board \* \{ animation: none !important; transition: none !important; \}/);
+  assert.match(css, /:root\.no-anim \*, :root\.no-anim \*::before, :root\.no-anim \*::after \{ animation: none !important; transition: none !important; \}/); // seit Prüfung 10 für die ganze Oberfläche
   const b = await app({ settings: { anim: true, calm: false, voice: "off" } });
   assert.equal(b.win.document.documentElement.classList.contains("no-anim"), false);
 });
@@ -215,7 +215,7 @@ test("«Recherchiert» braucht bei einer Recherche mindestens eine https-Quelle 
 });
 test("isResearched: «nicht belegt» zählt nirgends als recherchiert – Karte, Legende und Liste (Sicherheit W1)", async () => {
   const { isResearched } = await import("../src/schema.js");
-  assert.equal(isResearched({ status: "researched" }), true);
+  assert.equal(isResearched({ status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] }), true);
   assert.equal(isResearched({ status: "researched", unverified: true }), false);
   const a = await app({ settings: { voice: "off" }, prepare: (db) => db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", unverified: true, sourceType: "research" }) });
   const node = a.$('svg.map [data-id="l1"]');
@@ -370,8 +370,8 @@ test("isResearched kennt die Quellenregel: Karte und Lektion sagen dasselbe (N-K
   assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [] }), false);
   assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [{ url: "http://x.example" }] }), false);
   assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [{ url: "https://x.example" }] }), true);
-  assert.equal(isResearched({ status: "researched", sourceType: "website" }), true);
-  assert.equal(isResearched({ status: "researched" }), true, "ohne sourceType wie bisher");
+  assert.equal(isResearched({ status: "researched", sourceType: "website" }), false, "seit Prüfung 10: Website-Lektionen sind nie «recherchiert»");
+  assert.equal(isResearched({ status: "researched" }), false, "seit Prüfung 10: ohne Quelle nie, auch ohne sourceType");
 });
 test("Stil: «Animationen aus» hält auch das fliegende Wort an (N-K2)", () => {
   assert.match(css, /:root\.no-anim \.narr-fly \{ display: none; \}/);

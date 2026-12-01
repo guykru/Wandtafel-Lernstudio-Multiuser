@@ -46,7 +46,7 @@ test("applyChecks: Schritte, Stand, Karten und die Anleitung bleiben unveränder
   assert.deepEqual(l.practice.guide, before.practice.guide); assert.equal(l.practice.guideVia, "cli");
 });
 test("applyChecks: keine Probleme mehr → die Liste wird leer; leere Praxis-Listen lassen das Bisherige stehen", async () => {
-  const { db, s } = await setup({ checkedAt: "2026-11-28", issues: [], requirements: [], pitfalls: [] });
+  const { db, s } = await setup({ checkedAt: "2026-11-28", issues: [], requirements: [], pitfalls: [], sources: [{ title: "Known Issues", url: "https://learn.microsoft.com/b" }] });
   await s.applyChecks();
   const l = db.data.get("lessons/l1");
   assert.deepEqual(l.issues, []);
@@ -55,7 +55,7 @@ test("applyChecks: keine Probleme mehr → die Liste wird leer; leere Praxis-Lis
   assert.equal(l.checkedAt, "2026-11-28");
 });
 test("applyChecks: ohne Datum im Ergebnis gilt heute", async () => {
-  const a = await setup({ issues: [] });
+  const a = await setup({ issues: [], sources: [{ title: "Known Issues", url: "https://learn.microsoft.com/b" }] });
   await a.s.applyChecks();
   assert.equal(a.db.data.get("lessons/l1").checkedAt, "2026-11-28");
 });
@@ -75,7 +75,7 @@ test("applyChecks: neue Quellen kommen auch bei voller Liste hinein; Quellen ohn
   db.data.set("lessons/l1", { ...base(), sources: [{ title: "Eigenes PDF", url: "" }, ...Array.from({ length: 12 }, (_, i) => ({ title: `Alt${i}`, url: `https://example.com/alt${i}` }))] });
   await s.applyChecks();
   const src = db.data.get("lessons/l1").sources;
-  assert.equal(src.length, 12);
+  assert.equal(src.length, 15); // seit Prüfung 10 fällt keine bisherige Quelle still weg (Grenze 30)
   assert.ok(src.some((x) => x.url === "https://learn.microsoft.com/b"));
   assert.ok(src.some((x) => x.title === "Eigenes PDF"));
 });
@@ -100,11 +100,11 @@ test("applyChecks: gelöschte Lektion → nur der Eintrag verschwindet", async (
   assert.equal(db.data.has("lessons/l1"), false);
   assert.equal(db.data.has("queue/q1"), false);
 });
-test("applyChecks: höchstens 12 Quellen", async () => {
+test("applyChecks: bisherige Quellen bleiben, höchstens 30", async () => {
   const many = Array.from({ length: 20 }, (_, i) => ({ title: `Q${i}`, url: `https://example.com/${i}` }));
   const { db, s } = await setup({ ...result, sources: many });
   await s.applyChecks();
-  assert.equal(db.data.get("lessons/l1").sources.length, 12);
+  assert.equal(db.data.get("lessons/l1").sources.length, 21);
 });
 
 // ---------- in der App ----------

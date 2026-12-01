@@ -137,7 +137,7 @@ export function checkPart(ctx, cur, lesson, say) {
       cur.updateResearch?.();
       say("Der Auftrag steht in der Warteschlange. Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben.");
       const started = await startQueue(); // sofort ausführen statt auf den nächsten Lauf zu warten
-      if (state.lastStart === "started") { state.kicked = { id, at: now().getTime() }; cur.updateResearch?.(); } // Kopf: «Wird jetzt geprüft» mit Ladebalken
+      if (state.lastStart === "started") { (state.kicked ??= new Map()).set(id, now().getTime()); cur.updateResearch?.(); } // Kopf: «Wird jetzt geprüft» mit Ladebalken
       say(`Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben. ${started}`);
     } catch (e) { say(messageOf(e)); } finally { b.disabled = false; }
   } });

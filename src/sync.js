@@ -48,11 +48,20 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       if (!edited) store.resetProgress(l.id).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
       if (edited && state.current?.id === l.id && where() === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
       else if (state.current?.id === l.id) {
-        const fresh = { ...validateLesson(l).lesson, id: l.id };
-        stopCurrent();
-        state.current = { id: l.id, lesson: fresh, play: false, player: null, flash: fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert." };
-        if (where() === "#lektion") showLesson();
-        else if (win.location.hash === "#karten") showCards();
+        const checked = validateLesson(l), fresh = { ...checked.lesson, id: l.id }, open = state.current;
+        // Was die Prüfung der neuen Fassung meldet, steht in der Meldezeile (Prüfung 10): unbrauchbar ist nie «Recherchierte Fassung ist da».
+        const flash = checked.problems.includes("Keine Schritte") || checked.problems.includes("Lektion unbrauchbar") ? "Die neue Fassung war unbrauchbar. Starte die Recherche nochmals."
+          : `${fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert."}${checked.problems.some((p) => p.startsWith("Zu viele Schritte")) ? " Sie war zu lang und wurde auf 16 Schritte gekürzt." : ""}`;
+        const swap = () => {
+          if (state.current !== open) return;
+          stopCurrent();
+          state.current = { id: l.id, lesson: fresh, play: false, player: null, flash };
+          if (where() === "#lektion") showLesson();
+          else if (win.location.hash === "#karten") showCards();
+        };
+        // Wer gerade tippt oder zuhört, verliert nichts: die neue Fassung wartet, bis es niemanden stört (wie die Teil-Aktualisierung).
+        if (where() === "#lektion" && open.canRefresh?.() === false && open.tryIdle) { open.onIdle = () => { open.onIdle = null; swap(); }; open.notice?.("Die neue Fassung ist da. Sie erscheint, sobald du fertig bist."); }
+        else swap();
       }
     }
     const key = mapKey(list), changed = key !== lastKey; lastKey = key;

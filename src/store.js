@@ -1,7 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
 import { effectiveStatus } from "./queue.js";
 import { rate } from "./review.js";
-import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson, blockedSource, publicHttps, BAD_URL } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { LENGTHS } from "./generate.js";
 
@@ -477,6 +477,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => { const next = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}), ...patch }; await db.doc("settings/main").set(clone(next)); return next; }); },
     async enqueue(item, text) {
       if (!ready) NO_DB();
+      if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
       const id = newId();
       let textParts = 0;
       try {
@@ -505,6 +506,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) NO_DB();
       const q = await one(`queue/${id}`);
       if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
+      if (q.type === "url" && !publicHttps(q.url)) throw { code: "bad_url", message: BAD_URL }; // z. B. aus einer eingelesenen Sicherung
       const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
       await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
     },
@@ -528,7 +530,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const fresh = okLesson ? await one(`lessons/${q.lessonId}`) : null;
           if (!fresh) { await db.doc(`queue/${q.id}`).delete(); continue; } // die Lektion gibt es nicht mehr
           // Ohne brauchbares Ergebnis bleibt die Lektion, wie sie ist, und der Eintrag zeigt den Fehler.
-          if (!r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues)) {
+          // Auch ohne eine einzige neue Quelle, die als Beleg zählt (Prüfung 10): sonst stünde Unbelegtes unter «Geprüft … anhand aktueller Quellen».
+          if (!r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues) || !Array.isArray(r.sources) || !r.sources.some((x) => /^https:\/\//.test(x?.url ?? "") && !blockedSource(x.url))) {
             const { result, ...rest } = q;
             await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: "Das Ergebnis der Prüfung war unbrauchbar." });
             continue;
@@ -539,7 +542,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
             sources: [...(Array.isArray(r.sources) ? r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "")) : []), ...(Array.isArray(fresh.sources) ? fresh.sources : [])] }).lesson;
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf
           const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; const first = seen.get(k);
-            if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } seen.set(k, x); return true; }).slice(0, 12);
+            if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } seen.set(k, x); return true; }); // höchstens 30 (validateLesson): bisherige Quellen belegen die Schritte und fallen nicht still weg
           const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
           const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
           const local = now(), two = (n) => String(n).padStart(2, "0");

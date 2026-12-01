@@ -904,7 +904,10 @@ svg.board.narr-paused, svg.board.narr-paused * { animation-play-state: paused !i
 /* Prüfung 9: in der Pause bleibt die Beschriftung eines eben gezeichneten Kastens lesbar (ihre Einblendung stünde sonst bei Deckkraft 0); die Einblendung selbst bleibt nur angehalten, sonst begänne sie nach «Wiedergabe» von vorn */
 svg.board.narr-paused .draw text { opacity: 1 !important; }
 /* Prüfung 9: «Animationen in Lektionen» aus heisst keine Bewegung an der Tafel, in jedem Modus (auch «Wie bisher») */
-:root.no-anim svg.board, :root.no-anim svg.board * { animation: none !important; transition: none !important; }
+:root.no-anim *, :root.no-anim *::before, :root.no-anim *::after { animation: none !important; transition: none !important; }
+/* Prüfung 10: von Hand gewähltes «Ruhig: Satz am Kasten» heisst ebenfalls keine Bewegung in der Lektion (Puls am Bildschritt, Demo-Schalter) */
+.frame:has(svg.board[data-narr="calm"]) .shot .spot.pulse { animation: none; }
+.frame:has(svg.board[data-narr="calm"]) .demo .switch .knob, .frame:has(svg.board[data-narr="calm"]) .demo .switch .knob::after { transition: none; }
 :root.no-anim .narr-fly { display: none; }
 :root.no-anim .spoken .w.flying { transition: none !important; opacity: 1; }
 /* Kreide weicher (1.12.2026): A «Weich» und B «Im Bogen». --hop: Dauer der Fahrt nach Weglänge (narrate-motion.js); Antippen und Aufleuchten warten sie ab. */
@@ -923,3 +926,7 @@ svg.map .node .own-mark path { fill: none; stroke: var(--board-dark); stroke-wid
 .research-progress { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 4px 0 10px; color: var(--chalk-dim); font-size: .92em; }
 .research-progress[hidden] { display: none; }
 .research-progress progress { width: min(220px, 60vw); height: 10px; accent-color: var(--accent); }
+/* Prüfung 10: gescheiterte Recherche steht in der Lektion; im Vollbild bleiben Balken und Fehlerzeile verborgen */
+.research-fail { margin: 4px 0 10px; padding: 6px 10px; border-left: 4px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--chalk); }
+.research-fail[hidden] { display: none; }
+:root.focus-mode .research-progress, :root.focus-mode .research-fail { display: none; }

@@ -11,8 +11,7 @@ import { regenPart, takeFlash } from "./lesson-regen.js"; import { renderCommand
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
-import { queueLabel, effectiveStatus } from "./queue.js";
-import { researchProgress } from "./research-progress.js";
+import { researchButton } from "./research-progress.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
@@ -42,7 +41,7 @@ export function showLesson(ctx) {
   const sourcesBox = sourcesPart(h, lesson.sources, { cloud: lesson.cloud, asOf: lesson.checkedAt || lesson.asOf }); // Quellen mit sichtbarem Hostnamen (lesson-links.js)
   const own = lesson.sourceType === "document";
   // Kopf als Abzeichen (lesson-head.js); der Umfang ist vorhersehbar vorab genannt, nur in der klaren Version
-  const pills = headPills(ctx, lesson, { quick, own }), plan = pills.plan, showPlan = pills.showPlan;
+  const pills = headPills(ctx, lesson, { quick, own: own || lesson.sourceType === "website" }), plan = pills.plan, showPlan = pills.showPlan;
   plan.hidden = !clearMode();
 
   // Bekannte aktuelle Probleme: ausdrücklich nennen und den Troubleshooting-Weg anbieten
@@ -51,46 +50,11 @@ export function showLesson(ctx) {
   const practiceBox = practicePart(ctx, cur, lesson, quick);
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
   const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
-  const research = h("button", { type: "button", "data-act": "research", class: "pill research-top" }); // sichtbar in der Kopfzeile statt im Menü «Mehr»
-  const updateResearch = () => {
-    const pending = pendingFor(cur.id);
-    research.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
-    research.textContent = !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : runningSince(pending) === null ? queueLabel(pending, now()) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert"; progress.update();
-    research.setAttribute("aria-disabled", pending && !canBoost(pending) ? "true" : "false");
-    if (pending && canBoost(pending)) research.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe"; else research.removeAttribute("title");
-  };
-  const runningSince = (q) => { const mine = state.kicked?.id === q.id ? state.kicked.at : null; return effectiveStatus(q, now()) === "working" ? Math.min(Date.parse(q.startedAt), mine ?? Infinity) : mine !== null && now().getTime() - mine < 180000 ? mine : null; }; // Läuft der Auftrag? Ja, wenn der Task ihn bearbeitet oder dieses Fenster den Lauf eben für ihn gestartet hat (state.kicked). Liefert die Startzeit.
-  const progress = researchProgress({ h, now, job: () => pendingFor(cur.id), since: runningSince, alive: () => onLesson(cur), refresh: () => updateResearch() });
-  // Wartet die Lektion schon ohne Vorrang (z. B. aus «Alle Lektionen erneuern»), gibt ihr der Klick den Vorrang.
-  const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && !q.first && ["research", "refresh", "check"].includes(q.type);
+  const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
+  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent }), research = rb.button, updateResearch = rb.update; // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
   cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
-  let queuing = false;
-  research.addEventListener("click", async () => {
-    const waitingJob = pendingFor(cur.id);
-    if ((waitingJob && !canBoost(waitingJob)) || queuing) return;
-    queuing = true;
-    try {
-      if (waitingJob) {
-        if (!(await store.prioritize(waitingJob.id))) { state.queue = await store.listQueue().catch(() => state.queue); updateResearch(); say("Der Auftrag wird schon bearbeitet oder ist erledigt."); return; }
-        state.queue = state.queue.map((q) => (q.id === waitingJob.id ? { ...q, first: true } : q));
-        updateResearch();
-        const started = await startQueue();
-        const ok = state.lastStart === "started"; if (ok) { state.kicked = { id: waitingJob.id, at: now().getTime() }; updateResearch(); }
-        if (onLesson(cur)) say(ok ? "Wird jetzt recherchiert." : `Der Auftrag hat jetzt Vorrang. ${started}`);
-        return;
-      }
-      const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" };
-      const id = await store.enqueue(item);
-      state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
-      updateResearch();
-      // Sofort ausführen statt auf den nächsten Lauf zu warten
-      const started = await startQueue();
-      if (state.lastStart === "started") { state.kicked = { id, at: now().getTime() }; updateResearch(); if (onLesson(cur)) say("Wird jetzt recherchiert."); } // gestartet: Knopf und Ladebalken zeigen es, die Meldung sagt es einmal an
-      else if (onLesson(cur)) say(`Der Auftrag steht in der Warteschlange. ${started}`);
-    } catch (e) { say(messageOf(e)); } finally { queuing = false; }
-  });
 
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
@@ -443,9 +407,9 @@ export function showLesson(ctx) {
   cur.applyMode();
   view.replaceChildren(...[
     h("div", { class: "frame" },
-      h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : quick ? "Schnellversion" : "Recherchiert" })),
+      h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? "Eigene Unterlage" : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age, research), progress.el, voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, pills.age, research), rb.el, voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
