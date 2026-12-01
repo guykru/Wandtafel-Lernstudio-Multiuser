@@ -6,6 +6,19 @@ Die App läuft als Artifact innerhalb von Claude. Claude erzeugt die Lektionen, 
 
 **Einrichten:** siehe [EINRICHTUNG.md](EINRICHTUNG.md).
 
+## So sieht es aus
+
+Bildschirmfotos mit Beispieldaten (1280 px breit, Design «Kreidetafel»). Alle Bilder liegen in [docs/screenshots](docs/screenshots).
+
+| | |
+|---|---|
+| ![Landkarte mit allen Lektionen als Netz](docs/screenshots/01-landkarte.png) **Landkarte:** alle Lektionen als Netz, Fortschritt und Herkunft auf einen Blick. | ![Lektion an der Wandtafel](docs/screenshots/02-lektion.png) **Lektion:** die Tafel zeichnet im Takt der Erklärung, der aktuelle Satz steht am Kasten. |
+| ![Frage wird zur Tafel](docs/screenshots/03-frage-an-der-tafel.png) **Frage wird zur Tafel:** Claude beantwortet eine Frage mit Zusatzschritten an der Tafel, als Abzweigung «1a» anhängbar. | ![Was wäre, wenn der Dateiserver ausfällt](docs/screenshots/04-was-waere-wenn.png) **Was wäre, wenn …:** ein Kasten fällt aus, die Tafel zeigt, was betroffen ist. |
+| ![Zwei Dinge nebeneinander](docs/screenshots/05-vergleich.png) **Vergleichen:** zwei Lektionen oder Begriffe in drei Spalten, nur Unterschiede auf Knopfdruck. | ![Roter Faden zwischen zwei Lektionen](docs/screenshots/06-roter-faden.png) **Roter Faden:** der Weg zwischen zwei Lektionen, fehlende Zwischenstücke werden sichtbar. |
+| ![Tafel aus dem Kopf aufbauen](docs/screenshots/07-tafel-aus-dem-kopf.png) **Tafel aus dem Kopf aufbauen:** die Kästen in der richtigen Reihenfolge setzen. | ![Erklär es mir](docs/screenshots/08-erklaer-es-mir.png) **Erklär es mir:** selbst erklären, die Tafel zeigt, was genannt und was ausgelassen wurde. |
+| ![Störfall üben](docs/screenshots/09-stoerfall.png) **Störfall üben:** eine Lage aus der Praxis Schritt für Schritt eingrenzen. | ![Fünf-Minuten-Runde](docs/screenshots/10-fuenf-minuten-runde.png) **Fünf-Minuten-Runde:** fällige Karten, eine Tafel und ein Fall, gemischt aus mehreren Lektionen. |
+| ![Menü «Mehr» als Kacheln](docs/screenshots/11-menue-mehr.png) **Menü «Mehr»:** Stimme und Tempo, Kacheln für Ansichten, Claude-Aufrufe getrennt. | |
+
 ## Was die App kann
 
 **Lektionen**
