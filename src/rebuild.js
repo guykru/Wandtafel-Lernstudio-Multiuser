@@ -13,23 +13,36 @@ export function rebuildOrder(lesson, index) {
   const step = lesson?.steps?.[index];
   if (!step || step.image) return [];
   const sc = sceneOf(lesson, index), byId = new Map(sc.elements.filter(named).map((e) => [e.id, e]));
-  const ids = [], push = (id) => { if (byId.has(id) && !ids.includes(id)) ids.push(id); };
-  for (const l of sc.carried) for (const id of l.reveal ?? []) push(id);
-  for (const id of sc.inherited) push(id);
+  // group: Kästen, die im selben Satz erscheinen, dürfen in beliebiger Reihenfolge gesetzt werden (Lerntest 1.12.2026)
+  const ids = [], group = new Map(), push = (id, g) => { if (byId.has(id) && !ids.includes(id)) { ids.push(id); group.set(id, g); } };
+  sc.carried.forEach((l, k) => { for (const id of l.reveal ?? []) push(id, `c${k}`); });
+  for (const id of sc.inherited) push(id, `i:${id}`);
   const said = new Set((step.lines ?? []).flatMap((l) => l.reveal ?? []));
-  for (const e of step.scene?.elements ?? []) if (!said.has(e.id)) push(e.id);
-  for (const l of step.lines ?? []) for (const id of l.reveal ?? []) push(id);
+  for (const e of step.scene?.elements ?? []) if (!said.has(e.id)) push(e.id, `x:${e.id}`);
+  (step.lines ?? []).forEach((l, k) => { for (const id of l.reveal ?? []) push(id, `l${k}`); });
   const labels = new Set(), out = [];
   for (const id of ids) {
     const label = String(byId.get(id).label).trim(), key = label.toLowerCase();
     if (labels.has(key)) continue;
-    labels.add(key); out.push({ id, label });
+    labels.add(key); out.push({ id, label, group: group.get(id) });
     if (out.length >= MAX_SLOTS) break;
   }
   return out;
 }
 export const rebuildSteps = (lesson) => (lesson?.steps ?? []).map((_, i) => i).filter((i) => rebuildOrder(lesson, i).length >= 3);
-export const checkRebuild = (order, placed) => order.map((o, i) => ({ ok: placed[i] === o.label, expected: o.label }));
+// Wo jeder gesetzte Name landet: auf dem Feld seines Kastens, wenn dieser zur aktuellen Gruppe gehört, sonst auf dem ersten freien Feld der Gruppe.
+export function assignRebuild(order, placed) {
+  const fill = new Map();
+  placed.forEach((name, k) => {
+    const g = order[k]?.group, open = order.filter((o) => o.group === g && !fill.has(o.id));
+    const target = open.find((o) => o.label === name) ?? open[0];
+    if (target) fill.set(target.id, name);
+  });
+  return fill;
+}
+// Felder, auf die der nächste Name kommen kann
+export const nextSlots = (order, placed) => { const fill = assignRebuild(order, placed), g = order[placed.length]?.group; return g === undefined ? [] : order.filter((o) => o.group === g && !fill.has(o.id)).map((o) => o.id); };
+export const checkRebuild = (order, placed) => { const fill = assignRebuild(order, placed); return order.map((o) => ({ ok: fill.get(o.id) === o.label, expected: o.label })); };
 
 function shuffled(list, rnd) {
   const a = [...list];
@@ -54,16 +67,17 @@ export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.r
   const msg = h("p", { class: "msg", role: "status" }), boardBox = h("div", { class: "rebuild-board" }), stackRow = h("div", { class: "controls rebuild-stack", translate: "no" }), actions = h("div", { class: "controls" });
   const start = (i) => { index = i; order = rebuildOrder(lesson, i); stack = shuffled(order.map((o) => o.label), rnd); placed = []; checked = false; draw(); };
   function draw() {
-    const slot = new Map(order.map((o, k) => [o.id, k]));
+    const slot = new Map(order.map((o, k) => [o.id, k])), fill = assignRebuild(order, placed), next = new Set(checked ? [] : nextSlots(order, placed));
     const all = sceneOf(lesson, index).elements.filter((e) => e.type !== "label"); // Notizen verrieten die Lösung
-    const scene = { elements: all.map((e) => (slot.has(e.id) ? { ...e, label: placed[slot.get(e.id)] ?? "?", sub: undefined, ...(e.type === "box" ? { icon: undefined } : {}) } : e)) };
+    // ohne Hervorhebung (accent): sie verriete den Platz und färbte richtige Kästen gelb wie falsche
+    const scene = { elements: all.map((e) => (slot.has(e.id) ? { ...e, accent: undefined, label: fill.get(e.id) ?? "?", sub: undefined, ...(e.type === "box" ? { icon: undefined } : {}) } : { ...e, accent: undefined })) };
     const svg = miniBoard(doc, scene, tr("Tafel zum Aufbauen"), { extra: checked ? 34 : 0 });
     const res = checked ? checkRebuild(order, placed) : [];
     const boxes = new Map(layoutScene(scene).boxes.map((b) => [b.id, b]));
     for (const [id, k] of slot) {
       const g = elementNode(svg, id);
       if (!g) continue;
-      if (!placed[k]) g.classList.add("slot-empty");
+      if (!fill.has(id)) g.classList.add(next.has(id) ? "slot-next" : "slot-empty");
       if (!checked) continue;
       g.classList.add(res[k].ok ? "slot-ok" : "slot-bad");
       const b = boxes.get(id), t = doc.createElementNS(SVG_NS, "text");
@@ -72,7 +86,7 @@ export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.r
       svg.appendChild(t);
     }
     // Pfeile erst kräftig, wenn beide Enden stehen
-    for (const e of all) if (e.type === "arrow" && [e.from, e.to].some((x) => slot.has(x) && !placed[slot.get(x)])) elementNode(svg, e.id)?.classList.add("slot-wait");
+    for (const e of all) if (e.type === "arrow" && [e.from, e.to].some((x) => slot.has(x) && !fill.has(x))) elementNode(svg, e.id)?.classList.add("slot-wait");
     if (usedRows(scene.elements) >= 4 && checked) svg.setAttribute("viewBox", `0 0 960 ${520 + 34}`);
     boardBox.replaceChildren(svg);
     const hits = res.filter((r) => r.ok).length;

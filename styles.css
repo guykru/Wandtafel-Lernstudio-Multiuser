@@ -974,6 +974,8 @@ svg.map.tidy .node.picked text { fill: var(--chalk); text-decoration: line-throu
 /* Üben an der Tafel (1.12.2026): «Tafel aus dem Kopf aufbauen» und «Erklär es mir». Ohne Bewegung: nur Farben und Striche. */
 svg.board.mini .el.slot-empty .stroke { stroke-dasharray: 8 6; }
 svg.board.mini .el.slot-empty { opacity: .6; }
+svg.board.mini .el.slot-next .stroke { stroke: var(--accent); stroke-dasharray: 8 6; } /* hierhin kommt der nächste Name */
+svg.board.mini .el.slot-next text { fill: var(--accent); }
 svg.board.mini .el.slot-wait { opacity: .25; }
 svg.board.mini .el.slot-bad .stroke, svg.board.mini .el.said .stroke { stroke: var(--accent); }
 svg.board.mini .el.slot-bad text, svg.board.mini .el.said text { fill: var(--accent); }
@@ -983,6 +985,7 @@ svg.board.mini .el.missed .stroke { stroke: var(--warn); stroke-dasharray: 8 6; 
 svg.board.mini .el.missed text { fill: var(--warn); }
 svg.board.mini .el.missed .icon * { stroke: var(--warn); }
 svg.board text.slot-note { font-family: var(--hand-font); font-size: 20px; fill: var(--accent); }
+svg.board text.slot-note.ok { fill: var(--chalk-dim); } /* richtig ist nicht gelb wie falsch */
 svg.board text.slot-note.ok { fill: var(--chalk-dim); }
 .rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }
 /* Entdecken (1.12.2026): «Was wäre, wenn …», Störfall und Antwort an der Tafel. Ohne Bewegung. */
