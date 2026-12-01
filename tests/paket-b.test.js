@@ -218,3 +218,17 @@ test("«Heute» ohne Nummern vor den Punkten (Wunsch von Guy)", async () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /counter\(today\)/);
 });
+
+// «Nächstes Thema»: Rückmeldung direkt beim Knopf (Rückmeldung Guy, 1.12.2026: «es entsteht keine neue Sublektion»)
+test("Nächstes Thema: der Knopf meldet sich sofort bei sich selbst, ist gesperrt, solange die Lektion entsteht, und zeigt Fehler dort", async () => {
+  const { $ } = await finish({ purpose: "explore" });
+  const btn = $('[data-act="end-next"]');
+  btn.click();
+  assert.equal(btn.disabled, true, "gesperrt, solange sie entsteht");
+  assert.equal(btn.getAttribute("aria-busy"), "true");
+  assert.match($("#lesson-end .end-status").textContent, /«Machine Catalogs» wird vorbereitet/);
+  await waitFor(() => !$('[data-act="end-next"]').disabled);
+  assert.notEqual($("#lesson-end .end-status").textContent, "", "der Fehler steht beim Knopf");
+  assert.doesNotMatch($("#lesson-end .end-status").textContent, /wird vorbereitet/);
+  assert.equal($("#lesson-end .end-status").getAttribute("role"), "status");
+});

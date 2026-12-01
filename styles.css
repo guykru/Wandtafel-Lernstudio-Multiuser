@@ -815,6 +815,7 @@ svg.board .gone.now { transition: none; }
 .lesson-end .end-steps { margin: 4px 0 10px; padding-left: 22px; }
 .lesson-end .controls { flex-wrap: wrap; gap: 8px; }
 .lesson-end .end-offer button { margin-left: 4px; }
+.lesson-end .end-status:empty { display: none; } .lesson-end .end-status { color: var(--accent); margin: 6px 0 0; }
 
 /* «Heute» (Paket B, Variante A): feste Reihenfolge ohne Nummern (Wunsch von Guy), nur der erste offene Punkt ist gefüllt */
 .today.today-steps { flex-direction: column; align-items: stretch; gap: 8px; }
