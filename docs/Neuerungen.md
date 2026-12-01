@@ -210,3 +210,10 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Kachel im Menü «Mehr»:** Ist «am Stück» eingeschaltet (Standard), heisst sie «Schritt für Schritt anhören». Ein Klick schaltet um (Kachel hervorgehoben): die Wiedergabe hält am Ende jedes Schritts, «Wiedergabe» spielt den nächsten. Ein zweiter Klick: wieder am Stück. Ein laufender Schritt beginnt dabei nicht von vorn. Gilt, bis die Lektion neu geöffnet wird. Ist «am Stück» ausgeschaltet, steht wie bisher «Am Stück anhören».
 - Unabhängig geprüft. Offen (klein): Nach dem Anhängen oder Neuaufbau der Lektion ist «Schritt für Schritt» wieder aus; bei einer zweiten Abzweigung (4b) sagt die Meldung «gleich nach Schritt 4», obwohl 4a dazwischen steht.
 - Technik: `voice.js` (`speakClaude`), `branch-view.js` (`attachedText`), `player.js` (`stepByStep`, `stepping`), Kachel `data-act="step-wise"`. Tests: `tests/stimme-schritt.test.js`.
+
+## Claude-Stimme: jeder Satz einzeln (1.12.2026, PR 70)
+
+- **Anlass:** Trotz deutscher Angabe las die Stimme «Die Microsoft Graph API liefert die Daten an ein eigenes Tool.» englisch und behielt den Akzent für die folgenden Sätze (von Guy nach PR 69 nochmals bestätigt).
+- **Jetzt:** Jeder Satz geht als eigener Aufruf mit Sprache Deutsch an die Stimme. Ein englisch gelesener Satz färbt so nicht mehr auf die nächsten ab; den Satz selbst kann der Sprachdienst weiterhin englisch lesen (dann bleibt nur die eingebaute Stimme).
+- **Preis (Entscheid Guy):** kurze Pausen zwischen den Sätzen und mehr Aufrufe an den Sprachdienst, damit früher «Limit erreicht».
+- Unabhängig geprüft. Kleine offene Punkte: Die Tempo-Schätzung für das Mitlesen zählt die Pausen mit und läuft dadurch etwas langsam.
