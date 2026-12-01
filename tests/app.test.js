@@ -116,7 +116,7 @@ test("recherchierte Fassung trifft ein → Anzeige wechselt, Fortschritt ist zur
   db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], lastVisit: "" });
   const { $, win } = await boot({ caps: { db } });
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
-  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-29" });
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-29", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] });
   await tick(40);
   assert.equal($(".badge").textContent, "Recherchiert");
   assert.match($("#lesson-msg").textContent, /Recherchierte Fassung ist da/);

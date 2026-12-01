@@ -1,6 +1,7 @@
 // Ansicht «Landkarte» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
+import { isResearched } from "./schema.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
@@ -52,7 +53,7 @@ export function createMapView(ctx) {
     if (!lessons.length) mapParts.tidy = false;
     mapParts.tidyBtn.hidden = lessons.length === 0;
     mapParts.mapTools.hidden = lessons.length === 0; if (!lessons.length) mapParts.openForm?.(true); // ohne Lektionen: die Eingabe ist offen, auch im kompakten Kopf
-    const done = lessons.filter((l) => l.status === "researched").length;
+    const done = lessons.filter(isResearched).length;
     mapParts.legend.hidden = lessons.length === 0;
     mapParts.legendDone.textContent = `Recherchiert (${done})`;
     mapParts.legendQuick.textContent = `Schnellversion (${lessons.length - done})`;

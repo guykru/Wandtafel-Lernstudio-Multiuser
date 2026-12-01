@@ -1,22 +1,30 @@
 // Befehle eines Schritts (Reiter «Befehle»): Kopieren, Prüfhinweis bei Befehlen aus einer Quelle, Warnung bei riskanten Mustern.
 
 // Muster, die Code nachladen oder verschleiert starten. Sie werden in jeder Lektion gewarnt, egal woher der Befehl stammt.
-const SHELLS = String.raw`(?:sudo(?:\s+-{1,2}[\w-]+(?:=\S+)?)*\s+)?(?:ba|z|da|k|c|tc|fi)?sh|python[\d.]*|perl|ruby|node|php`; // Ziel einer Pipe, auch mit sudo und Optionen (sudo -E bash)
+// Ziel einer Pipe: auch mit sudo samt Optionen und Werten (sudo -u root bash), mit env, mit Pfad (/bin/bash) und PowerShell (… | pwsh -).
+const SHELLS = String.raw`(?:sudo(?:\s+\S+){0,4}?\s+)?(?:env\s+)?(?:/[\w./-]*/)?(?:(?:ba|z|da|k|c|tc|fi)?sh|python[\d.]*|perl|ruby|node|php|pwsh|powershell(?:\.exe)?)`;
+const LOADERS = String.raw`(?:curl|wget|irm|iwr|Invoke-RestMethod|Invoke-WebRequest|Start-BitsTransfer)`;
 const RISKY = [
   /(?<![\w\-/\\.])iex(?![\w\-/\\.])/i,                             // Kurzform von Invoke-Expression (nicht als Teil eines Pfads wie …/iex/…)
   /Invoke-Expression/i,
   /DownloadString|DownloadFile/i,
   /\[scriptblock\]::Create/i,
-  /[$<]\(\s*(?:curl|wget|irm|iwr|Invoke-RestMethod|Invoke-WebRequest)\b/i, // $(curl …), <(curl …)
-  new RegExp(String.raw`\|\s*\(?\s*(?:${SHELLS})(?![\w.-])`, "i"),             // … | sh, | sudo -E bash, | python3, | perl
+  new RegExp("(?:[$<]\\(|`)\\s*" + LOADERS + "\\b", "i"),                      // $(curl …), <(curl …), `curl …`
+  new RegExp(String.raw`\|&?\s*\(?\s*(?:${SHELLS})(?![\w.-])`, "i"),           // … | sh, |& bash, | sudo -E bash, | /bin/bash, | env bash, | python3, | pwsh -
+  // Herunterladen und danach starten: curl -o a.sh …; bash a.sh · iwr … -OutFile a.ps1; .\a.ps1
+  new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[\s\S]*(?:;|&&|\n)\s*(?:(?:sudo\s+)?(?:ba|z|da|k)?sh\s+\S|\.[\\/]\S|(?:pwsh|powershell)(?:\.exe)?\s+\S|python[\d.]*\s+\S|chmod\s+\+x)`, "i"),
+  /(?<![\w-])mshta(?:\.exe)?\s+["']?(?:https?:|javascript:|vbscript:)/i,
+  /(?<![\w-])certutil(?:\.exe)?\b[^\n]*-urlcache/i,
+  /(?<![\w-])bitsadmin(?:\.exe)?\b[^\n]*\/transfer/i,
+  /(?<![\w-])regsvr32(?:\.exe)?\b[^\n]*\/i:\s*https?:/i,
 ];
 // PowerShell mit verschlüsseltem Befehl: -e, -en, -ec, -enc … -EncodedCommand (jede Abkürzung), auch in Anführungszeichen oder mit Komma
-// (Start-Process powershell -ArgumentList '-enc','AAA'). Nur nach powershell oder pwsh, sonst gäbe es Fehlalarme (grep -ec, -Encode).
+// (Start-Process powershell -ArgumentList '-enc','AAA'). PowerShell nimmt als Parameterzeichen auch / und den Halbgeviertstrich an. Nur nach powershell oder pwsh, sonst gäbe es Fehlalarme (grep -ec, -Encode).
 const ENC = /^(?:e|ec|encodedcommand|encodedcomman|encodedcomma|encodedcomm|encodedcom|encodedco|encodedc|encoded|encode|encod|enco|enc|en)$/i;
 function encoded(code) {
   const m = /(?<![\w-])(?:powershell|pwsh)(?:\.exe)?(?![\w-])/i.exec(code);
   if (!m) return false;
-  return [...code.slice(m.index).matchAll(/(?:^|[\s,'"(])-([a-z]+)(?=$|[\s,'":)])/gi)].some((x) => ENC.test(x[1]));
+  return [...code.slice(m.index).matchAll(/(?:^|[\s,'"(])[-/\u2013\u2014]([a-z]+)(?=$|[\s,'":)])/gi)].some((x) => ENC.test(x[1]));
 }
 export const riskyCommand = (code) => { const c = String(code ?? ""); return RISKY.some((re) => re.test(c)) || encoded(c); };
 

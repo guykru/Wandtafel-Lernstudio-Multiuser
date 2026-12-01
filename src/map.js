@@ -1,4 +1,5 @@
 // Wissenslandkarte: Lektionen als Netz. Gespeicherte Positionen haben Vorrang.
+import { isResearched } from "./schema.js";
 export const MAP = { w: 960, h: 560, minH: 320, nodeW: 180, nodeH: 56, gapX: 24, gapY: 18, margin: 120 };
 const NS = "http://www.w3.org/2000/svg";
 // Die Karte wächst nach rechts und unten mit; nur der linke und obere Rand ist fest.
@@ -153,7 +154,7 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   for (const l of pendingNodes) place(l.id, 20, 20);
   // Fortschritt: Anteil der gesehenen Schritte (nur Schritte, die es noch gibt)
   const seenOf = (l) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return { steps: n, seen: new Set((progress[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size }; };
-  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: l.status === "researched" ? "researched" : "quick", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
+  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) ? "researched" : "quick", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
   const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
