@@ -102,6 +102,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
 
   // Position im gesprochenen Text (ms): daraus schätzt der Block-Modus, wann der nächste Satz beginnt.
   let posCb = null;
+  // Tempo der Claude-Stimme bei zusammenhängendem Text: gemessen 57 ms pro Zeichen (395 Zeichen in 22,55 s, 1.12.2026).
+  // Die Kästen kommen lieber einen Hauch zu früh als zu spät (BLOCK_LEAD).
+  let blockPace = 57; const BLOCK_LEAD = 150;
   if (tts?.onPosition) tts.onPosition(({ ms }) => { if (posCb) posCb(Number(ms) || 0); });
   const blockMode = () => typeof tts?.onPosition === "function";
 
@@ -119,7 +122,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       const prev = lines[last], took = clockNow?.elapsed() ?? 0;
       if (!asBlock && prev && took > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (took * paceRate / Math.max(1, prev.text.length)) * 0.5));
       last = i; onLine(i);
-      paceRate = speed(); startWords(i, lines[i]?.text ?? "", (lines[i]?.text.length ?? 0) * pace / paceRate);
+      paceRate = speed(); startWords(i, lines[i]?.text ?? "", (lines[i]?.text.length ?? 0) * (asBlock ? blockPace : pace) / paceRate);
     };
     // Hörtest (Guy, 1.12.2026): Einzelne Sätze voller englischer Fachbegriffe liest die Stimme trotz Sprachangabe englisch –
     // einzeln geschickt ebenso wie als Zeilen eines Aufrufs. Deutsch bleibt sie nur, wenn der ganze Schritt als EIN
@@ -152,14 +155,14 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       if (b.marks) posCb = mine = (ms) => {
         if (!alive()) return;
         if (ms > heardMs) { weighted += (ms - heardMs) * speed(); heardMs = ms; }
-        for (const m of b.marks) if (Number(m.id) > last && weighted >= m.at * pace) lineCb?.(m.id);
+        for (const m of b.marks) if (Number(m.id) > last && weighted + BLOCK_LEAD * speed() >= m.at * blockPace) lineCb?.(m.id);
       };
       try {
         await tts.speak(b.marks ? [{ text: b.text, language: b.language, id: b.id }] : b.lines, now ? { rate: now, language: b.language } : { language: b.language });
         // Der Text ist zu Ende: Sätze, deren geschätzter Anfang noch ausstand, gelten als begonnen; das wirkliche Tempo führt die Schätzung nach.
         if (b.marks && alive()) {
           for (const m of b.marks) if (Number(m.id) > last) lineCb?.(m.id);
-          if (heardMs > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (weighted / Math.max(1, b.text.length)) * 0.5));
+          if (heardMs > 2000) blockPace = Math.max(35, Math.min(110, blockPace * 0.3 + (weighted / Math.max(1, b.text.length)) * 0.7));
         }
       }
       catch (e) {

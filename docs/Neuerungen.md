@@ -231,3 +231,9 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Preis:** Die Stimme meldet nicht mehr, wann ein Satz beginnt. Die App schätzt es aus der gehörten Zeit und dem Sprechtempo und gleicht die Schätzung nach jedem Schritt an die wirkliche Stimme an. Tafel und hervorgehobenes Wort können dem Ton deshalb leicht voraus- oder nachlaufen, am ehesten im ersten Schritt nach dem Öffnen.
 - Unabhängig geprüft; behoben: Eine abgelöste Lesung löschte die Schätzung der neuen; ein Tempowechsel mitten im Text liess Sätze vorspringen. Nicht am echten Ton geprüft: wie genau die Schätzung trifft.
 - Technik: `voice.js` (`speakClaude`, Block-Modus mit `tts.onPosition`; ohne `onPosition` wie bis PR 69). Tests: `tests/stimme-schritt.test.js`.
+
+## Claude-Stimme: Tempo nach Messung (1.12.2026, PR 73)
+
+- **Messung Guy:** 395 Zeichen in 22,55 s, also 57 ms pro Zeichen; die Stimme meldet ihre Position rund alle 100 ms. Die App rechnete mit 62 ms: Die Kästen kamen gegen Ende eines Schritts bis knapp 2 s zu spät.
+- **Jetzt:** Startwert 57 ms pro Zeichen, 0,15 s Vorlauf (lieber einen Hauch zu früh als zu spät), und die Schätzung übernimmt nach jedem Schritt zu 70 % das wirklich gemessene Tempo.
+- **Gilt überall, wo die Claude-Stimme spricht** (Lektionen, vorgelesene Antworten, Karteikarten). Grenze: Wo nur ein einzelner kurzer Satz gesprochen wird (Karteikarte, «Satz nochmals» per Klick auf einen Kasten), fehlt der deutsche Zusammenhang; ein Satz voller englischer Begriffe kann dort weiterhin englisch klingen.
