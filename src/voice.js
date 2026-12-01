@@ -113,7 +113,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     const asBlock = blockMode();
     lineCb = (id) => {
       const i = Number(id);
-      if (!alive() || !Number.isInteger(i) || i === last) return;
+      if (!alive() || !Number.isInteger(i) || i <= last) return; // nie zurück: eine verspätete Meldung wiederholt keinen Satz
       // Die Dauer der vorigen Zeile (ohne Pausen) führt die Schätzung nach: so passt sie sich der Stimme an.
       // Im Block-Modus sind die Satzanfänge selbst geschätzt; dort misst das Ende des ganzen Texts (unten).
       const prev = lines[last], took = clockNow?.elapsed() ?? 0;
@@ -147,25 +147,26 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       await whilePaused(); // in der Pause beginnt kein neues Stück eines langen Schritts
       if (!alive()) return { ok: true };
       const now = liveRate ?? rate; // ein Tempowechsel während der Lesung gilt auch für ihre folgenden Stücke
-      let heard = 0;
-      if (b.marks) posCb = (ms) => {
+      // Gehörte Zeichen: jede gehörte Spanne zählt im Tempo, das in ihr galt (ein Tempowechsel mitten im Text verschiebt nichts rückwirkend).
+      let heardMs = 0, weighted = 0, mine = null;
+      if (b.marks) posCb = mine = (ms) => {
         if (!alive()) return;
-        heard = ms;
-        for (const m of b.marks) if (Number(m.id) > last && ms >= m.at * pace / speed()) lineCb?.(m.id);
+        if (ms > heardMs) { weighted += (ms - heardMs) * speed(); heardMs = ms; }
+        for (const m of b.marks) if (Number(m.id) > last && weighted >= m.at * pace) lineCb?.(m.id);
       };
       try {
         await tts.speak(b.marks ? [{ text: b.text, language: b.language, id: b.id }] : b.lines, now ? { rate: now, language: b.language } : { language: b.language });
         // Der Text ist zu Ende: Sätze, deren geschätzter Anfang noch ausstand, gelten als begonnen; das wirkliche Tempo führt die Schätzung nach.
         if (b.marks && alive()) {
           for (const m of b.marks) if (Number(m.id) > last) lineCb?.(m.id);
-          if (heard > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (heard * speed() / Math.max(1, b.text.length)) * 0.5));
+          if (heardMs > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (weighted / Math.max(1, b.text.length)) * 0.5));
         }
       }
       catch (e) {
         if (!alive()) return { ok: true };
         return { ok: false, resumeAt: Math.max(0, Number(b.id), last), code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
       }
-      finally { posCb = null; }
+      finally { if (posCb === mine) posCb = null; } // eine abgelöste Lesung räumt nur ihre eigene Schätzung weg
     }
     return { ok: true };
   }
