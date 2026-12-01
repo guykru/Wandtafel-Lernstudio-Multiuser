@@ -920,6 +920,7 @@ svg.board.narr-paused .draw text { opacity: 1 !important; }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"][data-chalk] .pointer.tap .hand { animation: chalk-tap-soft .42s ease-in-out var(--hop, .45s); } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"][data-chalk] .el.tapped { animation: chalk-mark .9s ease-out var(--hop, .4s); } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"][data-chalk="arc"] .pointer .lift.lifting { animation: chalk-lift var(--hop, .5s) cubic-bezier(.45, 0, .55, 1); } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm):not(.no-anim) svg.board[data-narr="story"] .pointer rect.chalk { transition: transform .25s ease-out; } }
 @keyframes chalk-tap-soft { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(5px, 5px); } }
 @keyframes chalk-lift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(0, calc(-1 * var(--lift, 0px))) rotate(var(--tilt, 0deg)); } }
 /* Lektionen aus eigenen Unterlagen (1.12.2026): Dokument-Symbol unten links am Punkt, Abzeichen in der Liste */

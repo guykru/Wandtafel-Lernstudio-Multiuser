@@ -75,8 +75,20 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     going = { seg, from, ms, t0: Date.now() };
     trace = win?.setTimeout(() => { trace = null; going = null; ptr.classList.remove("writing"); ptr.style.transition = ""; }, ms) ?? null; // Strich fertig: die Kreide ruht am Pfeilende
   }
+  // Lage der Kreide: Sie liegt hinter ihrer Spitze. Beim Antippen eines Kastens zeigt sie nach rechts unten aus ihm heraus;
+  // beim Pfeil liegt sie zurück auf seiner Seite, schräg nach unten wie eine schreibende Hand – sonst verdeckte sie am
+  // Pfeilende die Beschriftung des Zielkastens (Rückmeldung Guy, 1.12.2026).
+  const aim = (ptr, deg) => { const r = ptr.querySelector("rect.chalk"); if (!r) return; r.setAttribute("transform", `rotate(${Math.round(deg)})`); r.style.transform = `rotate(${Math.round(deg)}deg)`; }; // CSS-Variante: dreht weich (styles.css)
+  function trailing(seg) {
+    const [x1, y1, x2, y2] = ends(seg);
+    const back = Math.atan2(y1 - y2, x1 - x2) * 180 / Math.PI;
+    const down = (d) => Math.sin(d * Math.PI / 180);
+    const a = back + 35, b = back - 35;
+    return ((down(a) >= down(b) ? a : b) + 360) % 360;
+  }
   function draw(ptr, seg, ms) {
     const [x1, y1] = ends(seg);
+    aim(ptr, trailing(seg));
     ptr.classList.remove("hidden"); ptr.classList.add("writing");
     ptr.style.transition = `transform ${HOP}ms ease-out`;
     put(ptr, x1, y1); at = [x1, y1]; trip = null;
@@ -135,6 +147,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
       const seg = how.arrow ? byId(svg, how.arrow)?.querySelector("line") : null;
       if (seg) { draw(ptr, seg, strokeMs(seg, how.rest)); return; }
       if (!id || ptr.classList.contains("hidden")) { at = null; trip = null; return; }
+      aim(ptr, 40);
       // Dauer nach Weglänge: kurze Wege zügig, weite ohne Hast. Beim ersten Auftritt gibt es keinen Weg.
       const from = whereNow(), to = spot(ptr), d = from && to ? Math.hypot(to[0] - from[0], to[1] - from[1]) : 0;
       const hop = d ? Math.round(clamp(320 + d * 0.9, 400, 900)) : 0;
