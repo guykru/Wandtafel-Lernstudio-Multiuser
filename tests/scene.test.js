@@ -191,5 +191,6 @@ test("Unterzeile: passt sie nicht auf eine Zeile, steht sie auf zwei Zeilen oder
   assert.match(sub("a"), /Windows/);
   assert.match(sub("b"), /Hosts/);
   const lines = (id) => [...svg.querySelectorAll(`[data-el="${id}"] text.sub tspan`)].map((t) => t.textContent).join(" ");
-  assert.equal(lines("c"), "Eine sehr lange Unterzeile, die nirgends Platz hat", "jetzt ganz: kleiner und auf bis zu drei Zeilen (1.12.2026)");
+  assert.match(sub("c"), /…$/, "passt auch kompakt nicht in den Kasten: mit Auslassungszeichen statt stumm"); void lines;
+  assert.match(svg.querySelector('[data-el="c"] title').textContent, /Eine sehr lange Unterzeile, die nirgends Platz hat/, "ganz im Tooltip");
 });

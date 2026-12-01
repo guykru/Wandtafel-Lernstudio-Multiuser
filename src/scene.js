@@ -190,9 +190,10 @@ export function renderScene(svg, scene) {
         if (cut(sub) && lines.length === 2 && fitFactor(estWidth(b.label), b.w - 16) >= 0.7) { lines = [String(b.label).trim()]; sub = subLines(b.sub, b.w, roomFor(1), maxChars + 4); }
         // Immer noch gekürzt: kompakt setzen (kleineres Symbol, Beschriftung auf einer Zeile, Unterzeile kleiner und bis zu drei Zeilen), damit der ganze Text dasteht.
         const tiny = sub && /…$/.test(sub.lines[sub.lines.length - 1]) ? wrapLines(b.sub, Math.floor((b.w - 16) / 6.2), 3) : null;
-        if (tiny && !/…$/.test(tiny[tiny.length - 1])) {
-          const one = fitFactor(estWidth(b.label), b.w - 16) >= 0.6 ? [String(b.label).trim()] : lines, IC = b.icon ? 22 : 0, LH = 15;
-          const h = (IC ? IC + 4 : 0) + one.length * 22 + 4 + tiny.length * LH, y0 = b.y + (b.h - h) / 2;
+        const one = fitFactor(estWidth(b.label), b.w - 16) >= 0.6 ? [String(b.label).trim()] : lines, IC = b.icon ? 22 : 0, LH = 15;
+        const h = tiny ? (IC ? IC + 4 : 0) + one.length * 22 + 4 + tiny.length * LH : Infinity, y0 = b.y + (b.h - h) / 2;
+        if (tiny && !/…$/.test(tiny[tiny.length - 1]) && h <= b.h - 8) { // nur, wenn alles im Kasten bleibt
+          if (/…$/.test(one[one.length - 1])) { const tip = el(doc, "title", {}); tip.textContent = String(b.label); g.appendChild(tip); }
           if (IC) addIcon(doc, g, b.icon, cx, y0 + IC / 2, IC);
           const base = y0 + (IC ? IC + 4 : 0) + 17;
           addText(doc, g, one, cx, base, "lbl", 22, { room: b.w - 16 });

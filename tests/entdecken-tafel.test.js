@@ -5,7 +5,7 @@ import { makeDom } from "./dom.js";
 import { validateLesson, sceneOf } from "../src/schema.js";
 import { buildBoardAnswerPrompt, parseBoardAnswer, freeCells } from "../src/board-answer.js";
 import { stepLabel, insertBranch, originalIndex } from "../src/branch-view.js";
-import { buildWhatIfPrompt, parseWhatIf, applyWhatIf } from "../src/what-if.js";
+import { buildWhatIfPrompt, parseWhatIf, applyWhatIf, readableIds } from "../src/what-if.js";
 import { buildIncidentPrompt, cleanIncident, fitIncident, renderIncident } from "../src/incident.js";
 import { cleanExtras, mergeExtras, setIncident } from "../src/extras.js";
 
@@ -281,7 +281,11 @@ test("Was wäre, wenn: der Text nennt keine internen Kürzel wie a1, sondern die
     { type: "arrow", id: "a1", from: "ad", to: "dp", label: "plant" }, { type: "arrow", id: "a2", from: "dp", to: "u", label: "Simulation" }, { type: "arrow", id: "a3", from: "u", to: "tr" }, { type: "arrow", id: "a4", from: "tr", to: "rp" }];
   const raw = JSON.stringify({ affected: ["a3", "a4", "rp"], text: "Der Pfeil a3 funktioniert nicht. Pfeil a4 und die Berichte (rp) sind eingeschränkt, auch Kasten rp. Die Planung (a1) und der Versand der Simulation (a2) laufen weiter, a2 bleibt." });
   const r = parseWhatIf(raw, els, "tr");
-  assert.equal(r.text, "Der Pfeil von «Benutzer» zu «Training» funktioniert nicht. Pfeil von «Training» zu «Berichte» und die Berichte sind eingeschränkt, auch Kasten «Berichte». Die Planung und der Versand der Simulation laufen weiter, der Pfeil «Simulation» bleibt.");
+  assert.equal(r.text, "Der Pfeil «Benutzer» → «Training» funktioniert nicht. Pfeil «Training» → «Berichte» und die Berichte («Berichte») sind eingeschränkt, auch Kasten «Berichte». Die Planung («plant») und der Versand der Simulation («Simulation») laufen weiter, «Simulation» bleibt.");
+  // Namen, die selbst wie ein Kürzel aussehen, werden nicht nochmals ersetzt; Gross-/Kleinschreibung; Englisch
+  const e2 = [{ type: "box", id: "n2", label: "Port a1" }, { type: "icon", id: "u", label: "User" }, { type: "arrow", id: "a1", from: "u", to: "n2" }];
+  assert.equal(readableIds("Der Pfeil a1 fällt. Ohne a1 kein Zugriff.", e2), "Der Pfeil «User» → «Port a1» fällt. Ohne «User» → «Port a1» kein Zugriff.");
+  assert.equal(readableIds("Arrow a1 fails. Box u fails.", e2), "Arrow «User» → «Port a1» fails. Box «User» fails.");
   assert.equal(parseWhatIf(JSON.stringify({ affected: [], text: "Der Benutzer u meldet sich an." }), [{ type: "icon", id: "u", label: "Benutzer" }], "x").text, "Der Benutzer u meldet sich an.", "Buchstaben-Kürzel im Fliesstext bleiben");
   assert.doesNotMatch(r.text, /\ba\d\b/);
   assert.match(buildWhatIfPrompt({ lesson: L(), stepIndex: 0, elements: sceneOf(L(), 0).elements, id: "g" }), /Nenne im Text keine ids/);

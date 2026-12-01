@@ -23,21 +23,23 @@ export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, language = 
 // Interne Kürzel (a1, n2, …) im Text durch lesbare Namen ersetzen: Pfeile «Beschriftung» bzw. «von A zu B», Kästen «Beschriftung».
 // Kürzel nur aus Buchstaben («u», «an») nur in Klammern oder nach «Pfeil»/«Kasten», sonst würden gewöhnliche Wörter ersetzt.
 const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export function readableIds(text, elements, language = "de") {
+export function readableIds(text, elements) {
   const byId = new Map(elements.map((e) => [e.id, e]));
-  const nameOf = (e) => (e.type === "arrow" ? (e.label ? `«${flat(e.label)}»` : `${language === "en" ? "from" : "von"} «${labelOf(byId.get(e.from) ?? {})}» ${language === "en" ? "to" : "zu"} «${labelOf(byId.get(e.to) ?? {})}»`) : `«${labelOf(e)}»`);
+  const nameOf = (e) => (e.type === "arrow" ? (e.label ? `«${flat(e.label)}»` : `«${labelOf(byId.get(e.from) ?? {})}» → «${labelOf(byId.get(e.to) ?? {})}»`) : `«${labelOf(e)}»`);
+  // Zuerst alle Kürzel durch Platzhalter ersetzen, erst am Schluss durch Namen: ein Name mit «a1» darin wird so nicht nochmals ersetzt.
+  const names = [], slot = (e) => { names.push(nameOf(e)); return `\u0000${names.length - 1}\u0000`; };
   let t = String(text);
   for (const e of [...elements].sort((x, y) => y.id.length - x.id.length)) {
     const i = esc(e.id);
-    t = t.replace(new RegExp(`\\s*\\((?:id\\s+)?${i}\\)`, "g"), "");
-    t = t.replace(new RegExp(`\\b(Pfeil|Pfeils|Kasten|Kastens|arrow|box)\\s+(?:id\\s+)?${i}\\b`, "g"), (_, w) => `${w} ${nameOf(e)}`);
-    if (/\d/.test(e.id)) t = t.replace(new RegExp(`(^|[^\\w«])${i}\\b`, "g"), (_, pre) => `${pre}${e.type === "arrow" ? (language === "en" ? "the arrow " : "der Pfeil ") : ""}${nameOf(e)}`);
+    t = t.replace(new RegExp(`\\((?:id\\s+)?${i}\\)`, "g"), () => `(${slot(e)})`);
+    t = t.replace(new RegExp(`\\b(Pfeils?|Kastens?|Elements?|arrow|box|element)\\s+(?:id\\s+)?${i}\\b`, "gi"), (_, w) => `${w} ${slot(e)}`);
+    if (/\d/.test(e.id)) t = t.replace(new RegExp(`(^|[^\\w«\\u0000])${i}\\b`, "g"), (_, pre) => `${pre}${slot(e)}`);
   }
-  return t.replace(/\s{2,}/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+  return t.replace(/\u0000(\d+)\u0000/g, (_, k) => names[Number(k)]).replace(/\s{2,}/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
 }
-export function parseWhatIf(text, elements, id, language = "de") {
+export function parseWhatIf(text, elements, id) {
   const p = parseLessonText(String(text ?? "")), ids = new Set(elements.map((e) => e.id));
-  const t = typeof p?.text === "string" ? readableIds(flat(p.text).trim(), elements, language).slice(0, 600) : "";
+  const t = typeof p?.text === "string" ? readableIds(flat(p.text).trim(), elements).slice(0, 600) : "";
   if (!t) return null;
   const affected = [...new Set(Array.isArray(p.affected) ? p.affected : [])].filter((x) => typeof x === "string" && ids.has(x) && x !== id).slice(0, 40);
   return { down: id, affected, text: t };
@@ -46,7 +48,7 @@ export async function whatIf(sample, args) {
   let r;
   try { r = await sample(buildWhatIfPrompt(args), { modelTier: "default", cache: false }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
-  const res = parseWhatIf(r?.text, args.elements, args.id, args.language);
+  const res = parseWhatIf(r?.text, args.elements, args.id);
   if (!res) throw { code: "failed", message: "" };
   return res;
 }

@@ -92,3 +92,9 @@ test("Gekürzte Beschriftung: der ganze Text steht im Tooltip", () => {
   assert.match(b.text("e").textContent, /…/);
   assert.equal(b.svg.querySelector('[data-el="e"] title')?.textContent, "Conditional Access Policies für Gastkonten");
 });
+test("Kompakte Darstellung nur, wenn alles im Kasten bleibt; sonst gekürzt mit Tooltip", () => {
+  const b = board([{ type: "box", id: "c", col: 0, row: 0, label: "Conditional Access Policies", icon: "shield", sub: "Attack surface reduction rules apply" }]);
+  const g = b.svg.querySelector('[data-el="c"]');
+  for (const t of g.querySelectorAll("text")) { const n = Math.max(1, t.querySelectorAll("tspan").length), lh = Number(t.getAttribute("data-lh") || (t.classList.contains("sub") ? 18 : 24)); assert.ok(Number(t.getAttribute("y")) + (n - 1) * lh <= 12 + 106 - 4, t.textContent); }
+  assert.ok(g.querySelector("title"), "Tooltip bei Kürzung");
+});
