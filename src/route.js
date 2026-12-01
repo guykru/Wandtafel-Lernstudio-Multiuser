@@ -92,7 +92,7 @@ export function routePart(ctx, { parts }) {
         state.route = route; msg.textContent = ""; draw(result);
       } catch (e) { msg.textContent = messageOf(e); } finally { busy = false; }
     } });
-    box.replaceChildren(h("h3", { class: "hand", text: "Roter Faden" }), h("div", { class: "controls" }, from, to, go, h("button", { type: "button", "data-act": "route-close", text: "Schliessen", onclick: close })), msg, result);
+    box.replaceChildren(h("h3", { class: "hand", text: "Roter Faden" }), h("div", { class: "pick" }, from, to), h("div", { class: "controls" }, go, h("button", { type: "button", "data-act": "route-close", text: "Schliessen", onclick: close })), msg, result);
     button.setAttribute("aria-expanded", "true");
     if (state.route) { doc.getElementById("route-from").value = state.route.from; doc.getElementById("route-to").value = state.route.to; draw(result); }
   }

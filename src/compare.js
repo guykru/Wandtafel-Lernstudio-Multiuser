@@ -44,8 +44,8 @@ export function comparePart(ctx, cur, lesson) {
   const close = () => { box.replaceChildren(); doc.querySelector?.("#lesson-more summary")?.focus?.({ preventScroll: true }); };
   function open() {
     const others = allLessons().filter((l) => l.id !== cur.id).sort((x, y) => String(x.title).localeCompare(String(y.title)));
-    const sel = h("select", { id: "compare-with" }, h("option", { value: "", text: "–" }), ...others.map((l) => h("option", { value: l.id, text: String(l.title ?? ""), translate: "no" })));
-    const term = h("input", { id: "compare-term", type: "text", maxlength: "80", "aria-label": "oder ein Begriff", placeholder: "oder ein Begriff" });
+    const sel = h("select", { id: "compare-with" }, h("option", { value: "", text: "Lektion wählen …" }), ...others.map((l) => h("option", { value: l.id, text: String(l.title ?? ""), translate: "no" })));
+    const term = h("input", { id: "compare-term", type: "text", maxlength: "80", placeholder: "z. B. NTLM" });
     const msg = h("p", { class: "msg", role: "status" }), result = h("div", {});
     const go = h("button", { type: "button", class: "primary", "data-act": "compare-go", text: "Vergleichen", onclick: async () => {
       if (busy) return;
@@ -62,7 +62,8 @@ export function comparePart(ctx, cur, lesson) {
       } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { busy = false; }
     } });
     box.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: "Vergleichen mit …" }),
-      h("div", { class: "controls" }, h("label", { class: "field" }, h("span", { text: "Mit" }), sel), term, go, h("button", { type: "button", "data-act": "compare-close", text: "Schliessen", onclick: close })), msg, result));
+      h("div", { class: "pick" }, h("label", { class: "field" }, h("span", { text: "Lektion" }), sel), h("label", { class: "field" }, h("span", { text: "oder ein Begriff" }), term)),
+      h("div", { class: "controls" }, go, h("button", { type: "button", "data-act": "compare-close", text: "Schliessen", onclick: close })), msg, result));
     sel.focus?.();
   }
   function draw(result, c) {

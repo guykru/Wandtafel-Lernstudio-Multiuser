@@ -167,3 +167,8 @@ Alle acht Ideen aus dem Mockup-Canvas «Entdecken und Lernen» sind eingebaut. I
 **Abweichungen vom Mockup:** Das fehlende Zwischenstück steht auf der Routen-Tafel, nicht als Phantomknoten auf der Landkarte. Der Vergleich sitzt im Menü «Mehr» der Lektion.
 
 **Technik:** neue Module `board-mini.js`, `rebuild.js`, `explain-board.js`, `board-answer.js`, `branch-view.js`, `what-if.js`, `incident.js`, `route.js`, `compare.js`, `round.js`; `schema.js` behält `branch.question`; `extras.js` speichert `incident`; `store.js` `getRoutes`/`saveRoutes` (in Sicherung und Import). Tests: `tests/ueben-tafel.test.js`, `entdecken-tafel.test.js`, `faden-vergleich-runde.test.js`. In Chrome (headless) mit einem Ersatz für Claude an Bildschirmfotos kontrolliert. Nicht geprüft: echte Claude-Antworten, Diktat mit echtem Mikrofon, Touch-Geräte, Safari, Firefox.
+
+## Unterzeile und Auswahlfelder (1.12.2026)
+
+- **Unterzeile:** Hat ein Kasten Symbol, zweizeilige Beschriftung und Unterzeile (z. B. «Defender portal» / «Attack surface reduction»), rückt die Beschriftung auf eine kleiner gesetzte Zeile (nur wenn sie dabei mindestens 70 % der Grundgrösse behält); die Unterzeile steht dann ganz auf zwei Zeilen. Was trotzdem mit «…» gekürzt wird, steht ganz im Tooltip des Kastens. Technik: `scene.js` (Kästen mit Unterzeile), Tests in `tests/beschriftung.test.js`.
+- **«Vergleichen mit …» und «Roter Faden»:** Beschriftung über dem Feld, Felder nebeneinander in einem Raster (höchstens 680 px breit, auf dem Handy untereinander), Knöpfe darunter. Die Auswahl zeigt «Lektion wählen …» statt «–», das Begriffsfeld «z. B. NTLM». Gilt auch für die Schrittwahl in «Tafel aus dem Kopf aufbauen» und «Erklär es mir» (Klasse `label.field`, Raster `.pick`).
