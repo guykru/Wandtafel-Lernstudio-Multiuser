@@ -144,3 +144,14 @@ test("Claude-Stimme als Block: ein Tempowechsel mitten im Text lässt keinen Sat
   assert.deepEqual(seen, [0, 1]);
   done(); await p;
 });
+test("Claude-Stimme als Block: gemessenes Tempo (57 ms pro Zeichen, Messung Guy 1.12.2026) – der nächste Satz erscheint nicht verspätet", async () => {
+  let onLine = () => {}, onPos = () => {}; let done;
+  const tts = { onLine(cb) { onLine = cb; }, onPosition(cb) { onPos = cb; }, onState() {}, stop() {}, pause() {}, resume() {},
+    speak(lines) { onLine({ line: 0, id: lines[0].id }); return new Promise((r) => { done = r; }); } };
+  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
+  const seen = []; const p = v.speak(THREE, { onLine: (i) => seen.push(i) });
+  await new Promise((r) => setTimeout(r, 2));
+  onPos({ ms: 3000, line: 0 }); assert.deepEqual(seen, [0], "noch im ersten Satz (58 Zeichen ≈ 3,3 s)");
+  onPos({ ms: 3310, line: 0 }); assert.deepEqual(seen, [0, 1], "Satz 2 beginnt bei rund 3,3 s, nicht erst bei 3,6 s");
+  done(); await p;
+});
