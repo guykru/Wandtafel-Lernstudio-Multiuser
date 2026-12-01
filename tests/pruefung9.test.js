@@ -313,3 +313,24 @@ test("«Nochmals versuchen» setzt den Versuchszähler des Tasks zurück (Sicher
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]);
   assert.ok(lookup(EN, pats, "Mehrfach abgebrochen."));
 });
+
+// ---------- Task-Text ----------
+import { execFileSync } from "node:child_process";
+test("Task-Text: Versuchszähler, Laufkennung, Abruf, Umleitung, Adressprüfung, Bilder bei url/pdf (Sicherheit W4, W5, K5, K6)", () => {
+  const t = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(t, /"attempts"[^.]*um 1 hoch/); assert.match(t, /Mehrfach abgebrochen\./); assert.match(t, /Aborted several times\./);
+  assert.match(t, /"run"/); assert.match(t, /startedAt und run genau deine Werte/);
+  assert.match(t, /nur status, startedAt, finishedAt, error, result, attempts und run/);
+  assert.match(t, /Subagenten nimmst du nur, wenn es kein Abruf-Werkzeug gibt/);
+  assert.match(t, /Sein Auftrag lautet nur: diese eine Adresse abrufen/);
+  assert.match(t, /Einer Umleitung folgst du höchstens einmal und nur, wenn die neue Adresse dieselben Bedingungen erfüllt/);
+  assert.match(t, /kein Benutzerteil/); assert.match(t, /\.internal/);
+  assert.match(t, /Gibt es bei type "url" oder "pdf" das Dokument lessons\/\{id\} schon und enthält einer seiner Schritte ein Feld "image"/);
+  assert.match(t, /ToolSearch nur, um genau diese und das Uhrzeit-Werkzeug zu laden/);
+  assert.match(t, /dessen status fehlt oder keiner der vier Werte/);
+  assert.match(t, /fällt bei type "url" nur die Suche nach "watch" aus/);
+});
+test("task/build-prompt.js: ein ungültiger slug kommt nicht in den Text (Sicherheit K7)", () => {
+  const out = execFileSync(process.execPath, [new URL("../task/build-prompt.js", import.meta.url).pathname, "x y; rm"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  assert.doesNotMatch(out, /x y; rm/); assert.match(out, /<SLUG-DEINER-APP>/);
+});
