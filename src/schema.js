@@ -5,6 +5,7 @@ export const MIN_STEPS = 5;
 export const ICON_NAMES = ["user", "users", "server", "cloud", "database", "disk", "lock", "key", "shield", "network", "clock", "desktop", "laptop", "mobile", "folder", "file", "globe", "gear", "mail", "app", "warning", "check"];
 
 const str = (v, fallback = "") => (typeof v === "string" ? v : fallback);
+const MAX = { elements: 60, lines: 20, text: 1500, id: 64 }; // je Schritt; weit über dem, was eine Lektion braucht (8 bis 12 Elemente, 2 bis 5 Sätze)
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const int = (v) => (Number.isInteger(v) ? v : null);
@@ -71,8 +72,9 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
   const ids = new Set();
   const has = (id) => ids.has(id) || known.has(id);
   const placed = [];
-  for (const e of arr(rawElements)) {
-    if (!isObj(e) || !str(e.id) || has(e.id)) { problems.push(`${where}: Element ohne gültige id entfernt`); continue; }
+  // Obergrenzen (Prüfung 8): eine überfüllte Lektion (Task, Sicherung) darf die App nicht lahmlegen.
+  for (const e of arr(rawElements).slice(0, MAX.elements)) {
+    if (!isObj(e) || !str(e.id) || e.id.length > MAX.id || has(e.id)) { problems.push(`${where}: Element ohne gültige id entfernt`); continue; }
     if (e.type === "arrow") { placed.push(e); continue; }
     if (!["box", "group", "label", "icon"].includes(e.type)) { problems.push(`${where}: unbekannter Elementtyp entfernt`); continue; }
     const col = int(e.col), row = int(e.row);
@@ -171,11 +173,11 @@ function cleanAnim(raw, kinds) {
 
 // kinds.dropped zählt Animationen, die nicht brauchbar waren (für die Meldung).
 function cleanLines(rawLines, ids, all = ids, lang = "de", kinds = null) {
-  return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).map((l) => {
+  return arr(rawLines).filter((l) => isObj(l) && str(l.text).trim()).slice(0, MAX.lines).map((l) => {
     const anim = cleanAnim(l.anim, kinds);
     if (kinds && l.anim !== undefined && l.anim !== null && !anim) kinds.dropped = (kinds.dropped ?? 0) + 1;
     return {
-      text: l.text, language: str(l.language, lang) || lang,
+      text: l.text.slice(0, MAX.text), language: str(l.language, lang) || lang,
       reveal: arr(l.reveal).filter((id) => ids.has(id)),
       ...(all.has(l.focus) ? { focus: l.focus } : {}),
       ...(anim ? { anim } : {}),
@@ -332,13 +334,13 @@ export function validateLesson(raw) {
     id: str(r.id),
     language: lang,
     title: (str(r.title, "Ohne Titel") || "Ohne Titel").slice(0, 200),
-    topic: str(r.topic, str(r.title)),
-    status: r.status === "researched" ? "researched" : "quick",
+    topic: str(r.topic, str(r.title)).slice(0, 200),
+    status: r.status === "researched" && r.unverified !== true ? "researched" : "quick", // «nicht belegt» ist nie «recherchiert»
     asOf: /^\d{4}-\d{2}-\d{2}$/.test(str(r.asOf)) ? r.asOf : "",
     // Wann «Aktuelle Probleme» und «In der Praxis» zuletzt für sich geprüft wurden (Teil-Aktualisierung)
     checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(str(r.checkedAt)) ? r.checkedAt : "",
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
-    sources: arr(r.sources).filter(isObj).map((s) => ({
+    sources: arr(r.sources).filter(isObj).slice(0, 30).map((s) => ({
       title: str(s.title, str(s.url)), url: /^https:\/\//.test(str(s.url)) ? s.url : "",
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog
       date: sourceDate(s.date, r.asOf),
@@ -348,15 +350,15 @@ export function validateLesson(raw) {
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus Claude-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
     ...(r.unverified === true ? { unverified: true } : {}),
     cloud: r.cloud === true,
-    terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).map((t) => ({ term: t.term.trim(), hint: str(t.hint) })),
+    terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).slice(0, 30).map((t) => ({ term: t.term.trim().slice(0, 200), hint: str(t.hint).slice(0, 1000) })),
     next: cleanTips(r.next, 5),
     // Bekannte aktuelle Probleme der Technologie: [{ title, text }]
     issues: arr(r.issues).filter((x) => isObj(x) && str(x.title).trim()).slice(0, 4).map((x) => ({ title: x.title.trim(), text: str(x.text).trim() })),
-    cards: arr(r.cards).filter(isObj).map((c) => ({ front: side(c.front, lang), back: side(c.back, lang) }))
+    cards: arr(r.cards).filter(isObj).slice(0, 60).map((c) => ({ front: side(c.front, lang), back: side(c.back, lang) }))
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: r.status === "researched" ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && /^https:\/\/\S+$/.test(str(x.url))).slice(0, 3)
+    watch: r.status === "researched" && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && /^https:\/\/\S+$/.test(str(x.url))).slice(0, 3)
       .map((x) => ({ title: x.title.trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }

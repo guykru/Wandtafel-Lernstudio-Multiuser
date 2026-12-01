@@ -23,7 +23,7 @@ export function planStep(step, elements) {
   const tints = new Map();
   const lines = (step?.lines ?? []).map((l) => {
     const words = wordsOf(l.text);
-    const at = {}, links = [], taken = new Set();
+    const at = Object.create(null), links = [], taken = new Set(); // ohne Prototyp: ids wie «constructor» sind gewöhnliche Schlüssel
     const ids = [...new Set(l.reveal ?? [])].filter((id) => byId.has(id));
     for (const id of ids) at[id] = -1;
     // Ein Wort gehört nur einem Element: zuerst ganze Treffer (genau, dann Wortanfang), der Rückgriff aufs erste Wort nur bei freien Wörtern.

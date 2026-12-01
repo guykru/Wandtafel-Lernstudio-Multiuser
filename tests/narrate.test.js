@@ -21,8 +21,8 @@ test("wirksamer Modus: Standard story, unbekannt → story, ruhig oder «Bewegun
 test("planStep: Element beim passenden Wort, sonst am Satzanfang; Pfeile ohne Wort folgen ihren Enden", () => {
   const { lesson } = validateLesson(sampleLesson());
   const plan = planStep(lesson.steps[0], lesson.steps[0].scene.elements);
-  assert.deepEqual(plan.lines[0].at, { a: 1 });
-  assert.deepEqual(plan.lines[1].at, { b: 3, ab: -1 });
+  assert.deepEqual({ ...plan.lines[0].at }, { a: 1 });
+  assert.deepEqual({ ...plan.lines[1].at }, { b: 3, ab: -1 });
   assert.deepEqual(plan.lines[1].links.map((l) => [l.id, l.at, l.len]), [["b", 3, 2]]);
   assert.deepEqual([...plan.tints.keys()], ["a", "b"]);
 });

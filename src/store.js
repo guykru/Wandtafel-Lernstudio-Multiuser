@@ -482,7 +482,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
             textParts++;
           }
         }
-        await db.doc(`queue/${id}`).set(clone({ ...item, id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+        await db.doc(`queue/${id}`).set(clone({ ...item, ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
       } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       return id;
     },

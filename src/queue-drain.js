@@ -38,12 +38,12 @@ export function createDrain({ fire, counts, now, onState = () => {} }) {
     const t = now();
     const sg = sigOf(c);
     if (sg !== sig) { if (t - lastChange >= STALE_MS - 5 * 60000) revived = true; sig = sg; lastChange = t; } // nach langer Stille tut sich etwas: ein hängender Eintrag gilt wieder als offen
-    const stuck = t - lastChange >= STUCK; // ein hängender Eintrag zählt nicht als Arbeit
-    if (c.working && !stuck) { seen = true; lastBusy = t; report(c); return; }
     const open = new Set(c.openIds);
     // Ein Eintrag, der lange weg war («in Arbeit») und wieder offen ist, stammt aus einem abgebrochenen Lauf: neu starten statt «Stillstand» –
     // auch wenn sich inzwischen anderes geändert hat (Prüfung 8).
     for (const id of before) { if (!open.has(id)) { if (!away.has(id)) away.set(id, t); } else if (away.has(id)) { if (t - away.get(id) >= STALE_MS - 5 * 60000) revived = true; away.delete(id); } }
+    const stuck = t - lastChange >= STUCK; // ein hängender Eintrag zählt nicht als Arbeit
+    if (c.working && !stuck) { seen = true; lastBusy = t; report(c); return; }
     const progressed = [...before].some((id) => !open.has(id)); // gezählt an den Einträgen vom Start: neue Aufträge stören nicht
     if ((seen || progressed) && (t - lastBusy >= QUIET || stuck)) {
       if (!progressed && !adopted && !revived) { end("stalled", { open: c.open }); return; } // ein fremder, abgewarteter Lauf zählt nicht als Stillstand
