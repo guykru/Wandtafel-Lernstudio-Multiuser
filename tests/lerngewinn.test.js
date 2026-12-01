@@ -96,3 +96,27 @@ test("Runde: wählt die Tafel mit Fehlern und den Störfall mit falschen Spuren;
   btn(t, "Runde starten").click(); btn(t, "Überspringen").click(); btn(t, "Überspringen").click();
   assert.match(view.textContent, /Alles übersprungen/); assert.doesNotMatch(view.textContent, /morgen/);
 });
+
+// ---------- Kleinere Punkte ----------
+import { buildComparePrompt, cleanCompare } from "../src/compare.js";
+import { buildRoutePrompt, cleanRoute, routeSteps } from "../src/route.js";
+import { buildBoardAnswerPrompt } from "../src/board-answer.js";
+test("Vergleich: «Nimm A, wenn …» wird verlangt und behalten", () => {
+  const p = buildComparePrompt({ a: { title: "Profile Container", text: "x" }, b: { title: "Cloud Cache", text: "y" } });
+  assert.match(p, /"whenLeft"/); assert.match(p, /wann man welches nimmt/);
+  const c = cleanCompare({ left: "A", right: "B", common: ["x"], leftOnly: ["y"], rightOnly: ["z"], takeaway: "t", whenLeft: "ein Speicherort reicht", whenRight: "Ausfallsicherheit zählt" });
+  assert.equal(c.whenLeft, "ein Speicherort reicht"); assert.equal(c.whenRight, "Ausfallsicherheit zählt");
+});
+test("Roter Faden: Claude sieht die Schritte der Lektionen; jede Station mit Begründung, auch fehlende", () => {
+  const lessons = [{ id: "k", title: "Kerberos", steps: [{ title: "Tickets" }, { title: "KDC" }] }, { id: "af", title: "Azure Files", steps: [] }, { id: "avd", title: "AVD", steps: [] }];
+  const p = buildRoutePrompt({ lessons, from: "k", to: "avd" });
+  assert.match(p, /k: Kerberos – Schritte: Tickets; KDC/); assert.match(p, /"why"/);
+  const r = cleanRoute({ route: [{ id: "k" }, { id: "af", why: "speichert die Profile, die Kerberos schützt" }, { missing: "Entra Kerberos", why: "verbindet beides" }, { id: "avd", why: "nutzt alles" }] }, lessons, "k", "avd");
+  assert.deepEqual(routeSteps(r, lessons).map((x) => x.text), ["Kerberos", "Azure Files – speichert die Profile, die Kerberos schützt", "fehlt: Entra Kerberos – verbindet beides", "AVD – nutzt alles"]);
+});
+test("Frage an der Tafel: neue Kästen hängen mit einem Pfeil an Bestehendem und der Satz sagt warum", () => {
+  const lesson = validateLesson({ title: "T", topic: "T", steps: [{ title: "S", scene: { elements: els }, lines: [{ text: "Der Benutzer.", reveal: ["u", "s", "p", "a1"] }] }] }).lesson;
+  const p = buildBoardAnswerPrompt({ lesson, stepIndex: 0, question: "Warum?" });
+  assert.match(p, /Jeder neue Kasten hängt mit einem Pfeil an einem bestehenden Element/);
+  assert.match(p, /weil|dadurch/);
+});

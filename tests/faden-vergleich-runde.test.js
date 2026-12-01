@@ -200,3 +200,15 @@ test("Formular «Vergleichen mit …» und «Roter Faden»: beschriftete Felder 
   for (const t of ["Lektion", "Lektion wählen …", "oder ein Begriff", "z. B. NTLM"]) assert.ok(EN.has(t), t);
   assert.match(css, /\.pick\s*\{[^}]*display:\s*grid/); assert.match(css, /label\.field\s*\{[^}]*flex-direction:\s*column/);
 });
+test("Vergleich (Lerntest): «Nimm …, wenn …» steht da und wird auf Wunsch Karteikarte", async () => {
+  const sample = fakeSample([JSON.stringify({ left: "Kerberos", right: "Azure Files", common: ["Anmeldung"], leftOnly: ["Tickets"], rightOnly: ["Dateifreigabe"], takeaway: "Das eine meldet an, das andere speichert.", whenLeft: "du Anmeldungen absicherst", whenRight: "du Dateien ablegst" })]);
+  const a = await boot(sample, {}, [["lessons/k", lesson("k", "Kerberos")], ["lessons/af", lesson("af", "Azure Files")]]);
+  a.$('svg.map [data-id="k"]').dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => a.$('[data-act="compare"]'));
+  a.$('[data-act="compare"]').click(); a.$("#compare-with").value = "af"; a.$('[data-act="compare-go"]').click();
+  await waitFor(() => a.$(".compare-when"));
+  assert.match(a.$(".compare-when").textContent, /Nimm «Kerberos», wenn du Anmeldungen absicherst\./);
+  a.$('[data-act="compare-card"]').click();
+  await waitFor(() => (a.db.data.get("extras/k")?.cards ?? []).length === 1);
+  assert.equal(a.db.data.get("extras/k").cards[0].front, "Kerberos oder Azure Files: wann was?");
+});
