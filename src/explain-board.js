@@ -44,9 +44,9 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {} } = {}) 
     msg.textContent = done ? (missed.length ? `Genannt: ${all.length - missed.length} von ${all.length}. Ausgelassen: ${missed.map((e) => e.label).join(", ")}.` : "Alles genannt. Die Tafel steht vollständig da.")
       : input.value.trim() ? "Die Tafel zeichnet mit, während du sprichst." : "Erkläre den Schritt in deinen Worten. Die Tafel zeichnet mit.";
     actions.replaceChildren(...[
-      !done && input.value.trim() ? h("button", { type: "button", class: "primary", "data-act": "explain-board-done", text: "Fertig", onclick: () => { if (dictation?.listening) dictation.stop(); done = true; update(); } }) : null,
+      !done && input.value.trim() ? h("button", { type: "button", class: "primary", "data-act": "explain-board-done", text: "Fertig", onclick: () => { if (dictation?.listening) dictation.stop(); done = true; update(); actions.querySelector('[data-act="explain-board-new"]')?.focus?.(); } }) : null,
       done && missed.length ? h("button", { type: "button", "data-act": "explain-board-step", text: "Schritt nochmals ansehen", onclick: () => goStep(index) }) : null,
-      input.value.trim() || done ? h("button", { type: "button", "data-act": "explain-board-new", text: "Neu", onclick: () => { input.value = ""; done = false; update(); } }) : null,
+      input.value.trim() || done ? h("button", { type: "button", "data-act": "explain-board-new", text: "Neu", onclick: () => { input.value = ""; done = false; update(); input.focus?.(); } }) : null,
     ].filter(Boolean));
   }
   const picker = stepPicker(h, lesson, steps, (i) => { input.value = ""; done = false; pick(i); }, "explain-board-step-pick");

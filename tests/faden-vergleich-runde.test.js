@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeDom } from "./dom.js";
 import { buildRoutePrompt, cleanRoute, resolveRoute, routePaths, routeScene, cleanRoutes } from "../src/route.js";
-import { buildComparePrompt, cleanCompare, compareScene } from "../src/compare.js";
+import { buildComparePrompt, cleanCompare, compareScene, compareKey } from "../src/compare.js";
 import { planRound } from "../src/round.js";
 import { createStore } from "../src/store.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
@@ -150,4 +150,35 @@ test("Nachprüfung: «gemeinsam» und «fehlt:» laufen über die Übersetzung u
   const c = cleanCompare({ left: "A", right: "B", common: ["x"], leftOnly: ["y"], rightOnly: ["z"], takeaway: "t" });
   assert.ok(compareScene(c, up).elements.some((e) => e.text === "<gemeinsam>"));
   for (const t of ["gemeinsam", "fehlt:", "Vergleich", "Route"]) assert.ok(EN.has(t), t);
+});
+
+// ---------- Nachschliff (1.12.2026) ----------
+test("Nachschliff: Import mit schon 12 Lernpfaden behält die eingelesenen", async () => {
+  const db = fakeDb(), s = createStore(db);
+  const mk = (n, p) => ({ id: `${p}${n}`, title: `${p}${n}`, ids: [`${p}a${n}`, `${p}b${n}`], at: "2026-12-01T12:00:00Z" });
+  await s.saveRoutes(Array.from({ length: 12 }, (_, n) => mk(n, "m")));
+  await s.importAll({ app: "wandtafel-lernstudio", lessons: [], routes: [mk(1, "i"), mk(2, "i")] });
+  const ids = (await s.getRoutes()).map((r) => r.id);
+  assert.equal(ids.length, 12); assert.ok(ids.includes("i1") && ids.includes("i2"), ids.join());
+});
+test("Nachschliff: Vergleich erkennt eine neue Fassung; Schliessen gibt den Fokus zurück", async () => {
+  const k = lesson("k", "Kerberos"), af = lesson("af", "Azure Files"), af2 = { ...af, steps: [{ ...af.steps[0], title: "Ganz neu" }, ...af.steps.slice(1)] };
+  assert.equal(compareKey(k, af, ""), compareKey({ ...k }, { ...af }, ""));
+  assert.notEqual(compareKey(k, af, ""), compareKey(k, af2, ""), "andere Fassung der anderen Lektion");
+  assert.notEqual(compareKey(k, null, "NTLM"), compareKey({ ...k, steps: k.steps.slice(1) }, null, "ntlm"), "andere Fassung der eigenen Lektion");
+  assert.equal(compareKey(k, null, "NTLM"), compareKey(k, null, "ntlm"));
+  const sample = fakeSample([JSON.stringify({ left: "Kerberos", right: "Azure Files", common: ["Anmeldung"], leftOnly: ["Tickets"], rightOnly: ["Dateifreigabe"], takeaway: "Erste Fassung." })]);
+  const a = await boot(sample, {}, [["lessons/k", k], ["lessons/af", af]]);
+  a.$('svg.map [data-id="k"]').dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => a.$('[data-act="compare"]'));
+  a.$('[data-act="compare"]').click();
+  a.$('[data-act="compare-close"]').click();
+  assert.equal(a.win.document.activeElement, a.$("#lesson-more summary"), "Fokus zurück auf «Mehr»");
+});
+test("Nachschliff: Roter Faden – Schliessen gibt den Fokus an «Weg zeigen» zurück", async () => {
+  const sample = fakeSample([JSON.stringify({ route: [{ id: "k" }, { id: "af" }], text: "Gerade." })]);
+  const a = await boot(sample, {}, [["lessons/k", lesson("k", "Kerberos")], ["lessons/af", lesson("af", "Azure Files")]]);
+  a.$('[data-act="route"]').click();
+  a.$('[data-act="route-close"]').click();
+  assert.equal(a.win.document.activeElement?.getAttribute("data-act"), "route");
 });

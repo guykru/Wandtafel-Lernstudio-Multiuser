@@ -52,7 +52,7 @@ export function routeScene(route, lessons, tr = (t) => t) {
 export function cleanRoutes(raw) {
   return (Array.isArray(raw) ? raw : []).filter((r) => r && /^[A-Za-z0-9_-]{1,40}$/.test(String(r.id)) && Array.isArray(r.ids) && r.ids.length >= 2)
     .map((r) => ({ id: r.id, title: flat(r.title).slice(0, 160), ids: r.ids.filter((i) => typeof i === "string" && /^[\w-]{1,80}$/.test(i)).slice(0, MAX_ITEMS), at: Number.isFinite(Date.parse(r.at)) ? new Date(r.at).toISOString() : "" }))
-    .filter((r) => r.ids.length >= 2).slice(0, MAX_ROUTES);
+    .filter((r) => r.ids.length >= 2).slice(-MAX_ROUTES); // zu viele: die zuletzt angefügten bleiben (beim Speichern und Einlesen)
 }
 // Gespeicherte Routen als Lernpfade (wie buildPaths): gelöschte Lektionen fallen weg.
 const complete = (l, progress) => { const n = l.steps?.length ?? 0; return n > 0 && new Set((progress?.[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i < n)).size >= n; };
@@ -73,7 +73,7 @@ export function routePart(ctx, { parts }) {
     const r = state.route ? resolveRoute(state.route, allLessons()) : null, on = new Set((r?.items ?? []).map((x) => x.id).filter(Boolean));
     for (const n of parts()?.svg?.querySelectorAll("[data-id]") ?? []) { n.classList.toggle("route-on", !!r && on.has(n.getAttribute("data-id"))); n.classList.toggle("route-off", !!r && !on.has(n.getAttribute("data-id"))); }
   };
-  const close = () => { state.route = null; box.replaceChildren(); mark(); button.setAttribute("aria-expanded", "false"); };
+  const close = () => { state.route = null; box.replaceChildren(); mark(); button.setAttribute("aria-expanded", "false"); if (button.isConnected) button.focus?.({ preventScroll: true }); };
   function open() {
     const ls = [...allLessons()].sort((a, b) => title(a).localeCompare(title(b)));
     const sel = (id, label) => h("label", { class: "field" }, h("span", { text: label }), h("select", { id }, ...ls.map((l) => h("option", { value: l.id, text: title(l), translate: "no" }))));

@@ -50,14 +50,16 @@ export function applyWhatIf(svg, res, elements = []) {
 export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, svg, close }) {
   const { h, sample, languageOf, clearMode, messageOf, onLesson, voice, speechRate, state } = ctx;
   const msg = h("p", { class: "answer", role: "status", translate: "no", text: "" }), wait = h("p", { class: "meta", text: "Claude denkt die Folgen durch …" });
-  const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { applyWhatIf(svg, null); close(); } });
+  const back = () => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id);
+  const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { applyWhatIf(svg, null); close(); back()?.focus?.({ preventScroll: true }); } });
   const note = h("div", { class: "note what-if" }, h("p", { class: "hand", translate: "no", text: `Was wäre, wenn «${label}» ausfällt?` }), wait, msg,
     h("p", { class: "meta", text: "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil" }), h("div", { class: "controls" }, reset));
-  const cache = (state.whatIf ??= new Map()), key = `${cur.id}|${stepIndex}|${id}|${elements.length}`;
+  // Zwischenspeicher dieser Sitzung: hält auch die laufende Anfrage (ein Doppelklick fragt nur einmal); eine neue Fassung der Lektion fragt neu.
+  const cache = (state.whatIf ??= new Map()), key = `${cur.id}|${ctx.signature?.(lesson) ?? ""}|${stepIndex}|${id}`;
   (async () => {
     try {
-      const res = cache.get(key) ?? await whatIf(sample, { lesson, stepIndex, elements, id, language: languageOf(lesson), clear: clearMode() });
-      cache.set(key, res);
+      if (!cache.has(key)) cache.set(key, whatIf(sample, { lesson, stepIndex, elements, id, language: languageOf(lesson), clear: clearMode() }).catch((e) => { cache.delete(key); throw e; }));
+      const res = await cache.get(key);
       if (!onLesson(cur) || !note.isConnected) return;
       wait.remove(); msg.textContent = res.text; applyWhatIf(svg, res, elements);
       voice?.speak?.([{ text: res.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate?.() });

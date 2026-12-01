@@ -133,3 +133,14 @@ test("Englisch: die neuen Texte sind übersetzt; CSS ohne Bewegung", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8"), part = css.slice(css.indexOf("/* Üben an der Tafel"));
   assert.doesNotMatch(part, /animation|transition/);
 });
+
+test("Nachschliff: «Erklär es mir» – Fokus bleibt nach «Fertig» und «Neu» bei der Aufgabe", () => {
+  const t = setup();
+  renderExplainBoard(t.root, { h: t.h, doc: t.doc, dictation: { available: false } }, avd(), {});
+  const input = t.root.querySelector("#explain-board-input");
+  input.value = "Der Benutzer"; input.dispatchEvent(new t.win.Event("input"));
+  t.root.querySelector('[data-act="explain-board-done"]').click();
+  assert.equal(t.doc.activeElement?.getAttribute("data-act"), "explain-board-new");
+  t.root.querySelector('[data-act="explain-board-new"]').click();
+  assert.equal(t.doc.activeElement?.id, "explain-board-input");
+});
