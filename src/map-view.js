@@ -287,7 +287,7 @@ export function createMapView(ctx) {
     // Legende: woran man recherchierte Lektionen erkennt
     const legendDone = h("span", { class: "legend-item researched" });
     const legendQuick = h("span", { class: "legend-item quick" }), legendOwn = h("span", { class: "legend-item own", hidden: true });
-    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick, legendOwn, h("span", { class: "legend-item finished", text: "✓ fertig" }));
+    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick, legendOwn, h("span", { class: "legend-item finished", text: "fertig" }));
     // Weiterlernen: die zuletzt gelernte Lektion, ein Klick führt zurück
     const resumeBox = h("section", { id: "resume", class: "resume", "aria-label": "Weiterlernen" });
     resumeBox.hidden = true; sources.row.appendChild(resumeBox); // in der Zeile der Quellen, rechts: kein eigener Kasten mehr

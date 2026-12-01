@@ -150,6 +150,15 @@ export function renderScene(svg, scene) {
 
 const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
 
+// Schmale Fenster (Prüfung 10): Die Tafel ist dort breiter als ihr Rahmen. Das besprochene Element kommt in die Mitte, ohne Gleiten.
+export function keepVisible(svg, target) {
+  const wrap = svg?.parentNode;
+  if (!target || !wrap || !(wrap.scrollWidth > wrap.clientWidth + 1)) return;
+  const r = target.getBoundingClientRect?.(), w = wrap.getBoundingClientRect?.();
+  if (!r || !w || !r.width) return;
+  wrap.scrollLeft = Math.max(0, wrap.scrollLeft + (r.left + r.width / 2) - (w.left + w.width / 2));
+}
+
 // Zeigt mit dem Kreide-Zeiger auf ein Element und hebt es hervor. null oder unbekannt: aufräumen.
 export function pointAt(svg, id) {
   const doc = svg.ownerDocument;
@@ -167,6 +176,7 @@ export function pointAt(svg, id) {
   ptr.setAttribute("transform", `translate(${target.getAttribute("data-tx")} ${target.getAttribute("data-ty")})`);
   ptr.style.transform = `translate(${target.getAttribute("data-tx")}px, ${target.getAttribute("data-ty")}px)`; // CSS-Variante, damit die Bewegung weich läuft
   ptr.classList.remove("hidden");
+  keepVisible(svg, target);
 }
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));

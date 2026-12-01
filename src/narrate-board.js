@@ -2,7 +2,7 @@
 // calm: der aktuelle Satz als Notiz beim Element (mit gestrichelter
 // Linie), Klick oder Enter auf ein Element spricht seinen Satz nochmals. Alles ohne Bewegung; was sich in story bewegt,
 // steht in narrate-motion.js.
-import { BOARD, layoutScene } from "./scene.js";
+import { BOARD, layoutScene, keepVisible } from "./scene.js";
 import { createMotion } from "./narrate-motion.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -153,6 +153,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     appeared(ids, info) {
       if (info.k !== last) return;
       latest = ids.filter((id) => plan.byId.get(id)?.type !== "arrow").at(-1) ?? latest;
+      const shown = ids.at(-1) ? [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === ids.at(-1)) : null; if (shown) keepVisible(svg, shown); // schmale Fenster: das Neue liegt im Bild
       if (mode === "story" && info.live) motion.appeared(ids, info);
       showNote(last);
     },

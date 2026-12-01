@@ -104,6 +104,6 @@ export async function extractPdfText(file, { pdfjs, doc } = {}) {
   return text;
 }
 
-// Obergrenze für Text aus einem PDF: rund 300 Seiten. Mehr ergäbe Hunderte Einträge in der Warteschlange.
-export const MAX_SOURCE_CHARS = 600000;
+// Obergrenze für Text aus einem PDF: rund 120 Seiten (12 Textteile zu 20'000 Zeichen): mehr liest der Task nicht in einem Lauf (Prüfung 10). Mehr ergäbe Hunderte Einträge in der Warteschlange.
+export const MAX_SOURCE_CHARS = 240000;
 export const tooLong = (text) => typeof text === "string" && text.length > MAX_SOURCE_CHARS;

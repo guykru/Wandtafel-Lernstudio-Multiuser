@@ -54,7 +54,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       const input = { topic: p.topic.value, text: p.text.value, url: p.url.value, pdfText };
       const route = classifyInput(input);
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
-      if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 300 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
+      if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 120 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       if (route.route === "queue") {
         const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };

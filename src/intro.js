@@ -20,6 +20,7 @@ const GUIDE = [
   ]],
   ["3. Die Landkarte", [
     "Jede Lektion ist ein Kasten; Unterthemen hängen mit Linien an ihrem Hauptthema. Der Balken zeigt, wie viel du gesehen hast.",
+    "Gelber Rahmen: gründlich recherchiert. Gestrichelt: Schnellversion. Blatt-Symbol unten links: aus einer eigenen Unterlage. Gelbe Scheibe mit Haken: alle Schritte gesehen.",
     "Das Suchfeld findet Titel und – ab drei Buchstaben – Stellen im Inhalt. Cmd+K öffnet die Suche von überall.",
     "«Karte aufräumen» ordnet alles neu, verwandte Themen nebeneinander. «Als Liste» zeigt die Lektionen nach Thema.",
     "Löschen: Papierkorb an der Lektion (Maus darüber, auf Touch lange drücken) oder Taste Entf. 10 Sekunden lang lässt es sich rückgängig machen. «Lektionen löschen» markiert mehrere auf einmal.",

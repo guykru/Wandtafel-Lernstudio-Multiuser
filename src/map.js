@@ -210,9 +210,9 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
       g.appendChild(mark);
     }
     if (node.own) { // Dokument-Symbol unten links: die Lektion stammt aus einer eigenen Unterlage (PDF, Text, Bilder)
-      const om = mk("g", { class: "own-mark", transform: `translate(8 ${MAP.nodeH - 8})`, "aria-hidden": "true" });
-      om.appendChild(mk("circle", { r: 12 }));
-      om.appendChild(mk("path", { d: "M-4.5 -6.5h5.5l3.5 3.5v9.5h-9z M1 -6.5v3.5h3.5" }));
+      const om = mk("g", { class: "own-mark", transform: `translate(2 ${MAP.nodeH - 2})`, "aria-hidden": "true" }); // halb über die Ecke nach aussen: berührt auch zweizeilige Titel nicht (Prüfung 10)
+      om.appendChild(mk("circle", { r: 10 }));
+      om.appendChild(mk("path", { d: "M-3.6 -5.2h4.4l2.8 2.8v7.6h-7.2z M0.8 -5.2v2.8h2.8" }));
       g.appendChild(om);
     }
     let drag = null, moved = false, hold = null, held = false;
