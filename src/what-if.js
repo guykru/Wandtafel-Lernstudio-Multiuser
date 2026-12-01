@@ -15,13 +15,31 @@ export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, language = 
     `Antworte nur mit JSON: { "down": "${id}", "affected": ["id", …], "text": "…" }`,
     '- "affected": die Elemente und Pfeile dieser Tafel, die dadurch nicht mehr oder nur eingeschränkt funktionieren. Alles andere bleibt heil. Nur ids aus der Liste.',
     '- "text": 2 bis 3 Sätze: was konkret passiert und ob es einen Ausweichweg gibt. Wenn du es nicht sicher weisst, sag das.',
+    '- Nenne im Text keine ids (wie a1 oder n2), sondern die Beschriftungen; einen Pfeil beschreibst du mit seinen beiden Enden (z. B. «der Weg vom Benutzer zum Training»).',
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
     clear ? "Jeder Satz macht genau eine Aussage, wörtlich und ohne Redewendungen." : "",
   ].filter(Boolean).join("\n");
 }
+// Interne Kürzel (a1, n2, …) im Text durch lesbare Namen ersetzen: Pfeile «Beschriftung» bzw. «von A zu B», Kästen «Beschriftung».
+// Kürzel nur aus Buchstaben («u», «an») nur in Klammern oder nach «Pfeil»/«Kasten», sonst würden gewöhnliche Wörter ersetzt.
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function readableIds(text, elements) {
+  const byId = new Map(elements.map((e) => [e.id, e]));
+  const nameOf = (e) => (e.type === "arrow" ? (e.label ? `«${flat(e.label)}»` : `«${labelOf(byId.get(e.from) ?? {})}» → «${labelOf(byId.get(e.to) ?? {})}»`) : `«${labelOf(e)}»`);
+  // Zuerst alle Kürzel durch Platzhalter ersetzen, erst am Schluss durch Namen: ein Name mit «a1» darin wird so nicht nochmals ersetzt.
+  const names = [], slot = (e) => { names.push(nameOf(e)); return `\u0000${names.length - 1}\u0000`; };
+  let t = String(text);
+  for (const e of [...elements].sort((x, y) => y.id.length - x.id.length)) {
+    const i = esc(e.id);
+    t = t.replace(new RegExp(`\\((?:id\\s+)?${i}\\)`, "g"), () => `(${slot(e)})`);
+    t = t.replace(new RegExp(`\\b(Pfeils?|Kastens?|Elements?|arrow|box|element)\\s+(?:id\\s+)?${i}\\b`, "gi"), (_, w) => `${w} ${slot(e)}`);
+    if (/\d/.test(e.id)) t = t.replace(new RegExp(`(^|[^\\w«\\u0000])${i}\\b`, "g"), (_, pre) => `${pre}${slot(e)}`);
+  }
+  return t.replace(/\u0000(\d+)\u0000/g, (_, k) => names[Number(k)]).replace(/\s{2,}/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
+}
 export function parseWhatIf(text, elements, id) {
   const p = parseLessonText(String(text ?? "")), ids = new Set(elements.map((e) => e.id));
-  const t = typeof p?.text === "string" ? flat(p.text).trim().slice(0, 600) : "";
+  const t = typeof p?.text === "string" ? readableIds(flat(p.text).trim(), elements).slice(0, 600) : "";
   if (!t) return null;
   const affected = [...new Set(Array.isArray(p.affected) ? p.affected : [])].filter((x) => typeof x === "string" && ids.has(x) && x !== id).slice(0, 40);
   return { down: id, affected, text: t };

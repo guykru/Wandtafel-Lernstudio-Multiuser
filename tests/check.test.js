@@ -324,3 +324,25 @@ test("applyChecks: Datum und Art einer bestehenden Quelle bleiben, wenn das Prü
   const a = db.data.get("lessons/l1").sources.find((x) => x.url === "https://learn.microsoft.com/a");
   assert.deepEqual([a.date, a.kind], ["2026-09-01", "vendor"]);
 });
+
+// Menü «Mehr» als Kacheln (Variante B, Entscheid Guy 1.12.2026)
+test("Menü «Mehr»: Stimme und Tempo oben, Kacheln mit Symbol, Claude-Aufrufe getrennt darunter", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  const m = $("#lesson-more .moremenu-items");
+  const sel = m.querySelector(".menu-selects");
+  assert.ok(sel && sel.querySelector("#voice-mode, select") && sel.querySelectorAll("label").length === 2, "Stimme und Tempo nebeneinander");
+  const tiles = [...m.querySelectorAll(".menu-tiles > [data-act]")].map((b) => b.getAttribute("data-act"));
+  assert.deepEqual(tiles, ["listen-all", "flow", "overview", "sheet", "cards"]);
+  const claude = m.querySelector(".menu-claude");
+  assert.equal(claude.querySelector(".menu-head").textContent, "Ruft Claude auf");
+  assert.ok(claude.contains($('[data-act="check"]')));
+  assert.ok(!m.querySelector(".menu-tiles").contains($('[data-act="check"]')));
+  const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.menu-tiles\s*\{[^}]*display:\s*grid/);
+  for (const a of ["listen-all", "flow", "overview", "sheet", "cards"]) assert.match(css, new RegExp(`\\.menu-tiles > \\[data-act="${a}"\\]::before`), a);
+  const block = css.slice(css.indexOf("/* Menü «Mehr» als Kacheln"));
+  assert.doesNotMatch(block.slice(0, block.indexOf("/* Ende Menü")), /transition|animation/);
+  assert.ok((await import("../src/i18n-en.js")).EN.has("Ruft Claude auf"));
+});
