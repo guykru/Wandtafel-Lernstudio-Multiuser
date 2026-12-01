@@ -11,7 +11,7 @@ const VERDICTS = ["ok", "partial", "lead", "cause"];
 // Struktur prüfen: 1 bis 3 Runden, je 2 bis 4 Möglichkeiten, genau eine führt weiter («lead»; in der letzten Runde «cause»).
 export function cleanIncident(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const situation = str(raw.situation, 400), cause = str(raw.cause, 300);
+  const situation = str(raw.situation, 400), cause = str(raw.cause, 300), fix = str(raw.fix, 300);
   const rounds = (Array.isArray(raw.rounds) ? raw.rounds : []).slice(0, 3).map((r) => ({
     question: str(r?.question, 200),
     options: (Array.isArray(r?.options) ? r.options : []).slice(0, 4).map((o) => ({ label: str(o?.label, 80), el: typeof o?.el === "string" && /^[\w-]{1,40}$/.test(o.el) ? o.el : "",
@@ -22,7 +22,7 @@ export function cleanIncident(raw) {
     const want = k === rounds.length - 1 ? "cause" : "lead";
     if (!r.question || r.options.length < 2 || r.options.filter((o) => o.verdict === "lead" || o.verdict === "cause").length !== 1 || !r.options.some((o) => o.verdict === want)) return null;
   }
-  return { step: Number.isInteger(raw.step) && raw.step >= 0 ? raw.step : 0, situation, rounds, cause };
+  return { step: Number.isInteger(raw.step) && raw.step >= 0 ? raw.step : 0, situation, rounds, cause, ...(fix ? { fix } : {}) };
 }
 // Passt das Szenario zur Lektion? Schritt muss eine Tafel sein; unbekannte ids zeigen nichts an der Tafel.
 export function fitIncident(inc, lesson) {
@@ -42,10 +42,12 @@ export function buildIncidentPrompt({ lesson, language = "de", clear = false }) 
     "Tafeln (Schritt, ids und Beschriftungen):",
     ...boards(lesson).map(({ st, i, els }) => `Schritt ${i + 1} (${flat(st.title)}): ${els.filter((e) => e.type !== "arrow").map((e) => `${e.id} ${flat(e.type === "label" ? e.text : e.label)}`).join(", ")}${els.some((e) => e.type === "arrow") ? `; Pfeile: ${els.filter((e) => e.type === "arrow").map((e) => `${e.id} ${e.from}→${e.to}`).join(", ")}` : ""}`),
     "LEKTION>>>",
-    'Antworte nur mit JSON: { "step": 0, "situation": "…", "rounds": [ { "question": "…", "options": [ { "label": "…", "el": "id", "finding": "…", "verdict": "ok", "explain": "…" } ] } ], "cause": "…" }',
+    'Antworte nur mit JSON: { "step": 0, "situation": "…", "rounds": [ { "question": "…", "options": [ { "label": "…", "el": "id", "finding": "…", "verdict": "ok", "explain": "…" } ] } ], "cause": "…", "fix": "…" }',
     '- "step": Index (ab 0) der Tafel, an der sich der Fall zeigen lässt. "situation": die Lage in 1 bis 2 Sätzen, wie Benutzer sie melden (Symptom und seit wann), ohne die Ursache zu verraten.',
     '- 2 Runden ("rounds"). Jede Runde: eine Frage («Was prüfst du zuerst?», «Wie gehst du weiter?») und 2 bis 3 Möglichkeiten. "label": was man prüft oder tut (höchstens 6 Wörter). "el": id des Elements der gewählten Tafel, das die Prüfung betrifft (oder leer). "finding": was die Prüfung ergibt, höchstens 6 Wörter, wie ein Messwert. "explain": ein bis zwei Sätze Rückmeldung.',
     '- "verdict": in der ersten Runde genau eine Möglichkeit "lead" (die richtige Spur, führt zur nächsten Runde), die anderen "ok" (unauffällig, das ist es nicht). In der letzten Runde genau eine "cause" (findet die Ursache), die anderen "partial" (hilft etwas, behebt die Ursache nicht) oder "ok".',
+    '- "explain": bei einer falschen Spur sagt der Satz, warum diese Spur nicht zur Ursache führt (was der Befund ausschliesst); bei der richtigen, was der Befund verrät.',
+    '- "fix": die Behebung der Ursache in einem Satz.',
     '- "cause": die Ursache in einem Satz. Stütze dich auf die häufigen Fehler und Probleme oben; erfinde keine Produktfunktionen.',
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
     clear ? "Jeder Satz macht genau eine Aussage, wörtlich und ohne Redewendungen." : "",
@@ -66,21 +68,28 @@ export async function generateIncident(sample, { lesson, language, clear }) {
 export function renderIncident(el, ctx, lesson, inc, { onNew = null, onDone = null } = {}) {
   const { h, doc } = ctx;
   let round = 0, tried = [], solved = false;
-  const msg = h("p", { class: "msg", role: "status" }), boardBox = h("div", {}), ask = h("p", { class: "hand" }), opts = h("div", { class: "controls", translate: "no" }), foot = h("div", { class: "controls" });
+  const msg = h("p", { class: "msg", role: "status" }), after = h("div", { class: "incident-after" }), boardBox = h("div", {}), ask = h("p", { class: "hand" }), opts = h("div", { class: "controls", translate: "no" }), foot = h("div", { class: "controls" });
   const elements = sceneOf(lesson, inc.step).elements, boxes = new Map(layoutScene({ elements }).boxes.map((b) => [b.id, b]));
   function draw() {
     const svg = miniBoard(doc, { elements }, ctx.translator?.text?.("Tafel zum Störfall") ?? "Tafel zum Störfall", { extra: 30 });
     const marks = inc.rounds.slice(0, round + 1).flatMap((r, k) => r.options.filter((o, j) => tried.some((t) => t.round === k && t.option === j)));
+    const stacked = new Map(); // mehrere Befunde am selben Kasten untereinander
     for (const o of marks) {
       if (!o.el) continue;
-      elementNode(svg, o.el)?.classList.add(o.verdict === "ok" ? "chk-ok" : "chk-bad");
-      const b = boxes.get(o.el);
-      if (b && o.finding) { const t = doc.createElementNS(SVG_NS, "text"); t.setAttribute("x", String(b.x + b.w / 2)); t.setAttribute("y", String(b.y + b.h + 26)); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", `chk-note${o.verdict === "ok" ? " ok" : ""}`); t.textContent = o.finding; svg.appendChild(t); }
+      const node = elementNode(svg, o.el); node?.classList.remove("chk-ok", "chk-bad"); node?.classList.add(o.verdict === "ok" ? "chk-ok" : "chk-bad"); // der letzte Befund gilt
+      const b = boxes.get(o.el), n = stacked.get(o.el) ?? 0;
+      if (b && o.finding) { stacked.set(o.el, n + 1); const t = doc.createElementNS(SVG_NS, "text"); t.setAttribute("x", String(b.x + b.w / 2)); t.setAttribute("y", String(b.y + b.h + 26 + n * 22)); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", `chk-note${o.verdict === "ok" ? " ok" : ""}`); t.textContent = o.finding; svg.appendChild(t); }
       else if (!b && o.finding) { const t = doc.createElementNS(SVG_NS, "text"); t.setAttribute("x", "480"); t.setAttribute("y", String(Number(svg.getAttribute("viewBox").split(" ")[3]) - 8)); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", "chk-note"); t.textContent = o.finding; svg.appendChild(t); }
     }
+    const more = Math.max(0, ...stacked.values()) - 1;
+    if (more > 0) { const v = svg.getAttribute("viewBox").split(" ").map(Number); v[3] += more * 22; svg.setAttribute("viewBox", v.join(" ")); }
     boardBox.replaceChildren(svg);
     const r = inc.rounds[round];
     ask.replaceChildren(...(solved ? [h("b", { text: "Ursache:" }), " ", h("span", { translate: "no", text: inc.cause })] : [h("span", { translate: "no", text: r.question })]));
+    // Am Schluss: Behebung und der kürzeste Prüfweg (die richtige Spur jeder Runde), damit man den Weg fürs nächste Mal mitnimmt
+    const path = inc.rounds.map((x) => x.options.find((o) => o.verdict === "lead" || o.verdict === "cause")?.label).filter(Boolean);
+    after.replaceChildren(...(solved ? [inc.fix ? h("p", {}, h("b", { text: "Behebung:" }), " ", h("span", { translate: "no", text: inc.fix })) : null,
+      h("p", { class: "meta" }, h("span", { text: "Kürzester Prüfweg:" }), " ", h("span", { translate: "no", text: path.join(" → ") }))].filter(Boolean) : []));
     opts.replaceChildren(...(solved ? [] : r.options.map((o, j) => { const b = h("button", { type: "button", class: "quiet", text: o.label, onclick: () => choose(j) }); b.disabled = tried.some((t) => t.round === round && t.option === j); return b; })));
     foot.replaceChildren(...[tried.length ? h("button", { type: "button", "data-act": "incident-reset", text: "Lage neu beginnen", onclick: () => { round = 0; tried = []; solved = false; msg.textContent = "Was prüfst du zuerst?"; draw(); } }) : null,
       onNew ? h("button", { type: "button", class: "quiet", "data-act": "incident-new", text: "Neuen Störfall erzeugen", onclick: onNew }) : null].filter(Boolean));
@@ -89,11 +98,11 @@ export function renderIncident(el, ctx, lesson, inc, { onNew = null, onDone = nu
     const o = inc.rounds[round].options[j];
     tried = [...tried, { round, option: j }];
     msg.textContent = o.explain;
-    if (o.verdict === "cause") { solved = true; onDone?.(); }
+    if (o.verdict === "cause") { solved = true; onDone?.({ wrong: tried.filter((t) => !["lead", "cause"].includes(inc.rounds[t.round].options[t.option].verdict)).length }); }
     else if (o.verdict === "lead") round++;
     draw();
     (opts.querySelector("button:not([disabled])") ?? foot.querySelector("button"))?.focus?.();
   }
-  el.replaceChildren(h("p", { class: "incident-lage" }, h("b", { text: "Lage:" }), " ", h("span", { translate: "no", text: inc.situation })), boardBox, ask, opts, msg, foot);
+  el.replaceChildren(h("p", { class: "incident-lage" }, h("b", { text: "Lage:" }), " ", h("span", { translate: "no", text: inc.situation })), boardBox, ask, opts, msg, after, foot);
   draw();
 }

@@ -23,7 +23,7 @@ export async function showSettings(ctx) {
   const AIDS = [["aidTrouble", "Fehlersuche üben: Fälle aus «In der Praxis» (im Reiter «Üben»)"], ["aidMixed", "Gemischte Wiederholung: alle fälligen Karten quer über die Lektionen"],
     ["aidExplain", "Erklär es selbst: Rückmeldung von Claude auf deine eigenen Worte (ein kurzer Aufruf)"], ["aidHard", "Schwierige Karten: eigene Liste mit Sprung zum passenden Schritt"],
     ["aidQuiz", "Multiple Choice: Auswahlfragen von Claude zur Lektion (ein Aufruf pro Lektion)"],
-    ["aidRebuild", "Tafel aus dem Kopf aufbauen: Kästen in die richtige Reihenfolge setzen (im Reiter «Üben»)"], ["aidExplainBoard", "Erklär es mir: Du erklärst, die Tafel zeichnet mit (im Reiter «Üben»)"],
+    ["aidRebuild", "Tafel aus dem Kopf aufbauen: Kästen in die richtige Reihenfolge setzen (im Reiter «Üben»)"], ["aidExplainBoard", "Tafel erklären: Du erklärst die Beziehungen, die Tafel zeigt, was fehlt (im Reiter «Üben»)"],
     ["aidIncident", "Störfall üben: eine Lage aus «In der Praxis», Schritt für Schritt prüfen (ein Aufruf pro Lektion)"], ["aidRound", "Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Zeile «Heute»)"]];
   const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
   const animBoxes = ANIMS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });

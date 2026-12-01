@@ -974,6 +974,8 @@ svg.map.tidy .node.picked text { fill: var(--chalk); text-decoration: line-throu
 /* Üben an der Tafel (1.12.2026): «Tafel aus dem Kopf aufbauen» und «Erklär es mir». Ohne Bewegung: nur Farben und Striche. */
 svg.board.mini .el.slot-empty .stroke { stroke-dasharray: 8 6; }
 svg.board.mini .el.slot-empty { opacity: .6; }
+svg.board.mini .el.slot-next .stroke { stroke: var(--accent); stroke-dasharray: 8 6; } /* hierhin kommt der nächste Name */
+svg.board.mini .el.slot-next text { fill: var(--accent); }
 svg.board.mini .el.slot-wait { opacity: .25; }
 svg.board.mini .el.slot-bad .stroke, svg.board.mini .el.said .stroke { stroke: var(--accent); }
 svg.board.mini .el.slot-bad text, svg.board.mini .el.said text { fill: var(--accent); }
@@ -983,6 +985,7 @@ svg.board.mini .el.missed .stroke { stroke: var(--warn); stroke-dasharray: 8 6; 
 svg.board.mini .el.missed text { fill: var(--warn); }
 svg.board.mini .el.missed .icon * { stroke: var(--warn); }
 svg.board text.slot-note { font-family: var(--hand-font); font-size: 20px; fill: var(--accent); }
+svg.board text.slot-note.ok { fill: var(--chalk-dim); } /* richtig ist nicht gelb wie falsch */
 svg.board text.slot-note.ok { fill: var(--chalk-dim); }
 .rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }
 /* Entdecken (1.12.2026): «Was wäre, wenn …», Störfall und Antwort an der Tafel. Ohne Bewegung. */
@@ -1047,3 +1050,29 @@ label.field select, label.field input { width: 100%; }
 @media (max-width: 760px) { #lesson-more .moremenu-items { width: auto; } }
 .menu-tiles > a:focus-visible, .menu-tiles > button:focus-visible, .menu-claude > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Ende Menü «Mehr» */
+/* Lerntest 1.12.2026: Vergleich «Nimm …, wenn …», Stationen des Roten Fadens, Störfall-Abschluss. Ohne Bewegung. */
+.compare-when, .route-steps { margin: 8px 0; padding-left: 1.3em; }
+.compare-when li, .route-steps li { margin: 2px 0; }
+.route-steps li.missing { color: var(--warn); }
+.incident-after p { margin: 6px 0; }
+/* «Was wäre, wenn» mit Vorhersage (Mockup, Entscheid Guy 1.12.2026): kleine Tafel und Erklärung nebeneinander. Ohne Bewegung. */
+.what-if-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+@media (max-width: 760px) { .what-if-grid { grid-template-columns: 1fr; } }
+.what-if-board svg.board.mini { width: 100%; height: auto; }
+svg.board.mini .el[role="button"] { cursor: pointer; }
+svg.board.mini .el[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+svg.board.mini .el.what-pick .stroke { stroke: var(--tint-2) !important; stroke-dasharray: 8 6; }
+svg.board.mini .el.what-pick text { fill: var(--tint-2) !important; }
+svg.board.mini .el.what-got .stroke { stroke: var(--tint-4) !important; stroke-dasharray: 8 6; }
+svg.board.mini .el.what-got text { fill: var(--tint-4) !important; }
+svg.board.mini .el.what-miss .stroke { stroke: var(--accent) !important; stroke-dasharray: 8 6; }
+svg.board.mini .el.what-miss text { fill: var(--accent) !important; }
+svg.board.mini .el.what-wrong { opacity: .55; }
+svg.board.mini .el.what-wrong text { text-decoration: line-through; }
+.what-if-list { margin: 6px 0; padding-left: 1.2em; }
+.what-if-list li.got b { color: var(--tint-4); } .what-if-list li.miss b { color: var(--accent); }
+/* «Tafel erklären» (Mockup, Entscheid Guy 1.12.2026): Liste je Beziehung. Ohne Bewegung. */
+.explain-list { margin: 6px 0; padding-left: 0; list-style: none; }
+.explain-list li { margin: 3px 0; }
+.explain-list li.good { color: var(--tint-4); }
+.explain-list li.miss { color: var(--warn); }

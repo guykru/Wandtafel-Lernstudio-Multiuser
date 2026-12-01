@@ -179,3 +179,21 @@ Alle acht Ideen aus dem Mockup-Canvas «Entdecken und Lernen» sind eingebaut. I
 - **Unterzeile ganz:** Reicht auch die einzeilige Beschriftung nicht, wird der Kasten kompakt gesetzt (Symbol 22 px, Unterzeile kleiner, bis zu drei Zeilen), z. B. «Attack simulation training». Nur wenn alles innerhalb des Kastens bleibt; sonst gekürzt mit «…» und ganzer Text im Tooltip. Tooltip auch bei gekürzter Beschriftung.
 - **«Was wäre, wenn»:** Claude soll keine internen Kürzel (a1, n2) nennen; verbliebene ersetzt die App: Kästen durch ihre Beschriftung, Pfeile durch ihre Beschriftung oder «A» → «B». Kürzel nur aus Buchstaben werden nur in Klammern oder nach «Pfeil»/«Kasten» ersetzt (sonst träfe es gewöhnliche Wörter).
 - Unabhängig geprüft (alle mittleren Befunde behoben: Text über dem Kastenrand, fehlender Tooltip, doppelte Ersetzung, Fokusrahmen der Karteikarten-Kachel).
+
+## Lerntest umgesetzt (1.12.2026)
+
+Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfen. Umgesetzt (Mockup für 2 und 3 von Guy freigegeben: https://claude.ai/artifact/P5pCtH97LbUPEySWvW1RVp):
+
+1. **Jeder Satz nennt seinen Kasten.** Der Lektions-Auftrag verlangt es, und Pfeile tragen eine Beschriftung (was läuft, wozu nötig). Zusätzlich richtet die App beim Laden jeder Lektion aus: Nennt ein anderer Satz desselben Schritts einen Kasten beim Namen, erscheint er dort; ein Pfeil wartet, bis beide Enden stehen. Nicht verschoben wird, was Fokus oder Animation des eigenen Satzes braucht. Erkannt werden die ganze Beschriftung, Teile, die nur ein Kasten hat (z. B. «VDA», nicht «Citrix» bei zwei Citrix-Kästen), und Beugungen («Hosts»), aber keine längeren Wörter («Hosting» ≠ «Host»).
+2. **«Was wäre, wenn» mit eigener Vorhersage.** Eine kleine Tafel steht neben der Erklärung; man tippt an (Maus oder Tab und Enter), was betroffen ist, dann «Auflösen» oder «Ohne Tipp auflösen». Danach: grün erkannt, gelb übersehen, durchgestrichen nicht betroffen; je Kasten «direkt» oder «indirekt» mit Begründung; «Als Karteikarte merken». Claude erfährt, was ein Pfeil bedeutet.
+3. **«Tafel erklären»** (bisher «Erklär es mir»): Es zählen die Beziehungen. Ein Pfeil gilt als erklärt, wenn ein Satz beide Enden nennt und etwas dazu sagt (eine blosse Aufzählung zählt nicht); eindeutige Synonyme gelten (User, Host, Freigabe, VHDX …). Mit «Fertig» gibt Claude je Beziehung eine kurze Rückmeldung und einen Tipp (ein Aufruf; ohne Claude bleibt die Auswertung der Tafel). «Fehlendes ergänzen» behält den Text.
+4. **«Aufbauen» fehlertolerant:** Kästen aus demselben Satz dürfen in beliebiger Reihenfolge kommen; das nächste Feld ist markiert; keine verräterische Hervorhebung; «stimmt» ist nicht mehr gelb wie ein Fehler.
+5. **Gezielt wiederholen:** Ergebnisse von «Aufbauen», «Tafel erklären» und «Störfall» werden bei der Lektion gespeichert (geht in die Sicherung). Die Fünf-Minuten-Runde nimmt zuerst eine Tafel mit Fehlern bzw. einen Störfall mit falschen Spuren. Abschluss ohne festes «morgen»; wer alles überspringt, liest «Alles übersprungen».
+6. **Störfall:** falsche Spuren mit Begründung; am Schluss Behebung und kürzester Prüfweg; mehrere Befunde am selben Kasten untereinander.
+7. **Kleinere Punkte:** Vergleich mit «Nimm A, wenn …» und «Als Karteikarte merken»; Roter Faden mit Begründung je Station (Claude sieht dazu die Schritte der Lektionen); neue Kästen bei «Frage wird zur Tafel» hängen mit einem Pfeil an Bestehendem.
+
+**Geplanter Task:** Auftragstext neu (Regeln zu Satz und Pfeil), am 1.12.2026 aktualisiert, Modell Opus 5.5.
+
+**Nachprüfung (unabhängiger Prüfer):** behoben: Pfeil erschien vor seinem Ziel; falsche Zuordnung über gemeinsame Namensteile und längere Wörter; Synonym-Fehltreffer; früher Fehler von Claude ging bei «Was wäre, wenn» verloren; Doppelpunkt trennte Sätze; alte Rückmeldung nach Diktat; Übungsstand beim Import nur ganz oder gar nicht; Karteikarten in englischen Lektionen deutsch. Bekannte Grenze: Nach «Neu erzeugen» können gespeicherte Übungsergebnisse auf andere Schritte zeigen.
+
+**Technik:** neu `reveal-align.js`, `name-match.js`; `explain-board.js` neu geschrieben; `extras.js` Feld `drill` (`setDrill`); Tests `tests/lerngewinn.test.js`. Nicht geprüft: echte Claude-Antworten, Diktat, Touch-Geräte, Safari, Firefox.

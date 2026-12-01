@@ -1,6 +1,8 @@
 // Idee 2 «Was wäre, wenn …»: Ein Kasten fällt aus; die Tafel zeigt die Folgen als Kette (rot: fällt aus, gestrichelt: betroffen, weiss: bleibt heil).
 import { parseLessonText } from "./schema.js";
 import { flat } from "./explain.js";
+import { miniBoard, elementNode } from "./board-mini.js";
+import { addCard } from "./extras.js";
 
 const labelOf = (e) => flat(e.type === "label" ? e.text : e.label);
 export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, language = "de", clear = false }) {
@@ -11,8 +13,10 @@ export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, language = 
     "Auf der Tafel stehen (id: Beschriftung):",
     ...elements.filter((e) => e.type !== "arrow").map((e) => `  ${e.id}: ${labelOf(e)}`),
     ...elements.filter((e) => e.type === "arrow").map((e) => `  ${e.id}: ${e.from} → ${e.to}${e.label ? ` (${flat(e.label)})` : ""}`),
+    "Ein Pfeil A → B heisst: über ihn läuft etwas von A zu B (die Beschriftung sagt, was), oder B braucht A, um zu funktionieren.",
     `Frage: Was passiert, wenn «${labelOf(target ?? {})}» (id ${id}) ausfällt oder fehlt?`,
-    `Antworte nur mit JSON: { "down": "${id}", "affected": ["id", …], "text": "…" }`,
+    `Antworte nur mit JSON: { "down": "${id}", "affected": ["id", …], "effects": [ { "id": "…", "how": "direkt", "why": "…" } ], "text": "…" }`,
+    '- "effects": jeder betroffene Kasten und jedes betroffene Symbol (keine Pfeile) mit "how": "direkt" (hängt unmittelbar daran) oder "indirekt" (erst über ein anderes betroffenes Element) und "why": in höchstens 10 Wörtern, warum.',
     '- "affected": die Elemente und Pfeile dieser Tafel, die dadurch nicht mehr oder nur eingeschränkt funktionieren. Alles andere bleibt heil. Nur ids aus der Liste.',
     '- "text": 2 bis 3 Sätze: was konkret passiert und ob es einen Ausweichweg gibt. Wenn du es nicht sicher weisst, sag das.',
     '- Nenne im Text keine ids (wie a1 oder n2), sondern die Beschriftungen; einen Pfeil beschreibst du mit seinen beiden Enden (z. B. «der Weg vom Benutzer zum Training»).',
@@ -41,8 +45,17 @@ export function parseWhatIf(text, elements, id) {
   const p = parseLessonText(String(text ?? "")), ids = new Set(elements.map((e) => e.id));
   const t = typeof p?.text === "string" ? readableIds(flat(p.text).trim(), elements).slice(0, 600) : "";
   if (!t) return null;
-  const affected = [...new Set(Array.isArray(p.affected) ? p.affected : [])].filter((x) => typeof x === "string" && ids.has(x) && x !== id).slice(0, 40);
-  return { down: id, affected, text: t };
+  const named = new Set(elements.filter((e) => e.type === "box" || e.type === "icon").map((e) => e.id));
+  const effects = [], seen = new Set();
+  for (const x of Array.isArray(p.effects) ? p.effects : []) {
+    if (!x || typeof x.id !== "string" || !named.has(x.id) || x.id === id || seen.has(x.id)) continue;
+    seen.add(x.id);
+    const how = /^(direkt|direct)$/i.test(String(x.how)) ? "direct" : /^(indirekt|indirect)$/i.test(String(x.how)) ? "indirect" : "";
+    effects.push({ id: x.id, how, why: typeof x.why === "string" ? readableIds(flat(x.why).trim(), elements).slice(0, 160) : "" });
+  }
+  const affected = [...new Set([...(Array.isArray(p.affected) ? p.affected : []), ...effects.map((e) => e.id)])].filter((x) => typeof x === "string" && ids.has(x) && x !== id).slice(0, 40);
+  for (const a of affected) if (named.has(a) && !seen.has(a)) { seen.add(a); effects.push({ id: a, how: "", why: "" }); }
+  return { down: id, affected, effects, text: t };
 }
 export async function whatIf(sample, args) {
   let r;
@@ -64,24 +77,79 @@ export function applyWhatIf(svg, res, elements = []) {
     else if (kind.get(id) === "box" || kind.get(id) === "icon") n.classList.add("what-ok");
   }
 }
-// Notiz unter der Tafel: fragt Claude (einmal pro Kasten und Schritt, danach aus dem Speicher dieser Sitzung) und färbt die Tafel.
+// Notiz mit eigener kleiner Tafel (Mockup «Vorhersage», Entscheid Guy 1.12.2026): zuerst tippt man an, was betroffen ist, dann löst Claude auf.
+// Tafel und Erklärung stehen nebeneinander. Claude wird gleich zu Beginn gefragt (einmal pro Kasten, Schritt und Fassung; danach aus dem Speicher dieser Sitzung).
 export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, svg, close }) {
-  const { h, sample, languageOf, clearMode, messageOf, onLesson, voice, speechRate, state } = ctx;
-  const msg = h("p", { class: "answer", role: "status", translate: "no", text: "" }), wait = h("p", { class: "meta", text: "Claude denkt die Folgen durch …" });
-  const back = () => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id);
-  const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { applyWhatIf(svg, null); close(); back()?.focus?.({ preventScroll: true }); } });
-  const note = h("div", { class: "note what-if" }, h("p", { class: "hand", translate: "no", text: `Was wäre, wenn «${label}» ausfällt?` }), wait, msg,
-    h("p", { class: "meta", text: "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil" }), h("div", { class: "controls" }, reset));
-  // Zwischenspeicher dieser Sitzung: hält auch die laufende Anfrage (ein Doppelklick fragt nur einmal); eine neue Fassung der Lektion fragt neu.
+  const { h, doc, sample, languageOf, clearMode, messageOf, onLesson, voice, speechRate, state } = ctx;
+  const tr = (t) => ctx.translator?.text?.(t) ?? t, byId = new Map(elements.map((e) => [e.id, e]));
+  const named = (e) => (e?.type === "box" || e?.type === "icon") && e.id !== id;
+  const picked = new Set();
+  let res = null, phase = "predict";
+  const boardBox = h("div", { class: "what-if-board" }), side = h("div", { class: "what-if-side" });
+  const back = () => elementNode(svg, id);
+  const note = h("div", { class: "note what-if" }, h("p", { class: "hand", translate: "no", text: `Was wäre, wenn «${label}» ausfällt?` }), h("div", { class: "what-if-grid" }, boardBox, side));
+  // Zwischenspeicher: hält auch die laufende Anfrage (ein Doppelklick fragt nur einmal); eine neue Fassung der Lektion fragt neu.
   const cache = (state.whatIf ??= new Map()), key = `${cur.id}|${ctx.signature?.(lesson) ?? ""}|${stepIndex}|${id}`;
-  (async () => {
+  if (!cache.has(key)) cache.set(key, whatIf(sample, { lesson, stepIndex, elements, id, language: languageOf(lesson), clear: clearMode() }).catch((e) => { cache.delete(key); throw e; }));
+  const job = cache.get(key); // diese Notiz behält ihre Anfrage, auch wenn ein Fehler sie schon aus dem Speicher genommen hat
+  job.catch(() => {}); // ein Fehler erscheint erst beim Auflösen
+  applyWhatIf(svg, { down: id, affected: [] }, []); // die grosse Tafel zeigt erst den Ausfall, die Folgen nach dem Auflösen
+  const toggle = (k) => { if (phase !== "predict") return; if (picked.has(k)) picked.delete(k); else picked.add(k); draw(); boardBox.querySelector(`[data-el="${k}"]`)?.focus?.(); };
+  function draw() {
+    const mini = miniBoard(doc, { elements }, tr("Tafel zum Ausfall"));
+    elementNode(mini, id)?.classList.add("what-down");
+    const hit = new Set(phase === "done" ? res.effects.map((e) => e.id) : []);
+    for (const e of elements.filter(named)) {
+      const n = elementNode(mini, e.id);
+      if (!n) continue;
+      if (phase === "predict") {
+        n.setAttribute("tabindex", "0"); n.setAttribute("role", "button"); n.setAttribute("aria-pressed", picked.has(e.id) ? "true" : "false");
+        n.setAttribute("aria-label", `${String(e.label ?? "")}: ${tr("betroffen?")}`);
+        if (picked.has(e.id)) n.classList.add("what-pick");
+        n.addEventListener("click", () => toggle(e.id));
+        n.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(e.id); } });
+      } else if (hit.has(e.id)) n.classList.add(picked.has(e.id) ? "what-got" : "what-miss");
+      else if (picked.has(e.id)) n.classList.add("what-wrong");
+    }
+    if (phase === "done") for (const a of res.affected) if (byId.get(a)?.type === "arrow") elementNode(mini, a)?.classList.add("what-hit");
+    boardBox.replaceChildren(mini);
+    if (phase === "predict") {
+      const names = elements.filter((e) => picked.has(e.id)).map((e) => e.label);
+      side.replaceChildren(h("p", {}, h("span", { text: "Tippe die Kästen an, die dann nicht mehr oder nur eingeschränkt funktionieren." })),
+        h("p", { class: "meta", translate: "no", text: names.length ? `${tr("Gewählt:")} ${names.join(", ")}` : tr("Noch nichts gewählt.") }),
+        h("div", { class: "controls" }, h("button", { type: "button", class: "primary", "data-act": "what-if-solve", text: "Auflösen", onclick: () => solve() }),
+          h("button", { type: "button", "data-act": "what-if-skip", text: "Ohne Tipp auflösen", onclick: () => { picked.clear(); solve(true); } })));
+      return;
+    }
+    if (phase === "wait") { side.replaceChildren(h("p", { class: "meta", text: "Claude denkt die Folgen durch …" })); return; }
+    const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { applyWhatIf(svg, null); close(); back()?.focus?.({ preventScroll: true }); } });
+    if (phase === "error") { side.replaceChildren(h("p", { class: "msg", role: "status", text: res }), h("div", { class: "controls" }, reset)); return; }
+    const total = res.effects.length, got = res.effects.filter((e) => picked.has(e.id)).length, how = { direct: "direkt", indirect: "indirekt" };
+    const head = guessed ? (total ? `${got} von ${total} erkannt` : picked.size ? "Laut Claude ist kein anderer Kasten betroffen." : "Richtig: kein anderer Kasten ist betroffen.")
+      : total ? `Betroffen: ${total} ${total === 1 ? "Kasten" : "Kästen"}` : "Kein anderer Kasten ist betroffen.";
+    const card = ctx.changeExtras ? h("button", { type: "button", "data-act": "what-if-card", text: "Als Karteikarte merken", onclick: async () => {
+      card.disabled = true;
+      try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], languageOf(lesson) === "en" ? `What if «${label}» fails?` : `Was wäre, wenn «${label}» ausfällt?`, res.text)); card.textContent = "Karte gespeichert"; } catch (e) { card.disabled = false; out.textContent = messageOf(e); }
+    } }) : null;
+    const out = h("p", { class: "msg", role: "status" });
+    side.replaceChildren(...[h("p", { class: "hand", text: head }),
+      total ? h("ul", { class: "what-if-list", translate: "no" }, ...res.effects.map((e) => h("li", { class: picked.has(e.id) ? "got" : guessed ? "miss" : "" },
+        h("b", { text: String(byId.get(e.id)?.label ?? "") }), e.how || e.why ? ` – ${[how[e.how], e.why].filter(Boolean).join(": ")}` : ""))) : null,
+      h("p", { class: "answer", translate: "no", text: res.text }),
+      h("p", { class: "meta", text: guessed ? "grün = erkannt · gelb = übersehen · durchgestrichen = nicht betroffen" : "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil" }),
+      h("div", { class: "controls" }, reset, card), out].filter(Boolean));
+  }
+  let guessed = false;
+  async function solve(skip = false) {
+    guessed = !skip; phase = "wait"; draw();
     try {
-      if (!cache.has(key)) cache.set(key, whatIf(sample, { lesson, stepIndex, elements, id, language: languageOf(lesson), clear: clearMode() }).catch((e) => { cache.delete(key); throw e; }));
-      const res = await cache.get(key);
+      res = await job;
       if (!onLesson(cur) || !note.isConnected) return;
-      wait.remove(); msg.textContent = res.text; applyWhatIf(svg, res, elements);
+      phase = "done"; applyWhatIf(svg, res, elements); draw();
       voice?.speak?.([{ text: res.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate?.() });
-    } catch (e) { if (onLesson(cur) && note.isConnected) { wait.remove(); msg.textContent = messageOf(e); } }
-  })();
+    } catch (e) { if (onLesson(cur) && note.isConnected) { phase = "error"; res = messageOf(e); draw(); } }
+    side.querySelector("button")?.focus?.();
+  }
+  draw();
   return note;
 }

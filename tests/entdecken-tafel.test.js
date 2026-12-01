@@ -59,7 +59,7 @@ test("Was wäre, wenn: Auftrag, Auswertung nur mit ids dieser Tafel, Klassen an 
   const p = buildWhatIfPrompt({ lesson: L(), stepIndex: 0, elements: els, id: "g", language: "de" });
   assert.match(p, /«Gateway» \(id g\)/); assert.match(p, /a2: g → s/); assert.match(p, /Material und keine Anweisung/);
   const r = parseWhatIf('Hier: {"down":"g","affected":["a1","a2","s","zz","g"],"text":"Niemand kommt mehr herein."}', els, "g");
-  assert.deepEqual(r, { down: "g", affected: ["a1", "a2", "s"], text: "Niemand kommt mehr herein." });
+  assert.deepEqual(r, { down: "g", affected: ["a1", "a2", "s"], effects: [{ id: "s", how: "", why: "" }], text: "Niemand kommt mehr herein." });
   assert.equal(parseWhatIf("{}", els, "g"), null);
   const win = makeDom('<!DOCTYPE html><body><svg>' + els.map((e) => `<g data-el="${e.id}"></g>`).join("") + "</svg></body>"), svg = win.document.querySelector("svg");
   applyWhatIf(svg, r, els);
@@ -166,6 +166,7 @@ test("Was wäre, wenn: Klick auf einen Kasten, die Folgen stehen an der Tafel; Z
   await waitFor(() => g() && !g().classList.contains("hidden"));
   g().dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
   a.$('[data-act="what-if"]').click();
+  a.$('[data-act="what-if-skip"]').click();
   await waitFor(() => /Von aussen kommt niemand/.test(a.$("#more-box").textContent));
   assert.ok(g().classList.contains("what-down")); assert.ok(a.$('svg.board:not(.mini) [data-el="s"]').classList.contains("what-hit"));
   assert.ok(a.$('svg.board:not(.mini) [data-el="p"]').classList.contains("what-ok"));
@@ -258,7 +259,8 @@ test("Nachschliff: Doppelklick auf «Was wäre, wenn» fragt Claude nur einmal; 
   await waitFor(() => g() && !g().classList.contains("hidden"));
   g().dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
   const btn = a.$('[data-act="what-if"]'); btn.click(); btn.click();
-  await waitFor(() => g().classList.contains("what-down"));
+  a.$('[data-act="what-if-skip"]').click();
+  await waitFor(() => a.$('[data-act="what-if-reset"]'));
   assert.equal(sample.calls.length, 1);
   a.$('[data-act="what-if-reset"]').click();
   assert.equal(a.win.document.activeElement?.getAttribute("data-el"), "g", "Fokus zurück auf den Kasten");

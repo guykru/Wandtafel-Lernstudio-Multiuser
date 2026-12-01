@@ -1,4 +1,5 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
+import { alignReveals } from "./reveal-align.js";
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
@@ -304,6 +305,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   let lines = cleanLines(raw.lines, ids, all, lang, kinds);
   const title = cut(str(raw.title, where), MAX.label);
   if (!lines.length) lines = [{ text: title, language: lang, reveal: [] }]; // Ersatzzeile in der Sprache der Lektion
+  lines = alignReveals(lines, elements); // ein Kasten erscheint im Satz, der ihn nennt (Lerntest 1.12.2026)
   const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
   const demo = cleanDemo(raw.demo, all);
   // Zoom verdeckt den Rest der Tafel: nur beim letzten Satz und nicht, wenn danach noch ein Ablauf oder eine Demo auf der Tafel spielt.
