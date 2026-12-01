@@ -237,3 +237,8 @@ test("Extras: Ergebnis von «Tafel erklären» zählt für die Runde wie «Aufba
   const tasks = planRound({ lessons, progress: { a: { seen: [0] }, b: { seen: [0] } }, extras: { a: x, b: setDrill({}, "rebuild", { lessonStep: 0, hits: 3, total: 3 }) }, now: new Date("2026-12-02T10:00:00Z"), rnd: () => 0.99 });
   assert.equal(tasks.find((t) => t.kind === "rebuild").lesson.id, "a");
 });
+test("Kein «null» im Text: Was wäre, wenn ohne betroffene Kästen; Vergleich ohne «Nimm …, wenn»", async () => {
+  const t = wiSetup(async () => ({ text: JSON.stringify({ down: "g", affected: ["a1"], text: "Nur der Pfeil." }) }));
+  btn(t, "Ohne Tipp auflösen").click(); await tick(); await tick();
+  assert.doesNotMatch(t.box.textContent, /null/);
+});

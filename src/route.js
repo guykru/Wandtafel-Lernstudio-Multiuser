@@ -120,9 +120,9 @@ export function routePart(ctx, { parts }) {
       } catch (e) { note.textContent = messageOf(e); save.disabled = false; }
     } });
     save.disabled = gaps.length > 0 || !store?.ready;
-    result.replaceChildren(miniBoard(doc, routeScene(route, list, tr), tr("Route")), h("ol", { class: "route-steps", translate: "no" }, ...routeSteps(route, list, tr).map((x) => h("li", { class: x.missing ? "missing" : "", text: x.text }))), route.text ? h("p", { class: "answer", translate: "no", text: route.text }) : null,
+    result.replaceChildren(...[miniBoard(doc, routeScene(route, list, tr), tr("Route")), h("ol", { class: "route-steps", translate: "no" }, ...routeSteps(route, list, tr).map((x) => h("li", { class: x.missing ? "missing" : "", text: x.text }))), route.text ? h("p", { class: "answer", translate: "no", text: route.text }) : null,
       h("div", { class: "controls" }, ...gaps.map((x) => h("button", { type: "button", "data-act": "route-make", onclick: () => { const p = parts(); if (!p) return; p.topic.value = x.missing; p.go.click(); } }, h("span", { text: "Fehlende Lektion erzeugen:" }), " ", h("span", { translate: "no", text: x.missing }))), save),
-      gaps.length ? h("p", { class: "meta", text: "Erzeuge zuerst die fehlende Lektion." }) : null, note);
+      gaps.length ? h("p", { class: "meta", text: "Erzeuge zuerst die fehlende Lektion." }) : null, note].filter(Boolean)); // null würde sonst als Text «null» erscheinen
     mark();
   }
   // Beim Zurückkehren auf die Karte: die offene Route wieder zeigen (eine inzwischen erzeugte Lektion füllt ihre Lücke).

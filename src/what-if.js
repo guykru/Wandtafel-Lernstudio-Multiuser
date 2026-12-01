@@ -131,12 +131,12 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
       try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], `Was wäre, wenn «${label}» ausfällt?`, res.text)); card.textContent = "Karte gespeichert"; } catch (e) { card.disabled = false; out.textContent = messageOf(e); }
     } }) : null;
     const out = h("p", { class: "msg", role: "status" });
-    side.replaceChildren(h("p", { class: "hand", text: head }),
+    side.replaceChildren(...[h("p", { class: "hand", text: head }),
       total ? h("ul", { class: "what-if-list", translate: "no" }, ...res.effects.map((e) => h("li", { class: picked.has(e.id) ? "got" : guessed ? "miss" : "" },
         h("b", { text: String(byId.get(e.id)?.label ?? "") }), e.how || e.why ? ` – ${[how[e.how], e.why].filter(Boolean).join(": ")}` : ""))) : null,
       h("p", { class: "answer", translate: "no", text: res.text }),
       h("p", { class: "meta", text: guessed ? "grün = erkannt · gelb = übersehen · durchgestrichen = nicht betroffen" : "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil" }),
-      h("div", { class: "controls" }, reset, card), out);
+      h("div", { class: "controls" }, reset, card), out].filter(Boolean));
   }
   let guessed = false;
   async function solve(skip = false) {

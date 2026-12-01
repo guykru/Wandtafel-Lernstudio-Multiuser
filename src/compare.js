@@ -85,7 +85,7 @@ export function comparePart(ctx, cur, lesson) {
       try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], front, back)); keepCard.textContent = "Karte gespeichert"; } catch (e) { keepCard.disabled = false; msgOut.textContent = messageOf(e); }
     } }) : null;
     const msgOut = h("p", { class: "msg", role: "status" });
-    result.replaceChildren(svg, take, whenBox, h("div", { class: "controls" }, toggle, keepCard), msgOut);
+    result.replaceChildren(...[svg, take, whenBox, h("div", { class: "controls" }, toggle, keepCard), msgOut].filter(Boolean));
   }
   return { box, open };
 }
