@@ -1,6 +1,7 @@
 // Ansicht «Landkarte» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
+import { isResearched } from "./schema.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
@@ -52,7 +53,7 @@ export function createMapView(ctx) {
     if (!lessons.length) mapParts.tidy = false;
     mapParts.tidyBtn.hidden = lessons.length === 0;
     mapParts.mapTools.hidden = lessons.length === 0; if (!lessons.length) mapParts.openForm?.(true); // ohne Lektionen: die Eingabe ist offen, auch im kompakten Kopf
-    const done = lessons.filter((l) => l.status === "researched").length;
+    const done = lessons.filter(isResearched).length;
     mapParts.legend.hidden = lessons.length === 0;
     mapParts.legendDone.textContent = `Recherchiert (${done})`;
     mapParts.legendQuick.textContent = `Schnellversion (${lessons.length - done})`;
@@ -114,15 +115,20 @@ export function createMapView(ctx) {
     const act = (label, name, fn) => h("button", { type: "button", "data-act": name, text: label, onclick: async () => {
       try { await fn(); state.queue = await store.listQueue(); refreshQueue(); } catch (e) { if (mapParts) mapParts.queueMsg.textContent = messageOf(e); } // Meldung bei der Warteschlange, nicht oben (Prüfung 7)
     } });
+    // Der Tastaturfokus übersteht das Neuzeichnen (die Liste zeichnet bei jeder Änderung und jede Minute neu).
+    const held = mapParts.queue.contains(doc.activeElement) ? [doc.activeElement.closest("li")?.dataset.q, doc.activeElement.getAttribute("data-act")] : null;
     mapParts.queue.replaceChildren(...items.map((q) => {
       const failed = effectiveStatus(q, now()) === "error";
-      const name = q.topic || q.url || "Eintrag";
+      // Website-Auftrag: die Adresse steht immer dabei (ein Auftrag aus einer Sicherung nennt sonst nur sein Thema).
+      const site = q.type === "url" && typeof q.url === "string" ? q.url.replace(/^https:\/\//, "").slice(0, 80) : "";
+      const name = (q.topic ? (site ? `${q.topic} (${site})` : q.topic) : q.url) || "Eintrag";
       // Der Fehlertext steht in einem eigenen Element: so übersetzt ihn das Wörterbuch (Prüfung 7)
       const label = failed ? [h("span", { text: `${name} – Fehler:` }), " ", h("span", { class: "queue-error", text: q.error ? String(q.error) : "unbekannt" }), " "] : [h("span", { text: `${name} – ${queueLabel(q, now())} ` })];
-      return h("li", {}, q.type === "check" ? h("span", { text: "Probleme und Praxis prüfen: " }) : null, ...label,
+      return h("li", { "data-q": String(q.id ?? "") }, q.type === "check" ? h("span", { text: "Probleme und Praxis prüfen: " }) : null, ...label,
         failed ? act("Nochmals versuchen", "queue-retry", () => store.retryQueue(q.id)) : null,
         failed ? act("Entfernen", "queue-remove", () => store.removeQueue(q.id)) : null);
     }));
+    if (held) [...mapParts.queue.children].find((li) => li.dataset.q === held[0])?.querySelector(`[data-act="${held[1]}"]`)?.focus();
     mapParts.queueTitle.hidden = items.length === 0;
     // Sofort starten lohnt sich nur, wenn etwas wartet.
     mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drainShown; // beim Abarbeiten bleiben Knopf und Stand sichtbar

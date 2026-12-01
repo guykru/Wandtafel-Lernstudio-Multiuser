@@ -5,7 +5,7 @@ import { startStepwise } from "./helpers.js";
 const startApp = (o) => startStepwise(startAppRaw, o);
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
-import { sampleLesson } from "./helpers.js";
+import { sampleLesson, waitFor } from "./helpers.js";
 import { cardKey } from "../src/review.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
@@ -19,7 +19,8 @@ async function boot({ caps = {}, hash = "" } = {}) {
   return { win, $, $$ };
 }
 const seeded = (extra = {}) => { const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", ...extra }); return db; };
-const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+// Wartet auf die Lektion statt auf eine feste Pause (unter parallelem Lauf reichten 30 ms nicht immer: Prüfung 9).
+const openL1 = async ($, win) => { await waitFor(() => $('svg.map [data-id="l1"]')); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="play"]') && $("#panel-test")); await tick(30); };
 const ANSWER = JSON.stringify({ answer: "Ein Host Pool ist eine Gruppe von Session Hosts." });
 const ask = async ($) => { $("#ask-input").value = "Was ist ein Host Pool?"; $('[data-act="ask-send"]').click(); await tick(30); };
 

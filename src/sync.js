@@ -45,7 +45,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
       const edited = grown || (!!edit && edit !== wasEdit);
-      if (!edited) store.resetProgress(l.id).catch(() => {});
+      if (!edited) store.resetProgress(l.id).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
       if (edited && state.current?.id === l.id && where() === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
       else if (state.current?.id === l.id) {
         const fresh = { ...validateLesson(l).lesson, id: l.id };

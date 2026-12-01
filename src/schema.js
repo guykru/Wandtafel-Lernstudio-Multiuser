@@ -4,11 +4,19 @@ export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
 export const ICON_NAMES = ["user", "users", "server", "cloud", "database", "disk", "lock", "key", "shield", "network", "clock", "desktop", "laptop", "mobile", "folder", "file", "globe", "gear", "mail", "app", "warning", "check"];
 
-const str = (v, fallback = "") => (typeof v === "string" ? v : fallback);
-const MAX = { elements: 60, lines: 20, text: 1500, id: 64 }; // je Schritt; weit über dem, was eine Lektion braucht (8 bis 12 Elemente, 2 bis 5 Sätze)
+const CAP = 4000; // kein Text einer Lektion ist länger (Prüfung 9): sonst füllt ein einzelnes Feld die Seite
+const str = (v, fallback = "") => (typeof v === "string" ? (v.length > CAP ? v.slice(0, CAP) : v) : fallback);
+const cut = (v, n) => str(v).slice(0, n);
+// Unsichtbare Steuer- und Richtungszeichen können einen Titel anders aussehen lassen, als er ist.
+const plain = (v) => str(v).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "");
+const MAX = { elements: 60, lines: 20, text: 1500, id: 64, label: 200, board: 120, raw: 64 }; // je Schritt; weit über dem, was eine Lektion braucht (8 bis 12 Elemente, 2 bis 5 Sätze)
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const int = (v) => (Number.isInteger(v) ? v : null);
+
+// «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» zählt nie dazu.
+export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true
+  && (l.sourceType !== "research" || (Array.isArray(l.sources) && l.sources.some((x) => typeof x?.url === "string" && /^https:\/\//.test(x.url)))); // wie validateLesson: Recherche nur mit Quelle
 
 export function normalizeTitle(s) {
   return str(s).trim().replace(/\s+/g, " ").toLowerCase();
@@ -89,9 +97,9 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
     const type = e.type === "icon" && !icon ? "box" : e.type;
     const clean = { type, id: e.id, col, row, colSpan, rowSpan };
     if (icon && (type === "box" || type === "icon")) clean.icon = icon;
-    if (type === "label") clean.text = str(e.text, str(e.label));
-    else clean.label = str(e.label);
-    if (type === "box" && str(e.sub)) clean.sub = e.sub;
+    if (type === "label") clean.text = cut(str(e.text, str(e.label)), MAX.label);
+    else clean.label = cut(e.label, MAX.label);
+    if (type === "box" && str(e.sub)) clean.sub = cut(e.sub, MAX.label);
     if (e.accent === true) clean.accent = true;
     out.push(clean);
   }
@@ -100,7 +108,7 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
       problems.push(`${where}: Pfeil «${e.id}» ohne gültiges Ziel entfernt`); continue;
     }
     const clean = { type: "arrow", id: e.id, from: e.from, to: e.to };
-    if (str(e.label)) clean.label = e.label;
+    if (str(e.label)) clean.label = cut(e.label, MAX.label);
     out.push(clean);
   }
   // Pfeil-ids zählen auch als bekannte ids
@@ -113,43 +121,43 @@ const takeawayOf = (raw) => (str(raw.takeaway).trim() ? { takeaway: raw.takeaway
 function cleanDemo(raw, ids) {
   if (!isObj(raw)) return null;
   if (raw.type === "toggle") {
-    const switches = arr(raw.switches).filter((s) => isObj(s) && str(s.id))
-      .map((s) => ({ id: s.id, label: str(s.label, s.id), on: s.on === true }));
+    const switches = arr(raw.switches).filter((s) => isObj(s) && str(s.id) && s.id.length <= MAX.id).slice(0, 8)
+      .map((s) => ({ id: s.id, label: cut(str(s.label, s.id), MAX.label), on: s.on === true }));
     if (!switches.length) return null;
     const known = new Set(switches.map((s) => s.id));
-    const outcomes = arr(raw.outcomes).filter((o) => isObj(o) && isObj(o.when) && str(o.text)).map((o) => ({
+    const outcomes = arr(raw.outcomes).filter((o) => isObj(o) && isObj(o.when) && str(o.text)).slice(0, 32).map((o) => ({
       when: Object.fromEntries(Object.entries(o.when).filter(([k, v]) => known.has(k) && typeof v === "boolean")),
-      text: o.text,
+      text: cut(o.text, 600),
       highlight: arr(o.highlight).filter((id) => ids.has(id)),
       ...(cleanEffects(o.effects).length ? { effects: cleanEffects(o.effects) } : {}),
     }));
     const base = cleanEffects(raw.baseEffects);
-    return { type: "toggle", prompt: str(raw.prompt), switches, outcomes, fallback: str(raw.fallback), ...(base.length ? { baseEffects: base } : {}), ...takeawayOf(raw) };
+    return { type: "toggle", prompt: cut(raw.prompt, 600), switches, outcomes, fallback: cut(raw.fallback, 600), ...(base.length ? { baseEffects: base } : {}), ...takeawayOf(raw) };
   }
   if (raw.type === "window") {
-    const screens = arr(raw.screens).filter((s) => isObj(s) && str(s.id)).map((s) => ({
-      id: s.id, heading: str(s.heading),
-      fields: arr(s.fields).filter(isObj).map((f) => ({ label: str(f.label), value: str(f.value) })),
-      buttons: arr(s.buttons).filter((b) => isObj(b) && str(b.label)).map((b) => ({
-        label: b.label, goto: str(b.goto) || null, ...(str(b.note) ? { note: b.note } : {}),
+    const screens = arr(raw.screens).filter((s) => isObj(s) && str(s.id)).slice(0, 8).map((s) => ({
+      id: s.id, heading: cut(s.heading, MAX.label),
+      fields: arr(s.fields).filter(isObj).slice(0, 12).map((f) => ({ label: cut(f.label, MAX.label), value: cut(f.value, MAX.label) })),
+      buttons: arr(s.buttons).filter((b) => isObj(b) && str(b.label)).slice(0, 6).map((b) => ({
+        label: cut(b.label, 100), goto: str(b.goto) || null, ...(str(b.note) ? { note: cut(b.note, 400) } : {}),
       })),
     }));
     if (!screens.length) return null;
     const start = screens.some((s) => s.id === raw.start) ? raw.start : screens[0].id;
-    return { type: "window", title: str(raw.title), start, screens, ...takeawayOf(raw) };
+    return { type: "window", title: cut(raw.title, MAX.label), start, screens, ...takeawayOf(raw) };
   }
   if (raw.type === "slider") {
     // Regler: ein Wert, mehrere Bereiche mit je einer Folge
-    const num = (v, d) => (Number.isFinite(v) ? v : d);
+    const num = (v, d) => (typeof v === "number" && Number.isFinite(v) ? v : d);
     const min = num(raw.min, 0), max = Math.max(min + 1, num(raw.max, 100));
     const ranges = arr(raw.ranges).filter((r) => isObj(r) && Number.isFinite(r.upTo) && str(r.text))
-      .map((r) => ({ upTo: r.upTo, text: r.text, highlight: arr(r.highlight).filter((id) => ids.has(id)) }))
+      .map((r) => ({ upTo: r.upTo, text: cut(r.text, 600), highlight: arr(r.highlight).filter((id) => ids.has(id)) }))
       .sort((a, b) => a.upTo - b.upTo).slice(0, 5);
     if (!ranges.length) return null;
-    const step = raw.step > 0 && raw.step <= max - min ? raw.step : 1;
+    const step = typeof raw.step === "number" && raw.step > 0 && raw.step <= max - min ? raw.step : 1;
     // Der Startwert liegt auf einer Stufe: sonst rückt ihn der Browser zurecht und «Zurücksetzen» stimmt nie.
     const snap = (v) => Number((min + Math.round((Math.max(min, Math.min(max, v)) - min) / step) * step).toFixed(6));
-    return { type: "slider", prompt: str(raw.prompt), label: str(raw.label).trim() || "Wert", unit: str(raw.unit).slice(0, 20), min, max, step, start: Math.min(max, snap(num(raw.start, min))), ranges, ...takeawayOf(raw) };
+    return { type: "slider", prompt: cut(raw.prompt, 600), label: cut(raw.label, 100).trim() || "Wert", unit: str(raw.unit).slice(0, 20), min, max, step, start: Math.min(max, snap(num(raw.start, min))), ranges, ...takeawayOf(raw) };
   }
   return null;
 }
@@ -167,7 +175,7 @@ function cleanAnim(raw, kinds) {
     const to = num(raw.to);
     if (!boxes.has(raw.el) || to === null || to < 0 || to > 1e9) return null;
     const r2 = (v) => Math.round(v * 100) / 100; // ohne Rechenrauschen wie 0.30000000000000004
-    return { type: "count", el: raw.el, to: r2(to), max: r2(Math.max(to, num(raw.max) ?? 0)) || 1, unit: str(raw.unit).trim().slice(0, 16) };
+    return { type: "count", el: raw.el, to: r2(to), max: r2(Math.min(1e9, Math.max(to, num(raw.max) ?? 0))) || 1, unit: str(raw.unit).trim().slice(0, 16) };
   }
   return null;
 }
@@ -208,7 +216,7 @@ export function cleanImage(raw) {
     const next = sp.next === true && !hasNext;
     if (next) hasNext = true;
     spots.push({ id: sp.id, x: round1(x), y: round1(y), w: cw, h: ch,
-      label: str(sp.label), text: str(sp.text), next });
+      label: cut(sp.label, MAX.label), text: cut(sp.text, 600), next });
   }
   return { assetId: raw.assetId, alt: str(raw.alt), spots };
 }
@@ -223,7 +231,7 @@ export const MAX_COMMAND_LENGTH = 4000;
 function cleanCommands(raw) {
   // Ein abgeschnittener Befehl wäre beim Kopieren falsch: überlange fallen ganz weg.
   const list = arr(raw).filter((c) => isObj(c) && str(c.code).trim() && c.code.trim().length <= MAX_COMMAND_LENGTH).slice(0, MAX_COMMANDS)
-    .map((c) => ({ code: c.code.trim(), shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim() }));
+    .map((c) => ({ code: c.code.trim(), shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim().slice(0, 400) }));
   return list.length ? { commands: list } : {};
 }
 
@@ -253,7 +261,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
     // Bildschritt: keine Szene, keine Demo; Zeilen dürfen Markierungen aufblinken lassen.
     ids = new Set(image.spots.map((sp) => sp.id));
     let imgLines = cleanLines(raw.lines, ids, ids, lang);
-    const imgTitle = str(raw.title, where);
+    const imgTitle = cut(str(raw.title, where), MAX.label);
     if (!imgLines.length) imgLines = [{ text: image.alt || imgTitle, language: lang, reveal: [] }]; // Ersatzzeile in der Sprache der Lektion
     return { title: imgTitle, scene: { elements: [] }, lines: imgLines, demo: null, image, ...cleanCommands(raw.commands) };
   }
@@ -269,7 +277,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   const kinds = { all, solid: stations, boxes };
   if (arr(raw.lines).length > MAX.lines) problems.push(`${where}: zu viele Sätze, auf ${MAX.lines} gekürzt`);
   let lines = cleanLines(raw.lines, ids, all, lang, kinds);
-  const title = str(raw.title, where);
+  const title = cut(str(raw.title, where), MAX.label);
   if (!lines.length) lines = [{ text: title, language: lang, reveal: [] }]; // Ersatzzeile in der Sprache der Lektion
   const flow = arr(raw.flow).filter((id) => stations.has(id)).filter((id, i, a) => i === 0 || a[i - 1] !== id).slice(0, 8);
   const demo = cleanDemo(raw.demo, all);
@@ -306,12 +314,12 @@ function fallbackLesson(base = {}) {
 }
 
 // Eine Kartenseite ist ein blosser Text oder { text, language }; ohne Angabe gilt die Sprache der Lektion.
-const side = (v, lang = "de") => ({ text: str(isObj(v) ? v.text : v), language: (isObj(v) && str(v.language)) || lang });
+const side = (v, lang = "de") => ({ text: cut(isObj(v) ? v.text : v, 1000), language: (isObj(v) && str(v.language)) || lang });
 
 // Tipps zum Weiterlernen: [{ topic, why }]
 export function cleanTips(raw, max = 6) {
   return arr(raw).filter((t) => isObj(t) && str(t.topic).trim()).slice(0, max)
-    .map((t) => ({ topic: t.topic.trim(), why: str(t.why).trim() }));
+    .map((t) => ({ topic: t.topic.trim().slice(0, 200), why: str(t.why).trim().slice(0, 400) }));
 }
 
 // Datum einer Quelle: JJJJ, JJJJ-MM oder JJJJ-MM-TT; Zeitstempel werden gekürzt, eine Jahreszahl angenommen.
@@ -343,7 +351,7 @@ export function validateLesson(raw) {
     checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(str(r.checkedAt)) ? r.checkedAt : "",
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     sources: arr(r.sources).filter(isObj).slice(0, 30).map((s) => ({
-      title: str(s.title, str(s.url)), url: /^https:\/\//.test(str(s.url)) ? s.url : "",
+      title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url: typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) ? s.url : "",
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog
       date: sourceDate(s.date, r.asOf),
       kind: ["vendor", "science", "expert"].includes(s.kind) ? s.kind : "",
@@ -355,19 +363,27 @@ export function validateLesson(raw) {
     terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).slice(0, 30).map((t) => ({ term: t.term.trim().slice(0, 200), hint: str(t.hint).slice(0, 1000) })),
     next: cleanTips(r.next, 5),
     // Bekannte aktuelle Probleme der Technologie: [{ title, text }]
-    issues: arr(r.issues).filter((x) => isObj(x) && str(x.title).trim()).slice(0, 4).map((x) => ({ title: x.title.trim(), text: str(x.text).trim() })),
+    issues: arr(r.issues).filter((x) => isObj(x) && str(x.title).trim()).slice(0, 4).map((x) => ({ title: x.title.trim().slice(0, 200), text: str(x.text).trim().slice(0, 1000) })),
     cards: arr(r.cards).filter(isObj).slice(0, 60).map((c) => ({ front: side(c.front, lang), back: side(c.back, lang) }))
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: r.status === "researched" && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && /^https:\/\/\S+$/.test(str(x.url))).slice(0, 3)
-      .map((x) => ({ title: x.title.trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
+    watch: r.status === "researched" && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url)).slice(0, 3)
+      .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
+  // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
+  if (base.status === "researched" && base.sourceType === "research" && !base.sources.some((x) => x.url)) { base.status = "quick"; base.watch = []; }
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   let board = null;
-  let steps = arr(r.steps).map((s, i) => {
-    const st = cleanStep(s, i, problems, isObj(s) && s.builds === true ? board : null, lang);
+  // Vor dem Prüfen begrenzt (Prüfung 9): sonst kostet eine Datei mit tausenden weiterzeichnenden Schritten Minuten.
+  const rawSteps = arr(r.steps);
+  if (rawSteps.length > MAX_STEPS) problems.push(`Zu viele Schritte, auf ${MAX_STEPS} gekürzt`);
+  let steps = rawSteps.slice(0, MAX.raw).map((s, i) => {
+    // Weiterzeichnen hat eine Grenze: steht schon zu viel an der Tafel, beginnt der Schritt mit leerer Tafel.
+    const full = isObj(s) && s.builds === true && !!board && board.ids.size >= MAX.board;
+    if (full) problems.push(`Schritt ${i + 1}: Tafel voll, beginnt neu`);
+    const st = cleanStep(s, i, problems, isObj(s) && s.builds === true && !full ? board : null, lang);
     if (st && !st.image) {
       const own = st.scene.elements;
       board = {

@@ -22,7 +22,7 @@ test("queue-prompt.md entspricht build-prompt.js", () => {
 
 test("Sicherheit: der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand", () => {
   assert.match(prompt, /Lege nie neue Dokumente in "queue" an/);
-  assert.match(prompt, /nur status, startedAt, finishedAt, error und result/);
+  assert.match(prompt, /nur status, startedAt, finishedAt, error, result, attempts und run/);
   assert.match(prompt, /Schreibe oder lösche in lessons und progress nur/);
 });
 test("Task-Text: vor dem Speichern prüft der Task nochmals, ob die Lektion noch existiert (unterwegs gelöscht)", () => {
@@ -54,13 +54,13 @@ test("Task-Text: Zeit in UTC aus einem Werkzeug; vor dem Speichern prüfen, ob d
   const { readFileSync } = await import("node:fs");
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
   assert.match(text, /date -u/); assert.match(text, /Schätze die Zeit nie/);
-  assert.match(text, /startedAt genau dein Wert/);
+  assert.match(text, /startedAt und run genau deine Werte/);
 });
 
 test("Task-Text, Prüfung 8: Eigentum vor jedem Schreiben und für jeden type; Zeit jedes Mal neu; Uhrzeit-Ausnahme eng; fremde Inhalte bis zum Laufende; unbelegt ersetzt nie Belegtes", async () => {
   const { readFileSync } = await import("node:fs");
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  assert.match(text, /Eigentum: Der Eintrag gehört dir nur, solange er existiert, status "working" hat und startedAt genau dein Wert ist/);
+  assert.match(text, /Eigentum: Der Eintrag gehört dir nur, solange er existiert, status "working" hat und startedAt und run genau deine Werte sind/);
   assert.match(text, /auch für "check"/);
   assert.match(text, /Lies die Zeit dafür jedes Mal neu ab/);
   assert.match(text, /genau diesen einen Befehl aus, unverändert und ohne Zusätze, so oft wie nötig, vor jedem Eintrag neu: date -u \+%Y-%m-%dT%H:%M:%SZ/);

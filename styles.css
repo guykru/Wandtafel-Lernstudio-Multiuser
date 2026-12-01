@@ -901,3 +901,9 @@ svg.board .narr-text.s1 { font-size: 17px; } svg.board .narr-text.s2 { font-size
 .playbar [data-act="mute"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); text-decoration: line-through; }
 /* Pause (Prüfung 8): Kreidestrich, Paket und Kreide halten an, bis «Wiedergabe» sie weiterlaufen lässt */
 svg.board.narr-paused, svg.board.narr-paused * { animation-play-state: paused !important; }
+/* Prüfung 9: in der Pause bleibt die Beschriftung eines eben gezeichneten Kastens lesbar (ihre Einblendung stünde sonst bei Deckkraft 0); die Einblendung selbst bleibt nur angehalten, sonst begänne sie nach «Wiedergabe» von vorn */
+svg.board.narr-paused .draw text { opacity: 1 !important; }
+/* Prüfung 9: «Animationen in Lektionen» aus heisst keine Bewegung an der Tafel, in jedem Modus (auch «Wie bisher») */
+:root.no-anim svg.board, :root.no-anim svg.board * { animation: none !important; transition: none !important; }
+:root.no-anim .narr-fly { display: none; }
+:root.no-anim .spoken .w.flying { transition: none !important; opacity: 1; }

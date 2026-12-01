@@ -136,7 +136,8 @@ test("Einstellungen: ohne Stimme bleiben «automatisch weiter» und «wartet nac
   assert.equal(a.$("#set-listen-through").checked, true);
   assert.equal(a.$("#set-pause-demo").disabled, false);
   a.$("#set-voice").value = "system"; a.$("#set-voice").dispatchEvent(new a.win.Event("change", { bubbles: true }));
-  assert.equal(a.$("#set-pause-demo").disabled, true);
+  assert.equal(a.$("#set-pause-demo").disabled, false, "seit Prüfung 9 nie gesperrt, ein Hinweis erklärt es");
+  assert.match(a.$("#play-note").textContent, /ohne Ton/);
 });
 test("Schmal: der Schrittzähler bleibt sichtbar, solange «Inhalt» zu ist (W7)", async () => {
   const a = await app();

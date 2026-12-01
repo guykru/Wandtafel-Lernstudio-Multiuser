@@ -1,6 +1,6 @@
 // Alle Lektionen erneuern (Einstellungen → «Daten und Technik»): damit bestehende Lektionen neue Funktionen bekommen
 // (Merksätze, Animationen, Videos, Produktnamen). Zwei Wege: über die Warteschlange (gründlich, im Hintergrund) oder sofort im Fenster.
-import { hasImages } from "./schema.js";
+import { hasImages, isResearched } from "./schema.js";
 import { generateQuick, progressNote } from "./generate.js";
 
 const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld gelten als Claude-Wissen
@@ -14,7 +14,7 @@ export function renewPlan(lessons, { pending = () => null, building = () => fals
   const free = list.filter((l) => !hasImages(l));
   return {
     queued: free.filter((l) => ["claude", "research"].includes(kind(l)) && !pending(l.id)),
-    now: free.filter((l) => kind(l) === "claude" && l.status !== "researched" && !pending(l.id)),
+    now: free.filter((l) => kind(l) === "claude" && !isResearched(l) && !pending(l.id)),
     skippedImages,
     skippedOwn: free.filter((l) => ["document", "website"].includes(kind(l))),
   };
@@ -22,13 +22,13 @@ export function renewPlan(lessons, { pending = () => null, building = () => fals
 
 export async function renewQueued(lessons, { enqueue, start, base = () => ({}) }) {
   let count = 0, error = null;
-  try { for (const l of lessons) { await enqueue({ type: l.status === "researched" ? "refresh" : "research", lessonId: l.id, topic: l.topic || l.title, ...base(l) }); count++; } } catch (e) { error = e; }
+  try { for (const l of lessons) { await enqueue({ type: isResearched(l) ? "refresh" : "research", lessonId: l.id, topic: l.topic || l.title, ...base(l) }); count++; } } catch (e) { error = e; }
   const message = count ? await start() : ""; // auch nach einem Fehler: was angelegt ist, soll laufen
   return { count, message, error };
 }
 
 // Ist die Lektion noch dieselbe wie in der Momentaufnahme? Sonst überspringen (gelöscht, anderswo geändert, neue Bilder, inzwischen recherchiert).
-const same = (old, cur) => !!cur && !hasImages(cur) && !cur.building && cur.status !== "researched" && String(cur.editedAt ?? "") === String(old.editedAt ?? "") && JSON.stringify(cur.steps ?? []) === JSON.stringify(old.steps ?? []);
+const same = (old, cur) => !!cur && !hasImages(cur) && !cur.building && !isResearched(cur) && String(cur.editedAt ?? "") === String(old.editedAt ?? "") && JSON.stringify(cur.steps ?? []) === JSON.stringify(old.steps ?? []);
 
 // Nacheinander, eine Lektion nach der anderen. fresh(id): die Lektion, wie sie jetzt ist (vor dem Erzeugen und vor dem Speichern geprüft).
 // cancelled(): nach der laufenden Lektion aufhören. Ein Fehler (z. B. Limit oder Speichern) beendet den Lauf.
@@ -105,14 +105,13 @@ export function renewBox(ctx) {
       "Gesehene Schritte beginnen neu, der Kartenstand bleibt.", "Recherchierte Lektionen, eigene Unterlagen und Lektionen mit eigenen Bildern bleiben, wie sie sind."], () => start(), nowBtn);
   });
   // Zeigt das Ergebnis; false, wenn dieser Kasten nicht mehr angezeigt wird (dann zeigt es der nächste).
-  const show = (r) => {
-    if (!msg.isConnected) return false;
+  const fill = (r) => {
     sentences(msg, [`${r.stopped ? "Angehalten" : "Fertig"}: ${r.done === 1 ? "1 Lektion" : `${r.done} Lektionen`} neu erzeugt.`,
       r.kept ? (r.kept === 1 ? "1 Lektion kam unvollständig an und bleibt, wie sie war." : `${r.kept} Lektionen kamen unvollständig an und bleiben, wie sie waren.`) : "",
       r.skipped ? (r.skipped === 1 ? "1 Lektion wurde inzwischen geändert oder gelöscht und übersprungen." : `${r.skipped} Lektionen wurden inzwischen geändert oder gelöscht und übersprungen.`) : "",
       ...(r.error ? ["Abgebrochen:", messageOf(r.error)] : [])]); // je Satz ein Element: der Grund wird für sich übersetzt
-    return true;
   };
+  const show = (r) => { if (!msg.isConnected) return false; fill(r); return true; };
   const attach = () => { if (run) { run.onChange = () => label(); run.show = (r) => { label(); return show(r); }; } };
   async function start() {
     if (run) return;
@@ -138,7 +137,7 @@ export function renewBox(ctx) {
     if (!mine.show?.(r)) last = r;
   }
   // Ein neuer Kasten hängt sich an einen laufenden Lauf an (nach einem Wechsel der Ansicht) und zeigt dessen Ergebnis.
-  if (run) attach(); else if (last) { show(last); last = null; }
+  if (run) attach(); else if (last) { fill(last); last = null; } // der Kasten hängt beim Aufbau noch nicht im Dokument: ohne Prüfung füllen
   label();
   return h("section", { id: "renew-all", class: "renew-all", "aria-labelledby": "renew-head" },
     h("h3", { id: "renew-head", text: "Alle Lektionen erneuern" }),

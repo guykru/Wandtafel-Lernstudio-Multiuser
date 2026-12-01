@@ -21,7 +21,8 @@ async function boot({ db, sample = fakeSample([]), hash = "" }) {
 const lessonWith = (id, title, extra = {}) => ({ ...sampleLesson(), id, title, topic: title,
   practice: { requirements: ["Eine Freigabe."], pitfalls: [{ symptom: "Profil lädt nicht", cause: "Rechte fehlen", fix: "NTFS-Rechte setzen" }, { symptom: "Anmeldung dauert lang", cause: "Container zu gross", fix: "Ausnahmen setzen" }] }, ...extra });
 const seeded = (settings = { purpose: "learn", autoPlay: false, voice: "off" }) => { const db = fakeDb(); db.data.set("lessons/l1", lessonWith("l1", "Erste")); db.data.set("settings/main", settings); return db; };
-const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+// Wartet auf die Lektion statt auf eine feste Pause (unter parallelem Lauf reichten 30 ms nicht immer: Prüfung 9).
+const openL1 = async ($, win) => { await waitFor(() => $('svg.map [data-id="l1"]')); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="play"]') && $("#panel-test")); await tick(30); };
 const toggle = (el, win) => { el.open = true; el.dispatchEvent(new win.Event("toggle")); };
 
 test("Modus Entdecken: keine Lernhilfen – der Reiter heisst immer «Üben», weder Fehlersuche noch «Erklär es selbst»", async () => {

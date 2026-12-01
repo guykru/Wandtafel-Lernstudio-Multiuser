@@ -49,8 +49,10 @@ export async function showSettings(ctx) {
   const voiceSel = h("select", { id: "set-voice" });
   for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = ["claude", "system", "off"].includes(s.voice) ? s.voice : "claude";
-  // «Am Stück» gilt nur mit Stimme: ohne Stimme zählen die beiden Schalter darunter und bleiben bedienbar.
-  const lockPlay = () => { for (const box of [auto, pauseDemo]) box.disabled = through.checked && voiceSel.value !== "off"; };
+  // Die beiden Schalter darunter bleiben immer bedienbar (Prüfung 9): sie gelten ohne Ton (Stimme aus, stumm, keine Stimme im Fenster)
+  // und ohne «am Stück»; ein Hinweis sagt das, statt sie zu sperren.
+  const playNote = h("p", { id: "play-note", class: "meta" });
+  const lockPlay = () => { playNote.textContent = through.checked && voiceSel.value !== "off" ? "Die nächsten beiden Schalter gelten ohne Ton oder ohne «am Stück»." : ""; };
   through.addEventListener("change", lockPlay); voiceSel.addEventListener("change", lockPlay); lockPlay();
   const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
   const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Karte" }), h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }));
@@ -147,13 +149,16 @@ export async function showSettings(ctx) {
     if (badTask) now.queueTask = shown.queueTask;
     const patch = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(shown[k])));
     if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
-    shown = now;
+    const before = shown; shown = now;
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
       if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
-      msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) { msg.textContent = messageOf(e); }
+      msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) {
+      // Nicht gespeichert: diese Felder gelten weiter als geändert, die nächste Änderung nimmt sie wieder mit.
+      shown = { ...shown, ...Object.fromEntries(Object.keys(patch).filter((k) => k in before).map((k) => [k, before[k]])) };
+      msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
@@ -192,7 +197,7 @@ export async function showSettings(ctx) {
     group("set-voice-group", "Stimme und Wiedergabe",
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
-      h("label", { class: "check" }, through, "Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg"),
+      h("label", { class: "check" }, through, "Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg"), playNote,
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote),
