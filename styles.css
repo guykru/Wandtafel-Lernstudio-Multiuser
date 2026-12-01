@@ -1018,3 +1018,29 @@ label.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 label.field > span { font-size: 14px; color: var(--chalk-dim); }
 label.field select, label.field input { width: 100%; }
 .pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 16px; max-width: 680px; margin: 8px 0 12px; }
+
+/* Menü «Mehr» als Kacheln (Variante B, Entscheid Guy 1.12.2026): Stimme und Tempo oben, Kacheln mit Symbol, Claude-Aufrufe darunter. Ohne Bewegung. */
+#lesson-more .moremenu-items { width: 320px; gap: 8px; padding: 10px; }
+.menu-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.menu-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
+.menu-tiles > button, .menu-tiles > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--chalk); font-size: 0.8rem; line-height: 1.2; text-align: center; text-decoration: none; }
+.menu-tiles > [hidden] { display: none; }
+.menu-tiles > button:hover, .menu-tiles > a:hover, .menu-tiles > [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.menu-tiles > [data-act]::before, .menu-claude > [data-act]::before { content: ""; width: 22px; height: 22px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.menu-claude { display: grid; gap: 2px; border-top: 1px solid var(--line); padding-top: 6px; }
+.menu-claude:not(:has(> button:not([hidden]))) { display: none; }
+.menu-head { margin: 0; padding: 2px 8px 4px; font-size: 0.78rem; color: var(--chalk-dim); }
+.menu-claude > button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--chalk); text-align: left; }
+.menu-claude > button::before { width: 20px; height: 20px; color: var(--chalk-dim); }
+.menu-claude > button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.menu-claude > [data-act][hidden] { display: none; }
+.menu-tiles > [data-act="listen-all"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2%22/%3E%3C/svg%3E"); }
+.menu-tiles > [data-act="flow"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%225%22 cy=%2212%22 r=%222%22/%3E%3Ccircle cx=%2219%22 cy=%2212%22 r=%222%22/%3E%3Cpath d=%22M7 12h10M14 9l3 3-3 3%22/%3E%3C/svg%3E"); }
+.menu-tiles > [data-act="overview"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2218%22 height=%2214%22 rx=%222%22/%3E%3Cpath d=%22M7 14l3-3 3 2 4-4%22/%3E%3C/svg%3E"); }
+.menu-tiles > [data-act="sheet"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 3h9l3 3v15H6z%22/%3E%3Cpath d=%22M9 9h6M9 13h6M9 17h4%22/%3E%3C/svg%3E"); }
+.menu-tiles > [data-act="cards"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%224%22 y=%226%22 width=%2214%22 height=%2212%22 rx=%222%22/%3E%3Cpath d=%22M8 3h12v12%22/%3E%3C/svg%3E"); }
+.menu-claude > [data-act="compare"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%225%22 width=%227%22 height=%2214%22 rx=%221.5%22/%3E%3Crect x=%2214%22 y=%225%22 width=%227%22 height=%2214%22 rx=%221.5%22/%3E%3C/svg%3E"); }
+.menu-claude > [data-act="check"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%226%22/%3E%3Cpath d=%22M20 20l-4.5-4.5%22/%3E%3C/svg%3E"); }
+.menu-claude > [data-act="regenerate"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 12a8 8 0 1 1-2.3-5.6%22/%3E%3Cpath d=%22M20 4v5h-5%22/%3E%3C/svg%3E"); }
+@media (max-width: 760px) { #lesson-more .moremenu-items { width: auto; } }
+/* Ende Menü «Mehr» */
