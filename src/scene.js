@@ -68,7 +68,25 @@ export function subLines(text, width, room, maxChars) {
   return { lines: [tight[0].replace(/…$/, "") + "…"], cls: "sub tight" };
 }
 
-function addText(doc, g, lines, x, y, cls, lineHeight) {
+// Geschätzte Breite einer Zeile in der Grundgrösse der Beschriftung (24 px Kreideschrift bzw. 19 px in den übrigen Designs), eher zu breit als zu schmal.
+const CHAR = 10.4;
+export function estWidth(text) {
+  let w = 0;
+  for (const c of String(text ?? "")) w += /[MWmw@%]/.test(c) ? 1.5 : /[iljtfI1.,:;'|!\- ]/.test(c) ? 0.6 : /[A-ZÄÖÜ0-9]/.test(c) ? 1.15 : 1;
+  return w * CHAR;
+}
+// Faktor für die Schriftgrösse, damit eine Zeile der Breite est in room passt. measured: im Browser gemessene Breite beim geschätzten Faktor
+// (verkleinert weiter, wenn die Schätzung zu knapp war). Unter 0.55 wird die Schrift unleserlich: dann staucht fitLabels die Zeile.
+const MIN_FIT = 0.55;
+export function fitFactor(est, room, measured = 0) {
+  let f = Math.min(1, room / Math.max(1, est));
+  if (measured > room) f *= room / measured;
+  return Math.max(MIN_FIT, Math.round(f * 1000) / 1000);
+}
+const setFit = (t, f) => { t.classList.toggle("fit", f < 1); if (f < 1) t.style.setProperty("--fit", String(f)); else t.style.removeProperty("--fit"); };
+
+// fit: { room: verfügbare Breite, scale: Grösse dieser Textart im Verhältnis zur Beschriftung }. Eine zu breite Zeile wird kleiner gesetzt, nicht abgeschnitten.
+function addText(doc, g, lines, x, y, cls, lineHeight, fit = null) {
   const t = el(doc, "text", { x, y, class: cls, "text-anchor": "middle" });
   lines.forEach((line, i) => {
     const s = el(doc, "tspan", { x, dy: i === 0 ? 0 : lineHeight });
@@ -76,8 +94,34 @@ function addText(doc, g, lines, x, y, cls, lineHeight) {
     t.appendChild(s);
   });
   if (lines.length === 1) { t.textContent = lines[0]; }
+  if (fit && lines.length) {
+    t.setAttribute("data-room", String(Math.round(fit.room))); t.setAttribute("data-scale", String(fit.scale ?? 1));
+    setFit(t, fitFactor(Math.max(...lines.map(estWidth)) * (fit.scale ?? 1), fit.room));
+  }
   g.appendChild(t);
   return t;
+}
+
+// Im Browser nachmessen (auch für verborgene Elemente, darum über eine Zeichenfläche): Die Schätzung kennt die wirkliche Schrift nicht.
+function canvasMeasure(svg) {
+  try {
+    const doc = svg.ownerDocument, ctx = doc.createElement("canvas").getContext("2d"), view = doc.defaultView;
+    if (!ctx || !view) return null;
+    return (t, line) => { const cs = view.getComputedStyle(t); ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; return ctx.measureText(line).width; };
+  } catch { return null; }
+}
+export function fitLabels(svg, measure = canvasMeasure(svg)) {
+  if (!measure) return;
+  for (const t of svg.querySelectorAll("text[data-room]")) {
+    const room = Number(t.getAttribute("data-room")), parts = t.children.length ? [...t.children] : [t];
+    const cur = Number(t.style.getPropertyValue("--fit") || 1), widths = parts.map((n) => measure(t, n.textContent) || 0), widest = Math.max(...widths);
+    if (!(widest > 0)) continue;
+    // Die Messung ersetzt die Schätzung in beide Richtungen: nicht kleiner als nötig, nie grösser als die Grundgrösse.
+    const want = Math.min(1, cur * room / widest), f = Math.max(MIN_FIT, Math.floor(want * 1000) / 1000);
+    setFit(t, f);
+    // Passt es auch mit der kleinsten Schrift nicht, wird die Zeile auf die Breite gestaucht: lieber eng als über den Rand.
+    for (const [k, n] of parts.entries()) if (widths[k] * f / cur > room + 0.5) { n.setAttribute("textLength", String(room)); n.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+  }
 }
 
 // Zeichnet ein Piktogramm (24er-Feld) mit der Mitte bei cx/cy in der Grösse `size`.
@@ -115,17 +159,17 @@ export function renderScene(svg, scene) {
       "data-cx": cx, "data-cy": cy, "data-tx": b.x + b.w * 0.82, "data-ty": b.y + b.h * 0.82 });
     const maxChars = Math.max(6, Math.floor(b.w / 11));
     if (b.type === "label") {
-      addText(doc, g, wrapText(b.text, maxChars), cx, cy + 6, "lbl", 24);
+      addText(doc, g, wrapText(b.text, maxChars), cx, cy + 6, "lbl", 24, { room: b.w - 8 });
     } else if (b.type === "icon") {
       const lines = b.label ? wrapText(b.label, maxChars).slice(0, 1) : [];
       const size = Math.min(56, b.h - (lines.length ? 34 : 8));
       addIcon(doc, g, b.icon, cx, cy - (lines.length ? 14 : 0), size);
-      if (lines.length) addText(doc, g, lines, cx, cy + size / 2 + 12, "lbl", 24);
+      if (lines.length) addText(doc, g, lines, cx, cy + size / 2 + 12, "lbl", 24, { room: b.w - 8 });
     } else {
       const rect = el(doc, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, class: "stroke", ...(b.type === "group" ? {} : { pathLength: 100 }) });
       g.appendChild(rect);
       if (b.type === "group") {
-        addText(doc, g, wrapText(b.label, maxChars).slice(0, 1), cx, b.y + 24, "lbl small", 22);
+        addText(doc, g, wrapText(b.label, maxChars).slice(0, 1), cx, b.y + 24, "lbl small", 22, { room: b.w - 20, scale: 20 / 24 });
       } else {
         const lines = wrapText(b.label, maxChars);
         const ICON = 30;
@@ -133,8 +177,8 @@ export function renderScene(svg, scene) {
         const sub = b.sub ? subLines(b.sub, b.w, b.h - (b.icon ? ICON + 4 : 0) - lines.length * 24 - 12, maxChars + 4) : null;
         const top = cy + 6 - (lines.length - 1) * 12 - (sub ? 10 * sub.lines.length : 0) + shift;
         if (b.icon) addIcon(doc, g, b.icon, cx, top - 22 - ICON / 2, ICON);
-        addText(doc, g, lines, cx, top, "lbl", 24);
-        if (sub) addText(doc, g, sub.lines, cx, top + lines.length * 24 - (sub.lines.length > 1 ? 2 : 0), sub.cls, 18); // zwei Zeilen etwas enger: Abstand zum Rand
+        addText(doc, g, lines, cx, top, "lbl", 24, { room: b.w - 16 });
+        if (sub) addText(doc, g, sub.lines, cx, top + lines.length * 24 - (sub.lines.length > 1 ? 2 : 0), sub.cls, 18, { room: b.w - 16, scale: (sub.cls.includes("tight") ? 15 : 18) / 24 }); // zwei Zeilen etwas enger: Abstand zum Rand
       }
     }
     svg.appendChild(g);
@@ -146,6 +190,8 @@ export function renderScene(svg, scene) {
     if (a.label) addText(doc, g, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
     svg.appendChild(g);
   }
+  // Nur im Browser (document.fonts gibt es dort): gleich messen und nochmals, sobald die Schrift geladen ist.
+  if (doc.fonts?.ready) { fitLabels(svg); doc.fonts.ready.then(() => { if (svg.isConnected) fitLabels(svg); }).catch(() => {}); }
 }
 
 const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
