@@ -1245,7 +1245,7 @@ export const EN = new Map([
 ["Vollbild ein oder aus", "Full screen on or off"],
 ["Stimme aus oder ein", "Voice off or on"],
 ["Stumm", "Mute"],
-["Die Wiedergabe wartet, solange du die Demo bedienst. Weiter mit → oder «Wiedergabe».", "Playback waits while you use the demo. Continue with → or “Play”."],
+["Die Wiedergabe wartet, solange du die Demo bedienst. Weiter mit «Wiedergabe».", "Playback waits while you use the demo. Continue with “Play”."],
 ["Der Auftrag wird schon bearbeitet oder ist erledigt.", "The job is already being worked on or is done."],
 ["Websuche nicht verfügbar.", "Web search not available."],
 ["Ungültige Adresse.", "Invalid address."],

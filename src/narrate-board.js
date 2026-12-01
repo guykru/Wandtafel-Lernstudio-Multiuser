@@ -56,11 +56,18 @@ export function placeNote(target, others, w, h) {
   return best;
 }
 // Zeilen der Notiz: Wörter nach Zeichenzahl umbrochen.
+// Eine Zeile ist eine Liste von Stücken [Wort, von, bis]: ein Wort, das allein nicht auf eine Zeile passt (Pfad, Adresse), wird geteilt.
 function rowsOf(words, max) {
   const rows = [[]]; let len = 0;
   words.forEach((w, k) => {
-    if (len && len + 1 + w.text.length > max) { rows.push([]); len = 0; }
-    rows.at(-1).push(k); len += (len ? 1 : 0) + w.text.length;
+    const n = w.text.length;
+    if (len && len + 1 + Math.min(n, max) > max) { rows.push([]); len = 0; }
+    for (let a = 0; a < n || a === 0; a += max) {
+      if (a) { rows.push([]); len = 0; }
+      const b = Math.min(n, a + max);
+      rows.at(-1).push([k, a, b]); len += (len ? 1 : 0) + (b - a);
+      if (n === 0) break;
+    }
   });
   return rows;
 }
@@ -119,10 +126,10 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     noteWords = L.words.map(() => null);
     rows.forEach((row, i) => {
       const line = make("tspan", { x: r.x + NOTE.pad, dy: i ? S.row : 0 });
-      row.forEach((k2, j) => {
+      row.forEach(([k2, a, b], j) => {
         const s = make("tspan", { "data-w": k2, class: tint.has(k2) ? `link tint-${tint.get(k2)}` : "" });
-        s.textContent = L.words[k2].text + (j < row.length - 1 ? " " : pick.cut && i === rows.length - 1 ? " …" : "");
-        noteWords[k2] = s; line.appendChild(s);
+        s.textContent = L.words[k2].text.slice(a, b) + (j < row.length - 1 ? " " : pick.cut && i === rows.length - 1 ? " …" : "");
+        noteWords[k2] ??= s; line.appendChild(s);
       });
       text.appendChild(line);
     });

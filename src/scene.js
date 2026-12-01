@@ -176,7 +176,7 @@ export async function playFlow(svg, ids, { wait = () => pause(750) } = {}) {
   const doc = svg.ownerDocument;
   const my = bump(svg);
   // «Ruhige Darstellung», Schalter «Datenfluss auf Pfeilen» aus oder «Bewegung reduzieren» im System: kein wandernder Punkt, kein Wechsel der Hervorhebung.
-  if (doc.documentElement?.classList.contains("calm") || doc.documentElement?.classList.contains("no-anim-flow") || doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return "done";
+  if (doc.documentElement?.classList.contains("calm") || doc.documentElement?.classList.contains("no-anim-flow") || svg.getAttribute("data-narr") === "calm" || doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return "done";
   for (const n of svg.querySelectorAll(".flowdot")) n.remove();
   const clear = () => { for (const n of svg.querySelectorAll(".station")) n.classList.remove("station"); };
   const dot = el(doc, "circle", { class: "flowdot", r: 10, cx: 0, cy: 0, "aria-hidden": "true" });
