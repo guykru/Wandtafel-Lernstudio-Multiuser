@@ -57,7 +57,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   const tutorRow = h("label", { class: "check tutor" }, tutorBox, "Lernbegleiter: Denkanstoss und Rückfrage statt fertiger Antwort");
   const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
   mic.hidden = !dictation.available;
-  // Das Diktat schreibt hierher; ein anderes Mikrofon (z. B. «Erklär es mir») kann es zwischendurch für sich nehmen, ein Klick hier holt es zurück.
+  // Das Diktat schreibt hierher; ein anderes Mikrofon (z. B. «Tafel erklären») kann es zwischendurch für sich nehmen, ein Klick hier holt es zurück.
   const claim = () => setDictTarget({
     text: (t) => { askInput.value = t; },
     state: (st, reason) => {

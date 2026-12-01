@@ -87,8 +87,9 @@ test("renderExplainBoard: die Tafel zeichnet mit; «Fertig» markiert Ausgelasse
   assert.ok(t.$('svg [data-el="a3"]').classList.contains("said"), "Pfeil zwischen zwei genannten Kästen");
   assert.ok(!t.$('svg [data-el="a1"]').classList.contains("said"));
   btn(t, "Fertig").click();
-  assert.equal(t.$$("svg .el.missed").map((n) => n.getAttribute("data-el")).join(), "g");
-  assert.match(t.$('[role="status"]').textContent, /Genannt: 3 von 4\. Ausgelassen: Gateway\./);
+  assert.equal(t.$$("svg .el.missed:not(.el-arrow)").map((n) => n.getAttribute("data-el")).join(), "g");
+  assert.deepEqual(t.$$("svg .el.el-arrow.missed").map((n) => n.getAttribute("data-el")).sort(), ["a1", "a2"], "Beziehungen zum Gateway fehlen (Tafel erklären, 1.12.2026)");
+  assert.match(t.$('[role="status"]').textContent, /Erklärt: 1 von 3 Beziehungen\./);
   btn(t, "Schritt nochmals ansehen").click(); assert.deepEqual(went, [0]);
   btn(t, "Neu").click(); assert.equal(t.$("textarea").value, ""); assert.equal(t.$$("svg .el.missed").length, 0);
 });
@@ -132,7 +133,7 @@ test("Im Modus «Lernen» stehen beide im Reiter «Üben»; einzeln abschaltbar;
 });
 test("Englisch: die neuen Texte sind übersetzt; CSS ohne Bewegung", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
-  for (const t of ["Tafel aus dem Kopf aufbauen", "Erklär es mir", "Vergleichen", "Erklärung nochmals abspielen", "Neu beginnen", "Platz 2 von 4: Welcher Kasten kam als Nächstes?", "Alle 4 gesetzt. Vergleiche mit der Erklärung.",
+  for (const t of ["Tafel aus dem Kopf aufbauen", "Tafel erklären", "Vergleichen", "Erklärung nochmals abspielen", "Neu beginnen", "Platz 2 von 4: Welcher Kasten kam als Nächstes?", "Alle 4 gesetzt. Vergleiche mit der Erklärung.",
     "2 von 4 stehen an der richtigen Stelle. Gelb markiert ist, was die Erklärung anders hatte.", "Genannt: 3 von 4. Ausgelassen: Gateway.", "Alles genannt. Die Tafel steht vollständig da.", "Schritt nochmals ansehen"]) assert.ok(lookup(EN, pats, t), t);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8"), part = css.slice(css.indexOf("/* Üben an der Tafel"));
   assert.doesNotMatch(part, /animation|transition/);
@@ -144,7 +145,7 @@ test("Nachschliff: «Erklär es mir» – Fokus bleibt nach «Fertig» und «Neu
   const input = t.root.querySelector("#explain-board-input");
   input.value = "Der Benutzer"; input.dispatchEvent(new t.win.Event("input"));
   t.root.querySelector('[data-act="explain-board-done"]').click();
-  assert.equal(t.doc.activeElement?.getAttribute("data-act"), "explain-board-new");
+  assert.equal(t.doc.activeElement?.getAttribute("data-act"), "explain-board-more", "zuerst: Fehlendes ergänzen");
   t.root.querySelector('[data-act="explain-board-new"]').click();
   assert.equal(t.doc.activeElement?.id, "explain-board-input");
 });

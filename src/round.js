@@ -15,8 +15,9 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   const pick = (list) => list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];
   // Gezielt wiederholen (Lerntest 1.12.2026): zuerst eine Tafel, die beim letzten Aufbauen Fehler hatte, sonst eine noch nie aufgebaute, sonst irgendeine.
   const drill = (l) => cleanExtras(extras[l.id]).drill;
-  const slots = started.flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drill(l)?.rebuild?.[step] ?? null })));
-  const weak = slots.filter((x) => x.last && x.last.hits < x.last.total), fresh = slots.filter((x) => !x.last);
+  // schwach: beim letzten Aufbauen oder Erklären dieser Tafel fehlte etwas
+  const slots = started.flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drill(l)?.rebuild?.[step] ?? null, told: drill(l)?.explain?.[step] ?? null })));
+  const weak = slots.filter((x) => [x.last, x.told].some((r) => r && r.hits < r.total)), fresh = slots.filter((x) => !x.last);
   const tasks = [...cards];
   const board = weak.length ? pick(weak) : fresh.length ? pick(fresh) : slots.length ? pick(slots) : null;
   if (board) tasks.push({ kind: "rebuild", lesson: board.lesson, step: board.step });

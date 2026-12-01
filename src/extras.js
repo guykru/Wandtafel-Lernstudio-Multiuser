@@ -32,17 +32,17 @@ export const setQuiz = (extras, quiz, sig = "") => cleanExtras({ ...cleanExtras(
 const isoOf = (v) => (Number.isFinite(Date.parse(str(v))) ? new Date(v).toISOString() : "");
 function cleanDrill(raw) {
   if (!isObj(raw)) return null;
-  const rebuild = {};
-  if (isObj(raw.rebuild)) for (const [k, v] of Object.entries(raw.rebuild)) {
+  const steps = (src) => { const out = {}; if (isObj(src)) for (const [k, v] of Object.entries(src)) {
     const i = Number(k);
-    if (Number.isInteger(i) && i >= 0 && i < 40 && isObj(v) && Number.isInteger(v.total) && v.total > 0 && v.total <= 20 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total) rebuild[i] = { hits: v.hits, total: v.total, at: isoOf(v.at) };
-  }
+    if (Number.isInteger(i) && i >= 0 && i < 40 && isObj(v) && Number.isInteger(v.total) && v.total > 0 && v.total <= 20 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total) out[i] = { hits: v.hits, total: v.total, at: isoOf(v.at) };
+  } return out; };
+  const rebuild = steps(raw.rebuild), explain = steps(raw.explain); // «Aufbauen» und «Tafel erklären» je Schritt
   const w = raw.incident?.wrong, incident = isObj(raw.incident) && Number.isInteger(w) && w >= 0 ? { wrong: Math.min(w, 20), at: isoOf(raw.incident.at) } : null;
-  return Object.keys(rebuild).length || incident ? { rebuild, incident } : null;
+  return Object.keys(rebuild).length || Object.keys(explain).length || incident ? { rebuild, incident, ...(Object.keys(explain).length ? { explain } : {}) } : null;
 }
 export function setDrill(extras, kind, data, now = new Date()) {
   const x = cleanExtras(extras), d = x.drill ?? { rebuild: {}, incident: null }, at = now.toISOString();
-  const drill = kind === "rebuild" ? { ...d, rebuild: { ...d.rebuild, [data.lessonStep]: { hits: data.hits, total: data.total, at } } } : { ...d, incident: { wrong: data.wrong, at } };
+  const drill = kind === "rebuild" || kind === "explain" ? { ...d, [kind]: { ...(d[kind] ?? {}), [data.lessonStep]: { hits: data.hits, total: data.total, at } } } : { ...d, incident: { wrong: data.wrong, at } };
   return cleanExtras({ ...x, drill });
 }
 export function cleanExtras(raw) {

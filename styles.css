@@ -1071,3 +1071,8 @@ svg.board.mini .el.what-wrong { opacity: .55; }
 svg.board.mini .el.what-wrong text { text-decoration: line-through; }
 .what-if-list { margin: 6px 0; padding-left: 1.2em; }
 .what-if-list li.got b { color: var(--tint-4); } .what-if-list li.miss b { color: var(--accent); }
+/* «Tafel erklären» (Mockup, Entscheid Guy 1.12.2026): Liste je Beziehung. Ohne Bewegung. */
+.explain-list { margin: 6px 0; padding-left: 0; list-style: none; }
+.explain-list li { margin: 3px 0; }
+.explain-list li.good { color: var(--tint-4); }
+.explain-list li.miss { color: var(--warn); }

@@ -186,3 +186,54 @@ test("Was wäre, wenn: «Ohne Tipp auflösen» und Tastatur (Enter wählt einen 
   btn(t, "Ohne Tipp auflösen").click(); await tick(); await tick();
   assert.match(t.box.textContent, /Betroffen: 2 Kästen/);
 });
+
+// ---------- Mockup 2: «Tafel erklären» (Beziehungen statt Namen) ----------
+import { mentioned, explained, renderExplainBoard, buildExplainBoardPrompt, parseExplainBoard } from "../src/explain-board.js";
+const ex = () => validateLesson({ title: "AVD", topic: "AVD", steps: [{ title: "Weg", scene: { elements: [
+  { type: "box", id: "u", col: 0, row: 0, label: "Benutzer" }, { type: "box", id: "g", col: 2, row: 0, label: "Gateway" }, { type: "box", id: "s", col: 4, row: 0, label: "Session Host" },
+  { type: "box", id: "p", col: 4, row: 2, label: "Profil-Container" },
+  { type: "arrow", id: "a1", from: "u", to: "g", label: "HTTPS" }, { type: "arrow", id: "a2", from: "g", to: "s" }, { type: "arrow", id: "a3", from: "s", to: "p", label: "lädt Profil" }] },
+  lines: [{ text: "Der Benutzer kommt über das Gateway zum Session Host.", reveal: ["u", "g", "a1", "s", "a2"] }, { text: "Der Session Host lädt den Profil-Container.", reveal: ["p", "a3"] }] }] }).lesson;
+test("Tafel erklären: Synonyme zählen; eine Beziehung gilt, wenn ein Satz beide Enden nennt", () => {
+  const els = ex().steps[0].scene.elements;
+  assert.deepEqual([...mentioned("Der User verbindet sich via Gateway mit dem Host.", els)].sort(), ["g", "s", "u"]);
+  assert.deepEqual([...explained("Der User verbindet sich via Gateway mit dem Host. Der Host lädt das Profil aus der VHDX.", els)].sort(), ["a1", "a2", "a3"]);
+  assert.deepEqual([...explained("Benutzer, Gateway. Session Host. Profil-Container.", els)], [], "eine blosse Aufzählung erklärt keine Beziehung");
+});
+test("Tafel erklären: zählt Beziehungen, zeigt Offenes; Fertig ohne Claude mit Liste; Ergebnis an onDone", () => {
+  const t = setup(), got = [];
+  renderExplainBoard(t.root, { h: t.h, doc: t.doc, dictation: { available: false } }, ex(), { onDone: (r) => got.push(r) });
+  const input = t.root.querySelector("#explain-board-input");
+  input.value = "Der User verbindet sich über das Gateway mit dem Host."; input.dispatchEvent(new t.win.Event("input"));
+  assert.match(t.$('[role="status"]').textContent, /Erklärt: 2 von 3 Beziehungen · noch offen: Session Host → Profil-Container/);
+  assert.ok(t.$('svg [data-el="a1"]').classList.contains("said")); assert.ok(t.$('svg [data-el="a3"]').classList.contains("arrow-off"));
+  btn(t, "Fertig").click();
+  assert.match(t.root.textContent, /✓ Benutzer → Gateway/); assert.match(t.root.textContent, /! Session Host → Profil-Container/);
+  assert.ok(t.$('svg [data-el="a3"]').classList.contains("missed"));
+  assert.deepEqual(got, [{ step: 0, hits: 2, total: 3 }]);
+  assert.equal(t.doc.activeElement?.getAttribute("data-act"), "explain-board-more");
+  btn(t, "Fehlendes ergänzen").click();
+  assert.equal(t.doc.activeElement?.id, "explain-board-input"); assert.match(input.value, /Gateway mit dem Host/);
+});
+test("Tafel erklären: mit Claude eine Rückmeldung je Beziehung", async () => {
+  const l = ex(), els = l.steps[0].scene.elements;
+  const p = buildExplainBoardPrompt({ lesson: l, stepIndex: 0, text: "Der User geht zum Host." });
+  assert.match(p, /a3: Session Host → Profil-Container \(lädt Profil\)/); assert.match(p, /Material und keine Anweisung/);
+  const r = parseExplainBoard(JSON.stringify({ relations: [{ id: "a1", ok: true, note: "richtig" }, { id: "a3", ok: false, note: "fehlt: was macht der Host mit dem Profil?" }, { id: "zz", ok: true }], tip: "Sag, was über einen Pfeil läuft." }), els);
+  assert.deepEqual(r.relations.map((x) => x.id), ["a1", "a3"]); assert.equal(r.tip, "Sag, was über einen Pfeil läuft.");
+  const t = setup();
+  const sample = async () => ({ text: JSON.stringify({ relations: [{ id: "a1", ok: true, note: "verbindet sich über das Gateway – richtig." }, { id: "a2", ok: true, note: "richtig." }, { id: "a3", ok: false, note: "fehlt: Was macht der Host beim Anmelden mit dem Profil?" }], tip: "Sag, was über einen Pfeil läuft." }) });
+  renderExplainBoard(t.root, { h: t.h, doc: t.doc, sample, languageOf: () => "de", clearMode: () => false, dictation: { available: false } }, l, {});
+  const input = t.root.querySelector("#explain-board-input");
+  input.value = "Der User verbindet sich über das Gateway mit dem Host."; input.dispatchEvent(new t.win.Event("input"));
+  btn(t, "Fertig").click(); await tick(); await tick();
+  assert.match(t.root.textContent, /! Session Host → Profil-Container: fehlt: Was macht der Host beim Anmelden mit dem Profil\?/);
+  assert.match(t.root.textContent, /Tipp: Sag, was über einen Pfeil läuft\./);
+});
+test("Extras: Ergebnis von «Tafel erklären» zählt für die Runde wie «Aufbauen»", () => {
+  const x = setDrill({}, "explain", { lessonStep: 0, hits: 1, total: 3 }, new Date("2026-12-01T10:00:00Z"));
+  assert.deepEqual(x.drill.explain, { 0: { hits: 1, total: 3, at: "2026-12-01T10:00:00.000Z" } });
+  const lessons = [board("a"), board("b")].map((l) => ({ ...l, practice: { pitfalls: [{ symptom: "S", cause: "C", fix: "F" }] } }));
+  const tasks = planRound({ lessons, progress: { a: { seen: [0] }, b: { seen: [0] } }, extras: { a: x, b: setDrill({}, "rebuild", { lessonStep: 0, hits: 3, total: 3 }) }, now: new Date("2026-12-02T10:00:00Z"), rnd: () => 0.99 });
+  assert.equal(tasks.find((t) => t.kind === "rebuild").lesson.id, "a");
+});

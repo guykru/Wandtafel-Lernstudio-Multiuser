@@ -99,15 +99,15 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     cur.aidBusy = () => busy || (box.open && !box.hidden && !!body.querySelector(".mc-q"));
     out.push(box); keys.set(box, "aidQuiz");
   }
-  // Tafel aus dem Kopf aufbauen und «Erklär es mir»: an einer Tafel mit mindestens drei Kästen, ohne Aufruf von Claude
+  // Tafel aus dem Kopf aufbauen und «Tafel erklären»: an einer Tafel mit mindestens drei Kästen, ohne Aufruf von Claude
   if (rebuildSteps(lesson).length) {
     for (const [id, key, title, lead, render] of [
       ["rebuild", "aidRebuild", "Tafel aus dem Kopf aufbauen", "Die Tafel ist leer. Setz die Kästen in der Reihenfolge, in der die Erklärung sie brachte. Danach siehst du, wo du abgewichen bist. Keine Note.", renderRebuild],
-      ["explain-board", "aidExplainBoard", "Erklär es mir", "Du erklärst den Schritt per Stimme oder Text, die Tafel zeichnet mit. Was du nennst, wird hell. Was du auslässt, bleibt blass stehen.", renderExplainBoard]]) {
+      ["explain-board", "aidExplainBoard", "Tafel erklären", "Du erklärst den Schritt per Stimme oder Text. Es zählen die Beziehungen: Ein Pfeil leuchtet auf, wenn du sagst, was dort läuft oder wozu er nötig ist. Mit «Fertig» gibt Claude eine kurze Rückmeldung.", renderExplainBoard]]) {
       const body = h("div", {});
       const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
       // Ergebnis von «Aufbauen» bei der Lektion speichern: die Fünf-Minuten-Runde wiederholt gezielt (Lerntest 1.12.2026)
-      const onDone = (r) => { if (r?.total) changeExtras(cur.id, (x) => setDrill(x, "rebuild", { lessonStep: r.step, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())).catch(() => {}); };
+      const onDone = (r) => { if (r?.total) changeExtras(cur.id, (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())).catch(() => {}); };
       box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep, onDone }); });
       out.push(box); keys.set(box, key);
     }
