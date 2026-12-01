@@ -387,7 +387,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     await show(settingsCtx);
   }
 
-  const mapCtx = { drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
+  const mapCtx = { changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------

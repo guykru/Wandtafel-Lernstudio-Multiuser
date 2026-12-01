@@ -28,6 +28,23 @@ export function cleanQuiz(raw) {
 // sig: Stand der Lektion, zu dem die Fragen geschrieben wurden (für den Hinweis, wenn sie sich seither geändert hat).
 export const setQuiz = (extras, quiz, sig = "") => cleanExtras({ ...cleanExtras(extras), quiz, quizSig: sig });
 
+// Übungsergebnisse (Lerntest 1.12.2026): letzte Runde «Aufbauen» je Schritt und letzter Störfall, damit die Fünf-Minuten-Runde gezielt wiederholt.
+const isoOf = (v) => (Number.isFinite(Date.parse(str(v))) ? new Date(v).toISOString() : "");
+function cleanDrill(raw) {
+  if (!isObj(raw)) return null;
+  const rebuild = {};
+  if (isObj(raw.rebuild)) for (const [k, v] of Object.entries(raw.rebuild)) {
+    const i = Number(k);
+    if (Number.isInteger(i) && i >= 0 && i < 40 && isObj(v) && Number.isInteger(v.total) && v.total > 0 && v.total <= 20 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total) rebuild[i] = { hits: v.hits, total: v.total, at: isoOf(v.at) };
+  }
+  const w = raw.incident?.wrong, incident = isObj(raw.incident) && Number.isInteger(w) && w >= 0 ? { wrong: Math.min(w, 20), at: isoOf(raw.incident.at) } : null;
+  return Object.keys(rebuild).length || incident ? { rebuild, incident } : null;
+}
+export function setDrill(extras, kind, data, now = new Date()) {
+  const x = cleanExtras(extras), d = x.drill ?? { rebuild: {}, incident: null }, at = now.toISOString();
+  const drill = kind === "rebuild" ? { ...d, rebuild: { ...d.rebuild, [data.lessonStep]: { hits: data.hits, total: data.total, at } } } : { ...d, incident: { wrong: data.wrong, at } };
+  return cleanExtras({ ...x, drill });
+}
 export function cleanExtras(raw) {
   const r = isObj(raw) ? raw : {};
   const noteIds = new Set();
@@ -46,16 +63,17 @@ export function cleanExtras(raw) {
   const hidden = [...new Set(arr(r.hidden).filter((k) => typeof k === "string" && /^c_[0-9a-f]{8}$/.test(k)))].slice(0, 200);
   const quiz = cleanQuiz(r.quiz);
   const incident = cleanIncident(r.incident);
-  return { notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "" };
+  const drill = cleanDrill(r.drill);
+  return { notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
   const a = cleanExtras(mine), b = cleanExtras(theirs);
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
-    quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig });
+    quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig, drill: a.drill ?? b.drill });
 }
-export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident);
+export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.

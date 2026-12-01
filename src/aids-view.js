@@ -2,7 +2,7 @@
 import { renderTrouble } from "./trouble.js";
 import { explainFeedback, guideQuestions } from "./explain.js";
 import { generateQuiz, renderMc } from "./mc.js";
-import { setQuiz, setIncident } from "./extras.js";
+import { setQuiz, setIncident, setDrill } from "./extras.js";
 import { canIncident, generateIncident, renderIncident, fitIncident } from "./incident.js";
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { renderExplainBoard } from "./explain-board.js";
@@ -106,7 +106,9 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       ["explain-board", "aidExplainBoard", "Erklär es mir", "Du erklärst den Schritt per Stimme oder Text, die Tafel zeichnet mit. Was du nennst, wird hell. Was du auslässt, bleibt blass stehen.", renderExplainBoard]]) {
       const body = h("div", {});
       const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
-      box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep }); });
+      // Ergebnis von «Aufbauen» bei der Lektion speichern: die Fünf-Minuten-Runde wiederholt gezielt (Lerntest 1.12.2026)
+      const onDone = (r) => { if (r?.total) changeExtras(cur.id, (x) => setDrill(x, "rebuild", { lessonStep: r.step, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())).catch(() => {}); };
+      box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep, onDone }); });
       out.push(box); keys.set(box, key);
     }
   }
@@ -116,7 +118,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
     let busy = false;
     const stored = () => fitIncident(extrasOf(cur.id).incident, lesson);
-    const show = () => { const inc = stored(); msg.textContent = ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null }); };
+    const show = () => { const inc = stored(); msg.textContent = ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) changeExtras(cur.id, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())).catch(() => {}); } }); };
     const make = async (replace = false) => {
       if (busy || !aid("aidIncident")) return;
       busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";

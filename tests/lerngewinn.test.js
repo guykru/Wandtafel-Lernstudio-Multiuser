@@ -31,3 +31,68 @@ test("validateLesson richtet die Sätze aus; die Regeln verlangen Namen und Pfei
   assert.match(LESSON_RULES, /nennt jedes Element, das bei ihm erscheint, beim Namen/);
   assert.match(LESSON_RULES, /Jeder Pfeil trägt ein "label"/);
 });
+
+// ---------- Ergebnisse speichern, gezielt wiederholen, Störfall mit Behebung ----------
+import { cleanExtras, mergeExtras, isEmpty, setDrill } from "../src/extras.js";
+import { cleanIncident, buildIncidentPrompt, renderIncident } from "../src/incident.js";
+import { renderRebuild } from "../src/rebuild.js";
+import { planRound, showRound } from "../src/round.js";
+import { makeDom } from "./dom.js";
+
+function setup() {
+  const win = makeDom('<!DOCTYPE html><body><div id="root"></div></body>');
+  const doc = win.document;
+  const h = (tag, props = {}, ...children) => { const n = doc.createElement(tag);
+    for (const [k, v] of Object.entries(props)) { if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v !== false && v !== null && v !== undefined) n.setAttribute(k, v === true ? "" : String(v)); }
+    for (const c of children) if (c) n.appendChild(typeof c === "string" ? doc.createTextNode(c) : c); return n; };
+  const root = doc.getElementById("root");
+  return { win, doc, h, root, $: (s) => root.querySelector(s), $$: (s) => [...root.querySelectorAll(s)] };
+}
+const btn = (t, name) => t.$$("button").find((b) => b.textContent === name);
+const board = (id) => ({ id, title: id, steps: [{ title: "Weg", scene: { elements: [
+  { type: "box", id: "u", col: 0, row: 0, label: "Benutzer" }, { type: "box", id: "g", col: 1, row: 0, label: "Gateway" }, { type: "box", id: "s", col: 2, row: 0, label: "Session Host" },
+  { type: "arrow", id: "a1", from: "u", to: "g" }, { type: "arrow", id: "a2", from: "g", to: "s" }] },
+  lines: [{ text: "Der Benutzer.", reveal: ["u"] }, { text: "Das Gateway.", reveal: ["g", "a1"] }, { text: "Der Session Host.", reveal: ["s", "a2"] }] }] });
+const inc = { step: 0, situation: "Anmeldung dauert lange.", cause: "Der Speicher ist zu weit weg.", fix: "Privaten Zugang zum Speicher einrichten.", rounds: [
+  { question: "Was prüfst du zuerst?", options: [{ label: "Auslastung", el: "s", finding: "normal", verdict: "ok", explain: "Die Hosts sind nicht ausgelastet, also liegt es nicht an ihnen." }, { label: "Netzwerkweg", el: "g", finding: "übers Internet", verdict: "lead", explain: "Der Weg führt übers Internet." }] },
+  { question: "Wie gehst du weiter?", options: [{ label: "Speicherort prüfen", el: "", finding: "", verdict: "cause", explain: "Gefunden." }, { label: "Neu starten", el: "", finding: "", verdict: "partial", explain: "Hilft kurz, die Ursache bleibt." }] }] };
+
+test("Extras: Übungsergebnisse (drill) bleiben gespeichert, kommen mit der Sicherung und zählen als Inhalt", () => {
+  const x = setDrill(setDrill({}, "rebuild", { lessonStep: 0, hits: 2, total: 3 }, new Date("2026-12-01T10:00:00Z")), "incident", { wrong: 1 }, new Date("2026-12-01T11:00:00Z"));
+  assert.deepEqual(x.drill, { rebuild: { 0: { hits: 2, total: 3, at: "2026-12-01T10:00:00.000Z" } }, incident: { wrong: 1, at: "2026-12-01T11:00:00.000Z" } });
+  assert.deepEqual(cleanExtras(x).drill, x.drill);
+  assert.equal(isEmpty(cleanExtras({ drill: x.drill })), false);
+  assert.deepEqual(mergeExtras({}, x).drill, x.drill);
+  assert.equal(cleanExtras({ drill: { rebuild: { "-1": { hits: 1, total: 2 }, x: 1 }, incident: { wrong: "viel" } } }).drill, undefined, "Unbrauchbares fällt weg");
+});
+test("Störfall: Begründung für falsche Spuren verlangt; am Schluss Behebung und kürzester Prüfweg; Ergebnis an onDone", () => {
+  assert.equal(cleanIncident(inc).fix, "Privaten Zugang zum Speicher einrichten.");
+  const p = buildIncidentPrompt({ lesson: { title: "AVD", steps: board("x").steps, practice: { pitfalls: [{ symptom: "S", cause: "C", fix: "F" }] } } });
+  assert.match(p, /"fix"/); assert.match(p, /warum diese Spur nicht/);
+  const t = setup(), got = [];
+  renderIncident(t.root, { h: t.h, doc: t.doc }, board("x"), inc, { onDone: (r) => got.push(r) });
+  btn(t, "Auslastung").click(); btn(t, "Netzwerkweg").click(); btn(t, "Speicherort prüfen").click();
+  assert.match(t.root.textContent, /Behebung: Privaten Zugang zum Speicher einrichten\./);
+  assert.match(t.root.textContent, /Kürzester Prüfweg: Netzwerkweg → Speicherort prüfen/);
+  assert.deepEqual(got, [{ wrong: 1 }]);
+});
+test("Aufbauen meldet das Ergebnis an onDone", () => {
+  const t = setup(), got = [];
+  renderRebuild(t.root, { h: t.h, doc: t.doc }, board("x"), { rnd: () => 0.99, onDone: (r) => got.push(r) });
+  for (const n of ["Benutzer", "Session Host", "Gateway"]) btn(t, n).click();
+  btn(t, "Vergleichen").click();
+  assert.deepEqual(got, [{ step: 0, hits: 1, total: 3 }]);
+});
+test("Runde: wählt die Tafel mit Fehlern und den Störfall mit falschen Spuren; Abschluss ohne festes «morgen»", () => {
+  const lessons = [board("a"), board("b")], progress = { a: { seen: [0] }, b: { seen: [0] } };
+  const extras = { b: { drill: { rebuild: { 0: { hits: 1, total: 3, at: "2026-12-01T10:00:00Z" } } } }, a: { drill: { rebuild: { 0: { hits: 3, total: 3, at: "2026-12-01T10:00:00Z" } } } } };
+  for (const r of [0, 0.5, 0.99]) {
+    const tasks = planRound({ lessons: lessons.map((l) => ({ ...l, practice: { pitfalls: [{ symptom: "S", cause: "C", fix: "F" }] } })), progress, extras, now: new Date("2026-12-02T10:00:00Z"), rnd: () => r });
+    const rb = tasks.find((x) => x.kind === "rebuild");
+    assert.equal(rb.lesson.id, "b", "Tafel mit Fehlern zuerst"); assert.equal(rb.step, 0);
+  }
+  const t = setup(), view = t.root;
+  showRound({ h: t.h, doc: t.doc, view, store: { rateCard: async () => {} }, now: () => new Date("2026-12-02T10:00:00Z") }, [{ kind: "rebuild", lesson: board("a"), step: 0 }, { kind: "trouble", lesson: board("a"), pitfall: { symptom: "S", cause: "C", fix: "F" } }], { onExit: () => {} });
+  btn(t, "Runde starten").click(); btn(t, "Überspringen").click(); btn(t, "Überspringen").click();
+  assert.match(view.textContent, /Alles übersprungen/); assert.doesNotMatch(view.textContent, /morgen/);
+});

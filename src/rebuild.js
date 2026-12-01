@@ -59,11 +59,11 @@ export function stepPicker(h, lesson, steps, onPick, id) {
 }
 
 // el: Behälter. ctx: { h, doc, translator }. goStep(i): öffnet den Schritt in der Lektion (die Erklärung läuft dort nochmals).
-export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.random, onDone = null } = {}) {
+export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.random, onDone = null, startStep = null } = {}) {
   const { h, doc } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
   const steps = rebuildSteps(lesson);
   if (!steps.length) { el.replaceChildren(h("p", { class: "meta", text: "Dafür braucht ein Schritt mindestens drei Kästen auf der Tafel." })); return null; }
-  let index = steps[0], order = [], stack = [], placed = [], checked = false;
+  let index = steps.includes(startStep) ? startStep : steps[0], order = [], stack = [], placed = [], checked = false;
   const msg = h("p", { class: "msg", role: "status" }), boardBox = h("div", { class: "rebuild-board" }), stackRow = h("div", { class: "controls rebuild-stack", translate: "no" }), actions = h("div", { class: "controls" });
   const start = (i) => { index = i; order = rebuildOrder(lesson, i); stack = shuffled(order.map((o) => o.label), rnd); placed = []; checked = false; draw(); };
   function draw() {
@@ -94,7 +94,7 @@ export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.r
       : placed.length === order.length ? `Alle ${order.length} gesetzt. Vergleiche mit der Erklärung.` : `Platz ${placed.length + 1} von ${order.length}: Welcher Kasten kam als Nächstes?`;
     stackRow.replaceChildren(...(checked ? [] : stack.filter((s) => !placed.includes(s)).map((s) => h("button", { type: "button", class: "quiet", text: s, onclick: () => { placed = [...placed, s]; draw(); focusNext(); } }))));
     actions.replaceChildren(...[
-      !checked && placed.length === order.length ? h("button", { type: "button", class: "primary", "data-act": "rebuild-check", text: "Vergleichen", onclick: () => { checked = true; draw(); onDone?.(); } }) : null,
+      !checked && placed.length === order.length ? h("button", { type: "button", class: "primary", "data-act": "rebuild-check", text: "Vergleichen", onclick: () => { checked = true; draw(); onDone?.({ step: index, hits: checkRebuild(order, placed).filter((r) => r.ok).length, total: order.length }); } }) : null,
       checked ? h("button", { type: "button", class: "primary", "data-act": "rebuild-play", text: "Erklärung nochmals abspielen", onclick: () => goStep(index) }) : null,
       placed.length ? h("button", { type: "button", "data-act": "rebuild-reset", text: "Neu beginnen", onclick: () => { start(index); } }) : null,
     ].filter(Boolean));
@@ -102,6 +102,7 @@ export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.r
   // Der Fokus bleibt im Bereich: auf dem nächsten Namen im Stapel oder dem Knopf «Vergleichen».
   const focusNext = () => (stackRow.querySelector("button") ?? actions.querySelector("button"))?.focus?.();
   const picker = stepPicker(h, lesson, steps, start, "rebuild-step");
+  if (picker) picker.querySelector("select").value = String(index);
   el.replaceChildren(...[picker, boardBox, msg, stackRow, actions].filter(Boolean));
   start(index);
   return { done: () => checked };
