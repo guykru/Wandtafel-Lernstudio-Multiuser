@@ -3,7 +3,7 @@
 import { mixedDue } from "./mixed.js";
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { fitIncident, renderIncident } from "./incident.js";
-import { cleanExtras, setDrill } from "./extras.js";
+import { cleanExtras, setDrill, drillFor } from "./extras.js";
 import { renderTrouble } from "./trouble.js";
 
 const MAX_CARDS = 4;
@@ -16,7 +16,7 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   // Gezielt wiederholen (Lerntest 1.12.2026): zuerst eine Tafel, die beim letzten Aufbauen Fehler hatte, sonst eine noch nie aufgebaute, sonst irgendeine.
   const drill = (l) => cleanExtras(extras[l.id]).drill;
   // schwach: beim letzten Aufbauen oder Erklären dieser Tafel fehlte etwas
-  const slots = started.flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drill(l)?.rebuild?.[step] ?? null, told: drill(l)?.explain?.[step] ?? null })));
+  const slots = started.flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drillFor(drill(l), "rebuild", l, step), told: drillFor(drill(l), "explain", l, step) })));
   const weak = slots.filter((x) => [x.last, x.told].some((r) => r && r.hits < r.total)), fresh = slots.filter((x) => !x.last);
   const tasks = [...cards];
   const board = weak.length ? pick(weak) : fresh.length ? pick(fresh) : slots.length ? pick(slots) : null;
@@ -78,7 +78,7 @@ export function showRound(ctx, tasks, { onExit }) {
     } else if (t.kind === "rebuild") {
       where.replaceChildren(h("span", { text: "Tafel aufbauen" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
       const done = btn("Erledigt, weiter", "round-next", next, true); done.hidden = true;
-      renderRebuild(stage, ctx, t.lesson, { startStep: t.step ?? null, goStep: (i) => ctx.openLesson(t.lesson.id, { startAt: i, play: true }), onDone: (r) => { done.hidden = false; if (r) keep(t.lesson.id, "rebuild", { lessonStep: r.step, hits: r.hits, total: r.total }); } });
+      renderRebuild(stage, ctx, t.lesson, { startStep: t.step ?? null, goStep: (i) => ctx.openLesson(t.lesson.id, { startAt: i, play: true }), onDone: (r) => { done.hidden = false; if (r) keep(t.lesson.id, "rebuild", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }); } });
       foot.replaceChildren(done, skip);
     } else if (t.kind === "incident") {
       where.replaceChildren(h("span", { text: "Störfall" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
