@@ -165,7 +165,7 @@ test("Am Stück blättert nicht weiter, solange jemand die Demo bedient (W5)", a
 });
 test("Am Stück richtet sich nach der gewählten Stimme: Claude-Stimme am Limit ohne Ersatz läuft ohne Ton weiter (K3)", () => {
   const src = readFileSync(new URL("../src/lesson-view.js", import.meta.url), "utf8");
-  assert.match(src, /listenThrough: \(\) => state\.settings\.listenThrough !== false && voice\.wanted\(\) !== "off"/);
+  assert.match(src, /listenThrough: \(\) => state\.settings\.listenThrough !== false && voice\.wanted\(\) !== "off" && \(voice\.mode\(\) !== "off" \|\| !!voice\.blocked\(\)\)/);
 });
 test("Neue Lektion: Hinweis zum Anhang passt zu «am Stück»", () => {
   const src = readFileSync(new URL("../src/live-create.js", import.meta.url), "utf8");
@@ -309,4 +309,61 @@ test("Abarbeiten: ein hängender Eintrag wird auch dann neu gestartet, wenn sich
   items[0].st = "open"; d.update();                               // nach 45 Minuten gilt a wieder als offen
   for (let i = 0; i < 5; i++) await step(MIN);
   assert.equal(d.active(), true); assert.equal(fires.length, 2);
+});
+
+// ---------- Nachprüfung ----------
+test("Demo bedient, Wiedergabe hielt: Hinweis erscheint, «Wiedergabe» geht zum nächsten Schritt statt den Schritt zu wiederholen (N-W3)", async () => {
+  const held = [];
+  const u = unit({ listenThrough: () => true, busy: () => true, onHold: (i) => held.push(i) });
+  u.player.go(0); await waitFor(() => !u.player.state().playing);
+  assert.deepEqual(held, [0]);
+  u.player.play(); await tick(); await tick();
+  assert.equal(u.steps.at(-1), 1);
+});
+test("Am Stück ohne jede verfügbare Stimme läuft nicht stumm durch, auch wenn «Claude» gewählt ist (N-W2)", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "claude", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => new Date("2026-12-01T09:00:00Z"), wait: noWait, shrink: async (f) => f });
+  await tick(); await tick();
+  const $ = (s) => win.document.querySelector(s);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="play"]'));
+  await tick(20);
+  assert.match($(".count").textContent, /Schritt 1 \/ 5/);
+});
+test("Pause ohne laufende Wiedergabe friert nichts ein (N-K1)", async () => {
+  const s = setupNarr();
+  s.player.show(0); await tick();
+  s.player.pause();
+  assert.equal(s.svg.classList.contains("narr-paused"), false);
+});
+test("Ein neues Element hat Vorrang vor einer nachgeholten Erwähnung (N-K2)", () => {
+  const raw = sampleLesson();
+  raw.steps[0].scene.elements.push({ type: "box", id: "c", col: 4, row: 2, label: "Profil" });
+  raw.steps[0].lines.push({ text: "Der Benutzer lädt sein Profil nun.", language: "de", reveal: ["c"] });
+  const win = makeDom(), svg = makeSvg(win); win.document.body.appendChild(svg);
+  const textEl = win.document.createElement("div"); win.document.body.appendChild(textEl);
+  const st = raw.steps[0];
+  for (const l of st.lines) { const p = win.document.createElement("p"); p.textContent = l.text; textEl.appendChild(p); }
+  renderScene(svg, st.scene);
+  const n = createNarrator({ svg, textEl, mode: () => "story" });
+  n.prepare(st, st.scene.elements);
+  n.line(0); n.word(0, 4, 100); n.line(1); n.word(1, 4, 100); n.line(2);
+  n.word(2, 0, 900); n.word(2, 4, 400); // «Benutzer» (Wort 1) übersprungen; bei «Profil» erscheint c
+  const at = (id) => `translate(${el(svg, id).getAttribute("data-tx")}px, ${el(svg, id).getAttribute("data-ty")}px)`;
+  assert.equal(ptr(svg).style.transform, at("c"));
+  n.word(2, 5, 200);
+  assert.equal(ptr(svg).style.transform, at("c"), "die Kreide springt nicht zurück zum Benutzer");
+  n.stop();
+});
+test("Gekürzte Lektion: das Abschneiden wird gemeldet (N-K3)", () => {
+  const raw = sampleLesson();
+  for (let i = 0; i < 200; i++) raw.steps[0].lines.push({ text: "Satz " + i + ".", language: "de", reveal: [] });
+  const { problems } = validateLesson(raw);
+  assert.ok(problems.some((p) => /gekürzt/.test(p)), problems.join(" | "));
+});
+test("Task-Text: unbelegte Lektion, Fehlerfälle und check stehen eindeutig; Uhrzeit vor jedem Eintrag (N-W1, N-K6)", async () => {
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(text, /der Inhalt nicht belegt ist\. Schreibe darin nur, was du sicher weisst\. Der Eintrag endet dann normal mit status "done"\. Drei Ausnahmen/);
+  assert.match(text, /Findest du bei type "check" keine vertrauenswürdige Quelle/);
+  assert.match(text, /so oft wie nötig, vor jedem Eintrag neu/);
 });

@@ -389,10 +389,11 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - **Erzählmodus:** Was ein «Vorher / Nachher» ausgeblendet hat, bleibt auch nach Spulen, «Schritt zeigen» und Stumm ausgeblendet. Die Kreide bleibt nicht auf einem ausgeblendeten Element stehen. In der Pause stehen Kreidestrich, Paket und Kreide still und laufen mit «Wiedergabe» weiter.
 - **Abschlusskarte** bleibt stehen, auch wenn bei einer neuen Lektion der Anhang erst am Schluss eingebaut wird. Der Hinweis lautet «Er erscheint, sobald die Wiedergabe anhält».
 - **Stumm** bringt jede Stimme zum Schweigen (auch eine vorgelesene Antwort). «Ton ein» nimmt die zuletzt gehörte Stimme, auch nach einem Lektionswechsel.
-- **Am Stück** gilt, sobald eine Stimme gewählt ist, auch wenn die Claude-Stimme gerade aussetzt (dann läuft es ohne Ton weiter). Wer gerade eine Demo bedient, wird nicht weggeblättert: die Wiedergabe hält am Ende des Schritts.
+- **Am Stück** gilt, sobald eine Stimme gewählt ist, auch wenn die Claude-Stimme gerade aussetzt (dann läuft es ohne Ton weiter). Wer gerade eine Demo bedient, wird nicht weggeblättert: die Wiedergabe hält am Ende des Schritts, sagt das, und «Wiedergabe» geht zum nächsten Schritt. Ist in einem Fenster gar keine Stimme verfügbar, gilt das eigene Lesetempo.
 - **Einstellungen:** «Schritte automatisch nacheinander» und «wartet nach Demo oder Bild» sind nur gesperrt, wenn «am Stück» an und eine Stimme gewählt ist.
 - **Schmale Fenster:** «Schritt 2 / 5» steht in der Bedienleiste, solange «Inhalt» zugeklappt ist.
 - **Vorrang nachträglich:** Wartet eine Lektion schon in der Warteschlange (z. B. aus «Alle Lektionen erneuern»), gibt ihr ein Klick auf «Wartet – …» in der Kopfzeile den Vorrang und startet den Lauf.
 - **Hängender Eintrag:** Landkarte und Lektionsknopf zeigen ihn nach 45 Minuten von selbst wieder als wartend, und «Jetzt abarbeiten» erscheint, ohne dass man die Ansicht wechseln muss.
 - **Prüfauftrag einer Website-Lektion** hat keinen Vorrang vor eigenen Aufträgen.
 - **Geplanter Task:** strengere Regeln (siehe «Technik und Verlauf», Prüfung 8). Findet er für eine schon recherchierte Lektion keine vertrauenswürdige Quelle oder fällt die Websuche aus, bleibt die bisherige Lektion und der Eintrag zeigt einen Fehler.
+- Eine überfüllte Lektion (mehr als 60 Elemente oder 20 Sätze in einem Schritt) wird gekürzt; die Lektion meldet das als «unvollständig».

@@ -63,7 +63,7 @@ test("Task-Text, Prüfung 8: Eigentum vor jedem Schreiben und für jeden type; Z
   assert.match(text, /Eigentum: Der Eintrag gehört dir nur, solange er existiert, status "working" hat und startedAt genau dein Wert ist/);
   assert.match(text, /auch für "check"/);
   assert.match(text, /Lies die Zeit dafür jedes Mal neu ab/);
-  assert.match(text, /genau diesen einen Befehl aus, unverändert und ohne Zusätze: date -u \+%Y-%m-%dT%H:%M:%SZ/);
+  assert.match(text, /genau diesen einen Befehl aus, unverändert und ohne Zusätze, so oft wie nötig, vor jedem Eintrag neu: date -u \+%Y-%m-%dT%H:%M:%SZ/);
   assert.match(text, /die Uhrzeit holst du nie aus dem Web/);
   assert.doesNotMatch(text, /z\. B\. «date -u» in der Shell/);
   assert.match(text, /bis zum Ende des Laufs nur noch Einträge dieser beiden types/);

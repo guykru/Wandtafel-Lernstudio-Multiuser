@@ -73,6 +73,7 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
   const has = (id) => ids.has(id) || known.has(id);
   const placed = [];
   // Obergrenzen (Prüfung 8): eine überfüllte Lektion (Task, Sicherung) darf die App nicht lahmlegen.
+  if (arr(rawElements).length > MAX.elements) problems.push(`${where}: zu viele Elemente, auf ${MAX.elements} gekürzt`);
   for (const e of arr(rawElements).slice(0, MAX.elements)) {
     if (!isObj(e) || !str(e.id) || e.id.length > MAX.id || has(e.id)) { problems.push(`${where}: Element ohne gültige id entfernt`); continue; }
     if (e.type === "arrow") { placed.push(e); continue; }
@@ -266,6 +267,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   const stations = new Set([...(board?.stations ?? []), ...elements.filter((e) => e.type !== "arrow").map((e) => e.id)]);
   const boxes = new Set([...(board?.boxes ?? []), ...elements.filter((e) => e.type === "box").map((e) => e.id)]);
   const kinds = { all, solid: stations, boxes };
+  if (arr(raw.lines).length > MAX.lines) problems.push(`${where}: zu viele Sätze, auf ${MAX.lines} gekürzt`);
   let lines = cleanLines(raw.lines, ids, all, lang, kinds);
   const title = str(raw.title, where);
   if (!lines.length) lines = [{ text: title, language: lang, reveal: [] }]; // Ersatzzeile in der Sprache der Lektion

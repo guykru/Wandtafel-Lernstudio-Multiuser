@@ -151,6 +151,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     },
     pointer(id, how) { if (mode === "story") motion.pointer(id, how); },
     rest() { motion.rest(); },
+    settle() { motion.settle(); },
     resume() { motion.resume(); },
     line(k, L, replay = false) {
       last = k; latest = null;

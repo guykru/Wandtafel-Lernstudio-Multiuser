@@ -224,7 +224,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
       const fresh = replaying ? [] : appear(k, w, rest);
       if (!replaying) tryAnim(rest);
       board.word(k, w, rest, fresh);
-      if (fresh.length) point(k, fresh, rest);
+      if (fresh.length) { for (const x of plan.lines[k].mentions) if (x.at <= w) mentioned.add(`${k}:${x.at}`); point(k, fresh, rest); } // Neues geht vor: eine verpasste Erwähnung wird nicht mehr nachgeholt
       else if (now === "story" && !replaying) mention(k, w);
     },
     // Satz k nochmals sprechen (calm): an der Tafel ändert sich nichts ausser Notiz und fettem Wort.
@@ -240,6 +240,8 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     afterStep() { if (plan) board.label(); },
     // Pause oder Unterbrechung: die Kreide hält still (kein Nachziehen, kein Antippen unterwegs).
     rest() { if (plan) board.rest(); },
+    // Von aussen unterbrochen: die Kreide ruht, nichts bleibt eingefroren.
+    settle() { if (plan) board.settle(); },
     // «Wiedergabe» nach der Pause: Strich und Kreide laufen weiter.
     resume() { if (plan) board.resume(); },
     stop() { unsay(); board.stop(); },

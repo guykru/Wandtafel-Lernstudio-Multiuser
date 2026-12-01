@@ -128,6 +128,7 @@ export function createMotion({ svg, textEl }) {
     },
     rest() { if (on) freeze(); else calm(); },
     resume() { thaw(); },
+    settle() { calm(); },
     end() { calm(); },
     stop() { land(); calm(); },
   };

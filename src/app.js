@@ -102,7 +102,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     return c;
   };
   // Solange ein Eintrag «in Arbeit» ist, jede Minute neu zeichnen: ein abgebrochener Lauf ändert nichts in der Datenbank, der Eintrag gilt aber nach 45 Minuten wieder als offen.
-  let staleTick = null; const stalePoll = () => { staleTick = null; if (!state.queue.some((q) => q.status === "working")) return; mapView?.refreshQueue?.(); state.current?.updateResearch?.(); staleTick = setTimeout(stalePoll, 60000); staleTick?.unref?.(); };
+  let staleTick = null; const stalePoll = () => { staleTick = null; mapView?.refreshQueue?.(); state.current?.updateResearch?.(); if (state.queue.some((q) => effectiveStatus(q, now()) === "working")) { staleTick = setTimeout(stalePoll, 60000); staleTick?.unref?.(); } }; // endet, sobald nichts mehr als «in Arbeit» gilt
   let drainTick = null; // solange abgearbeitet wird, jede Minute nachsehen: ein Lauf, der ohne Rückmeldung endet, fällt so trotzdem auf
   const drainPoll = () => { drainTick = null; if (!drain.active()) return; drain.update(); drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); };
   const drain = createDrain({ fire: () => queueRun.fire(), counts: queueCounts, now: () => now().getTime(), onState: (st) => {
