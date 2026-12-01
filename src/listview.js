@@ -36,7 +36,7 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
     const btn = el("button", String(l.title ?? ""), { type: "button", class: "linklike", translate: "no", "data-id": l.id });
     btn.addEventListener("click", () => onOpen(l.id));
     const first = el("td"); first.appendChild(btn); tr.appendChild(first);
-    tr.appendChild(el("td", isResearched(l) ? "Recherchiert" : "Schnellversion"));
+    tr.appendChild(el("td", (isResearched(l) ? "Recherchiert" : "Schnellversion") + (l.sourceType === "document" ? " · eigene Unterlage" : "")));
     tr.appendChild(el("td", `${seenCount(l, progress)} / ${stepsOf(l)}`));
     tr.appendChild(el("td", localDay(progress[l.id]?.lastVisit)));
     if (onDelete) { const td = el("td"); td.appendChild(trashBtn(el, l, onDelete)); tr.appendChild(td); }
@@ -78,6 +78,7 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
     // Mockup A: Zahl der Unterthemen und fällige Karten als Abzeichen, rechts Balken und «gesehen / Schritte»
     const k = node.children.length;
     if (k) { const b = el("span", String(k), { class: "badge topic-subs" }); b.appendChild(el("span", k === 1 ? " Unterthema" : " Unterthemen", { class: "sr-only" })); main.appendChild(b); }
+    if (l.sourceType === "document") main.appendChild(el("span", "eigene Unterlage", { class: "badge topic-own" }));
     const d = due?.get(l.id) ?? 0;
     if (d > 0) main.appendChild(el("span", d === 1 ? "1 Karte fällig" : `${d} Karten fällig`, { class: "badge topic-due" }));
     const seenN = seenCount(l, progress), all = stepsOf(l);

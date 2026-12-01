@@ -914,3 +914,8 @@ svg.board.narr-paused .draw text { opacity: 1 !important; }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"][data-chalk="arc"] .pointer .lift.lifting { animation: chalk-lift var(--hop, .5s) cubic-bezier(.45, 0, .55, 1); } }
 @keyframes chalk-tap-soft { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(5px, 5px); } }
 @keyframes chalk-lift { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(0, calc(-1 * var(--lift, 0px))) rotate(var(--tilt, 0deg)); } }
+/* Lektionen aus eigenen Unterlagen (1.12.2026): Dokument-Symbol unten links am Punkt, Abzeichen in der Liste */
+svg.map .node .own-mark circle { fill: var(--chalk); stroke: var(--board-dark); stroke-width: 1.5; }
+svg.map .node .own-mark path { fill: none; stroke: var(--board-dark); stroke-width: 1.6; stroke-linejoin: round; }
+.legend-item.own::before { width: 12px; height: 14px; border: 2px solid var(--chalk); border-radius: 2px 6px 2px 2px; background: none; }
+.badge.topic-own { border: 1px solid var(--chalk-dim); color: var(--chalk-dim); background: none; }

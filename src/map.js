@@ -154,7 +154,7 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   for (const l of pendingNodes) place(l.id, 20, 20);
   // Fortschritt: Anteil der gesehenen Schritte (nur Schritte, die es noch gibt)
   const seenOf = (l) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return { steps: n, seen: new Set((progress[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size }; };
-  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) ? "researched" : "quick", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
+  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) ? "researched" : "quick", own: l.sourceType === "document", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
   const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
@@ -190,12 +190,13 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
   const inX = (x) => Math.max(0, Math.min(W - MAP.nodeW, Math.round(x))), inY = (y) => Math.max(0, Math.min(H - MAP.nodeH, Math.round(y)));
   const lineEls = layout.links.map((l) => { const n = mk("line", l); svg.appendChild(n); return { n, l }; });
   for (const node of layout.nodes) {
-    const g = mk("g", { class: `node ${node.status}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
-    g.setAttribute("aria-label", `${node.title} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
+    const g = mk("g", { class: `node ${node.status}${node.own ? " own" : ""}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
+    g.setAttribute("aria-label", `${node.title}${node.own ? " – eigene Unterlage" : ""} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
     if (node.progress > 0) { // schmaler Balken unten im Punkt: so viel ist schon gesehen
       g.setAttribute("aria-label", `${g.getAttribute("aria-label")} – ${node.seen} von ${node.steps} Schritten gesehen`);
-      g.appendChild(mk("rect", { class: "bar", x: 10, y: MAP.nodeH - 9, width: Math.round((MAP.nodeW - 20) * node.progress), height: 4, rx: 2, "aria-hidden": "true" }));
+      const x0 = node.own ? 24 : 10; // neben dem Dokument-Symbol unten links
+      g.appendChild(mk("rect", { class: "bar", x: x0, y: MAP.nodeH - 9, width: Math.round((MAP.nodeW - 10 - x0) * node.progress), height: 4, rx: 2, "aria-hidden": "true" }));
     }
     const tip = mk("title", { translate: "no" }); tip.textContent = node.title; g.appendChild(tip); // voller Titel beim Überfahren
     const rows = titleLines(node.title);
@@ -207,6 +208,12 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
       mark.appendChild(mk("circle", { r: 11 }));
       mark.appendChild(mk("path", { d: "M-5 0.5 L-1.5 4 L5.5 -3.5" }));
       g.appendChild(mark);
+    }
+    if (node.own) { // Dokument-Symbol unten links: die Lektion stammt aus einer eigenen Unterlage (PDF, Text, Bilder)
+      const om = mk("g", { class: "own-mark", transform: `translate(8 ${MAP.nodeH - 8})`, "aria-hidden": "true" });
+      om.appendChild(mk("circle", { r: 12 }));
+      om.appendChild(mk("path", { d: "M-4.5 -6.5h5.5l3.5 3.5v9.5h-9z M1 -6.5v3.5h3.5" }));
+      g.appendChild(om);
     }
     let drag = null, moved = false, hold = null, held = false;
     if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «fertig»)
