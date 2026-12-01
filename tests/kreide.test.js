@@ -255,3 +255,11 @@ test("Stumm mitten in einer am Stück laufenden Lektion: Hinweis, dass sie am En
   $('[data-act="mute"]').click(); await tick();
   assert.match(win.document.body.textContent, /Ohne Ton hält die Wiedergabe am Ende des Schritts/);
 });
+test("Kreide verdeckt die Beschriftung nicht: beim Pfeil liegt sie hinter der Spitze, schräg nach unten (Rückmeldung Guy 1.12.2026)", async () => {
+  const { svg, player, timer, next } = setupNarr({ mutate: third });
+  player.go(0); await tick(); timer.advance(1700); await next(); timer.advance(900);
+  const chalk = () => svg.querySelector("g.pointer rect.chalk").getAttribute("transform");
+  assert.equal(chalk(), "rotate(145)", "Pfeil von links nach rechts: Kreide zeigt nach links unten, weg vom Zielkasten");
+  timer.advance(1500); await next(); timer.advance(400); // «Benutzer» gesprochen: die Kreide tippt den Kasten an
+  assert.equal(chalk(), "rotate(40)", "beim Antippen eines Kastens wie bisher nach rechts unten, aus dem Kasten heraus");
+});

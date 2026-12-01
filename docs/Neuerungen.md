@@ -249,3 +249,9 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Mockup:** https://claude.ai/artifact/AnUEm3VSUjmh9xxTscuUa1 (drei Varianten; Entscheid Guy: A «Ruhig unterstrichen»).
 - **Jetzt:** Verknüpfte Wörter bleiben in Kreidefarbe; nur der Unterstrich trägt die Farbe des Kastens. Satzzeichen, Anführungszeichen und Klammern werden nicht mehr mitmarkiert. Ein Begriff mit Erklärung hat eine Markierung (Unterstrich gepunktet) statt zwei. Die Sätze stehen enger (6 px statt 16 px), der aktuelle Satz hat links einen Strich in der Akzentfarbe. Hervorheben mit Maus oder Tastatur wie bisher. Ohne Bewegung, in beiden Designs.
 - Technik: `narrate.js` (`wrapWords` markiert nur den Kern eines Worts), `styles.css` (`.spoken p`, `.spoken .w.link`, `button.term:has(.w.link)`). Tests: `tests/erklaertext.test.js`. In Chrome (headless) in «Dunkel» und «Hell» angesehen.
+
+## Kreide verdeckt die Beschriftung nicht mehr (1.12.2026, PR 76)
+
+- **Anlass:** Am Ende eines Pfeils lag die Kreide schräg nach rechts unten – in den Zielkasten hinein, über dessen Unterzeile (Bild Guy: «Trinken / zur Beruhigung»).
+- **Jetzt:** Beim Nachziehen eines Pfeils liegt die Kreide hinter ihrer Spitze auf der Seite, von der der Pfeil kommt, schräg nach unten wie eine schreibende Hand; am Pfeilende bleibt sie so vor dem Kasten. Beim Antippen eines Kastens zeigt sie wie bisher nach rechts unten aus ihm heraus. Die Drehung geht in 0,25 s weich über; bei «Ruhiger Darstellung», ausgeschalteten Animationen und «Bewegung reduzieren» gibt es ohnehin keine Kreide bzw. keine Bewegung.
+- Technik: `narrate-motion.js` (`aim`, `trailing`). Test: `tests/kreide.test.js` (letzter Test). In Chrome (headless) am Bildschirmfoto kontrolliert.
