@@ -101,7 +101,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   const whilePaused = () => (paused ? new Promise((r) => resumeWaiters.push(r)) : Promise.resolve());
 
   async function speakClaude(lines, from, onLine, rate, alive) {
-    // Stücke bilden, dann in Aufrufe bis TTS_LIMIT packen
+    // Stücke bilden: jeder Satz ein eigener Aufruf (lange Sätze in Stücke bis TTS_LIMIT)
     const parts = [];
     lines.forEach((l, i) => { if (i >= from) for (const t of splitText(l.text)) parts.push({ text: t, language: speechLanguage(l), id: String(i) }); });
     let last = -1;
