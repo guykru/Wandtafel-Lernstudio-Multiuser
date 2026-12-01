@@ -132,7 +132,14 @@ Drei unabhängige Prüfer (Funktion, Recherche, Oberfläche), danach ein Nachpr�
 **Bewusst nicht umgesetzt**
 - «Wird jetzt recherchiert» steht weiter an Knopf und Balken (Text so bestellt).
 - Linien der Karte können weiterhin durch fremde Kästen laufen; «Karte aufräumen» hilft.
-- Überschriftenebenen, enge Beschriftungen an der Tafel, einheitliche Abzeichen in beiden Listen, kleine englische Unschärfen.
+- Überschriftenebenen, einheitliche Abzeichen in beiden Listen, kleine englische Unschärfen.
 - Keine Zuordnung einzelner Aussagen zu ihrer Quelle, keine Prüfung toter Links; Datum und Art einer Quelle stammen weiterhin vom Task.
 
 **Technik:** `schema.js` (`isProof`, `blockedSource`, `publicHttps`, `realDay`, Feld `downgraded`), `research-progress.js` (`runningSince`, `researchButton`; `state.kicked` ist eine Map), `sync.js` (`freshSwap`), `scene.js` (`keepVisible`), Klasse `narr-calm` am Wurzelelement. Tests: `tests/pruefung10a.test.js`, `pruefung10b.test.js`, `pruefung10c.test.js`. In Chrome (headless) an Bildschirmfotos kontrolliert: Listen und Lektion auf 390 px, Tafel-Rollen, Löschmodus, Legende. Nicht geprüft: echter Task mit dem neuen Text, echte Touch-Geräte, Safari, Firefox, Kästchengrösse im Bild.
+
+## Beschriftungen passen in die Kästen (1.12.2026)
+
+- **Fehler:** Ein langes Wort wie «Energieverbrauch» ragte über den Rand seines Kastens. Ein einzelnes Wort wurde nie umbrochen und erst ab 17 Zeichen gekürzt; der Kasten fasst in der Grundgrösse rund 12.
+- **Jetzt:** Eine zu breite Beschriftung wird kleiner gesetzt, bis sie mit 8 px Abstand zum Rand passt (höchstens auf 55 % der Grundgrösse; reicht das nicht, wird die Zeile gestaucht). Kurze Beschriftungen bleiben unverändert. Gilt für Kästen (auch mit Symbol und Unterzeile), freistehende Symbole, Rahmen und Notizen, in allen Designs.
+- Der Text bleibt ganz lesbar; gekürzt mit «…» wird wie bisher erst ab 17 Zeichen ohne Leerzeichen.
+- Technik: `scene.js` schätzt die Breite beim Zeichnen (`estWidth`, `fitFactor`) und misst im Browser nach, sobald die Schrift geladen ist (`fitLabels`, über eine Zeichenfläche, damit auch verborgene Elemente stimmen). Die Grösse steht als `--fit` am Text; `styles.css` rechnet `calc(24px * var(--fit, 1))`. Tests: `tests/beschriftung.test.js`. In Chrome (headless) in der Kreideschrift und im Design «Hell» nachgemessen: alle Beschriftungen innerhalb des Kastens.
