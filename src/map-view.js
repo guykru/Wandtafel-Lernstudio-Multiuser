@@ -222,7 +222,7 @@ export function createMapView(ctx) {
       else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });
     const fitZoom = () => MAP.w / (mapParts?.mapW ?? MAP.w);
-    const applyZoom = () => { const z = mapZoom ?? fitZoom(); svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * z)}%`; svg.style.setProperty("--zoom", String(z)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
+    const applyZoom = () => { const z = mapZoom ?? fitZoom(); svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * z)}%`; svg.style.setProperty("--zoom", String(Math.round(z * ((mapParts?.mapW ?? MAP.w) / MAP.w) * 1000) / 1000)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
     const zoomBy = (f) => { mapZoom = Math.max(Math.min(0.3, fitZoom() * 0.5), Math.min(3, (mapZoom ?? fitZoom()) * f)); /* sehr breite Karte: die Untergrenze liegt unter «ganze Karte» */ applyZoom(); };
     const zoomFit = () => { mapZoom = null; applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });

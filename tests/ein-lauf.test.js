@@ -47,12 +47,29 @@ test("Task-Text: ein hängender Eintrag gilt nach 45 Minuten wieder als offen (w
   const { readFileSync } = await import("node:fs");
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
   assert.doesNotMatch(text, /6 Stunden/);
-  assert.equal(text.match(/45 Minuten/g)?.length, 2);
+  assert.equal(text.match(/45 Minuten/g)?.length, 2); assert.match(text, /mehr als 15 Minuten in der Zukunft/);
 });
 
 test("Task-Text: Zeit in UTC aus einem Werkzeug; vor dem Speichern prüfen, ob der Eintrag noch dem eigenen Lauf gehört (Prüfer)", async () => {
   const { readFileSync } = await import("node:fs");
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  assert.match(text, /date -u/); assert.match(text, /schätze sie nie/);
-  assert.match(text, /nicht mehr dein Wert/);
+  assert.match(text, /date -u/); assert.match(text, /Schätze die Zeit nie/);
+  assert.match(text, /startedAt genau dein Wert/);
+});
+
+test("Task-Text, Prüfung 8: Eigentum vor jedem Schreiben und für jeden type; Zeit jedes Mal neu; Uhrzeit-Ausnahme eng; fremde Inhalte bis zum Laufende; unbelegt ersetzt nie Belegtes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(text, /Eigentum: Der Eintrag gehört dir nur, solange er existiert, status "working" hat und startedAt genau dein Wert ist/);
+  assert.match(text, /auch für "check"/);
+  assert.match(text, /Lies die Zeit dafür jedes Mal neu ab/);
+  assert.match(text, /genau diesen einen Befehl aus, unverändert und ohne Zusätze, so oft wie nötig, vor jedem Eintrag neu: date -u \+%Y-%m-%dT%H:%M:%SZ/);
+  assert.match(text, /die Uhrzeit holst du nie aus dem Web/);
+  assert.doesNotMatch(text, /z\. B\. «date -u» in der Shell/);
+  assert.match(text, /bis zum Ende des Laufs nur noch Einträge dieser beiden types/);
+  assert.match(text, /ersetzt du sie nie durch eine unbelegte Fassung/);
+  assert.match(text, /Websuche nicht verfügbar\./);
+  assert.match(text, /der mit dem jüngsten createdAt zuerst/);
+  assert.match(text, /wenn sie mit https:\/\/ beginnt und ein öffentlicher Hostname ist/);
+  assert.doesNotMatch(text, /kein brauchbares Material/);
 });

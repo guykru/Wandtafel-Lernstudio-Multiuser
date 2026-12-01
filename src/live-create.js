@@ -2,7 +2,7 @@
 // weitere Schritte wachsen in die offene Lektion hinein, am Schluss kommt der Anhang (Begriffe, Karten, Tipps, Probleme, Praxis).
 // Solange eine Lektion hier entsteht, gilt keine ihrer Zwischenfassungen als «neue Fassung» (siehe skip()).
 const READY = "Begriffe und Karteikarten sind da.";
-const WAITING = "Der Anhang der Lektion ist da (Begriffe, Karteikarten, Tipps). Er erscheint nach diesem Schritt.";
+const WAITING = "Der Anhang der Lektion ist da (Begriffe, Karteikarten, Tipps). Er erscheint, sobald die Wiedergabe anhält.";
 const MISSING = "Begriffe und Karteikarten kamen nicht an. «Neu erzeugen» im Menü «Mehr» holt sie nach.";
 // Lektionen aus einer eigenen Unterlage haben kein «Neu erzeugen».
 const MISSING_DOC = "Begriffe und Karteikarten kamen nicht an. Lies den Text nochmals ein, wenn du sie brauchst.";

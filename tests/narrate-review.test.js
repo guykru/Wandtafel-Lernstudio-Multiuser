@@ -10,7 +10,6 @@ import { findWord, wordsOf } from "../src/word-sync.js";
 import { placeNote, boxesOf } from "../src/narrate-board.js";
 
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-const cam = (svg) => svg.style.getPropertyValue("--cam-s");
 const rect = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const three = (raw) => { const s = raw.steps[0]; s.scene.elements.push({ type: "box", id: "c", col: 4, row: 0, label: "Gateway" }); s.lines.push({ text: "Zuletzt das Gateway hier.", language: "de", reveal: ["c"] }); };
@@ -40,11 +39,11 @@ test("flow in story: wartet nur auf die Pfeile des Satzes; endet der Satz vor de
 test("Zuordnung: ein Wort gehört nur einem Element; ganze Treffer zuerst, genau vor Wortanfang, gleiche Beschriftung → nächstes Vorkommen", () => {
   const els = [{ type: "box", id: "s", label: "Citrix StoreFront" }, { type: "box", id: "d", label: "Citrix Delivery Controller" }];
   const p = planStep({ lines: [{ text: "Citrix StoreFront leitet die Anfrage weiter.", reveal: ["d", "s"] }] }, els);
-  assert.deepEqual(p.lines[0].at, { d: -1, s: 0 }, "«Citrix» gehört zum ganzen Treffer, der Rückgriff aufs erste Wort findet kein freies Wort");
+  assert.deepEqual({ ...p.lines[0].at }, { d: -1, s: 0 }, "«Citrix» gehört zum ganzen Treffer, der Rückgriff aufs erste Wort findet kein freies Wort");
   assert.deepEqual(findWord("Server", wordsOf("Der Serverraum und der Server.")), { at: 4, len: 1 }, "genauer Treffer vor Wortanfang");
   const twins = [{ type: "box", id: "h1", label: "Host" }, { type: "box", id: "h2", label: "Host" }];
   const q = planStep({ lines: [{ text: "Ein Host und noch ein Host.", reveal: ["h1", "h2"] }] }, twins);
-  assert.deepEqual(q.lines[0].at, { h1: 1, h2: 5 });
+  assert.deepEqual({ ...q.lines[0].at }, { h1: 1, h2: 5 });
   const span = (l) => Array.from({ length: l.len }, (_, i) => l.at + i);
   for (const plan of [p, q]) { const used = plan.lines[0].links.flatMap(span); assert.equal(new Set(used).size, used.length); }
 });

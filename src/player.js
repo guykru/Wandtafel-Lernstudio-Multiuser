@@ -8,7 +8,7 @@ import { createNarrator } from "./narrate.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false,
+export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false, busy = () => false, onHold = () => {},
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
   narration = () => "classic", tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
@@ -125,7 +125,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (my !== token) return;
       speaking = false;
       // Von aussen unterbrochen (z. B. eine Antwort wird vorgelesen): Schritt gilt als angehalten.
-      if (result !== "done") { through = false; narr.rest(); pointAt(svg, null); if (isImage) pulseSpots(imageEl, []); setPlaying(false); return; }
+      if (result !== "done") { through = false; narr.settle(); pointAt(svg, null); if (isImage) pulseSpots(imageEl, []); setPlaying(false); return; }
       finished = true;
       narr.end();
       revealAll(svg);
@@ -140,7 +140,10 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      const wants = through || listenThrough() || (auto && !waitsForUser(step));
+      const going = through || listenThrough() || (auto && !waitsForUser(step));
+      // Wer die Demo gerade bedient, wird nicht weggeblättert: die Wiedergabe hält, «Wiedergabe» geht danach zum nächsten Schritt.
+      if (going && busy() && index < lastOf()) { gap = true; setPlaying(false); onHold(index); return; }
+      const wants = going;
       if (through && index >= lastOf()) { through = false; heard = true; } // am Stück angehört: am Schluss gilt wieder die normale Einstellung (heard: falls die Lektion noch wächst)
       const onward = wants && index < lastOf();
       ended = wants && !onward;
@@ -217,12 +220,12 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         // In der Pause wurde das Tempo geändert und die eingebaute Stimme spricht: sie kann es nicht übernehmen, also den Satz im neuen Tempo neu beginnen.
         // Die Claude-Stimme übernimmt es selbst (ein Neustart zählt zum Kontingent), ohne Stimme gibt es kein Tempo: dort einfach fortsetzen.
         if ((rate() !== spokenRate && voice.mode?.() === "system") || (!again && chosen() !== spokenMode)) go(index, Math.max(0, line), true);
-        else { setPlaying(true); voice.resume(); }
+        else { setPlaying(true); narr.resume(); voice.resume(); }
       }
-      else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
+      else if (tail && !playing) { narr.resume(); setPlaying(true); } // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
       else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
-    pause() { through = false; ended = false; heard = false; narr.rest(); if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
+    pause() { through = false; ended = false; heard = false; if (playing || tail) narr.rest(); if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
     replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),

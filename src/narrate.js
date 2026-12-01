@@ -23,7 +23,7 @@ export function planStep(step, elements) {
   const tints = new Map();
   const lines = (step?.lines ?? []).map((l) => {
     const words = wordsOf(l.text);
-    const at = {}, links = [], taken = new Set();
+    const at = Object.create(null), links = [], taken = new Set(); // ohne Prototyp: ids wie «constructor» sind gewöhnliche Schlüssel
     const ids = [...new Set(l.reveal ?? [])].filter((id) => byId.has(id));
     for (const id of ids) at[id] = -1;
     // Ein Wort gehört nur einem Element: zuerst ganze Treffer (genau, dann Wortanfang), der Rückgriff aufs erste Wort nur bei freien Wörtern.
@@ -87,7 +87,7 @@ const visible = (g) => !!g && !g.classList.contains("hidden") && !g.classList.co
 // mode(): gewählte Einstellung; tr: Übersetzung für Texte an der Tafel; onReplay(k): Satz k nochmals sprechen (calm).
 export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) => t, onReplay = () => {} }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
-  let plan = null, now = "classic", cur = -1, spans = [], said = [], shown = new Set(), aim = null, replaying = false, waiting = null; // waiting: Animation des Satzes, die auf ihr Ziel wartet
+  let plan = null, now = "classic", cur = -1, spans = [], said = [], shown = new Set(), mentioned = new Set(), aim = null, replaying = false, waiting = null; // waiting: Animation des Satzes, die auf ihr Ziel wartet
   const board = createBoard({ svg, textEl, tr, onReplay: (k) => onReplay(k), lineOf: (id) => lineOf(id) });
   // Hauptschalter «Animationen in Lektionen» aus (app.js setzt dann alle no-anim-Klassen): keine Bewegung, also calm.
   const root = () => doc.documentElement?.classList;
@@ -135,14 +135,17 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     const L = plan.lines[k];
     const last = fresh.filter((id) => plan.byId.get(id)?.type !== "arrow").at(-1) ?? fresh.at(-1) ?? null;
     const f = L.focus && visible(byId(svg, L.focus)) ? L.focus : null;
-    const target = f ?? last ?? (now === "story" ? aim : null);
+    const target = f ?? last ?? (now === "story" && visible(byId(svg, aim)) ? aim : null); // die Kreide ruht nur auf etwas, das noch dasteht
     // story: einen eben erschienenen Pfeil zieht die Kreide nach (sein Strich läuft bis zum Satzende).
     const arrow = now === "story" ? fresh.find((id) => plan.byId.get(id)?.type === "arrow") ?? null : null;
     if (target !== aim || arrow || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; pointAt(svg, target); board.pointer(target, { arrow, rest }); }
   }
   // story: Das Wort nennt ein Element, das schon dasteht – die Kreide fliegt hin und tippt es an.
   function mention(k, w) {
-    const m = plan.lines[k]?.mentions.find((x) => x.at === w && visible(byId(svg, x.id)));
+    // Auch ein Wort, das die Stimme nicht einzeln gemeldet hat, zählt (die jüngste offene Erwähnung); jede nur einmal.
+    const open = (plan.lines[k]?.mentions ?? []).filter((x) => x.at <= w && !mentioned.has(`${k}:${x.at}`));
+    for (const x of open) mentioned.add(`${k}:${x.at}`);
+    const m = open.filter((x) => visible(byId(svg, x.id))).at(-1);
     if (!m) return;
     aim = m.id; pointAt(svg, m.id); board.pointer(m.id);
   }
@@ -160,6 +163,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     waiting = null;
     const flow = w.anim.type === "flow" && now === "story";
     playAnim(svg, w.anim, { span: !flow ? undefined : force ? 600 * Math.max(1, w.anim.along?.length ?? 1) : rest });
+    if (w.anim.type === "swap" && aim && !visible(byId(svg, aim))) point(w.k, []); // das Gezeigte ist verblasst: die Kreide geht weg
   }
 
   // Hervorheben: Maus oder Fokus auf dem Wort → Element, und umgekehrt.
@@ -179,7 +183,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     // Neuer Schritt (nach dem Zeichnen und dem Text): Plan, Farbtöne, Wörter.
     prepare(step, elements, image = false) {
       board.reset();
-      cur = -1; spans = []; said = []; shown = new Set(); aim = null; replaying = false; waiting = null;
+      cur = -1; spans = []; said = []; shown = new Set(); mentioned = new Set(); aim = null; replaying = false; waiting = null;
       now = image ? "classic" : resolve();
       if (now === "classic") { plan = null; svg.removeAttribute("data-narr"); return; }
       svg.setAttribute("data-narr", now);
@@ -196,7 +200,8 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     // Sätze vor «upto» stehen schon (Spulen, Sprung, show): ohne Takt.
     quiet(upto) {
       if (!plan) return;
-      for (let k = 0; k < Math.min(upto, plan.lines.length); k++) finish(k, true);
+      // Nur vermerken: den Stand der Tafel (auch Verblasstes eines Vorher/Nachher) hat der Player schon Satz für Satz gesetzt.
+      for (let k = 0; k < Math.min(upto, plan.lines.length); k++) for (const id of Object.keys(plan.lines[k].at)) shown.add(`${k}:${id}`);
     },
     // Satz k beginnt: was davor kam, steht ganz; Elemente ohne Wort erscheinen jetzt.
     line(k) {
@@ -219,7 +224,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
       const fresh = replaying ? [] : appear(k, w, rest);
       if (!replaying) tryAnim(rest);
       board.word(k, w, rest, fresh);
-      if (fresh.length) point(k, fresh, rest);
+      if (fresh.length) { for (const x of plan.lines[k].mentions) if (x.at <= w) mentioned.add(`${k}:${x.at}`); point(k, fresh, rest); } // Neues geht vor: eine verpasste Erwähnung wird nicht mehr nachgeholt
       else if (now === "story" && !replaying) mention(k, w);
     },
     // Satz k nochmals sprechen (calm): an der Tafel ändert sich nichts ausser Notiz und fettem Wort.
@@ -235,6 +240,10 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     afterStep() { if (plan) board.label(); },
     // Pause oder Unterbrechung: die Kreide hält still (kein Nachziehen, kein Antippen unterwegs).
     rest() { if (plan) board.rest(); },
+    // Von aussen unterbrochen: die Kreide ruht, nichts bleibt eingefroren.
+    settle() { if (plan) board.settle(); },
+    // «Wiedergabe» nach der Pause: Strich und Kreide laufen weiter.
+    resume() { if (plan) board.resume(); },
     stop() { unsay(); board.stop(); },
   };
 }

@@ -38,8 +38,6 @@ export async function showSettings(ctx) {
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
   // Am Stück (Standard seit 30.11.2026): die Wiedergabe läuft bis zum Schluss; die beiden Schalter darunter gelten nur, wenn das aus ist.
   const through = h("input", { id: "set-listen-through", type: "checkbox" }); through.checked = s.listenThrough !== false;
-  const lockPlay = () => { for (const box of [auto, pauseDemo]) box.disabled = through.checked; };
-  through.addEventListener("change", lockPlay); lockPlay();
   // Erzählmodus (30.11.2026): wie Schrift, Stimme und Tafel zusammenspielen. Unbekannte Werte gelten als Erzählmodus.
   const NARR = [["story", "Erzählmodus (mit Bewegung)"], ["calm", "Ruhig: Satz am Kasten"], ["classic", "Wie bisher (pro Satz)"]];
   const narrNow = NARR.some(([v]) => v === s.narration) ? s.narration : "story";
@@ -51,6 +49,9 @@ export async function showSettings(ctx) {
   const voiceSel = h("select", { id: "set-voice" });
   for (const m of ["claude", "system", "off"]) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = ["claude", "system", "off"].includes(s.voice) ? s.voice : "claude";
+  // «Am Stück» gilt nur mit Stimme: ohne Stimme zählen die beiden Schalter darunter und bleiben bedienbar.
+  const lockPlay = () => { for (const box of [auto, pauseDemo]) box.disabled = through.checked && voiceSel.value !== "off"; };
+  through.addEventListener("change", lockPlay); voiceSel.addEventListener("change", lockPlay); lockPlay();
   const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
   const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Karte" }), h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }));
   headSel.value = s.mapHeader === "full" ? "full" : "compact"; // Standard: kompakt

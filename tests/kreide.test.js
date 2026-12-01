@@ -32,13 +32,13 @@ test("Kreide fliegt beim Wort zum erwähnten Element und tippt es an", async () 
   assert.ok(el(svg, "a").classList.contains("tapped"));
   assert.ok(svg.querySelector("g.pointer g.hand rect.chalk"));
 });
-test("Pause beendet das Nachziehen sofort (Prüfer W2)", async () => {
+test("Pause hält das Nachziehen sofort an (kein Gleiten in der Pause)", async () => {
   const { svg, player, timer, next } = setupNarr();
   player.go(0); await tick(); timer.advance(1700); await next(); timer.advance(900);
   assert.ok(ptr(svg).classList.contains("writing"));
   player.pause();
-  assert.equal(ptr(svg).classList.contains("writing"), false);
-  assert.equal(ptr(svg).style.transition, "");
+  assert.ok(svg.classList.contains("narr-paused"));
+  assert.equal(ptr(svg).style.transition, "none");
 });
 test("Erwähnungen: nur ganze Wörter und Namen ab 4 Zeichen; nicht in Sätzen mit eigenem Zeigeziel (Prüfer K1, K2)", async () => {
   const raw = sampleLesson(); const st = raw.steps[0];
@@ -222,10 +222,11 @@ test("Ton wieder ein gilt sofort: der laufende Satz wird wieder gesprochen", asy
 test("Stumm in der Pause: «Wiedergabe» setzt danach ohne Ton fort", async () => {
   const { synth, $ } = await speaking();
   $('[data-act="play"]').click(); await tick();            // Pause
+  const cancelled = synth.cancelled;
   $('[data-act="mute"]').click(); await tick();
-  const cancelled = synth.cancelled, spoken = synth.spoken.length;
-  $('[data-act="play"]').click(); await tick(); await tick();
   assert.ok(synth.cancelled > cancelled, "die angehaltene Lesung wird abgebrochen, nicht fortgesetzt");
+  const spoken = synth.spoken.length;
+  $('[data-act="play"]').click(); await tick(); await tick();
   assert.equal(synth.spoken.length, spoken);
   assert.match($('[data-act="play"]').textContent, /Pause/);
 });

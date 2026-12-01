@@ -10,7 +10,7 @@ const STUCK = STALE_MS + 60000; // ändert sich so lange gar nichts (ein Eintrag
 const MAX_ATTEMPTS = 10;     // Startversuche je «Jetzt abarbeiten» (jeder zählt, auch «unclear»): kein endloses Neustarten
 
 export function createDrain({ fire, counts, now, onState = () => {} }) {
-  let on = false, waiting = false, firedAt = 0, lastBusy = 0, lastChange = 0, sig = "", seen = false, adopted = false, revived = false, before = new Set(), errAtStart = 0, runs = 0, attempts = 0;
+  let on = false, waiting = false, firedAt = 0, lastBusy = 0, lastChange = 0, sig = "", seen = false, adopted = false, revived = false, away = new Map(), before = new Set(), errAtStart = 0, runs = 0, attempts = 0;
   const sigOf = (c) => `${c.open}|${c.working}|${c.error ?? 0}|${(c.openIds ?? []).join(",")}`;
   // Arbeitet schon ein Lauf (der reguläre oder einer aus einem anderen Fenster), wird er abgewartet statt ein zweiter gestartet.
   const adopt = (c) => { before = new Set(c.openIds); seen = true; adopted = true; waiting = true; firedAt = lastBusy = lastChange = now(); sig = sigOf(c); report(c); };
@@ -21,7 +21,7 @@ export function createDrain({ fire, counts, now, onState = () => {} }) {
     if (c.working && !force) { adopt(c); return; }
     if (attempts >= MAX_ATTEMPTS) { end("limit", { open: c.open }); return; }
     attempts++;
-    before = new Set(c.openIds); seen = false; adopted = false; waiting = false; revived = false;
+    before = new Set(c.openIds); seen = false; adopted = false; waiting = false; revived = false; away = new Map();
     const r = await fire();
     if (!on) return;
     if (r === "started") runs++;
@@ -38,9 +38,12 @@ export function createDrain({ fire, counts, now, onState = () => {} }) {
     const t = now();
     const sg = sigOf(c);
     if (sg !== sig) { if (t - lastChange >= STALE_MS - 5 * 60000) revived = true; sig = sg; lastChange = t; } // nach langer Stille tut sich etwas: ein hängender Eintrag gilt wieder als offen
+    const open = new Set(c.openIds);
+    // Ein Eintrag, der lange weg war («in Arbeit») und wieder offen ist, stammt aus einem abgebrochenen Lauf: neu starten statt «Stillstand» –
+    // auch wenn sich inzwischen anderes geändert hat (Prüfung 8).
+    for (const id of before) { if (!open.has(id)) { if (!away.has(id)) away.set(id, t); } else if (away.has(id)) { if (t - away.get(id) >= STALE_MS - 5 * 60000) revived = true; away.delete(id); } }
     const stuck = t - lastChange >= STUCK; // ein hängender Eintrag zählt nicht als Arbeit
     if (c.working && !stuck) { seen = true; lastBusy = t; report(c); return; }
-    const open = new Set(c.openIds);
     const progressed = [...before].some((id) => !open.has(id)); // gezählt an den Einträgen vom Start: neue Aufträge stören nicht
     if ((seen || progressed) && (t - lastBusy >= QUIET || stuck)) {
       if (!progressed && !adopted && !revived) { end("stalled", { open: c.open }); return; } // ein fremder, abgewarteter Lauf zählt nicht als Stillstand

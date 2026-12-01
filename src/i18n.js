@@ -3,6 +3,23 @@
 // wie sie sind: Bereiche mit translate="no" werden übersprungen, und es zählt nur der ganze Text eines Elements.
 const ATTRS = ["placeholder", "aria-label", "title", "aria-valuetext"];
 
+// Ein Text: zuerst das Wörterbuch, dann die Muster. Zusammengesetzte Meldungen («Der Auftrag steht in der Warteschlange. Der Lauf ist gestartet. …»)
+// gelten als übersetzt, wenn sich beide Hälften an einer Satzgrenze einzeln übersetzen lassen (Prüfung 8).
+export function lookup(dict, patterns, k, whole = false) {
+  const hit = dict.get(k);
+  if (hit !== undefined) return hit;
+  for (const [re, to] of patterns) {
+    const m = k.match(re);
+    if (m) return to.replace(/\$(\d)/g, (_, d) => m[Number(d)] ?? "");
+  }
+  if (whole || k.length > 400) return null;
+  for (let i = k.indexOf(". "); i > 0; i = k.indexOf(". ", i + 1)) {
+    const a = lookup(dict, patterns, k.slice(0, i + 1), true); if (a === null) continue;
+    const b = lookup(dict, patterns, k.slice(i + 2), true); if (b !== null) return `${a} ${b}`;
+  }
+  return null;
+}
+
 export function createTranslator(root, dict = new Map(), patterns = []) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
@@ -10,18 +27,8 @@ export function createTranslator(root, dict = new Map(), patterns = []) {
   const attrs = new Map();   // Element -> Map(Attribut -> { de, en })
   let on = false, observer = null;
 
-  const translate = (s) => {
-    const k = s.trim();
-    if (!k) return null;
-    const hit = dict.get(k);
-    // Ersatz immer über eine Funktion: Zeichen wie $& im Seitentext bleiben wörtlich.
-    if (hit !== undefined) return s.replace(k, () => hit);
-    for (const [re, to] of patterns) {
-      const m = k.match(re);
-      if (m) { const out = to.replace(/\$(\d)/g, (_, d) => m[Number(d)] ?? ""); return s.replace(k, () => out); }
-    }
-    return null;
-  };
+  // Ersatz immer über eine Funktion: Zeichen wie $& im Seitentext bleiben wörtlich.
+  const translate = (s) => { const k = s.trim(), en = k ? lookup(dict, patterns, k) : null; return en === null ? null : s.replace(k, () => en); };
   const skipped = (el) => !el || !!el.closest?.('[translate="no"]');
 
   function textNode(n) {
