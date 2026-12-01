@@ -105,14 +105,13 @@ export function renewBox(ctx) {
       "Gesehene Schritte beginnen neu, der Kartenstand bleibt.", "Recherchierte Lektionen, eigene Unterlagen und Lektionen mit eigenen Bildern bleiben, wie sie sind."], () => start(), nowBtn);
   });
   // Zeigt das Ergebnis; false, wenn dieser Kasten nicht mehr angezeigt wird (dann zeigt es der nächste).
-  const show = (r) => {
-    if (!msg.isConnected) return false;
+  const fill = (r) => {
     sentences(msg, [`${r.stopped ? "Angehalten" : "Fertig"}: ${r.done === 1 ? "1 Lektion" : `${r.done} Lektionen`} neu erzeugt.`,
       r.kept ? (r.kept === 1 ? "1 Lektion kam unvollständig an und bleibt, wie sie war." : `${r.kept} Lektionen kamen unvollständig an und bleiben, wie sie waren.`) : "",
       r.skipped ? (r.skipped === 1 ? "1 Lektion wurde inzwischen geändert oder gelöscht und übersprungen." : `${r.skipped} Lektionen wurden inzwischen geändert oder gelöscht und übersprungen.`) : "",
       ...(r.error ? ["Abgebrochen:", messageOf(r.error)] : [])]); // je Satz ein Element: der Grund wird für sich übersetzt
-    return true;
   };
+  const show = (r) => { if (!msg.isConnected) return false; fill(r); return true; };
   const attach = () => { if (run) { run.onChange = () => label(); run.show = (r) => { label(); return show(r); }; } };
   async function start() {
     if (run) return;
@@ -138,7 +137,7 @@ export function renewBox(ctx) {
     if (!mine.show?.(r)) last = r;
   }
   // Ein neuer Kasten hängt sich an einen laufenden Lauf an (nach einem Wechsel der Ansicht) und zeigt dessen Ergebnis.
-  if (run) attach(); else if (last) { show(last); last = null; }
+  if (run) attach(); else if (last) { fill(last); last = null; } // der Kasten hängt beim Aufbau noch nicht im Dokument: ohne Prüfung füllen
   label();
   return h("section", { id: "renew-all", class: "renew-all", "aria-labelledby": "renew-head" },
     h("h3", { id: "renew-head", text: "Alle Lektionen erneuern" }),

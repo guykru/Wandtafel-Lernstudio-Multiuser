@@ -1,4 +1,5 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
+import { effectiveStatus } from "./queue.js";
 import { rate } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
@@ -325,7 +326,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         for (const t of parts) await db.doc(`queueText/${q.id}_${t.part}`).set({ queueId: q.id, part: t.part, text: t.text.slice(0, TEXT_PART) });
         // Sicherheit (Prüfung 5): Aufträge aus einer Datei laufen nicht von selbst; «Nochmals versuchen» gibt sie frei.
         const item = { id: q.id, type: q.type, status: "error", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
-        for (const k of ["topic", "url", "lessonId", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, 2000);
+        for (const k of ["topic", "url", "lessonId", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, k === "topic" ? 200 : 2000);
         // Sicherheit (Prüfung 6): Länge, Sprache und Version nur mit erlaubten Werten; das Profil ist das eigene (es fliesst in den Auftrag an Claude)
         if (QUEUE_ALLOWED.length.includes(q.length)) item.length = q.length;
         if (QUEUE_ALLOWED.language.includes(q.language)) item.language = q.language;
@@ -363,7 +364,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (!ready) return;
         const ref = db.doc(`progress/${lessonId}`);
         // unter der Sperre: der Kartenstand bleibt, auch einer, den ein anderes Fenster eben geschrieben hat
-        await locked(ref, async () => { if (keep(await readDoc(ref)).cards) await ref.update({ seen: [], lastVisit: "" }); else await ref.delete(); });
+        // Liefert, ob es gesehene Schritte gab (dann muss die Landkarte neu zeichnen).
+        let had = false;
+        await locked(ref, async () => { const cur = await readDoc(ref); had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "" }); else await ref.delete(); });
+        return had;
       });
     },
     // Die Anleitung «In der Praxis» kommt in die Fassung, die jetzt gespeichert ist – nicht in die, die beim Öffnen galt.
@@ -487,7 +491,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       return id;
     },
     // Vorrang für einen wartenden Auftrag (aus der Lektion): nur dieses Feld, nur solange er offen ist.
-    async prioritize(id) { if (!ready) NO_DB(); const q = await one(`queue/${id}`); if (!q || q.status !== "open") return false; await db.doc(`queue/${id}`).update({ first: true }); return true; },
+    async prioritize(id) { if (!ready) NO_DB(); const q = await one(`queue/${id}`); if (!q || ["done", "error"].includes(q.status) || effectiveStatus(q, now()) !== "open") return false; await db.doc(`queue/${id}`).update({ first: true }); return true; }, // auch ein hängender Eintrag (gilt wieder als offen)
     listQueue: () => all("queue"),
     async removeQueue(id) {
       if (!ready) NO_DB();
@@ -501,7 +505,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) NO_DB();
       const q = await one(`queue/${id}`);
       if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
-      const { error, startedAt, finishedAt, ...rest } = q;
+      const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
       await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
     },
     // Erledigte Einträge bleiben nicht liegen.

@@ -11,7 +11,7 @@ import { regenPart, takeFlash } from "./lesson-regen.js"; import { renderCommand
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
-import { queueLabel } from "./queue.js";
+import { queueLabel, effectiveStatus } from "./queue.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
@@ -59,7 +59,7 @@ export function showLesson(ctx) {
     if (pending && canBoost(pending)) research.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe"; else research.removeAttribute("title");
   };
   // Wartet die Lektion schon ohne Vorrang (z. B. aus «Alle Lektionen erneuern»), gibt ihr der Klick den Vorrang.
-  const canBoost = (q) => q.status === "open" && !q.first && ["research", "refresh", "check"].includes(q.type);
+  const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && !q.first && ["research", "refresh", "check"].includes(q.type);
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
   cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
