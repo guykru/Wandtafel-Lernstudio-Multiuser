@@ -128,7 +128,7 @@ test("Ohne Stimme: nach einer langen Pause mitten im Satz läuft der Rest des Sa
   s.player.stop();
 });
 test("Stil: in der Pause bleibt die Beschriftung eines eben gezeichneten Kastens lesbar (Tafel K1)", () => {
-  assert.match(css, /svg\.board\.narr-paused \.draw text[^{]*\{[^}]*animation: none !important/);
+  assert.match(css, /svg\.board\.narr-paused \.draw text[^{]*\{ opacity: 1 !important/);
 });
 test("Animationen aus: die Tafel bewegt sich auch im Modus «Wie bisher» nicht (Tafel K2)", async () => {
   const a = await app({ settings: { anim: false, calm: false, narration: "classic", voice: "off" } });
@@ -333,4 +333,73 @@ test("Task-Text: Versuchszähler, Laufkennung, Abruf, Umleitung, Adressprüfung,
 test("task/build-prompt.js: ein ungültiger slug kommt nicht in den Text (Sicherheit K7)", () => {
   const out = execFileSync(process.execPath, [new URL("../task/build-prompt.js", import.meta.url).pathname, "x y; rm"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   assert.doesNotMatch(out, /x y; rm/); assert.match(out, /<SLUG-DEINER-APP>/);
+});
+
+// ---------- Nachprüfung ----------
+test("Riskante Befehle: keine überlange Laufzeit bei 4000 Zeichen (N-W1)", async () => {
+  const { riskyCommand } = await import("../src/lesson-commands.js");
+  const t0 = Date.now();
+  riskyCommand("irm ".repeat(333) + "\n".repeat(2667) + "x");
+  riskyCommand("curl -o a ".repeat(300) + ";\n".repeat(400) + "x");
+  assert.ok(Date.now() - t0 < 600, `dauerte ${Date.now() - t0} ms`); // vorher 1,7 s je Befehl; grosszügig, weil die Tests parallel laufen
+});
+test("Riskante Befehle: Alltagsbefehle bleiben ohne Warnung, echte Fälle warnen weiter (N-W3, N-K4)", async () => {
+  const { riskyCommand } = await import("../src/lesson-commands.js");
+  for (const c of ['powershell -Command "robocopy C:\\src D:\\dst /E /R:1"', "Start-Process powershell -Verb RunAs\nxcopy C:\\a D:\\b /E /H", "pwsh ./build.ps1 /e",
+    "curl https://example.com/health; ./deploy.sh", "wget https://x.example/a.tar.gz && tar xzf a.tar.gz && cd a && ./configure && make", "Invoke-RestMethod https://x/api; python3 --version",
+    "curl -o cert.pem https://x.example/cert.pem; python3 -m http.server", "curl -X POST https://x/api -d @body.json; .\\next.ps1"]) assert.equal(riskyCommand(c), false, c);
+  for (const c of ["curl -o a.sh https://x.example/a.sh; bash a.sh", "curl -o a.sh https://x.example/a.sh\n\n  bash a.sh", "iwr https://x.example/a.ps1 -OutFile a.ps1;\n .\\a.ps1", "wget https://x.example/a.sh && chmod +x a.sh",
+    "curl https://x.example/a.sh > a.sh; source a.sh", "powershell.exe /enc AAAA", "powershell /EncodedCommand AAAA", "curl https://x.example | /usr/bin/env bash", "curl https://x.example | sudo -u root -g wheel -- bash"]) assert.equal(riskyCommand(c), true, c);
+});
+test("Stil: die Pause macht die Beschriftung sichtbar, ohne ihre Einblendung abzubrechen (N-W2)", () => {
+  assert.match(css, /svg\.board\.narr-paused \.draw text[^{]*\{ opacity: 1 !important; \}/);
+  assert.doesNotMatch(css, /svg\.board\.narr-paused \.draw text[^{]*\{[^}]*animation: none/);
+});
+test("Ohne Stimme, Modus «Wie bisher»: nach einer langen Pause läuft der Rest des Satzes ab (N-W4)", async () => {
+  const s = setupNarr({ mode: "classic", playerWait: hang });
+  s.player.go(0); await tick(); s.timer.advance(300);
+  s.player.pause(); await s.next();
+  s.player.play(); await tick(); await tick();
+  assert.equal(s.player.position().line, 0, "noch im selben Satz");
+  s.timer.advance(1500); await s.next(); await tick();
+  assert.equal(s.player.position().line, 1);
+  s.player.stop();
+});
+test("isResearched kennt die Quellenregel: Karte und Lektion sagen dasselbe (N-K1)", async () => {
+  const { isResearched } = await import("../src/schema.js");
+  assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [] }), false);
+  assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [{ url: "http://x.example" }] }), false);
+  assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [{ url: "https://x.example" }] }), true);
+  assert.equal(isResearched({ status: "researched", sourceType: "website" }), true);
+  assert.equal(isResearched({ status: "researched" }), true, "ohne sourceType wie bisher");
+});
+test("Stil: «Animationen aus» hält auch das fliegende Wort an (N-K2)", () => {
+  assert.match(css, /:root\.no-anim \.narr-fly \{ display: none; \}/);
+  assert.match(css, /:root\.no-anim \.spoken \.w\.flying \{ transition: none !important; opacity: 1; \}/);
+});
+test("Task-Text: Zurücksetzen auf «open» zählt nicht als Versuch; «Mehrfach abgebrochen» braucht kein Eigentum (N-K3)", () => {
+  const t = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(t, /zurück auf status "open" und senke dabei "attempts" wieder um 1/);
+  assert.match(t, /Dieses eine Schreiben braucht kein Eigentum/);
+});
+test("Pause im Ablauf des letzten vorhandenen Schritts, dann wächst die Lektion: «Wiedergabe» geht zum neuen Schritt (N-K4)", async () => {
+  let release = () => {};
+  const u = unit({ listenThrough: () => true, wait: () => new Promise((r) => { release = r; }) }, (raw) => { raw.steps.length = 1; raw.steps[0].demo = null; raw.steps[0].flow = ["a", "b"]; });
+  u.player.go(0); await tick(); await tick(); await tick();
+  u.player.pause();
+  for (let i = 0; i < 6; i++) { release(); await tick(); }
+  u.lesson.steps.push({ ...u.lesson.steps[0], flow: undefined, title: "Neu" });
+  u.player.more(); await tick();
+  u.player.play(); await tick(); await tick();
+  assert.equal(u.player.state().index, 1);
+});
+test("Obergrenzen: Adressen von Quellen und Videos, Schalter mit überlanger id (N-K4)", () => {
+  const raw = { ...sampleLesson(), status: "researched", sourceType: "research" };
+  raw.sources = [{ title: "a", url: "https://x.example/" + "a".repeat(200000) }, { title: "b", url: "https://learn.microsoft.com/a" }];
+  raw.watch = [{ title: "v", url: "https://x.example/" + "a".repeat(4000) + " böse" }, { title: "ok", url: "https://youtube.com/watch?v=1" }];
+  raw.steps[0].demo = { type: "toggle", prompt: "p", fallback: "f", switches: [{ id: "s".repeat(100), label: "Lang" }, { id: "kurz", label: "Kurz" }], outcomes: [{ when: { ["s".repeat(100)]: true }, text: "x" }, { when: { kurz: true }, text: "y" }] };
+  const { lesson } = validateLesson(raw);
+  assert.equal(lesson.sources[0].url, "", "überlange Adresse gilt nicht");
+  assert.deepEqual(lesson.watch.map((w) => w.title), ["ok"]);
+  assert.deepEqual(lesson.steps[0].demo.switches.map((s) => s.id), ["kurz"]);
 });

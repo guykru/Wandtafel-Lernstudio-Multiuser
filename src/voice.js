@@ -59,7 +59,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   let active = null;          // Stimme, die gerade wirklich spricht: "claude" | "system" | null
   let utterance = null;       // Referenz halten, sonst verliert Chrome das onend
   // Wort-Takt: echte Wortgrenzen (eingebaute Stimme) oder eine Schätzung, die mit der Pause anhält.
-  let halted = false; // im laufenden stummen Satz wurde pausiert
+  let halted = false, lineClock = null; // im laufenden stummen Satz wurde pausiert; lineClock: seine Dauer, hält mit der Pause an
   let wordCb = null, clockNow = null, pace = MS_PER_CHAR, paceRate = 1, lastWord = "";
   const report = (i, k, rest) => { const key = `${i}:${k}`; if (wordCb && key !== lastWord) { lastWord = key; wordCb(i, k, rest); } };
   const stopWords = () => { clockNow?.stop(); clockNow = null; };
@@ -170,11 +170,14 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       onLine(i);
       const ms = Math.max(1500, lines[i].text.length * 60);
       startWords(i, lines[i].text, ms); halted = false;
+      // Eigene Uhr für die Satzdauer (die Wortuhr gibt es nur im Erzählmodus): sie hält mit der Pause an.
+      lineClock?.stop(); lineClock = createWordClock({ words: [], durationMs: ms, timer }); lineClock.start(); if (paused) lineClock.pause();
       await wait(ms);
       await whilePaused(); // Pause im letzten Satz: der Schritt gilt erst nach «Wiedergabe» als fertig
       if (!alive()) return;
       // Die Pause hielt den Wort-Takt an, die Satzdauer lief weiter: was vom Satz noch fehlt, läuft jetzt ab.
-      for (let n = 0, left = clockNow?.remaining() ?? 0; halted && n < 5 && left > 0 && alive(); n++, left = clockNow?.remaining() ?? 0) { await wait(left); await whilePaused(); }
+      for (let n = 0, left = lineClock.remaining(); halted && n < 5 && left > 0 && alive(); n++, left = lineClock.remaining()) { await wait(left); await whilePaused(); }
+      lineClock.stop();
       if (!alive()) return;
     }
   }
@@ -264,11 +267,11 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     },
     stop() { silence(); halt(); },
     pause() {
-      paused = true; halted = true; clockNow?.pause();
+      paused = true; halted = true; clockNow?.pause(); lineClock?.pause();
       try { if (active === "claude") tts.pause(); else if (active === "system") synth.pause(); } catch { /* egal */ }
     },
     resume() {
-      paused = false; resumeWaiters.splice(0).forEach((r) => r()); clockNow?.resume();
+      paused = false; resumeWaiters.splice(0).forEach((r) => r()); clockNow?.resume(); lineClock?.resume();
       try { if (active === "claude") tts.resume(); else if (active === "system") synth.resume(); } catch { /* egal */ }
     },
   };

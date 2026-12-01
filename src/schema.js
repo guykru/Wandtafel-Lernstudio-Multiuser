@@ -15,7 +15,8 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const int = (v) => (Number.isInteger(v) ? v : null);
 
 // «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» zählt nie dazu.
-export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true;
+export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true
+  && (l.sourceType !== "research" || (Array.isArray(l.sources) && l.sources.some((x) => typeof x?.url === "string" && /^https:\/\//.test(x.url)))); // wie validateLesson: Recherche nur mit Quelle
 
 export function normalizeTitle(s) {
   return str(s).trim().replace(/\s+/g, " ").toLowerCase();
@@ -120,8 +121,8 @@ const takeawayOf = (raw) => (str(raw.takeaway).trim() ? { takeaway: raw.takeaway
 function cleanDemo(raw, ids) {
   if (!isObj(raw)) return null;
   if (raw.type === "toggle") {
-    const switches = arr(raw.switches).filter((s) => isObj(s) && str(s.id)).slice(0, 8)
-      .map((s) => ({ id: cut(s.id, MAX.id), label: cut(str(s.label, s.id), MAX.label), on: s.on === true }));
+    const switches = arr(raw.switches).filter((s) => isObj(s) && str(s.id) && s.id.length <= MAX.id).slice(0, 8)
+      .map((s) => ({ id: s.id, label: cut(str(s.label, s.id), MAX.label), on: s.on === true }));
     if (!switches.length) return null;
     const known = new Set(switches.map((s) => s.id));
     const outcomes = arr(raw.outcomes).filter((o) => isObj(o) && isObj(o.when) && str(o.text)).slice(0, 32).map((o) => ({
@@ -350,7 +351,7 @@ export function validateLesson(raw) {
     checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(str(r.checkedAt)) ? r.checkedAt : "",
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     sources: arr(r.sources).filter(isObj).slice(0, 30).map((s) => ({
-      title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url: /^https:\/\//.test(str(s.url)) ? s.url : "",
+      title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url: typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) ? s.url : "",
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog
       date: sourceDate(s.date, r.asOf),
       kind: ["vendor", "science", "expert"].includes(s.kind) ? s.kind : "",
@@ -367,7 +368,7 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: r.status === "researched" && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && /^https:\/\/\S+$/.test(str(x.url))).slice(0, 3)
+    watch: r.status === "researched" && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url)).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).

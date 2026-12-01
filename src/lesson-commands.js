@@ -1,9 +1,13 @@
 // Befehle eines Schritts (Reiter «Befehle»): Kopieren, Prüfhinweis bei Befehlen aus einer Quelle, Warnung bei riskanten Mustern.
 
 // Muster, die Code nachladen oder verschleiert starten. Sie werden in jeder Lektion gewarnt, egal woher der Befehl stammt.
-// Ziel einer Pipe: auch mit sudo samt Optionen und Werten (sudo -u root bash), mit env, mit Pfad (/bin/bash) und PowerShell (… | pwsh -).
-const SHELLS = String.raw`(?:sudo(?:\s+\S+){0,4}?\s+)?(?:env\s+)?(?:/[\w./-]*/)?(?:(?:ba|z|da|k|c|tc|fi)?sh|python[\d.]*|perl|ruby|node|php|pwsh|powershell(?:\.exe)?)`;
+// Ziel einer Pipe: auch mit sudo samt Optionen und Werten (sudo -u root bash), mit env, mit Pfad (/bin/bash, /usr/bin/env bash) und PowerShell (… | pwsh -).
+const SHELLS = String.raw`(?:sudo(?:[ \t]+\S+){0,6}?[ \t]+)?(?:(?:/[\w./-]*/)?env[ \t]+)?(?:/[\w./-]*/)?(?:(?:ba|z|da|k|c|tc|fi)?sh|python[\d.]*|perl|ruby|node|php|pwsh|powershell(?:\.exe)?)`;
 const LOADERS = String.raw`(?:curl|wget|irm|iwr|Invoke-RestMethod|Invoke-WebRequest|Start-BitsTransfer)`;
+// Herunterladen in eine Datei (im selben Befehl) und gleich danach starten. Nur mit Zieldatei (-o, -OutFile, >; wget schreibt immer eine),
+// damit unabhängige Folgebefehle (curl …/health; ./deploy.sh) nicht warnen. Ohne verschachtelte Wiederholung über Zeilenumbrüche (Laufzeit).
+const SAVES = String.raw`(?<![\w-])(?:wget(?![\w-])[^\n;&|]*|${LOADERS}(?![\w-])[^\n;&|]*(?:[ \t]-o\b|[ \t]--output\b|[ \t]-OutFile\b|>)[^\n;&|]*)`;
+const RUNS = String.raw`(?:(?:sudo[ \t]+)?(?:ba|z|da|k)?sh[ \t]+\S|source[ \t]+\S|\.[\\/](?!configure\b)\S|(?:pwsh|powershell)(?:\.exe)?[ \t]+\S|python[\d.]*[ \t]+(?!-)\S|chmod[ \t]+\+x)`;
 const RISKY = [
   /(?<![\w\-/\\.])iex(?![\w\-/\\.])/i,                             // Kurzform von Invoke-Expression (nicht als Teil eines Pfads wie …/iex/…)
   /Invoke-Expression/i,
@@ -11,8 +15,7 @@ const RISKY = [
   /\[scriptblock\]::Create/i,
   new RegExp("(?:[$<]\\(|`)\\s*" + LOADERS + "\\b", "i"),                      // $(curl …), <(curl …), `curl …`
   new RegExp(String.raw`\|&?\s*\(?\s*(?:${SHELLS})(?![\w.-])`, "i"),           // … | sh, |& bash, | sudo -E bash, | /bin/bash, | env bash, | python3, | pwsh -
-  // Herunterladen und danach starten: curl -o a.sh …; bash a.sh · iwr … -OutFile a.ps1; .\a.ps1
-  new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[\s\S]*(?:;|&&|\n)\s*(?:(?:sudo\s+)?(?:ba|z|da|k)?sh\s+\S|\.[\\/]\S|(?:pwsh|powershell)(?:\.exe)?\s+\S|python[\d.]*\s+\S|chmod\s+\+x)`, "i"),
+  new RegExp(String.raw`${SAVES}(?:;|&&|\n)[\s;]*${RUNS}`, "i"),                 // curl -o a.sh …; bash a.sh · iwr … -OutFile a.ps1; .\a.ps1
   /(?<![\w-])mshta(?:\.exe)?\s+["']?(?:https?:|javascript:|vbscript:)/i,
   /(?<![\w-])certutil(?:\.exe)?\b[^\n]*-urlcache/i,
   /(?<![\w-])bitsadmin(?:\.exe)?\b[^\n]*\/transfer/i,
@@ -24,7 +27,8 @@ const ENC = /^(?:e|ec|encodedcommand|encodedcomman|encodedcomma|encodedcomm|enco
 function encoded(code) {
   const m = /(?<![\w-])(?:powershell|pwsh)(?:\.exe)?(?![\w-])/i.exec(code);
   if (!m) return false;
-  return [...code.slice(m.index).matchAll(/(?:^|[\s,'"(])[-/\u2013\u2014]([a-z]+)(?=$|[\s,'":)])/gi)].some((x) => ENC.test(x[1]));
+  // «/E» gehört meist einem anderen Programm (robocopy /E): mit Schrägstrich zählt erst /enc und länger.
+  return [...code.slice(m.index).matchAll(/(?:^|[\s,'"(])([-/–—])([a-z]+)(?=$|[\s,'":)])/gi)].some((x) => ENC.test(x[2]) && (x[1] !== "/" || x[2].length >= 3));
 }
 export const riskyCommand = (code) => { const c = String(code ?? ""); return RISKY.some((re) => re.test(c)) || encoded(c); };
 

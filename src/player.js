@@ -147,8 +147,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (through && index >= lastOf()) { through = false; heard = true; } // am Stück angehört: am Schluss gilt wieder die normale Einstellung (heard: falls die Lektion noch wächst)
       const onward = wants && index < lastOf();
       ended = wants && !onward && playing; // in der Pause fertig geworden: eine wachsende Lektion spielt nicht von selbst weiter
-      // In der Pause fertig geworden (Pause während des Ablaufs): «Wiedergabe» geht danach zum nächsten Schritt, nicht nochmals durch diesen.
-      if (onward && !playing) { gap = true; return; }
+      // In der Pause fertig geworden (Pause während des Ablaufs): «Wiedergabe» geht danach zum nächsten Schritt, nicht nochmals durch diesen
+      // (auch zu einem, der erst noch dazukommt: play() prüft, ob es ihn gibt).
+      if (wants && !playing) { gap = true; return; }
       if (onward) {
         gap = true;
         await wait(800);
