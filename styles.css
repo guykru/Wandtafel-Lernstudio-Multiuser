@@ -571,8 +571,8 @@ svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { fro
   .frame > .playbar > button, .frame > .playbar .moremenu > summary { padding: 6px 8px; font-size: 0.85rem; min-height: 44px; }
   .frame > .playbar [data-act="play"] { min-width: 0; flex: 1 0 auto; }
   /* «Schritt 1 / 5 · 2 gesehen» steht schon in der Schrittleiste: hier nur noch für Vorleseprogramme. Im Vollbild fehlt die Schrittleiste, dort bleibt die Angabe sichtbar. */
-  :root.focus-mode .frame > .playbar > .count { flex: 1 1 100%; order: 9; margin: 0; font-size: 0.78rem; }
-  :root:not(.focus-mode) .frame > .playbar > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root.focus-mode .frame > .playbar > .count, :root.toc-closed .frame > .playbar > .count { flex: 1 1 100%; order: 9; margin: 0; font-size: 0.78rem; }
+  :root:not(.focus-mode):not(.toc-closed) .frame > .playbar > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* Helles Design: die wenigen festen Farben, die auf Papier zu blass wären */

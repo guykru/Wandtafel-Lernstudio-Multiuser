@@ -20,7 +20,8 @@ export function headPills(ctx, lesson, { quick, own }) {
 export function tocToggle(ctx, stepList) {
   const { h, state, keepSetting, win } = ctx;
   const btn = h("button", { type: "button", class: "pill toc-toggle", "data-act": "toc", "aria-controls": "steps", text: "Inhalt" });
-  const set = (open) => { stepList.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); };
+  // toc-closed am Wurzelelement: schmal bleibt dann der Schrittzähler in der Bedienleiste sichtbar (sonst wüsste man nicht, wo man ist).
+  const set = (open) => { stepList.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); ctx.doc?.documentElement.classList.toggle("toc-closed", !open); };
   // Schmal (unter 600 px) beginnt es zu, damit die Tafel gleich sichtbar ist; wer es in dieser Sitzung öffnet, behält es offen.
   const narrow = (win?.innerWidth ?? 1200) < 600;
   set(narrow ? !!state.tocNarrowOpen : state.settings?.tocShown === true);

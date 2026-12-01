@@ -8,7 +8,7 @@ import { createNarrator } from "./narrate.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false,
+export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false, busy = () => false,
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
   narration = () => "classic", tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
@@ -140,7 +140,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      const wants = through || listenThrough() || (auto && !waitsForUser(step));
+      const wants = !busy() && (through || listenThrough() || (auto && !waitsForUser(step)));
       if (through && index >= lastOf()) { through = false; heard = true; } // am Stück angehört: am Schluss gilt wieder die normale Einstellung (heard: falls die Lektion noch wächst)
       const onward = wants && index < lastOf();
       ended = wants && !onward;
@@ -182,7 +182,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     // Was vom Ablauf noch ansteht, gilt danach wieder (Pause vor dem nächsten Schritt, «Am Stück anhören», Ende der Lektion).
     const was = { gap, ended, heard, through, line };
     // Mitten im Ablauf am Schluss des Schritts: der Schritt ist gesprochen und gilt als gesehen (wie bei einem von Hand neu gestarteten Ablauf).
-    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); }
+    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = !busy() && (through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); }
     gap = false; tail = false;
     const my = ++token;
     voice.stop(); stopFlow(svg); again = true; spokenRate = rate(); spokenMode = chosen();

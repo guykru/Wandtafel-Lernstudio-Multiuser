@@ -82,21 +82,25 @@ export function showLesson(ctx) {
   const voiceHint = h("p", { id: "voice-hint", class: "voice-hint", role: "status" });
   const showVoiceHint = () => { const t = voiceHintText(voice); if (voiceHint.textContent !== t) voiceHint.textContent = t; voiceHint.hidden = !t; };
   // Stumm (30.11.2026): ein Klick in der Bedienleiste schaltet die Stimme aus und wieder auf die vorherige.
-  let lastVoice = voiceSel.value !== "off" ? voiceSel.value : voice.available().find((m) => m !== "off") ?? "off";
+  // Die letzte hörbare Stimme gilt über Lektionen hinweg (state.lastVoice), sonst die aus den Einstellungen, sonst die erste verfügbare.
+  const usable = (m) => !!m && m !== "off" && voice.available().includes(m);
+  let lastVoice = voiceSel.value !== "off" ? voiceSel.value : [state.lastVoice, state.settings.voice].find(usable) ?? voice.available().find((m) => m !== "off") ?? "off";
   const muteBtn = h("button", { type: "button", "data-act": "mute", text: "Stumm", title: "Stimme aus oder ein (Taste M)", onclick: () => {
     voiceSel.value = voiceSel.value === "off" ? lastVoice : "off";
     voiceSel.dispatchEvent(new win.Event("change", { bubbles: true }));
   } });
   muteBtn.hidden = !voice.available().some((m) => m !== "off");
-  const showMute = () => { if (voiceSel.value !== "off") lastVoice = voiceSel.value; muteBtn.setAttribute("aria-pressed", String(voiceSel.value === "off")); };
+  const showMute = () => { if (voiceSel.value !== "off") state.lastVoice = lastVoice = voiceSel.value; muteBtn.setAttribute("aria-pressed", String(voiceSel.value === "off")); };
   showMute();
   voiceSel.addEventListener("change", () => {
     voice.setMode(voiceSel.value); showVoiceHint(); showMute();
     // Gilt sofort (1.12.2026): der laufende Satz beginnt mit der neuen Stimme bzw. ohne Ton neu, «am Stück» läuft dabei weiter
-    if (!player.state().playing || !player.isSpeaking() || editing()) return;
-    if (player.replaying()) { voice.stop(); return; } // «nochmals sprechen» (ruhiger Modus): nur verstummen, keine Wiedergabe starten
+    const live = player.state().playing && player.isSpeaking();
+    // Stumm gilt für alles, was gerade spricht: auch eine vorgelesene Antwort, ein pausierter Satz oder «nochmals sprechen» (ruhiger Modus) – dort nur verstummen.
+    if (voiceSel.value === "off" && (!live || player.replaying())) { voice.stop(); return; }
+    if (!live || editing() || player.replaying()) return;
     player.resay(Math.max(0, player.position().line));
-    if (voiceSel.value === "off" && state.settings.listenThrough !== false) say("Ohne Ton hält die Wiedergabe am Ende des Schritts. «Weiter» oder → blättert.");
+    if (voiceSel.value === "off" && !autoOn() && !player.isThrough()) say("Ohne Ton hält die Wiedergabe am Ende des Schritts. «Weiter» oder → blättert.");
   });
   showVoiceHint();
 
@@ -238,11 +242,11 @@ export function showLesson(ctx) {
     if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
   };
   let end = null; // Abschlusskarte, entsteht weiter unten
-  const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, listenThrough: () => state.settings.listenThrough !== false && voice.mode() !== "off", /* ohne Stimme (aus, stumm): eigenes Lesetempo */ wait, rate: speechRate, onLine: showLine,
+  const player = createPlayer({ demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, listenThrough: () => state.settings.listenThrough !== false && voice.wanted() !== "off", /* ohne Stimme (aus, stumm): eigenes Lesetempo; die gewählte Stimme zählt, auch wenn sie gerade aussetzt */ busy: () => demo.contains(doc.activeElement), /* wer die Demo bedient, wird nicht weggeblättert */ wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t), narration: () => state.settings.narration, tr: (t) => translator.text(t),
-    onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); if (i !== total() - 1) end?.hide(); const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
+    onStep: (i) => { markJump(`Schritt ${i + 1} beginnt`); if (i !== total() - 1) { end?.hide(); cur.endShown = false; } const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow") || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches; }, /* ruhige Darstellung, Datenfluss aus oder «Bewegung reduzieren» im System: kein Ablauf (wie scene.js) */
-    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) end?.show(); if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${i + 1} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
+    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) { end?.show(); cur.endShown = true; } if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${i + 1} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ store.markSeen(cur.id, i).catch(() => {});
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent && end?.box.hidden) say("Alle Schritte gesehen. Im Reiter «Üben» warten Fragen zur Lektion."); } }, /* mit Abschlusskarte: kein doppelter Hinweis */
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); }, onFocusLost: () => focusTitle() });
   cur.player = player;
@@ -450,5 +454,7 @@ export function showLesson(ctx) {
   }
   updateResearch();
   if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);
+  // Neuaufbau am Lektionsende (z. B. der Anhang einer neuen Lektion kam an): die Abschlusskarte bleibt stehen (Prüfung 8).
+  if (cur.endShown && startAt === total() - 1 && growth.pendingAfter(startAt) === null) end.show();
   updatePlay();
 }

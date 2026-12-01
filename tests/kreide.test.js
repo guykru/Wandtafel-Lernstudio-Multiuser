@@ -222,10 +222,11 @@ test("Ton wieder ein gilt sofort: der laufende Satz wird wieder gesprochen", asy
 test("Stumm in der Pause: «Wiedergabe» setzt danach ohne Ton fort", async () => {
   const { synth, $ } = await speaking();
   $('[data-act="play"]').click(); await tick();            // Pause
+  const cancelled = synth.cancelled;
   $('[data-act="mute"]').click(); await tick();
-  const cancelled = synth.cancelled, spoken = synth.spoken.length;
-  $('[data-act="play"]').click(); await tick(); await tick();
   assert.ok(synth.cancelled > cancelled, "die angehaltene Lesung wird abgebrochen, nicht fortgesetzt");
+  const spoken = synth.spoken.length;
+  $('[data-act="play"]').click(); await tick(); await tick();
   assert.equal(synth.spoken.length, spoken);
   assert.match($('[data-act="play"]').textContent, /Pause/);
 });
