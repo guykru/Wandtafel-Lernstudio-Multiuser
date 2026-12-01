@@ -189,3 +189,48 @@ test("Englisch: die neuen Texte sind übersetzt", () => {
     "Die Antwort wird an die Tafel gezeichnet …", "Die Antwort ist verworfen.", "Was wäre, wenn «Gateway» ausfällt?", "Claude denkt die Folgen durch …", "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil", "Zurücksetzen",
     "Störfall üben", "Lage:", "Ursache:", "Lage neu beginnen", "Neuen Störfall erzeugen", "Claude schreibt die Lage …", "Tafel zum Störfall"]) assert.ok(lookup(EN, pats, t), t);
 });
+
+// Nachprüfung (1.12.2026)
+test("insertBranch: Bildschritte dazwischen – der nächste Tafelschritt zeichnet nicht auf der Antwort weiter", () => {
+  const base = L(), img = { title: "Bild", image: { assetId: "asset1", alt: "Bild", spots: [] }, lines: [{ text: "Ein Bild." }] };
+  const lesson = validateLesson({ ...base, steps: [base.steps[0], img, base.steps[1], base.steps[2]] }).lesson;
+  const ans = parseBoardAnswer(answer, lesson, 0, "Q");
+  const out = insertBranch(lesson, 1, ans);
+  const ids = sceneOf(out, 1 + ans.length + 1).elements.map((e) => e.id);
+  assert.ok(!ids.includes("n1") && !ids.includes("n2"), ids.join(","));
+  assert.ok(ids.includes("u") && ids.includes("x"), "der Schritt behält, was vorher dastand");
+});
+test("parseBoardAnswer: neue Kästen auf belegten Feldern fallen weg, Schritte ohne neuen Satz auch", () => {
+  const bad = JSON.stringify({ steps: [{ title: "Über", scene: { elements: [{ type: "box", id: "n1", col: 1, row: 0, label: "Auf Gateway" }, { type: "box", id: "n2", col: 2, row: 2, label: "Frei" }, { type: "arrow", id: "b1", from: "g", to: "n1" }] }, lines: [{ text: "Satz.", reveal: ["n1", "n2", "b1"] }] }] });
+  const steps = parseBoardAnswer(bad, L(), 0, "Q");
+  assert.deepEqual(steps[0].scene.elements.map((e) => e.id), ["n2"]);
+  assert.equal(parseBoardAnswer(JSON.stringify({ steps: [{ title: "x" }] }), L(), 0, "Q").length, 0, "nur ein Titel ist keine Antwort");
+});
+test("Offener Entwurf: kein Speichern über andere Wege, Notizen und Üben zählen nach der gespeicherten Lektion", async () => {
+  const sample = fakeSample([answer, JSON.stringify({ answer: "Weil der Speicher langsam ist." })], { board: true });
+  const a = await boot(sample);
+  a.$("#steps button").click();
+  a.$("#ask-input").value = "Warum dauert die Anmeldung?"; a.$('[data-act="ask-send"]').click();
+  await waitFor(() => a.$("#draft-bar"));
+  // im Entwurf beim letzten Schritt («3», im Entwurf Position 4) eine zweite Frage, Antwort als Notiz behalten
+  a.$$("#steps button")[4].click();
+  a.$("#ask-input").value = "Und dann?"; a.$('[data-act="ask-send"]').click();
+  await waitFor(() => a.$('#panel-ask .answer [data-act="note-keep"], #panel-ask [data-act="note-keep"]'));
+  [...a.$$('#panel-ask [data-act="note-keep"]')].pop().click();
+  await waitFor(() => (a.db.data.get("extras/l1")?.notes ?? []).length);
+  const n = a.db.data.get("extras/l1").notes[0];
+  assert.equal(n.step, 2, JSON.stringify(n)); assert.equal(n.stepTitle, "Drei");
+  assert.equal(a.db.data.get("lessons/l1").steps.length, 3, "nichts von der Antwort gespeichert");
+});
+test("Was wäre, wenn: ein Klick auf einen anderen Kasten räumt die Färbung weg", async () => {
+  const sample = fakeSample([JSON.stringify({ down: "g", affected: ["a1", "s"], text: "Von aussen kommt niemand mehr herein." })]);
+  const a = await boot(sample);
+  a.$("#steps button").click();
+  const el = (id) => a.$(`svg.board:not(.mini) [data-el="${id}"]`);
+  await waitFor(() => el("g") && !el("g").classList.contains("hidden"));
+  el("g").dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
+  a.$('[data-act="what-if"]').click();
+  await waitFor(() => el("g").classList.contains("what-down"));
+  el("s").dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
+  assert.ok(!el("g").classList.contains("what-down") && !el("s").classList.contains("what-hit"));
+});

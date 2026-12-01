@@ -25,16 +25,16 @@ export function cleanCompare(raw, a = {}, b = {}) {
   return c.left && c.right && (c.leftOnly.length || c.rightOnly.length) && c.takeaway ? c : null;
 }
 // Drei Spalten zu je zwei Rasterfeldern: Kopf in Zeile 0, Punkte in den Zeilen 1 bis 3.
-export function compareScene(c) {
+export function compareScene(c, tr = (t) => t) {
   const col = (prefix, x, items) => items.map((t, k) => ({ type: "box", id: `${prefix}${k}`, col: x, row: k + 1, colSpan: 2, label: t }));
   return { elements: [
-    { type: "label", id: "hl", col: 0, row: 0, colSpan: 2, text: c.left }, { type: "label", id: "hc", col: 2, row: 0, colSpan: 2, text: "gemeinsam" }, { type: "label", id: "hr", col: 4, row: 0, colSpan: 2, text: c.right },
+    { type: "label", id: "hl", col: 0, row: 0, colSpan: 2, text: c.left }, { type: "label", id: "hc", col: 2, row: 0, colSpan: 2, text: tr("gemeinsam") }, { type: "label", id: "hr", col: 4, row: 0, colSpan: 2, text: c.right },
     ...col("l", 0, c.leftOnly), ...col("c", 2, c.common), ...col("r", 4, c.rightOnly)] };
 }
 
 // Bereich in der Lektion; open() zeigt die Auswahl (Menü «Mehr» → «Vergleichen mit …»).
 export function comparePart(ctx, cur, lesson) {
-  const { h, doc, sample, allLessons, languageOf, clearMode, messageOf, onLesson, state } = ctx;
+  const { h, doc, sample, allLessons, languageOf, clearMode, messageOf, onLesson, state } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
   const box = h("section", { id: "compare-box", "aria-label": "Vergleich" });
   let busy = false;
   const close = () => box.replaceChildren();
@@ -62,7 +62,7 @@ export function comparePart(ctx, cur, lesson) {
     sel.focus?.();
   }
   function draw(result, c) {
-    const svg = miniBoard(doc, compareScene(c), "Vergleich"), take = h("p", { class: "answer", translate: "no", text: c.takeaway });
+    const svg = miniBoard(doc, compareScene(c, tr), tr("Vergleich")), take = h("p", { class: "answer", translate: "no", text: c.takeaway });
     let only = false;
     const toggle = h("button", { type: "button", "data-act": "compare-diff", text: "Nur Unterschiede zeigen", onclick: () => {
       only = !only; toggle.textContent = only ? "Alles zeigen" : "Nur Unterschiede zeigen";

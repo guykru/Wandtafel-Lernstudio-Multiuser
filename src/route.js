@@ -41,10 +41,10 @@ export function resolveRoute(route, lessons) {
   return { ...route, items: route.items.map((x) => { if (!x.missing) return x; const l = lessons.find((y) => normalizeTitle(y.title) === normalizeTitle(x.missing)); return l ? { id: l.id } : x; }) };
 }
 // Tafel der Route: drei Stationen pro Zeile (je zwei Rasterfelder breit), fehlende als «fehlt: …».
-export function routeScene(route, lessons) {
+export function routeScene(route, lessons, tr = (t) => t) {
   const byId = new Map(lessons.map((l) => [l.id, l])), els = [];
   route.items.forEach((x, k) => {
-    els.push({ type: "box", id: `r${k}`, col: (k % 3) * 2, row: Math.floor(k / 3), colSpan: 2, label: x.id ? title(byId.get(x.id)) : `fehlt: ${x.missing}`, ...(x.id ? { accent: true } : {}) });
+    els.push({ type: "box", id: `r${k}`, col: (k % 3) * 2, row: Math.floor(k / 3), colSpan: 2, label: x.id ? title(byId.get(x.id)) : `${tr("fehlt:")} ${x.missing}`, ...(x.id ? { accent: true } : {}) });
     if (k) els.push({ type: "arrow", id: `p${k}`, from: `r${k - 1}`, to: `r${k}`, label: String(k) });
   });
   return { elements: els };
@@ -64,7 +64,7 @@ export function routePaths(routes, lessons, progress = {}) {
 
 // Bereich unter den Werkzeugen der Landkarte. parts(): die Teile der Karte (svg, topic, go, refreshExtras).
 export function routePart(ctx, { parts }) {
-  const { h, doc, sample, store, state, allLessons, messageOf, clearMode, contentLanguage } = ctx;
+  const { h, doc, sample, store, state, allLessons, messageOf, clearMode, contentLanguage } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
   const box = h("section", { id: "route-box", "aria-label": "Roter Faden" });
   const button = h("button", { type: "button", "data-act": "route", text: "Weg zeigen", onclick: () => (box.firstChild ? close() : open()) });
   button.hidden = !sample;
@@ -88,6 +88,7 @@ export function routePart(ctx, { parts }) {
         const list = allLessons(), r = await sample(buildRoutePrompt({ lessons: list, edges: state.edges ?? [], from: a, to: b, language: contentLanguage(), clear: clearMode() }), { modelTier: "default", cache: false });
         const route = cleanRoute(parseLessonText(String(r?.text ?? "")), list, a, b);
         if (!route) throw { code: "failed" };
+        if (!box.firstChild) return; // inzwischen geschlossen: nichts mehr hervorheben
         state.route = route; msg.textContent = ""; draw(result);
       } catch (e) { msg.textContent = messageOf(e); } finally { busy = false; }
     } });
@@ -112,7 +113,7 @@ export function routePart(ctx, { parts }) {
       } catch (e) { note.textContent = messageOf(e); save.disabled = false; }
     } });
     save.disabled = gaps.length > 0 || !store?.ready;
-    result.replaceChildren(miniBoard(doc, routeScene(route, list), "Route"), route.text ? h("p", { class: "answer", translate: "no", text: route.text }) : null,
+    result.replaceChildren(miniBoard(doc, routeScene(route, list, tr), tr("Route")), route.text ? h("p", { class: "answer", translate: "no", text: route.text }) : null,
       h("div", { class: "controls" }, ...gaps.map((x) => h("button", { type: "button", "data-act": "route-make", onclick: () => { const p = parts(); if (!p) return; p.topic.value = x.missing; p.go.click(); } }, h("span", { text: "Fehlende Lektion erzeugen:" }), " ", h("span", { translate: "no", text: x.missing }))), save),
       gaps.length ? h("p", { class: "meta", text: "Erzeuge zuerst die fehlende Lektion." }) : null, note);
     mark();

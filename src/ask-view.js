@@ -5,7 +5,7 @@ import { boardAnswer } from "./board-answer.js";
 
 // onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
 // canBranch(): darf die Antwort als Schritte an die Tafel (Idee 1)? showBranch({ at, steps, question }): zeigt sie dort als Entwurf.
-export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, onAnswer = () => {}, canBranch = () => false, showBranch = () => {} }) {
+export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, noteStep = stepIndex, onAnswer = () => {}, canBranch = () => false, showBranch = () => {} }) {
   const { SVG_NS, clearMode, dictation, doc, h, keepSetting, languageOf, messageOf, onLesson, profile, sample, setDictTarget, speechRate, tutorOn, voice } = ctx;
   // Fragen
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
@@ -44,7 +44,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       }
       noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", translate: "no", text: question.trim() }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
         h("div", { class: "controls" }, h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) }),
-          notes.keepButton(question.trim(), answer.text, stepIndex()))));
+          notes.keepButton(question.trim(), answer.text, noteStep()))));
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
       if (askInput.value === question) askInput.value = ""; // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes

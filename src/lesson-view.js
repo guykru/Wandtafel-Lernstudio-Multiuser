@@ -17,7 +17,7 @@ import { renderScene, revealAll } from "./scene.js"; import { settle } from "./a
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar } from "./branch-view.js"; import { whatIfNote } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
 let offMenu = null;
 
@@ -131,6 +131,7 @@ export function showLesson(ctx) {
   const offerMore = (topic, elId = null) => {
     const t = String(topic ?? "").trim();
     if (!t || editing()) return;
+    applyWhatIf(svg, null); // eine offene «Was wäre, wenn»-Färbung gehört zum vorigen Kasten
     if (!player.replaying()) player.pause(); updatePlay(); // ruhiger Modus: der Klick spricht eben den Satz nochmals (narrate-board.js)
     const from = moreBox.contains(doc.activeElement) || doc.activeElement === doc.body ? moreFrom : doc.activeElement; moreFrom = from; // «Schliessen» gibt den Fokus dorthin zurück
     moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
@@ -209,9 +210,11 @@ export function showLesson(ctx) {
   flowBtn.hidden = true;
   // Reiter unter der Tafel: Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest. Bei jedem Schritt gilt wieder «Erklärung».
   // Zu einem Schritt springen (aus Notizen und Lernhilfen)
+  // Offener Entwurf: Notizen und Lernhilfen zählen nach der gespeicherten Lektion (Schritte der Antwort gehören zum Schritt davor).
+  const saved = cur.draft?.original ?? lesson, toDraft = (i) => (cur.draft && i >= cur.draft.at ? i + cur.draft.n : i), toSaved = (i) => originalIndex(cur, i) ?? Math.max(0, cur.draft.at - 1);
   function toStep(i) { if (editing()) return; shownStep = -1; player.go(i); updatePlay(); svg.scrollIntoView?.({ block: "nearest" }); }
   // Lernhilfen (nur Modus «Lernen»): mit ihnen heisst der Reiter «Üben» und zeigt mehrere aufklappbare Bereiche.
-  const aids = aidsPart(ctx, cur, lesson, { goStep: toStep });
+  const aids = aidsPart(ctx, cur, saved, { goStep: (i) => toStep(toDraft(i)) });
   const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", "Üben"]],
     { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aidCount) selfBox.open = true; } });
   let aidCount = 0;
@@ -253,10 +256,10 @@ export function showLesson(ctx) {
 
   // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
   const compare = comparePart(ctx, cur, lesson); // Zwei Dinge nebeneinander
-  const notes = notesPart(ctx, cur, lesson, { onChange: (n) => tabs.dot("ask", n > 0), goStep: toStep });
+  const notes = notesPart(ctx, cur, saved, { onChange: (n) => tabs.dot("ask", n > 0), goStep: (i) => toStep(toDraft(i)) });
   const selfBox = selftestPart(ctx, cur, lesson);
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: () => { const t = lesson.next?.[0]?.topic; if (t) branch(t); } });
-  const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, player.state().index), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index });
+  const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, player.state().index), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick
@@ -268,7 +271,9 @@ export function showLesson(ctx) {
   } });
 
   // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
+  const DRAFT_OPEN = "Häng die Antwort an der Tafel zuerst an oder verwirf sie.";
   async function saveEdited(steps, startAt, remap = (i) => i) {
+    if (cur.draft) throw { code: "draft", message: DRAFT_OPEN }; // «Anhängen» räumt den Entwurf vorher weg
     if (stale()) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." }; // andere Fassung als die hier gezeigte: nichts speichern (Markierungen, Schritt löschen, Bild)
     const next = validateLesson({ ...lesson, steps }).lesson;
     const full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
@@ -336,6 +341,7 @@ export function showLesson(ctx) {
       let uploaded = null;
       const mark = { kind: "image" }; busy.set(cur.id, mark); // solange das Bild bei Claude ist, startet «Neu erzeugen» nicht
       try {
+        if (cur.draft) throw { code: "draft", message: DRAFT_OPEN };
         if (lesson.steps.length >= MAX_STEPS) throw { code: "too_many_steps", message: `Eine Lektion hat höchstens ${MAX_STEPS} Schritte. Lösch zuerst einen Schritt.` };
         if (pendingFor(cur.id)) throw { code: "busy_research", message: "Für diese Lektion läuft eine Recherche. Füge das Bild danach hinzu, sonst ginge es beim Ersetzen verloren." };
         const i = player.state().index;
@@ -420,7 +426,7 @@ export function showLesson(ctx) {
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
             flowBtn, overviewBtn, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, Math.max(0, (cur.draft?.at ?? 1) - 1)) }), moreBox, compare.box, tabs.bar,
+      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, tabs.bar,
       tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),

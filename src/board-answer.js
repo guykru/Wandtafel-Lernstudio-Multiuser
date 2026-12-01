@@ -48,8 +48,15 @@ export function parseBoardAnswer(text, lesson, stepIndex, question) {
   const raw = Array.isArray(parsed?.steps) ? parsed.steps.filter((s) => s && typeof s === "object" && !Array.isArray(s)).slice(0, 2) : [];
   if (!raw.length) return [];
   const build = canBuildOn(lesson, stepIndex), before = lesson.steps.slice(0, stepIndex + 1);
-  const v = validateLesson({ ...lesson, steps: [...before, ...raw.map((s) => ({ ...s, builds: build, branch: { question } }))] }).lesson;
-  return v.steps.slice(before.length).filter((s) => (s.lines ?? []).some((l) => String(l.text ?? "").trim()));
+  // Neue Kästen, Symbole und Notizen nur auf freie Felder (sonst lägen sie dauerhaft über einem bestehenden Kasten); ohne eigenen Satz ist ein Schritt keine Antwort.
+  const free = new Set(freeCells(build ? sceneOf(lesson, stepIndex).elements : []).map(([c, r]) => `${c},${r}`));
+  const onFree = (e) => { if (!e || typeof e !== "object" || e.type === "arrow") return true; const c = Number(e.col), r = Number(e.row);
+    for (let x = c; x < c + (Number(e.colSpan) || 1); x++) for (let y = r; y < r + (Number(e.rowSpan) || 1); y++) if (!free.has(`${x},${y}`)) return false; return true; };
+  const placed = raw.filter((s) => Array.isArray(s.lines) && s.lines.some((l) => String(l?.text ?? "").trim()))
+    .map((s) => ({ ...s, scene: { ...(s.scene ?? {}), elements: (Array.isArray(s.scene?.elements) ? s.scene.elements : []).filter(onFree) } }));
+  if (!placed.length) return [];
+  const v = validateLesson({ ...lesson, steps: [...before, ...placed.map((s) => ({ ...s, builds: build, branch: { question } }))] }).lesson;
+  return v.steps.slice(before.length);
 }
 
 export async function boardAnswer(sample, { lesson, stepIndex, question, profile, language, clear }) {

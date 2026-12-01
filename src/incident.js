@@ -69,7 +69,7 @@ export function renderIncident(el, ctx, lesson, inc, { onNew = null, onDone = nu
   const msg = h("p", { class: "msg", role: "status" }), boardBox = h("div", {}), ask = h("p", { class: "hand" }), opts = h("div", { class: "controls", translate: "no" }), foot = h("div", { class: "controls" });
   const elements = sceneOf(lesson, inc.step).elements, boxes = new Map(layoutScene({ elements }).boxes.map((b) => [b.id, b]));
   function draw() {
-    const svg = miniBoard(doc, { elements }, "Tafel zum Störfall", { extra: 30 });
+    const svg = miniBoard(doc, { elements }, ctx.translator?.text?.("Tafel zum Störfall") ?? "Tafel zum Störfall", { extra: 30 });
     const marks = inc.rounds.slice(0, round + 1).flatMap((r, k) => r.options.filter((o, j) => tried.some((t) => t.round === k && t.option === j)));
     for (const o of marks) {
       if (!o.el) continue;

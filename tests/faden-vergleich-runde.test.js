@@ -143,3 +143,11 @@ test("Englisch: die neuen Texte sind übersetzt", () => {
     "Fünf-Minuten-Runde", "Runde starten", "Umdrehen", "Gewusst", "Nochmals", "Überspringen", "Erledigt, weiter", "Zur Landkarte", "Fertig nach 4:40", "Nächste Runde: morgen", "Heute:", "4 Karten", "1 Karte", "1 Tafel", "1 Störfall", "1 Fall", "Karte 2 von 4", "rund 5 Minuten", "5-Minuten-Runde",
     "Claude sucht den Weg …", "Claude vergleicht …", "Gespeichert unter «Lernpfade» auf der Landkarte: Kerberos → Azure Files."]) assert.ok(lookup(EN, pats, t), t);
 });
+test("Nachprüfung: «gemeinsam» und «fehlt:» laufen über die Übersetzung und sind englisch vorhanden", () => {
+  const up = (t) => `<${t}>`;
+  const r = cleanRoute({ route: [{ id: "k" }, { missing: "Entra Kerberos" }, { id: "avd" }] }, lessons, "k", "avd");
+  assert.ok(routeScene(r, lessons, up).elements.some((e) => e.label === "<fehlt:> Entra Kerberos"));
+  const c = cleanCompare({ left: "A", right: "B", common: ["x"], leftOnly: ["y"], rightOnly: ["z"], takeaway: "t" });
+  assert.ok(compareScene(c, up).elements.some((e) => e.text === "<gemeinsam>"));
+  for (const t of ["gemeinsam", "fehlt:", "Vergleich", "Route"]) assert.ok(EN.has(t), t);
+});

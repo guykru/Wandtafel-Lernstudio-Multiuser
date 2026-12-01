@@ -12,8 +12,10 @@ export function stepLabel(lesson, i) {
 // Fügt die Antwort bei «at» ein. Zeichnete der folgende Schritt auf der Tafel davor weiter, wird er eigenständig (mit allem, was dort stand),
 // damit die Antwort nicht in seiner Tafel erscheint.
 export function insertBranch(lesson, at, answer) {
-  const steps = [...lesson.steps], next = steps[at];
-  if (next?.builds && !next.image) { const { builds: _b, ...rest } = next; steps[at] = { ...rest, scene: { elements: sceneOf(lesson, at).elements } }; }
+  const steps = [...lesson.steps];
+  let k = at; while (steps[k]?.image) k++; // Bildschritte dazwischen zeichnen nichts; massgebend ist der nächste Tafelschritt
+  const next = steps[k];
+  if (next?.builds) { const { builds: _b, ...rest } = next; steps[k] = { ...rest, scene: { elements: sceneOf(lesson, k).elements } }; }
   steps.splice(at, 0, ...answer);
   return { ...lesson, steps };
 }
