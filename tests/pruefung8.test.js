@@ -80,10 +80,10 @@ import { createVoice } from "../src/voice.js";
 import { validateLesson } from "../src/schema.js";
 import { fakeDb, fakeSynth, noWait } from "./fakes.js";
 
-async function app({ settings, hang = true, auto = false, sample, lessons = true } = {}) {
+async function app({ settings, hang = true, auto = false, sample, lessons = true, prepare } = {}) {
   const synth = fakeSynth(); synth.auto = auto;
   const db = fakeDb(); if (lessons) { db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zweite", topic: "Zweite" }); }
-  db.data.set("settings/main", { voice: "system", autoPlay: false, autoChosen: true, ...settings });
+  db.data.set("settings/main", { voice: "system", autoPlay: false, autoChosen: true, ...settings }); prepare?.(db);
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   win.speechSynthesis = synth; win.SpeechSynthesisUtterance = function (t) { this.text = t; };
   await startApp({ claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => new Date("2026-12-01T09:00:00Z"), wait: hang ? () => new Promise(() => {}) : noWait, shrink: async (f) => f });
@@ -191,4 +191,64 @@ test("Neue Lektion am Stück gehört: kommt der Anhang währenddessen, bleibt am
   await tick(80);
   assert.notEqual(a.$("svg.board"), board, "die Ansicht wurde mit dem Anhang neu aufgebaut");
   assert.equal(a.$("#lesson-end")?.hidden, false, "Abschlusskarte sichtbar");
+});
+
+// ---------- Warteschlange, Landkarte ----------
+import { createStore } from "../src/store.js";
+import { EN, EN_PATTERNS } from "../src/i18n-en.js";
+import { runText } from "../src/queue-run.js";
+import { lookup } from "../src/i18n.js";
+test("«Nochmals versuchen» ändert nur einen Eintrag mit Fehler (K4)", async () => {
+  const db = fakeDb(); const store = createStore(db);
+  db.data.set("queue/q1", { id: "q1", type: "research", status: "working", startedAt: "2026-12-01T08:50:00Z", topic: "x" });
+  await store.retryQueue("q1");
+  assert.equal(db.data.get("queue/q1").status, "working"); assert.equal(db.data.get("queue/q1").startedAt, "2026-12-01T08:50:00Z");
+  db.data.set("queue/q2", { id: "q2", type: "research", status: "error", error: "x", topic: "x" });
+  await store.retryQueue("q2");
+  assert.equal(db.data.get("queue/q2").status, "open");
+});
+test("Vorrang für eine Lektion, die schon wartet: der Klick setzt first am bestehenden Eintrag und startet (W1)", async () => {
+  const a = await app({ settings: { voice: "off" }, prepare: (db) => db.data.set("queue/q1", { id: "q1", type: "research", status: "open", lessonId: "l1", topic: "AVD", createdAt: "2026-12-01T08:00:00Z" }) });
+  await a.open("l1"); await tick(10);
+  const b = a.$('[data-act="research"]');
+  assert.match(b.textContent, /Wartet/); assert.equal(b.getAttribute("aria-disabled"), "false", "klickbar: Vorrang geben");
+  b.click();
+  await waitFor(() => a.db.data.get("queue/q1").first === true);
+  await waitFor(() => /Als Nächstes an der Reihe/.test(b.textContent));
+  assert.equal([...a.db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "kein zweiter Eintrag");
+  assert.equal(b.getAttribute("aria-disabled"), "true");
+});
+test("Englisch: jede Meldung nach «Gründlich recherchieren» und «Nur prüfen» ist übersetzt (K7)", () => {
+  const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]);
+  const tr = (t) => lookup(EN, pats, t);
+  const CHECK = "Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben.";
+  for (const st of ["started", "queued", "recent", "task_changed", "no_task", "no_mcp", "not_connected", "needs_approval", "unclear", "failed"]) for (const next of ["", "kurz nach 16:00"]) {
+    for (const pre of ["Der Auftrag steht in der Warteschlange.", CHECK, "Der Auftrag hat jetzt Vorrang."]) { const t = `${pre} ${runText(st, next)}`; assert.ok(tr(t), t); }
+  }
+  assert.ok(tr("Lektion enthält eigene Bilder und wird nicht ersetzt."));
+});
+test("Schmale Fenster: die Mindestbreite der Karte richtet sich nach der gezeigten Breite, «ganze Karte» schrumpft nicht mit (K6)", async () => {
+  const a = await app({ settings: { voice: "off" } });
+  a.db.data.set("map/l1", { x: 2600, y: 300 }); a.win.location.hash = "#profil"; await waitFor(() => a.$("#set-voice")); a.win.location.hash = "#karte"; await waitFor(() => a.$("svg.map"));
+  assert.equal(a.$("svg.map").style.width, "100%");
+  assert.equal(a.$("svg.map").style.getPropertyValue("--zoom"), "1");
+});
+test("Hängender Eintrag: nach 45 Minuten zeigt die Landkarte ihn von selbst wieder als offen, «Jetzt abarbeiten» erscheint (W2)", async () => {
+  const real = globalThis.setTimeout; const minute = [];
+  globalThis.setTimeout = (fn, ms, ...r) => (ms === 60000 ? (minute.push(fn), { unref() {} }) : real(fn, ms, ...r));
+  try {
+    let t = new Date("2026-12-01T09:00:00Z");
+    const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "off" });
+    db.data.set("queue/q1", { id: "q1", type: "research", status: "working", startedAt: "2026-12-01T08:58:00Z", lessonId: "l1", topic: "AVD", createdAt: "2026-12-01T08:00:00Z" });
+    const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+    await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => t, wait: noWait, shrink: async (f) => f });
+    await tick(); await tick(); await tick(10);
+    assert.match(win.document.body.textContent, /AVD – In Arbeit/);
+    assert.ok(minute.length > 0, "eine Uhr läuft, solange etwas «in Arbeit» ist");
+    t = new Date("2026-12-01T10:00:00Z");
+    for (const fn of minute.splice(0)) fn();
+    await tick();
+    assert.doesNotMatch(win.document.body.textContent, /AVD – In Arbeit/);
+    assert.match(win.document.body.textContent, /AVD – Wartet/);
+  } finally { globalThis.setTimeout = real; }
 });

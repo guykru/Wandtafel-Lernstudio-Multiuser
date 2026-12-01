@@ -486,6 +486,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       return id;
     },
+    // Vorrang für einen wartenden Auftrag (aus der Lektion): nur dieses Feld, nur solange er offen ist.
+    async prioritize(id) { if (!ready) NO_DB(); const q = await one(`queue/${id}`); if (!q || q.status !== "open") return false; await db.doc(`queue/${id}`).update({ first: true }); return true; },
     listQueue: () => all("queue"),
     async removeQueue(id) {
       if (!ready) NO_DB();
@@ -498,7 +500,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async retryQueue(id) {
       if (!ready) NO_DB();
       const q = await one(`queue/${id}`);
-      if (!q) return;
+      if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
       const { error, startedAt, finishedAt, ...rest } = q;
       await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
     },

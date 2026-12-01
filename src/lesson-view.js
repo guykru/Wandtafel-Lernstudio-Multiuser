@@ -55,16 +55,28 @@ export function showLesson(ctx) {
     const pending = pendingFor(cur.id);
     research.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
     research.textContent = pending ? queueLabel(pending, now()) : quick ? "Gründlich recherchieren" : "Aktualisieren";
-    research.setAttribute("aria-disabled", pending ? "true" : "false");
+    research.setAttribute("aria-disabled", pending && !canBoost(pending) ? "true" : "false");
+    if (pending && canBoost(pending)) research.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe"; else research.removeAttribute("title");
   };
+  // Wartet die Lektion schon ohne Vorrang (z. B. aus «Alle Lektionen erneuern»), gibt ihr der Klick den Vorrang.
+  const canBoost = (q) => q.status === "open" && !q.first && ["research", "refresh", "check"].includes(q.type);
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
   cur.canRefresh = () => !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
   let queuing = false;
   research.addEventListener("click", async () => {
-    if (pendingFor(cur.id) || queuing) return;
+    const waitingJob = pendingFor(cur.id);
+    if ((waitingJob && !canBoost(waitingJob)) || queuing) return;
     queuing = true;
     try {
+      if (waitingJob) {
+        if (!(await store.prioritize(waitingJob.id))) return;
+        state.queue = state.queue.map((q) => (q.id === waitingJob.id ? { ...q, first: true } : q));
+        updateResearch();
+        const started = await startQueue();
+        if (onLesson(cur)) say(`Der Auftrag hat jetzt Vorrang. ${started}`);
+        return;
+      }
       const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" };
       const id = await store.enqueue(item);
       state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
