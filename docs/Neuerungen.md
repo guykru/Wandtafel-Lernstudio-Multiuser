@@ -217,3 +217,9 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Jetzt:** Jeder Satz geht als eigener Aufruf mit Sprache Deutsch an die Stimme. Ein englisch gelesener Satz färbt so nicht mehr auf die nächsten ab; den Satz selbst kann der Sprachdienst weiterhin englisch lesen (dann bleibt nur die eingebaute Stimme).
 - **Preis (Entscheid Guy):** kurze Pausen zwischen den Sätzen und mehr Aufrufe an den Sprachdienst, damit früher «Limit erreicht».
 - Unabhängig geprüft. Kleine offene Punkte: Die Tempo-Schätzung für das Mitlesen zählt die Pausen mit und läuft dadurch etwas langsam.
+
+## «Nächstes Thema»: Rückmeldung beim Knopf (1.12.2026, PR 71)
+
+- **Anlass:** Guy klickte am Schluss von «Attack Simulation Training» auf «Nächstes Thema: Advanced delivery …» und sah keine neue Unterlektion. Sie war entstanden (20:29, auf der Landkarte verknüpft), wurde aber nie geöffnet: Die Meldung «wird vorbereitet» stand nur oben in der Lektion, unten beim Knopf passierte nichts sichtbar, und wer die Lektion in der Wartezeit (bis zu einer Minute) verliess, bekam die neue nicht mehr geöffnet.
+- **Jetzt:** Unter dem Knopf steht «… wird vorbereitet … Das dauert bis zu einer Minute.» (mit Fortschritt), der Knopf ist so lange gesperrt, ein Fehler steht ebenfalls dort. Ist die Lektion fertig, öffnet sie sich wie bisher.
+- Test: `tests/paket-b.test.js` (letzter Test).
