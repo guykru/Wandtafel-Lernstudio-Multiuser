@@ -243,3 +243,9 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **«Schritt für Schritt anhören»** bleibt eingeschaltet, wenn eine Antwort an der Tafel erscheint, angehängt oder verworfen wird. Es gilt weiterhin, bis die Lektion neu geöffnet wird.
 - **Meldung beim Anhängen:** Bei einer weiteren Abzweigung steht der wirkliche Vorgänger, z. B. «Schritt 4b …, gleich nach Schritt 4a».
 - Die Testseite «Stimmtest Wandtafel» ist gelöscht (Entscheid Guy); der Link in den Abschnitten zu PR 72 gilt nicht mehr.
+
+## Erklärtext ruhiger (1.12.2026, PR 75, Variante A)
+
+- **Mockup:** https://claude.ai/artifact/AnUEm3VSUjmh9xxTscuUa1 (drei Varianten; Entscheid Guy: A «Ruhig unterstrichen»).
+- **Jetzt:** Verknüpfte Wörter bleiben in Kreidefarbe; nur der Unterstrich trägt die Farbe des Kastens. Satzzeichen, Anführungszeichen und Klammern werden nicht mehr mitmarkiert. Ein Begriff mit Erklärung hat eine Markierung (Unterstrich gepunktet) statt zwei. Die Sätze stehen enger (6 px statt 16 px), der aktuelle Satz hat links einen Strich in der Akzentfarbe. Hervorheben mit Maus oder Tastatur wie bisher. Ohne Bewegung, in beiden Designs.
+- Technik: `narrate.js` (`wrapWords` markiert nur den Kern eines Worts), `styles.css` (`.spoken p`, `.spoken .w.link`, `button.term:has(.w.link)`). Tests: `tests/erklaertext.test.js`. In Chrome (headless) in «Dunkel» und «Hell» angesehen.
