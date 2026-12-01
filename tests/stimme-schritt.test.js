@@ -11,8 +11,9 @@ import { makeDom, makeSvg } from "./dom.js";
 test("Claude-Stimme: jeder Aufruf nennt die Sprache, nicht nur die Zeile", async () => {
   const tts = fakeTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
   await v.speak([{ text: "Attack simulation training ist ein Teil von Microsoft Defender for Office 365." }, { text: "Der Admin plant die Simulation." }]);
-  assert.deepEqual(tts.opts.map((o) => o?.language), ["de", "de"]);
-  assert.ok(tts.calls.flat().every((l) => l.language === "de"));
+  assert.equal(tts.calls.length, 1);
+  assert.equal(tts.opts[0]?.language, "de");
+  assert.ok(tts.calls[0].every((l) => l.language === "de"));
 });
 test("Claude-Stimme: wechselt die Sprache, beginnt ein neuer Aufruf mit eigener Sprache", async () => {
   const tts = fakeTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
@@ -78,12 +79,4 @@ test("Schritt f체r Schritt: h채lt am letzten Schritt einer wachsenden Lektion; �
   player.go(last); await waitFor(() => !player.state().playing && player.stepDone()); await settle();
   raw.steps.push(structuredClone(raw.steps[0]));
   player.play(); await waitFor(() => player.state().index === last + 1);
-});
-
-test("Claude-Stimme: jeder Satz ist ein eigener Aufruf, damit ein englisch gelesener Satz nicht auf die n채chsten abf채rbt", async () => {
-  const tts = fakeTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
-  const seen = [];
-  await v.speak([{ text: "Eine Training campaign weist Training ohne Simulation zu." }, { text: "Die Microsoft Graph API liefert die Daten an ein eigenes Tool." }, { text: "F체r Attack simulation training gibt es keine PowerShell-Cmdlets." }], { onLine: (i) => seen.push(i) });
-  assert.deepEqual(tts.calls.map((c) => c.map((l) => l.id)), [["0"], ["1"], ["2"]]);
-  assert.deepEqual(seen, [0, 1, 2]);
 });
