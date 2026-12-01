@@ -128,3 +128,61 @@ test("Störfall: zwei Befunde am selben Kasten stehen untereinander, nicht über
   const ys = t.$$("svg text.chk-note").map((n) => n.getAttribute("y"));
   assert.equal(ys.length, 2); assert.notEqual(ys[0], ys[1]);
 });
+
+// ---------- Mockup 1: «Was wäre, wenn» mit eigener Vorhersage ----------
+import { whatIfNote, buildWhatIfPrompt, parseWhatIf } from "../src/what-if.js";
+import { renderScene, revealAll } from "../src/scene.js";
+const wl = () => validateLesson({ title: "AVD", topic: "AVD", steps: [{ title: "Weg", scene: { elements: [
+  { type: "box", id: "u", col: 0, row: 0, label: "Benutzer" }, { type: "box", id: "g", col: 2, row: 0, label: "Gateway" }, { type: "box", id: "s", col: 4, row: 0, label: "Session Host" },
+  { type: "box", id: "p", col: 4, row: 2, label: "Profil-Container" },
+  { type: "arrow", id: "a1", from: "u", to: "g", label: "HTTPS" }, { type: "arrow", id: "a2", from: "g", to: "s" }, { type: "arrow", id: "a3", from: "s", to: "p", label: "lädt Profil" }] },
+  lines: [{ text: "Der Benutzer kommt über das Gateway zum Session Host.", reveal: ["u", "g", "a1", "s", "a2"] }, { text: "Der Session Host lädt den Profil-Container.", reveal: ["p", "a3"] }] }] }).lesson;
+const answerWI = JSON.stringify({ down: "g", affected: ["s", "p", "a1", "a2"], effects: [{ id: "s", how: "direkt", why: "niemand kommt mehr hin" }, { id: "p", how: "indirekt", why: "wird nicht mehr eingehängt" }], text: "Ohne Gateway startet keine Sitzung. Ausweichweg: ein zweites Gateway." });
+function wiSetup(sample) {
+  const t = setup(), main = t.doc.createElementNS("http://www.w3.org/2000/svg", "svg"); t.root.appendChild(main);
+  const lesson = wl(); renderScene(main, { elements: lesson.steps[0].scene.elements }); revealAll(main);
+  const box = t.h("div", {}); t.root.appendChild(box);
+  const cards = [];
+  const ctx = { h: t.h, doc: t.doc, sample, languageOf: () => "de", clearMode: () => false, messageOf: (e) => String(e?.message ?? e), onLesson: () => true, state: {}, changeExtras: async (id, fn) => { cards.push(fn({})); } };
+  box.appendChild(whatIfNote(ctx, { cur: { id: "l1" }, lesson, stepIndex: 0, elements: lesson.steps[0].scene.elements, id: "g", label: "Gateway", svg: main, close: () => box.replaceChildren() }));
+  return { ...t, main, box, cards };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+test("Was wäre, wenn: Pfeilbedeutung im Auftrag; direkt und indirekt mit Begründung", () => {
+  const l = wl(), p = buildWhatIfPrompt({ lesson: l, stepIndex: 0, elements: l.steps[0].scene.elements, id: "g" });
+  assert.match(p, /Ein Pfeil A → B/); assert.match(p, /"effects"/);
+  const r = parseWhatIf(answerWI, l.steps[0].scene.elements, "g");
+  assert.deepEqual(r.effects, [{ id: "s", how: "direct", why: "niemand kommt mehr hin" }, { id: "p", how: "indirect", why: "wird nicht mehr eingehängt" }]);
+  assert.deepEqual(parseWhatIf(JSON.stringify({ affected: ["s"], text: "T." }), l.steps[0].scene.elements, "g").effects, [{ id: "s", how: "", why: "" }], "ohne effects aus affected");
+});
+test("Was wäre, wenn: zuerst vorhersagen (Kästen antippen), dann auflösen: erkannt, übersehen, falsch getippt", async () => {
+  const sample = async () => ({ text: answerWI });
+  const t = wiSetup(sample);
+  const mini = t.box.querySelector("svg.board.mini");
+  assert.ok(mini, "eigene kleine Tafel neben der Erklärung");
+  assert.ok(mini.querySelector('[data-el="g"]').classList.contains("what-down"));
+  assert.ok(!t.main.querySelector('[data-el="s"]').classList.contains("what-hit"), "noch nichts verraten");
+  const pick = (id) => mini.querySelector(`[data-el="${id}"]`).dispatchEvent(new t.win.MouseEvent("click", { bubbles: true }));
+  pick("s"); pick("u"); pick("u"); pick("u");
+  assert.match(t.box.textContent, /Gewählt: Benutzer, Session Host|Gewählt: Session Host, Benutzer/);
+  btn(t, "Auflösen").click(); await tick(); await tick();
+  assert.match(t.box.textContent, /1 von 2 erkannt/);
+  const m = () => t.box.querySelector("svg.board.mini");
+  assert.ok(m().querySelector('[data-el="s"]').classList.contains("what-got"));
+  assert.ok(m().querySelector('[data-el="p"]').classList.contains("what-miss"));
+  assert.ok(m().querySelector('[data-el="u"]').classList.contains("what-wrong"));
+  assert.match(t.box.textContent, /Profil-Container – indirekt: wird nicht mehr eingehängt/);
+  assert.ok(t.main.querySelector('[data-el="s"]').classList.contains("what-hit"), "die grosse Tafel zeigt die Folgen auch");
+  btn(t, "Als Karteikarte merken").click(); await tick();
+  assert.equal(t.cards[0].cards[0].front, "Was wäre, wenn «Gateway» ausfällt?");
+});
+test("Was wäre, wenn: «Ohne Tipp auflösen» und Tastatur (Enter wählt einen Kasten)", async () => {
+  const t = wiSetup(async () => ({ text: answerWI }));
+  const n = t.box.querySelector('svg.board.mini [data-el="s"]');
+  assert.equal(n.getAttribute("tabindex"), "0"); assert.equal(n.getAttribute("role"), "button");
+  n.dispatchEvent(new t.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  assert.equal(t.box.querySelector('svg.board.mini [data-el="s"]').getAttribute("aria-pressed"), "true");
+  assert.equal(t.doc.activeElement?.getAttribute("data-el"), "s", "Fokus bleibt auf dem Kasten");
+  btn(t, "Ohne Tipp auflösen").click(); await tick(); await tick();
+  assert.match(t.box.textContent, /Betroffen: 2 Kästen/);
+});

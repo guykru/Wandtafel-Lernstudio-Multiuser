@@ -1055,3 +1055,19 @@ label.field select, label.field input { width: 100%; }
 .compare-when li, .route-steps li { margin: 2px 0; }
 .route-steps li.missing { color: var(--warn); }
 .incident-after p { margin: 6px 0; }
+/* «Was wäre, wenn» mit Vorhersage (Mockup, Entscheid Guy 1.12.2026): kleine Tafel und Erklärung nebeneinander. Ohne Bewegung. */
+.what-if-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px 16px; align-items: start; }
+@media (max-width: 760px) { .what-if-grid { grid-template-columns: 1fr; } }
+.what-if-board svg.board.mini { width: 100%; height: auto; }
+svg.board.mini .el[role="button"] { cursor: pointer; }
+svg.board.mini .el[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+svg.board.mini .el.what-pick .stroke { stroke: var(--tint-2) !important; stroke-dasharray: 8 6; }
+svg.board.mini .el.what-pick text { fill: var(--tint-2) !important; }
+svg.board.mini .el.what-got .stroke { stroke: var(--tint-4) !important; stroke-dasharray: 8 6; }
+svg.board.mini .el.what-got text { fill: var(--tint-4) !important; }
+svg.board.mini .el.what-miss .stroke { stroke: var(--accent) !important; stroke-dasharray: 8 6; }
+svg.board.mini .el.what-miss text { fill: var(--accent) !important; }
+svg.board.mini .el.what-wrong { opacity: .55; }
+svg.board.mini .el.what-wrong text { text-decoration: line-through; }
+.what-if-list { margin: 6px 0; padding-left: 1.2em; }
+.what-if-list li.got b { color: var(--tint-4); } .what-if-list li.miss b { color: var(--accent); }
