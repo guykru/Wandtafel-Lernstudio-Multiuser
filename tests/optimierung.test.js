@@ -45,7 +45,7 @@ test("Begriff nachschlagen mit bekannter Liste liest die Lektionen nicht aus der
   assert.equal(await store.findByTitle("Profilcontainer", [{ id: "l1", title: "FSLogix" }]), null); // ohne Treffer: zur Sicherheit doch gelesen
 });
 
-test("Werkzeugzeile der Landkarte hat Abstand zur Zeile «Zuletzt»", async () => {
+test("Werkzeugzeile der Wandtafel hat Abstand zur Zeile «Zuletzt»", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.compact-head \.maptools[^{]*\{[^}]*margin-bottom:\s*(?:[6-9]|1\d)px/);
@@ -133,7 +133,7 @@ test("Wiederholen: «Antwort zeigen» deckt auf; G heisst Gewusst, N heisst Noch
 });
 
 // ---------- Paket C: Karte nur bei relevanten Änderungen neu zeichnen ----------
-test("Landkarte: eine Änderung am Text eines Schritts zeichnet die Karte nicht neu, ein neuer Titel schon", async () => {
+test("Wandtafel: eine Änderung am Text eines Schritts zeichnet die Karte nicht neu, ein neuer Titel schon", async () => {
   const db = seeded();
   const { $ } = await boot(db);
   const node = $('svg.map [data-id="l1"]');

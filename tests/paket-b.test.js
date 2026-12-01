@@ -66,7 +66,7 @@ test("fällige Karten: Kopfzeile mit Anzahl Lektionen und Zeit; die erste Aktion
   assert.equal(box.querySelector(".today-head").textContent, "1 Karte fällig · ca. 1 Min.");
   assert.ok(box.querySelector('[data-act="review"]').classList.contains("primary"));
 });
-test("Landkarte, Modus Lernen: «Heute» nummeriert – zuerst fällige Karten, dann Weiterlernen; nur der erste Knopf gefüllt", async () => {
+test("Wandtafel, Modus Lernen: «Heute» nummeriert – zuerst fällige Karten, dann Weiterlernen; nur der erste Knopf gefüllt", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", lessonWith()); db.data.set("settings/main", { voice: "off", purpose: "learn" });
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-29T10:00:00Z", cards: {} });
   const { $ } = await boot(db);

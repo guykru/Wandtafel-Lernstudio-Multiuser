@@ -109,7 +109,7 @@ export function selftestPart(ctx, cur, lesson) {
   let asLearn = null; // mit welchem Modus der laufende Test begonnen hat
   const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again,
     onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); states[key] = { box: known ? (states[key]?.box ?? 0) + 1 : 0 }; store.rateCard(cur.id, key, known).catch(() => {}); } });
-  // Beim ersten Aufklappen den Kartenstand frisch lesen: die Landkarte kann ihn vor längerer Zeit geladen haben.
+  // Beim ersten Aufklappen den Kartenstand frisch lesen: die Wandtafel kann ihn vor längerer Zeit geladen haben.
   const first = async () => {
     // höchstens 1.5 Sekunden warten: antwortet der Speicher nicht, beginnt der Test mit dem bekannten Stand
     if (store.ready) { try { const p = (await Promise.race([store.listProgress({ fresh: true }), new Promise((r) => setTimeout(() => r({}), 1500))]))[cur.id]; if (p?.cards) states = { ...p.cards }; } catch { /* dann mit dem bekannten Stand */ } }

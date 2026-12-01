@@ -101,7 +101,7 @@ test("Textgrösse: Normal, Gross, Sehr gross – gilt sofort, wird gespeichert u
 });
 
 // ---------- 4: Schnellsuche ----------
-test("Schnellsuche: Ctrl+K öffnet sie ausserhalb der Landkarte; Enter öffnet die Lektion", async () => {
+test("Schnellsuche: Ctrl+K öffnet sie ausserhalb der Wandtafel; Enter öffnet die Lektion", async () => {
   const { win, $ } = await boot({ hash: "#profil" });
   assert.equal($("#quick-open").hidden, true);
   key(win, "k", { ctrlKey: true }); await tick();
@@ -152,7 +152,7 @@ test("Design: «Hell» ist wählbar; «Automatisch» folgt dem System und wechse
 });
 
 // ---------- 7: Einführung ----------
-test("Einführung: steht hinter dem Info-Knopf in der Kopfzeile, nicht von selbst auf der Landkarte; «Verstanden» schliesst sie", async () => {
+test("Einführung: steht hinter dem Info-Knopf in der Kopfzeile, nicht von selbst auf der Wandtafel; «Verstanden» schliesst sie", async () => {
   const { win, $ } = await boot({ db: seeded({ autoPlay: false, voice: "off" }) });
   assert.equal($("#intro"), null);
   const btn = $('[data-act="intro"]');
@@ -162,7 +162,7 @@ test("Einführung: steht hinter dem Info-Knopf in der Kopfzeile, nicht von selbs
   assert.equal(btn.getAttribute("aria-expanded"), "true");
   // Anleitung gegliedert (30.11.2026): sechs Abschnitte zum Aufklappen, der erste offen, die Tastenkürzel im letzten
   const secs = [...$("#intro").querySelectorAll("details.intro-sec")];
-  assert.deepEqual(secs.map((d) => d.querySelector("summary").textContent), ["1. Eine Lektion erstellen", "2. In der Lektion", "3. Die Landkarte", "4. Entdecken und Lernen", "5. Einstellungen und Sicherung", "6. Tastenkürzel"]);
+  assert.deepEqual(secs.map((d) => d.querySelector("summary").textContent), ["1. Eine Lektion erstellen", "2. In der Lektion", "3. Die Wandtafel", "4. Entdecken und Lernen", "5. Einstellungen und Sicherung", "6. Tastenkürzel"]);
   assert.deepEqual(secs.map((d) => d.open), [true, false, false, false, false, false]);
   assert.ok(secs[5].contains($("#keys-help")));
   assert.ok(secs.slice(0, 5).every((d) => d.querySelectorAll("li").length >= 3), "jeder Abschnitt hat mehrere konkrete Punkte");
@@ -254,8 +254,8 @@ test("? im Vollbild beendet das Vollbild und zeigt den Info-Kasten", async () =>
   assert.ok($("#intro"));
 });
 
-// ---------- Vorschläge im Suchfeld der Landkarte (30.11.2026) ----------
-test("Suchfeld der Landkarte schlägt beim Tippen Lektionen vor: Titel zuerst, dann Inhalt; Pfeile wählen, Enter öffnet", async () => {
+// ---------- Vorschläge im Suchfeld der Wandtafel (30.11.2026) ----------
+test("Suchfeld der Wandtafel schlägt beim Tippen Lektionen vor: Titel zuerst, dann Inhalt; Pfeile wählen, Enter öffnet", async () => {
   const db = seeded();
   db.data.set("extras/l1", { lessonId: "l1", notes: [{ id: "n1", step: 2, question: "Wozu Profile?", answer: "Für die Anmeldung.", at: NOW.toISOString() }] });
   const { win, $, $$ } = await boot({ db });
@@ -286,7 +286,7 @@ test("Vorschläge: Escape schliesst die Liste und lässt den Text stehen; leeres
   $$("#map-suggest [role=option]")[0].click(); await tick(60);
   assert.equal($(".frame h2").textContent, "FSLogix Profile");
 });
-test("Kopfzeile ohne Knopf «Suchen»; Cmd/Ctrl+K springt auf der Landkarte ins Suchfeld, sonst öffnet es das Suchfenster", async () => {
+test("Kopfzeile ohne Knopf «Suchen»; Cmd/Ctrl+K springt auf der Wandtafel ins Suchfeld, sonst öffnet es das Suchfenster", async () => {
   const { win, $ } = await boot();
   assert.equal($('.topbar [data-act="quick-open"]'), null);
   key(win, "k", { ctrlKey: true }); await tick();
@@ -296,8 +296,8 @@ test("Kopfzeile ohne Knopf «Suchen»; Cmd/Ctrl+K springt auf der Landkarte ins 
   assert.equal($("#quick-open").hidden, false);
 });
 
-// ---------- Lektion direkt auf der Landkarte löschen (30.11.2026) ----------
-test("Landkarte: der Papierkorb an einer Lektion löscht sie ohne Löschmodus, mit «Rückgängig»; die Lektion wird dabei nicht geöffnet", async () => {
+// ---------- Lektion direkt auf der Wandtafel löschen (30.11.2026) ----------
+test("Wandtafel: der Papierkorb an einer Lektion löscht sie ohne Löschmodus, mit «Rückgängig»; die Lektion wird dabei nicht geöffnet", async () => {
   const { win, db, $ } = await boot({ undoMs: 60 });
   const trash = $('svg.map [data-id="l1"] .trash');
   assert.ok(trash, "jede Lektion hat einen Papierkorb");
@@ -311,7 +311,7 @@ test("Landkarte: der Papierkorb an einer Lektion löscht sie ohne Löschmodus, m
   $('svg.map [data-id="l2"] .trash').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(140);
   assert.equal(db.data.has("lessons/l2"), false);
 });
-test("Landkarte: Entf oder Rücktaste auf einer fokussierten Lektion löscht sie; im Löschmodus gibt es weder Taste noch Papierkorb", async () => {
+test("Wandtafel: Entf oder Rücktaste auf einer fokussierten Lektion löscht sie; im Löschmodus gibt es weder Taste noch Papierkorb", async () => {
   const { win, $ } = await boot();
   const g = $('svg.map [data-id="l2"]'); g.focus();
   key(win, "Delete", {}, g); await tick(20);
@@ -336,7 +336,7 @@ test("«Als Liste»: jede Zeile hat einen Papierkorb mit dem Titel im Namen; er 
   assert.equal($$('#lesson-list [data-act="row-delete"]').length, 1);
   assert.ok($(".undo-band").textContent.includes(title));
 });
-test("nach dem Löschen auf der Landkarte bleibt der Tastaturfokus in der Nähe: auf der nächsten Lektion bzw. dem nächsten Papierkorb; Cmd+Rücktaste löscht nicht", async () => {
+test("nach dem Löschen auf der Wandtafel bleibt der Tastaturfokus in der Nähe: auf der nächsten Lektion bzw. dem nächsten Papierkorb; Cmd+Rücktaste löscht nicht", async () => {
   const { win, $, $$ } = await boot();
   const g = $('svg.map [data-id="l1"]'); g.focus();
   assert.equal(g.getAttribute("aria-keyshortcuts"), "Delete");

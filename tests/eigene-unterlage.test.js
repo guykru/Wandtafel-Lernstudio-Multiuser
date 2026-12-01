@@ -1,4 +1,4 @@
-// Lektionen aus eigenen Unterlagen sind auf der Landkarte und in den Listen markiert (1.12.2026).
+// Lektionen aus eigenen Unterlagen sind auf der Wandtafel und in den Listen markiert (1.12.2026).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,7 +22,7 @@ async function app(lessons, progress = {}) {
 }
 const L = (id, o = {}) => ({ ...sampleLesson(), id, title: `Lektion ${id}`, topic: `Thema ${id}`, ...o });
 
-test("Landkarte: eine Lektion aus eigener Unterlage trägt ein Dokument-Symbol, die Klasse own und sagt es Vorleseprogrammen", async () => {
+test("Wandtafel: eine Lektion aus eigener Unterlage trägt ein Dokument-Symbol, die Klasse own und sagt es Vorleseprogrammen", async () => {
   const a = await app([L("a", { sourceType: "document" }), L("b", { sourceType: "claude" }), L("c", { sourceType: "website" })]);
   const own = a.$('svg.map [data-id="a"]'), other = a.$('svg.map [data-id="b"]'), site = a.$('svg.map [data-id="c"]');
   assert.ok(own.classList.contains("own")); assert.ok(own.querySelector("g.own-mark path"));
@@ -30,7 +30,7 @@ test("Landkarte: eine Lektion aus eigener Unterlage trägt ein Dokument-Symbol, 
   assert.equal(own.getAttribute("aria-label"), "Lektion a – eigene Unterlage – Schnellversion");
   for (const n of [other, site]) { assert.equal(n.classList.contains("own"), false); assert.equal(n.querySelector(".own-mark"), null); assert.doesNotMatch(n.getAttribute("aria-label"), /eigene Unterlage/); }
 });
-test("Landkarte: das Symbol sitzt unten links, der Fortschrittsbalken weicht ihm aus", async () => {
+test("Wandtafel: das Symbol sitzt unten links, der Fortschrittsbalken weicht ihm aus", async () => {
   const a = await app([L("a", { sourceType: "document" }), L("b")], { a: { seen: [0, 1] }, b: { seen: [0, 1] } });
   const bar = (id) => Number(a.$(`svg.map [data-id="${id}"] rect.bar`).getAttribute("x"));
   assert.ok(bar("a") > bar("b"));

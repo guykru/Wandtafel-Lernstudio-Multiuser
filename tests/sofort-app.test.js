@@ -107,7 +107,7 @@ test("bricht das Erzeugen nach Schritt 2 ab, bleibt die Lektion mit zwei Schritt
   const saved = [...db.data.entries()].find(([k]) => k.startsWith("lessons/"))[1];
   assert.equal(saved.steps.length, 2); assert.equal(saved.cards.length, L.cards.length, "Begriffe und Karten bleiben");
 });
-test("wer die Lektion unterwegs verlässt, behält die Landkarte; die Lektion wird trotzdem fertig gespeichert", async () => {
+test("wer die Lektion unterwegs verlässt, behält die Wandtafel; die Lektion wird trotzdem fertig gespeichert", async () => {
   const sample = slowSample();
   const { win, db, create } = await boot({ sample });
   await create();

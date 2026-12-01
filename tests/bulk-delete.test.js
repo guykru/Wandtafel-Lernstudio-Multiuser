@@ -107,7 +107,7 @@ test("ein Fehler nennt auch den Grund; danach liegt der Fokus auf dem Knopf für
   assert.equal(doc.activeElement, back, "nach vollständigem Löschen zurück zum auslösenden Knopf");
 });
 
-// ---------- ganze Landkarte löschen ----------
+// ---------- ganze Wandtafel löschen ----------
 function setupAll({ backup = async () => ["Sicherung mit 3 Lektionen übergeben."], n = 3 } = {}) {
   const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
   const h = (tag, attrs = {}, ...kids) => { const el = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") el.textContent = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v); } el.append(...kids.filter((x) => x !== null && x !== undefined)); return el; };
@@ -122,7 +122,7 @@ test("«Alle Lektionen löschen» bietet zuerst die Sicherung an; gelöscht wird
   assert.equal(btn.getAttribute("data-act"), "delete-all"); assert.equal(btn.textContent, "Alle Lektionen löschen");
   btn.click();
   assert.match(box.textContent, /Alle 3 Lektionen löschen\?/);
-  assert.match(box.textContent, /Sichere die Landkarte zuerst/);
+  assert.match(box.textContent, /Sichere die Wandtafel zuerst/);
   assert.ok($('[data-act="delete-all-backup"]')); assert.ok($('[data-act="delete-all-skip"]')); assert.ok($('[data-act="delete-cancel"]'));
   assert.equal($('[data-act="delete-confirm"]'), null, "die endgültige Rückfrage kommt erst danach");
   assert.equal(removed.length, 0);

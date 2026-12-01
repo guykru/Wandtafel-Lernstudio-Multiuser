@@ -90,7 +90,7 @@ export async function showSettings(ctx) {
     h("label", { class: "mode" }, purposeExplore, h("span", {}, h("strong", { text: "Entdecken" }),
       h("span", { class: "meta", text: " Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern." }))),
     h("label", { class: "mode" }, purposeLearn, h("span", {}, h("strong", { text: "Lernen" }),
-      h("span", { class: "meta", text: " Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder, die Landkarte zeigt, was fällig ist, und bei Fragen stellt der Lernbegleiter eine Rückfrage." }))));
+      h("span", { class: "meta", text: " Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder, die Wandtafel zeigt, was fällig ist, und bei Fragen stellt der Lernbegleiter eine Rückfrage." }))));
   const taskId = h("input", { id: "set-queue-task", type: "text", value: s.queueTask ?? "", placeholder: "trig_…", autocomplete: "off", spellcheck: "false", "aria-describedby": "set-queue-task-hint" });
   const TASK_HINT = "Die ID beginnt mit trig_, danach 6 bis 64 Buchstaben oder Ziffern. Sie wird erst gespeichert, wenn sie stimmt.";
   const taskHint = h("p", { id: "set-queue-task-hint", class: "msg", role: "status" });
@@ -184,7 +184,7 @@ export async function showSettings(ctx) {
     group("set-look", "Aussehen",
       h("label", {}, "Design", themeSel),
       h("label", {}, "Textgrösse (Erklärtext, Begriffe)", textSel),
-      h("label", {}, "Kopfbereich der Landkarte", headSel),
+      h("label", {}, "Kopfbereich der Wandtafel", headSel),
       h("label", {}, "Sprache der Bedienoberfläche", uiSel),
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Animationen und ohne Blinken"),
       h("details", { id: "anim-more", class: "set-more" }, animSum,
@@ -288,7 +288,7 @@ export async function showSettings(ctx) {
   } });
   if (store.ready) {
     extra.appendChild(h("h3", { text: "Sicherung" }));
-    extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allem: Lektionen und eigene Bilder, Notizen und eigene Karten, Landkarte, Fortschritt, offene Warteschlange, Tipps und Einstellungen." }));
+    extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allem: Lektionen und eigene Bilder, Notizen und eigene Karten, Wandtafel, Fortschritt, offene Warteschlange, Tipps und Einstellungen." }));
     extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filepick" }, "Sicherung einlesen: ", backupFile)));
     extra.appendChild(backupMsg);
   }

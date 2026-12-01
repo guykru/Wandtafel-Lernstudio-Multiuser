@@ -39,7 +39,7 @@ const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(car
 
 // later: für die verzögerte zweite Prüfung der Extras (Tests können sie ersetzen)
 export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); } } = {}) {
-  // Die Landkarte fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
+  // Die Wandtafel fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
   // jeder eigene Schreibvorgang in eine Sammlung macht deren Liste sofort wieder frisch.
   const memo = new Map();
   const TTL = 2000;
@@ -345,7 +345,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       return { lessons: ids.size, skipped, queue: queued };
     },
     listPositions({ fresh = false } = {}) { if (fresh) memo.delete("map"); return remembered("map", async () => Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }]))); },
-    // Fortschritt aller Lektionen auf einmal (für Landkarte und Liste)
+    // Fortschritt aller Lektionen auf einmal (für Wandtafel und Liste)
     listProgress({ fresh = false } = {}) {
       if (!ready) return Promise.resolve({});
       if (fresh) memo.delete("progress");
@@ -366,7 +366,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (!ready) return;
         const ref = db.doc(`progress/${lessonId}`);
         // unter der Sperre: der Kartenstand bleibt, auch einer, den ein anderes Fenster eben geschrieben hat
-        // Liefert, ob es gesehene Schritte gab (dann muss die Landkarte neu zeichnen).
+        // Liefert, ob es gesehene Schritte gab (dann muss die Wandtafel neu zeichnen).
         let had = false;
         await locked(ref, async () => { const cur = await readDoc(ref); had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "" }); else await ref.delete(); });
         return had;
@@ -470,7 +470,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     readSettings() { return inTurn("settings", () => this.getSettings()); },
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
     async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, 30) : []; },
-    // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Landkarte.
+    // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Wandtafel.
     async getRoutes() { return cleanRoutes((await one("settings/routes"))?.routes); },
     async saveRoutes(routes) { if (!ready) NO_DB(); await db.doc("settings/routes").set({ routes: cleanRoutes(routes) }); },
     async saveLater(items) { if (!ready) NO_DB(); await db.doc("settings/later").set({ items: [...new Set(items.map((t) => String(t).trim()).filter(Boolean))].slice(0, 30) }); },

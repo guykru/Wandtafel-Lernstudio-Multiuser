@@ -25,7 +25,7 @@ import { createLive } from "./live-create.js";
 import { lessonAction } from "./keys.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const VIEWS = { karte: "Landkarte", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
+const VIEWS = { karte: "Wandtafel", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
 
 export async function startApp({ claude, document: doc, now = () => new Date(), wait, shrink = shrinkImage, reload, undoMs = 10000 } = {}) {
   const win = doc.defaultView;
@@ -323,7 +323,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   infoBtn.onclick = () => { const open = doc.getElementById("intro"); if (open) { const inside = open.contains(doc.activeElement); open.remove(); if (inside) infoBtn.focus(); } else { bands.after(introBox(h, { onClose: () => { infoBtn.setAttribute("aria-expanded", "false"); infoBtn.focus(); } })); doc.getElementById("intro").scrollIntoView?.({ block: "nearest" }); } infoBtn.setAttribute("aria-expanded", open ? "false" : "true"); };
   purposeBox.after(infoBtn);
 
-  // ---------- Landkarte ----------
+  // ---------- Wandtafel ----------
   // Die Ansicht liegt in map-view.js; sie wird weiter unten erzeugt, sobald alles da ist, was sie braucht.
   let mapView = null;
 

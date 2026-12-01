@@ -69,7 +69,7 @@ test("Sicherheit: Task-Text grenzt fremde Inhalte schon bei der Recherche ab und
   assert.match(t, /settings/); assert.match(t, /niemals.*(Adresse|URL).*Daten|keine Daten/i);
 });
 
-// ---------- Landkarte und Übergreifendes ----------
+// ---------- Wandtafel und Übergreifendes ----------
 async function bootMap(db) {
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f, undoMs: 2000 });

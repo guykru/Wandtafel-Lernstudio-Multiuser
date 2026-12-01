@@ -12,7 +12,7 @@ Bildschirmfotos mit Beispieldaten (1280 px breit, Design «Kreidetafel»). Alle 
 
 | | |
 |---|---|
-| ![Landkarte mit allen Lektionen als Netz](docs/screenshots/01-landkarte.png) **Landkarte:** alle Lektionen als Netz, Fortschritt und Herkunft auf einen Blick. | ![Lektion an der Wandtafel](docs/screenshots/02-lektion.png) **Lektion:** die Tafel zeichnet im Takt der Erklärung, der aktuelle Satz steht am Kasten. |
+| ![Wandtafel mit allen Lektionen als Netz](docs/screenshots/01-landkarte.png) **Wandtafel:** alle Lektionen als Netz, Fortschritt und Herkunft auf einen Blick. | ![Lektion an der Wandtafel](docs/screenshots/02-lektion.png) **Lektion:** die Tafel zeichnet im Takt der Erklärung, der aktuelle Satz steht am Kasten. |
 | ![Frage wird zur Tafel](docs/screenshots/03-frage-an-der-tafel.png) **Frage wird zur Tafel:** Claude beantwortet eine Frage mit Zusatzschritten an der Tafel, als Abzweigung «1a» anhängbar. | ![Was wäre, wenn der Dateiserver ausfällt](docs/screenshots/04-was-waere-wenn.png) **Was wäre, wenn …:** ein Kasten fällt aus, die Tafel zeigt, was betroffen ist. |
 | ![Zwei Dinge nebeneinander](docs/screenshots/05-vergleich.png) **Vergleichen:** zwei Lektionen oder Begriffe in drei Spalten, nur Unterschiede auf Knopfdruck. | ![Roter Faden zwischen zwei Lektionen](docs/screenshots/06-roter-faden.png) **Roter Faden:** der Weg zwischen zwei Lektionen, fehlende Zwischenstücke werden sichtbar. |
 | ![Tafel aus dem Kopf aufbauen](docs/screenshots/07-tafel-aus-dem-kopf.png) **Tafel aus dem Kopf aufbauen:** die Kästen in der richtigen Reihenfolge setzen. | ![Erklär es mir](docs/screenshots/08-erklaer-es-mir.png) **Erklär es mir:** selbst erklären, die Tafel zeigt, was genannt und was ausgelassen wurde. |
@@ -40,22 +40,22 @@ Bildschirmfotos mit Beispieldaten (1280 px breit, Design «Kreidetafel»). Alle 
 - Fragen per Tastatur oder Mikrofon; die Antwort kommt mit einer kleinen Skizze.
 - Begriffe mit Erklärung, Tipps «Wie weiter?», Karteikarten.
 
-**Landkarte**
+**Wandtafel**
 - Alle Lektionen als Netz, das mitwächst: Suche, Zoom, «Karte aufräumen», Merkliste, Warteschlange.
 
 **Einstellungen**
 - Zwei Versionen: «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, Vorschau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) und «Standard».
 - Vier Designs: Kreidetafel, Schiefertafel, fleXunite, Dunkel.
 - Vorwissen und Interessen für passende Vergleiche und Beispiele.
-- Sicherung als Datei herunterladen und einlesen: Lektionen, eigene Bilder, Notizen, eigene Karten, Landkarte, Fortschritt, offene Warteschlange, Tipps, Einstellungen.
+- Sicherung als Datei herunterladen und einlesen: Lektionen, eigene Bilder, Notizen, eigene Karten, Wandtafel, Fortschritt, offene Warteschlange, Tipps, Einstellungen.
 - Antworten auf eigene Fragen als Notiz am Schritt speichern; Notizen stehen auch auf dem Spickzettel.
 - Selbsttest am Ende der Lektion aus den vorhandenen Karteikarten (ohne Aufruf von Claude).
 - Eigene Karteikarten schreiben, Karten ändern oder ausblenden; das bleibt bei einer neuen Fassung der Lektion erhalten.
-- Rückblick auf die letzten 7 Tage auf der Landkarte.
+- Rückblick auf die letzten 7 Tage auf der Wandtafel.
 - Lektion mit Reitern unter der Tafel (Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest); die Bedienleiste bleibt beim Scrollen sichtbar.
 - Lernhilfen nur im Modus «Lernen», einzeln abschaltbar: Fehlersuche üben (aus «In der Praxis»), gemischte Wiederholung über alle Lektionen, «Erklär es selbst» mit Rückmeldung von Claude, Liste schwieriger Karten.
 - Ein neuer Auftrag («Gründlich recherchieren», «Nur Probleme und Praxis prüfen», Website oder PDF) startet den geplanten Task sofort, statt auf den nächsten Lauf zu warten.
-- Suche im Inhalt aller Lektionen (Schritte, Befehle, Begriffe, Karten, Praxis, Notizen) über das Suchfeld der Landkarte.
+- Suche im Inhalt aller Lektionen (Schritte, Befehle, Begriffe, Karten, Praxis, Notizen) über das Suchfeld der Wandtafel.
 - Stimme: Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute ein (abschaltbar); der Grund steht oben in der Lektion. Ein Tempowechsel startet die Lesung nicht neu.
 - Teil-Aktualisierung: nur «Aktuelle Probleme» und «In der Praxis» neu recherchieren; Schritte, Bilder und Fortschritt bleiben.
 
@@ -74,7 +74,7 @@ Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
 
 | Datei | Aufgabe |
 |---|---|
-| `src/app.js` | Start, Zustand, Wechsel zwischen den Ansichten, Landkarte, Verdrahtung aller Teile |
+| `src/app.js` | Start, Zustand, Wechsel zwischen den Ansichten, Wandtafel, Verdrahtung aller Teile |
 | `src/lesson-view.js`, `src/lesson-parts.js` | Ansicht «Lektion»; für sich stehende Teile (aktuelle Probleme, «In der Praxis», Spickzettel, Rückverweise) |
 | `src/settings-view.js` | Ansicht «Einstellungen» |
 | `src/listview.js`, `src/paths.js` | Lektionen als Liste; Lernpfade und Rückverweise |
@@ -87,7 +87,7 @@ Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
 | `src/voice.js` | Claude-Stimme, eingebaute Stimme, stumm |
 | `src/demo.js` | Demos «Probier es aus» |
 | `src/ask.js` | Fragen und Diktat |
-| `src/map.js` | Landkarte: Anordnung, Zeichnen, Verschieben |
+| `src/map.js` | Wandtafel: Anordnung, Zeichnen, Verschieben |
 | `src/store.js` | Datenbank: Lektionen, Netz, Fortschritt, Einstellungen, Warteschlange, Sicherung, Eigenes pro Lektion, Teil-Aktualisierung |
 | `src/extras.js`, `src/notes-view.js`, `src/card-editor.js`, `src/cards-view.js` | Notizen und eigene Karteikarten (Sammlung `extras`) |
 | `src/mc.js` | Multiple Choice: Auftrag an Claude, Prüfung der Antwort, Anzeige (Fragen liegen in `extras/{lessonId}.quiz`) |

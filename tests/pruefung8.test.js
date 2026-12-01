@@ -194,7 +194,7 @@ test("Neue Lektion am Stück gehört: kommt der Anhang währenddessen, bleibt am
   assert.equal(a.$("#lesson-end")?.hidden, false, "Abschlusskarte sichtbar");
 });
 
-// ---------- Warteschlange, Landkarte ----------
+// ---------- Warteschlange, Wandtafel ----------
 import { createStore } from "../src/store.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 import { runText } from "../src/queue-run.js";
@@ -234,7 +234,7 @@ test("Schmale Fenster: die Mindestbreite der Karte richtet sich nach der gezeigt
   assert.equal(a.$("svg.map").style.width, "100%");
   assert.equal(a.$("svg.map").style.getPropertyValue("--zoom"), "1");
 });
-test("Hängender Eintrag: nach 45 Minuten zeigt die Landkarte ihn von selbst wieder als offen, «Jetzt abarbeiten» erscheint (W2)", async () => {
+test("Hängender Eintrag: nach 45 Minuten zeigt die Wandtafel ihn von selbst wieder als offen, «Jetzt abarbeiten» erscheint (W2)", async () => {
   const real = globalThis.setTimeout; const minute = [];
   globalThis.setTimeout = (fn, ms, ...r) => (ms === 60000 ? (minute.push(fn), { unref() {} }) : real(fn, ms, ...r));
   try {

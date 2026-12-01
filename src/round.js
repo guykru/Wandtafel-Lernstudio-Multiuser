@@ -34,7 +34,7 @@ const summary = (tasks) => {
   return [c ? `${c} ${c === 1 ? "Karte" : "Karten"}` : "", b ? "1 Tafel" : "", s ? "1 Störfall" : "", f ? "1 Fall" : ""].filter(Boolean);
 };
 
-// ctx: { h, doc, view, store, state, now, openLesson, translator }. onExit(): zurück zur Landkarte.
+// ctx: { h, doc, view, store, state, now, openLesson, translator }. onExit(): zurück zur Wandtafel.
 export function showRound(ctx, tasks, { onExit }) {
   const { h, view, store, now } = ctx;
   let at = -1, started = 0, doneCount = 0;
@@ -51,10 +51,10 @@ export function showRound(ctx, tasks, { onExit }) {
     bar.value = Math.max(0, Math.min(tasks.length, at));
     msg.textContent = ""; foot.replaceChildren();
     if (at < 0) {
-      where.textContent = "Zeile «Heute» auf der Landkarte";
+      where.textContent = "Zeile «Heute» auf der Wandtafel";
       stage.replaceChildren(h("p", { class: "hand round-big" }, h("span", { text: "Heute:" }), " ", ...summary(tasks).flatMap((s, k) => [k ? " · " : "", h("span", { text: s })]).filter(Boolean)), h("p", { class: "meta", text: "rund 5 Minuten" }),
         h("p", { text: "Kurze Aufgaben aus verschiedenen Lektionen, bunt gemischt. Kein Punktestand, kein Druck." }));
-      foot.replaceChildren(btn("Runde starten", "round-start", () => { started = now().getTime(); next(); }, true), btn("Zur Landkarte", "round-exit", onExit));
+      foot.replaceChildren(btn("Runde starten", "round-start", () => { started = now().getTime(); next(); }, true), btn("Zur Wandtafel", "round-exit", onExit));
       return;
     }
     if (at >= tasks.length) {
@@ -62,7 +62,7 @@ export function showRound(ctx, tasks, { onExit }) {
       where.textContent = "Abschluss";
       stage.replaceChildren(...(doneCount ? [h("p", { class: "hand round-big", text: `Fertig nach ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` }), h("p", { class: "meta", text: "Was du nochmals wolltest oder übersehen hast, kommt in einer nächsten Runde wieder." })]
         : [h("p", { class: "hand round-big", text: "Alles übersprungen." }), h("p", { class: "meta", text: "Die Aufgaben bleiben fällig und kommen in der nächsten Runde wieder." })]));
-      foot.replaceChildren(btn("Zur Landkarte", "round-exit", onExit, true));
+      foot.replaceChildren(btn("Zur Wandtafel", "round-exit", onExit, true));
       foot.querySelector("button")?.focus?.();
       return;
     }

@@ -279,7 +279,7 @@ test("ohne eingebaute Stimmen fehlt die Auswahl und es steht ein Hinweis da", as
   assert.equal($("#set-system-voice"), null);
   assert.match($("#status").textContent, /Eingebaute Stimme: nicht verfügbar/);
 });
-test("Lektion löschen: nach der Frist für «Rückgängig» ist sie entfernt, die Landkarte steht da; Unterlektion bleibt", async () => {
+test("Lektion löschen: nach der Frist für «Rückgängig» ist sie entfernt, die Wandtafel steht da; Unterlektion bleibt", async () => {
   const db = seeded();
   db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
   db.data.set("edges/l1_l2", { from: "l1", to: "l2", term: "Scaling Plan" });
@@ -304,7 +304,7 @@ test("Lektion löschen ohne Speicher entfernt sie aus der Sitzung", async () => 
   assert.equal(win.location.hash, "#karte");
   assert.equal($("svg.map .node"), null);
 });
-test("Landkarte: im Löschmodus markiert ein Klick die Lektion, statt sie zu öffnen; gelöscht wird nach einer Rückfrage", async () => {
+test("Wandtafel: im Löschmodus markiert ein Klick die Lektion, statt sie zu öffnen; gelöscht wird nach einer Rückfrage", async () => {
   const db = seeded(); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
   db.data.set("edges/l1_l2", { from: "l1", to: "l2", term: "Scaling Plan" });
   const { $, win } = await boot({ caps: { db } });
@@ -334,7 +334,7 @@ test("Landkarte: im Löschmodus markiert ein Klick die Lektion, statt sie zu öf
   await click("l2");
   assert.equal(win.location.hash, "#lektion");
 });
-test("Landkarte: mehrere Lektionen markieren und mit einer Rückfrage zusammen löschen; «Fertig» hebt die Auswahl auf", async () => {
+test("Wandtafel: mehrere Lektionen markieren und mit einer Rückfrage zusammen löschen; «Fertig» hebt die Auswahl auf", async () => {
   const { $, $$, win, db } = await threeLessons({}, (d) => d.data.set("progress/fs", { lessonId: "fs", seen: [0], lastVisit: "x" }));
   const click = async (id) => { $(`svg.map [data-id="${id}"]`).dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
   $('[data-act="tidy"]').click(); await tick();
@@ -388,11 +388,11 @@ test("Liste nach Thema: im Löschmodus hat jede Zeile ein Kästchen; markierte L
   assert.equal(db.data.has("lessons/l1"), true, "die nicht markierte Lektion bleibt");
   assert.equal($$("#lesson-list li[data-id]").length, 1);
 });
-test("Landkarte ohne Lektionen bietet keinen Löschmodus an", async () => {
+test("Wandtafel ohne Lektionen bietet keinen Löschmodus an", async () => {
   const { $ } = await boot({ caps: { db: fakeDb() } });
   assert.equal($('[data-act="tidy"]').hidden, true);
 });
-test("Landkarte: die offene Lektion zu löschen leert auch die Lektionsansicht", async () => {
+test("Wandtafel: die offene Lektion zu löschen leert auch die Lektionsansicht", async () => {
   const db = seeded();
   const { $, win } = await boot({ caps: { db } });
   await openL1($, win);
@@ -405,7 +405,7 @@ test("Landkarte: die offene Lektion zu löschen leert auch die Lektionsansicht",
   assert.match($("#view").textContent, /Öffne zuerst eine Lektion/);
 });
 const NEXT = [{ topic: "Windows 365", why: "Cloud-PC als Alternative" }, { topic: "Scaling Plan", why: "gibt es schon" }];
-test("Landkarte zeigt Tipps aus den Lektionen, ohne schon vorhandene Themen", async () => {
+test("Wandtafel zeigt Tipps aus den Lektionen, ohne schon vorhandene Themen", async () => {
   const db = seeded({ next: NEXT }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Scaling Plan" });
   const { $, $$ } = await boot({ caps: { db, sample: fakeSample([]) } });
   assert.deepEqual($$("#tips .tip-card .tip-title").map((b) => b.textContent), ["Windows 365"]);
@@ -1049,7 +1049,7 @@ test("«App aktualisieren» lädt die App neu", async () => {
   assert.equal(reloads, 1);
 });
 
-// ---------- Volle Landkarte: Suche, Zoom, Aufräumen ----------
+// ---------- Volle Wandtafel: Suche, Zoom, Aufräumen ----------
 async function bigMap(n = 12) {
   const db = fakeDb();
   for (let i = 0; i < n; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: i === 3 ? "FSLogix Profile" : "Thema " + i });
@@ -1057,7 +1057,7 @@ async function bigMap(n = 12) {
   const ctx = await boot({ caps: { db, sample: fakeSample([]) } });
   return { ...ctx, db };
 }
-test("Suche auf der Landkarte hebt Treffer hervor und nennt die Anzahl; Enter öffnet einen einzelnen Treffer", async () => {
+test("Suche auf der Wandtafel hebt Treffer hervor und nennt die Anzahl; Enter öffnet einen einzelnen Treffer", async () => {
   const { $, $$, win } = await bigMap();
   const s = $("#map-search");
   s.value = "fslogix"; s.dispatchEvent(new win.Event("input", { bubbles: true }));
@@ -1324,7 +1324,7 @@ test("«Gesamtbild zeigen» blendet das Bild von Schritt 1 ein, ohne den Schritt
   $('[data-act="overview"]').click();
   assert.equal($("#overview-box").childNodes.length, 0);
 });
-test("«Für später merken» legt das Thema auf die Merkliste, statt die Lektion zu verlassen; von der Landkarte aus wird daraus eine Lektion", async () => {
+test("«Für später merken» legt das Thema auf die Merkliste, statt die Lektion zu verlassen; von der Wandtafel aus wird daraus eine Lektion", async () => {
   const sub = JSON.stringify({ ...sampleLesson(), title: "x", topic: "x" });
   const { $, win, db, sample } = await richLesson([sub]);
   $('svg.board [data-el="b"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick();
@@ -1438,7 +1438,7 @@ test("Sprache der Bedienoberfläche: Englisch übersetzt Leiste und Ansichten, D
   assert.equal($("#new-form button[type=submit]").textContent, "Create lesson");
   win.location.hash = "#profil"; await tick(40);
   $("#set-ui-language").value = "de"; submit($("#settings-form")); await tick(40);
-  assert.deepEqual($$("nav.topbar a").map((a) => a.textContent), ["Landkarte", "Lektion", "Karteikarten", "Einstellungen"]);
+  assert.deepEqual($$("nav.topbar a").map((a) => a.textContent), ["Wandtafel", "Lektion", "Karteikarten", "Einstellungen"]);
 });
 test("gespeicherte englische Oberfläche gilt beim Start; Lektionsinhalte bleiben unübersetzt", async () => {
   const db = fakeDb(); const raw = sampleLesson(); raw.steps[0].title = "Speichern";
@@ -1450,7 +1450,7 @@ test("gespeicherte englische Oberfläche gilt beim Start; Lektionsinhalte bleibe
   assert.equal($("#steps button span").textContent.trim(), "Speichern", "Titel aus der Lektion bleibt");
 });
 
-test("die Landkarte erklärt mit einer Legende, woran man recherchierte Lektionen erkennt, und zählt sie", async () => {
+test("die Wandtafel erklärt mit einer Legende, woran man recherchierte Lektionen erkennt, und zählt sie", async () => {
   const db = fakeDb();
   db.data.set("lessons/a", { ...sampleLesson(), id: "a", title: "A", status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] });
   db.data.set("lessons/b", { ...sampleLesson(), id: "b", title: "B" });
@@ -1591,7 +1591,7 @@ async function threeLessons(settings = {}, more = () => {}) {
   const ctx = await boot({ caps: { db, sample: fakeSample([]), downloads: { save: async (f) => { saved.push(f); } } } });
   return { ...ctx, db, saved };
 }
-test("Weiterlernen: die zuletzt gelernte Lektion steht auf der Landkarte, ein Klick öffnet sie", async () => {
+test("Weiterlernen: die zuletzt gelernte Lektion steht auf der Wandtafel, ein Klick öffnet sie", async () => {
   const { $, win } = await threeLessons();
   assert.match($("#resume").textContent, /Host Pool/);
   assert.match($("#resume").textContent, /Schritt 3 von 5/);
@@ -1604,7 +1604,7 @@ test("Weiterlernen bleibt weg, solange noch nichts gelernt wurde", async () => {
   const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
   assert.ok($("#resume").hidden);
 });
-test("Landkarte zeigt den Fortschritt als Balken im Punkt", async () => {
+test("Wandtafel zeigt den Fortschritt als Balken im Punkt", async () => {
   const { $ } = await threeLessons();
   assert.ok($('svg.map [data-id="hp"] rect.bar'));
   assert.equal($('svg.map [data-id="fs"] rect.bar'), null);
@@ -1811,7 +1811,7 @@ async function learnSetup(settings = {}, more = () => {}, answers = []) {
   const ctx = await boot({ caps: { db, sample } });
   return { ...ctx, db, sample };
 }
-test("Modus: Entdecken ist Standard; der Schalter auf der Landkarte wechselt zu Lernen und speichert das", async () => {
+test("Modus: Entdecken ist Standard; der Schalter auf der Wandtafel wechselt zu Lernen und speichert das", async () => {
   const { $, db } = await learnSetup();
   assert.equal($('#purpose [data-purpose="explore"]').getAttribute("aria-pressed"), "true");
   assert.ok($("#due").hidden);
@@ -2004,7 +2004,7 @@ test("Ohne Datum steht kein «unbekannt» in den Hinweisen zu aktuellen Probleme
   assert.doesNotMatch($("#practice").textContent, /unbekannt/);
   assert.match($("#practice").textContent, /Recherchiert\./);
 });
-test("Tastaturfokus bleibt auf dem Listeneintrag, wenn die Landkarte im Hintergrund neu zeichnet", async () => {
+test("Tastaturfokus bleibt auf dem Listeneintrag, wenn die Wandtafel im Hintergrund neu zeichnet", async () => {
   const { $, $$, win, db } = await threeLessons();
   $('[data-act="list-view"]').click(); await tick();
   const row = $$("#lesson-list button.linklike")[1]; row.focus();
@@ -2022,7 +2022,7 @@ test("Lernbegleiter: die zweite Frage bringt die vorige Rückfrage mit", async (
   assert.match(sample.calls[1].input, /Was ist ein Host Pool\?/);
 });
 
-// ---------- Paket B: Landkarte entlasten ----------
+// ---------- Paket B: Wandtafel entlasten ----------
 test("Modus-Schalter steht in der Kopfzeile und ist in jeder Ansicht da", async () => {
   const { $, win, db } = await learnSetup();
   assert.ok($("nav.topbar #purpose"));
@@ -2182,7 +2182,7 @@ test("«Am Stück anhören» richtet sich nach der Stimme, die gerade gilt, nich
   assert.ok(synth.spoken.length > before);
   assert.match($(".count").textContent, /Schritt 5 \/ 5/);
 });
-test("Ein kaputtes Lektions-Dokument (steps kein Array) lässt Liste und Kästen der Landkarte heil", async () => {
+test("Ein kaputtes Lektions-Dokument (steps kein Array) lässt Liste und Kästen der Wandtafel heil", async () => {
   const { $, $$ } = await threeLessons({}, (db) => { db.data.set("lessons/bad", { id: "bad", title: "Kaputt", steps: "falsch" }); db.data.set("progress/bad", { lessonId: "bad", seen: [0], lastVisit: "2026-11-28T10:00:00.000Z" }); });
   $('[data-act="list-view"]').click(); await tick();
   assert.equal($$("#lesson-list li[data-id]").length, 4);
@@ -2216,7 +2216,7 @@ test("Eine anderswo gelöschte Lektion bleibt nicht offen", async () => {
   await openL1($, win);
   await db.doc("lessons/l1").delete(); await tick(80);
   assert.doesNotMatch($("#view").textContent, /Schritt 1 \/ 5/);
-  assert.match($("#view").textContent, /gibt es nicht mehr|Landkarte/);
+  assert.match($("#view").textContent, /gibt es nicht mehr|Wandtafel/);
 });
 test("Zwei schnelle Klicks auf der Karte öffnen die zuletzt angeklickte Lektion", async () => {
   const { $, win, db } = await learnSetup();
@@ -2355,7 +2355,7 @@ test("Sicherung einlesen und inzwischen die Ansicht wechseln: die Meldung ersche
   band.querySelector("button").click();
   assert.equal(win.document.querySelector("#import-band"), null);
 });
-test("Landkarte: wird sie neu gezeichnet, bleibt der Fokus auf derselben Lektion", async () => {
+test("Wandtafel: wird sie neu gezeichnet, bleibt der Fokus auf derselben Lektion", async () => {
   const { $, win } = await threeLessons();
   const node = win.document.querySelector("svg.map .node"); const id = node.getAttribute("data-id");
   node.focus();

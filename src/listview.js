@@ -1,4 +1,4 @@
-// Lektionen als Liste: bei vielen Lektionen übersichtlicher als das Netz der Landkarte.
+// Lektionen als Liste: bei vielen Lektionen übersichtlicher als das Netz der Wandtafel.
 import { topicTree } from "./map.js";
 import { isResearched } from "./schema.js";
 
@@ -53,7 +53,7 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
   const el = maker(doc);
   let n = 0; const uid = () => `topic-${++n}`; // Kennungen für aria-labelledby / aria-describedby, eindeutig innerhalb der Liste
   const subList = () => el("ul", undefined, { role: "list" }); // role: Safari lässt die Listen-Ansage sonst weg, sobald list-style fehlt
-  // data-id auf jedem Knopf (eindeutig): daran findet die Landkarte nach dem Neuzeichnen den Knopf mit dem Tastaturfokus wieder.
+  // data-id auf jedem Knopf (eindeutig): daran findet die Wandtafel nach dem Neuzeichnen den Knopf mit dem Tastaturfokus wieder.
   const titleBtn = (l, key = l.id) => { const b = el("button", String(l.title ?? "").trim() || String(l.topic ?? "").trim() || "(ohne Titel)", { type: "button", class: "linklike", translate: "no", "data-id": key, id: uid() }); b.addEventListener("click", () => onOpen(l.id)); return b; };
   const item = (node) => {
     const l = node.lesson, li = el("li", undefined, { "data-id": l.id });

@@ -1,4 +1,4 @@
-// Unterer Teil einer Lektion im Stil der Landkarte: Begriffe als Kasten mit Zeilen, «Wie weiter?» als Tippkarten,
+// Unterer Teil einer Lektion im Stil der Wandtafel: Begriffe als Kasten mit Zeilen, «Wie weiter?» als Tippkarten,
 // «Wird erwähnt in» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst.
 import { normalizeTitle } from "./schema.js";
 

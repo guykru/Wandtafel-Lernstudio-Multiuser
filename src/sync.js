@@ -1,8 +1,8 @@
-// Abgleich der Lektionen: was ein Snapshot der Datenbank für die offene Lektion und die Landkarte bedeutet.
+// Abgleich der Lektionen: was ein Snapshot der Datenbank für die offene Lektion und die Wandtafel bedeutet.
 // Neue Fassung (Fortschritt beginnt neu), Änderung aus einem anderen Fenster (Fortschritt bleibt), Teil-Aktualisierung, Löschen anderswo.
 export function createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
-  // Was die Landkarte von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
+  // Was die Wandtafel von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
   const mapKey = (list) => list.map((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001")).join("\u0002");
   let lastKey = null;
   // kurzer Fingerabdruck (FNV-1a): erkennt auch Änderungen gleicher Länge

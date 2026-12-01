@@ -1,4 +1,4 @@
-// Lernpfade und Rückverweise, abgeleitet aus den Verbindungen der Landkarte.
+// Lernpfade und Rückverweise, abgeleitet aus den Verbindungen der Wandtafel.
 import { normalizeTitle } from "./schema.js";
 
 const complete = (l, progress) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return n > 0 && new Set((progress?.[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size >= n; };

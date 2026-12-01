@@ -292,7 +292,7 @@ test("resetProgress setzt die gesehenen Schritte zurück, der Kartenstand bleibt
   assert.equal(db.data.has("progress/b"), false);
 });
 
-test("Listen für die Landkarte werden kurz gemerkt: zwei Abfragen hintereinander lesen einmal; ein eigener Schreibvorgang oder 2 Sekunden machen sie frisch", async () => {
+test("Listen für die Wandtafel werden kurz gemerkt: zwei Abfragen hintereinander lesen einmal; ein eigener Schreibvorgang oder 2 Sekunden machen sie frisch", async () => {
   let t = new Date("2026-11-28T11:00:00Z");
   const db = fakeDb(); let reads = 0;
   const col = db.collection.bind(db);

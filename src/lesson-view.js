@@ -25,7 +25,7 @@ export function showLesson(ctx) {
   const { autoOn, markJump, setVoiceNotice, INCOMPLETE, RATES, VOICE_LABEL, SVG_NS, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
-  if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
+  if (!cur) { setFocusMode(false); view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Wandtafel." }), h("a", { href: "#karte", text: "Zur Wandtafel" }))); return; }
   const { lesson } = cur;
   const quick = lesson.status !== "researched";
   const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", translator.text("Tafelbild")); svg.setAttribute("translate", "no");
@@ -142,7 +142,7 @@ export function showLesson(ctx) {
         elId && sample ? h("button", { type: "button", "data-act": "what-if", text: `Was wäre, wenn «${t}» ausfällt?`, onclick: () => { const i = player.state().index; moreBox.replaceChildren(whatIfNote(ctx, { cur, lesson, stepIndex: i, elements: sceneOf(lesson, i).elements, id: elId, label: t, svg, close: () => moreBox.replaceChildren() })); moreBox.querySelector("button")?.focus(); } }) : null,
         h("button", { type: "button", "data-act": "later", text: "Für später merken", onclick: async () => {
           moreBox.replaceChildren();
-          try { await changeLater((list) => (list.includes(t) ? list : [...list, t])); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Landkarte.`); } catch (e) { say(messageOf(e)); }
+          try { await changeLater((list) => (list.includes(t) ? list : [...list, t])); say(`«${t}» steht auf der Merkliste. Du findest sie auf der Wandtafel.`); } catch (e) { say(messageOf(e)); }
         } }),
         h("button", { type: "button", text: "Schliessen", onclick: () => { moreBox.replaceChildren(); (from?.isConnected ? from : playBtn)?.focus?.({ preventScroll: true }); } }))));
     moreBox.querySelector("button")?.focus(); // holt die Wahl ins Bild und zur Tastatur
