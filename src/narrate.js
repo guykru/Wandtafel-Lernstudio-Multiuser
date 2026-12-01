@@ -176,7 +176,16 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
   const fromBoard = (ev) => ev.target?.closest?.("[data-el]");
   for (const [type, on] of [["mouseover", true], ["mouseout", false], ["focusin", true], ["focusout", false]]) {
     textEl.addEventListener(type, (ev) => light(fromText(ev)?.getAttribute("data-link"), on));
-    svg.addEventListener(type, (ev) => light(fromBoard(ev)?.getAttribute("data-el"), on));
+    if (type.startsWith("mouse")) { svg.addEventListener(type, (ev) => light(fromBoard(ev)?.getAttribute("data-el"), on)); continue; }
+    // Fokus-Lauscher am Dokument statt am <svg>: Chromium macht ein SVG mit Fokus-Lauschern selbst fokussierbar,
+    // und ein Klick auf die Tafel zeigte dann den blauen Systemrahmen. Jede Lektion baut ein neues <svg>;
+    // ist das alte nicht mehr im Dokument, räumt der Lauscher sich selbst weg.
+    let seen = false;
+    const onDoc = (ev) => {
+      if (svg.isConnected) seen = true; else { if (seen) doc.removeEventListener(type, onDoc); return; }
+      if (svg.contains(ev.target)) light(fromBoard(ev)?.getAttribute("data-el"), on);
+    };
+    doc.addEventListener(type, onDoc);
   }
 
   return {
