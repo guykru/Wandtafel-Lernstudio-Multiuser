@@ -65,6 +65,8 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   const HOP = 220;
   const put = (ptr, x, y) => { ptr.setAttribute("transform", `translate(${x} ${y})`); ptr.style.transform = `translate(${x}px, ${y}px)`; };
   const ends = (seg) => ["x1", "y1", "x2", "y2"].map((a) => Number(seg.getAttribute(a)) || 0);
+  // Dauer eines Strichs: zügig nach seiner Länge (0,3 bis 0,9 s), nie länger als der Rest des Satzes (früher lief er bis zum Satzende, bis 6 s).
+  const strokeMs = (seg, rest) => { const [x1, y1, x2, y2] = seg ? ends(seg) : [0, 0, 0, 0]; return Math.round(Math.min(clamp(Number(rest) || 600, 400, 6000), clamp(220 + Math.hypot(x2 - x1, y2 - y1) * 1.1, 300, 900))); };
   // Fahrt vom Bruchteil «from» des Pfeils bis zum Ende, in ms Millisekunden.
   function run(ptr, seg, from, ms) {
     const [, , x2, y2] = ends(seg);
@@ -106,10 +108,14 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     prepare(p, mode, b) { plan = p; on = mode === "story"; boxes = b; at = null; trip = null; if (on) svg.setAttribute("data-chalk", chalk() === "arc" ? "arc" : "soft"); else svg.removeAttribute("data-chalk"); },
     appeared(ids, { k, w, rest }) {
       if (!on) return;
+      let traced = false; // den ersten Pfeil zieht die Kreide nach (narrate.js, point)
       for (const id of ids) {
         const e = plan.byId.get(id);
-        // Pfeile: vom Erscheinen bis zum Satzende gezogen
-        if (e?.type === "arrow") byId(svg, id)?.style.setProperty("--draw-ms", `${Math.round(clamp(Number(rest) || 600, 400, 6000))}ms`);
+        // Pfeile: zügig gezogen, Dauer nach Länge. Beim nachgezogenen Pfeil wartet der Strich den Anflug der Kreide ab und endet mit ihr.
+        if (e?.type === "arrow") {
+          const g = byId(svg, id), ms = strokeMs(g?.querySelector("line"), rest), wait = traced ? 0 : HOP; traced = true;
+          g?.style.setProperty("--draw-wait", `${wait}ms`); g?.style.setProperty("--draw-ms", `${wait ? Math.max(200, ms - wait) : ms}ms`);
+        }
         if (w >= 0 && plan.lines[k]?.links.some((l) => l.id === id && l.at === w)) fly(id, k);
       }
     },
@@ -127,7 +133,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
       }
       calm();
       const seg = how.arrow ? byId(svg, how.arrow)?.querySelector("line") : null;
-      if (seg) { draw(ptr, seg, clamp(Number(how.rest) || 600, 400, 6000)); return; }
+      if (seg) { draw(ptr, seg, strokeMs(seg, how.rest)); return; }
       if (!id || ptr.classList.contains("hidden")) { at = null; trip = null; return; }
       // Dauer nach Weglänge: kurze Wege zügig, weite ohne Hast. Beim ersten Auftritt gibt es keinen Weg.
       const from = whereNow(), to = spot(ptr), d = from && to ? Math.hypot(to[0] - from[0], to[1] - from[1]) : 0;

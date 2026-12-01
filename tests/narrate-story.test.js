@@ -18,13 +18,14 @@ test("Keine Kamera mehr: der Erzählmodus zoomt nicht auf Elemente (Rückmeldung
   assert.equal(svg.classList.contains("cam"), false);
   assert.doesNotMatch(readFileSync(new URL("../styles.css", import.meta.url), "utf8"), /narr-cam|--cam-s/);
 });
-test("Pfeil wird vom Erscheinen bis zum Satzende gezogen; Kästen als Kreidestrich", async () => {
+test("Pfeil wird zügig gezogen, Dauer nach seiner Länge (seit 1.12.2026 nicht mehr bis zum Satzende); Kästen als Kreidestrich", async () => {
   const { svg, player, timer, next } = setupNarr();
   player.go(0); await tick(); timer.advance(250);
   assert.ok(el(svg, "a").classList.contains("draw"));
   await next(); timer.advance(900);
   const ms = parseInt(el(svg, "ab").style.getPropertyValue("--draw-ms"), 10);
-  assert.ok(ms >= 500 && ms <= 800, `Rest des Satzes: ${ms}`);
+  assert.ok(ms >= 200 && ms <= 300, `kurzer Pfeil, Strich nach dem Anflug der Kreide: ${ms}`);
+  assert.equal(el(svg, "ab").style.getPropertyValue("--draw-wait"), "220ms");
 });
 test("Zeiger ist ein Kreidestück", async () => {
   const { svg, player, timer } = setupNarr();

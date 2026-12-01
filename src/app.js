@@ -94,7 +94,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => queueLabel({ status: "open" }, now()).replace(/^Wartet – nächster Lauf /, "");
-  const startQueue = async () => runText(await queueRun.soon(), nextRunText()); // liefert die Meldung dazu
+  const startQueue = async () => { state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
   const queueCounts = () => {
     const c = { open: 0, working: 0, error: 0, openIds: [] };
