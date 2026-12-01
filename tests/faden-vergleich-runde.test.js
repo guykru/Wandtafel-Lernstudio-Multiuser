@@ -12,6 +12,8 @@ import { startApp } from "../src/app.js";
 import { cardKey } from "../src/review.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 import { lookup } from "../src/i18n.js";
+import { readFileSync } from "node:fs";
+const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 const lessons = [{ id: "k", title: "Kerberos", topic: "Kerberos" }, { id: "af", title: "Azure Files", topic: "Azure Files" }, { id: "avd", title: "AVD-Anmeldung", topic: "AVD" }, { id: "e", title: "Entra ID", topic: "Entra" }];
 
@@ -181,4 +183,20 @@ test("Nachschliff: Roter Faden – Schliessen gibt den Fokus an «Weg zeigen» z
   a.$('[data-act="route"]').click();
   a.$('[data-act="route-close"]').click();
   assert.equal(a.win.document.activeElement?.getAttribute("data-act"), "route");
+});
+test("Formular «Vergleichen mit …» und «Roter Faden»: beschriftete Felder in einem Raster, klare Auswahl, englisch", async () => {
+  const a = await boot(fakeSample([]), {}, [["lessons/k", lesson("k", "Kerberos")], ["lessons/af", lesson("af", "Azure Files")]]);
+  a.$('[data-act="route"]').click();
+  const r = a.$("#route-box .pick");
+  assert.ok(r, "Raster"); assert.deepEqual([...r.querySelectorAll("label.field > span")].map((s) => s.textContent), ["Von", "Nach"]);
+  a.$('[data-act="route-close"]').click();
+  a.$('svg.map [data-id="k"]').dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => a.$('[data-act="compare"]'));
+  a.$('[data-act="compare"]').click();
+  const c = a.$("#compare-box .pick");
+  assert.ok(c, "Raster"); assert.deepEqual([...c.querySelectorAll("label.field > span")].map((s) => s.textContent), ["Lektion", "oder ein Begriff"]);
+  assert.equal(a.$("#compare-with").options[0].textContent, "Lektion wählen …");
+  assert.equal(a.$("#compare-term").placeholder, "z. B. NTLM");
+  for (const t of ["Lektion", "Lektion wählen …", "oder ein Begriff", "z. B. NTLM"]) assert.ok(EN.has(t), t);
+  assert.match(css, /\.pick\s*\{[^}]*display:\s*grid/); assert.match(css, /label\.field\s*\{[^}]*flex-direction:\s*column/);
 });

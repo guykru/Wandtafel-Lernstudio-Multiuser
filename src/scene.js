@@ -171,10 +171,15 @@ export function renderScene(svg, scene) {
       if (b.type === "group") {
         addText(doc, g, wrapText(b.label, maxChars).slice(0, 1), cx, b.y + 24, "lbl small", 22, { room: b.w - 20, scale: 20 / 24 });
       } else {
-        const lines = wrapText(b.label, maxChars);
         const ICON = 30;
         const shift = b.icon ? (ICON + 4) / 2 : 0;
-        const sub = b.sub ? subLines(b.sub, b.w, b.h - (b.icon ? ICON + 4 : 0) - lines.length * 24 - 12, maxChars + 4) : null;
+        const roomFor = (n) => b.h - (b.icon ? ICON + 4 : 0) - n * 24 - 12;
+        let lines = wrapText(b.label, maxChars);
+        let sub = b.sub ? subLines(b.sub, b.w, roomFor(lines.length), maxChars + 4) : null;
+        // Kürzt der Platz die Unterzeile, rückt eine zweizeilige Beschriftung auf eine (kleiner gesetzte) Zeile, wenn sie dort noch gut lesbar ist.
+        const cut = (x) => x && x.lines.length === 1 && wrapText(b.sub, maxChars + 4).length > 1; // zwei Zeilen hätten mehr gezeigt
+        if (cut(sub) && lines.length === 2 && fitFactor(estWidth(b.label), b.w - 16) >= 0.7) { lines = [String(b.label).trim()]; sub = subLines(b.sub, b.w, roomFor(1), maxChars + 4); }
+        if (sub && /…$/.test(sub.lines[sub.lines.length - 1])) { const tip = el(doc, "title", {}); tip.textContent = `${b.label} – ${b.sub}`; g.appendChild(tip); } // was gekürzt bleibt, steht ganz im Tooltip
         const top = cy + 6 - (lines.length - 1) * 12 - (sub ? 10 * sub.lines.length : 0) + shift;
         if (b.icon) addIcon(doc, g, b.icon, cx, top - 22 - ICON / 2, ICON);
         addText(doc, g, lines, cx, top, "lbl", 24, { room: b.w - 16 });

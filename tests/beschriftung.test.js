@@ -60,3 +60,20 @@ test("CSS: die Schriftgrösse folgt --fit in allen Designs", () => {
   assert.match(css, /svg\.board text\.sub \{ font-size: calc\(18px \* var\(--fit, 1\)\);/);
   assert.match(css, /svg\.board text\.lbl \{ font-size: calc\(19px \* var\(--fit, 1\)\); font-weight: 500; \}/);
 });
+
+// Rückmeldung 1.12.2026: «Defender portal» mit Symbol – die Unterzeile stand nur als «Attack…» da.
+test("Kasten mit Symbol, zweizeiliger Beschriftung und Unterzeile: Beschriftung rückt auf eine Zeile, die Unterzeile steht ganz", () => {
+  const b = board([{ type: "box", id: "d", col: 0, row: 0, label: "Defender portal", icon: "shield", sub: "Attack surface reduction" }]);
+  const lbl = b.text("d"), sub = b.text("d", "sub");
+  assert.equal(lbl.textContent, "Defender portal"); assert.equal(lbl.querySelectorAll("tspan").length, 0, "eine Zeile");
+  assert.ok(fit(lbl) >= 0.7, String(fit(lbl)));
+  assert.equal([...sub.querySelectorAll("tspan")].map((s) => s.textContent).join(" ") || sub.textContent, "Attack surface reduction");
+  assert.doesNotMatch(sub.textContent, /…/);
+});
+test("Was trotzdem gekürzt wird, steht ganz im Tooltip", () => {
+  const b = board([{ type: "box", id: "d", col: 0, row: 0, label: "Defender portal", icon: "shield", sub: "Attack surface reduction rules und noch viel mehr Text" }]);
+  const sub = b.text("d", "sub");
+  assert.match(sub.textContent, /…/);
+  assert.equal(sub.querySelectorAll("tspan").length, 2, "zwei Zeilen Unterzeile statt einer"); assert.equal(b.text("d").querySelectorAll("tspan").length, 0, "Beschriftung auf einer Zeile");
+  assert.equal(b.svg.querySelector('[data-el="d"] title')?.textContent, "Defender portal – Attack surface reduction rules und noch viel mehr Text");
+});
