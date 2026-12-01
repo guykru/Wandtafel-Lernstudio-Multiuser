@@ -118,7 +118,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     let batch = [], size = 0;
     const batches = [];
     for (const p of parts) {
-      if (size + p.text.length > TTS_LIMIT && batch.length) { batches.push(batch); batch = []; size = 0; }
+      // Eine andere Sprache beginnt einen eigenen Aufruf: die Stimme nimmt die Sprache des Aufrufs ernster als die der Zeile
+      // und rät sonst bei Sätzen voller englischer Fachbegriffe Englisch (englischer Akzent mitten in der deutschen Lektion).
+      if (batch.length && (size + p.text.length > TTS_LIMIT || p.language !== batch[0].language)) { batches.push(batch); batch = []; size = 0; }
       batch.push(p); size += p.text.length;
     }
     if (batch.length) batches.push(batch);
@@ -126,7 +128,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       await whilePaused(); // in der Pause beginnt kein neues Stück eines langen Schritts
       if (!alive()) return { ok: true };
       const now = liveRate ?? rate; // ein Tempowechsel während der Lesung gilt auch für ihre folgenden Stücke
-      try { await tts.speak(b, now ? { rate: now } : undefined); }
+      try { await tts.speak(b, now ? { rate: now, language: b[0].language } : { language: b[0].language }); }
       catch (e) {
         if (!alive()) return { ok: true };
         return { ok: false, resumeAt: Math.max(0, Number(b[0].id), last), code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };

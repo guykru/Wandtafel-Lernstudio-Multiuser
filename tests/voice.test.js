@@ -3,17 +3,18 @@ import assert from "node:assert/strict";
 import { createVoice } from "../src/voice.js";
 import { fakeTts, fakeSynth, FakeUtterance, noWait, VOICES } from "./fakes.js";
 
-const lines = [{ text: "Erste Zeile.", language: "de" }, { text: "Second line.", language: "en" }];
+const mixed = [{ text: "Erste Zeile.", language: "de" }, { text: "Second line.", language: "en" }];
+const lines = [{ text: "Erste Zeile.", language: "de" }, { text: "Zweite Zeile.", language: "de" }];
 const mk = (o) => createVoice({ Utterance: FakeUtterance, wait: noWait, ...o });
 
 test("claude: übergibt Zeilen mit language und meldet onLine in Reihenfolge", async () => {
   const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
   const seen = [];
-  const r = await v.speak(lines, { onLine: (i) => seen.push(i) });
+  const r = await v.speak([lines[0], { text: "Second line.", language: "en" }], { onLine: (i) => seen.push(i) });
   assert.equal(r, "done");
   assert.deepEqual(seen, [0, 1]);
   assert.equal(tts.calls[0][0].text, "Erste Zeile.");
-  assert.equal(tts.calls[0][1].language, "en");
+  assert.equal(tts.calls[1][0].language, "en"); // eine andere Sprache ist ein eigener Aufruf
 });
 test("tts null und mode claude → fällt auf system", async () => {
   const synth = fakeSynth(); const v = mk({ tts: null, synth, mode: "claude" });
@@ -24,7 +25,7 @@ test("tts null und mode claude → fällt auf system", async () => {
 test("system: eine Utterance pro Zeile, lang de-CH bei 'de', en-US bei 'en'", async () => {
   const synth = fakeSynth(); const v = mk({ tts: fakeTts(), synth, mode: "system" });
   const seen = [];
-  await v.speak(lines, { onLine: (i) => seen.push(i) });
+  await v.speak(mixed, { onLine: (i) => seen.push(i) });
   assert.deepEqual(synth.spoken.map((u) => u.lang), ["de-CH", "en-US"]);
   assert.deepEqual(seen, [0, 1]);
 });
@@ -112,7 +113,7 @@ test("gewählte Systemstimme gilt für deutsche Zeilen, nicht für andere Sprach
   const synth = fakeSynth(); synth.voices = VOICES;
   const v = mk({ tts: null, synth, mode: "system" });
   v.setSystemVoice("com.apple.voice.premium.de-DE.Petra");
-  await v.speak(lines, { onLine() {} });
+  await v.speak(mixed, { onLine() {} });
   assert.equal(synth.spoken[0].voice.name, "Petra (Premium)");
   assert.equal(synth.spoken[1].voice, undefined);
   assert.equal(synth.spoken[1].lang, "en-US");
@@ -376,17 +377,17 @@ test("claude: ein deutscher Satz mit Markierung en wird deutsch gelesen, ein eng
     { text: "The application could not be registered on the session host.", language: "en" },
     { text: "Voilà, c'est la fin.", language: "fr" },
   ]);
-  assert.deepEqual(tts.calls[0].map((p) => p.language), ["de", "en", "fr"]);
+  assert.deepEqual(tts.calls.flat().map((p) => p.language), ["de", "en", "fr"]);
 });
 test("claude: unbrauchbare Sprachangabe wird zu Deutsch", async () => {
   const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
   await v.speak([{ text: "Hallo zusammen.", language: "Deutsch" }, { text: "Hi there.", language: "EN-us" }]);
-  assert.deepEqual(tts.calls[0].map((p) => p.language), ["de", "en-US"]);
+  assert.deepEqual(tts.calls.flat().map((p) => p.language), ["de", "en-US"]);
 });
 test("claude: französische und englische Sätze mit zufälligen Gleichklängen bleiben in ihrer Sprache", async () => {
   const tts = fakeTts(); const v = mk({ tts, synth: null, mode: "claude" });
   await v.speak([{ text: "Les données des utilisateurs et des groupes.", language: "fr" }, { text: "The hat and the den are in the old house.", language: "en" }]);
-  assert.deepEqual(tts.calls[0].map((p) => p.language), ["fr", "en"]);
+  assert.deepEqual(tts.calls.flat().map((p) => p.language), ["fr", "en"]);
 });
 test("speechLanguage: Niederländisch, Dänisch und englische Sätze mit Umlaut-Ortsnamen bleiben in ihrer Sprache (Nachprüfung)", async () => {
   const { speechLanguage } = await import("../src/voice.js");
