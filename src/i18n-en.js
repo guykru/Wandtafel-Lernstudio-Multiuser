@@ -1412,11 +1412,11 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "Researched on $1."
 ],
 [
-"^Schritt (\\d+) / (\\d+) · (\\d+) gesehen$",
+"^Schritt (\\d+[a-z]?) / (\\d+) · (\\d+) gesehen$",
 "Step $1 / $2 · $3 seen"
 ],
 [
-"^Als Nächstes: Schritt (\\d+) – (.+)$",
+"^Als Nächstes: Schritt (\\d+[a-z]?) – (.+)$",
 "Next: step $1 – $2"
 ],
 [
@@ -1643,7 +1643,7 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^Über die Warteschlange \\((\\d+) Lektionen\\)$", "Via the queue ($1 lessons)"],
   ["^Über die Warteschlange \\(1 Lektion\\)$", "Via the queue (1 lesson)"],
   ["^Lektion (\\d+) von (\\d+) wird neu erzeugt: (.+)$", "Creating lesson $1 of $2 again: $3"],
-  ["^Schritt (\\d+) fertig\\. Weiter mit → oder «Weiter»\\.$", "Step $1 done. Continue with → or “Next”."],
+  ["^Schritt (\\d+[a-z]?) fertig\\. Weiter mit → oder «Weiter»\\.$", "Step $1 done. Continue with → or “Next”."],
   ["^Heute fällig: 1 Karte · ca\\. (\\d+) Min\\.$", "Due today: 1 card · approx. $1 min."],
   ["^Heute fällig: (\\d+) Karten · ca\\. (\\d+) Min\\.$", "Due today: $1 cards · approx. $2 min."],
   ["^Heute fällig: (\\d+) Karten aus (\\d+) Lektionen · ca\\. (\\d+) Min\\.$", "Due today: $1 cards from $2 lessons · approx. $3 min."],
@@ -1653,7 +1653,7 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^Sollen die (\\d+) Karten dieser Lektion ab morgen wiederkommen\\? \\(Modus «Lernen»\\)$", "Should this lesson's $1 cards come back from tomorrow? (“Learn” mode)"],
   ["^Die (\\d+) Karten dieser Lektion kommen ab morgen wieder\\.$", "This lesson's $1 cards come back from tomorrow."],
   ["^Das waren die (\\d+) Schritte:$", "Those were the $1 steps:"],
-  ["^Schritt (\\d+) fertig\\. Weiter mit → oder «Weiter»\\. (.*)$", "Step $1 done. Continue with → or “Next”. $2"], ["^1 Auftrag aus der Sicherung wartet in der Warteschlange auf deine Freigabe \\(«Nochmals versuchen»\\)\\.$", "1 job from the backup is waiting in the queue for your approval (“Try again”)."], ["^(\\d+) Aufträge aus der Sicherung warten in der Warteschlange auf deine Freigabe \\(«Nochmals versuchen»\\)\\.$", "$1 jobs from the backup are waiting in the queue for your approval (“Try again”)."], ["^Im Inhalt gefunden: 1 Lektion$", "Found in the content: 1 lesson"], ["^Im Inhalt gefunden: (\\d+) Lektionen$", "Found in the content: $1 lessons"], ["^Animationen einzeln \\((\\d+) von (\\d+) ein\\)$", "Individual animations ($1 of $2 on)"], ["^Lernhilfen im Modus «Lernen» \\((\\d+) von (\\d+) ein\\)$", "Learning aids in “Learn” mode ($1 of $2 on)"], ["^Dieses Fenster: (\\d+) von (\\d+) Funktionen verfügbar$", "This window: $1 of $2 features available"], ["^(\\d+) aktuelle Probleme$", "$1 current issues"], ["^1 Schritt · ~(\\d+) Min\\.$", "1 step · ~$1 min"], ["^(\\d+) Schritte · ~(\\d+) Min\\.$", "$1 steps · ~$2 min"], ["^Öffnen: (.+)$", "Open: $1"],
+  ["^Schritt (\\d+[a-z]?) fertig\\. Weiter mit → oder «Weiter»\\. (.*)$", "Step $1 done. Continue with → or “Next”. $2"], ["^1 Auftrag aus der Sicherung wartet in der Warteschlange auf deine Freigabe \\(«Nochmals versuchen»\\)\\.$", "1 job from the backup is waiting in the queue for your approval (“Try again”)."], ["^(\\d+) Aufträge aus der Sicherung warten in der Warteschlange auf deine Freigabe \\(«Nochmals versuchen»\\)\\.$", "$1 jobs from the backup are waiting in the queue for your approval (“Try again”)."], ["^Im Inhalt gefunden: 1 Lektion$", "Found in the content: 1 lesson"], ["^Im Inhalt gefunden: (\\d+) Lektionen$", "Found in the content: $1 lessons"], ["^Animationen einzeln \\((\\d+) von (\\d+) ein\\)$", "Individual animations ($1 of $2 on)"], ["^Lernhilfen im Modus «Lernen» \\((\\d+) von (\\d+) ein\\)$", "Learning aids in “Learn” mode ($1 of $2 on)"], ["^Dieses Fenster: (\\d+) von (\\d+) Funktionen verfügbar$", "This window: $1 of $2 features available"], ["^(\\d+) aktuelle Probleme$", "$1 current issues"], ["^1 Schritt · ~(\\d+) Min\\.$", "1 step · ~$1 min"], ["^(\\d+) Schritte · ~(\\d+) Min\\.$", "$1 steps · ~$2 min"], ["^Öffnen: (.+)$", "Open: $1"],
   ["^Recherche fehlgeschlagen: Mehrfach abgebrochen\\. Möglicherweise war das Nutzungslimit erreicht\\.$", "Research failed: Aborted several times. The usage limit may have been reached."], ["^Prüfung fehlgeschlagen: Mehrfach abgebrochen\\. Möglicherweise war das Nutzungslimit erreicht\\.$", "Check failed: Aborted several times. The usage limit may have been reached."], ["^Recherche fehlgeschlagen: (.*)$", "Research failed: $1"], ["^Prüfung fehlgeschlagen: (.*)$", "Check failed: $1"], ["^(.+) – aus Website – Schnellversion(.*)$", "$1 – from website – quick version$2"],
   ["^Platz (\\d+) von (\\d+): Welcher Kasten kam als Nächstes\\?$", "Place $1 of $2: which box came next?"], ["^Alle (\\d+) gesetzt\\. Vergleiche mit der Erklärung\\.$", "All $1 placed. Compare with the explanation."], ["^(\\d+) von (\\d+) stehen an der richtigen Stelle\\. Gelb markiert ist, was die Erklärung anders hatte\\.$", "$1 of $2 are in the right place. Yellow marks what the explanation had differently."], ["^(\\d+) von (\\d+) stehen an der richtigen Stelle\\. Alles richtig\\.$", "$1 of $2 are in the right place. All correct."], ["^Genannt: (\\d+) von (\\d+)\\. Ausgelassen: (.+)\\.$", "Named: $1 of $2. Left out: $3."],
   ["^Antwort auf deine Frage: Schritte (\\S+) und (\\S+)\\. Noch nicht gespeichert\\.$", "Answer to your question: steps $1 and $2. Not saved yet."], ["^Antwort auf deine Frage: Schritt (\\S+)\\. Noch nicht gespeichert\\.$", "Answer to your question: step $1. Not saved yet."], ["^Angehängt als Schritt (\\S+) «(.+)»\\. Die Abzweigung steht ab jetzt in «Inhalt»\\.$", "Attached as step $1 «$2». The branch is now listed under «Contents»."], ["^Was wäre, wenn «(.+)» ausfällt\\?$", "What if «$1» fails?"],

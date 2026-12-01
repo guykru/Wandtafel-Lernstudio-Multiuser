@@ -42,12 +42,13 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
     if (keep.disabled) return;
     keep.disabled = true; cur.draft = null;
     cur.flash = `Angehängt als Schritt ${labels[0]} «${mine[0].title}». Die Abzweigung steht ab jetzt in «Inhalt».`;
+    cur.focusPlay = true; // der Neuaufbau gibt den Fokus der Wiedergabe (lesson-view.js)
     try { await saveEdited(lesson.steps, d.at, (i) => i); }
-    catch (e) { cur.draft = d; cur.flash = ""; keep.disabled = false; say(messageOf(e)); }
+    catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.disabled = false; say(messageOf(e)); }
   } });
   const drop = h("button", { type: "button", "data-act": "branch-drop", text: "Verwerfen", onclick: () => {
     cur.player?.stop?.();
-    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: Math.max(0, d.at - 1), seen: d.originalSeen ?? new Set(), flash: "Die Antwort ist verworfen." };
+    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: Math.max(0, d.at - 1), seen: d.originalSeen ?? new Set(), flash: "Die Antwort ist verworfen.", focusPlay: true };
     again();
   } });
   return h("div", { id: "draft-bar", class: "note draft-bar" },

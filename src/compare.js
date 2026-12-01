@@ -25,6 +25,9 @@ export function cleanCompare(raw, a = {}, b = {}) {
   return c.left && c.right && (c.leftOnly.length || c.rightOnly.length) && c.takeaway ? c : null;
 }
 // Drei Spalten zu je zwei Rasterfeldern: Kopf in Zeile 0, Punkte in den Zeilen 1 bis 3.
+// Schlüssel des Zwischenspeichers: eine neue Fassung einer der beiden Lektionen fragt neu.
+const fp = (l) => { const t = JSON.stringify([l?.title, l?.steps]); let x = 0; for (let i = 0; i < t.length; i++) x = (x * 31 + t.charCodeAt(i)) | 0; return `${t.length}.${x >>> 0}`; };
+export const compareKey = (lesson, other, word = "") => `${lesson?.id}|${fp(lesson)}|${other ? `${other.id}|${fp(other)}` : `t:${String(word).trim().toLowerCase()}`}`;
 export function compareScene(c, tr = (t) => t) {
   const col = (prefix, x, items) => items.map((t, k) => ({ type: "box", id: `${prefix}${k}`, col: x, row: k + 1, colSpan: 2, label: t }));
   return { elements: [
@@ -37,7 +40,8 @@ export function comparePart(ctx, cur, lesson) {
   const { h, doc, sample, allLessons, languageOf, clearMode, messageOf, onLesson, state } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
   const box = h("section", { id: "compare-box", "aria-label": "Vergleich" });
   let busy = false;
-  const close = () => box.replaceChildren();
+  // Schliessen gibt den Fokus an «Mehr» zurück (der Knopf «Vergleichen mit …» steckt im zugeklappten Menü).
+  const close = () => { box.replaceChildren(); doc.querySelector?.("#lesson-more summary")?.focus?.({ preventScroll: true }); };
   function open() {
     const others = allLessons().filter((l) => l.id !== cur.id).sort((x, y) => String(x.title).localeCompare(String(y.title)));
     const sel = h("select", { id: "compare-with" }, h("option", { value: "", text: "–" }), ...others.map((l) => h("option", { value: l.id, text: String(l.title ?? ""), translate: "no" })));
@@ -48,7 +52,7 @@ export function comparePart(ctx, cur, lesson) {
       const other = others.find((l) => l.id === sel.value), word = term.value.trim();
       if (!other && !word) { msg.textContent = "Wähle eine Lektion oder gib einen Begriff ein."; return; }
       const a = { title: lesson.title, text: lessonText(lesson) }, b = other ? { title: other.title, text: lessonText(other) } : { title: word, text: "" };
-      const cache = (state.compare ??= new Map()), key = `${cur.id}|${other?.id ?? `t:${word.toLowerCase()}`}`;
+      const cache = (state.compare ??= new Map()), key = compareKey(lesson, other, word);
       busy = true; msg.textContent = "Claude vergleicht …"; result.replaceChildren();
       try {
         let c = cache.get(key);

@@ -234,3 +234,45 @@ test("Was wäre, wenn: ein Klick auf einen anderen Kasten räumt die Färbung we
   el("s").dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
   assert.ok(!el("g").classList.contains("what-down") && !el("s").classList.contains("what-hit"));
 });
+
+// ---------- Nachschliff (1.12.2026) ----------
+test("Nachschliff: Zähler, «Als Nächstes» und Meldungen nennen Abzweigungen «1a»", async () => {
+  const sample = fakeSample([answer], { board: true });
+  const a = await boot(sample);
+  a.$("#steps button").click();
+  a.$("#ask-input").value = "Warum dauert die Anmeldung?"; a.$('[data-act="ask-send"]').click();
+  await waitFor(() => a.$("#draft-bar"));
+  a.$$("#steps button")[1].click();
+  await waitFor(() => /^Schritt 1a \/ 3 /.test(a.$(".count, #count, [data-count]")?.textContent ?? a.$$(".meta").map((m) => m.textContent).find((t) => /^Schritt .* gesehen$/.test(t)) ?? ""));
+  const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
+  assert.equal(lookup(EN, pats, "Schritt 1a / 3 · 1 gesehen"), "Step 1a / 3 · 1 seen");
+  assert.equal(lookup(EN, pats, "Als Nächstes: Schritt 1b – Weg zum Speicher"), "Next: step 1b – Weg zum Speicher");
+  assert.equal(lookup(EN, pats, "Schritt 1a fertig. Weiter mit → oder «Weiter»."), "Step 1a done. Continue with → or “Next”.");
+});
+test("Nachschliff: Doppelklick auf «Was wäre, wenn» fragt Claude nur einmal; neue Fassung fragt neu", async () => {
+  const res = JSON.stringify({ down: "g", affected: ["s"], text: "Von aussen kommt niemand mehr herein." });
+  const sample = fakeSample([res, res]);
+  const a = await boot(sample);
+  a.$("#steps button").click();
+  const g = () => a.$('svg.board:not(.mini) [data-el="g"]');
+  await waitFor(() => g() && !g().classList.contains("hidden"));
+  g().dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
+  const btn = a.$('[data-act="what-if"]'); btn.click(); btn.click();
+  await waitFor(() => g().classList.contains("what-down"));
+  assert.equal(sample.calls.length, 1);
+  a.$('[data-act="what-if-reset"]').click();
+  assert.equal(a.win.document.activeElement?.getAttribute("data-el"), "g", "Fokus zurück auf den Kasten");
+});
+test("Nachschliff: «Verwerfen» und «Anhängen» lassen den Fokus in der Lektion", async () => {
+  for (const act of ["branch-drop", "branch-keep"]) {
+    const sample = fakeSample([answer], { board: true });
+    const a = await boot(sample);
+    a.$("#steps button").click();
+    a.$("#ask-input").value = "Warum?"; a.$('[data-act="ask-send"]').click();
+    await waitFor(() => a.$("#draft-bar"));
+    a.$(`[data-act="${act}"]`).click();
+    await waitFor(() => !a.$("#draft-bar"));
+    await waitFor(() => a.win.document.activeElement && a.win.document.activeElement !== a.win.document.body);
+    assert.equal(a.win.document.activeElement.getAttribute("data-act"), "play", act);
+  }
+});
