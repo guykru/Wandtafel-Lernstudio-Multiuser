@@ -101,7 +101,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   const whilePaused = () => (paused ? new Promise((r) => resumeWaiters.push(r)) : Promise.resolve());
 
   async function speakClaude(lines, from, onLine, rate, alive) {
-    // Stücke bilden, dann in Aufrufe bis TTS_LIMIT packen
+    // Stücke bilden: jeder Satz ein eigener Aufruf (lange Sätze in Stücke bis TTS_LIMIT)
     const parts = [];
     lines.forEach((l, i) => { if (i >= from) for (const t of splitText(l.text)) parts.push({ text: t, language: speechLanguage(l), id: String(i) }); });
     let last = -1;
@@ -118,9 +118,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     let batch = [], size = 0;
     const batches = [];
     for (const p of parts) {
-      // Eine andere Sprache beginnt einen eigenen Aufruf: die Stimme nimmt die Sprache des Aufrufs ernster als die der Zeile
-      // und rät sonst bei Sätzen voller englischer Fachbegriffe Englisch (englischer Akzent mitten in der deutschen Lektion).
-      if (batch.length && (size + p.text.length > TTS_LIMIT || p.language !== batch[0].language)) { batches.push(batch); batch = []; size = 0; }
+      // Jeder Satz (und jede andere Sprache) ist ein eigener Aufruf mit eigener Sprache: Die Stimme rät bei Sätzen voller
+      // englischer Fachbegriffe trotz Angabe Englisch und behielt den Akzent dann für den Rest der Lesung (Rückmeldung Guy, 1.12.2026).
+      if (batch.length && (size + p.text.length > TTS_LIMIT || p.language !== batch[0].language || p.id !== batch[0].id)) { batches.push(batch); batch = []; size = 0; }
       batch.push(p); size += p.text.length;
     }
     if (batch.length) batches.push(batch);
