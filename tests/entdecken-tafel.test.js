@@ -186,6 +186,6 @@ test("Störfall üben: im Modus «Lernen», einmal geschrieben, danach aus dem S
 test("Englisch: die neuen Texte sind übersetzt", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
   for (const t of ["Als Abzweigung anhängen", "Verwerfen", "Antwort auf deine Frage: Schritte 1a und 1b. Noch nicht gespeichert.", "Antwort auf deine Frage: Schritt 2a. Noch nicht gespeichert.", "Angehängt als Schritt 1a «Warum es dauert». Die Abzweigung steht ab jetzt in «Inhalt».",
-    "Die Antwort wird an die Tafel gezeichnet …", "Die Antwort ist verworfen.", "Was wäre, wenn «Gateway» ausfällt?", "Claude denkt die Folgen durch …", "rot = fällt aus · gestrichelt = betroffen · weiss = bleibt heil", "Zurücksetzen",
+    "Die Antwort wird an die Tafel gezeichnet …", "Die Antwort ist verworfen.", "Was wäre, wenn «Gateway» ausfällt?", "Claude denkt die Folgen durch …", "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil", "Zurücksetzen",
     "Störfall üben", "Lage:", "Ursache:", "Lage neu beginnen", "Neuen Störfall erzeugen", "Claude schreibt die Lage …", "Tafel zum Störfall"]) assert.ok(lookup(EN, pats, t), t);
 });

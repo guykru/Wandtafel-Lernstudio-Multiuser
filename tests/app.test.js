@@ -1477,7 +1477,7 @@ test("Einstellungen aufgeräumt (Mockup 30.11.2026): Sprungmarken, Themen zusamm
   for (const id of ["#set-queue-task", "#backup-file", '[data-act="update"]', "#status", "#voice-log", "#jump-log"]) assert.ok(tech.contains($(id)), id);
   assert.equal($("#anim-more").tagName, "DETAILS"); assert.equal($("#anim-more").open, false); assert.ok($("#anim-more").contains($("#set-animFlow")));
   assert.match($("#anim-more > summary").textContent, /Animationen einzeln \(0 von 6 ein\)/); // Standard «Klar strukturiert»: ruhige Darstellung an, gesperrte Schalter zählen nicht
-  assert.equal($("#aids-more").open, false); assert.match($("#aids-more > summary").textContent, /Lernhilfen im Modus «Lernen» \(8 von 8 ein\)/);
+  assert.equal($("#aids-more").open, false); assert.match($("#aids-more > summary").textContent, /Lernhilfen im Modus «Lernen» \(9 von 9 ein\)/);
   assert.equal($("#status").closest("details")?.open, false);
   assert.match($("#status").closest("details").querySelector("summary").textContent, /Dieses Fenster: \d von 8 Funktionen verfügbar/);
 });

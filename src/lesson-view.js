@@ -17,7 +17,7 @@ import { renderScene, revealAll } from "./scene.js"; import { settle } from "./a
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar } from "./branch-view.js"; import { whatIfNote } from "./what-if.js"; import { canBuildOn } from "./board-answer.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar } from "./branch-view.js"; import { whatIfNote } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
 let offMenu = null;
 
@@ -252,6 +252,7 @@ export function showLesson(ctx) {
   playBtn.addEventListener("click", () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); });
 
   // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
+  const compare = comparePart(ctx, cur, lesson); // Zwei Dinge nebeneinander
   const notes = notesPart(ctx, cur, lesson, { onChange: (n) => tabs.dot("ask", n > 0), goStep: toStep });
   const selfBox = selftestPart(ctx, cur, lesson);
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: () => { const t = lesson.next?.[0]?.topic; if (t) branch(t); } });
@@ -418,8 +419,8 @@ export function showLesson(ctx) {
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel),
-            flowBtn, overviewBtn, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
-      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, Math.max(0, (cur.draft?.at ?? 1) - 1)) }), moreBox, tabs.bar,
+            flowBtn, overviewBtn, checkPart(ctx, cur, lesson, say), regenBtn, listenBtn, sheetBtn, sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })))),
+      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, Math.max(0, (cur.draft?.at ?? 1) - 1)) }), moreBox, compare.box, tabs.bar,
       tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),

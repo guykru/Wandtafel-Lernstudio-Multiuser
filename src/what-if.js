@@ -52,7 +52,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
   const msg = h("p", { class: "answer", role: "status", translate: "no", text: "" }), wait = h("p", { class: "meta", text: "Claude denkt die Folgen durch …" });
   const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { applyWhatIf(svg, null); close(); } });
   const note = h("div", { class: "note what-if" }, h("p", { class: "hand", translate: "no", text: `Was wäre, wenn «${label}» ausfällt?` }), wait, msg,
-    h("p", { class: "meta", text: "rot = fällt aus · gestrichelt = betroffen · weiss = bleibt heil" }), h("div", { class: "controls" }, reset));
+    h("p", { class: "meta", text: "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil" }), h("div", { class: "controls" }, reset));
   const cache = (state.whatIf ??= new Map()), key = `${cur.id}|${stepIndex}|${id}|${elements.length}`;
   (async () => {
     try {

@@ -19,6 +19,8 @@ import { compactHead } from "./compact-head.js";
 import { saveBackup, backupSentences } from "./backup.js";
 import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
+import { routePart, routePaths } from "./route.js";
+import { planRound, showRound } from "./round.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
@@ -81,7 +83,7 @@ export function createMapView(ctx) {
       },
     });
     if (held) [...mapParts.svg.querySelectorAll(".node")].find((n) => n.getAttribute("data-id") === held)?.focus?.({ preventScroll: true });
-    parts.applyZoom(); parts.applySearch(); parts.suggest.refresh(); parts.bulk.mark(parts.svg, parts.tidy);
+    parts.applyZoom(); parts.applySearch(); parts.suggest.refresh(); parts.bulk.mark(parts.svg, parts.tidy); parts.route?.mark();
     parts.refreshExtras();
     refreshQueue();
     refreshTips();
@@ -350,9 +352,12 @@ export function createMapView(ctx) {
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
       dueBox.hidden = !learnMode() || lessons.length === 0;
       if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
+      // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
+      const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now() }) : [];
+      if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => showMap() }); } })));
       // Lernpfade: die zuletzt benutzten zuerst, höchstens drei offen
       const used = (p) => p.lessons.map((l) => String(state.progress[l.id]?.lastVisit ?? "")).sort().pop() ?? "";
-      const paths = buildPaths(lessons, state.edges, state.progress).map((p) => ({ p, at: used(p) })).sort((a, b) => b.at.localeCompare(a.at)).map((x) => ({ ...x.p, started: x.at !== "" }));
+      const paths = [...buildPaths(lessons, state.edges, state.progress), ...routePaths(state.routes ?? [], lessons, state.progress)].map((p) => ({ p, at: used(p) })).sort((a, b) => b.at.localeCompare(a.at)).map((x) => ({ ...x.p, started: x.at !== "" }));
       pathsBox.hidden = paths.length === 0;
       renderPaths(h, pathsBox, paths, { open: (id) => openLesson(id, { play: true }), all: allPaths, onToggle: () => { allPaths = !allPaths; refreshExtras(); pathsBox.querySelector('[data-act="paths-all"]')?.focus({ preventScroll: true }); } });
       // Rückblick auf die letzten 7 Tage
@@ -396,12 +401,14 @@ export function createMapView(ctx) {
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
     mapParts = { legendOwn, svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, runQueue, queueMsg, laterBox, laterList, legend, legendDone, legendQuick };
+    const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
+    mapTools.appendChild(route.button);
     mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn)); // zusammen: in der Liste rechts, auch beim Umbruch
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
-    refreshMap();
+    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    refreshMap(); route.restore(); route.load();
   }
 
   const createFromInput = createMapCreate(ctx, { parts: () => mapParts, refreshMap, refreshQueue });
