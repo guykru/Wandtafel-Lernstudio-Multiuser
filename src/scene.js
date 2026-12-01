@@ -161,7 +161,8 @@ export function pointAt(svg, id) {
     ptr = el(doc, "g", { class: "pointer hidden", "aria-hidden": "true" });
     ptr.appendChild(el(doc, "path", { d: "M0 0 L26 26 M0 0 L13 2 M0 0 L2 13" }));
   }
-  svg.appendChild(ptr); // immer zuoberst
+  // Nur einhängen, wenn er fehlt: ein erneutes Einhängen verwirft im Browser den alten Stil, die Kreide spränge dann, statt zu fahren.
+  if (ptr.parentNode !== svg) svg.appendChild(ptr);
   target.classList.add("focus");
   ptr.setAttribute("transform", `translate(${target.getAttribute("data-tx")} ${target.getAttribute("data-ty")})`);
   ptr.style.transform = `translate(${target.getAttribute("data-tx")}px, ${target.getAttribute("data-ty")}px)`; // CSS-Variante, damit die Bewegung weich läuft

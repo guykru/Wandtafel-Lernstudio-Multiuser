@@ -82,3 +82,14 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - **Befehle:** Die Warnung «Achtung: …» erkennt mehr Schreibweisen (z. B. `| /bin/bash`, `| sudo -u root bash`, `powershell /enc`, herunterladen und danach starten, `mshta`, `certutil -urlcache`).
 - **Lektionen:** «Recherchiert» gilt bei einer Recherche nur mit mindestens einer Quelle. Überlange Texte und überfüllte Demos werden gekürzt; mehr als 16 Schritte meldet die Lektion als «unvollständig».
 - **Bekannte Grenze:** Geht die Uhr des Geräts mehr als 15 Minuten nach oder mehr als 45 Minuten vor, zeigt die Warteschlange laufende Einträge falsch an («Wartet» statt «In Arbeit») und «Jetzt abarbeiten» startet zu früh neu oder meldet Stillstand. Doppelte Arbeit entsteht nicht.
+
+## Kreide weicher (1.12.2026)
+
+- **Einstellung:** Einstellungen → «Stimme und Wiedergabe» → «Bewegung der Kreide (Erzählmodus)» (Feld `chalkMotion`, geht in die Sicherung).
+  - **«Weich»** (Standard, Variante A): gerader Weg, Dauer nach Weglänge (0,4 bis 0,9 s), sanft anfahren und abbremsen, weiches Antippen.
+  - **«Im Bogen»** (Variante B): wie «Weich», zusätzlich hebt die Kreide leicht ab und neigt sich in Fahrtrichtung, wie eine Hand.
+- Gilt nur im Erzählmodus mit Bewegung. Bei «Ruhiger Darstellung», ausgeschalteten Animationen und «Bewegung reduzieren» bewegt sich weiterhin nichts. Eine geänderte Wahl gilt ab dem nächsten Schritt.
+- **Behobener Fehler:** Bisher sprang die Kreide in Chrome ans Ziel, statt zu fahren. `pointAt()` hängte den Zeiger bei jedem Zeigen neu in die Tafel ein, dabei verwirft der Browser den alten Stil und startet keine Fahrt. Der Zeiger wird jetzt nur noch eingehängt, wenn er fehlt. Geprüft in Chrome (headless): Fahrten von 0,51 s und 0,9 s laufen, Antippen bei Ankunft, Bogen synchron.
+- Mockup mit den vier verglichenen Varianten: https://claude.ai/artifact/RL5nZNyZTMFyKvxNGZYBGt (`docs/mockups/kreide-bewegung.html`). Die Spalte «Heute» zeigt dort eine Fahrt, die es in der App wegen des Fehlers gar nicht gab.
+- Technik: `narrate-motion.js` setzt `--hop` (Dauer), `--lift` und `--tilt` am Zeiger und `--hop` am angetippten Element; die Kreide liegt in `g.pointer > g.lift > g.hand`. `styles.css`: Regeln mit `[data-chalk]`, Keyframes `chalk-tap-soft` und `chalk-lift`. Bei einer Umkehr mitten in der Fahrt zählt der geschätzte wirkliche Standort (`trip`); in der Pause endet der Bogen. Tests: `tests/kreide-weich.test.js`.
+- Nicht geprüft: Safari, Firefox und die ganze App im echten Fenster.

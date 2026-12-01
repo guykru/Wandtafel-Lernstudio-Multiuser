@@ -85,10 +85,10 @@ const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.g
 const visible = (g) => !!g && !g.classList.contains("hidden") && !g.classList.contains("gone");
 
 // mode(): gewählte Einstellung; tr: Übersetzung für Texte an der Tafel; onReplay(k): Satz k nochmals sprechen (calm).
-export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) => t, onReplay = () => {} }) {
+export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) => t, onReplay = () => {}, chalk }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, now = "classic", cur = -1, spans = [], said = [], shown = new Set(), mentioned = new Set(), aim = null, replaying = false, waiting = null; // waiting: Animation des Satzes, die auf ihr Ziel wartet
-  const board = createBoard({ svg, textEl, tr, onReplay: (k) => onReplay(k), lineOf: (id) => lineOf(id) });
+  const board = createBoard({ svg, textEl, tr, onReplay: (k) => onReplay(k), lineOf: (id) => lineOf(id), chalk });
   // Hauptschalter «Animationen in Lektionen» aus (app.js setzt dann alle no-anim-Klassen): keine Bewegung, also calm.
   const root = () => doc.documentElement?.classList;
   const resolve = () => effectiveNarration(mode(), { calm: !!root()?.contains("calm"), reduced: !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
