@@ -121,7 +121,7 @@ test("Prüfung 6/4: ein Tempowechsel während «Am Stück anhören» lässt die 
 // ---------- 5: zweimal Enter fragt nur einmal; neu Getipptes bleibt stehen ----------
 test("Prüfung 6/5: zweimal Enter stellt die Frage nur einmal, und was inzwischen getippt wurde, bleibt im Feld", async () => {
   const calls = [], rel = [];
-  const sample = async (i) => { calls.push(i); await new Promise((r) => rel.push(r)); return { text: JSON.stringify({ answer: "Antwort " + calls.length }) }; };
+  const sample = async (i) => { if (String(i).includes("Beantworte die Frage an der Wandtafel")) return { text: "" }; calls.push(i); await new Promise((r) => rel.push(r)); return { text: JSON.stringify({ answer: "Antwort " + calls.length }) }; }; // seit 1.12.2026 zuerst die Tafel-Antwort (hier leer: Textweg)
   const { win, $, open } = await boot({ sample });
   await open();
   $("#ask-input").value = "Was ist ein Host Pool?";

@@ -1,9 +1,11 @@
 // Fragen zur Lektion: Eingabefeld, Antwort (auf Wunsch mit kleiner Skizze), Lernbegleiter und Mikrofon.
 import { askQuestion } from "./ask.js";
 import { renderScene, revealAll } from "./scene.js";
+import { boardAnswer } from "./board-answer.js";
 
 // onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
-export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, onAnswer = () => {} }) {
+// canBranch(): darf die Antwort als Schritte an die Tafel (Idee 1)? showBranch({ at, steps, question }): zeigt sie dort als Entwurf.
+export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, onAnswer = () => {}, canBranch = () => false, showBranch = () => {} }) {
   const { SVG_NS, clearMode, dictation, doc, h, keepSetting, languageOf, messageOf, onLesson, profile, sample, setDictTarget, speechRate, tutorOn, voice } = ctx;
   // Fragen
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
@@ -17,6 +19,18 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
     asking = !!question.trim(); onStart();
     try {
       if (question.trim()) { pause(); say("Antwort wird geschrieben …"); }
+      // Die Frage wird zur Tafel: ein bis zwei Schritte, die auf der Tafel weiterzeichnen (nicht beim Lernbegleiter, der nur einen Denkanstoss gibt).
+      if (question.trim() && !tutorBox.checked && canBranch()) {
+        const at = stepIndex() + 1;
+        say("Die Antwort wird an die Tafel gezeichnet …");
+        try {
+          const steps = await boardAnswer(sample, { lesson, stepIndex: at - 1, question, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+          if (!onLesson(cur) || !noteBox.isConnected) return;
+          if (askInput.value === question) askInput.value = "";
+          showBranch({ at, steps, question: question.trim() });
+          return;
+        } catch (e) { if (["rate_limited", "not_granted"].includes(e?.code)) throw e; } // sonst wie bisher als Text mit Skizze
+      }
       const answer = await askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
       lastExchange = tutorBox.checked ? { question: question.trim().slice(0, 500), answer: answer.text.slice(0, 1200) } : null; // nur eine Rückfrage des Lernbegleiters geht in die nächste Frage mit
       if (!onLesson(cur) || !noteBox.isConnected) return; // die Ansicht wurde inzwischen neu aufgebaut

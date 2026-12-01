@@ -25,9 +25,12 @@ export function fakeSynth() {
 export class FakeUtterance { constructor(text) { this.text = text; this.lang = ""; this.rate = 1; } }
 export const noWait = () => Promise.resolve();
 
-export function fakeSample(answers) {
+// Fragen an die Tafel (Idee 1, board-answer.js) beantwortet die Attrappe nur mit { board: true }; sonst kommt keine Tafel-Antwort,
+// und die App fällt wie früher auf die Textantwort zurück (so prüfen die älteren Tests weiter den Textweg).
+export function fakeSample(answers, { board = false } = {}) {
   const queue = [...answers];
   const fn = async (input, opts) => {
+    if (!board && typeof input === "string" && input.includes("Beantworte die Frage an der Wandtafel")) { fn.boardAsked = (fn.boardAsked ?? 0) + 1; return { text: "", truncated: false }; }
     fn.calls.push({ input, opts });
     const a = queue.shift();
     if (a === undefined) throw { code: "failed" };

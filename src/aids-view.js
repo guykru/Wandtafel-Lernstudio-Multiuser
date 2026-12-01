@@ -2,7 +2,8 @@
 import { renderTrouble } from "./trouble.js";
 import { explainFeedback, guideQuestions } from "./explain.js";
 import { generateQuiz, renderMc } from "./mc.js";
-import { setQuiz } from "./extras.js";
+import { setQuiz, setIncident } from "./extras.js";
+import { canIncident, generateIncident, renderIncident, fitIncident } from "./incident.js";
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { renderExplainBoard } from "./explain-board.js";
 
@@ -108,6 +109,34 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep }); });
       out.push(box); keys.set(box, key);
     }
+  }
+  // Störfall-Szenario: Claude schreibt die Lage einmal (aus «In der Praxis» und «Aktuelle Probleme»); danach kommt sie aus dem Speicher.
+  if (canIncident(lesson) && (sample || extrasOf(cur.id).incident)) {
+    const { store, state, signature, allLessons } = ctx;
+    const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
+    let busy = false;
+    const stored = () => fitIncident(extrasOf(cur.id).incident, lesson);
+    const show = () => { const inc = stored(); msg.textContent = ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null }); };
+    const make = async (replace = false) => {
+      if (busy || !aid("aidIncident")) return;
+      busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";
+      try {
+        if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) show(); return; } }
+        const inc = await generateIncident(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
+        if (!aid("aidIncident") || !allLessons().some((l) => l.id === cur.id)) return;
+        await changeExtras(cur.id, (x) => setIncident(x, inc, signature(lesson)));
+        if (onLesson(cur) && body.isConnected) show();
+      } catch (e) {
+        if (!onLesson(cur)) return;
+        if (stored()) show();
+        else body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "incident-retry", text: "Nochmals versuchen", onclick: () => make(true) })));
+        msg.textContent = messageOf(e);
+      } finally { busy = false; }
+    };
+    const box = h("details", { id: "incident", class: "selftest" }, h("summary", { text: "Störfall üben" }),
+      h("p", { class: "meta", text: "Eine Lage aus «In der Praxis»: Du wählst, was du prüfst. Die Tafel zeigt, was jede Prüfung ergibt." }), body, msg);
+    box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidIncident")) return; if (stored()) show(); else make(); });
+    out.push(box); keys.set(box, "aidIncident");
   }
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };
   sync();

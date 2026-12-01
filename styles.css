@@ -983,3 +983,14 @@ svg.board.mini .el.missed .icon * { stroke: var(--warn); }
 svg.board text.slot-note { font-family: var(--hand-font); font-size: 20px; fill: var(--accent); }
 svg.board text.slot-note.ok { fill: var(--chalk-dim); }
 .rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }
+/* Entdecken (1.12.2026): «Was wäre, wenn …», Störfall und Antwort an der Tafel. Ohne Bewegung. */
+svg.board .el.what-down .stroke, svg.board .el.chk-bad .stroke { stroke: var(--warn); fill: color-mix(in srgb, var(--warn) 18%, transparent); }
+svg.board .el.what-down text, svg.board .el.chk-bad text { fill: var(--warn); }
+svg.board .el.what-down .icon *, svg.board .el.chk-bad .icon * { stroke: var(--warn); }
+svg.board .el.what-hit { opacity: .75; }
+svg.board .el.what-hit .stroke { stroke-dasharray: 8 6; }
+svg.board .el.chk-ok .stroke { fill: color-mix(in srgb, var(--chalk) 8%, transparent); }
+svg.board text.chk-note { font-family: var(--hand-font); font-size: 20px; fill: var(--warn); }
+svg.board text.chk-note.ok { fill: var(--chalk-dim); }
+.draft-bar { border-left: 4px solid var(--accent); }
+.incident-lage { margin: 0 0 8px; }
