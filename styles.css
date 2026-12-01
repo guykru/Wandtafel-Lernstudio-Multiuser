@@ -858,7 +858,9 @@ svg.board text.sub.tiny { font-size: calc(14px * var(--fit, 1)); }
 :root { --tint-1:#D9C7F2; --tint-2:#8EC1F0; --tint-3:#F0B46E; --tint-4:#7FD1BE; --tint-5:#F2A7B8; --tint-6:#C8DC86; }
 :root[data-theme="paper"] { --tint-1:#6B3FA0; --tint-2:#1F5C99; --tint-3:#8A4B00; --tint-4:#0B6655; --tint-5:#A3324F; --tint-6:#4A6410; }
 .tint-1 { --tint: var(--tint-1); } .tint-2 { --tint: var(--tint-2); } .tint-3 { --tint: var(--tint-3); } .tint-4 { --tint: var(--tint-4); } .tint-5 { --tint: var(--tint-5); } .tint-6 { --tint: var(--tint-6); }
-.spoken .w.link { color: var(--tint); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.spoken .w.link { color: inherit; text-decoration: underline; text-decoration-color: var(--tint); text-decoration-thickness: 2px; text-underline-offset: 5px; } /* Variante A: Kreidefarbe, nur der Strich trägt die Farbe des Kastens */
+.spoken button.term:has(.w.link) { border-bottom: 0; } .spoken button.term .w.link { text-decoration-style: dotted; } /* Begriff mit Erklärung: eine Markierung statt zwei */
+.spoken p { margin: 6px 0; padding-left: 12px; border-left: 3px solid transparent; } .spoken p.now { border-left-color: var(--accent); }
 .spoken .w.said { font-weight: 700; }
 /* Hervorhebung des Worts ohne Fläche: eine Fläche im Farbton senkte den Kontrast unter 4.5:1 */
 .spoken .w.linked { outline: 2px solid var(--tint); outline-offset: 2px; border-radius: 3px; }
