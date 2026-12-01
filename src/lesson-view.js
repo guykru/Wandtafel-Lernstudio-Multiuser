@@ -259,7 +259,7 @@ export function showLesson(ctx) {
   const compare = comparePart(ctx, cur, lesson); // Zwei Dinge nebeneinander
   const notes = notesPart(ctx, cur, saved, { onChange: (n) => tabs.dot("ask", n > 0), goStep: (i) => toStep(toDraft(i)) });
   const selfBox = selftestPart(ctx, cur, lesson);
-  end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: () => { const t = lesson.next?.[0]?.topic; if (t) branch(t); } });
+  end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: (report) => { const t = lesson.next?.[0]?.topic; return t ? branch(t, report) : false; } });
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, player.state().index), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);

@@ -19,6 +19,18 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
       h("button", { type: "button", "data-act": "end-learn-never", text: "Nicht mehr fragen", onclick: () => { keepSetting({ learnOffer: false }); line.remove(); } }));
     return line;
   };
+  // «Nächstes Thema»: Die neue Lektion entsteht bis zu einer Minute lang. Die Rückmeldung steht beim Knopf, der so lange gesperrt ist
+  // (vorher nur oben in der Lektion: unten sah man nach dem Klick nichts und konnte die Lektion verlassen, bevor die neue aufging).
+  const status = h("p", { class: "meta end-status", role: "status" });
+  const nextBtn = (next) => {
+    const b = h("button", { type: "button", "data-act": "end-next", onclick: async () => {
+      if (b.disabled) return;
+      b.disabled = true; b.setAttribute("aria-busy", "true");
+      try { await onNext((t) => { status.textContent = t; }); }
+      finally { b.disabled = false; b.removeAttribute("aria-busy"); }
+    } }, h("span", { text: "Nächstes Thema: " }), h("span", { translate: "no", text: next }));
+    return b;
+  };
   const draw = () => {
     cards = typeof cardsNow === "function" ? cardsNow() : cardsNow; // beim Zeigen: bei einer wachsenden Lektion kommen die Karten zuletzt
     const next = lesson.next?.[0]?.topic;
@@ -28,7 +40,8 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
       h("ol", { class: "end-steps", translate: "no" }, ...lesson.steps.map((st) => h("li", { text: String(st.title ?? "") }))),
       h("div", { class: "controls" },
         cards.length ? h("button", { type: "button", class: "primary", "data-act": "end-test", text: cards.length >= 3 ? "Kurz prüfen: 3 Fragen" : "Kurz prüfen", onclick: onTest }) : null,
-        next ? h("button", { type: "button", "data-act": "end-next", onclick: onNext }, h("span", { text: "Nächstes Thema: " }), h("span", { translate: "no", text: next })) : null),
+        next ? nextBtn(next) : null),
+      next ? status : null,
       cardsLine());
   };
   return {
