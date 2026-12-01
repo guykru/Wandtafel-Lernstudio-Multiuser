@@ -100,39 +100,73 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   };
   const whilePaused = () => (paused ? new Promise((r) => resumeWaiters.push(r)) : Promise.resolve());
 
+  // Position im gesprochenen Text (ms): daraus schätzt der Block-Modus, wann der nächste Satz beginnt.
+  let posCb = null;
+  if (tts?.onPosition) tts.onPosition(({ ms }) => { if (posCb) posCb(Number(ms) || 0); });
+  const blockMode = () => typeof tts?.onPosition === "function";
+
   async function speakClaude(lines, from, onLine, rate, alive) {
-    // Stücke bilden: jeder Satz ein eigener Aufruf (lange Sätze in Stücke bis TTS_LIMIT)
     const parts = [];
     lines.forEach((l, i) => { if (i >= from) for (const t of splitText(l.text)) parts.push({ text: t, language: speechLanguage(l), id: String(i) }); });
     let last = -1;
     const speed = () => Number(liveRate ?? rate) || 1;
+    const asBlock = blockMode();
     lineCb = (id) => {
       const i = Number(id);
-      if (!alive() || !Number.isInteger(i) || i === last) return;
+      if (!alive() || !Number.isInteger(i) || i <= last) return; // nie zurück: eine verspätete Meldung wiederholt keinen Satz
       // Die Dauer der vorigen Zeile (ohne Pausen) führt die Schätzung nach: so passt sie sich der Stimme an.
+      // Im Block-Modus sind die Satzanfänge selbst geschätzt; dort misst das Ende des ganzen Texts (unten).
       const prev = lines[last], took = clockNow?.elapsed() ?? 0;
-      if (prev && took > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (took * paceRate / Math.max(1, prev.text.length)) * 0.5));
+      if (!asBlock && prev && took > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (took * paceRate / Math.max(1, prev.text.length)) * 0.5));
       last = i; onLine(i);
       paceRate = speed(); startWords(i, lines[i]?.text ?? "", (lines[i]?.text.length ?? 0) * pace / paceRate);
     };
-    let batch = [], size = 0;
+    // Hörtest (Guy, 1.12.2026): Einzelne Sätze voller englischer Fachbegriffe liest die Stimme trotz Sprachangabe englisch –
+    // einzeln geschickt ebenso wie als Zeilen eines Aufrufs. Deutsch bleibt sie nur, wenn der ganze Schritt als EIN
+    // zusammenhängender Text hinausgeht. Darum Block-Modus: aufeinanderfolgende Sätze derselben Sprache bilden einen Text
+    // (bis TTS_LIMIT); wann welcher Satz beginnt, schätzt die App aus der gehörten Zeit (onPosition) und dem Tempo.
+    // Ohne onPosition (ältere Plattform) bleibt es bei einer Zeile pro Satz.
     const batches = [];
-    for (const p of parts) {
-      // Jeder Satz (und jede andere Sprache) ist ein eigener Aufruf mit eigener Sprache: Die Stimme rät bei Sätzen voller
-      // englischer Fachbegriffe trotz Angabe Englisch und behielt den Akzent dann für den Rest der Lesung (Rückmeldung Guy, 1.12.2026).
-      if (batch.length && (size + p.text.length > TTS_LIMIT || p.language !== batch[0].language || p.id !== batch[0].id)) { batches.push(batch); batch = []; size = 0; }
-      batch.push(p); size += p.text.length;
+    if (asBlock) {
+      let cur = null;
+      for (const p of parts) {
+        if (cur && (cur.text.length + 1 + p.text.length > TTS_LIMIT || p.language !== cur.language)) { batches.push(cur); cur = null; }
+        if (!cur) cur = { text: p.text, language: p.language, id: p.id, marks: [] };
+        else { cur.marks.push({ id: p.id, at: cur.text.length + 1 }); cur.text += " " + p.text; }
+      }
+      if (cur) batches.push(cur);
+    } else {
+      let batch = [], size = 0;
+      for (const p of parts) {
+        if (batch.length && (size + p.text.length > TTS_LIMIT || p.language !== batch[0].language)) { batches.push({ lines: batch, language: batch[0].language, id: batch[0].id }); batch = []; size = 0; }
+        batch.push(p); size += p.text.length;
+      }
+      if (batch.length) batches.push({ lines: batch, language: batch[0].language, id: batch[0].id });
     }
-    if (batch.length) batches.push(batch);
     for (const b of batches) {
       await whilePaused(); // in der Pause beginnt kein neues Stück eines langen Schritts
       if (!alive()) return { ok: true };
       const now = liveRate ?? rate; // ein Tempowechsel während der Lesung gilt auch für ihre folgenden Stücke
-      try { await tts.speak(b, now ? { rate: now, language: b[0].language } : { language: b[0].language }); }
+      // Gehörte Zeichen: jede gehörte Spanne zählt im Tempo, das in ihr galt (ein Tempowechsel mitten im Text verschiebt nichts rückwirkend).
+      let heardMs = 0, weighted = 0, mine = null;
+      if (b.marks) posCb = mine = (ms) => {
+        if (!alive()) return;
+        if (ms > heardMs) { weighted += (ms - heardMs) * speed(); heardMs = ms; }
+        for (const m of b.marks) if (Number(m.id) > last && weighted >= m.at * pace) lineCb?.(m.id);
+      };
+      try {
+        await tts.speak(b.marks ? [{ text: b.text, language: b.language, id: b.id }] : b.lines, now ? { rate: now, language: b.language } : { language: b.language });
+        // Der Text ist zu Ende: Sätze, deren geschätzter Anfang noch ausstand, gelten als begonnen; das wirkliche Tempo führt die Schätzung nach.
+        if (b.marks && alive()) {
+          for (const m of b.marks) if (Number(m.id) > last) lineCb?.(m.id);
+          if (heardMs > 300) pace = Math.max(30, Math.min(150, pace * 0.5 + (weighted / Math.max(1, b.text.length)) * 0.5));
+        }
+      }
       catch (e) {
         if (!alive()) return { ok: true };
-        return { ok: false, resumeAt: Math.max(0, Number(b[0].id), last), code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
+        return { ok: false, resumeAt: Math.max(0, Number(b.id), last), code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
       }
+      finally { if (posCb === mine) posCb = null; } // eine abgelöste Lesung räumt nur ihre eigene Schätzung weg
     }
     return { ok: true };
   }

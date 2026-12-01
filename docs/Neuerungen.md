@@ -223,3 +223,11 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Anlass:** Guy klickte am Schluss von «Attack Simulation Training» auf «Nächstes Thema: Advanced delivery …» und sah keine neue Unterlektion. Sie war entstanden (20:29, auf der Landkarte verknüpft), wurde aber nie geöffnet: Die Meldung «wird vorbereitet» stand nur oben in der Lektion, unten beim Knopf passierte nichts sichtbar, und wer die Lektion in der Wartezeit (bis zu einer Minute) verliess, bekam die neue nicht mehr geöffnet.
 - **Jetzt:** Unter dem Knopf steht «… wird vorbereitet … Das dauert bis zu einer Minute.» (mit Fortschritt), der Knopf ist so lange gesperrt, ein Fehler steht ebenfalls dort. Ist die Lektion fertig, öffnet sie sich wie bisher.
 - Test: `tests/paket-b.test.js` (letzter Test).
+
+## Claude-Stimme: ganzer Schritt als ein Text (1.12.2026, PR 72)
+
+- **Hörtest statt Vermutung:** Eine Testseite (https://claude.ai/artifact/8xeDgJyrQd9tGGrTpu9Nmy) spielte den Problemsatz in zehn Varianten ab. Ergebnis Guy: Nur Variante D bleibt deutsch – der ganze Schritt als EIN zusammenhängender Text. Einzelne Sätze (PR 70) und mehrere Zeilen in einem Aufruf (bis PR 69) kippen ins Englische.
+- **Jetzt:** Aufeinanderfolgende Sätze derselben Sprache gehen als ein Text (bis 2000 Zeichen) an die Stimme. PR 70 ist zurückgenommen: keine Pausen zwischen den Sätzen mehr, wieder rund ein Aufruf pro Schritt.
+- **Preis:** Die Stimme meldet nicht mehr, wann ein Satz beginnt. Die App schätzt es aus der gehörten Zeit und dem Sprechtempo und gleicht die Schätzung nach jedem Schritt an die wirkliche Stimme an. Tafel und hervorgehobenes Wort können dem Ton deshalb leicht voraus- oder nachlaufen, am ehesten im ersten Schritt nach dem Öffnen.
+- Unabhängig geprüft; behoben: Eine abgelöste Lesung löschte die Schätzung der neuen; ein Tempowechsel mitten im Text liess Sätze vorspringen. Nicht am echten Ton geprüft: wie genau die Schätzung trifft.
+- Technik: `voice.js` (`speakClaude`, Block-Modus mit `tts.onPosition`; ohne `onPosition` wie bis PR 69). Tests: `tests/stimme-schritt.test.js`.
