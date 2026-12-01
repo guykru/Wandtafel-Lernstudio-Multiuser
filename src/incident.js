@@ -73,13 +73,16 @@ export function renderIncident(el, ctx, lesson, inc, { onNew = null, onDone = nu
   function draw() {
     const svg = miniBoard(doc, { elements }, ctx.translator?.text?.("Tafel zum Störfall") ?? "Tafel zum Störfall", { extra: 30 });
     const marks = inc.rounds.slice(0, round + 1).flatMap((r, k) => r.options.filter((o, j) => tried.some((t) => t.round === k && t.option === j)));
+    const stacked = new Map(); // mehrere Befunde am selben Kasten untereinander
     for (const o of marks) {
       if (!o.el) continue;
-      elementNode(svg, o.el)?.classList.add(o.verdict === "ok" ? "chk-ok" : "chk-bad");
-      const b = boxes.get(o.el);
-      if (b && o.finding) { const t = doc.createElementNS(SVG_NS, "text"); t.setAttribute("x", String(b.x + b.w / 2)); t.setAttribute("y", String(b.y + b.h + 26)); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", `chk-note${o.verdict === "ok" ? " ok" : ""}`); t.textContent = o.finding; svg.appendChild(t); }
+      const node = elementNode(svg, o.el); node?.classList.remove("chk-ok", "chk-bad"); node?.classList.add(o.verdict === "ok" ? "chk-ok" : "chk-bad"); // der letzte Befund gilt
+      const b = boxes.get(o.el), n = stacked.get(o.el) ?? 0;
+      if (b && o.finding) { stacked.set(o.el, n + 1); const t = doc.createElementNS(SVG_NS, "text"); t.setAttribute("x", String(b.x + b.w / 2)); t.setAttribute("y", String(b.y + b.h + 26 + n * 22)); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", `chk-note${o.verdict === "ok" ? " ok" : ""}`); t.textContent = o.finding; svg.appendChild(t); }
       else if (!b && o.finding) { const t = doc.createElementNS(SVG_NS, "text"); t.setAttribute("x", "480"); t.setAttribute("y", String(Number(svg.getAttribute("viewBox").split(" ")[3]) - 8)); t.setAttribute("text-anchor", "middle"); t.setAttribute("class", "chk-note"); t.textContent = o.finding; svg.appendChild(t); }
     }
+    const more = Math.max(0, ...stacked.values()) - 1;
+    if (more > 0) { const v = svg.getAttribute("viewBox").split(" ").map(Number); v[3] += more * 22; svg.setAttribute("viewBox", v.join(" ")); }
     boardBox.replaceChildren(svg);
     const r = inc.rounds[round];
     ask.replaceChildren(...(solved ? [h("b", { text: "Ursache:" }), " ", h("span", { translate: "no", text: inc.cause })] : [h("span", { translate: "no", text: r.question })]));

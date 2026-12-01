@@ -120,3 +120,11 @@ test("Frage an der Tafel: neue Kästen hängen mit einem Pfeil an Bestehendem un
   assert.match(p, /Jeder neue Kasten hängt mit einem Pfeil an einem bestehenden Element/);
   assert.match(p, /weil|dadurch/);
 });
+test("Störfall: zwei Befunde am selben Kasten stehen untereinander, nicht übereinander", () => {
+  const two = { ...inc, rounds: [{ question: "Q?", options: [{ label: "A", el: "g", finding: "Latenz 180 ms", verdict: "ok", explain: "Nicht das." }, { label: "B", el: "g", finding: "übers Internet", verdict: "lead", explain: "Das." }] }, inc.rounds[1]] };
+  const t = setup();
+  renderIncident(t.root, { h: t.h, doc: t.doc }, board("x"), two, {});
+  btn(t, "A").click(); btn(t, "B").click();
+  const ys = t.$$("svg text.chk-note").map((n) => n.getAttribute("y"));
+  assert.equal(ys.length, 2); assert.notEqual(ys[0], ys[1]);
+});
