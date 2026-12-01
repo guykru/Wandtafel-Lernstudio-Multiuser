@@ -34,7 +34,9 @@ export function previewBranch(ctx, cur, { at, steps, question }) {
 // Leiste über den Reitern, solange ein Entwurf offen ist. saveEdited(steps, startAt, remap): speichert die Lektion (lesson-view.js).
 // Meldung nach «Als Abzweigung anhängen»: sagt, wo der neue Schritt steht (Rückmeldung Guy, 1.12.2026).
 export function attachedText(labels, title) {
-  const after = String(labels[0]).replace(/[a-z]+$/, "");
+  // Der Schritt davor: vor «4a» steht «4», vor «4b» steht «4a».
+  const m = /^(\d+)([a-z]?)$/.exec(String(labels[0])) ?? [null, String(labels[0]), ""];
+  const after = m[2] && m[2] !== "a" ? m[1] + String.fromCharCode(m[2].charCodeAt(0) - 1) : m[1];
   return labels.length > 1
     ? `Die Antwort ist jetzt fester Teil der Lektion: Schritte ${labels.join(" und ")}, gleich nach Schritt ${after}. Du findest sie unter «Inhalt».`
     : `Die Antwort ist jetzt fester Teil der Lektion: Schritt ${labels[0]} «${title}», gleich nach Schritt ${after}. Du findest ihn unter «Inhalt».`;

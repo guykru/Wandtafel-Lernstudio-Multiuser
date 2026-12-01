@@ -130,8 +130,10 @@ test("Frage wird zur Tafel: Antwort als Schritte 1a und 1b, Entwurf ohne Fortsch
     const sample = fakeSample([answer], { board: true });
     const a = await boot(sample);
     a.$("#steps button").click(); // Schritt 1
+    a.$('[data-act="step-wise"]').click(); // «Schritt für Schritt» bleibt über Entwurf, Anhängen und Verwerfen hinweg an
     a.$("#ask-input").value = "Warum dauert die Anmeldung?"; a.$('[data-act="ask-send"]').click();
     await waitFor(() => a.$("#draft-bar"));
+    assert.equal(a.$('[data-act="step-wise"]').getAttribute("aria-pressed"), "true", "im Entwurf");
     assert.match(sample.calls[0].input, /Beantworte die Frage an der Wandtafel/);
     assert.deepEqual(a.$$("#steps li b").map((b) => b.textContent), ["1", "1a", "1b", "2", "3"]);
     assert.match(a.$("#draft-bar").textContent, /Schritte 1a und 1b\. Noch nicht gespeichert\./);
@@ -143,9 +145,11 @@ test("Frage wird zur Tafel: Antwort als Schritte 1a und 1b, Entwurf ohne Fortsch
       assert.equal(a.db.data.get("lessons/l1").steps[1].branch.question, "Warum dauert die Anmeldung?");
       await waitFor(() => /^Die Antwort ist jetzt fester Teil der Lektion: Schritte 1a und 1b, gleich nach Schritt 1\. Du findest sie unter «Inhalt»\.$/.test(a.$("#lesson-msg")?.textContent ?? ""));
       assert.equal(a.$("#draft-bar"), null);
+      assert.equal(a.$('[data-act="step-wise"]').getAttribute("aria-pressed"), "true", "nach dem Anhängen");
     } else {
       a.$('[data-act="branch-drop"]').click();
       await waitFor(() => !a.$("#draft-bar"));
+      assert.equal(a.$('[data-act="step-wise"]').getAttribute("aria-pressed"), "true", "nach dem Verwerfen");
       assert.deepEqual(a.$$("#steps li b").map((b) => b.textContent), ["1", "2", "3"]); assert.equal(a.db.data.get("lessons/l1").steps.length, 3);
     }
   }

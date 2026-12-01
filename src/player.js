@@ -8,11 +8,11 @@ import { createNarrator } from "./narrate.js";
 
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false, busy = () => false, onHold = () => {},
+export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false, stepwise: stepwiseAtStart = false, busy = () => false, onHold = () => {},
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
   narration = () => "classic", chalk, tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
-  let ended = false, heard = false, stepwise = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
+  let ended = false, heard = false, stepwise = !!stepwiseAtStart; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
   let tail = false; // der letzte Satz ist gesprochen, der Ablauf am Schluss des Schritts läuft noch

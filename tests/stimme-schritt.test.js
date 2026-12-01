@@ -67,7 +67,9 @@ test("Schritt für Schritt: «Am Stück anhören» schaltet es aus", () => {
 import { attachedText } from "../src/branch-view.js";
 test("Meldung nach dem Anhängen sagt, wo der Schritt steht", () => {
   assert.equal(attachedText(["4a"], "Payload ist die simulierte Phishing-Nachricht"), "Die Antwort ist jetzt fester Teil der Lektion: Schritt 4a «Payload ist die simulierte Phishing-Nachricht», gleich nach Schritt 4. Du findest ihn unter «Inhalt».");
-  assert.equal(attachedText(["12b", "12c"], "T"), "Die Antwort ist jetzt fester Teil der Lektion: Schritte 12b und 12c, gleich nach Schritt 12. Du findest sie unter «Inhalt».");
+  assert.equal(attachedText(["12b", "12c"], "T"), "Die Antwort ist jetzt fester Teil der Lektion: Schritte 12b und 12c, gleich nach Schritt 12a. Du findest sie unter «Inhalt».");
+  assert.equal(attachedText(["4b"], "T"), "Die Antwort ist jetzt fester Teil der Lektion: Schritt 4b «T», gleich nach Schritt 4a. Du findest ihn unter «Inhalt».");
+  assert.equal(attachedText(["4a", "4b"], "T"), "Die Antwort ist jetzt fester Teil der Lektion: Schritte 4a und 4b, gleich nach Schritt 4. Du findest sie unter «Inhalt».");
 });
 
 test("Schritt für Schritt: hält am letzten Schritt einer wachsenden Lektion; «Wiedergabe» spielt den neuen Schritt", async () => {
@@ -154,4 +156,9 @@ test("Claude-Stimme als Block: gemessenes Tempo (57 ms pro Zeichen, Messung Guy 
   onPos({ ms: 3000, line: 0 }); assert.deepEqual(seen, [0], "noch im ersten Satz (58 Zeichen ≈ 3,3 s)");
   onPos({ ms: 3310, line: 0 }); assert.deepEqual(seen, [0, 1], "Satz 2 beginnt bei rund 3,3 s, nicht erst bei 3,6 s");
   done(); await p;
+});
+
+test("Schritt für Schritt: ein neuer Player übernimmt die Wahl, ohne von selbst loszuspielen", () => {
+  const { player } = setupPlay({ stepwise: true });
+  assert.equal(player.stepping(), true); assert.equal(player.isThrough(), false); assert.equal(player.state().playing, false);
 });

@@ -208,7 +208,7 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Claude-Stimme bleibt deutsch:** Die App gab die Sprache bisher nur pro Zeile mit; bei Sätzen voller englischer Fachbegriffe rät die Stimme dann manchmal Englisch. Jetzt nennt jeder Aufruf die Sprache zusätzlich als Ganzes, und ein Wechsel der Sprache (z. B. eine englische Lektion) beginnt einen eigenen Aufruf. Nicht am echten Ton geprüft: Kippt die Stimme weiterhin, bitte Satz und Lektion melden.
 - **Meldung nach «Als Abzweigung anhängen»:** «Die Antwort ist jetzt fester Teil der Lektion: Schritt 4a «Titel», gleich nach Schritt 4. Du findest ihn unter «Inhalt».» (bei zwei Schritten: «Schritte 4a und 4b, … Du findest sie unter «Inhalt».»).
 - **Kachel im Menü «Mehr»:** Ist «am Stück» eingeschaltet (Standard), heisst sie «Schritt für Schritt anhören». Ein Klick schaltet um (Kachel hervorgehoben): die Wiedergabe hält am Ende jedes Schritts, «Wiedergabe» spielt den nächsten. Ein zweiter Klick: wieder am Stück. Ein laufender Schritt beginnt dabei nicht von vorn. Gilt, bis die Lektion neu geöffnet wird. Ist «am Stück» ausgeschaltet, steht wie bisher «Am Stück anhören».
-- Unabhängig geprüft. Offen (klein): Nach dem Anhängen oder Neuaufbau der Lektion ist «Schritt für Schritt» wieder aus; bei einer zweiten Abzweigung (4b) sagt die Meldung «gleich nach Schritt 4», obwohl 4a dazwischen steht.
+- Unabhängig geprüft. Die zwei kleinen offenen Punkte sind mit PR 74 behoben (siehe unten).
 - Technik: `voice.js` (`speakClaude`), `branch-view.js` (`attachedText`), `player.js` (`stepByStep`, `stepping`), Kachel `data-act="step-wise"`. Tests: `tests/stimme-schritt.test.js`.
 
 ## Claude-Stimme: jeder Satz einzeln (1.12.2026, PR 70)
@@ -237,3 +237,9 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Messung Guy:** 395 Zeichen in 22,55 s, also 57 ms pro Zeichen; die Stimme meldet ihre Position rund alle 100 ms. Die App rechnete mit 62 ms: Die Kästen kamen gegen Ende eines Schritts bis knapp 2 s zu spät.
 - **Jetzt:** Startwert 57 ms pro Zeichen, 0,15 s Vorlauf (lieber einen Hauch zu früh als zu spät), und die Schätzung übernimmt nach jedem Schritt zu 70 % das wirklich gemessene Tempo.
 - **Gilt überall, wo die Claude-Stimme spricht** (Lektionen, vorgelesene Antworten, Karteikarten). Grenze: Wo nur ein einzelner kurzer Satz gesprochen wird (Karteikarte, «Satz nochmals» per Klick auf einen Kasten), fehlt der deutsche Zusammenhang; ein Satz voller englischer Begriffe kann dort weiterhin englisch klingen.
+
+## «Schritt für Schritt» bleibt an, Meldung nennt den richtigen Schritt (1.12.2026, PR 74)
+
+- **«Schritt für Schritt anhören»** bleibt eingeschaltet, wenn eine Antwort an der Tafel erscheint, angehängt oder verworfen wird. Es gilt weiterhin, bis die Lektion neu geöffnet wird.
+- **Meldung beim Anhängen:** Bei einer weiteren Abzweigung steht der wirkliche Vorgänger, z. B. «Schritt 4b …, gleich nach Schritt 4a».
+- Die Testseite «Stimmtest Wandtafel» ist gelöscht (Entscheid Guy); der Link in den Abschnitten zu PR 72 gilt nicht mehr.
