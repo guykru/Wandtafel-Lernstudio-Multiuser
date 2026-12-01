@@ -7,7 +7,7 @@ import { namesIn, matchesIn } from "./name-match.js";
 import { sceneOf, parseLessonText } from "./schema.js";
 import { flat } from "./explain.js";
 import { miniBoard, elementNode } from "./board-mini.js";
-import { rebuildSteps, stepPicker } from "./rebuild.js";
+import { rebuildSteps, stepPicker, stepSig } from "./rebuild.js";
 
 const named = (e) => (e?.type === "box" || e?.type === "icon") && String(e.label ?? "").trim() !== "";
 const NAMES = { synonyms: true, sub: true };
@@ -79,7 +79,7 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     done = true; feedback = null;
     const said = explained(input.value, elements), all = arrows.length ? arrows : elements.filter(named);
     const ok = arrows.length ? arrows.filter((a) => said.has(a.id)).length : [...mentioned(input.value, elements)].length;
-    onDone?.({ step: index, hits: ok, total: all.length });
+    onDone?.({ step: index, sig: stepSig(lesson, index), hits: ok, total: all.length });
     update();
     if (!sample || !arrows.length) { focusFirst(); return; }
     const mine = ++asking; msg.textContent = "Claude prüft deine Erklärung …";

@@ -2,6 +2,7 @@
 // Liegt getrennt von der Lektion (Sammlung «extras»), damit eine neue Fassung der Lektion es nicht überschreibt.
 import { cardKey } from "./review.js";
 import { cleanIncident } from "./incident.js";
+import { sceneOf } from "./schema.js";
 
 export const MAX_NOTES = 40;
 export const MAX_OWN_CARDS = 40;
@@ -28,13 +29,32 @@ export function cleanQuiz(raw) {
 // sig: Stand der Lektion, zu dem die Fragen geschrieben wurden (für den Hinweis, wenn sie sich seither geändert hat).
 export const setQuiz = (extras, quiz, sig = "") => cleanExtras({ ...cleanExtras(extras), quiz, quizSig: sig });
 
+// Fingerabdruck eines Schritts (Titel und Beschriftungen seiner Tafel): Ein Übungsergebnis gilt nur für dieselbe Tafel.
+// Nach «Neu erzeugen» passt es nicht mehr oder gehört zu einem Schritt an anderer Stelle.
+export function stepSig(lesson, i) {
+  const step = lesson?.steps?.[i];
+  if (!step) return "";
+  let labels = [];
+  try { labels = sceneOf(lesson, i).elements.filter((e) => e.type === "box" || e.type === "icon").map((e) => String(e.label ?? "").trim().toLowerCase()).sort(); } catch { /* Schritt ohne Tafel */ }
+  const t = JSON.stringify([String(step.title ?? "").trim().toLowerCase(), labels]);
+  let x = 0; for (let k = 0; k < t.length; k++) x = (x * 31 + t.charCodeAt(k)) | 0;
+  return `${t.length}.${(x >>> 0).toString(36)}`;
+}
+// Ergebnis für Schritt i: gespeichert mit demselben Fingerabdruck (an beliebiger Stelle) oder, bei älteren Ergebnissen ohne Fingerabdruck, an derselben Stelle.
+export function drillFor(drill, kind, lesson, i) {
+  const all = drill?.[kind] ?? {}, sig = stepSig(lesson, i);
+  const same = Object.values(all).filter((r) => r.sig && r.sig === sig).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+  if (same) return same;
+  const here = all[i];
+  return here && !here.sig ? here : null;
+}
 // Übungsergebnisse (Lerntest 1.12.2026): letzte Runde «Aufbauen» je Schritt und letzter Störfall, damit die Fünf-Minuten-Runde gezielt wiederholt.
 const isoOf = (v) => (Number.isFinite(Date.parse(str(v))) ? new Date(v).toISOString() : "");
 function cleanDrill(raw) {
   if (!isObj(raw)) return null;
   const steps = (src) => { const out = {}; if (isObj(src)) for (const [k, v] of Object.entries(src)) {
     const i = Number(k);
-    if (Number.isInteger(i) && i >= 0 && i < 40 && isObj(v) && Number.isInteger(v.total) && v.total > 0 && v.total <= 80 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total) out[i] = { hits: v.hits, total: v.total, at: isoOf(v.at) };
+    if (Number.isInteger(i) && i >= 0 && i < 40 && isObj(v) && Number.isInteger(v.total) && v.total > 0 && v.total <= 80 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total) out[i] = { hits: v.hits, total: v.total, at: isoOf(v.at), ...(typeof v.sig === "string" && /^[\w.]{1,40}$/.test(v.sig) ? { sig: v.sig } : {}) };
   } return out; };
   const rebuild = steps(raw.rebuild), explain = steps(raw.explain); // «Aufbauen» und «Tafel erklären» je Schritt
   const w = raw.incident?.wrong, incident = isObj(raw.incident) && Number.isInteger(w) && w >= 0 ? { wrong: Math.min(w, 20), at: isoOf(raw.incident.at) } : null;
@@ -42,7 +62,7 @@ function cleanDrill(raw) {
 }
 export function setDrill(extras, kind, data, now = new Date()) {
   const x = cleanExtras(extras), d = x.drill ?? { rebuild: {}, incident: null }, at = now.toISOString();
-  const drill = kind === "rebuild" || kind === "explain" ? { ...d, [kind]: { ...(d[kind] ?? {}), [data.lessonStep]: { hits: data.hits, total: data.total, at } } } : { ...d, incident: { wrong: data.wrong, at } };
+  const drill = kind === "rebuild" || kind === "explain" ? { ...d, [kind]: { ...(d[kind] ?? {}), [data.lessonStep]: { hits: data.hits, total: data.total, at, ...(data.sig ? { sig: data.sig } : {}) } } } : { ...d, incident: { wrong: data.wrong, at } };
   return cleanExtras({ ...x, drill });
 }
 export function cleanExtras(raw) {

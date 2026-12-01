@@ -107,7 +107,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       const body = h("div", {});
       const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
       // Ergebnis von «Aufbauen» bei der Lektion speichern: die Fünf-Minuten-Runde wiederholt gezielt (Lerntest 1.12.2026)
-      const onDone = (r) => { if (r?.total) changeExtras(cur.id, (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())).catch(() => {}); };
+      const onDone = (r) => { if (r?.total) changeExtras(cur.id, (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())).catch(() => {}); };
       box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep, onDone }); });
       out.push(box); keys.set(box, key);
     }

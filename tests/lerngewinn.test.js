@@ -81,7 +81,7 @@ test("Aufbauen meldet das Ergebnis an onDone", () => {
   renderRebuild(t.root, { h: t.h, doc: t.doc }, board("x"), { rnd: () => 0.99, onDone: (r) => got.push(r) });
   for (const n of ["Benutzer", "Session Host", "Gateway"]) btn(t, n).click();
   btn(t, "Vergleichen").click();
-  assert.deepEqual(got, [{ step: 0, hits: 1, total: 3 }]);
+  assert.deepEqual(got, [{ step: 0, sig: stepSig(board("x"), 0), hits: 1, total: 3 }]);
 });
 test("Runde: wählt die Tafel mit Fehlern und den Störfall mit falschen Spuren; Abschluss ohne festes «morgen»", () => {
   const lessons = [board("a"), board("b")], progress = { a: { seen: [0] }, b: { seen: [0] } };
@@ -210,7 +210,7 @@ test("Tafel erklären: zählt Beziehungen, zeigt Offenes; Fertig ohne Claude mit
   btn(t, "Fertig").click();
   assert.match(t.root.textContent, /✓ Benutzer → Gateway/); assert.match(t.root.textContent, /! Session Host → Profil-Container/);
   assert.ok(t.$('svg [data-el="a3"]').classList.contains("missed"));
-  assert.deepEqual(got, [{ step: 0, hits: 2, total: 3 }]);
+  assert.deepEqual(got, [{ step: 0, sig: stepSig(ex(), 0), hits: 2, total: 3 }]);
   assert.equal(t.doc.activeElement?.getAttribute("data-act"), "explain-board-more");
   btn(t, "Fehlendes ergänzen").click();
   assert.equal(t.doc.activeElement?.id, "explain-board-input"); assert.match(input.value, /Gateway mit dem Host/);
@@ -274,4 +274,44 @@ test("Klein: Übungsstand wird beim Import je Schritt zusammengeführt; grosse T
   const a = setDrill({}, "rebuild", { lessonStep: 0, hits: 1, total: 3 }), b = setDrill(setDrill({}, "rebuild", { lessonStep: 2, hits: 2, total: 3 }), "explain", { lessonStep: 1, hits: 5, total: 30 });
   const m = mergeExtras(a, b).drill;
   assert.deepEqual(Object.keys(m.rebuild).sort(), ["0", "2"]); assert.equal(m.explain[1].total, 30);
+});
+
+// ---------- Übungsergebnisse überstehen «Neu erzeugen» (1.12.2026) ----------
+import { stepSig } from "../src/rebuild.js";
+import { drillFor } from "../src/extras.js";
+test("Fingerabdruck: Ergebnis gilt nur für dieselbe Tafel, auch wenn sie nach «Neu erzeugen» an anderer Stelle steht", () => {
+  const a = board("a"), sig = stepSig(a, 0);
+  assert.equal(sig, stepSig(board("a"), 0)); assert.match(sig, /^[\w.]{1,40}$/);
+  const x = setDrill({}, "rebuild", { lessonStep: 0, hits: 1, total: 3, sig }, new Date("2026-12-01T10:00:00Z"));
+  assert.equal(x.drill.rebuild[0].sig, sig);
+  assert.equal(drillFor(x.drill, "rebuild", a, 0).hits, 1);
+  // neue Fassung: vorne ein anderer Schritt, die alte Tafel steht jetzt an Stelle 1
+  const other = { title: "Neu", scene: { elements: [{ type: "box", id: "x", col: 0, row: 0, label: "Client" }, { type: "box", id: "y", col: 2, row: 0, label: "Server" }, { type: "box", id: "z", col: 4, row: 0, label: "Speicher" }] }, lines: [{ text: "Client, Server, Speicher.", reveal: ["x", "y", "z"] }] };
+  const b = { ...a, steps: [other, a.steps[0]] };
+  assert.equal(drillFor(x.drill, "rebuild", b, 0), null, "andere Tafel an Stelle 0: altes Ergebnis gilt nicht");
+  assert.equal(drillFor(x.drill, "rebuild", b, 1).hits, 1, "dieselbe Tafel an Stelle 1: Ergebnis gilt dort");
+  const legacy = { rebuild: { 0: { hits: 2, total: 3, at: "" } } };
+  assert.equal(drillFor(legacy, "rebuild", a, 0).hits, 2, "ältere Ergebnisse ohne Fingerabdruck gelten wie bisher");
+});
+test("Runde: nach «Neu erzeugen» wiederholt sie die richtige Tafel", () => {
+  const a = board("a"), sig = stepSig(a, 0);
+  const other = { title: "Neu", scene: { elements: [{ type: "box", id: "x", col: 0, row: 0, label: "Client" }, { type: "box", id: "y", col: 2, row: 0, label: "Server" }, { type: "box", id: "z", col: 4, row: 0, label: "Speicher" }] }, lines: [{ text: "Client, Server, Speicher.", reveal: ["x", "y", "z"] }] };
+  const regen = { ...a, steps: [other, a.steps[0]], practice: { pitfalls: [{ symptom: "S", cause: "C", fix: "F" }] } };
+  const extras = { a: setDrill({}, "rebuild", { lessonStep: 0, hits: 1, total: 3, sig }) };
+  for (const r of [0, 0.5, 0.99]) {
+    const tasks = planRound({ lessons: [regen], progress: { a: { seen: [0, 1] } }, extras, now: new Date("2026-12-02T10:00:00Z"), rnd: () => r });
+    assert.equal(tasks.find((t) => t.kind === "rebuild").step, 1);
+  }
+});
+test("Aufbauen und Tafel erklären melden den Fingerabdruck mit", () => {
+  const t = setup(), got = [];
+  renderRebuild(t.root, { h: t.h, doc: t.doc }, board("x"), { rnd: () => 0.99, onDone: (r) => got.push(r) });
+  for (const n of ["Benutzer", "Gateway", "Session Host"]) btn(t, n).click();
+  btn(t, "Vergleichen").click();
+  assert.equal(got[0].sig, stepSig(board("x"), 0));
+  const t2 = setup(), got2 = [];
+  renderExplainBoard(t2.root, { h: t2.h, doc: t2.doc, dictation: { available: false } }, board("x"), { onDone: (r) => got2.push(r) });
+  const input = t2.root.querySelector("#explain-board-input"); input.value = "Der Benutzer geht über das Gateway."; input.dispatchEvent(new t2.win.Event("input"));
+  btn(t2, "Fertig").click();
+  assert.equal(got2[0].sig, stepSig(board("x"), 0));
 });
