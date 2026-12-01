@@ -144,3 +144,41 @@ test("Umkehr mitten in der Fahrt: die Dauer richtet sich nach dem wirklichen Sta
   assert.ok(back < far, `zurück ${back} < weit ${far}`);
   b.n.stop();
 });
+
+// ---------- Linien schneller (1.12.2026) ----------
+test("Pfeile zeichnet die Kreide zügig: Dauer nach Länge (höchstens 0,9 s), nicht mehr über den ganzen Rest des Satzes – in beiden Varianten", () => {
+  for (const kind of ["soft", "arc"]) {
+    const b = board(kind);
+    b.n.line(0); b.n.word(0, 1, 900);
+    b.n.line(1); b.n.word(1, 4, 5000); // b und der Pfeil erscheinen, der Satz dauert noch 5 s
+    const arrow = b.svg.querySelector('[data-el="ab"]'), seg = arrow.querySelector("line");
+    const len = Math.hypot(seg.getAttribute("x2") - seg.getAttribute("x1"), seg.getAttribute("y2") - seg.getAttribute("y1"));
+    const draw = ms(arrow.style.getPropertyValue("--draw-ms")) + ms(arrow.style.getPropertyValue("--draw-wait")); // Anflug und Strich zusammen
+    assert.ok(draw >= 300 && draw <= 900, `${kind}: ${draw} ms für ${Math.round(len)} px`);
+    assert.equal(draw, Math.round(Math.max(300, Math.min(900, 220 + len * 1.1))), kind);
+    assert.ok(b.ptr().classList.contains("writing"));
+    b.n.stop();
+  }
+});
+test("Ein sehr kurzer Rest des Satzes begrenzt den Strich weiterhin", () => {
+  const b = board("soft");
+  b.n.line(0); b.n.word(0, 1, 900);
+  b.n.line(1); b.n.word(1, 4, 320);
+  const short = b.svg.querySelector('[data-el="ab"]');
+  assert.ok(ms(short.style.getPropertyValue("--draw-ms")) + ms(short.style.getPropertyValue("--draw-wait")) <= 420);
+  b.n.stop();
+});
+
+// ---------- Nachprüfung «Linien schneller» ----------
+test("Der Strich wartet den Anflug der Kreide ab und endet mit ihr (sonst läuft er ihr davon)", () => {
+  const b = board("soft");
+  b.n.line(0); b.n.word(0, 1, 900);
+  b.n.line(1); b.n.word(1, 4, 5000);
+  const arrow = b.svg.querySelector('[data-el="ab"]'), seg = arrow.querySelector("line");
+  const len = Math.hypot(seg.getAttribute("x2") - seg.getAttribute("x1"), seg.getAttribute("y2") - seg.getAttribute("y1"));
+  const total = Math.round(Math.max(300, Math.min(900, 220 + len * 1.1)));
+  assert.equal(arrow.style.getPropertyValue("--draw-wait"), "220ms");
+  assert.equal(ms(arrow.style.getPropertyValue("--draw-ms")), Math.max(200, total - 220));
+  assert.match(css, /svg\.board\[data-narr="story"\] \.el-arrow\.draw \.stroke \{ animation: draw var\(--draw-ms, \.6s\) linear var\(--draw-wait, 0s\) backwards; \}/);
+  b.n.stop();
+});
