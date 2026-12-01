@@ -2,10 +2,10 @@
 export function fakeTts({ fail } = {}) {
   let onLine = () => {};
   const t = {
-    calls: [], stopped: 0, paused: 0, resumed: 0,
+    calls: [], opts: [], stopped: 0, paused: 0, resumed: 0,
     onLine(cb) { onLine = cb; }, onState() {},
-    async speak(lines) {
-      t.calls.push(lines);
+    async speak(lines, opts) {
+      t.calls.push(lines); t.opts.push(opts);
       if (fail) throw { code: fail };
       for (const l of lines) { onLine({ line: 0, id: l.id }); await Promise.resolve(); }
     },

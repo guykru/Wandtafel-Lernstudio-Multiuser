@@ -12,7 +12,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
   narration = () => "classic", chalk, tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
-  let ended = false, heard = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
+  let ended = false, heard = false, stepwise = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
   let tail = false; // der letzte Satz ist gesprochen, der Ablauf am Schluss des Schritts läuft noch
@@ -140,7 +140,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      const going = through || listenThrough() || (auto && !waitsForUser(step));
+      const going = !stepwise && (through || listenThrough() || (auto && !waitsForUser(step)));
+      if (stepwise) { gap = index < lastOf(); setPlaying(false); return; } // Schritt für Schritt: hier halten, «Wiedergabe» spielt den nächsten
       // Wer die Demo gerade bedient, wird nicht weggeblättert: die Wiedergabe hält, «Wiedergabe» geht danach zum nächsten Schritt.
       if (going && busy() && index < lastOf()) { gap = true; setPlaying(false); onHold(index); return; }
       const wants = going;
@@ -188,7 +189,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const was = again && held ? held : { gap, ended, heard, through, line };
     held = was;
     // Mitten im Ablauf am Schluss des Schritts: der Schritt ist gesprochen und gilt als gesehen (wie bei einem von Hand neu gestarteten Ablauf).
-    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); }
+    if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (stepwise || through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); }
     gap = false; tail = false;
     const my = ++token;
     voice.stop(); stopFlow(svg); again = true; spokenRate = rate(); spokenMode = chosen();
@@ -217,7 +218,10 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     next() { through = false; if (index < lastOf()) go(index + 1); },
     prev() { through = false; if (index > 0) go(index - 1); },
     // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
-    listenAll() { through = true; go(0); },
+    listenAll() { stepwise = false; through = true; go(0); },
+    // Schritt für Schritt: hält trotz «am Stück» nach jedem Schritt; beginnt beim aktuellen Schritt. Gilt, bis es ausgeschaltet wird.
+    stepByStep(on) { stepwise = !!on; through = false; if (stepwise) go(index); },
+    stepping: () => stepwise,
     play() {
       if (speaking && !playing) {
         // In der Pause wurde das Tempo geändert und die eingebaute Stimme spricht: sie kann es nicht übernehmen, also den Satz im neuen Tempo neu beginnen.
@@ -244,7 +248,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     stepDone: () => finished && !speaking && !tail,
     isSpeaking: () => speaking, // ein Satz des Schritts ist unterwegs (nicht in der Pause zwischen Schritten oder im Ablauf)
     state: () => ({ index, playing }),
-    isThrough: () => through || listenThrough(), // läuft von selbst bis zum Schluss («Am Stück anhören» oder der Standard)
+    isThrough: () => !stepwise && (through || listenThrough()), // läuft von selbst bis zum Schluss («Am Stück anhören» oder der Standard)
     replaying: () => again, // ein Satz wird auf Klick nochmals gesprochen // «Am Stück anhören» läuft
     position: () => ({ index, line }),
   };

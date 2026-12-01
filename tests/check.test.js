@@ -334,15 +334,41 @@ test("Menü «Mehr»: Stimme und Tempo oben, Kacheln mit Symbol, Claude-Aufrufe 
   const sel = m.querySelector(".menu-selects");
   assert.ok(sel && sel.querySelector("#voice-mode, select") && sel.querySelectorAll("label").length === 2, "Stimme und Tempo nebeneinander");
   const tiles = [...m.querySelectorAll(".menu-tiles > [data-act]")].map((b) => b.getAttribute("data-act"));
-  assert.deepEqual(tiles, ["listen-all", "flow", "overview", "sheet", "cards"]);
+  assert.deepEqual(tiles, ["listen-all", "step-wise", "flow", "overview", "sheet", "cards"]);
   const claude = m.querySelector(".menu-claude");
   assert.equal(claude.querySelector(".menu-head").textContent, "Ruft Claude auf");
   assert.ok(claude.contains($('[data-act="check"]')));
   assert.ok(!m.querySelector(".menu-tiles").contains($('[data-act="check"]')));
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.menu-tiles\s*\{[^}]*display:\s*grid/);
-  for (const a of ["listen-all", "flow", "overview", "sheet", "cards"]) assert.match(css, new RegExp(`\\.menu-tiles > \\[data-act="${a}"\\]::before`), a);
+  for (const a of ["listen-all", "step-wise", "flow", "overview", "sheet", "cards"]) assert.match(css, new RegExp(`\\.menu-tiles > \\[data-act="${a}"\\]::before`), a);
   const block = css.slice(css.indexOf("/* Menü «Mehr» als Kacheln"));
   assert.doesNotMatch(block.slice(0, block.indexOf("/* Ende Menü")), /transition|animation/);
   assert.ok((await import("../src/i18n-en.js")).EN.has("Ruft Claude auf"));
+});
+
+// «Am Stück» ist Standard: die Kachel dreht um (Wunsch Guy, 1.12.2026)
+test("Menü «Mehr»: mit «am Stück» als Standard heisst die Kachel «Schritt für Schritt anhören» und schaltet um", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base());
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  const step = $('[data-act="step-wise"]'), all = $('[data-act="listen-all"]');
+  assert.equal(step.hidden, false); assert.equal(all.hidden, true);
+  assert.equal(step.textContent, "Schritt für Schritt anhören");
+  assert.equal(step.getAttribute("aria-pressed"), "false");
+  step.click(); await tick(30);
+  assert.equal($('[data-act="step-wise"]').getAttribute("aria-pressed"), "true");
+  assert.match($("#lesson-msg").textContent, /hält nach jedem Schritt an/);
+  $('[data-act="step-wise"]').click(); await tick(30);
+  assert.equal($('[data-act="step-wise"]').getAttribute("aria-pressed"), "false");
+  assert.match($("#lesson-msg").textContent, /wieder am Stück/);
+  const { EN } = await import("../src/i18n-en.js");
+  assert.ok(EN.has("Schritt für Schritt anhören"));
+});
+test("Menü «Mehr»: ist «am Stück» ausgeschaltet, bleibt die Kachel «Am Stück anhören»", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", base()); db.data.set("settings/main", { listenThrough: false });
+  const { $, win } = await boot(db);
+  await openL1($, win);
+  assert.equal($('[data-act="listen-all"]').hidden, false);
+  assert.equal($('[data-act="step-wise"]').hidden, true);
 });

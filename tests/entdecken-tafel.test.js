@@ -141,7 +141,7 @@ test("Frage wird zur Tafel: Antwort als Schritte 1a und 1b, Entwurf ohne Fortsch
       a.$('[data-act="branch-keep"]').click();
       await waitFor(() => a.db.data.get("lessons/l1").steps.length === 5);
       assert.equal(a.db.data.get("lessons/l1").steps[1].branch.question, "Warum dauert die Anmeldung?");
-      await waitFor(() => /Angehängt als Schritt 1a/.test(a.$("#lesson-msg")?.textContent ?? ""));
+      await waitFor(() => /^Die Antwort ist jetzt fester Teil der Lektion: Schritte 1a und 1b, gleich nach Schritt 1\. Du findest sie unter «Inhalt»\.$/.test(a.$("#lesson-msg")?.textContent ?? ""));
       assert.equal(a.$("#draft-bar"), null);
     } else {
       a.$('[data-act="branch-drop"]').click();
@@ -186,7 +186,7 @@ test("Störfall üben: im Modus «Lernen», einmal geschrieben, danach aus dem S
 });
 test("Englisch: die neuen Texte sind übersetzt", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
-  for (const t of ["Als Abzweigung anhängen", "Verwerfen", "Antwort auf deine Frage: Schritte 1a und 1b. Noch nicht gespeichert.", "Antwort auf deine Frage: Schritt 2a. Noch nicht gespeichert.", "Angehängt als Schritt 1a «Warum es dauert». Die Abzweigung steht ab jetzt in «Inhalt».",
+  for (const t of ["Als Abzweigung anhängen", "Verwerfen", "Antwort auf deine Frage: Schritte 1a und 1b. Noch nicht gespeichert.", "Antwort auf deine Frage: Schritt 2a. Noch nicht gespeichert.", "Die Antwort ist jetzt fester Teil der Lektion: Schritt 1a «Warum es dauert», gleich nach Schritt 1. Du findest ihn unter «Inhalt».", "Die Antwort ist jetzt fester Teil der Lektion: Schritte 2a und 2b, gleich nach Schritt 2. Du findest sie unter «Inhalt».",
     "Die Antwort wird an die Tafel gezeichnet …", "Die Antwort ist verworfen.", "Was wäre, wenn «Gateway» ausfällt?", "Claude denkt die Folgen durch …", "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil", "Zurücksetzen",
     "Störfall üben", "Lage:", "Ursache:", "Lage neu beginnen", "Neuen Störfall erzeugen", "Claude schreibt die Lage …", "Tafel zum Störfall"]) assert.ok(lookup(EN, pats, t), t);
 });

@@ -16,7 +16,7 @@ const GUIDE = [
     "Claude zeichnet jeden Schritt an die Tafel und liest dazu vor. Mit «Wiedergabe» läuft die Lektion bis zum Schluss; «Pause» hält an. «Zurück», «Weiter» und «Schritt wiederholen» springen, «Stumm» schaltet die Stimme aus und ein – ohne Stimme gehst du im eigenen Tempo weiter.",
     "Unter der Tafel die Reiter: Erklärung (der gesprochene Text), Befehle, Ausprobieren (Demo zum Anklicken), Fragen und Notizen, Üben.",
     "Ganz unten: Begriffe zum Vertiefen, «Wie weiter?» mit passenden nächsten Themen und «Wird erwähnt in».",
-    "«Mehr» enthält Stimme und Tempo, «Am Stück anhören» (von vorn bis zum Schluss), «Spickzettel» zum Drucken, «Neu erzeugen» und die Karteikarten.",
+    "«Mehr» enthält Stimme und Tempo, «Schritt für Schritt anhören» (hält nach jedem Schritt; ist «am Stück» ausgeschaltet, steht dort «Am Stück anhören»), «Spickzettel» zum Drucken, «Neu erzeugen» und die Karteikarten.",
   ]],
   ["3. Die Landkarte", [
     "Jede Lektion ist ein Kasten; Unterthemen hängen mit Linien an ihrem Hauptthema. Der Balken zeigt, wie viel du gesehen hast.",

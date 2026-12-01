@@ -270,6 +270,15 @@ export function showLesson(ctx) {
     player.listenAll(); updatePlay();
     say("Die Lektion läuft bis zum Schluss durch. «Pause» hält sie an.");
   } });
+  // «Am Stück» ist Standard: dann dreht die Kachel um und hält nach jedem Schritt (Wunsch Guy, 1.12.2026).
+  const wiseBtn = h("button", { type: "button", "data-act": "step-wise", text: "Schritt für Schritt anhören", "aria-pressed": "false", onclick: () => {
+    if (editing()) return;
+    const on = !player.stepping(); wiseBtn.setAttribute("aria-pressed", String(on));
+    if (on) { player.stepByStep(true); say("Die Wiedergabe hält nach jedem Schritt an. «Wiedergabe» spielt den nächsten."); }
+    else { player.stepByStep(false); say("Die Lektion läuft wieder am Stück."); }
+    updatePlay();
+  } });
+  listenBtn.hidden = state.settings.listenThrough !== false; wiseBtn.hidden = !listenBtn.hidden;
 
   // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
   const DRAFT_OPEN = "Häng die Antwort an der Tafel zuerst an oder verwirf sie.";
@@ -426,7 +435,7 @@ export function showLesson(ctx) {
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)
-            h("div", { class: "menu-tiles" }, listenBtn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
+            h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
             h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft Claude auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn)))),
       regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, tabs.bar,
       tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo),

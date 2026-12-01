@@ -32,6 +32,13 @@ export function previewBranch(ctx, cur, { at, steps, question }) {
 }
 
 // Leiste über den Reitern, solange ein Entwurf offen ist. saveEdited(steps, startAt, remap): speichert die Lektion (lesson-view.js).
+// Meldung nach «Als Abzweigung anhängen»: sagt, wo der neue Schritt steht (Rückmeldung Guy, 1.12.2026).
+export function attachedText(labels, title) {
+  const after = String(labels[0]).replace(/[a-z]+$/, "");
+  return labels.length > 1
+    ? `Die Antwort ist jetzt fester Teil der Lektion: Schritte ${labels.join(" und ")}, gleich nach Schritt ${after}. Du findest sie unter «Inhalt».`
+    : `Die Antwort ist jetzt fester Teil der Lektion: Schritt ${labels[0]} «${title}», gleich nach Schritt ${after}. Du findest ihn unter «Inhalt».`;
+}
 export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null }) {
   const d = cur.draft;
   if (!d) return null;
@@ -41,7 +48,7 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
   const keep = h("button", { type: "button", class: "primary", "data-act": "branch-keep", text: "Als Abzweigung anhängen", onclick: async () => {
     if (keep.disabled) return;
     keep.disabled = true; cur.draft = null;
-    cur.flash = `Angehängt als Schritt ${labels[0]} «${mine[0].title}». Die Abzweigung steht ab jetzt in «Inhalt».`;
+    cur.flash = attachedText(labels, mine[0].title);
     cur.focusPlay = true; // der Neuaufbau gibt den Fokus der Wiedergabe (lesson-view.js)
     try { await saveEdited(lesson.steps, d.at, (i) => i); }
     catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.disabled = false; say(messageOf(e)); }
