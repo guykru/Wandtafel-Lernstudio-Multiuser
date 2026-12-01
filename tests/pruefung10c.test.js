@@ -31,17 +31,19 @@ test("CSS: Platzhalter lesbar, Fokusrahmen auch an Links und «summary», Kästc
   assert.match(css, /::placeholder \{ color: var\(--chalk-dim\); opacity: \.85; \}/);
   assert.match(css, /a:focus-visible, summary:focus-visible \{ outline: 2px solid var\(--accent\);/);
   assert.match(css, /input\[type="checkbox"\], input\[type="radio"\] \{ accent-color: var\(--accent\);/);
+  assert.match(css, /input\[type="checkbox"\]:not\(\.switch input\), input\[type="radio"\] \{ width: 18px !important; height: 18px !important;/);
   assert.match(css, /\.band\[role="alert"\] \{[^}]*var\(--warn\)/);
   assert.match(css, /@media \(pointer: coarse\) \{ button, \.pill, nav a, select, summary \{ min-height: 44px; \}/);
+  assert.match(css, /\.lesson-info > \.pill, \.lesson-info > details > summary,[^{]*\.icon-btn,[^{]*\{ min-height: 44px; \}/);
 });
 test("Löschmodus: markierte Lektionen sind rot und durchgestrichen, nicht gelb wie «Recherchiert»; die Legende ruht", () => {
   assert.match(css, /svg\.map\.tidy \.node\.picked rect:first-of-type \{ stroke: var\(--warn\);/);
   assert.match(css, /svg\.map\.tidy \.node\.picked text \{[^}]*line-through/);
-  assert.match(css, /\.frame:has\(svg\.map\.tidy\) \.legend \{ display: none; \}/);
+  assert.match(css, /\.frame:has\(svg\.map\.tidy\) \+ \.legend \{ display: none; \}/);
 });
 test("Eigene Unterlage: Symbol sitzt auf der Ecke; Legende und Anleitung erklären es", () => {
   assert.match(read("map.js"), /class: "own-mark", transform: `translate\(2 \$\{MAP\.nodeH - 2\}\)`/);
-  assert.match(css, /\.legend-item\.own::before \{ width: 14px; height: 14px; border: 0; border-radius: 50%;/);
+  assert.match(css, /\.legend-item\.own::before \{ width: 14px; height: 14px; border: 0; border-radius: 50%;[^}]*mask:/);
   assert.match(css, /\.legend-item\.finished::before \{ content: "✓";/);
   assert.match(read("intro.js"), /Blatt-Symbol unten links: aus einer eigenen Unterlage/);
 });

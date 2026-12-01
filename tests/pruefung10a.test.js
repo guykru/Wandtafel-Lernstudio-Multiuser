@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createStore } from "../src/store.js";
-import { validateLesson, isResearched, blockedSource, publicHttps } from "../src/schema.js";
+import { validateLesson, isResearched, blockedSource, publicHttps, isProof } from "../src/schema.js";
 import { sourceParts } from "../src/lesson-links.js";
 import { classifyInput } from "../src/sources.js";
 import { fakeDb } from "./fakes.js";
@@ -107,4 +107,25 @@ test("Task-Text: belegt statt «sicher weisst», gelesene Quellen, keine Websuch
   assert.match(prompt, /höchstens einmal an/);
   assert.match(prompt, /"press"/);
   assert.match(prompt, /mindestens 1 und höchstens 16 Schritte/);
+});
+
+// ---------- Nachprüfung ----------
+test("Punkt am Ende des Hostnamens umgeht nichts; Karte und Lektion sagen dasselbe (N2, N7)", () => {
+  assert.equal(blockedSource("https://de.wikipedia.org./wiki/X"), true); assert.equal(blockedSource("https://stackoverflow.com./q"), true); assert.equal(blockedSource("https://redd.it/x"), true);
+  for (const u of ["https://localhost./", "https://intranet./", "https://server.local./x", "https://server.internal./x", "https://pc.localdomain/"]) assert.equal(publicHttps(u), false, u);
+  assert.equal(isProof({ url: "https://" }), false); assert.equal(isProof({ url: `https://example.com/${"a".repeat(2000)}` }), false);
+  const cases = [les({ steps: [] }), les({ sources: [{ title: "x", url: `https://example.com/${"a".repeat(2000)}` }] }), les({ sources: [...Array.from({ length: 30 }, (_, i) => ({ title: `w${i}`, url: `https://de.wikipedia.org/${i}` })), good[0]] }), les({ sources: [{ url: "https://" }] })];
+  for (const [i, raw] of cases.entries()) { assert.equal(isResearched(raw), false, `Fall ${i}`); assert.equal(validateLesson(raw).lesson.status, "quick", `Fall ${i}`); }
+});
+test("applyChecks: doppelte Adressen kosten keinen Platz; das Datum einer neuen Quelle bleibt; «nicht belegt» wird nicht teilweise geprüft (N8)", async () => {
+  const old = Array.from({ length: 28 }, (_, i) => ({ title: `a${i}`, url: `https://learn.microsoft.com/a${i}` }));
+  const db = fakeDb(), s = createStore(db, { now: () => NOW });
+  db.data.set("lessons/l1", les({ asOf: "2026-06-01", sources: old }));
+  db.data.set("queue/q1", { id: "q1", type: "check", lessonId: "l1", status: "done", result: { issues: [], requirements: [], pitfalls: [], sources: [{ title: "n0", url: "https://learn.microsoft.com/n0", date: "2026-11-20" }, { title: "n1", url: "https://learn.microsoft.com/n1" }, old[0], old[1], old[2]] } });
+  await s.applyChecks();
+  const src = db.data.get("lessons/l1").sources;
+  assert.equal(src.length, 30); assert.ok(src.some((x) => x.title === "a27")); assert.equal(src[0].date, "2026-11-20");
+  db.data.set("lessons/l1", les({ unverified: true, status: "quick", sources: [] }));
+  db.data.set("queue/q2", { id: "q2", type: "check", lessonId: "l1", status: "done", result: { issues: [], requirements: [], pitfalls: [], sources: good } });
+  assert.deepEqual(await s.applyChecks(), []); assert.equal(db.data.get("queue/q2").status, "error");
 });

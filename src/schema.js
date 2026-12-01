@@ -15,18 +15,19 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const int = (v) => (Number.isInteger(v) ? v : null);
 
 // Sperrliste (Prüfung 10): offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten zählen nie als Beleg, was immer der Task dazu einträgt.
-const BLOCKED = ["wikipedia.org", "reddit.com", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "quora.com"];
-const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase(); } catch { return ""; } };
+const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "quora.com"];
+const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } }; // ohne Punkt am Ende: «wikipedia.org.» ist dieselbe Seite
 export const blockedSource = (url) => { const host = hostOf(url); return BLOCKED.some((b) => host === b || host.endsWith(`.${b}`)); };
-const proof = (x) => typeof x?.url === "string" && /^https:\/\//.test(x.url) && !blockedSource(x.url);
+// Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
+export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//.test(x.url) && !!hostOf(x.url) && !blockedSource(x.url);
 export const BAD_URL = "Die Adresse muss öffentlich erreichbar sein (kein internes Gerät, keine IP-Adresse, höchstens 2000 Zeichen).";
 // Öffentliche https-Adresse für einen Website-Auftrag: kein Benutzerteil, keine IP, kein interner oder einteiliger Name.
 export function publicHttps(url) {
   if (typeof url !== "string" || url.length > 2000) return false;
   let u; try { u = new URL(url); } catch { return false; }
-  const host = u.hostname.toLowerCase();
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "");
   return u.protocol === "https:" && !u.username && !u.password && host.includes(".") && !host.includes(":") && !/^[\d.]+$/.test(host)
-    && !/\.(local|localhost|internal|lan|home|corp|intranet|box|test|invalid)$/.test(host);
+    && !/\.(local|lokal|localhost|localdomain|internal|lan|home|arpa|corp|intranet|box|test|invalid)$/.test(host);
 }
 // Echter Kalendertag (JJJJ-MM-TT), höchstens einen Tag nach heute (Zeitzonen).
 export function realDay(v, { future = false } = {}) {
@@ -40,7 +41,7 @@ export function realDay(v, { future = false } = {}) {
 // «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» und Website-Lektionen zählen nie dazu;
 // sonst braucht es eine eigene Unterlage oder mindestens eine Quelle, die als Beleg zählt (wie validateLesson).
 export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true && l.sourceType !== "website"
-  && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.some(proof)));
+  && Array.isArray(l.steps) && l.steps.length > 0 && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.slice(0, 30).some(isProof)));
 
 export function normalizeTitle(s) {
   return str(s).trim().replace(/\s+/g, " ").toLowerCase();
@@ -376,7 +377,7 @@ export function validateLesson(raw) {
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     // «nicht belegt» trägt keine Quellen. Gesperrte Adressen bleiben sichtbar, zählen aber nicht als Beleg (bei einer Website-Lektion ist die Seite selbst die Quelle).
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
-      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) ? s.url : "", blocked = r.sourceType !== "website" && !!url && blockedSource(url);
+      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) && hostOf(s.url) ? s.url : "", blocked = r.sourceType !== "website" && !!url && blockedSource(url);
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
       return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, r.asOf), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}) };
     }),
@@ -398,7 +399,8 @@ export function validateLesson(raw) {
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
   // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
-  else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked)) { base.status = "quick"; base.watch = []; }
+  // Herabgestuft (downgraded): gilt als Schnellversion, wird aber nicht «sofort» aus Claude-Wissen ersetzt; die Lektion nennt den Grund.
+  else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   let board = null;

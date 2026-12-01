@@ -33,7 +33,7 @@ export function showLesson(ctx) {
   const demo = h("div", { class: "demo" });
   const count = h("span", { class: "count" });
   const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: cur.flash || takeFlash(state, cur.id) }); // takeFlash: eine verworfene Neufassung, während die Lektion nicht offen war (lesson-regen.js)
-  cur.flash = ""; cur.onIdle = null; // ein wartender Neuaufbau der vorigen Ansicht ist mit diesem Aufbau erledigt
+  cur.flash = ""; cur.onIdle = cur.freshSwap ?? null; // ein wartender Neuaufbau der vorigen Ansicht ist mit diesem Aufbau erledigt
   const say = (t) => { msg.textContent = t; };
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
   setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
@@ -388,7 +388,7 @@ export function showLesson(ctx) {
   // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (lesson-regen.js)
   const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, showNewer, stop: () => { player.stop(); updatePlay(); } });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
-  const noRegen = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched";
+  const noRegen = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched" || lesson.downgraded === true;
   // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.
   function lockBuilding(on) { regenBtn.hidden = on || noRegen; if (addBox) { addBox.hidden = on; if (addBox.parentElement) addBox.parentElement.hidden = on; } }
   lockBuilding(growth.building());

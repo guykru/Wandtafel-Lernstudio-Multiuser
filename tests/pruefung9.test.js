@@ -215,7 +215,7 @@ test("«Recherchiert» braucht bei einer Recherche mindestens eine https-Quelle 
 });
 test("isResearched: «nicht belegt» zählt nirgends als recherchiert – Karte, Legende und Liste (Sicherheit W1)", async () => {
   const { isResearched } = await import("../src/schema.js");
-  assert.equal(isResearched({ status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] }), true);
+  assert.equal(isResearched({ status: "researched", steps: [{}], sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] }), true);
   assert.equal(isResearched({ status: "researched", unverified: true }), false);
   const a = await app({ settings: { voice: "off" }, prepare: (db) => db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", unverified: true, sourceType: "research" }) });
   const node = a.$('svg.map [data-id="l1"]');
@@ -369,7 +369,7 @@ test("isResearched kennt die Quellenregel: Karte und Lektion sagen dasselbe (N-K
   const { isResearched } = await import("../src/schema.js");
   assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [] }), false);
   assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [{ url: "http://x.example" }] }), false);
-  assert.equal(isResearched({ status: "researched", sourceType: "research", sources: [{ url: "https://x.example" }] }), true);
+  assert.equal(isResearched({ status: "researched", sourceType: "research", steps: [{}], sources: [{ url: "https://x.example" }] }), true);
   assert.equal(isResearched({ status: "researched", sourceType: "website" }), false, "seit Prüfung 10: Website-Lektionen sind nie «recherchiert»");
   assert.equal(isResearched({ status: "researched" }), false, "seit Prüfung 10: ohne Quelle nie, auch ohne sourceType");
 });

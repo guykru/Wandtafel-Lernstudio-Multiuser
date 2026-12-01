@@ -12,7 +12,7 @@ export function headPills(ctx, lesson, { quick, own }) {
   showPlan();
   // Fand die Recherche keine vertrauenswürdige Quelle, sagt die Lektion das ausdrücklich (statt «Schnellversion»).
   const age = lesson.unverified ? h("span", { id: "lesson-age", class: "pill warn", text: "Nicht belegt: keine vertrauenswürdige Quelle gefunden" })
-    : !own && (quick || lesson.cloud) ? h("span", { id: "lesson-age", class: "pill warn", text: quick ? "Schnellversion: evtl. veraltet" : "Cloud-Thema: ändert sich oft" }) : null;
+    : !own && (quick || lesson.cloud) ? h("span", { id: "lesson-age", class: "pill warn", text: lesson.downgraded ? "Keine gültige Quelle: gilt als Schnellversion" : quick ? "Schnellversion: evtl. veraltet" : "Cloud-Thema: ändert sich oft" }) : null;
   return { date, source, plan, showPlan, age };
 }
 

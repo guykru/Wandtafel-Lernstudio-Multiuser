@@ -28,7 +28,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       if (other === "draft") continue;
       // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
       const open = state.current?.id === l.id ? state.current : null;
-      if (open && old === sig && !state.importing && !grown) {
+      if (open && old === sig && !state.importing && !grown && !open.freshSwap) { // wartet eine neue Fassung, gehören die neuen Angaben zu ihr, nicht in die alte
         const fresh = validateLesson(l).lesson;
         if (sideOf(fresh) !== sideOf(open.lesson)) {
           // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
@@ -45,7 +45,9 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
       const edited = grown || (!!edit && edit !== wasEdit);
-      if (!edited) store.resetProgress(l.id).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
+      const reset = () => store.resetProgress(l.id).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
+      const waits = !edited && state.current?.id === l.id && where() === "#lektion" && state.current.canRefresh?.() === false && !!state.current.tryIdle; // die neue Fassung wartet: der Fortschritt beginnt erst mit ihr neu
+      if (!edited && !waits) reset();
       if (edited && state.current?.id === l.id && where() === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
       else if (state.current?.id === l.id) {
         const checked = validateLesson(l), fresh = { ...checked.lesson, id: l.id }, open = state.current;
@@ -54,13 +56,14 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           : `${fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert."}${checked.problems.some((p) => p.startsWith("Zu viele Schritte")) ? " Sie war zu lang und wurde auf 16 Schritte gekürzt." : ""}`;
         const swap = () => {
           if (state.current !== open) return;
+          if (waits) reset();
           stopCurrent();
           state.current = { id: l.id, lesson: fresh, play: false, player: null, flash };
           if (where() === "#lektion") showLesson();
           else if (win.location.hash === "#karten") showCards();
         };
         // Wer gerade tippt oder zuhört, verliert nichts: die neue Fassung wartet, bis es niemanden stört (wie die Teil-Aktualisierung).
-        if (where() === "#lektion" && open.canRefresh?.() === false && open.tryIdle) { open.onIdle = () => { open.onIdle = null; swap(); }; open.notice?.("Die neue Fassung ist da. Sie erscheint, sobald du fertig bist."); }
+        if (waits) { open.freshSwap = open.onIdle = () => { open.onIdle = null; open.freshSwap = null; swap(); }; open.notice?.("Die neue Fassung ist da. Sie erscheint, sobald du fertig bist."); }
         else swap();
       }
     }

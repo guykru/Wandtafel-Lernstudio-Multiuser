@@ -100,10 +100,50 @@ test("Website-Lektion: Abzeichen «Aus Website (ungeprüft)» statt «Recherchie
 test("CSS: «Animationen aus» stoppt jede Bewegung; der Ladebalken ist im Vollbild verborgen", () => {
   assert.match(css, /:root\.no-anim \*, :root\.no-anim \*::before, :root\.no-anim \*::after \{ animation: none !important; transition: none !important; \}/);
   assert.match(css, /:root\.focus-mode \.research-progress[^{]*\{ display: none; \}/);
-  assert.match(css, /\.frame:has\(svg\.board\[data-narr="calm"\]\) \.shot \.spot\.pulse \{ animation: none; \}/);
+  assert.match(css, /:root\.narr-calm \.shot \.spot\.pulse \{ animation: none; \}/);
 });
 test("Englisch: neue Texte sind übersetzt", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]);
   for (const t of ["Nochmals versuchen", "Recherche fehlgeschlagen: Websuche nicht verfügbar.", "Prüfung fehlgeschlagen: Mehrfach abgebrochen. Möglicherweise war das Nutzungslimit erreicht.", "Aus Website (ungeprüft)", "kein Beleg", "Redaktion",
     "Die neue Fassung ist da. Sie erscheint, sobald du fertig bist.", "Die neue Fassung war unbrauchbar. Starte die Recherche nochmals."]) assert.ok(lookup(EN, pats, t), t);
+});
+
+// ---------- Nachprüfung ----------
+test("Wartende neue Fassung geht nicht verloren, wenn dazwischen ein anderer Abgleich kommt (N1)", async () => {
+  const a = await app({});
+  a.db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zweite" });
+  const input = a.$("#ask-input"); input.value = "Wie"; input.focus();
+  const l = a.db.data.get("lessons/l1");
+  await a.db.doc("lessons/l1").set({ ...l, asOf: "2026-12-01", steps: [...l.steps].reverse().map((s, i) => ({ ...s, title: `NEU ${i}` })), issues: [{ title: "Neues Problem", text: "Text dazu." }], sources: [{ title: "Neu", url: "https://learn.microsoft.com/neu" }] });
+  await waitFor(() => /neue Fassung/.test(a.$("#lesson-msg")?.textContent ?? ""));
+  input.value = ""; input.blur(); // noch kein Ereignis, das die Ruhe meldet
+  await a.db.doc("lessons/l2").set({ ...a.db.data.get("lessons/l2"), asOf: "2026-11-30" });
+  // vor der Korrektur kopierte dieser Abgleich die neuen Angaben in die alte Fassung und verwarf die wartende
+  await waitFor(() => /NEU 0/.test(a.win.document.body.textContent));
+  assert.match(a.$("#lesson-msg").textContent, /Recherchierte Fassung ist da\./);
+});
+test("Ein neuer Auftrag löst den gescheiterten derselben Lektion ab (N3)", async () => {
+  const a = await app({ queue: [entry({ status: "error", error: "Websuche nicht verfügbar." })] });
+  assert.equal(a.$("#research-fail").hidden, false);
+  a.$('[data-act="check"]').click();
+  await waitFor(() => !a.db.data.has("queue/q1"));
+  assert.equal(queueDocs(a.db).length, 1);
+  await waitFor(() => a.$("#research-fail").hidden === true);
+});
+test("Von Hand «Ruhig»: die Klasse steht am Wurzelelement, auch für Bildschritte (N4)", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, narration: "calm", calm: false });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => new Date(NOW), wait: noWait, shrink: async (f) => f });
+  await waitFor(() => win.document.querySelector('svg.map [data-id="l1"]'));
+  win.document.querySelector('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => win.document.documentElement.classList.contains("narr-calm"));
+});
+test("Herabgestufte Recherche (keine gültige Quelle) nennt den Grund und wird nicht sofort aus Claude-Wissen ersetzt (N6)", async () => {
+  const { validateLesson } = await import("../src/schema.js"); const { renewPlan } = await import("../src/renew-all.js");
+  const raw = { ...sampleLesson(), id: "o1", status: "researched", sources: [{ title: "Wiki", url: "https://de.wikipedia.org/wiki/X" }], watch: [{ title: "Video", url: "https://youtube.com/v", kind: "video" }] };
+  const v = validateLesson(raw).lesson;
+  assert.equal(v.status, "quick"); assert.equal(v.downgraded, true); assert.equal(v.watch.length, 1, "Links zum Ansehen bleiben");
+  assert.deepEqual(renewPlan([raw], { pending: () => false }).now, []);
+  const a = await app({ lesson: { sourceType: undefined, sources: raw.sources } });
+  assert.equal(a.$("#lesson-age").textContent, "Keine gültige Quelle: gilt als Schnellversion");
 });
