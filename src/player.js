@@ -10,7 +10,7 @@ const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false, busy = () => false, onHold = () => {},
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
-  narration = () => "classic", tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
+  narration = () => "classic", chalk, tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
   let ended = false, heard = false; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
@@ -24,7 +24,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   let spokenMode;       // gewählte Stimme, mit der sie begann (Stumm oder Stimmwechsel in der Pause: der Satz beginnt neu)
   // Die gewählte, nicht die gerade wirksame Stimme: springt bei einem Limit die Ersatzstimme ein, ist das kein Wechsel.
   const chosen = () => voice.wanted?.() ?? voice.mode?.();
-  const narr = createNarrator({ svg, textEl, mode: narration, tr, onReplay: (k) => replayLine(k) });
+  const narr = createNarrator({ svg, textEl, mode: narration, tr, onReplay: (k) => replayLine(k), chalk });
   let again = false, held = null; // ein Satz wird auf Klick nochmals gesprochen (calm); held: der Stand, zu dem es danach zurückgeht
   let drawn = null; // Szene des gezeichneten Schritts (mit geerbten Elementen)
   const setPlaying = (v) => { if (playing !== v) { playing = v; onState({ index, playing }); } };

@@ -9,9 +9,15 @@ const FLY_MS = 650;         // so lange fliegt ein Wort (styles.css: .narr-fly)
 const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function createMotion({ svg, textEl }) {
+// chalk(): Einstellung «Bewegung der Kreide»: "soft" (gerader Weg, Dauer nach Weglänge) oder "arc" (hebt im Bogen ab).
+export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, on = false, boxes = new Map(), flies = [];
+  let at = null; // wo die Kreide zuletzt stand (für Dauer und Bogen der nächsten Fahrt)
+  let trip = null; // laufende Fahrt { from, to, t0, ms }: bei einer Umkehr unterwegs zählt der wirkliche Standort
+  const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const whereNow = () => { if (!trip || !at) return at; const t = (Date.now() - trip.t0) / trip.ms; if (!(t < 1)) return at; const k = inOut(Math.max(0, t)); return [trip.from[0] + (trip.to[0] - trip.from[0]) * k, trip.from[1] + (trip.to[1] - trip.from[1]) * k]; };
+  const spot = (ptr) => { const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ptr.getAttribute("transform") ?? ""); return m ? [Number(m[1]), Number(m[2])] : null; };
   let trace = null, taps = [], going = null, frozen = null; // going: laufende Fahrt auf einem Pfeil; frozen: in der Pause angehalten
   // Wo die Beschriftung eines Elements auf dem Bildschirm steht.
   function landing(id) {
@@ -51,9 +57,9 @@ export function createMotion({ svg, textEl }) {
   function calm() {
     if (trace) { win?.clearTimeout(trace); trace = null; }
     going = null; frozen = null; svg.classList.remove("narr-paused");
-    for (const t of taps.splice(0)) { win?.clearTimeout(t.timer); t.g.classList.remove("tapped"); }
+    for (const t of taps.splice(0)) { win?.clearTimeout(t.timer); t.g.classList.remove("tapped"); t.g.style.removeProperty("--hop"); }
     const ptr = svg.querySelector("g.pointer");
-    if (ptr) { ptr.classList.remove("writing", "tap"); ptr.style.transition = ""; }
+    if (ptr) { ptr.classList.remove("writing", "tap"); ptr.style.transition = ""; ptr.querySelector(".lift")?.classList.remove("lifting"); }
   }
   // Pfeil nachziehen: kurz an den Anfang, dann im Tempo des Strichs zum Ende.
   const HOP = 220;
@@ -63,7 +69,7 @@ export function createMotion({ svg, textEl }) {
   function run(ptr, seg, from, ms) {
     const [, , x2, y2] = ends(seg);
     ptr.classList.add("writing");
-    ptr.style.transition = `transform ${ms}ms linear`; put(ptr, x2, y2);
+    ptr.style.transition = `transform ${ms}ms linear`; put(ptr, x2, y2); at = [x2, y2]; trip = null;
     going = { seg, from, ms, t0: Date.now() };
     trace = win?.setTimeout(() => { trace = null; going = null; ptr.classList.remove("writing"); ptr.style.transition = ""; }, ms) ?? null; // Strich fertig: die Kreide ruht am Pfeilende
   }
@@ -71,7 +77,7 @@ export function createMotion({ svg, textEl }) {
     const [x1, y1] = ends(seg);
     ptr.classList.remove("hidden"); ptr.classList.add("writing");
     ptr.style.transition = `transform ${HOP}ms ease-out`;
-    put(ptr, x1, y1);
+    put(ptr, x1, y1); at = [x1, y1]; trip = null;
     const left = Math.max(200, ms - HOP);
     going = { seg, from: 0, ms: left, t0: null }; // t0 null: noch im Anflug
     trace = win?.setTimeout(() => run(ptr, seg, 0, left), HOP) ?? null;
@@ -80,6 +86,7 @@ export function createMotion({ svg, textEl }) {
   function freeze() {
     svg.classList.add("narr-paused");
     const ptr = svg.querySelector("g.pointer");
+    ptr?.querySelector(".lift")?.classList.remove("lifting"); // die Fahrt läuft zu Ende, der Bogen bliebe sonst angehalten in der Luft
     if (!going || !ptr) return;
     if (trace) { win?.clearTimeout(trace); trace = null; }
     const g = going; going = null;
@@ -95,8 +102,8 @@ export function createMotion({ svg, textEl }) {
   }
 
   return {
-    reset() { land(); calm(); plan = null; on = false; boxes = new Map(); },
-    prepare(p, mode, b) { plan = p; on = mode === "story"; boxes = b; },
+    reset() { land(); calm(); plan = null; on = false; boxes = new Map(); at = null; trip = null; svg.removeAttribute("data-chalk"); },
+    prepare(p, mode, b) { plan = p; on = mode === "story"; boxes = b; at = null; trip = null; if (on) svg.setAttribute("data-chalk", chalk() === "arc" ? "arc" : "soft"); else svg.removeAttribute("data-chalk"); },
     appeared(ids, { k, w, rest }) {
       if (!on) return;
       for (const id of ids) {
@@ -115,16 +122,29 @@ export function createMotion({ svg, textEl }) {
         const hand = doc.createElementNS(NS, "g"); hand.setAttribute("class", "hand");
         const r = doc.createElementNS(NS, "rect");
         for (const [a, v] of Object.entries({ class: "chalk", x: 2, y: -5, width: 34, height: 10, rx: 3, transform: "rotate(40)" })) r.setAttribute(a, String(v));
-        hand.appendChild(r); ptr.appendChild(hand);
+        const lift = doc.createElementNS(NS, "g"); lift.setAttribute("class", "lift"); // hebt die Kreide beim Bogen an (styles.css: chalk-lift)
+        hand.appendChild(r); lift.appendChild(hand); ptr.appendChild(lift);
       }
       calm();
       const seg = how.arrow ? byId(svg, how.arrow)?.querySelector("line") : null;
       if (seg) { draw(ptr, seg, clamp(Number(how.rest) || 600, 400, 6000)); return; }
-      if (!id || ptr.classList.contains("hidden")) return;
+      if (!id || ptr.classList.contains("hidden")) { at = null; trip = null; return; }
+      // Dauer nach Weglänge: kurze Wege zügig, weite ohne Hast. Beim ersten Auftritt gibt es keinen Weg.
+      const from = whereNow(), to = spot(ptr), d = from && to ? Math.hypot(to[0] - from[0], to[1] - from[1]) : 0;
+      const hop = d ? Math.round(clamp(320 + d * 0.9, 400, 900)) : 0;
+      ptr.style.setProperty("--hop", `${hop}ms`);
+      const lift = ptr.querySelector(".lift");
+      if (lift && d && svg.getAttribute("data-chalk") === "arc") {
+        ptr.style.setProperty("--lift", `${Math.round(clamp(d * 0.18, 0, 54))}px`);
+        ptr.style.setProperty("--tilt", `${clamp((to[0] - from[0]) * 0.04, -12, 12).toFixed(1)}deg`);
+        lift.classList.remove("lifting"); void lift.getBoundingClientRect?.(); lift.classList.add("lifting");
+      }
+      trip = hop && from && to ? { from, to, t0: Date.now(), ms: hop } : null;
+      at = to;
       // Antippen: beim Ankommen (CSS wartet den Flug ab); die Klasse neu setzen, damit es jedes Mal läuft.
       ptr.classList.remove("tap"); void ptr.getBoundingClientRect?.(); ptr.classList.add("tap");
       const g = byId(svg, id);
-      if (g && win) { g.classList.add("tapped"); taps.push({ g, timer: win.setTimeout(() => g.classList.remove("tapped"), 1400) }); }
+      if (g && win) { g.style.setProperty("--hop", `${hop}ms`); g.classList.add("tapped"); taps.push({ g, timer: win.setTimeout(() => { g.classList.remove("tapped"); g.style.removeProperty("--hop"); }, hop + 1000) }); }
     },
     rest() { if (on) freeze(); else calm(); },
     resume() { thaw(); },

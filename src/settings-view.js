@@ -43,6 +43,9 @@ export async function showSettings(ctx) {
   const narrNow = NARR.some(([v]) => v === s.narration) ? s.narration : "story";
   const narrRadios = NARR.map(([v]) => { const r = h("input", { type: "radio", name: "narration", value: v, id: `set-narr-${v}`, "aria-describedby": "narration-note" }); r.checked = v === narrNow; return r; });
   const narrNote = h("p", { id: "narration-note", class: "meta" });
+  // Bewegung der Kreide im Erzählmodus: A «Weich» (Standard) oder B «Im Bogen»
+  const chalkSel = h("select", { id: "set-chalk" }, h("option", { value: "soft", text: "Weich: gerader Weg, sanft anfahren und abbremsen" }), h("option", { value: "arc", text: "Im Bogen: hebt leicht ab, wie eine Hand" }));
+  chalkSel.value = s.chalkMotion === "arc" ? "arc" : "soft";
   const showNarr = () => { narrNote.textContent = !calm.checked && !animBoxes[0][2].checked ? "«Animationen in Lektionen» ist aus: Statt des Erzählmodus gilt «Ruhig: Satz am Kasten»." : calm.checked || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? "«Ruhige Darstellung» ist an oder das System meldet «Bewegung reduzieren»: Statt des Erzählmodus gilt «Ruhig: Satz am Kasten»." : "Mit «Ruhiger Darstellung» oder «Bewegung reduzieren» im System gilt statt des Erzählmodus «Ruhig: Satz am Kasten»."; };
   showNarr();
   const fallback = h("input", { id: "set-voice-fallback", type: "checkbox" }); fallback.checked = s.voiceTakeover !== false;
@@ -164,7 +167,7 @@ export async function showSettings(ctx) {
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
   const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -200,7 +203,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, through, "Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg"), playNote,
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
-      h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote),
+      h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote, h("label", {}, "Bewegung der Kreide (Erzählmodus)", chalkSel)),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
     group("set-tech", "Daten und Technik",
       h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, renewBox(ctx), extra));
