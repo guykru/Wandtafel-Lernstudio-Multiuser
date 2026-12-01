@@ -57,6 +57,15 @@ export function wrapText(text, maxChars) {
   return [lines[0], second + "…"];
 }
 
+// Bricht Text auf höchstens n Zeilen um; Rest mit … gekürzt.
+export function wrapLines(text, maxChars, n) {
+  const out = [];
+  for (const w of String(text ?? "").split(/\s+/).filter(Boolean)) {
+    const cur = out[out.length - 1];
+    if (cur !== undefined && (cur + " " + w).length <= maxChars) out[out.length - 1] = cur + " " + w; else out.push(w.length > maxChars + 4 ? w.slice(0, maxChars) + "…" : w);
+  }
+  return out.length <= n ? out : [...out.slice(0, n - 1), out[n - 1].replace(/…$/, "") + "…"];
+}
 // Unterzeile eines Kastens: eine Zeile; passt sie nicht, zwei Zeilen (wenn Platz ist), sonst enger gesetzt, sonst mit «…» gekürzt.
 // Nie stumm abgeschnitten (früher fiel alles nach der ersten Zeile weg). room: freie Höhe unter der Beschriftung.
 export function subLines(text, width, room, maxChars) {
@@ -179,7 +188,19 @@ export function renderScene(svg, scene) {
         // Kürzt der Platz die Unterzeile, rückt eine zweizeilige Beschriftung auf eine (kleiner gesetzte) Zeile, wenn sie dort noch gut lesbar ist.
         const cut = (x) => x && x.lines.length === 1 && wrapText(b.sub, maxChars + 4).length > 1; // zwei Zeilen hätten mehr gezeigt
         if (cut(sub) && lines.length === 2 && fitFactor(estWidth(b.label), b.w - 16) >= 0.7) { lines = [String(b.label).trim()]; sub = subLines(b.sub, b.w, roomFor(1), maxChars + 4); }
-        if (sub && /…$/.test(sub.lines[sub.lines.length - 1])) { const tip = el(doc, "title", {}); tip.textContent = `${b.label} – ${b.sub}`; g.appendChild(tip); } // was gekürzt bleibt, steht ganz im Tooltip
+        // Immer noch gekürzt: kompakt setzen (kleineres Symbol, Beschriftung auf einer Zeile, Unterzeile kleiner und bis zu drei Zeilen), damit der ganze Text dasteht.
+        const tiny = sub && /…$/.test(sub.lines[sub.lines.length - 1]) ? wrapLines(b.sub, Math.floor((b.w - 16) / 6.2), 3) : null;
+        if (tiny && !/…$/.test(tiny[tiny.length - 1])) {
+          const one = fitFactor(estWidth(b.label), b.w - 16) >= 0.6 ? [String(b.label).trim()] : lines, IC = b.icon ? 22 : 0, LH = 15;
+          const h = (IC ? IC + 4 : 0) + one.length * 22 + 4 + tiny.length * LH, y0 = b.y + (b.h - h) / 2;
+          if (IC) addIcon(doc, g, b.icon, cx, y0 + IC / 2, IC);
+          const base = y0 + (IC ? IC + 4 : 0) + 17;
+          addText(doc, g, one, cx, base, "lbl", 22, { room: b.w - 16 });
+          addText(doc, g, tiny, cx, base + (one.length - 1) * 22 + 4 + LH, "sub tiny", LH, { room: b.w - 12, scale: 14 / 24 }).setAttribute("data-lh", String(LH));
+          svg.appendChild(g); continue;
+        }
+        const cutSub = sub && /…$/.test(sub.lines[sub.lines.length - 1]), cutLabel = /…$/.test(lines[lines.length - 1]);
+        if (cutSub || cutLabel) { const tip = el(doc, "title", {}); tip.textContent = b.sub && cutSub ? `${b.label} – ${b.sub}` : String(b.label); g.appendChild(tip); } // was gekürzt bleibt, steht ganz im Tooltip
         const top = cy + 6 - (lines.length - 1) * 12 - (sub ? 10 * sub.lines.length : 0) + shift;
         if (b.icon) addIcon(doc, g, b.icon, cx, top - 22 - ICON / 2, ICON);
         addText(doc, g, lines, cx, top, "lbl", 24, { room: b.w - 16 });

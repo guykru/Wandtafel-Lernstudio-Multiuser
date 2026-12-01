@@ -71,9 +71,24 @@ test("Kasten mit Symbol, zweizeiliger Beschriftung und Unterzeile: Beschriftung 
   assert.doesNotMatch(sub.textContent, /…/);
 });
 test("Was trotzdem gekürzt wird, steht ganz im Tooltip", () => {
-  const b = board([{ type: "box", id: "d", col: 0, row: 0, label: "Defender portal", icon: "shield", sub: "Attack surface reduction rules und noch viel mehr Text" }]);
+  const b = board([{ type: "box", id: "d", col: 0, row: 0, label: "Defender portal", icon: "shield", sub: "Attack surface reduction rules und noch viel mehr Text, der auch in drei Zeilen nicht Platz hat" }]);
   const sub = b.text("d", "sub");
   assert.match(sub.textContent, /…/);
   assert.equal(sub.querySelectorAll("tspan").length, 2, "zwei Zeilen Unterzeile statt einer"); assert.equal(b.text("d").querySelectorAll("tspan").length, 0, "Beschriftung auf einer Zeile");
-  assert.equal(b.svg.querySelector('[data-el="d"] title')?.textContent, "Defender portal – Attack surface reduction rules und noch viel mehr Text");
+  assert.equal(b.svg.querySelector('[data-el="d"] title')?.textContent, "Defender portal – Attack surface reduction rules und noch viel mehr Text, der auch in drei Zeilen nicht Platz hat");
+});
+test("Lange Unterzeile: kleiner gesetzt und notfalls dreizeilig, aber ganz (Rückmeldung «Attack simulation training»)", () => {
+  for (const sub of ["Attack simulation training", "Attack surface reduction rules", "Microsoft Secure Score Empfehlungen"]) {
+    const b = board([{ type: "box", id: "d", col: 0, row: 0, label: "Defender portal", icon: "shield", sub }]);
+    const t = b.text("d", "sub"), shown = ([...t.querySelectorAll("tspan")].map((s) => s.textContent).join(" ") || t.textContent);
+    assert.equal(shown, sub, sub); assert.equal(b.svg.querySelector('[data-el="d"] title'), null, "nichts gekürzt");
+    // alles innerhalb des Kastens (Höhe 106 px): unterste Zeile höchstens 8 px über dem Rand
+    const y = Number(t.getAttribute("y")), n = Math.max(1, t.querySelectorAll("tspan").length), lh = Number(t.getAttribute("data-lh") || 0);
+    assert.ok(y + (n - 1) * lh <= 12 + 106 - 8, `${sub}: ${y} + ${n - 1}×${lh}`);
+  }
+});
+test("Gekürzte Beschriftung: der ganze Text steht im Tooltip", () => {
+  const b = board([{ type: "box", id: "e", col: 0, row: 0, label: "Conditional Access Policies für Gastkonten" }]);
+  assert.match(b.text("e").textContent, /…/);
+  assert.equal(b.svg.querySelector('[data-el="e"] title')?.textContent, "Conditional Access Policies für Gastkonten");
 });

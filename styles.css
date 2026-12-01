@@ -848,6 +848,8 @@ svg.board .gone.now { transition: none; }
 
 /* Unterzeile enger gesetzt, wenn sie sonst nicht in den Kasten passt */
 svg.board text.sub.tight { font-size: calc(15px * var(--fit, 1)); }
+svg.board text.sub.tiny { font-size: calc(14px * var(--fit, 1)); }
+:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tiny { font-size: 11px; }
 :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tight { font-size: 12px; }
 
 /* ---------- Erzählmodus (30.11.2026): Verknüpfung Text ↔ Tafel, Notiz, Bewegung (src/narrate.js, src/narrate-board.js) ---------- */
