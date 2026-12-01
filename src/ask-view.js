@@ -43,14 +43,16 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   const tutorRow = h("label", { class: "check tutor" }, tutorBox, "Lernbegleiter: Denkanstoss und Rückfrage statt fertiger Antwort");
   const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
   mic.hidden = !dictation.available;
-  setDictTarget({
+  // Das Diktat schreibt hierher; ein anderes Mikrofon (z. B. «Erklär es mir») kann es zwischendurch für sich nehmen, ein Klick hier holt es zurück.
+  const claim = () => setDictTarget({
     text: (t) => { askInput.value = t; },
     state: (st, reason) => {
       mic.textContent = st === "listening" ? "Stopp" : "Mikrofon";
       mic.hidden = !dictation.available;
       if (reason === "not_granted") say("Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.");
     } });
-  mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { pause(); dictation.start(); } });
+  claim();
+  mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { pause(); claim(); dictation.start(); } });
   askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
   const askRow = h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() }));
   return { askInput, noteBox, askRow, tutorRow, sendQuestion };

@@ -1,0 +1,94 @@
+// Lernhilfe «Tafel aus dem Kopf aufbauen» (Idee 5, Modus «Lernen»): Die Tafel eines Schritts ist leer, die Kästen liegen als Stapel daneben.
+// Man setzt sie in der Reihenfolge, in der die Erklärung sie brachte; danach zeigt die Tafel, wo man abgewichen ist. Keine Note, kein Aufruf von Claude.
+import { sceneOf } from "./schema.js";
+import { layoutScene } from "./scene.js";
+import { miniBoard, elementNode, usedRows } from "./board-mini.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg", MAX_SLOTS = 6;
+const named = (e) => (e?.type === "box" || e?.type === "icon") && String(e.label ?? "").trim() !== "";
+
+// Kästen und Symbole eines Schritts in der Reihenfolge, in der sie erscheinen: geerbte zuerst, dann die ohne eigenen Satz, dann nach den Sätzen.
+// Höchstens 6; ein Name, der zweimal vorkommt, nur beim ersten Mal (sonst wäre nicht eindeutig, welcher Platz gemeint ist).
+export function rebuildOrder(lesson, index) {
+  const step = lesson?.steps?.[index];
+  if (!step || step.image) return [];
+  const sc = sceneOf(lesson, index), byId = new Map(sc.elements.filter(named).map((e) => [e.id, e]));
+  const ids = [], push = (id) => { if (byId.has(id) && !ids.includes(id)) ids.push(id); };
+  for (const l of sc.carried) for (const id of l.reveal ?? []) push(id);
+  for (const id of sc.inherited) push(id);
+  const said = new Set((step.lines ?? []).flatMap((l) => l.reveal ?? []));
+  for (const e of step.scene?.elements ?? []) if (!said.has(e.id)) push(e.id);
+  for (const l of step.lines ?? []) for (const id of l.reveal ?? []) push(id);
+  const labels = new Set(), out = [];
+  for (const id of ids) {
+    const label = String(byId.get(id).label).trim(), key = label.toLowerCase();
+    if (labels.has(key)) continue;
+    labels.add(key); out.push({ id, label });
+    if (out.length >= MAX_SLOTS) break;
+  }
+  return out;
+}
+export const rebuildSteps = (lesson) => (lesson?.steps ?? []).map((_, i) => i).filter((i) => rebuildOrder(lesson, i).length >= 3);
+export const checkRebuild = (order, placed) => order.map((o, i) => ({ ok: placed[i] === o.label, expected: o.label }));
+
+function shuffled(list, rnd) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Eine Auswahl der Schritte (nur, wenn es mehr als einen gibt). Liefert das Feld oder null.
+export function stepPicker(h, lesson, steps, onPick, id) {
+  if (steps.length < 2) return null;
+  const sel = h("select", { id, "aria-label": "Schritt" }, ...steps.map((i) => h("option", { value: String(i), text: `${i + 1}. ${lesson.steps[i].title ?? ""}`, translate: "no" })));
+  sel.addEventListener("change", () => onPick(Number(sel.value)));
+  return h("label", { class: "field" }, h("span", { text: "Schritt" }), sel);
+}
+
+// el: Behälter. ctx: { h, doc, translator }. goStep(i): öffnet den Schritt in der Lektion (die Erklärung läuft dort nochmals).
+export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.random, onDone = null } = {}) {
+  const { h, doc } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
+  const steps = rebuildSteps(lesson);
+  if (!steps.length) { el.replaceChildren(h("p", { class: "meta", text: "Dafür braucht ein Schritt mindestens drei Kästen auf der Tafel." })); return null; }
+  let index = steps[0], order = [], stack = [], placed = [], checked = false;
+  const msg = h("p", { class: "msg", role: "status" }), boardBox = h("div", { class: "rebuild-board" }), stackRow = h("div", { class: "controls rebuild-stack", translate: "no" }), actions = h("div", { class: "controls" });
+  const start = (i) => { index = i; order = rebuildOrder(lesson, i); stack = shuffled(order.map((o) => o.label), rnd); placed = []; checked = false; draw(); };
+  function draw() {
+    const slot = new Map(order.map((o, k) => [o.id, k]));
+    const all = sceneOf(lesson, index).elements.filter((e) => e.type !== "label"); // Notizen verrieten die Lösung
+    const scene = { elements: all.map((e) => (slot.has(e.id) ? { ...e, label: placed[slot.get(e.id)] ?? "?", sub: undefined, ...(e.type === "box" ? { icon: undefined } : {}) } : e)) };
+    const svg = miniBoard(doc, scene, tr("Tafel zum Aufbauen"), { extra: checked ? 34 : 0 });
+    const res = checked ? checkRebuild(order, placed) : [];
+    const boxes = new Map(layoutScene(scene).boxes.map((b) => [b.id, b]));
+    for (const [id, k] of slot) {
+      const g = elementNode(svg, id);
+      if (!g) continue;
+      if (!placed[k]) g.classList.add("slot-empty");
+      if (!checked) continue;
+      g.classList.add(res[k].ok ? "slot-ok" : "slot-bad");
+      const b = boxes.get(id), t = doc.createElementNS(SVG_NS, "text");
+      t.setAttribute("x", String(b.x + b.w / 2)); t.setAttribute("y", String(b.y + b.h + 24)); t.setAttribute("text-anchor", "middle");
+      t.setAttribute("class", `slot-note${res[k].ok ? " ok" : ""}`); t.textContent = res[k].ok ? tr("stimmt") : `${tr("hier stand:")} ${res[k].expected}`;
+      svg.appendChild(t);
+    }
+    // Pfeile erst kräftig, wenn beide Enden stehen
+    for (const e of all) if (e.type === "arrow" && [e.from, e.to].some((x) => slot.has(x) && !placed[slot.get(x)])) elementNode(svg, e.id)?.classList.add("slot-wait");
+    if (usedRows(scene.elements) >= 4 && checked) svg.setAttribute("viewBox", `0 0 960 ${520 + 34}`);
+    boardBox.replaceChildren(svg);
+    const hits = res.filter((r) => r.ok).length;
+    msg.textContent = checked ? `${hits} von ${order.length} stehen an der richtigen Stelle.${hits < order.length ? " Gelb markiert ist, was die Erklärung anders hatte." : " Alles richtig."}`
+      : placed.length === order.length ? `Alle ${order.length} gesetzt. Vergleiche mit der Erklärung.` : `Platz ${placed.length + 1} von ${order.length}: Welcher Kasten kam als Nächstes?`;
+    stackRow.replaceChildren(...(checked ? [] : stack.filter((s) => !placed.includes(s)).map((s) => h("button", { type: "button", class: "quiet", text: s, onclick: () => { placed = [...placed, s]; draw(); focusNext(); } }))));
+    actions.replaceChildren(...[
+      !checked && placed.length === order.length ? h("button", { type: "button", class: "primary", "data-act": "rebuild-check", text: "Vergleichen", onclick: () => { checked = true; draw(); onDone?.(); } }) : null,
+      checked ? h("button", { type: "button", class: "primary", "data-act": "rebuild-play", text: "Erklärung nochmals abspielen", onclick: () => goStep(index) }) : null,
+      placed.length ? h("button", { type: "button", "data-act": "rebuild-reset", text: "Neu beginnen", onclick: () => { start(index); } }) : null,
+    ].filter(Boolean));
+  }
+  // Der Fokus bleibt im Bereich: auf dem nächsten Namen im Stapel oder dem Knopf «Vergleichen».
+  const focusNext = () => (stackRow.querySelector("button") ?? actions.querySelector("button"))?.focus?.();
+  const picker = stepPicker(h, lesson, steps, start, "rebuild-step");
+  el.replaceChildren(...[picker, boardBox, msg, stackRow, actions].filter(Boolean));
+  start(index);
+  return { done: () => checked };
+}

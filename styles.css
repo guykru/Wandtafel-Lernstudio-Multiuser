@@ -969,3 +969,17 @@ svg.map.tidy .node.picked text { fill: var(--chalk); text-decoration: line-throu
 @media (pointer: coarse) { button, .pill, nav a, select, summary { min-height: 44px; } .pill, nav a { display: inline-flex; align-items: center; }
   .lesson-info > .pill, .lesson-info > details > summary, .steps.toc button, .settings-nav button, .maptools button, .maptools #map-search, .icon-btn, .maptools [data-act="zoom-out"], .maptools [data-act="zoom-in"] { min-height: 44px; }
   .topbar button, .icon-btn { min-width: 44px; } }
+/* Üben an der Tafel (1.12.2026): «Tafel aus dem Kopf aufbauen» und «Erklär es mir». Ohne Bewegung: nur Farben und Striche. */
+svg.board.mini .el.slot-empty .stroke { stroke-dasharray: 8 6; }
+svg.board.mini .el.slot-empty { opacity: .6; }
+svg.board.mini .el.slot-wait { opacity: .25; }
+svg.board.mini .el.slot-bad .stroke, svg.board.mini .el.said .stroke { stroke: var(--accent); }
+svg.board.mini .el.slot-bad text, svg.board.mini .el.said text { fill: var(--accent); }
+svg.board.mini .el.said .icon * { stroke: var(--accent); }
+svg.board.mini .el.unsaid, svg.board.mini .el.arrow-off { opacity: .22; }
+svg.board.mini .el.missed .stroke { stroke: var(--warn); stroke-dasharray: 8 6; }
+svg.board.mini .el.missed text { fill: var(--warn); }
+svg.board.mini .el.missed .icon * { stroke: var(--warn); }
+svg.board text.slot-note { font-family: var(--hand-font); font-size: 20px; fill: var(--accent); }
+svg.board text.slot-note.ok { fill: var(--chalk-dim); }
+.rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }

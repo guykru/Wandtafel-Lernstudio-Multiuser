@@ -3,6 +3,8 @@ import { renderTrouble } from "./trouble.js";
 import { explainFeedback, guideQuestions } from "./explain.js";
 import { generateQuiz, renderMc } from "./mc.js";
 import { setQuiz } from "./extras.js";
+import { rebuildSteps, renderRebuild } from "./rebuild.js";
+import { renderExplainBoard } from "./explain-board.js";
 
 // goStep(i): öffnet Schritt i der Lektion. Liefert { nodes, sync }: die aufklappbaren Bereiche und sync(), das sie nach Modus und Einstellungen
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
@@ -95,6 +97,17 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     // Solange Claude schreibt oder Fragen angefangen sind, wird die Lektion nicht unter den Händen neu aufgebaut.
     cur.aidBusy = () => busy || (box.open && !box.hidden && !!body.querySelector(".mc-q"));
     out.push(box); keys.set(box, "aidQuiz");
+  }
+  // Tafel aus dem Kopf aufbauen und «Erklär es mir»: an einer Tafel mit mindestens drei Kästen, ohne Aufruf von Claude
+  if (rebuildSteps(lesson).length) {
+    for (const [id, key, title, lead, render] of [
+      ["rebuild", "aidRebuild", "Tafel aus dem Kopf aufbauen", "Die Tafel ist leer. Setz die Kästen in der Reihenfolge, in der die Erklärung sie brachte. Danach siehst du, wo du abgewichen bist. Keine Note.", renderRebuild],
+      ["explain-board", "aidExplainBoard", "Erklär es mir", "Du erklärst den Schritt per Stimme oder Text, die Tafel zeichnet mit. Was du nennst, wird hell. Was du auslässt, bleibt blass stehen.", renderExplainBoard]]) {
+      const body = h("div", {});
+      const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
+      box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep }); });
+      out.push(box); keys.set(box, key);
+    }
   }
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };
   sync();
