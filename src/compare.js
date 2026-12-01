@@ -77,9 +77,10 @@ export function comparePart(ctx, cur, lesson) {
       for (const n of svg.querySelectorAll("[data-el]")) { const id = n.getAttribute("data-el"); n.classList.toggle("cmp-dim", only && id.startsWith("c")); n.classList.toggle("cmp-hi", only && /^[lr]\d/.test(id)); }
     } });
     // Wann man welches nimmt (Lerntest 1.12.2026): daraus wird auf Wunsch eine Karteikarte
+    const en = languageOf(lesson) === "en", take2 = ([n, w]) => (en ? `Use «${n}» when ${w}.` : `Nimm «${n}», wenn ${w}.`); // Sprache der Lektion
     const when = [c.whenLeft ? [c.left, c.whenLeft] : null, c.whenRight ? [c.right, c.whenRight] : null].filter(Boolean);
-    const whenBox = when.length ? h("ul", { class: "compare-when", translate: "no" }, ...when.map(([n, w]) => h("li", { text: `Nimm «${n}», wenn ${w}.` }))) : null;
-    const front = `${c.left} oder ${c.right}: wann was?`, back = [c.takeaway, ...when.map(([n, w]) => `Nimm «${n}», wenn ${w}.`)].join(" ");
+    const whenBox = when.length ? h("ul", { class: "compare-when", translate: "no" }, ...when.map((x) => h("li", { text: take2(x) }))) : null;
+    const front = en ? `${c.left} or ${c.right}: which when?` : `${c.left} oder ${c.right}: wann was?`, back = [c.takeaway, ...when.map(take2)].join(" ");
     const keepCard = ctx.changeExtras && ctx.cardsOf ? h("button", { type: "button", "data-act": "compare-card", text: "Als Karteikarte merken", onclick: async () => {
       keepCard.disabled = true;
       try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], front, back)); keepCard.textContent = "Karte gespeichert"; } catch (e) { keepCard.disabled = false; msgOut.textContent = messageOf(e); }

@@ -27,7 +27,7 @@ test("alignReveals: bleibt, wenn kein Satz das Element nennt, wenn der eigene Sa
 test("validateLesson richtet die Sätze aus; die Regeln verlangen Namen und Pfeilbedeutung", () => {
   const l = validateLesson({ title: "T", topic: "T", steps: [{ title: "S", scene: { elements: els }, lines: [
     { text: "Am Anfang steht etwas.", reveal: ["u", "s", "a1"] }, { text: "Der Session Host nimmt den Benutzer auf.", reveal: [] }] }] }).lesson;
-  assert.deepEqual(l.steps[0].lines.map((x) => x.reveal), [["a1"], ["u", "s"]]);
+  assert.deepEqual(l.steps[0].lines.map((x) => x.reveal), [[], ["u", "s", "a1"]], "der Pfeil wandert mit seinen Enden (Nachprüfung K1)");
   assert.match(LESSON_RULES, /nennt jedes Element, das bei ihm erscheint, beim Namen/);
   assert.match(LESSON_RULES, /Jeder Pfeil trägt ein "label"/);
 });
@@ -241,4 +241,37 @@ test("Kein «null» im Text: Was wäre, wenn ohne betroffene Kästen; Vergleich 
   const t = wiSetup(async () => ({ text: JSON.stringify({ down: "g", affected: ["a1"], text: "Nur der Pfeil." }) }));
   btn(t, "Ohne Tipp auflösen").click(); await tick(); await tick();
   assert.doesNotMatch(t.box.textContent, /null/);
+});
+
+// ---------- Nachprüfung (unabhängiger Prüfer) ----------
+import { namesIn } from "../src/name-match.js";
+test("K1: ein Pfeil wandert mit, wenn ein Ende später erscheint", () => {
+  const e2 = [{ type: "box", id: "a", label: "Client" }, { type: "box", id: "b", label: "Server" }, { type: "arrow", id: "r", from: "a", to: "b" }];
+  const out = alignReveals([{ text: "Der Client spricht mit dem Gegenüber.", reveal: ["a", "b", "r"] }, { text: "Der Server antwortet.", reveal: [] }], e2);
+  assert.deepEqual(out.map((l) => l.reveal), [["a"], ["b", "r"]]);
+});
+test("W1/W2: nur unterscheidende Namensteile und Beugungen zählen (kein «Hosting» für «Host», kein «Citrix» für zwei Kästen)", () => {
+  const c = [{ type: "box", id: "v", label: "Citrix VDA" }, { type: "box", id: "s", label: "Citrix StoreFront" }, { type: "box", id: "h", label: "Host" }, { type: "box", id: "p", label: "Port" }];
+  assert.deepEqual(alignReveals([{ text: "Der VDA liefert die Sitzung.", reveal: [] }, { text: "StoreFront zeigt die Apps.", reveal: [] }, { text: "Citrix verbindet beides.", reveal: ["v", "s"] }], c).map((l) => l.reveal), [["v"], ["s"], []]);
+  assert.deepEqual([...namesIn("Beim Hosting kostet es mehr, im Portal auch.", c)], []);
+  assert.deepEqual([...namesIn("Die Hosts und der Port.", c)].sort(), ["h", "p"]);
+});
+test("W3: «Tafel erklären» ohne Fehltreffer durch gemeinsame Teile und mehrdeutige Synonyme", () => {
+  const els = [{ type: "box", id: "h", label: "Session Host" }, { type: "box", id: "q", label: "SQL Server" }, { type: "box", id: "v", label: "Citrix VDA" }, { type: "box", id: "f", label: "Citrix StoreFront" },
+    { type: "arrow", id: "a1", from: "h", to: "q" }, { type: "arrow", id: "a2", from: "v", to: "f" }];
+  assert.deepEqual([...mentioned("Beim Hosting kostet es mehr.", els)], []);
+  assert.deepEqual([...explained("StoreFront zeigt die Citrix Apps.", els)], []);
+  assert.deepEqual([...explained("Der Server antwortet schnell auf jede Session.", els)], []);
+  assert.deepEqual([...explained("Client: verbindet den Host mit dem SQL Server.", els)], ["a1"], "Doppelpunkt trennt keinen Satz");
+});
+test("W4: ein früher Fehler von Claude erscheint beim Auflösen mit seiner Meldung", async () => {
+  const t = wiSetup(async () => { throw { code: "rate_limited", message: "Kontingent aufgebraucht." }; });
+  await tick(); await tick();
+  btn(t, "Auflösen").click(); await tick(); await tick();
+  assert.match(t.box.textContent, /Kontingent aufgebraucht/);
+});
+test("Klein: Übungsstand wird beim Import je Schritt zusammengeführt; grosse Tafeln zählen", () => {
+  const a = setDrill({}, "rebuild", { lessonStep: 0, hits: 1, total: 3 }), b = setDrill(setDrill({}, "rebuild", { lessonStep: 2, hits: 2, total: 3 }), "explain", { lessonStep: 1, hits: 5, total: 30 });
+  const m = mergeExtras(a, b).drill;
+  assert.deepEqual(Object.keys(m.rebuild).sort(), ["0", "2"]); assert.equal(m.explain[1].total, 30);
 });

@@ -34,7 +34,7 @@ function cleanDrill(raw) {
   if (!isObj(raw)) return null;
   const steps = (src) => { const out = {}; if (isObj(src)) for (const [k, v] of Object.entries(src)) {
     const i = Number(k);
-    if (Number.isInteger(i) && i >= 0 && i < 40 && isObj(v) && Number.isInteger(v.total) && v.total > 0 && v.total <= 20 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total) out[i] = { hits: v.hits, total: v.total, at: isoOf(v.at) };
+    if (Number.isInteger(i) && i >= 0 && i < 40 && isObj(v) && Number.isInteger(v.total) && v.total > 0 && v.total <= 80 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total) out[i] = { hits: v.hits, total: v.total, at: isoOf(v.at) };
   } return out; };
   const rebuild = steps(raw.rebuild), explain = steps(raw.explain); // «Aufbauen» und «Tafel erklären» je Schritt
   const w = raw.incident?.wrong, incident = isObj(raw.incident) && Number.isInteger(w) && w >= 0 ? { wrong: Math.min(w, 20), at: isoOf(raw.incident.at) } : null;
@@ -71,7 +71,9 @@ export function mergeExtras(mine, theirs) {
   const a = cleanExtras(mine), b = cleanExtras(theirs);
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
-    quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig, drill: a.drill ?? b.drill });
+    quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig,
+    // Übungsstand je Schritt zusammenführen: der eigene geht vor
+    drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
 export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
