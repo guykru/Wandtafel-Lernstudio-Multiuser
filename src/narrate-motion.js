@@ -12,7 +12,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function createMotion({ svg, textEl }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, on = false, boxes = new Map(), flies = [];
-  let trace = null, taps = [];
+  let trace = null, taps = [], going = null, frozen = null; // going: laufende Fahrt auf einem Pfeil; frozen: in der Pause angehalten
   // Wo die Beschriftung eines Elements auf dem Bildschirm steht.
   function landing(id) {
     const b = boxes.get(id), r = svg.getBoundingClientRect?.();
@@ -50,22 +50,48 @@ export function createMotion({ svg, textEl }) {
   // Kreide zur Ruhe: kein Nachziehen, kein Antippen mehr unterwegs.
   function calm() {
     if (trace) { win?.clearTimeout(trace); trace = null; }
+    going = null; frozen = null; svg.classList.remove("narr-paused");
     for (const t of taps.splice(0)) { win?.clearTimeout(t.timer); t.g.classList.remove("tapped"); }
     const ptr = svg.querySelector("g.pointer");
     if (ptr) { ptr.classList.remove("writing", "tap"); ptr.style.transition = ""; }
   }
   // Pfeil nachziehen: kurz an den Anfang, dann im Tempo des Strichs zum Ende.
   const HOP = 220;
+  const put = (ptr, x, y) => { ptr.setAttribute("transform", `translate(${x} ${y})`); ptr.style.transform = `translate(${x}px, ${y}px)`; };
+  const ends = (seg) => ["x1", "y1", "x2", "y2"].map((a) => Number(seg.getAttribute(a)) || 0);
+  // Fahrt vom Bruchteil «from» des Pfeils bis zum Ende, in ms Millisekunden.
+  function run(ptr, seg, from, ms) {
+    const [, , x2, y2] = ends(seg);
+    ptr.classList.add("writing");
+    ptr.style.transition = `transform ${ms}ms linear`; put(ptr, x2, y2);
+    going = { seg, from, ms, t0: Date.now() };
+    trace = win?.setTimeout(() => { trace = null; going = null; ptr.classList.remove("writing"); ptr.style.transition = ""; }, ms) ?? null; // Strich fertig: die Kreide ruht am Pfeilende
+  }
   function draw(ptr, seg, ms) {
-    const to = (x, y) => { ptr.setAttribute("transform", `translate(${x} ${y})`); ptr.style.transform = `translate(${x}px, ${y}px)`; };
+    const [x1, y1] = ends(seg);
     ptr.classList.remove("hidden"); ptr.classList.add("writing");
     ptr.style.transition = `transform ${HOP}ms ease-out`;
-    to(seg.getAttribute("x1"), seg.getAttribute("y1"));
-    const run = Math.max(200, ms - HOP);
-    trace = win?.setTimeout(() => {
-      ptr.style.transition = `transform ${run}ms linear`; to(seg.getAttribute("x2"), seg.getAttribute("y2"));
-      trace = win.setTimeout(() => { trace = null; ptr.classList.remove("writing"); ptr.style.transition = ""; }, run); // Strich fertig: die Kreide ruht am Pfeilende
-    }, HOP) ?? null;
+    put(ptr, x1, y1);
+    const left = Math.max(200, ms - HOP);
+    going = { seg, from: 0, ms: left, t0: null }; // t0 null: noch im Anflug
+    trace = win?.setTimeout(() => run(ptr, seg, 0, left), HOP) ?? null;
+  }
+  // Pause: Strich, Paket und Kreide halten an (die Kreide dort, wo sie auf dem Pfeil gerade ist).
+  function freeze() {
+    svg.classList.add("narr-paused");
+    const ptr = svg.querySelector("g.pointer");
+    if (!going || !ptr) return;
+    if (trace) { win?.clearTimeout(trace); trace = null; }
+    const g = going; going = null;
+    const f = g.t0 === null ? 0 : Math.min(1, g.from + (1 - g.from) * ((Date.now() - g.t0) / g.ms));
+    const [x1, y1, x2, y2] = ends(g.seg);
+    ptr.style.transition = "none"; put(ptr, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f);
+    frozen = { seg: g.seg, from: f, ms: Math.max(120, g.t0 === null ? g.ms : g.ms - (Date.now() - g.t0)) };
+  }
+  function thaw() {
+    svg.classList.remove("narr-paused");
+    const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
+    if (f && ptr && on) run(ptr, f.seg, f.from, f.ms);
   }
 
   return {
@@ -100,7 +126,8 @@ export function createMotion({ svg, textEl }) {
       const g = byId(svg, id);
       if (g && win) { g.classList.add("tapped"); taps.push({ g, timer: win.setTimeout(() => g.classList.remove("tapped"), 1400) }); }
     },
-    rest() { calm(); },
+    rest() { if (on) freeze(); else calm(); },
+    resume() { thaw(); },
     end() { calm(); },
     stop() { land(); calm(); },
   };

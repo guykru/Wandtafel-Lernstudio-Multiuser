@@ -217,9 +217,9 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         // In der Pause wurde das Tempo geändert und die eingebaute Stimme spricht: sie kann es nicht übernehmen, also den Satz im neuen Tempo neu beginnen.
         // Die Claude-Stimme übernimmt es selbst (ein Neustart zählt zum Kontingent), ohne Stimme gibt es kein Tempo: dort einfach fortsetzen.
         if ((rate() !== spokenRate && voice.mode?.() === "system") || (!again && chosen() !== spokenMode)) go(index, Math.max(0, line), true);
-        else { setPlaying(true); voice.resume(); }
+        else { setPlaying(true); narr.resume(); voice.resume(); }
       }
-      else if (tail && !playing) setPlaying(true); // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
+      else if (tail && !playing) { narr.resume(); setPlaying(true); } // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
       else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
     pause() { through = false; ended = false; heard = false; narr.rest(); if (playing) { if (speaking) voice.pause(); setPlaying(false); } },

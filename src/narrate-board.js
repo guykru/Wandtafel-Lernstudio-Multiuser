@@ -151,6 +151,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     },
     pointer(id, how) { if (mode === "story") motion.pointer(id, how); },
     rest() { motion.rest(); },
+    resume() { motion.resume(); },
     line(k, L, replay = false) {
       last = k; latest = null;
       // Nochmals sprechen: alles steht schon; die Notiz gehört zum letzten Element des Satzes.

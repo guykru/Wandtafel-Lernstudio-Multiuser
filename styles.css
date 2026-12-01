@@ -899,3 +899,5 @@ svg.board .narr-text.s1 { font-size: 17px; } svg.board .narr-text.s2 { font-size
 .lesson-info .research-top[aria-disabled="true"] { background: transparent; color: var(--chalk-dim); border-color: var(--line); font-weight: 400; cursor: default; }
 /* Stumm-Knopf in der Bedienleiste: gedrückt = Stimme aus */
 .playbar [data-act="mute"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); text-decoration: line-through; }
+/* Pause (Prüfung 8): Kreidestrich, Paket und Kreide halten an, bis «Wiedergabe» sie weiterlaufen lässt */
+svg.board.narr-paused, svg.board.narr-paused * { animation-play-state: paused !important; }
