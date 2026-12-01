@@ -1,7 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
 import { effectiveStatus } from "./queue.js";
 import { rate } from "./review.js";
-import { normalizeTitle, cleanTips, validateLesson } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson, isProof, publicHttps, BAD_URL } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { LENGTHS } from "./generate.js";
 
@@ -477,6 +477,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => { const next = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}), ...patch }; await db.doc("settings/main").set(clone(next)); return next; }); },
     async enqueue(item, text) {
       if (!ready) NO_DB();
+      if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
       const id = newId();
       let textParts = 0;
       try {
@@ -488,6 +489,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         }
         await db.doc(`queue/${id}`).set(clone({ ...item, ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
       } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
+      // Ein neuer Auftrag löst gescheiterte derselben Lektion ab: sonst stünde ihr Fehler für immer in der Lektion (Prüfung 10).
+      if (typeof item.lessonId === "string" && item.lessonId) for (const q of await all("queue").catch(() => [])) if (q.id !== id && q.lessonId === item.lessonId && q.status === "error" && !q.textParts) await db.doc(`queue/${q.id}`).delete().catch(() => {});
       return id;
     },
     // Vorrang für einen wartenden Auftrag (aus der Lektion): nur dieses Feld, nur solange er offen ist.
@@ -505,6 +508,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) NO_DB();
       const q = await one(`queue/${id}`);
       if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
+      if (q.type === "url" && !publicHttps(q.url)) throw { code: "bad_url", message: BAD_URL }; // z. B. aus einer eingelesenen Sicherung
       const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
       await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
     },
@@ -528,18 +532,22 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const fresh = okLesson ? await one(`lessons/${q.lessonId}`) : null;
           if (!fresh) { await db.doc(`queue/${q.id}`).delete(); continue; } // die Lektion gibt es nicht mehr
           // Ohne brauchbares Ergebnis bleibt die Lektion, wie sie ist, und der Eintrag zeigt den Fehler.
-          if (!r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues)) {
+          // Auch ohne eine einzige neue Quelle, die als Beleg zählt (Prüfung 10): sonst stünde Unbelegtes unter «Geprüft … anhand aktueller Quellen».
+          if (!r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues) || !Array.isArray(r.sources) || !r.sources.some(isProof) || fresh.unverified === true) { // eine «nicht belegte» Lektion wird neu recherchiert, nicht teilweise geprüft
             const { result, ...rest } = q;
             await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: "Das Ergebnis der Prüfung war unbrauchbar." });
             continue;
           }
           const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
           // Neue Quellen zuerst: sie belegen die neuen Angaben. Bisherige füllen auf, auch solche ohne Adresse.
-          const v = validateLesson({ ...fresh, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
-            sources: [...(Array.isArray(r.sources) ? r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "")) : []), ...(Array.isArray(fresh.sources) ? fresh.sources : [])] }).lesson;
+          const today = now().toISOString().slice(0, 10), known = new Map();
+          const merged = [...r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "")), ...(Array.isArray(fresh.sources) ? fresh.sources : [])]
+            .map((x) => ({ ...x })).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } if (x.url) known.set(x.url, x); return true; }); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
+          const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
+            sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf
           const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; const first = seen.get(k);
-            if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } seen.set(k, x); return true; }).slice(0, 12);
+            if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } seen.set(k, x); return true; }); // höchstens 30 (validateLesson): bisherige Quellen belegen die Schritte und fallen nicht still weg
           const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
           const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
           const local = now(), two = (n) => String(n).padStart(2, "0");

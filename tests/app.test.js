@@ -1452,7 +1452,7 @@ test("gespeicherte englische Oberfläche gilt beim Start; Lektionsinhalte bleibe
 
 test("die Landkarte erklärt mit einer Legende, woran man recherchierte Lektionen erkennt, und zählt sie", async () => {
   const db = fakeDb();
-  db.data.set("lessons/a", { ...sampleLesson(), id: "a", title: "A", status: "researched" });
+  db.data.set("lessons/a", { ...sampleLesson(), id: "a", title: "A", status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] });
   db.data.set("lessons/b", { ...sampleLesson(), id: "b", title: "B" });
   db.data.set("lessons/c", { ...sampleLesson(), id: "c", title: "C" });
   const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
@@ -1995,7 +1995,7 @@ test("Neue Fassung einer Lektion: gesehene Schritte beginnen neu, der Stand glei
   assert.match($("#due").textContent, /1 Karte fällig/); // nur die neue Karte
 });
 test("Ohne Datum steht kein «unbekannt» in den Hinweisen zu aktuellen Problemen und zur Praxis", async () => {
-  const db = fakeDb(); const raw = { ...sampleLesson(), id: "l1", asOf: "", status: "researched" };
+  const db = fakeDb(); const raw = { ...sampleLesson(), id: "l1", asOf: "", status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] };
   raw.issues = [{ title: "Problem", text: "Text" }]; raw.practice = { requirements: ["R"], pitfalls: [] };
   db.data.set("lessons/l1", raw); db.data.set("settings/main", { autoPlay: false });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });

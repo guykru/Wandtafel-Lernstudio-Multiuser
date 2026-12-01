@@ -184,6 +184,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     prepare(step, elements, image = false) {
       board.reset();
       cur = -1; spans = []; said = []; shown = new Set(); mentioned = new Set(); aim = null; replaying = false; waiting = null;
+      svg.ownerDocument?.documentElement?.classList.toggle("narr-calm", resolve() === "calm"); // auch auf Bildschritten: von Hand gewähltes «Ruhig» heisst keine Bewegung
       now = image ? "classic" : resolve();
       if (now === "classic") { plan = null; svg.removeAttribute("data-narr"); return; }
       svg.setAttribute("data-narr", now);

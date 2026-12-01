@@ -3,7 +3,7 @@
 export function headPills(ctx, lesson, { quick, own }) {
   const { h, formatDate } = ctx;
   const date = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? h("span", { id: "lesson-date", class: "pill", text: `Stand ${formatDate(lesson.asOf)}` }) : null;
-  const source = lesson.sourceType === "website" ? h("span", { class: "pill", text: "Quelle: Website" }) : null;
+  const source = null; // «Aus Website (ungeprüft)» steht seit Prüfung 10 als Abzeichen neben dem Titel
   const plan = h("span", { id: "lesson-plan", class: "pill" });
   const showPlan = () => {
     const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0), minutes = Math.max(1, Math.round(words / 2.3 / 60));
@@ -12,7 +12,7 @@ export function headPills(ctx, lesson, { quick, own }) {
   showPlan();
   // Fand die Recherche keine vertrauenswürdige Quelle, sagt die Lektion das ausdrücklich (statt «Schnellversion»).
   const age = lesson.unverified ? h("span", { id: "lesson-age", class: "pill warn", text: "Nicht belegt: keine vertrauenswürdige Quelle gefunden" })
-    : !own && (quick || lesson.cloud) ? h("span", { id: "lesson-age", class: "pill warn", text: quick ? "Schnellversion: evtl. veraltet" : "Cloud-Thema: ändert sich oft" }) : null;
+    : !own && (quick || lesson.cloud) ? h("span", { id: "lesson-age", class: "pill warn", text: lesson.downgraded ? "Keine gültige Quelle: gilt als Schnellversion" : quick ? "Schnellversion: evtl. veraltet" : "Cloud-Thema: ändert sich oft" }) : null;
   return { date, source, plan, showPlan, age };
 }
 

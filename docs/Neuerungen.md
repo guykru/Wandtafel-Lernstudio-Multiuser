@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen
 
-Stand: 1.12.2026 (zuletzt: Prüfung 9). Fortsetzung von «Wandtafel Lernstudio – Stand und Bedienung» (am 1.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben): Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026. Wo dieses Dokument dem älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen.md`.
+Stand: 1.12.2026 (zuletzt: Prüfung 10). Fortsetzung von «Wandtafel Lernstudio – Stand und Bedienung» (am 1.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben): Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026. Wo dieses Dokument dem älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen.md`.
 
 ## Erzählmodus (30.11.2026)
 
@@ -101,3 +101,38 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - **Ladebalken:** Darunter steht ein Balken mit «Wird jetzt recherchiert – dauert einige Minuten (seit 3 Min.). Die neue Fassung erscheint von selbst.» Der Task meldet keinen Fortschritt: Der Balken ist eine Schätzung aus der Laufzeit (rund 63 % nach 4 Minuten, höchstens 95 %), wird alle 10 Sekunden gesetzt und bewegt sich nicht gleitend. Übernimmt der Task einen eben gestarteten Auftrag nicht innert 3 Minuten, verschwindet der Balken und der Knopf zeigt wieder «Als Nächstes an der Reihe».
 - **Eigene Unterlagen:** Lektionen aus einer eigenen Unterlage (PDF, Text, Bilder) tragen auf der Landkarte unten links ein Dokument-Symbol; die Legende zeigt «Eigene Unterlage (n)», die Liste «Nach Thema» ein Abzeichen, die flache Liste «· eigene Unterlage». Vorleseprogramme hören «– eigene Unterlage». Lektionen aus einer Website sind nicht markiert.
 - Technik: `strokeMs` und `--draw-wait` in `narrate-motion.js`; `src/research-progress.js` (`estimate`, `researchProgress`), `state.kicked` und `state.lastStart` (Ergebnis des letzten Sofortstarts); `own` am Kartenpunkt in `map.js`. Tests: `tests/kreide-weich.test.js`, `tests/research-progress.test.js`, `tests/eigene-unterlage.test.js`. Strich und Kreide in Chrome (headless) nachgemessen, Landkarte als Bild angesehen.
+
+## Prüfung 10 (1.12.2026)
+
+Drei unabhängige Prüfer (Funktion, Recherche, Oberfläche), danach ein Nachprüfer für die Korrekturen. Wo dieser Abschnitt älteren widerspricht, gilt dieser.
+
+**Recherche und Quellen**
+- **Sperrliste (Entscheid Guy):** Adressen von Wikipedia (samt Wiktionary, Wikibooks, Wikiwand), Reddit, Stack Overflow, Stack Exchange (samt Super User, Server Fault, Ask Ubuntu, MathOverflow) und Quora zählen in der App nie als Beleg, was immer der Task einträgt. Sie bleiben in der Quellenliste sichtbar, mit «kein Beleg».
+- **«Recherchiert»** gilt nur noch, wenn die Lektion Schritte hat, nicht «nicht belegt» ist und entweder aus einer eigenen Unterlage stammt oder mindestens eine Quelle hat, die als Beleg zählt. Das gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt. Karte, Liste und Lektion verwenden dieselbe Regel.
+- **Herabgestuft:** Eine früher «recherchierte» Lektion ohne gültige Quelle zeigt «Keine gültige Quelle: gilt als Schnellversion». Ihr Inhalt bleibt; «Sofort» und «Neu erzeugen» ersetzen sie nicht aus Claude-Wissen. «Gründlich recherchieren» holt den Beleg nach.
+- **Website-Lektionen (Entscheid Guy):** Abzeichen «Aus Website (ungeprüft)» statt «Recherchiert»; auf Karte und in Listen zählen sie als Schnellversion (flache Liste: «· aus Website»).
+- **«Nur Probleme und Praxis prüfen»:** Ein Ergebnis ohne neue Quelle, die als Beleg zählt, wird abgelehnt (Fehler «Das Ergebnis der Prüfung war unbrauchbar.»); die Lektion bleibt. Bisherige Quellen fallen nicht mehr still weg (Grenze 30 statt 12). Eine «nicht belegte» Lektion wird nicht teilweise geprüft.
+- **Datum:** Stand und Prüfdatum müssen echte Kalendertage sein und dürfen nicht in der Zukunft liegen. «evtl. veraltet» misst an heute statt am Stand der Lektion; eine Quelle nur mit Jahr gilt als Januar. Neue Art «Redaktion» (`press`).
+- **Website-Auftrag:** nur öffentliche https-Adressen (kein Benutzerteil, keine IP, kein interner Name, höchstens 2000 Zeichen); die App lehnt sofort ab, nicht erst der Task.
+- **Unterlagen:** höchstens 240'000 Zeichen (12 Textteile, rund 120 Seiten; vorher 600'000). Mehr liest der Task nicht in einem Lauf.
+- **Task-Text:** «Aktuelle Probleme» und «In der Praxis» nur, was eine Quelle belegt (vorher: «was du sicher weisst»). Als Quelle zählen nur Seiten, die der Task im Lauf abgerufen und gelesen hat. Bei eigener Unterlage keine Websuche; bei Website und Unterlage nur deren Inhalt. Jeder Eintrag pro Lauf höchstens einmal. Vor dem Speichern zählt er die Schritte (1 bis 16). Der geplante Task hat den neuen Text am 1.12.2026 erhalten.
+
+**In der Lektion**
+- **Gescheiterte Recherche:** Der Grund steht unter dem Kopf («Recherche fehlgeschlagen: …», bei «Mehrfach abgebrochen.» mit Hinweis auf das Nutzungslimit). Der Knopf heisst dann «Nochmals versuchen» und nimmt denselben Auftrag. Ein neuer Auftrag löst gescheiterte derselben Lektion ab.
+- **Neue Fassung während du tippst oder zuhörst:** Sie wartet («Die neue Fassung ist da. Sie erscheint, sobald du fertig bist.»); Eingabe, Fokus und Fortschritt bleiben bis dahin. Eine unbrauchbare neue Fassung meldet die Lektion als solche, eine gekürzte nennt die Kürzung auf 16 Schritte.
+- **Ladebalken:** zeigt die Dauer des laufenden Laufs (ein früherer Sofortstart verfälscht sie nicht), sagt «Als Nächstes an der Reihe: Der Task bearbeitet gerade einen anderen Auftrag.», wenn es so ist, und ist im Vollbild verborgen. Die Ansage «Wird jetzt recherchiert.» verschwindet, sobald sie nicht mehr stimmt.
+- **Keine Bewegung:** «Animationen aus» stoppt jede Animation und jeden Übergang der ganzen Oberfläche (vorher nur an der Tafel). Von Hand gewähltes «Ruhig: Satz am Kasten» stoppt auch den Puls an Bildschritten und den Demo-Schalter.
+
+**Oberfläche**
+- **Handy:** Die Liste «Nach Thema» bricht nach Wörtern um (Titel, darunter Abzeichen, dann Balken und Zähler). Der Kopf der Lektion ist eine Zeile zum Schieben, die Tafel ist beim Öffnen sichtbar. Die Tafel rollt ohne Gleiten zum besprochenen Element. Lange Wörter sprengen die Seite nicht.
+- **Löschmodus der Karte:** Markierte Lektionen sind rot, gestrichelt und durchgestrichen; die Legende ruht.
+- **Legende:** «Eigene Unterlage» als Scheibe mit Blatt, «fertig» als gelbe Scheibe mit Haken, wie auf der Karte. Das Dokument-Symbol sitzt auf der Ecke des Kastens. Die Anleitung erklärt Rahmen und Symbole.
+- Platzhaltertext lesbar (Kontrast über 4,5:1), Fokusrahmen auch an Links und aufklappbaren Zeilen, Kästchen in der Akzentfarbe und 18 px, Fehlerband mit rotem Rand, Ziele von 44 px bei Bedienung mit dem Finger.
+
+**Bewusst nicht umgesetzt**
+- «Wird jetzt recherchiert» steht weiter an Knopf und Balken (Text so bestellt).
+- Linien der Karte können weiterhin durch fremde Kästen laufen; «Karte aufräumen» hilft.
+- Überschriftenebenen, enge Beschriftungen an der Tafel, einheitliche Abzeichen in beiden Listen, kleine englische Unschärfen.
+- Keine Zuordnung einzelner Aussagen zu ihrer Quelle, keine Prüfung toter Links; Datum und Art einer Quelle stammen weiterhin vom Task.
+
+**Technik:** `schema.js` (`isProof`, `blockedSource`, `publicHttps`, `realDay`, Feld `downgraded`), `research-progress.js` (`runningSince`, `researchButton`; `state.kicked` ist eine Map), `sync.js` (`freshSwap`), `scene.js` (`keepVisible`), Klasse `narr-calm` am Wurzelelement. Tests: `tests/pruefung10a.test.js`, `pruefung10b.test.js`, `pruefung10c.test.js`. In Chrome (headless) an Bildschirmfotos kontrolliert: Listen und Lektion auf 390 px, Tafel-Rollen, Löschmodus, Legende. Nicht geprüft: echter Task mit dem neuen Text, echte Touch-Geräte, Safari, Firefox, Kästchengrösse im Bild.

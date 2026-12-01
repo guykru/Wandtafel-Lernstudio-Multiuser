@@ -14,9 +14,34 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const int = (v) => (Number.isInteger(v) ? v : null);
 
-// «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» zählt nie dazu.
-export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true
-  && (l.sourceType !== "research" || (Array.isArray(l.sources) && l.sources.some((x) => typeof x?.url === "string" && /^https:\/\//.test(x.url)))); // wie validateLesson: Recherche nur mit Quelle
+// Sperrliste (Prüfung 10): offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten zählen nie als Beleg, was immer der Task dazu einträgt.
+const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "quora.com"];
+const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } }; // ohne Punkt am Ende: «wikipedia.org.» ist dieselbe Seite
+export const blockedSource = (url) => { const host = hostOf(url); return BLOCKED.some((b) => host === b || host.endsWith(`.${b}`)); };
+// Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
+export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//.test(x.url) && !!hostOf(x.url) && !blockedSource(x.url);
+export const BAD_URL = "Die Adresse muss öffentlich erreichbar sein (kein internes Gerät, keine IP-Adresse, höchstens 2000 Zeichen).";
+// Öffentliche https-Adresse für einen Website-Auftrag: kein Benutzerteil, keine IP, kein interner oder einteiliger Name.
+export function publicHttps(url) {
+  if (typeof url !== "string" || url.length > 2000) return false;
+  let u; try { u = new URL(url); } catch { return false; }
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "");
+  return u.protocol === "https:" && !u.username && !u.password && host.includes(".") && !host.includes(":") && !/^[\d.]+$/.test(host)
+    && !/\.(local|lokal|localhost|localdomain|internal|lan|home|arpa|corp|intranet|box|test|invalid)$/.test(host);
+}
+// Echter Kalendertag (JJJJ-MM-TT), höchstens einen Tag nach heute (Zeitzonen).
+export function realDay(v, { future = false } = {}) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof v === "string" ? v : "");
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return false;
+  return future || d.getTime() <= Date.now() + 86400000;
+}
+
+// «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» und Website-Lektionen zählen nie dazu;
+// sonst braucht es eine eigene Unterlage oder mindestens eine Quelle, die als Beleg zählt (wie validateLesson).
+export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true && l.sourceType !== "website"
+  && Array.isArray(l.steps) && l.steps.length > 0 && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.slice(0, 30).some(isProof)));
 
 export function normalizeTitle(s) {
   return str(s).trim().replace(/\s+/g, " ").toLowerCase();
@@ -330,8 +355,8 @@ function sourceDate(d, asOf) {
   const m = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(t);
   if (!m) return "";
   const [y, mo, da] = [Number(m[1]), m[2] ? Number(m[2]) : 0, m[3] ? Number(m[3]) : 0];
-  if (y < 1900 || y > 2100 || (m[2] && (mo < 1 || mo > 12)) || (m[3] && (da < 1 || da > 31))) return "";
-  const limit = /^\d{4}-\d{2}-\d{2}$/.test(str(asOf)) ? asOf : new Date().toISOString().slice(0, 10);
+  if (y < 1900 || y > 2100 || (m[2] && (mo < 1 || mo > 12)) || (m[3] && !realDay(t, { future: true }))) return "";
+  const limit = realDay(asOf) ? asOf : new Date().toISOString().slice(0, 10);
   return t > limit && t.slice(0, limit.length) !== limit.slice(0, t.length) ? "" : t;
 }
 export function validateLesson(raw) {
@@ -346,16 +371,16 @@ export function validateLesson(raw) {
     title: (str(r.title, "Ohne Titel") || "Ohne Titel").slice(0, 200),
     topic: str(r.topic, str(r.title)).slice(0, 200),
     status: r.status === "researched" && r.unverified !== true ? "researched" : "quick", // «nicht belegt» ist nie «recherchiert»
-    asOf: /^\d{4}-\d{2}-\d{2}$/.test(str(r.asOf)) ? r.asOf : "",
+    asOf: realDay(r.asOf) ? r.asOf : "",
     // Wann «Aktuelle Probleme» und «In der Praxis» zuletzt für sich geprüft wurden (Teil-Aktualisierung)
-    checkedAt: /^\d{4}-\d{2}-\d{2}$/.test(str(r.checkedAt)) ? r.checkedAt : "",
+    checkedAt: realDay(r.checkedAt) ? r.checkedAt : "",
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
-    sources: arr(r.sources).filter(isObj).slice(0, 30).map((s) => ({
-      title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url: typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) ? s.url : "",
-      // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog
-      date: sourceDate(s.date, r.asOf),
-      kind: ["vendor", "science", "expert"].includes(s.kind) ? s.kind : "",
-    })),
+    // «nicht belegt» trägt keine Quellen. Gesperrte Adressen bleiben sichtbar, zählen aber nicht als Beleg (bei einer Website-Lektion ist die Seite selbst die Quelle).
+    sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
+      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) && hostOf(s.url) ? s.url : "", blocked = r.sourceType !== "website" && !!url && blockedSource(url);
+      // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
+      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, r.asOf), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}) };
+    }),
     usedProfile: r.usedProfile === true,
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus Claude-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
     ...(r.unverified === true ? { unverified: true } : {}),
@@ -372,7 +397,10 @@ export function validateLesson(raw) {
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
-  if (base.status === "researched" && base.sourceType === "research" && !base.sources.some((x) => x.url)) { base.status = "quick"; base.watch = []; }
+  // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
+  if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
+  // Herabgestuft (downgraded): gilt als Schnellversion, wird aber nicht «sofort» aus Claude-Wissen ersetzt; die Lektion nennt den Grund.
+  else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   let board = null;
@@ -395,7 +423,7 @@ export function validateLesson(raw) {
     return st;
   }).filter(Boolean);
   if (steps.length > MAX_STEPS) steps = steps.slice(0, MAX_STEPS);
-  if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson(base), problems }; }
+  if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson({ ...base, status: "quick" }), problems }; }
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
   return { lesson: { ...base, steps }, problems };
 }

@@ -33,9 +33,10 @@ test("Kopf: Stand, Umfang, Quellen, Praxis und Hinweis zum Stand als Abzeichen i
   assert.doesNotMatch(info.textContent, /Quelle: Recherche|evtl\. veraltet/);
 });
 test("Kopf: Schnellversion nennt «evtl. veraltet»; Website als Quelle bleibt sichtbar; aktuelle Probleme als Abzeichen", async () => {
-  const { $ } = await open({ status: "quick", sourceType: "website", issues: [{ title: "X", text: "Y" }, { title: "Z", text: "W" }] });
+  const { $ } = await open({ status: "quick", issues: [{ title: "X", text: "Y" }, { title: "Z", text: "W" }] });
   assert.equal($("#lesson-age").textContent, "Schnellversion: evtl. veraltet");
-  assert.match($(".lesson-info").textContent, /Quelle: Website/);
+  const web = await open({ status: "researched", sourceType: "website" }); // seit Prüfung 10: eigenes Abzeichen neben dem Titel
+  assert.equal(web.$(".frame .head .badge").textContent, "Aus Website (ungeprüft)"); assert.equal(web.$("#lesson-age"), null);
   assert.equal($("#issues > summary").textContent, "2 aktuelle Probleme");
   assert.ok($(".lesson-info").contains($("#issues")));
 });

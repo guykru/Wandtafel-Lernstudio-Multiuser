@@ -1,3 +1,6 @@
+import { queueLabel, effectiveStatus } from "./queue.js";
+import { hasImages } from "./schema.js";
+
 // Ladebalken unter dem Kopf der Lektion, solange ihre Recherche (oder Prüfung) läuft.
 // Der Task meldet keinen Fortschritt: der Balken ist eine Schätzung aus der Laufzeit (wächst stetig, erreicht nie 100 %).
 // Ohne Bewegung: der Wert wird alle paar Sekunden gesetzt, nichts gleitet oder pulsiert.
@@ -27,4 +30,71 @@ export function researchProgress({ h, now, job, since, alive, tick = 10000, refr
     timer = setTimeout(() => { timer = null; if (alive() && el.isConnected) (refresh ?? update)(); }, tick); timer?.unref?.();
   }
   return { el, update };
+}
+
+// Läuft der Auftrag? Ja, wenn der Task ihn bearbeitet oder dieses Fenster den Lauf eben für ihn gestartet hat (mine: Zeit des Sofortstarts, sonst null).
+// Liefert die Startzeit in ms oder null. Ein Sofortstart zählt nur für den Lauf, den er ausgelöst hat (höchstens 10 Minuten vor dem Task-Start):
+// übernimmt ein späterer Lauf denselben Auftrag, beginnt die Anzeige neu (Prüfung 10).
+const KICK_MS = 180000, SAME_RUN_MS = 600000;
+export function runningSince(q, mine, now) {
+  if (effectiveStatus(q, now) === "working") { const t = Date.parse(q.startedAt); return mine !== null && mine !== undefined && mine <= t + 60000 && t - mine < SAME_RUN_MS ? Math.min(t, mine) : t; }
+  return mine !== null && mine !== undefined && now.getTime() - mine < KICK_MS ? mine : null;
+}
+const OURS = ["Wird jetzt recherchiert.", "Wird jetzt geprüft."];
+
+// Knopf «Gründlich recherchieren / Aktualisieren» in der Kopfzeile samt Ladebalken und Fehlerzeile.
+// say(t)/said(): Meldezeile der Lektion schreiben und lesen. Liefert { button, el, update }.
+export function researchButton(ctx, cur, lesson, { quick, say, said }) {
+  const { h, now, state, store, pendingFor, startQueue, profile, lessonLength, contentLanguage, clearMode, messageOf, onLesson } = ctx;
+  const kicked = (state.kicked ??= new Map()); // Auftrag → Zeit des Sofortstarts aus diesem Fenster
+  const button = h("button", { type: "button", "data-act": "research", class: "pill research-top" }); // sichtbar in der Kopfzeile statt im Menü «Mehr»
+  const fail = h("p", { id: "research-fail", class: "msg research-fail", role: "status", hidden: true });
+  const since = (q) => runningSince(q, kicked.get(q.id) ?? null, now());
+  const failed = () => (pendingFor(cur.id) ? null : state.queue.find((q) => q.lessonId === cur.id && q.status === "error" && ["research", "refresh", "check"].includes(q.type)) ?? null);
+  // Wartet die Lektion schon ohne Vorrang (z. B. aus «Alle Lektionen erneuern»), gibt ihr der Klick den Vorrang.
+  const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && !q.first && ["research", "refresh", "check"].includes(q.type);
+  const progress = researchProgress({ h, now, job: () => pendingFor(cur.id), since, alive: () => onLesson(cur), refresh: () => update() });
+  function update() {
+    const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
+    for (const id of kicked.keys()) if (!state.queue.some((q) => q.id === id && ["open", "working"].includes(q.status))) kicked.delete(id); // erledigt, gescheitert oder gelöscht
+    button.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
+    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? queueLabel(pending, now()) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
+    progress.update();
+    // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
+    fail.hidden = !bad;
+    if (bad) fail.textContent = `${bad.type === "check" ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${bad.error === "Mehrfach abgebrochen." ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
+    if (!running && OURS.includes(said())) say(""); // die einmalige Ansage gilt nicht mehr
+    button.setAttribute("aria-disabled", pending && !canBoost(pending) ? "true" : "false");
+    if (pending && canBoost(pending)) button.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe"; else button.removeAttribute("title");
+  }
+  // Nach dem Start: läuft schon ein Lauf mit einem anderen Auftrag, kommt dieser erst danach an die Reihe.
+  const busyElsewhere = (id) => state.queue.some((q) => q.id !== id && effectiveStatus(q, now()) === "working");
+  async function start(id, check, waitText) {
+    const text = await startQueue();
+    if (state.lastStart === "started" && !busyElsewhere(id)) { kicked.set(id, now().getTime()); update(); if (onLesson(cur)) say(check ? "Wird jetzt geprüft." : "Wird jetzt recherchiert."); } // Knopf und Ladebalken zeigen es, die Meldung sagt es einmal an
+    else if (onLesson(cur)) say(state.lastStart === "started" ? "Als Nächstes an der Reihe: Der Task bearbeitet gerade einen anderen Auftrag." : `${waitText} ${text}`);
+  }
+  let queuing = false;
+  button.addEventListener("click", async () => {
+    const waiting = pendingFor(cur.id), bad = failed();
+    if ((waiting && !canBoost(waiting)) || queuing) return;
+    queuing = true;
+    try {
+      if (bad) { // derselbe Auftrag nochmals, mit Vorrang: kein zweiter Eintrag neben dem gescheiterten
+        await store.retryQueue(bad.id); await store.prioritize(bad.id).catch(() => false);
+        state.queue = await store.listQueue().catch(() => state.queue.map((q) => (q.id === bad.id ? { ...q, status: "open", error: undefined, first: true } : q)));
+        update(); await start(bad.id, bad.type === "check", "Der Auftrag steht in der Warteschlange."); return;
+      }
+      if (waiting) {
+        if (!(await store.prioritize(waiting.id))) { state.queue = await store.listQueue().catch(() => state.queue); update(); say("Der Auftrag wird schon bearbeitet oder ist erledigt."); return; }
+        state.queue = state.queue.map((q) => (q.id === waiting.id ? { ...q, first: true } : q));
+        update(); await start(waiting.id, waiting.type === "check", "Der Auftrag hat jetzt Vorrang."); return;
+      }
+      const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" };
+      const id = await store.enqueue(item);
+      state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
+      update(); await start(id, false, "Der Auftrag steht in der Warteschlange."); // sofort ausführen statt auf den nächsten Lauf zu warten
+    } catch (e) { say(messageOf(e)); } finally { queuing = false; }
+  });
+  return { button, el: h("div", { class: "research-state" }, progress.el, fail), update };
 }

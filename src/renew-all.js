@@ -14,7 +14,7 @@ export function renewPlan(lessons, { pending = () => null, building = () => fals
   const free = list.filter((l) => !hasImages(l));
   return {
     queued: free.filter((l) => ["claude", "research"].includes(kind(l)) && !pending(l.id)),
-    now: free.filter((l) => kind(l) === "claude" && !isResearched(l) && !pending(l.id)),
+    now: free.filter((l) => kind(l) === "claude" && !isResearched(l) && l.status !== "researched" && !pending(l.id)), // eine herabgestufte Recherche wird nicht «sofort» aus Claude-Wissen ersetzt
     skippedImages,
     skippedOwn: free.filter((l) => ["document", "website"].includes(kind(l))),
   };

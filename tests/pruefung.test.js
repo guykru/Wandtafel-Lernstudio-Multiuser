@@ -265,8 +265,8 @@ test("K15: Gibt es das Thema schon, fragt die App nach, statt eine zweite Lektio
 });
 test("K11: Ein sehr grosses PDF wird mit einer Meldung abgelehnt, statt Hunderte Einträge anzulegen", async () => {
   const { tooLong, MAX_SOURCE_CHARS } = await import("../src/sources.js");
-  assert.equal(MAX_SOURCE_CHARS, 600000);
-  assert.equal(tooLong("x".repeat(600001)), true); assert.equal(tooLong("x".repeat(600000)), false); assert.equal(tooLong(undefined), false);
+  assert.equal(MAX_SOURCE_CHARS, 240000);
+  assert.equal(tooLong("x".repeat(240001)), true); assert.equal(tooLong("x".repeat(240000)), false); assert.equal(tooLong(undefined), false);
 });
 test("K9: Lässt sich die Datenbank beim Start nicht lesen, sagt die App das, statt wie leer auszusehen", async () => {
   const db = fakeDb(); const coll = db.collection.bind(db);

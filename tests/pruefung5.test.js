@@ -25,7 +25,7 @@ test("Lektion: «Videos auf YouTube suchen» ist ein fester Text der App und wir
   assert.equal(search.querySelector("span:nth-child(2)").getAttribute("translate"), null);
 });
 test("Lektion: geprüfte Videos erscheinen auch ohne Demo-Schritt (unten in der Lektion)", async () => {
-  const raw = { ...sampleLesson(), status: "researched", watch: [{ title: "Erklärvideo", url: "https://www.youtube.com/watch?v=a", kind: "video" }] };
+  const raw = { ...sampleLesson(), status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }], watch: [{ title: "Erklärvideo", url: "https://www.youtube.com/watch?v=a", kind: "video" }] };
   raw.steps = raw.steps.map((s) => { const { demo, ...rest } = s; return rest; });
   const { $ } = await open(raw);
   const box = $("#watch");
@@ -33,7 +33,7 @@ test("Lektion: geprüfte Videos erscheinen auch ohne Demo-Schritt (unten in der 
   assert.equal(box.querySelector("a").getAttribute("href"), "https://www.youtube.com/watch?v=a");
 });
 test("Lektion: mit Demo-Schritt kein zusätzlicher Kasten unten (die Links stehen bei der Demo)", async () => {
-  const raw = { ...sampleLesson(), status: "researched", watch: [{ title: "Erklärvideo", url: "https://www.youtube.com/watch?v=a", kind: "video" }] };
+  const raw = { ...sampleLesson(), status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }], watch: [{ title: "Erklärvideo", url: "https://www.youtube.com/watch?v=a", kind: "video" }] };
   raw.steps[0].demo = { type: "toggle", prompt: "P", switches: [{ id: "s", label: "S", on: false }], outcomes: [{ when: { s: true }, text: "T" }], fallback: "F" };
   const { $ } = await open(raw);
   assert.equal($("#watch"), null);

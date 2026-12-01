@@ -8,7 +8,7 @@ const L = (id, extra = {}) => ({ ...sampleLesson(), id, title: `Lektion ${id}`, 
 const withImage = (l) => ({ ...l, steps: [{ ...l.steps[0], image: { assetId: "x" } }, ...l.steps.slice(1)] });
 
 test("Plan: Warteschlange nur für Claude-Wissen und Recherche (keine eigenen Unterlagen, keine Websites), ohne Bilder, ohne wartende und entstehende; sofort nur Schnellversionen", () => {
-  const lessons = [L("a"), L("b", { status: "researched", sourceType: "research" }), withImage(L("c")), L("d", { sourceType: "document" }), L("e"), L("f", { sourceType: "website" }), L("g", { building: true })];
+  const lessons = [L("a"), L("b", { status: "researched", sourceType: "research", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] }), withImage(L("c")), L("d", { sourceType: "document" }), L("e"), L("f", { sourceType: "website" }), L("g", { building: true })];
   const queue = [{ lessonId: "e", status: "open" }];
   const p = renewPlan(lessons, { pending: (id) => queue.find((q) => q.lessonId === id) });
   assert.deepEqual(p.queued.map((l) => l.id), ["a", "b"]);
@@ -22,7 +22,7 @@ test("Plan: Warteschlange nur für Claude-Wissen und Recherche (keine eigenen Un
 
 test("Warteschlange: ein Auftrag pro Lektion (Schnellversion: research, recherchiert: refresh), danach einmal starten", async () => {
   const added = []; let started = 0;
-  const r = await renewQueued([L("a"), L("b", { status: "researched" })], { enqueue: async (item) => { added.push(item); return "q" + added.length; }, start: async () => { started++; return "Der Lauf startet."; },
+  const r = await renewQueued([L("a"), L("b", { status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] })], { enqueue: async (item) => { added.push(item); return "q" + added.length; }, start: async () => { started++; return "Der Lauf startet."; },
     base: () => ({ profile: "Citrix", length: "auto", language: "de", mode: "clear" }) });
   assert.deepEqual(added.map((x) => [x.type, x.lessonId, x.topic]), [["research", "a", "Thema a"], ["refresh", "b", "Thema b"]]);
   assert.equal(added[0].profile, "Citrix"); assert.equal(added[0].mode, "clear");
@@ -61,7 +61,7 @@ import { fakeDb, noWait } from "./fakes.js";
 import { waitFor } from "./helpers.js";
 async function settings(answers = []) {
   const db = fakeDb();
-  db.data.set("lessons/a", L("a")); db.data.set("lessons/b", L("b", { status: "researched" })); db.data.set("settings/main", { voice: "off" });
+  db.data.set("lessons/a", L("a")); db.data.set("lessons/b", L("b", { status: "researched", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] })); db.data.set("settings/main", { voice: "off" });
   const calls = [];
   const sample = async (prompt, opts) => { calls.push(prompt); const t = JSON.stringify({ ...sampleLesson(), outline: [] }); opts?.onText?.({ text: t }); return { text: t, truncated: false }; };
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/#profil" });

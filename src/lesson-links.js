@@ -3,17 +3,17 @@ export function hostOf(url) {
   try { return new URL(String(url ?? "")).hostname; } catch { return ""; }
 }
 
-const KIND = { vendor: "Hersteller", science: "Wissenschaft", expert: "Fachblog" };
+const KIND = { vendor: "Hersteller", science: "Wissenschaft", expert: "Fachblog", press: "Redaktion" };
 const fmtDate = (d) => { const [y, m, t] = String(d).split("-"); return t ? `${t}.${m}.${y}` : m ? `${m}/${y}` : y; }; // wie «Stand 30.11.2026», mit führenden Nullen
-// Wie alt eine Quelle ist, gemessen am Stand der Lektion; nur bei Cloud-Themen gilt mehr als 12 Monate als evtl. veraltet.
-function stale(date, { cloud, asOf } = {}) {
-  if (!cloud || !date || !/^\d{4}-\d{2}-\d{2}$/.test(asOf ?? "")) return false;
-  const [y, m = 12] = date.split("-").map(Number); const [ay, am] = asOf.split("-").map(Number);
+// Wie alt eine Quelle heute ist; nur bei Cloud-Themen gilt mehr als 12 Monate als evtl. veraltet. Eine Quelle nur mit Jahr gilt als Januar (vorsichtig).
+function stale(date, { cloud, today = new Date().toISOString().slice(0, 10) } = {}) {
+  if (!cloud || !date) return false;
+  const [y, m = 1] = date.split("-").map(Number); const [ay, am] = today.split("-").map(Number);
   return (ay - y) * 12 + (am - m) > 12;
 }
 // Zusatz zu einer Quelle als Teile (je ein eigenes Element, damit die englische Oberfläche jeden Teil übersetzt).
 export function sourceParts(s, opts) {
-  return [KIND[s.kind], s.date ? fmtDate(s.date) : "", stale(s.date, opts) ? "evtl. veraltet" : ""].filter(Boolean);
+  return [s.blocked ? "kein Beleg" : KIND[s.kind], s.date ? fmtDate(s.date) : "", stale(s.date, opts) ? "evtl. veraltet" : ""].filter(Boolean);
 }
 export function sourceMeta(s, opts) { return sourceParts(s, opts).join(" · "); }
 
@@ -24,7 +24,7 @@ export function sourcesPart(h, sources, opts = {}) {
   if (!n) return null;
   const meta = (s) => { const parts = sourceParts(s, opts); if (!parts.length) return null;
     const box = h("span", { class: "src-meta" });
-    parts.forEach((p) => { box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { class: p === "evtl. veraltet" ? "src-old" : null, text: p })); });
+    parts.forEach((p) => { box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { class: p === "evtl. veraltet" || p === "kein Beleg" ? "src-old" : null, text: p })); });
     return box; };
   const item = (s) => {
     if (!String(s.url ?? "").startsWith("https://")) return h("span", { translate: "no", text: s.title });

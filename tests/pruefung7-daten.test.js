@@ -121,7 +121,7 @@ test("Prüfung 7/D5: Einlesen ohne Fortschritt in der Datei leert die gesehenen 
 test("Prüfung 7/D7: exportAll sichert erledigte Prüfaufträge, deren Ergebnis noch nicht übernommen ist; Einlesen bringt es in die Lektion", async () => {
   const db = fakeDb(), s = createStore(db, { now: NOW });
   db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
-  db.data.set("queue/q1", { id: "q1", type: "check", lessonId: "l1", status: "done", result: { issues: [{ title: "Neues Problem", detail: "D", since: "2026-11" }], requirements: [], pitfalls: [] } });
+  db.data.set("queue/q1", { id: "q1", type: "check", lessonId: "l1", status: "done", result: { issues: [{ title: "Neues Problem", detail: "D", since: "2026-11" }], requirements: [], pitfalls: [], sources: [{ title: "Known Issues", url: "https://learn.microsoft.com/b" }] } });
   db.data.set("queue/q2", { id: "q2", type: "research", topic: "X", status: "done" });
   const dump = await s.exportAll();
   assert.deepEqual(dump.queue.map((q) => q.id), ["q1"]);
