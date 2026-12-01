@@ -276,3 +276,13 @@ test("Nachschliff: «Verwerfen» und «Anhängen» lassen den Fokus in der Lekti
     assert.equal(a.win.document.activeElement.getAttribute("data-act"), "play", act);
   }
 });
+test("Was wäre, wenn: der Text nennt keine internen Kürzel wie a1, sondern die Beschriftung", () => {
+  const els = [{ type: "icon", id: "ad", label: "Admin" }, { type: "box", id: "dp", label: "Defender portal" }, { type: "icon", id: "u", label: "Benutzer" }, { type: "box", id: "tr", label: "Training" }, { type: "box", id: "rp", label: "Berichte" },
+    { type: "arrow", id: "a1", from: "ad", to: "dp", label: "plant" }, { type: "arrow", id: "a2", from: "dp", to: "u", label: "Simulation" }, { type: "arrow", id: "a3", from: "u", to: "tr" }, { type: "arrow", id: "a4", from: "tr", to: "rp" }];
+  const raw = JSON.stringify({ affected: ["a3", "a4", "rp"], text: "Der Pfeil a3 funktioniert nicht. Pfeil a4 und die Berichte (rp) sind eingeschränkt, auch Kasten rp. Die Planung (a1) und der Versand der Simulation (a2) laufen weiter, a2 bleibt." });
+  const r = parseWhatIf(raw, els, "tr");
+  assert.equal(r.text, "Der Pfeil von «Benutzer» zu «Training» funktioniert nicht. Pfeil von «Training» zu «Berichte» und die Berichte sind eingeschränkt, auch Kasten «Berichte». Die Planung und der Versand der Simulation laufen weiter, der Pfeil «Simulation» bleibt.");
+  assert.equal(parseWhatIf(JSON.stringify({ affected: [], text: "Der Benutzer u meldet sich an." }), [{ type: "icon", id: "u", label: "Benutzer" }], "x").text, "Der Benutzer u meldet sich an.", "Buchstaben-Kürzel im Fliesstext bleiben");
+  assert.doesNotMatch(r.text, /\ba\d\b/);
+  assert.match(buildWhatIfPrompt({ lesson: L(), stepIndex: 0, elements: sceneOf(L(), 0).elements, id: "g" }), /Nenne im Text keine ids/);
+});
