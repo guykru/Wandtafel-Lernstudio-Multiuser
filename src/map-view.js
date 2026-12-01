@@ -57,6 +57,8 @@ export function createMapView(ctx) {
     mapParts.legend.hidden = lessons.length === 0;
     mapParts.legendDone.textContent = `Recherchiert (${done})`;
     mapParts.legendQuick.textContent = `Schnellversion (${lessons.length - done})`;
+    const own = lessons.filter((l) => l.sourceType === "document").length;
+    mapParts.legendOwn.hidden = own === 0; mapParts.legendOwn.textContent = `Eigene Unterlage (${own})`;
     mapParts.tidyBtn.textContent = mapParts.tidy ? "Fertig" : "Lektionen löschen";
     mapParts.tidyBtn.setAttribute("aria-pressed", mapParts.tidy ? "true" : "false");
     mapParts.tidyHint.hidden = !mapParts.tidy; mapParts.allBtn.hidden = !mapParts.tidy;
@@ -284,8 +286,8 @@ export function createMapView(ctx) {
     });
     // Legende: woran man recherchierte Lektionen erkennt
     const legendDone = h("span", { class: "legend-item researched" });
-    const legendQuick = h("span", { class: "legend-item quick" });
-    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick, h("span", { class: "legend-item finished", text: "✓ fertig" }));
+    const legendQuick = h("span", { class: "legend-item quick" }), legendOwn = h("span", { class: "legend-item own", hidden: true });
+    const legend = h("div", { id: "map-legend", class: "legend" }, legendDone, legendQuick, legendOwn, h("span", { class: "legend-item finished", text: "✓ fertig" }));
     // Weiterlernen: die zuletzt gelernte Lektion, ein Klick führt zurück
     const resumeBox = h("section", { id: "resume", class: "resume", "aria-label": "Weiterlernen" });
     resumeBox.hidden = true; sources.row.appendChild(resumeBox); // in der Zeile der Quellen, rechts: kein eigener Kasten mehr
@@ -393,7 +395,7 @@ export function createMapView(ctx) {
     const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
-    mapParts = { svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, runQueue, queueMsg, laterBox, laterList, legend, legendDone, legendQuick };
+    mapParts = { legendOwn, svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, runQueue, queueMsg, laterBox, laterList, legend, legendDone, legendQuick };
     mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn)); // zusammen: in der Liste rechts, auch beim Umbruch
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
