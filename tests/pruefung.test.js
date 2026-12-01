@@ -76,7 +76,7 @@ test("Sicherung einlesen scheitert mittendrin: Bilder schon geschriebener Lektio
 
 const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
 // ---------- 3: «Neu erzeugen» und währenddessen weggehen ----------
-test("«Neu erzeugen»: wer währenddessen zur Landkarte wechselt, sieht beim Zurückkehren die neue Fassung", async () => {
+test("«Neu erzeugen»: wer währenddessen zur Wandtafel wechselt, sieht beim Zurückkehren die neue Fassung", async () => {
   const db = seeded();
   const fresh = sampleLesson(); fresh.steps[0].title = "Neu gebaut";
   let release; const sample = async () => new Promise((r) => { release = () => r({ text: JSON.stringify(fresh) }); });
@@ -122,7 +122,7 @@ test("Schrittwechsel lässt den Reiter «Üben» stehen, solange Auswahlfragen a
   assert.equal($("#tab-test").getAttribute("aria-selected"), "true");
 });
 // ---------- 2: Einlesen endet nach dem Verlassen der Einstellungen ----------
-test("Sicherung einlesen: wer währenddessen zur Landkarte wechselt, behält die Landkarte", async () => {
+test("Sicherung einlesen: wer währenddessen zur Wandtafel wechselt, behält die Wandtafel", async () => {
   const db = seeded();
   const doc = db.doc.bind(db); // das Schreiben der Lektion dauert: so endet das Einlesen sicher erst nach dem Wechsel
   db.doc = (path) => { const d = doc(path); return path === "lessons/neu" ? { ...d, async set(v) { await tick(80); return d.set(v); } } : d; };
@@ -130,7 +130,7 @@ test("Sicherung einlesen: wer währenddessen zur Landkarte wechselt, behält die
   pick(win, $("#backup-file"), fileOf(win, { app: "wandtafel-lernstudio", version: 2, lessons: [{ ...sampleLesson(), id: "neu", title: "Neu" }] })); await tick(30);
   win.location.hash = "#karte"; await tick(250);
   assert.ok(db.data.has("lessons/neu"));
-  assert.equal($("#backup-file"), null, "die Einstellungen liegen nicht über der Landkarte");
+  assert.equal($("#backup-file"), null, "die Einstellungen liegen nicht über der Wandtafel");
   assert.ok($("svg.map"));
 });
 
@@ -422,7 +422,7 @@ test("Browser-Vollbild: Besitz – die Lektion beendet beim Verlassen nur ihr ei
   assert.equal(b.win.document.fullscreenElement !== null, true);
 });
 
-// ---------- Kopfbereich der Landkarte: ausführlich oder kompakt ----------
+// ---------- Kopfbereich der Wandtafel: ausführlich oder kompakt ----------
 test("Kopfbereich: «Ausführlich» zeigt die Eingabe immer; ohne Wahl gilt «Kompakt» – Eingabe erst nach «Neue Lektion», Suche und Werkzeuge zuoberst", async () => {
   const a = await boot({ db: seeded({ autoPlay: false, voice: "off", mapHeader: "full" }) });
   assert.equal(a.$("#new-form").hidden, false);
@@ -450,7 +450,7 @@ test("Kopfbereich kompakt: ohne Lektionen ist die Eingabe offen; eine Meldung de
   assert.equal($("#new-form").hidden, false);
   assert.equal($('[data-act="new-lesson"]').getAttribute("aria-expanded"), "true");
 });
-test("Einstellungen: der Kopfbereich der Landkarte steht auf «Kompakt» und lässt sich auf «Ausführlich» umstellen", async () => {
+test("Einstellungen: der Kopfbereich der Wandtafel steht auf «Kompakt» und lässt sich auf «Ausführlich» umstellen", async () => {
   const db = seeded();
   const { $, win } = await boot({ db, hash: "#profil" });
   const sel = $("#set-mapHeader");
@@ -462,7 +462,7 @@ test("Einstellungen: der Kopfbereich der Landkarte steht auf «Kompakt» und lä
   assert.equal($("#new-form").hidden, false);
 });
 
-// ---------- ganze Landkarte löschen ----------
+// ---------- ganze Wandtafel löschen ----------
 test("Löschmodus: «Alle Lektionen löschen» bietet die Sicherung an, lädt sie herunter und löscht erst nach der Rückfrage alles", async () => {
   const db = seeded(); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zweite" }); db.data.set("progress/l2", { lessonId: "l2", seen: [0], lastVisit: "x" });
   const saved = [];
@@ -484,7 +484,7 @@ test("Löschmodus: «Alle Lektionen löschen» bietet die Sicherung an, lädt si
   assert.equal(win.document.querySelectorAll("svg.map .node").length, 0);
   assert.equal($("#new-form").hidden, false, "ohne Lektionen ist die Eingabe offen, sonst gäbe es keinen Weg zu einer neuen");
 });
-test("ausführlicher Kopf ohne Lektionen: die Landkarte zeichnet ohne Fehler", async () => {
+test("ausführlicher Kopf ohne Lektionen: die Wandtafel zeichnet ohne Fehler", async () => {
   const errs = []; const onRej = (e) => errs.push(e); process.on("unhandledRejection", onRej);
   const db = fakeDb(); db.data.set("settings/main", { autoPlay: false, voice: "off", mapHeader: "full" });
   const { $ } = await boot({ db }); await tick(60);
@@ -494,7 +494,7 @@ test("ausführlicher Kopf ohne Lektionen: die Landkarte zeichnet ohne Fehler", a
 });
 
 // ---------- zurückgestellte Befunde ----------
-test("die Kennzeichnung des kompakten Kopfs gilt nur auf der Landkarte", async () => {
+test("die Kennzeichnung des kompakten Kopfs gilt nur auf der Wandtafel", async () => {
   const { win, $ } = await boot({ db: seeded() });
   assert.ok($("#view").classList.contains("compact-head"));
   win.location.hash = "#profil"; await tick(40);

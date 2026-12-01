@@ -4,7 +4,7 @@ import { keysList } from "./keys.js";
 
 const GUIDE = [
   ["1. Eine Lektion erstellen", [
-    "Auf der Landkarte «Neue Lektion» wählen (im ausführlichen Kopf ist das Feld immer offen), ein Thema eintippen und «Lektion erstellen» drücken.",
+    "Auf der Wandtafel «Neue Lektion» wählen (im ausführlichen Kopf ist das Feld immer offen), ein Thema eintippen und «Lektion erstellen» drücken.",
     "Statt eines Themas geht auch eine Quelle: unter «Oder aus:» Bilder, eine Website-Adresse, eigener Text oder ein PDF.",
     "Neben dem Feld legst du die Länge fest: Normal (5–8 Schritte), Nach Thema oder Lang.",
     "Die Lektion öffnet, sobald Schritt 1 fertig ist; die übrigen Schritte erscheinen nach und nach.",
@@ -18,7 +18,7 @@ const GUIDE = [
     "Ganz unten: Begriffe zum Vertiefen, «Wie weiter?» mit passenden nächsten Themen und «Wird erwähnt in».",
     "«Mehr» enthält Stimme und Tempo, «Schritt für Schritt anhören» (hält nach jedem Schritt; ist «am Stück» ausgeschaltet, steht dort «Am Stück anhören»), «Spickzettel» zum Drucken, «Neu erzeugen» und die Karteikarten.",
   ]],
-  ["3. Die Landkarte", [
+  ["3. Die Wandtafel", [
     "Jede Lektion ist ein Kasten; Unterthemen hängen mit Linien an ihrem Hauptthema. Der Balken zeigt, wie viel du gesehen hast.",
     "Gelber Rahmen: gründlich recherchiert. Gestrichelt: Schnellversion. Blatt-Symbol unten links: aus einer eigenen Unterlage. Gelbe Scheibe mit Haken: alle Schritte gesehen.",
     "Das Suchfeld findet Titel und – ab drei Buchstaben – Stellen im Inhalt. Cmd+K öffnet die Suche von überall.",
@@ -28,7 +28,7 @@ const GUIDE = [
   ]],
   ["4. Entdecken und Lernen", [
     "Oben rechts wählst du den Modus. «Entdecken»: frei von Thema zu Thema, ohne Bewertung.",
-    "«Lernen»: Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder. Die Landkarte zeigt, was heute fällig ist.",
+    "«Lernen»: Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder. Die Wandtafel zeigt, was heute fällig ist.",
     "Im Modus «Lernen» stellt der Lernbegleiter bei Fragen eine Rückfrage, statt gleich die Antwort zu geben.",
     "Im Reiter «Üben» gibt es dann zusätzlich Fehlersuche, «Erklär es selbst» und Multiple Choice.",
   ]],

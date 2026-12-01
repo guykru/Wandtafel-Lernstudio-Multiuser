@@ -231,7 +231,7 @@ test("Riskante Befehle: naheliegende Schreibweisen werden gewarnt (Sicherheit K1
   for (const c of ["Get-Service sense", "curl -I https://learn.microsoft.com", "bash build.sh", "dir /s", "az vm list -o table"]) assert.equal(riskOf(c), false, c);
 });
 
-// ---------- Landkarte, Warteschlange, Daten ----------
+// ---------- Wandtafel, Warteschlange, Daten ----------
 import { createStore } from "../src/store.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 import { lookup } from "../src/i18n.js";
@@ -247,7 +247,7 @@ test("«Alle Lektionen erneuern → Sofort»: endet der Lauf in einer anderen An
   $('[data-act="renew-now"]').click(); $('[data-act="renew-confirm"]').click();
   await waitFor(() => /Lektion 1 von 1/.test($("#renew-progress").textContent));
   win.location.hash = "#karte"; await waitFor(() => !$("#renew-all"));
-  release(); await new Promise((r) => setTimeout(r, 200)); // der Lauf endet, während die Landkarte offen ist
+  release(); await new Promise((r) => setTimeout(r, 200)); // der Lauf endet, während die Wandtafel offen ist
   win.location.hash = "#profil"; await waitFor(() => $("#renew-all"));
   await waitFor(() => /Fertig: 1 Lektion neu erzeugt\./.test($("#renew-msg").textContent), { timeout: 3000 });
 });
@@ -265,7 +265,7 @@ test("Einstellungen: scheitert das Speichern, nimmt die nächste Änderung die g
   await waitFor(() => a.$("#settings-msg").textContent === "Gespeichert");
   assert.equal(a.db.data.get("settings/main").textSize, want);
 });
-test("Neue Fassung einer fertig gesehenen Lektion: die offene Landkarte zeigt den zurückgesetzten Fortschritt (Daten K2)", async () => {
+test("Neue Fassung einer fertig gesehenen Lektion: die offene Wandtafel zeigt den zurückgesetzten Fortschritt (Daten K2)", async () => {
   const a = await app({ settings: { voice: "off" }, wait: noWait, prepare: (db) => db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2, 3, 4], lastVisit: "2026-11-30" }) });
   assert.match(a.$('svg.map [data-id="l1"]').getAttribute("aria-label"), /5 von 5/);
   await a.db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-12-01", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] });

@@ -1,4 +1,4 @@
-// Kasten «fällige Karten» in der Zeile «Heute» der Landkarte (Modus «Lernen»).
+// Kasten «fällige Karten» in der Zeile «Heute» der Wandtafel (Modus «Lernen»).
 // due: [{ id, title, due }]. reviewLesson(id) wiederholt eine Lektion; reviewAll (oder null) startet die gemischte Wiederholung.
 export function renderDue(h, box, due, { reviewLesson, reviewAll = null }) {
   const total = due.reduce((n, d) => n + d.due, 0);

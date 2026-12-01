@@ -29,16 +29,16 @@ async function boot({ db = fakeDb(), settings = { autoPlay: false, voice: "off" 
 const go = (win, hash) => { win.location.hash = hash; win.dispatchEvent(new win.HashChangeEvent("hashchange")); };
 
 // ---------- 7: Einstellungen werden beim ersten Öffnen nachgeladen (zuerst, solange das Modul noch nicht geladen ist) ----------
-// Ein Lade-Haken verzögert settings-view.js: so ist das Nachladen sicher langsamer als das Zeichnen der Landkarte.
-test("Prüfung 6/7: wer während des Nachladens der Einstellungen zur Landkarte wechselt, sieht die Landkarte", async () => {
+// Ein Lade-Haken verzögert settings-view.js: so ist das Nachladen sicher langsamer als das Zeichnen der Wandtafel.
+test("Prüfung 6/7: wer während des Nachladens der Einstellungen zur Wandtafel wechselt, sieht die Wandtafel", async () => {
   const { register } = await import("node:module");
   const hooks = `export async function load(url, context, next) { if (url.endsWith("/src/settings-view.js")) await new Promise((r) => setTimeout(r, 250)); return next(url, context); }`;
   register("data:text/javascript," + encodeURIComponent(hooks));
   const { win, $ } = await boot();
   go(win, "#profil"); await tick(5); go(win, "#karte");
   await tick(500);
-  assert.equal($("#settings-form"), null, "keine Einstellungen über der Landkarte");
-  assert.ok($("#view svg.map"), "die Landkarte steht");
+  assert.equal($("#settings-form"), null, "keine Einstellungen über der Wandtafel");
+  assert.ok($("#view svg.map"), "die Wandtafel steht");
 });
 
 // ---------- 1: zwei Fenster schreiben am selben Fortschritt und an denselben Extras ----------

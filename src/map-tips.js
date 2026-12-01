@@ -1,5 +1,5 @@
-// Tipps und Merkliste unter der Landkarte: Vorschläge aus den Lektionen («Wie weiter?») und von Claude; ein Klick erzeugt die Lektion.
-// parts(): die Teile der gerade gezeigten Landkarte (oder null).
+// Tipps und Merkliste unter der Wandtafel: Vorschläge aus den Lektionen («Wie weiter?») und von Claude; ein Klick erzeugt die Lektion.
+// parts(): die Teile der gerade gezeigten Wandtafel (oder null).
 import { normalizeTitle } from "./schema.js";
 import { generateQuick } from "./generate.js";
 

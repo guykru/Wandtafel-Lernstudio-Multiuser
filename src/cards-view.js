@@ -23,7 +23,7 @@ export function showCards(ctx) {
       h("button", { type: "button", class: "primary", "data-act": "due-all-review", text: "Wiederholen", onclick: () => (aid("aidMixed") && due.length > 1 ? reviewAll() : reviewLesson(due.find((d) => d.id === cur?.id)?.id ?? due[0].id)) })); // gemischt nur mit eingeschalteter Lernhilfe
     dueAll.hidden = false;
   });
-  if (!cur) { view.replaceChildren(dueAll, h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Landkarte." }), h("a", { href: "#karte", text: "Zur Landkarte" }))); return; }
+  if (!cur) { view.replaceChildren(dueAll, h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Wandtafel." }), h("a", { href: "#karte", text: "Zur Wandtafel" }))); return; }
   const lesson = cur.lesson, cards = cardsOf(lesson, cur.id);
   const box = h("div", {});
   const quizBox = h("div", {});

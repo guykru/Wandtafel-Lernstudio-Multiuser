@@ -26,7 +26,7 @@ async function boot({ db = seeded(), sample = fakeSample([]), now = () => new Da
 }
 const nodes = (win) => [...win.document.querySelectorAll("svg.map .node")].map((n) => n.getAttribute("data-id")).sort();
 
-// ---------- Landkarte ----------
+// ---------- Wandtafel ----------
 test("ein langsames älteres Neuzeichnen der Karte überschreibt kein neueres: eine eben gelöschte Lektion kommt nicht zurück", async () => {
   const db = seeded();
   let t = Date.parse("2026-11-30T09:00:00Z"), gate = null;

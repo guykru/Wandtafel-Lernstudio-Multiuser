@@ -1,5 +1,5 @@
-// Neue Lektion aus der Eingabe der Landkarte: Thema, Bilder, Website, Text oder PDF. Entscheidet zwischen sofort erzeugen und Warteschlange.
-// parts(): die Teile der gerade gezeigten Landkarte (oder null).
+// Neue Lektion aus der Eingabe der Wandtafel: Thema, Bilder, Website, Text oder PDF. Entscheidet zwischen sofort erzeugen und Warteschlange.
+// parts(): die Teile der gerade gezeigten Wandtafel (oder null).
 import { normalizeTitle, imageAssetIds } from "./schema.js";
 import { generateQuick, generateFromImages, progressNote } from "./generate.js";
 import { deleteImages } from "./images.js";

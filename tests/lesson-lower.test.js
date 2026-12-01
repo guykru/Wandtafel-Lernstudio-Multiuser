@@ -1,4 +1,4 @@
-// Unterer Teil einer Lektion im Stil der Landkarte (30.11.2026).
+// Unterer Teil einer Lektion im Stil der Wandtafel (30.11.2026).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp as startAppRaw } from "../src/app.js";

@@ -8,9 +8,9 @@ export function showMixed(ctx) {
   stopCurrent();
   const box = h("div", {});
   const from = h("p", { id: "mixed-from", class: "meta", "aria-live": "polite" });
-  // Zurück: zur Landkarte, oder zu den Karten der offenen Lektion (der Reiter «Karteikarten» zeigt sonst weiter diese Sitzung)
+  // Zurück: zur Wandtafel, oder zu den Karten der offenen Lektion (der Reiter «Karteikarten» zeigt sonst weiter diese Sitzung)
   const leave = () => { state.mixed = false; again(); };
-  const back = h("p", { class: "controls" }, h("a", { href: "#karte", text: "Zur Landkarte" }),
+  const back = h("p", { class: "controls" }, h("a", { href: "#karte", text: "Zur Wandtafel" }),
     state.current ? h("button", { type: "button", "data-act": "mixed-leave", text: "Karten der offenen Lektion", onclick: leave }) : null);
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Gemischte Wiederholung" }),
     h("p", { class: "meta", text: "Fällige Karten aus allen angefangenen Lektionen, bunt gemischt." }), from, box), back);

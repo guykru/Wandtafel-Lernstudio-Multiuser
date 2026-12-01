@@ -255,3 +255,8 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 - **Anlass:** Am Ende eines Pfeils lag die Kreide schräg nach rechts unten – in den Zielkasten hinein, über dessen Unterzeile (Bild Guy: «Trinken / zur Beruhigung»).
 - **Jetzt:** Beim Nachziehen eines Pfeils liegt die Kreide hinter ihrer Spitze auf der Seite, von der der Pfeil kommt, schräg nach unten wie eine schreibende Hand; am Pfeilende bleibt sie so vor dem Kasten. Beim Antippen eines Kastens zeigt sie wie bisher nach rechts unten aus ihm heraus. Die Drehung geht in 0,25 s weich über; bei «Ruhiger Darstellung», ausgeschalteten Animationen und «Bewegung reduzieren» gibt es ohnehin keine Kreide bzw. keine Bewegung.
 - Technik: `narrate-motion.js` (`aim`, `trailing`). Test: `tests/kreide.test.js` (letzter Test). In Chrome (headless) am Bildschirmfoto kontrolliert.
+
+## «Landkarte» heisst jetzt «Wandtafel» (2.12.2026, PR 77)
+
+- **Entscheid Guy:** Die Übersicht mit allen Lektionen heisst in der Navigation und in allen deutschen Texten «Wandtafel» (z. B. «Zur Wandtafel», «Öffne zuerst eine Lektion auf der Wandtafel.», Anleitung «3. Die Wandtafel»). Die englische Oberfläche sagt weiterhin «Map». Ältere Abschnitte dieses Dokuments verwenden noch «Landkarte»; gemeint ist dieselbe Ansicht.
+- Technik: reine Textänderung in `src/` und `README.md`; Adresse `#karte` bleibt. Test: `tests/wandtafel-name.test.js`.

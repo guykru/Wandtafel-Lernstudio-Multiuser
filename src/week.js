@@ -1,4 +1,4 @@
-// Wochenrückblick auf der Landkarte: was in den letzten 7 Tagen gelernt wurde und was ansteht. Alles aus dem gespeicherten Fortschritt abgeleitet.
+// Wochenrückblick auf der Wandtafel: was in den letzten 7 Tagen gelernt wurde und was ansteht. Alles aus dem gespeicherten Fortschritt abgeleitet.
 import { INTERVALS, dueSummary, cardKey } from "./review.js";
 
 const DAY = 86400000;

@@ -1,4 +1,4 @@
-// Kopfbereich der Landkarte in der Fassung «Kompakt»: Die Eingabe für ein neues Thema öffnet sich erst über «Neue Lektion»;
+// Kopfbereich der Wandtafel in der Fassung «Kompakt»: Die Eingabe für ein neues Thema öffnet sich erst über «Neue Lektion»;
 // Suche und Werkzeuge stehen zuoberst, «Weiterlernen» in der Zeile «Heute». So bekommt die Karte den Platz.
 // open: die Eingabe ist zu Beginn offen (z. B. solange es noch keine Lektion gibt).
 export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open = false }) {

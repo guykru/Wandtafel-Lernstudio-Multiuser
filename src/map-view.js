@@ -1,4 +1,4 @@
-// Ansicht «Landkarte» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
+// Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { isResearched } from "./schema.js";
@@ -174,7 +174,7 @@ export function createMapView(ctx) {
     const form = h("form", { id: "new-form", class: "newtopic", onsubmit: (ev) => { ev.preventDefault(); createFromInput(); } },
       h("label", { for: "new-topic", class: "hand", text: "Was möchtest du entdecken?" }), h("div", { class: "row" }, topic, length, go), more, msg); // optisch steht der Knopf auf breiten Fenstern ganz links (CSS order; Wunsch vom 29.11.2026), die Tabulator-Reihenfolge bleibt Feld, Länge, Knopf
     const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
-      h("p", { text: "Jede Lektion wird ein Punkt auf deiner Landkarte. Von dort verzweigst du weiter." }));
+      h("p", { text: "Jede Lektion wird ein Punkt auf deiner Wandtafel. Von dort verzweigst du weiter." }));
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
     const queueTitle = h("h3", { class: "hand", text: "Warteschlange" });
     const queue = h("ul", { class: "queue" });
@@ -365,7 +365,7 @@ export function createMapView(ctx) {
       const r = resumeLesson();
       resumeBox.hidden = !r;
       if (r) {
-        const rSteps = Array.isArray(r.steps) ? r.steps : []; // ein kaputtes Dokument darf die Landkarte nicht stören
+        const rSteps = Array.isArray(r.steps) ? r.steps : []; // ein kaputtes Dokument darf die Wandtafel nicht stören
         const total = rSteps.length;
         const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(h("span", { class: "meta", text: "Zuletzt:" }), h("span", { class: "resume-title", translate: "no", text: r.title }),

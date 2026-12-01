@@ -1,4 +1,4 @@
-// Mehrere Lektionen markieren und zusammen löschen (Landkarte und Liste im Modus «Lektionen löschen»).
+// Mehrere Lektionen markieren und zusammen löschen (Wandtafel und Liste im Modus «Lektionen löschen»).
 // box: hier stehen Zahl, Knöpfe und die Rückfrage. remove(id) löscht eine Lektion; after() zeichnet danach neu.
 // say(t): t ist ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die Übersetzung greift).
 // onChange(): die Auswahl hat sich geändert (die Karte zeichnet die Markierung nach). returnFocus: dorthin geht der Fokus, wenn alles gelöscht ist.
@@ -61,7 +61,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     allBefore = all ? before : null;
     cancelBtn.focus?.();
   }
-  // Ganze Landkarte löschen: zuerst die Sicherung anbieten, dann dieselbe Rückfrage wie sonst. backup(): lädt die Sicherung herunter und liefert die Sätze dazu.
+  // Ganze Wandtafel löschen: zuerst die Sicherung anbieten, dann dieselbe Rückfrage wie sonst. backup(): lädt die Sicherung herunter und liefert die Sätze dazu.
   function askAll(allIds) {
     if (busy) return;
     const first = allIds();
@@ -79,7 +79,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     } }) : null;
     box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Alle Lektionen löschen" },
       h("p", { text: first.length === 1 ? "Die eine Lektion löschen?" : `Alle ${first.length} Lektionen löschen?` }),
-      h("p", { text: backup ? "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. Sichere die Landkarte zuerst: Aus der Datei lässt sich alles wieder einlesen." : "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. In diesem Fenster lässt sich keine Sicherung herunterladen." }),
+      h("p", { text: backup ? "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. Sichere die Wandtafel zuerst: Aus der Datei lässt sich alles wieder einlesen." : "Fortschritt, Notizen, eigene Karten und Bilder gehen mit. In diesem Fenster lässt sich keine Sicherung herunterladen." }),
       status, h("div", { class: "controls" }, save, skip,
         h("button", { type: "button", "data-act": "delete-cancel", text: "Abbrechen", onclick: (ev) => { if (ev?.detail > 1 && clock() - opened < 700) return; draw(); returnFocus?.focus?.(); } }))));
     (save ?? box.querySelector('[data-act="delete-cancel"]'))?.focus?.();

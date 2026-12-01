@@ -1,4 +1,4 @@
-// Lernpfade unter der Landkarte: je Pfad eine Zeile mit Fortschrittsbalken, Stand und einem Knopf.
+// Lernpfade unter der Wandtafel: je Pfad eine Zeile mit Fortschrittsbalken, Stand und einem Knopf.
 // paths: [{ title, done, lessons, next, started }]; open(id) öffnet eine Lektion; all/onToggle: alle Pfade zeigen oder nur die ersten drei.
 const TOP = 3;
 export function renderPaths(h, box, paths, { open = () => {}, all = false, onToggle = () => {} } = {}) {

@@ -160,7 +160,7 @@ test("Karte ausblenden und wieder zeigen", async () => {
   assert.equal($$(".card-row").length, 1);
   assert.equal(db.data.has("extras/l1"), false);
 });
-test("Modus Lernen: eine eigene Karte ist fällig und zählt auf der Landkarte", async () => {
+test("Modus Lernen: eine eigene Karte ist fällig und zählt auf der Wandtafel", async () => {
   const db = seeded();
   db.data.set("settings/main", { purpose: "learn" });
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 3, due: "2026-12-20T00:00:00.000Z" } } });
@@ -170,7 +170,7 @@ test("Modus Lernen: eine eigene Karte ist fällig und zählt auf der Landkarte",
 });
 
 // ---------- Wochenrückblick ----------
-test("Landkarte zeigt den Rückblick auf die letzten 7 Tage", async () => {
+test("Wandtafel zeigt den Rückblick auf die letzten 7 Tage", async () => {
   const db = seeded();
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: "2026-11-27T09:00:00.000Z" });
   const { $ } = await boot({ caps: { db } });
@@ -280,7 +280,7 @@ test("Selbsttest liest den Kartenstand beim Aufklappen frisch: die am wenigsten 
   const db = fakeDb(); db.data.set("lessons/l1", two); db.data.set("settings/main", { purpose: "learn" });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   await openL1($, win);
-  // nach dem Laden der Landkarte von anderswo bewertet: «Erste?» ist gefestigt (der Zwischenspeicher darf das nicht verdecken)
+  // nach dem Laden der Wandtafel von anderswo bewertet: «Erste?» ist gefestigt (der Zwischenspeicher darf das nicht verdecken)
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Erste?" })]: { box: 4, due: "2026-12-30T00:00:00.000Z" } } });
   const box = $("#selftest");
   box.open = true; box.dispatchEvent(new win.Event("toggle")); await tick(40);
