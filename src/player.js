@@ -140,8 +140,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } setPlaying(false); return; }
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
-      const going = !stepwise && (through || listenThrough() || (auto && !waitsForUser(step)));
-      if (stepwise) { gap = index < lastOf(); setPlaying(false); return; } // Schritt für Schritt: hier halten, «Wiedergabe» spielt den nächsten
+      const going = through || listenThrough() || (auto && !waitsForUser(step));
+      if (stepwise) { gap = true; setPlaying(false); return; } // Schritt für Schritt: hier halten, «Wiedergabe» spielt den nächsten
       // Wer die Demo gerade bedient, wird nicht weggeblättert: die Wiedergabe hält, «Wiedergabe» geht danach zum nächsten Schritt.
       if (going && busy() && index < lastOf()) { gap = true; setPlaying(false); onHold(index); return; }
       const wants = going;
@@ -207,7 +207,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     });
   }
 
-  return {
+  const api = {
     // Von aussen aufgerufen (Schrittübersicht, Wiederholen, Spulen) endet «Am Stück anhören» (der Knopf). Mit dem Standard
     // «am Stück abspielen» (listenThrough) läuft die Wiedergabe von der neuen Stelle weiter bis zum Schluss – nur «Pause» hält an.
     go(i, from) { through = false; go(i, from); },
@@ -220,7 +220,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
     listenAll() { stepwise = false; through = true; go(0); },
     // Schritt für Schritt: hält trotz «am Stück» nach jedem Schritt; beginnt beim aktuellen Schritt. Gilt, bis es ausgeschaltet wird.
-    stepByStep(on) { stepwise = !!on; through = false; if (stepwise) go(index); },
+    stepByStep(on) { stepwise = !!on; through = false; if (stepwise && !playing) api.play(); }, // läuft schon etwas, gilt es ab dem Ende dieses Schritts
     stepping: () => stepwise,
     play() {
       if (speaking && !playing) {
@@ -252,4 +252,5 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     replaying: () => again, // ein Satz wird auf Klick nochmals gesprochen // «Am Stück anhören» läuft
     position: () => ({ index, line }),
   };
+  return api;
 }

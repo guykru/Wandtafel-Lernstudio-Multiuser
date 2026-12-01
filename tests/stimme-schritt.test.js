@@ -48,11 +48,12 @@ test("Schritt für Schritt: hält trotz «am Stück» am Ende jedes Schritts, «
   assert.equal(player.state().index, 1, "hält wieder");
   assert.deepEqual([...new Set(steps)], [0, 1]);
 });
-test("Schritt für Schritt: beginnt beim aktuellen Schritt und lässt sich wieder ausschalten", async () => {
-  const { player, last } = setupPlay();
-  player.show(1);
+test("Schritt für Schritt: einschalten spielt nichts nochmals, sondern macht dort weiter, wo die Wiedergabe steht", async () => {
+  const { player, steps, last } = setupPlay();
+  player.go(0); assert.equal(player.state().playing, true);
   player.stepByStep(true); await waitFor(() => !player.state().playing && player.stepDone()); await settle();
-  assert.equal(player.state().index, 1);
+  assert.deepEqual(steps, [0], "der laufende Schritt beginnt nicht von vorn");
+  assert.equal(player.state().index, 0, "hält am Ende des laufenden Schritts");
   player.stepByStep(false);
   assert.equal(player.stepping(), false); assert.equal(player.isThrough(), true);
   player.play(); await waitFor(() => player.state().index === last && !player.state().playing);
@@ -67,4 +68,15 @@ import { attachedText } from "../src/branch-view.js";
 test("Meldung nach dem Anhängen sagt, wo der Schritt steht", () => {
   assert.equal(attachedText(["4a"], "Payload ist die simulierte Phishing-Nachricht"), "Die Antwort ist jetzt fester Teil der Lektion: Schritt 4a «Payload ist die simulierte Phishing-Nachricht», gleich nach Schritt 4. Du findest ihn unter «Inhalt».");
   assert.equal(attachedText(["12b", "12c"], "T"), "Die Antwort ist jetzt fester Teil der Lektion: Schritte 12b und 12c, gleich nach Schritt 12. Du findest sie unter «Inhalt».");
+});
+
+test("Schritt für Schritt: hält am letzten Schritt einer wachsenden Lektion; «Wiedergabe» spielt den neuen Schritt", async () => {
+  const raw = validateLesson(sampleLesson()).lesson;
+  const win = makeDom(); const svg = makeSvg(win); const mk = () => win.document.createElement("div");
+  const player = createPlayer({ lesson: raw, svg, textEl: mk(), demoEl: mk(), voice: createVoice({ mode: "off", wait: noWait }), wait: noWait, listenThrough: () => true });
+  const last = raw.steps.length - 1;
+  player.show(last); player.stepByStep(true);
+  player.go(last); await waitFor(() => !player.state().playing && player.stepDone()); await settle();
+  raw.steps.push(structuredClone(raw.steps[0]));
+  player.play(); await waitFor(() => player.state().index === last + 1);
 });
