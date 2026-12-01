@@ -10,7 +10,6 @@ import { findWord, wordsOf } from "../src/word-sync.js";
 import { placeNote, boxesOf } from "../src/narrate-board.js";
 
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-const cam = (svg) => svg.style.getPropertyValue("--cam-s");
 const rect = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top });
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const three = (raw) => { const s = raw.steps[0]; s.scene.elements.push({ type: "box", id: "c", col: 4, row: 0, label: "Gateway" }); s.lines.push({ text: "Zuletzt das Gateway hier.", language: "de", reveal: ["c"] }); };

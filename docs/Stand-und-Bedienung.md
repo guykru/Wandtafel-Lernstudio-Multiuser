@@ -126,7 +126,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 - **Inhaltsverzeichnis:** alle Schritte mit vollem Titel in drei Spalten (von oben nach unten), gesehene mit Häkchen, der aktuelle gelb; schmal eine Spalte.
 - **Schritte:** Gesehene Schritte tragen ein Häkchen.
 - **Bedienleiste:** oben die Satzleiste («Satz 3 / 4», «Schritt wiederholen»), darunter «Zurück», «Wiedergabe» (hervorgehoben), «Weiter», «Vollbild», «Mehr». Beides bleibt beim Scrollen am unteren Fensterrand (auf Fenstern unter 520 px Höhe nicht).
-  - **Schmale Fenster (bis 600 px):** Die Leiste bleibt niedrig (rund 105 statt 187 px): Satzleiste in einer Zeile, «Schritt wiederholen» als Symbol ↻, alle fünf Knöpfe in einer Reihe. «Schritt 1 / 5 · 2 gesehen» ist dort nur im Vollbild sichtbar; sonst steht die Angabe in der Schrittleiste darüber.
+  - **Schmale Fenster (bis 600 px):** Die Leiste bleibt niedrig (rund 105 statt 187 px): Satzleiste in einer Zeile, «Schritt wiederholen» als Symbol ↻, alle Knöpfe in einer Reihe (mit «Stumm» ab rund 520 px Breite, darunter zwei Reihen). «Schritt 1 / 5 · 2 gesehen» ist dort nur im Vollbild sichtbar; sonst steht die Angabe in der Schrittleiste darüber.
   - **Satzleiste:** Spulen im selben Schritt und «Schritt wiederholen» lassen den offenen Reiter und «Mehr zu …» stehen. Mit den Pfeiltasten startet erst nach kurzer Ruhe eine Lesung (schont das Kontingent der Claude-Stimme). Vorleseprogramme hören «Satz 2 von 4».
   - **Menü «Mehr»:** liegt bis 760 px Breite über die ganze Breite.
 - **Pause und Wiedergabe:** «Wiedergabe» macht dort weiter, wo pausiert wurde. Nach einer Pause von mehreren Minuten beendet Claude die Lesung; dann beginnt der angehaltene Satz von vorn (die Claude-Stimme kann nicht mitten in einen Satz springen), nicht der ganze Schritt. Pause während der Ablauf-Animation am Schrittende startet den Schritt nicht neu.
@@ -383,3 +383,16 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 - Vorrang im Einzelnen: gilt nur für Recherche, Aktualisieren und Prüfen, nie für Website- oder PDF-Aufträge (die bleiben zuletzt). «Als Nächstes an der Reihe» steht auch, wenn der Sofortstart nicht möglich war; dann sagt die Meldung daneben, wann der nächste Lauf kommt. Eine eingelesene Sicherung übernimmt den Vorrang nicht.
 - **Hängender Auftrag:** Bricht ein Lauf mitten in einem Eintrag ab (z. B. Nutzungslimit), gilt der Eintrag nach 45 Minuten wieder als offen (vorher 6 Stunden) und wird vom nächsten Lauf übernommen, der danach startet. «Jetzt abarbeiten» startet dann selbst einen neuen Lauf (vorher: nach 30 Minuten ein nutzloser Start). Der Task liest die Zeit jetzt mit einem Werkzeug ab und prüft vor dem Speichern, ob der Eintrag noch ihm gehört.
 - **Stumm und Stimmwechsel gelten sofort:** Der laufende Satz verstummt bzw. beginnt mit der gewählten Stimme neu. Ohne Ton läuft der Schritt still zu Ende und hält dann (eigenes Lesetempo); ein Hinweis sagt das. Vorher galt die Wahl erst ab dem nächsten Satz.
+
+## Prüfung 8 (1.12.2026)
+
+- **Erzählmodus:** Was ein «Vorher / Nachher» ausgeblendet hat, bleibt auch nach Spulen, «Schritt zeigen» und Stumm ausgeblendet. Die Kreide bleibt nicht auf einem ausgeblendeten Element stehen. In der Pause stehen Kreidestrich, Paket und Kreide still und laufen mit «Wiedergabe» weiter.
+- **Abschlusskarte** bleibt stehen, auch wenn bei einer neuen Lektion der Anhang erst am Schluss eingebaut wird. Der Hinweis lautet «Er erscheint, sobald die Wiedergabe anhält».
+- **Stumm** bringt jede Stimme zum Schweigen (auch eine vorgelesene Antwort). «Ton ein» nimmt die zuletzt gehörte Stimme, auch nach einem Lektionswechsel.
+- **Am Stück** gilt, sobald eine Stimme gewählt ist, auch wenn die Claude-Stimme gerade aussetzt (dann läuft es ohne Ton weiter). Wer gerade eine Demo bedient, wird nicht weggeblättert: die Wiedergabe hält am Ende des Schritts.
+- **Einstellungen:** «Schritte automatisch nacheinander» und «wartet nach Demo oder Bild» sind nur gesperrt, wenn «am Stück» an und eine Stimme gewählt ist.
+- **Schmale Fenster:** «Schritt 2 / 5» steht in der Bedienleiste, solange «Inhalt» zugeklappt ist.
+- **Vorrang nachträglich:** Wartet eine Lektion schon in der Warteschlange (z. B. aus «Alle Lektionen erneuern»), gibt ihr ein Klick auf «Wartet – …» in der Kopfzeile den Vorrang und startet den Lauf.
+- **Hängender Eintrag:** Landkarte und Lektionsknopf zeigen ihn nach 45 Minuten von selbst wieder als wartend, und «Jetzt abarbeiten» erscheint, ohne dass man die Ansicht wechseln muss.
+- **Prüfauftrag einer Website-Lektion** hat keinen Vorrang vor eigenen Aufträgen.
+- **Geplanter Task:** strengere Regeln (siehe «Technik und Verlauf», Prüfung 8). Findet er für eine schon recherchierte Lektion keine vertrauenswürdige Quelle oder fällt die Websuche aus, bleibt die bisherige Lektion und der Eintrag zeigt einen Fehler.
