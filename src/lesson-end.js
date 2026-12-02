@@ -1,12 +1,15 @@
 import { stepLabel } from "./branch-view.js";
 // Abschluss der Lektion (Paket B, Variante A): nach dem letzten Schritt eine Karte unter der Tafel.
 // Kernpunkte (die Schritte), kurze Abrufübung, nächstes Thema und was mit den Karteikarten geschieht.
+
 export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
   const { h, doc, keepSetting, learnMode, state } = ctx;
   const box = h("section", { id: "lesson-end", class: "lesson-end", "aria-labelledby": "lesson-end-head" }); // keine Live-Region: Liste und Knöpfe würden sonst ganz vorgelesen
   box.hidden = true;
   const offerOn = () => state.settings?.learnOffer !== false;
   let cards = [];
+  // Die Zeile mit dem Angebot verschwindet samt Knopf: der Fokus geht auf den ersten Knopf der Karte, sonst auf die Überschrift (Prüfung 14)
+  const gone = (line) => { const had = line.contains(doc.activeElement); line.remove(); if (!had) return; const head = box.querySelector("#lesson-end-head"); (box.querySelector(".controls button") ?? head)?.focus?.(); };
   const cardsLine = () => {
     const n = cards.length;
     if (!n) return null;
@@ -15,9 +18,9 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
     // Modus Entdecken: einmal anbieten, was die verteilte Wiederholung bringt – ohne den Modus aufzudrängen.
     const line = h("p", { class: "meta end-offer" },
       h("span", { text: n === 1 ? "Soll die Karte dieser Lektion in die Wiederholung kommen? (Modus «Lernen») " : `Sollen die ${n} Karten dieser Lektion in die Wiederholung kommen? (Modus «Lernen») ` }),
-      h("button", { type: "button", "data-act": "end-learn-yes", text: "Ja", onclick: () => { doc.querySelector('[data-purpose="learn"]')?.click(); line.remove(); } }), " ",
-      h("button", { type: "button", "data-act": "end-learn-no", text: "Nein", onclick: () => line.remove() }), " ",
-      h("button", { type: "button", "data-act": "end-learn-never", text: "Nicht mehr fragen", onclick: () => { keepSetting({ learnOffer: false }); line.remove(); } }));
+      h("button", { type: "button", "data-act": "end-learn-yes", text: "Ja", onclick: () => { doc.querySelector('[data-purpose="learn"]')?.click(); gone(line); } }), " ",
+      h("button", { type: "button", "data-act": "end-learn-no", text: "Nein", onclick: () => gone(line) }), " ",
+      h("button", { type: "button", "data-act": "end-learn-never", text: "Nicht mehr fragen", onclick: () => { keepSetting({ learnOffer: false }); gone(line); } }));
     return line;
   };
   // «Nächstes Thema»: Die neue Lektion entsteht bis zu einer Minute lang. Die Rückmeldung steht beim Knopf, der so lange gesperrt ist
@@ -25,10 +28,10 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
   const status = h("p", { class: "meta end-status", role: "status" });
   const nextBtn = (next) => {
     const b = h("button", { type: "button", "data-act": "end-next", onclick: async () => {
-      if (b.disabled) return;
-      b.disabled = true; b.setAttribute("aria-busy", "true");
+      if (b.getAttribute("aria-disabled") === "true") return;
+      b.setAttribute("aria-disabled", "true"); b.setAttribute("aria-busy", "true"); // aria-disabled: der Fokus bleibt (Prüfung 14)
       try { await onNext((t) => { status.textContent = t; }); }
-      finally { b.disabled = false; b.removeAttribute("aria-busy"); }
+      finally { b.setAttribute("aria-disabled", "false"); b.removeAttribute("aria-busy"); }
     } }, h("span", { text: "Nächstes Thema: " }), h("span", { translate: "no", text: next }));
     return b;
   };

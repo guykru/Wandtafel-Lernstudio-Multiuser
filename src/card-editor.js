@@ -6,7 +6,7 @@ export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdi
   const doc = el.ownerDocument;
   const mk = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (v !== null && v !== undefined) n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
   const btn = (text, act, fn, cls) => { const b = mk("button", { type: "button", "data-act": act, text, class: cls ?? null }); b.addEventListener("click", fn); return b; };
-  const field = (label, value = "") => { const i = mk("input", { type: "text", maxlength: "400", "aria-label": label, placeholder: label }); i.value = value; return i; };
+  const field = (label, value = "") => { const i = mk("input", { type: "text", maxlength: "1000", "aria-label": label, placeholder: label }); i.value = value; return i; };
   const msg = mk("p", { class: "msg", role: "status" });
   const run = async (fn) => { msg.textContent = ""; try { await fn(); } catch (e) { msg.textContent = messageOf(e); } };
   const list = mk("div", { class: "card-list" });
@@ -25,7 +25,7 @@ export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdi
     const edit = () => {
       const front = field("Vorderseite", c.front.text), back = field("Rückseite", c.back.text);
       box.replaceChildren(front, back, mk("div", { class: "controls" },
-        btn("Speichern", "card-save", () => run(() => onEdit(key, front.value, back.value)), "primary"), btn("Abbrechen", "card-cancel", view)));
+        btn("Speichern", "card-save", () => run(() => onEdit(key, front.value, back.value)), "primary"), btn("Abbrechen", "card-cancel", () => { view(); box.querySelector('[data-act="card-edit"]')?.focus?.(); }) /* Fokus zurück (Prüfung 14) */));
       front.focus?.();
     };
     view();

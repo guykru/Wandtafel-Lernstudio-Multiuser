@@ -2,6 +2,7 @@
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { isResearched } from "./schema.js";
+import { stepLabel, mainCount } from "./branch-view.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
 import { keepVisible } from "./scene.js";
 import { dueSummary } from "./review.js";
@@ -236,7 +237,8 @@ export function createMapView(ctx) {
           h("button", { type: "button", class: "primary", "data-act": "arrange-confirm", text: "Neu anordnen", onclick: async () => {
             if (arranging) return;
             arranging = true; arrangeBtn.disabled = true;
-            arrangeBox.replaceChildren(h("p", { class: "msg", role: "status", text: "Die Tafel wird aufgeräumt …" }));
+            const had = arrangeBox.contains(doc.activeElement); // der Knopf verschwindet: Fokus auf die Meldung, danach auf «Tafel aufräumen» (Prüfung 14)
+            arrangeBox.replaceChildren(h("p", { class: "msg", role: "status", tabindex: "-1", text: "Die Tafel wird aufgeräumt …" })); if (had) arrangeBox.firstChild.focus?.();
             try {
               // Ohne die Verbindungen gäbe es keine Bäume: dann lieber gar nicht anordnen.
               const [edges, before] = await Promise.all([store.listEdges({ fresh: true }), store.listPositions({ fresh: true })]);
@@ -253,7 +255,7 @@ export function createMapView(ctx) {
               }
               mapZoom = null;
               if (mapParts) refreshMap();
-            } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); }
+            } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); const a = doc.activeElement; if (had && (!a || a === doc.body || !a.isConnected)) (doc.querySelector('[data-act="arrange"]') ?? arrangeBtn).focus?.(); }
           } }),
           h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); arrangeBtn.focus?.(); } }))));
     } });
@@ -359,10 +361,10 @@ export function createMapView(ctx) {
       resumeBox.hidden = !r;
       if (r) {
         const rSteps = Array.isArray(r.steps) ? r.steps : []; // ein kaputtes Dokument darf die Wandtafel nicht stören
-        const total = rSteps.length;
+        const total = mainCount(r); // ohne Abzweigungen, wie im Inhalt (Prüfung 14)
         const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(h("span", { class: "meta", text: "Zuletzt:" }), h("span", { class: "resume-title", translate: "no", text: r.title }),
-          h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }),
+          h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${stepLabel(r, firstOpen)} von ${total}` }),
           h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button.primary") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
       }
       listBtn.textContent = listOn ? "Als Tafel" : "Als Liste";

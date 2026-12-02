@@ -29,12 +29,13 @@ export function notesPart(ctx, cur, lesson, { goStep = () => {}, onChange = () =
   // Knopf unter einer Antwort: speichert Frage und Antwort am Schritt, in dem sie gestellt wurde.
   const keepButton = (question, answer, stepIndex) => {
     const b = h("button", { type: "button", "data-act": "note-keep", text: "Als Notiz speichern", onclick: async () => {
-      b.disabled = true;
+      if (b.getAttribute("aria-disabled") === "true") return;
+      b.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 14)
       try {
         await changeExtras(cur.id, (x) => addNote(x, { step: stepIndex, stepTitle: lesson.steps[stepIndex]?.title ?? "", question, answer }, now()));
         b.textContent = "Notiz gespeichert";
         if (onLesson(cur)) draw();
-      } catch (e) { b.disabled = false; msg.textContent = messageOf(e); box.hidden = false; }
+      } catch (e) { b.setAttribute("aria-disabled", "false"); msg.textContent = messageOf(e); box.hidden = false; }
     } });
     return b;
   };

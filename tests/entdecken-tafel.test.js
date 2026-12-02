@@ -188,6 +188,37 @@ test("Störfall üben: im Modus «Lernen», einmal geschrieben, danach aus dem S
   const b = await boot(fakeSample([]), { purpose: "explore" });
   assert.ok(!b.$("#incident") || b.$("#incident").hidden, "nicht im Modus «Entdecken»");
 });
+test("P14-B3: «Neuen Störfall erzeugen» und «Lage neu beginnen» lassen den Fokus nicht fallen", async () => {
+  const sample = fakeSample([JSON.stringify(inc), JSON.stringify(inc)]);
+  const a = await boot(sample, { purpose: "learn" });
+  const doc = a.win.document;
+  await waitFor(() => a.$("#incident"));
+  a.$("#incident").open = true; a.$("#incident").dispatchEvent(new a.win.Event("toggle"));
+  await waitFor(() => /Seit 08:15 Uhr/.test(a.$("#incident").textContent));
+  // eine Spur wählen, dann neu beginnen: der Fokus geht auf die erste Möglichkeit
+  a.$$("#incident .quiet")[0].click();
+  const again = a.$('[data-act="incident-reset"]'); again.focus(); again.click();
+  assert.ok(a.$("#incident").contains(doc.activeElement), "nach «Lage neu beginnen»");
+  // neuer Störfall: während Claude schreibt, liegt der Fokus auf der Meldung, danach auf der ersten Möglichkeit
+  const nb = a.$('[data-act="incident-new"]'); nb.focus(); nb.click();
+  assert.ok(a.$("#incident").contains(doc.activeElement), "während Claude schreibt");
+  await waitFor(() => sample.calls.length === 2 && a.$('[data-act="incident-new"]'));
+  await waitFor(() => doc.activeElement?.tagName === "BUTTON" && a.$("#incident").contains(doc.activeElement));
+});
+test("P14-C2: «Für später merken» und «Als Lektion vertiefen» in «Mehr zu …» geben den Fokus zurück", async () => {
+  for (const act of ["later", "deepen-term"]) {
+    const a = await boot(fakeSample([]));
+    const doc = a.win.document;
+    a.$("#steps button").click();
+    const g = () => a.$('svg.board:not(.mini) [data-el="g"]');
+    await waitFor(() => g() && !g().classList.contains("hidden"));
+    g().dispatchEvent(new a.win.MouseEvent("click", { bubbles: true }));
+    await waitFor(() => a.$(`#more-box [data-act="${act}"]`));
+    const b = a.$(`#more-box [data-act="${act}"]`); b.focus(); b.click();
+    assert.notEqual(doc.activeElement, doc.body, act);
+    assert.ok(doc.activeElement?.isConnected, act);
+  }
+});
 test("Englisch: die neuen Texte sind übersetzt", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
   for (const t of ["Als Abzweigung anhängen", "Verwerfen", "Antwort auf deine Frage: Schritte 1a und 1b. Noch nicht gespeichert.", "Antwort auf deine Frage: Schritt 2a. Noch nicht gespeichert.", "Die Antwort ist jetzt fester Teil der Lektion: Schritt 1a «Warum es dauert», gleich nach Schritt 1. Du findest ihn unter «Inhalt».", "Die Antwort ist jetzt fester Teil der Lektion: Schritte 2a und 2b, gleich nach Schritt 2. Du findest sie unter «Inhalt».",

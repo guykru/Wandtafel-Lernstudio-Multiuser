@@ -3,7 +3,7 @@ import { dueCards, nextDue, rate, cardKey, dueSummary } from "./review.js";
 import { renderCards, renderReview } from "./cards.js";
 import { renderQuiz } from "./quiz.js";
 import { renderCardEditor } from "./card-editor.js";
-import { addCard, editCard, removeCard, restoreHidden, hiddenCount } from "./extras.js";
+import { addCard, editCard, removeCard, restoreHidden, hiddenCount, cardText } from "./extras.js";
 import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
 import { stepLabel } from "./branch-view.js";
@@ -15,15 +15,18 @@ export function showCards(ctx) {
   const cur = state.current;
   // Zuoberst (Modus Lernen): was heute über alle Lektionen fällig ist – der feste Ort für die tägliche Wiederholung.
   const dueAll = h("section", { id: "due-all", class: "note", "aria-label": "Heute fällig" }); dueAll.hidden = true;
-  if (learnMode() && store.ready) safe(() => store.listProgress(), {}).then((progress) => {
-    if (!dueAll.isConnected) return;
+  // Nach jeder Bewertung neu gezeichnet (Prüfung 14): sonst stand nach dem Wiederholen noch die alte Zahl da.
+  let dueRun = 0; // nur das zuletzt begonnene Neuzeichnen zählt: ein älteres, das später ankommt, zeigte sonst die alte Zahl (Nachprüfung 14)
+  const drawDue = (fresh = false) => { const run = ++dueRun; return (learnMode() && store.ready ? safe(() => store.listProgress({ fresh }), {}) : Promise.resolve(null)).then((progress) => {
+    if (!progress || !dueAll.isConnected || run !== dueRun) return;
     const due = dueSummary(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
     const total = due.reduce((n, d) => n + d.due, 0);
-    if (!total) return;
+    if (!total) { dueAll.hidden = true; dueAll.replaceChildren(); return; }
     dueAll.replaceChildren(h("p", { class: "today-head", text: `Heute fällig: ${total} ${total === 1 ? "Karte" : "Karten"}${due.length > 1 ? ` aus ${due.length} Lektionen` : ""} · ca. ${Math.max(1, Math.ceil(total / 2))} Min.` }),
       h("button", { type: "button", class: "primary", "data-act": "due-all-review", text: "Wiederholen", onclick: () => (aid("aidMixed") && due.length > 1 ? reviewAll() : reviewLesson(due.find((d) => d.id === cur?.id)?.id ?? due[0].id)) })); // gemischt nur mit eingeschalteter Lernhilfe
     dueAll.hidden = false;
-  });
+  }); };
+  drawDue();
   if (!cur) { view.replaceChildren(dueAll, h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Wandtafel." }), h("a", { href: "#karte", text: "Zur Wandtafel" }))); return; }
   const lesson = cur.draft?.original ?? cur.lesson, cards = cardsOf(lesson, cur.id); // ohne offenen Entwurf (Antwort an der Tafel): «Zu Schritt …» öffnet die gespeicherte Lektion (Prüfung 13)
   const box = h("div", {});
@@ -36,7 +39,7 @@ export function showCards(ctx) {
   const change = async (fn) => { await changeExtras(cur.id, fn); redraw(); };
   renderCardEditor(editBox, { cards, hiddenCount: hiddenCount(extrasOf(cur.id), baseCardsOf(lesson)), messageOf,
     onAdd: (f, b) => change((x) => addCard(x, baseCardsOf(lesson), f, b)), onEdit: async (key, f, b) => {
-      const to = cardKey({ front: String(f).trim() });
+      const to = cardKey({ front: cardText(String(f)) }); // wie gespeichert (Prüfung 14)
       await changeExtras(cur.id, (x) => editCard(x, baseCardsOf(lesson), key, f, b));
       if (to !== key) await store.moveCardState(cur.id, key, to).catch(() => {}); // neue Vorderseite: der Wiederholungsstand kommt mit
       redraw();
@@ -72,6 +75,6 @@ export function showCards(ctx) {
     showHard();
     renderReview(box, cards, { speak, due: dueCards(cards, states, now()), after,
       onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
-      onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}); showHard(); } });
+      onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}).then(() => drawDue(true)); showHard(); } });
   });
 }

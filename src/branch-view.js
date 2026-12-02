@@ -3,11 +3,13 @@
 
 // Nummer eines Schritts im Inhalt: Abzweigungen heissen nach dem Schritt davor «3a», «3b».
 export function stepLabel(lesson, i) {
-  const steps = lesson?.steps ?? [];
+  const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; // auch ein kaputtes Dokument (Prüfung 14)
   let n = 0, letter = 0;
   for (let k = 0; k <= i && k < steps.length; k++) { if (steps[k]?.branch) letter++; else { n++; letter = 0; } }
   return steps[i]?.branch ? `${Math.max(1, n)}${String.fromCharCode(96 + Math.min(26, letter))}` : String(n);
 }
+// Anzahl der gewöhnlichen Schritte, ohne Abzweigungen (Prüfung 14).
+export const mainCount = (lesson) => (Array.isArray(lesson?.steps) ? lesson.steps : []).filter((s) => !s?.branch).length;
 // Fügt die Antwort bei «at» ein. Der folgende Schritt zeichnet weiter auf der Tafel davor: sceneOf überspringt Abzweigungen,
 // die Antwort erscheint also nicht in seiner Tafel (Prüfung 11; bisher wurde er dafür flachgelegt).
 export function insertBranch(lesson, at, answer) {
@@ -69,7 +71,7 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
 // Wohin eine neue Frage bei Schritt index kommt (Prüfung 12): sie gehört zum gewöhnlichen Schritt (base, auch wenn man gerade eine Abzweigung ansieht)
 // und steht nach dessen bisherigen Abzweigungen (2a bleibt 2a, die neue wird 2b).
 export function branchAt(lesson, index) {
-  const steps = lesson?.steps ?? [];
+  const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; // auch ein kaputtes Dokument (Prüfung 14)
   let base = index;
   while (base > 0 && steps[base]?.branch) base--;
   let at = base + 1;

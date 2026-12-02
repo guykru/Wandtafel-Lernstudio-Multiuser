@@ -4,7 +4,7 @@ import { runText } from "./queue-run.js";
 import { drainMessage } from "./queue-drain.js";
 
 export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-ID samt Hinweisen (aus den Einstellungen)
-  const { h, state, now, store, scheduler, queueRun, queueCounts, nextRunText, drain } = ctx;
+  const { h, state, now, store, scheduler, queueRun, queueCounts, nextRunText, drain, freshTask } = ctx;
   let serverNext = state.taskNext ?? ""; // vom Task gemeldeter nächster Lauf (nur in diesem Fenster bekannt)
   const auto = () => state.settings.taskAuto === true;
   const msg = h("p", { id: "task-msg", class: "msg", role: "status" });
@@ -29,7 +29,7 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
     ev.stopPropagation(); // keine gewöhnliche Einstellung: das Formular speichert hier nichts
     const want = autoRadio.checked;
     if (busy || want === auto()) { show(); return; }
-    busy = true; since = Infinity; state.taskSwitching = true; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
+    busy = true; since = Infinity; state.taskSwitching = true; state.taskGen = (state.taskGen ?? 0) + 1; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
     msg.textContent = "Der Zeitplan wird umgestellt …";
     try {
       // Über den Speicher: zwei Fenster stellen nie gleichzeitig um, und eine schon umgestellte Wahl wird nur übernommen (2.12.2026)
@@ -74,7 +74,12 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
   show();
   // Bleibt die Seite offen, geht der Block mit: jede Minute die Uhrzeit, bei jeder Änderung der Warteschlange die Zähler (app.js ruft state.taskBox.refresh).
   // Endet von selbst, sobald der Block nicht mehr angezeigt wird (anderer Abschnitt, neue Ansicht).
-  const refresh = () => { if (!box.isConnected) { stop(); return; } if (!busy) show(); };
+  // Die Wahl frisch lesen (Prüfung 14): sonst zeigt ein Fenster, dessen Einstellungen schon offen waren, weiter die alte Wahl,
+  // und ein Klick auf das schon gewählte Radio stellt nichts um.
+  let reading = false; // höchstens ein Lesen gleichzeitig
+  const reread = () => { if (!freshTask || busy || reading) return; reading = true; freshTask().catch(() => {}).finally(() => { reading = false; if (!busy && box.isConnected) show(); }); };
+  const refresh = () => { if (!box.isConnected) { stop(); return; } if (!busy) show(); reread(); };
+  box.addEventListener("focusin", (ev) => { if (!box.contains(ev.relatedTarget)) reread(); }); // beim Hineinkommen; nicht bei jedem Fokuswechsel innerhalb
   const timer = setInterval(refresh, 60000); timer?.unref?.();
   const own = { refresh };
   const stop = () => { clearInterval(timer); if (state.taskBox === own) state.taskBox = null; };

@@ -324,9 +324,10 @@ test("eine Liste, die während eines eigenen Schreibvorgangs gelesen wird, bleib
   assert.equal((await s.listPositions()).a.x, 99);
 });
 test("moveCardState: der Stand einer Karte zieht auf den neuen Schlüssel um und ersetzt einen verwaisten Stand am Ziel", async () => {
-  const db = fakeDb(), s = createStore(db, { now: () => new Date("2026-11-29T10:00:00Z") });
+  let clock = new Date("2026-11-29T10:00:00Z");
+  const db = fakeDb(), s = createStore(db, { now: () => clock });
   await s.rateCard("l1", "c_aaaaaaaa", true);
-  await s.rateCard("l1", "c_cccccccc", true); await s.rateCard("l1", "c_cccccccc", true);
+  await s.rateCard("l1", "c_cccccccc", true); clock = new Date("2026-12-01T10:00:00Z"); await s.rateCard("l1", "c_cccccccc", true); // erst wieder fällig zählt «Gewusst» (Prüfung 14)
   assert.equal(await s.moveCardState("l1", "c_aaaaaaaa", "c_bbbbbbbb"), true);
   let cards = db.data.get("progress/l1").cards;
   assert.equal(cards.c_bbbbbbbb.box, 1); assert.equal(cards.c_aaaaaaaa, undefined);

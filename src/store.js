@@ -1,7 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
-import { rate } from "./review.js";
+import { rate, notDueYet } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson, isProof, publicHttps, BAD_URL } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { LENGTHS } from "./generate.js";
@@ -462,7 +462,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
       let next = null;
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
-      await writeProgress(lessonId, (p) => { next = rate(cleanCards(p?.cards)[key], known, now()); return { cards: { [key]: { misses: 0, ...next } } }; });
+      await writeProgress(lessonId, (p) => { const st = cleanCards(p?.cards)[key], t = now();
+        if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
+        next = rate(st, known, t); return { cards: { [key]: { misses: 0, ...next } } }; });
       return next;
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
@@ -609,10 +611,19 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
             continue;
           }
           const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
-          // Neue Quellen zuerst: sie belegen die neuen Angaben. Bisherige füllen auf, auch solche ohne Adresse.
+          // Neue Quellen zuerst: sie belegen die neuen Angaben (check: aus einer Prüfung). Die ursprünglichen belegen die Schritte und fallen nie weg;
+          // die neuen nehmen nur freie Plätze (Grenze 30), Belege zuerst. Quellen einer früheren Prüfung füllen auf, was dann noch frei ist (Prüfung 14).
+          // Einzige Ausnahme: Sind schon 30 ursprüngliche da, weicht die letzte für einen neuen Beleg (sonst stünde die Prüfung ohne Beleg da).
           const today = now().toISOString().slice(0, 10), known = new Map();
-          const merged = [...r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "")), ...(Array.isArray(fresh.sources) ? fresh.sources : [])]
-            .map((x) => ({ ...x })).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } if (x.url) known.set(x.url, x); return true; }); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
+          const olds = (Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && typeof x === "object");
+          const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true);
+          const origUrls = new Set(origs.map((x) => x.url).filter(Boolean));
+          const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true }));
+          const room = Math.max(fresh2.some(isProof) ? 1 : 0, 30 - origs.length), news = [...fresh2.filter(isProof), ...fresh2.filter((x) => !isProof(x))].slice(0, room);
+          const merged = [...news, ...origs, ...earlier]
+            .map((x) => ({ ...x })).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
+          // Datum und Art einer schon bekannten Quelle füllt die Prüfung auf
+          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; } }
           const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
             sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf

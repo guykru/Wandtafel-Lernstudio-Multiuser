@@ -109,8 +109,8 @@ export function routePart(ctx, { parts }) {
     const list = allLessons(), route = resolveRoute(state.route, list); state.route = route;
     const gaps = route.items.filter((x) => x.missing), note = h("p", { class: "msg", role: "status" });
     const save = h("button", { type: "button", class: "primary", "data-act": "route-save", text: "Als Lernpfad speichern", onclick: async () => {
-      if (save.disabled) return;
-      save.disabled = true;
+      if (save.disabled || save.getAttribute("aria-disabled") === "true") return;
+      save.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 14)
       try {
         const ids = route.items.map((x) => x.id), byId = new Map(list.map((l) => [l.id, l]));
         const t = `${title(byId.get(ids[0]))} → ${title(byId.get(ids.at(-1)))}`;
@@ -119,7 +119,7 @@ export function routePart(ctx, { parts }) {
         await store.saveRoutes(next); state.routes = next;
         note.textContent = `Gespeichert unter «Lernpfade» auf der Wandtafel: ${ids.map((i) => title(byId.get(i))).join(" → ")}.`;
         parts()?.refreshExtras?.();
-      } catch (e) { note.textContent = messageOf(e); save.disabled = false; }
+      } catch (e) { note.textContent = messageOf(e); save.setAttribute("aria-disabled", "false"); }
     } });
     save.disabled = gaps.length > 0 || !store?.ready;
     result.replaceChildren(...[miniBoard(doc, routeScene(route, list, tr), tr("Route")), h("ol", { class: "route-steps", translate: "no" }, ...routeSteps(route, list, tr).map((x) => h("li", { class: x.missing ? "missing" : "", text: x.text }))), route.text ? h("p", { class: "answer", translate: "no", text: route.text }) : null,

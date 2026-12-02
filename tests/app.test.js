@@ -534,6 +534,20 @@ test("Markierungen bearbeiten und speichern: Lektion aktualisiert, Fortschritt b
   assert.equal($(".shot button.spot").getAttribute("aria-label"), "Erstellen");
   assert.equal($("input.spot-label"), null);
 });
+test("P14-C2: «Abbrechen» im Markierungseditor und in der Rückfrage zum Löschen lassen den Fokus nicht fallen", async () => {
+  const { $, win } = await boot({ caps: { db: seededImage(), assets: fakeAssets() } });
+  const doc = win.document;
+  await openL1($, win);
+  $('[data-act="prev"]').click(); $('[data-act="prev"]').click(); await tick();
+  $('[data-act="edit-spots"]').click(); await tick();
+  $('[data-act="step-delete"]').click(); await tick();
+  const no = [...doc.querySelectorAll("button")].filter((b) => b.textContent === "Abbrechen").find((b) => b.closest(".note"));
+  no.focus(); no.click();
+  assert.equal(doc.activeElement?.getAttribute("data-act"), "step-delete");
+  const cancel = [...doc.querySelectorAll("button")].find((b) => b.textContent === "Abbrechen");
+  cancel.focus(); cancel.click(); await tick();
+  assert.equal(doc.activeElement?.getAttribute("data-act"), "edit-spots");
+});
 test("auf einem Tafelschritt gibt es kein «Markierungen bearbeiten»", async () => {
   const { $, win } = await boot({ caps: { db: seeded(), assets: fakeAssets() } });
   await openL1($, win);
@@ -1105,6 +1119,17 @@ test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Tafel aufräumen» 
   assert.equal(w(), 100, "nach dem Aufräumen ganze Karte");
   $('[data-act="zoom-in"]').click(); assert.ok(w() > 100);
 });
+test("P14-C2: «Neu anordnen» lässt den Fokus nicht fallen", async () => {
+  const db = fakeDb();
+  for (let i = 0; i < 3; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await waitFor(() => $('[data-act="arrange"]'));
+  $('[data-act="arrange"]').click();
+  const ok = $('[data-act="arrange-confirm"]'); ok.focus(); ok.click();
+  assert.notEqual(win.document.activeElement, win.document.body, "während des Aufräumens");
+  await waitFor(() => !$("#map-arrange-box .msg"));
+  await waitFor(() => win.document.activeElement?.getAttribute("data-act") === "arrange");
+});
 test("Karte: nach «Tafel aufräumen» gilt wieder «ganze Karte», auch wenn sie danach breiter wird", async () => {
   const db = fakeDb();
   for (let i = 0; i < 6; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
@@ -1487,6 +1512,32 @@ test("Recherche-Task: die Zähler folgen der Warteschlange, ohne die Einstellung
   assert.match($("#task-counts").textContent, /^2 warten/);
   await db.doc("queue/q1").set({ id: "q1", type: "research", topic: "AVD", status: "error", error: "x", createdAt: "2026-11-28T10:00:00.000Z" }); await tick(30);
   assert.equal($("#task-counts").textContent, "1 wartet · 0 in Arbeit · 1 mit Fehler");
+});
+test("P14-N3: ein langsames Nachlesen, das vor dem Umstellen begann, schreibt die alte Wahl nicht zurück", async () => {
+  const { $, db, win } = await taskSettings(async () => ({ payload: {} }));
+  // das nächste Lesen der Einstellungen liefert den Stand von damals und kommt erst nach dem Umstellen an
+  const orig = db.doc.bind(db); let release = null, armed = true;
+  db.doc = (path) => { const ref = orig(path); if (path !== "settings/main") return ref;
+    return { ...ref, get: async () => { if (!armed) return ref.get(); armed = false; const snap = await ref.get(); await new Promise((r) => { release = r; }); return snap; } }; };
+  $("#set-task-manual").dispatchEvent(new win.FocusEvent("focusin", { bubbles: true }));
+  await waitFor(() => release);
+  db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: true }); // inzwischen hat ein anderes Fenster umgestellt
+  $("#set-task-auto").checked = true; $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true }));
+  await waitFor(() => /schon so eingestellt/.test($("#task-msg").textContent));
+  release(); await tick(60);
+  assert.equal($("#set-task-auto").checked, true, "die neue Wahl bleibt");
+  assert.equal($("#task-next-auto").hidden, false);
+});
+test("P14-A7: stellt ein anderes Fenster um, zeigt dieses Fenster die neue Wahl, sobald man in den Block kommt oder die Warteschlange sich ändert", async () => {
+  const { $, db, win } = await taskSettings(async () => ({ payload: {} }));
+  assert.equal($("#set-task-manual").checked, true);
+  db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: true }); // anderes Fenster: «Automatisch»
+  $("#set-task-manual").dispatchEvent(new win.FocusEvent("focusin", { bubbles: true }));
+  await waitFor(() => $("#set-task-auto").checked);
+  assert.equal($("#task-next-auto").hidden, false);
+  db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: false });
+  await db.doc("queue/q2").set({ id: "q2", type: "research", topic: "FSLogix", status: "open", createdAt: "2026-11-28T10:05:00.000Z" });
+  await waitFor(() => $("#set-task-manual").checked);
 });
 test("Recherche-Task: die Zeile zum nächsten Lauf geht jede Minute mit der Uhr", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });

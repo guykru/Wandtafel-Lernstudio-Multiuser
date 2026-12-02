@@ -65,9 +65,11 @@ test("Zwei Fenster: während eines umstellt, stellt das andere nicht gleichzeiti
 
 test("Zwei Fenster: hat das andere schon umgestellt, schickt dieses nichts mehr und übernimmt die Wahl", async () => {
   const db = shared();
-  const a = await windowOn(db, async () => ({ payload: {} })), b = await windowOn(db, async () => ({ payload: {} }));
-  a.choose("#set-task-auto"); await tick(80);
-  assert.equal(db.data.get("settings/main").taskAuto, true);
+  const b = await windowOn(db, async () => ({ payload: {} }));
+  // Das andere Fenster hat umgestellt, b hat es noch nicht bemerkt (direkt geschrieben, ohne Meldung an die Beobachter;
+  // seit Prüfung 14 liest b die Wahl sonst bei jeder Änderung der Warteschlange und beim Hineinkommen in den Block frisch).
+  db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: true });
+  assert.equal(b.$("#set-task-manual").checked, true);
   b.choose("#set-task-auto"); await tick(80); // b zeigte noch «Nur von Hand»
   assert.equal(b.calls.filter((c) => c[1] === "update_trigger").length, 0);
   assert.equal(b.$("#set-task-auto").checked, true);

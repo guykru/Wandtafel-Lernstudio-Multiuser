@@ -1,4 +1,5 @@
 import { mergeCards } from "./extras.js";
+import { stepLabel } from "./branch-view.js";
 
 // Suche im Inhalt aller Lektionen: Schritte, Befehle, Begriffe, Karteikarten, «In der Praxis», eigene Notizen und Karten.
 const textOf = (v) => (typeof v === "string" ? v : typeof v?.text === "string" ? v.text : "");
@@ -36,7 +37,7 @@ export function searchContent(lessons, extras, query) {
     const hits = [];
     const look = (where, step, text) => { const t = textOf(text).normalize("NFC"); const at = findAt(t, q); if (at >= 0) { const s = snippet(t, at, q.length); hits.push({ where, step, text: s.text, at: s.at, len: s.len }); } };
     arr(l.steps).forEach((st, i) => {
-      look(`Schritt ${i + 1}`, i, [st?.title, ...arr(st?.lines).map((x) => textOf(x))].filter(Boolean).join(" "));
+      look(`Schritt ${stepLabel(l, i)}`, i, /* wie im Inhalt, z. B. «2a» (Prüfung 14) */ [st?.title, ...arr(st?.lines).map((x) => textOf(x))].filter(Boolean).join(" "));
       for (const c of arr(st?.commands)) look("Befehl", i, `${c?.code ?? ""} – ${c?.note ?? ""}`);
     });
     for (const t of arr(l.terms)) look("Begriff", null, `${t?.term ?? ""}: ${t?.hint ?? ""}`);

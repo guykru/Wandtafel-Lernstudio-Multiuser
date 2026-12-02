@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 1.12.2026 (zuletzt: Prüfung 9). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 2.12.2026 (zuletzt: Prüfung 14). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -134,7 +134,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 - **Tastenkürzel** (nur in der Lektion, nicht in Feldern, Reitern, Menüs und auf der Tafel): Leertaste Wiedergabe/Pause, ← → Schritt zurück/weiter, R Schritt wiederholen, 1–9 zu diesem Schritt (Nummer wie im Inhalt; Abzweigungen wie «2a» zählen nicht mit), F Vollbild, ? Info-Kasten mit dieser Liste. Eine gehaltene Taste zählt bei R, F, ? und Ziffern nur einmal.
 - **Wischen:** Auf Touch-Geräten blättert ein Wisch nach links oder rechts über den Text unter der Tafel zum nächsten oder vorherigen Schritt. Nicht, wenn dabei Text markiert wurde oder der Wisch auf einem Knopf oder Begriff beginnt.
 - **«Gründlich recherchieren»** (bei recherchierten Lektionen «Aktualisieren») steht seit 30.11.2026 als hervorgehobener Knopf in der Kopfzeile der Lektion, nicht mehr im Menü «Mehr».
-- **Menü «Mehr»:** Stimme, Sprechtempo, «Ablauf abspielen», «Gesamtbild zeigen», «Nur Probleme und Praxis prüfen», «Neu erzeugen», «Am Stück anhören», «Spickzettel», Karteikarten.
+- **Menü «Mehr»:** Stimme, Sprechtempo, «Ablauf abspielen», «Gesamtbild zeigen», «Nur Probleme und Praxis prüfen» (nicht bei «nicht belegten» Lektionen: dort hilft «Gründlich recherchieren»), «Neu erzeugen», «Am Stück anhören», «Spickzettel», Karteikarten. Nach einer Aktion bleibt der Fokus beim Menü.
 - **Reiter unter der Tafel:**
 
 | Reiter | Inhalt | Wählbar |
@@ -153,7 +153,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 
 - Demo mit einem Schalter: beide Zustände nebeneinander («Aus» / «Ein», die Ausgangslage markiert), der aktive hervorgehoben, Wirkung als ↑ / ↓. Vorleser hören die Folge weiterhin.
 - Unter jeder Demo ein Merksatz («Merke: …»), sofern Claude ihn geschrieben hat (neue Lektionen).
-- **«Echt ansehen»:** geprüfte Links aus der gründlichen Recherche (Video, Hersteller-Demo, Lab; «✓ aus der Recherche», mit Kanal und Jahr) und immer ein Link «Videos auf YouTube suchen» zu Lektion und Schritt. Die Schnellversion speichert keine festen Links (Claude würde Adressen erfinden). Bei eigenen Unterlagen keine YouTube-Suche.
+- **«Echt ansehen»:** geprüfte Links aus der gründlichen Recherche (Video, Hersteller-Demo, Lab; «✓ aus der Recherche», mit Kanal und Jahr) und immer ein Link «Videos auf YouTube suchen» zu Lektion und Schritt. Links von Wikipedia, Reddit, Stack Overflow/Stack Exchange und Quora bleiben zum Anschauen, tragen aber «kein Beleg · nur zum Anschauen» statt des Häkchens (Prüfung 14, Entscheid Guy). Die Schnellversion speichert keine festen Links (Claude würde Adressen erfinden). Bei eigenen Unterlagen keine YouTube-Suche.
 - Bestehende Lektionen bekommen Merksätze und Videos erst beim Neuerzeugen bzw. Recherchieren.
 
 ## Animationen in Lektionen
