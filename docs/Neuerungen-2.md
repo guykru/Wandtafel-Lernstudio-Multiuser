@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: Prüfung 13). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 2.12.2026 (zuletzt: Prüfung 14). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -165,3 +165,40 @@ Drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lekti
 - **Entscheid Guy:** Die Weiterentwicklung bleibt vorerst in Chats im Projekt «Learning Tool». Prüfungen übernimmt Claude Code: prüfen, alle Befunde mit Tests beheben, nachprüfen, per PR zusammenführen. Veröffentlicht wird weiterhin nur aus einem Chat («Veröffentliche PR N»), weil Claude Code diese App nicht veröffentlichen kann.
 - Die Übergabe liegt neu auch im Repository (`docs/Uebergabe.md`), weil Claude Code die Projekt-Dokumente nicht erreicht. Der veröffentlichende Chat gleicht das Projekt-Dokument «Übergabe» daran an.
 - Ersetzt die Regel «Prüfungen immer in einem neuen Chat» (PR 86).
+
+## Prüfung 14 (2.12.2026, PR 89)
+
+In Claude Code: drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lektion, Tafel und Oberfläche), danach ein unabhängiger Nachprüfer. Kein kritischer Befund. Alle wichtigen und kleinen Befunde sind behoben, jeder mit einem Test, der den Fehler zuerst zeigte (`tests/pruefung14.test.js`, `tests/pruefung14-ui.test.js`, dazu P14-Tests in älteren Dateien). Lief parallel zu Prüfung 13; wo beide denselben Fehler fanden (Fokus im Störfall und bei «Fertig», englische Vergleichskarte, Schlusskarte, Zifferntasten), gilt die Lösung aus PR 87. Wo dieser Abschnitt älteren widerspricht, gilt dieser.
+
+**Quellen und Prüfung «Aktuelle Probleme»**
+- Eine Prüfung verdrängt die ursprünglichen Quellen nicht mehr. Ihre Quellen tragen die Kennung `check`, nehmen nur freie Plätze (Grenze 30, Belege zuerst) und ersetzen bei der nächsten Prüfung die der vorigen. Nur wenn schon 30 ursprüngliche da sind, weicht die letzte für einen neuen Beleg.
+- Website-Lektionen: Wikipedia, Reddit, Stack Overflow/Stack Exchange und Quora aus einer Prüfung zählen nie als Beleg («kein Beleg»); die eingelesene Seite selbst bleibt Quelle.
+- «Nur Probleme und Praxis prüfen» fehlt bei «nicht belegten» Lektionen (ihr Ergebnis wurde immer verworfen und kostete trotzdem Kontingent).
+- **«Echt ansehen» (Entscheid Guy, Mockup):** Links von den gesperrten Seiten bleiben zum Anschauen, tragen aber «kein Beleg · nur zum Anschauen» (Tooltip: «Wikipedia, Reddit, Stack Overflow und Quora zählen nicht als Quelle.») statt «✓ aus der Recherche».
+
+**Lernen und Üben**
+- Karten der Lektion mit mehr als 400 Zeichen wurden beim Bearbeiten still gekürzt und verloren ihren Stand. Jetzt gilt wie in der Lektion die Grenze 1000 (auch im Editor); der Stand bleibt beim Schlüssel.
+- «Gewusst» zählt am selben Tag nur einmal, auch beim Wiederholen, in der gemischten Wiederholung, in der Fünf-Minuten-Runde und aus einem zweiten Fenster mit altem Stand (vorher nur im Selbsttest). «Nochmals» zählt immer.
+- «Heute fällig» in den Karteikarten geht nach jeder Bewertung mit (vorher blieb die alte Zahl stehen).
+- Die Suche nennt Abzweigungen «Schritt 2a».
+
+**Fokus nach Aktionen (Barrierefreiheit)**
+- Der Fokus bleibt nach: einer Aktion im Menü «Mehr» (auf dem Menü), «Für später merken», «Als Lektion vertiefen» und «Kurz erklären» in «Mehr zu …», Ja/Nein/«Nicht mehr fragen» auf der Schlusskarte, «Abbrechen» im Karteneditor, im Markierungseditor und in der Rückfrage zum Löschen, dem Löschen der letzten Markierung, «Neu anordnen» auf der Wandtafel und Taste F in der Schrittliste.
+- Knöpfe, die während der Arbeit gesperrt sind, nutzen `aria-disabled` statt `disabled` (der Fokus bleibt): «Anleitung erzeugen», «Rückmeldung holen», «Als Karteikarte merken», «Als Notiz speichern», «Als Lernpfad speichern», «Nächstes Thema».
+
+**Lektion, Wandtafel und Spickzettel**
+- Schrittnummern bei Abzweigungen wie im Inhalt: «Weiterlernen» auf der Wandtafel («Schritt 2a von 3», gezählt ohne Abzweigungen), Spickzettel (Abzweigungen als Unterliste beim Schritt, Befehle mit «Schritt 2a»), «Gesamtbild aus Schritt …».
+
+**Recherche-Task**
+- Ein Fenster, dessen Einstellungen schon offen waren, zeigt die Wahl eines anderen Fensters, sobald man in den Block «Recherche-Task» kommt oder sich die Warteschlange ändert (vorher liess sich dort nicht zurück auf «Nur von Hand» stellen).
+
+**Englisch**
+- Vollständig übersetzt: «… sobald du fertig bist.», App-eigene Fehlertexte in «Recherche/Prüfung fehlgeschlagen: …» und «Fehler: …» (Muster übersetzen die eingefügte Meldung mit, Titel bleiben), die Fortschrittszeile von «Alle Lektionen erneuern → Sofort».
+
+**Nachprüfung (unabhängig):** kein kritischer Befund; behoben:
+- «Schritt 2a von 5» und «Gesamtbild aus Schritt 2a» blieben auf Englisch deutsch.
+- Ein langsames Nachlesen der Einstellungen, das vor dem Umstellen begann, konnte die alte Wahl zurückschreiben (Weg «schon so eingestellt»). Jetzt zählt die App die Umstellungen und verwirft ein älteres Lesen.
+- «Heute fällig»: Ein älteres Neuzeichnen, das später ankam, zeigte wieder die alte Zahl.
+- Bewusst gelassen: Jede Bewertung liest den Fortschritt für «Heute fällig» einmal frisch (nötig für eine richtige Zahl).
+
+**Tests:** 1757 grün, zwei volle Läufe hintereinander. Im echten Chrome nachgemessen: Fokus nach «Gesamtbild zeigen» (Menü), Taste F (Wiedergabe), Taste 3, Darstellung von «Echt ansehen».
