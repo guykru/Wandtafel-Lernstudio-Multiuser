@@ -8,7 +8,7 @@ import { renderScene } from "../src/scene.js";
 
 // --- Kreide (vier bekannte Befunde) ---
 // Tafel mit a (Benutzer), b (Host Pool), Pfeil ab und c (Speicher, weit weg). Satz 0: a; Satz 1: b und Pfeil; Satz 2: zurück zu a; Satz 3: c.
-function chalkBoard() {
+function chalkBoard({ now } = {}) {
   const raw = sampleLesson(); const st = raw.steps[0];
   st.scene.elements.push({ type: "box", id: "c", col: 5, row: 3, label: "Speicher" });
   st.lines.push({ text: "Der Benutzer wartet.", language: "de", reveal: [] }, { text: "Der Speicher liegt weit weg.", language: "de", reveal: ["c"] }, { text: "Der Benutzer ist fertig.", language: "de", reveal: [] });
@@ -16,7 +16,7 @@ function chalkBoard() {
   const textEl = win.document.createElement("div"); win.document.body.appendChild(textEl);
   for (const l of st.lines) { const p = win.document.createElement("p"); p.textContent = l.text; textEl.appendChild(p); }
   renderScene(svg, st.scene);
-  const n = createNarrator({ svg, textEl, mode: () => "story" });
+  const n = createNarrator({ svg, textEl, mode: () => "story", ...(now ? { now } : {}) });
   n.prepare(st, st.scene.elements);
   const ptr = () => svg.querySelector("g.pointer");
   const el = (id) => svg.querySelector(`[data-el="${id}"]`);
@@ -506,7 +506,7 @@ test("Oberfläche 2: Bildschritt – nach «Weiter» auf einer Markierung geht d
 });
 
 test("Oberfläche 3: Schmale Fenster – der Rahmen folgt der Kreide und rollt nicht sofort zum Ziel", async () => {
-  const b = chalkBoard(); const body = b.win.document.body;
+  let clock = 0; const b = chalkBoard({ now: () => clock }); const body = b.win.document.body; // Uhr von Erzähler und Kreide: steht, ausser der Test stellt sie
   Object.defineProperty(body, "scrollWidth", { configurable: true, get: () => 1000 });
   Object.defineProperty(body, "clientWidth", { configurable: true, get: () => 390 });
   body.getBoundingClientRect = () => ({ left: 0, right: 390, top: 0, bottom: 300, width: 390, height: 300 });
@@ -516,21 +516,18 @@ test("Oberfläche 3: Schmale Fenster – der Rahmen folgt der Kreide und rollt n
   let chalkAt = 700; b.ptr().getBoundingClientRect = rect(() => chalkAt, 30);
   b.n.line(1); b.n.line(2); b.n.line(3); b.n.word(3, 1, 900);
   await waitFor(() => body.scrollLeft > 300); // der Rahmen ist der Kreide zu c gefolgt
+  clock += 1000; // die Fahrt zu c ist zu Ende: die Kreide steht wirklich bei c (sonst stünde sie für ihre Uhr noch bei a, und der Weg zurück wäre 0)
   const start = body.scrollLeft;
-  // Die Uhr steht, solange die Kreide «unterwegs» ist (Uebergabe, «Wackliger Test»): Das Folgen endet nach der Dauer der Fahrt und zeigt dann
-  // das Ziel – im Browser ist die Kreide dann angekommen. Hier hält der Test sie künstlich fest; unter Last verstrich die Fahrzeit schon
-  // während der paar Bilder (gemessen: 483 ms bei 400 ms Fahrt), und der Rahmen rollte zu Recht zum Ziel.
-  const realNow = Date.now, frozen = realNow(); Date.now = () => frozen;
-  try {
-    b.n.line(4); b.n.word(4, 1, 900); // Erwähnung: weite Fahrt von c zurück zu a; die Kreide steht noch bei c
-    assert.equal(b.ptr().style.transform, b.at("a"));
-    const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? b.win.requestAnimationFrame(f) : r()); f(); });
-    await frames(4); // der Folger hat mehrmals nachgesehen
-    assert.equal(body.scrollLeft, start, "solange die Kreide noch im Bild ist, rollt nichts");
-    chalkAt = 300; await waitFor(() => body.scrollLeft < start && body.scrollLeft > 0); // unterwegs: der Rahmen geht mit
-    assert.ok(chalkAt - body.scrollLeft >= 40, "die Kreide bleibt mit Rand im Bild");
-  } finally { Date.now = realNow; }
-  chalkAt = 20; await waitFor(() => body.scrollLeft === 0); // angekommen: das Ziel steht im Bild
+  b.n.line(4); b.n.word(4, 1, 900); // Erwähnung: weite Fahrt von c zurück zu a; die Kreide steht noch bei c
+  assert.equal(b.ptr().style.transform, b.at("a"));
+  const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? b.win.requestAnimationFrame(f) : r()); f(); });
+  // Wacklig bis 2.12.2026: Erzähler und Kreide rechnen Fahrten in Uhrzeit. Unter Last dauerten vier Bilder länger als die Fahrt
+  // (dann zeigte der Folger das Ziel: «actual 8»), und ohne Millisekundenwechsel seit word(3) war der Weg zurück 0 («actual 0»).
+  await frames(4); // der Folger hat mehrmals nachgesehen
+  assert.equal(body.scrollLeft, start, "solange die Kreide noch im Bild ist, rollt nichts");
+  chalkAt = 300; await waitFor(() => body.scrollLeft < start && body.scrollLeft > 0); // unterwegs: der Rahmen geht mit
+  assert.ok(chalkAt - body.scrollLeft >= 40, "die Kreide bleibt mit Rand im Bild");
+  chalkAt = 20; await waitFor(() => body.scrollLeft === 0);
   b.n.stop();
 });
 test("Oberfläche 3: hineingezoomt rollt die Tafel nicht", () => {

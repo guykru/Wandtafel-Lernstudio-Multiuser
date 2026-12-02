@@ -1,6 +1,7 @@
 // Feste Texte der App: Beschriftungen und die Meldungen zu Fehlern.
 export const SOURCE_LABEL = { claude: "Claude-Wissen", document: "eigene Unterlage", website: "Website", research: "Recherche" };
 export const VOICE_LABEL = { claude: "Claude-Stimme", system: "Eingebaute Stimme", off: "Ohne Stimme" };
+export const CLAUDE_VOICE_LABEL = { buttery: "Weich (Standard)", airy: "Luftig", glassy: "Klar", rounded: "Rund" }; // Stimmen der Claude-Stimme
 export const MESSAGES = {
   no_sample: "Erzeugen ist hier nicht möglich. Öffne die App in Claude.",
   rate_limited: "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",

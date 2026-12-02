@@ -10,7 +10,7 @@ test("leere DB: listLessons → [], getSettings → Standard", async () => {
   const s = createStore(fakeDb());
   assert.equal(s.ready, true);
   assert.deepEqual(await s.listLessons(), []);
-  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" });
+  assert.deepEqual(await s.getSettings(), { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" });
   assert.deepEqual(DEFAULT_SETTINGS.voice, "claude");
 });
 test("saveLesson vergibt eine id und getLesson liest sie", async () => {
@@ -361,4 +361,13 @@ test("Sicherung: «Inhalt zugeklappt» (tocShown) wandert mit", async () => {
   const b = createStore(fakeDb());
   await b.importAll(JSON.parse(JSON.stringify(await a.exportAll())));
   assert.equal((await b.getSettings()).tocShown, true);
+});
+test("importAll: claudeVoice aus einer Sicherung nur mit erlaubtem Wert (2.12.2026)", async () => {
+  const b = createStore(fakeDb());
+  await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { claudeVoice: "glassy" } });
+  assert.equal((await b.getSettings()).claudeVoice, "glassy");
+  await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { claudeVoice: "evil" } });
+  assert.equal((await b.getSettings()).claudeVoice, "glassy");
+  await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { claudeVoice: 42 } });
+  assert.equal((await b.getSettings()).claudeVoice, "glassy");
 });

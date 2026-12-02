@@ -144,7 +144,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let voiceNotice = null;
   const VOICE_NOTES = {
     not_granted: "Vorlesen ist für diese App ausgeschaltet. Einschalten lässt es sich im Menü «Berechtigungen» des Artifacts; oder wähl im Menü «Mehr» die eingebaute Stimme.",
-    busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».",
+    busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».", probe: "Die Claude-Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.",
     invalid_argument: "Diesen Abschnitt kann die Claude-Stimme nicht vorlesen. Er läuft ohne Ton weiter; der Text steht auf dem Bildschirm.",
   };
   // Die Claude-Stimme wird nie von selbst durch die eingebaute ersetzt: Bei Limit oder Ausfall läuft die Lektion ohne Ton weiter und der Grund steht da.
@@ -156,7 +156,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     return VOICE_NOTES[code] ?? `Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig ${then}`;
   };
-  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
+  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, claudeVoice: () => state.settings.claudeVoice, wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
     onNotice: (code, info) => {
       const t = voiceText(code, info);
       if (voiceNotice) { voiceNotice(t); return; }
