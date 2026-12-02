@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 2.12.2026, nach Prüfung 14 (PR 89). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 2.12.2026, nach Prüfung 14 (PR 89, veröffentlicht). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,13 +16,13 @@ Stand: 2.12.2026, nach Prüfung 14 (PR 89). Dieses Dokument sagt der nächsten S
 
 ## Stand
 
-- `main` nach PR 89 (Prüfung 14). Veröffentlicht ist Version `1796216786-858a` (Prüfung 13, PR 87); PR 88 ändert nur CLAUDE.md und Doku.
+- `main` nach PR 89 (Prüfung 14). Veröffentlicht ist Version `1796219312-d0dd` (PR 89, am 2.12.2026 aus einem Chat).
 - Tests: 1757 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 
 ## Zu veröffentlichen
 
-- **PR 89** (Prüfung 14): geänderte Dateien in `src/` und `styles.css` (siehe `git diff 3f167e0..<Merge von PR 89> -- src styles.css`). Danach im Projekt die Dokumente «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen.
+- Nichts offen (PR 89 veröffentlicht, Projekt-Dokumente angeglichen).
 
 ## Hinweise für Prüfungen
 
