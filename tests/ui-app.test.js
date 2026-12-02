@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp as startAppRaw } from "../src/app.js";
-import { startStepwise } from "./helpers.js";
+import { startStepwise, waitFor } from "./helpers.js";
 const startApp = (o) => startStepwise(startAppRaw, o);
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
@@ -20,7 +20,8 @@ async function boot({ db = seeded(), hash = "", undoMs = 10000, before = () => {
   await tick();
   return { win, db, $: (s) => win.document.querySelector(s), $$: (s) => [...win.document.querySelectorAll(s)] };
 }
-const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+// Wartet auf Karte und Lektion statt fester Zeiten: unter Last dauert der Aufbau länger (Prüfung 11)
+const openL1 = async ($, win) => { await waitFor(() => $('svg.map [data-id="l1"]')); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => win.location.hash === "#lektion" && $('[data-act="next"]')); await tick(10); };
 const key = (win, k, opts = {}, target = win.document.body) => target.dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true, ...opts }));
 const nodes = (win) => [...win.document.querySelectorAll("svg.map .node")].map((n) => n.getAttribute("data-id")).sort();
 

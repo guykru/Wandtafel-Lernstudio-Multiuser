@@ -10,10 +10,18 @@ const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.g
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // chalk(): Einstellung «Bewegung der Kreide»: "soft" (gerader Weg, Dauer nach Weglänge) oder "arc" (hebt im Bogen ab).
+// Winkel, der «deg» entspricht und am nächsten bei «prev» liegt (beide in Grad; prev null: deg selbst).
+export function nearestAngle(prev, deg) {
+  if (prev === null || prev === undefined) return deg;
+  const diff = ((((deg - prev) % 360) + 540) % 360) - 180;
+  return prev + diff;
+}
+
 export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, on = false, boxes = new Map(), flies = [];
   let at = null; // wo die Kreide zuletzt stand (für Dauer und Bogen der nächsten Fahrt)
+  let hopFrozen = null; // Ziel einer in der Pause angehaltenen Fahrt zu einem Kasten
   let trip = null; // laufende Fahrt { from, to, t0, ms }: bei einer Umkehr unterwegs zählt der wirkliche Standort
   const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const whereNow = () => { if (!trip || !at) return at; const t = (Date.now() - trip.t0) / trip.ms; if (!(t < 1)) return at; const k = inOut(Math.max(0, t)); return [trip.from[0] + (trip.to[0] - trip.from[0]) * k, trip.from[1] + (trip.to[1] - trip.from[1]) * k]; };
@@ -78,7 +86,8 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   // Lage der Kreide: Sie liegt hinter ihrer Spitze. Beim Antippen eines Kastens zeigt sie nach rechts unten aus ihm heraus;
   // beim Pfeil liegt sie zurück auf seiner Seite, schräg nach unten wie eine schreibende Hand – sonst verdeckte sie am
   // Pfeilende die Beschriftung des Zielkastens (Rückmeldung Guy, 1.12.2026).
-  const aim = (ptr, deg) => { const r = ptr.querySelector("rect.chalk"); if (!r) return; r.setAttribute("transform", `rotate(${Math.round(deg)})`); r.style.transform = `rotate(${Math.round(deg)}deg)`; }; // CSS-Variante: dreht weich (styles.css)
+  // Der Winkel folgt dem kürzesten Weg vom bisherigen aus (CSS dreht sonst z. B. von 40° auf 305° um 265°, Prüfung 11).
+  const aim = (ptr, deg) => { const r = ptr.querySelector("rect.chalk"); if (!r) return; const prev = Number.parseFloat(r.dataset?.deg ?? r.getAttribute("data-deg") ?? ""); const d = Math.round(nearestAngle(Number.isFinite(prev) ? prev : null, deg)); r.setAttribute("data-deg", String(d)); r.setAttribute("transform", `rotate(${((d % 360) + 360) % 360})`); r.style.transform = `rotate(${d}deg)`; }; // CSS-Variante: dreht weich (styles.css)
   function trailing(seg) {
     const [x1, y1, x2, y2] = ends(seg);
     const back = Math.atan2(y1 - y2, x1 - x2) * 180 / Math.PI;
@@ -101,6 +110,9 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     svg.classList.add("narr-paused");
     const ptr = svg.querySelector("g.pointer");
     ptr?.querySelector(".lift")?.classList.remove("lifting"); // die Fahrt läuft zu Ende, der Bogen bliebe sonst angehalten in der Luft
+    land(); // fliegende Wörter landen sofort (Prüfung 11: ein Übergang lässt sich nicht anhalten)
+    // Fahrt zu einem Kasten: Die Kreide bleibt dort stehen, wo sie gerade ist (Prüfung 11; bisher fuhr sie in der Pause zu Ende).
+    if (!going && ptr && trip) { const p = whereNow(); hopFrozen = trip.to; trip = null; if (p) { ptr.style.transition = "none"; put(ptr, p[0], p[1]); at = p; } return; }
     if (!going || !ptr) return;
     if (trace) { win?.clearTimeout(trace); trace = null; }
     const g = going; going = null;
@@ -112,6 +124,8 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   function thaw() {
     svg.classList.remove("narr-paused");
     const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
+    // Angehaltene Fahrt zu einem Kasten: ohne Antippen am Ziel absetzen (das Antippen gehörte zum Ankommen; Nachprüfung 11), danach gleitet die nächste Fahrt wieder.
+    if (hopFrozen && ptr) { const to = hopFrozen; hopFrozen = null; ptr.classList.remove("tap"); put(ptr, to[0], to[1]); at = to; win?.setTimeout(() => { ptr.style.transition = ""; }, 0); }
     if (f && ptr && on) run(ptr, f.seg, f.from, f.ms);
   }
 

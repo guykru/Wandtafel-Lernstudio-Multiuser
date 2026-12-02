@@ -27,7 +27,8 @@ export function createScheduler({ mcp, taskId, trusted = () => true, timeoutMs =
       const code = e?.code;
       if (["timeout", "server_unavailable", "upstream_error"].includes(code)) return { state: "unclear" }; // vielleicht doch angekommen
       if (["server_not_connected", "needs_reauth", "selection_required", "server_not_found"].includes(code)) return { state: "not_connected" };
-      if (["approval_required", "not_in_manifest", "consent_required", "not_granted", "blocked_by_policy"].includes(code)) return { state: "needs_approval" };
+      if (code === "not_in_manifest") return { state: "no_permission" }; // die App hat das Werkzeug nicht im Manifest: Freigeben hilft nicht
+      if (["approval_required", "consent_required", "not_granted", "blocked_by_policy"].includes(code)) return { state: "needs_approval" };
       return { state: "failed" };
     } finally { clearTimeout(timer); }
   }
@@ -41,6 +42,7 @@ export function scheduleText(state) {
     no_mcp: "Umstellen ist in diesem Fenster nicht möglich.",
     not_connected: "Der Connector «Claude Code Remote» ist in diesem Fenster nicht verbunden.",
     unclear: "Unklar, ob der Zeitplan umgestellt wurde. Wähl die gewünschte Einstellung in ein paar Minuten nochmals.",
+    no_permission: "Die App hat keine Berechtigung, den Zeitplan des Tasks zu ändern (update_trigger, siehe EINRICHTUNG.md).",
     needs_approval: "Das Umstellen braucht deine Freigabe. Öffne die App im Hauptfenster von Claude und versuch es nochmals; dort fragt Claude nach.",
   }[state] ?? "Umstellen hat nicht geklappt. Versuch es später nochmals.";
 }
@@ -48,8 +50,15 @@ export function scheduleText(state) {
 function zurichDay(d) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Zurich" }).format(d); }
 
 // Zeile unter der Wahl: wann der Task das nächste Mal von selbst läuft.
-export function scheduleLine(auto, now = new Date()) {
+// server: Zeitpunkt, den der Task beim Umstellen gemeldet hat (ISO). Er gilt, solange er in der Zukunft liegt; der Server legt den Lauf
+// auf eine Minute nach eigener Wahl (z. B. 13:08 statt 13:00).
+export function scheduleLine(auto, now = new Date(), server = "") {
   if (!auto) return "Nächster automatischer Lauf: keiner";
+  const s = Date.parse(server ?? "");
+  if (Number.isFinite(s) && s > now.getTime()) {
+    const at = new Date(s), day = zurichDay(at) === zurichDay(now) ? "heute" : zurichDay(at) === zurichDay(new Date(now.getTime() + 86400000)) ? "morgen" : null;
+    if (day) return `Nächster automatischer Lauf: ${day} um ${formatRun(at)}`;
+  }
   const at = nextRun(now);
   const day = zurichDay(at) === zurichDay(now) ? "heute" : "morgen";
   return `Nächster automatischer Lauf: ${day} kurz nach ${formatRun(at)}`;

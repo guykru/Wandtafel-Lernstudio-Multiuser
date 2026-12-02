@@ -72,7 +72,7 @@ test("Klick auf «Aktualisieren»: der Lauf startet sofort, Knopf und Meldung sa
 test("Klick ohne möglichen Sofortstart: wie bisher «Als Nächstes an der Reihe» mit Erklärung, kein Balken", async () => {
   const a = await app({});
   a.$('[data-act="research"]').click();
-  await waitFor(() => a.$('[data-act="research"]').textContent === "Als Nächstes an der Reihe");
+  await waitFor(() => a.$('[data-act="research"]').textContent === "Jetzt starten"); // «Nur von Hand»: nochmals startbar (Prüfung 11)
   await waitFor(() => /Der Auftrag steht in der Warteschlange\. Sofort starten ist in diesem Fenster nicht möglich/.test(a.win.document.body.textContent));
   assert.equal(a.$("#research-progress").hidden, true);
 });

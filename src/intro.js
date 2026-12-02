@@ -22,7 +22,7 @@ const GUIDE = [
     "Jede Lektion ist ein Kasten; Unterthemen hängen mit Linien an ihrem Hauptthema. Der Balken zeigt, wie viel du gesehen hast.",
     "Gelber Rahmen: gründlich recherchiert. Gestrichelt: Schnellversion. Blatt-Symbol unten links: aus einer eigenen Unterlage. Gelbe Scheibe mit Haken: alle Schritte gesehen.",
     "Das Suchfeld findet Titel und – ab drei Buchstaben – Stellen im Inhalt. Cmd+K öffnet die Suche von überall.",
-    "«Karte aufräumen» ordnet alles neu, verwandte Themen nebeneinander. «Als Liste» zeigt die Lektionen nach Thema.",
+    "«Tafel aufräumen» ordnet alles neu, verwandte Themen nebeneinander. «Als Liste» zeigt die Lektionen nach Thema.",
     "Löschen: Papierkorb an der Lektion (Maus darüber, auf Touch lange drücken) oder Taste Entf. 10 Sekunden lang lässt es sich rückgängig machen. «Lektionen löschen» markiert mehrere auf einmal.",
     "Darunter: Lernpfade, die letzten 7 Tage, deine Merkliste und Tipps, was du als Nächstes lernen könntest.",
   ]],
@@ -37,6 +37,7 @@ const GUIDE = [
     "«Lernen»: Modus und Version – «Klar strukturiert» erklärt wörtlich und mit festem Aufbau.",
     "«Neue Lektionen»: dein Vorwissen und deine Interessen, damit Claude passende Vergleiche wählt.",
     "«Stimme und Wiedergabe»: Claude-Stimme oder eingebaute Stimme, Tempo, und ob Lektionen am Stück oder Schritt für Schritt laufen.",
+    "«Recherche-Task»: Der Task recherchiert gründlich und braucht dafür viel Claude-Kontingent. Standard ist «Nur von Hand»: Er läuft nur, wenn du ihn anstösst; «Jetzt abarbeiten» arbeitet die Warteschlange ab. Wahlweise «Automatisch alle 3 Stunden».",
     "«Daten und Technik»: Lade regelmässig eine Sicherung herunter. Die Lektionen liegen sonst nur in dieser App.",
   ]],
 ];

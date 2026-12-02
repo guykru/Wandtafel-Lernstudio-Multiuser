@@ -1085,3 +1085,6 @@ svg.board.mini .el.what-wrong text { text-decoration: line-through; }
 /* Einstellungen → Recherche-Task: Zeile zum nächsten automatischen Lauf unter der Wahl */
 .task-next { display: block; margin-top: 4px; }
 .task-next[hidden] { display: none; }
+
+/* Mit aria-disabled gesperrte Knöpfe (behalten den Fokus, Prüfung 11) sehen gesperrt aus */
+button[aria-disabled="true"] { opacity: .55; cursor: default; }

@@ -32,7 +32,8 @@ test("Umschalten: ohne Task, ohne Bestätigung, ohne Connector oder mit Fehler w
   assert.equal((await createScheduler({ mcp: ok, taskId: () => ID, trusted: () => false }).set(true)).state, "task_changed");
   assert.equal((await createScheduler({ mcp: null, taskId: () => ID }).set(true)).state, "no_mcp");
   const fail = (code) => createScheduler({ mcp: { callTool: async () => { throw { code }; } }, taskId: () => ID }).set(true);
-  assert.equal((await fail("not_in_manifest")).state, "needs_approval");
+  assert.equal((await fail("not_in_manifest")).state, "no_permission"); // Prüfung 11: Freigeben hilft hier nicht
+  assert.equal((await fail("approval_required")).state, "needs_approval");
   assert.equal((await fail("server_not_connected")).state, "not_connected");
   assert.equal((await fail("tool_error")).state, "failed");
   const hang = createScheduler({ mcp: { callTool: () => new Promise(() => {}) }, taskId: () => ID, timeoutMs: 20 });

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { startApp } from "../src/app.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
-import { sampleLesson } from "./helpers.js";
+import { sampleLesson, waitFor } from "./helpers.js";
 
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
 const NOW = new Date("2026-11-30T09:00:00Z");
@@ -14,7 +14,9 @@ async function open(extra = {}, settings = { autoPlay: false, voice: "off", mode
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
   await tick();
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
-  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
+  await waitFor(() => $('svg.map [data-id="l1"]')); // unter Last dauert der Aufbau länger (Prüfung 11)
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => win.location.hash === "#lektion" && $('[data-act="next"]')); await tick(10);
   return { $, $$, win };
 }
 

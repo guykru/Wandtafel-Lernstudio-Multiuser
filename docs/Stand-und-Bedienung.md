@@ -14,7 +14,7 @@ Stand: 1.12.2026 (zuletzt: Prüfung 9). Dieses Dokument beschreibt, was die App 
 - Mockups Kopf der Lektion (A, B, C; gebaut ist B mit Abzeichen): https://claude.ai/artifact/GtxZqPnPcHi2hco8fFUPgN
 - Mockup Einstellungen aufgeräumt (gebaut): https://claude.ai/artifact/WnEZrGeW8eC6e9ZVcf1sR1
 - Mockups Ausprobieren (A, B; gebaut ist A): https://claude.ai/artifact/E4UoeNFTh7FwkbuiieKZnx
-- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen und hat seit Prüfung 5 strengere Sicherheitsregeln (nur lessons, queue, queueText, progress schreiben; keine anderen Werkzeuge; keine Daten an fremde Adressen). Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
+- Geplanter Task «Wandtafel Warteschlange»: seit 2.12.2026 standardmässig nur von Hand (umschaltbar auf alle 3 Stunden von 7 bis 22 Uhr unter Einstellungen → «Recherche-Task», siehe «Neuerungen»), recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen und hat seit Prüfung 5 strengere Sicherheitsregeln (nur lessons, queue, queueText, progress schreiben; keine anderen Werkzeuge; keine Daten an fremde Adressen). Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
 
 ## Zwei Modi
 
@@ -48,7 +48,7 @@ Umschalten unter Einstellungen → «Aussehen» → «Kopfbereich der Landkarte�
 
 | Fassung | Aufbau |
 |---|---|
-| **Kompakt (Standard)** | Zuoberst eine Zeile: gefüllter Knopf «+ Neue Lektion», Suchfeld, Zoom, «Ganze Karte», «Karte aufräumen», «Als Liste». «Neue Lektion» klappt die Eingabe auf und zu. «Weiterlernen» ist eine schmale Zeile darunter. Ohne Lektionen ist die Eingabe offen – auch nachdem die letzte Lektion gelöscht wurde |
+| **Kompakt (Standard)** | Zuoberst eine Zeile: gefüllter Knopf «+ Neue Lektion», Suchfeld, Zoom, «Ganze Tafel», «Tafel aufräumen», «Als Liste». «Neue Lektion» klappt die Eingabe auf und zu. «Weiterlernen» ist eine schmale Zeile darunter. Ohne Lektionen ist die Eingabe offen – auch nachdem die letzte Lektion gelöscht wurde |
 | Ausführlich | Die Eingabe ist immer sichtbar, darunter die Zeile mit den Werkzeugen. «Weiterlernen» steht rechts neben den Quellen |
 
 Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
@@ -78,8 +78,8 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Ein Thema, das schon anderswo hängt, steht an weiteren Stellen nur als markierter Verweis: «↪ Titel – steht schon unter: Elternthema».
 - **Kreise:** Verbinden sich Lektionen im Kreis, wird der Kreis an einer Stelle aufgetrennt. Führt von ausserhalb eine Verbindung in den Kreis, wird dort getrennt: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
 - Die flachen Sortierungen Titel, «Zuletzt gelernt» und Fortschritt bleiben wählbar.
-- In der Liste stehen Sortierung und «Als Karte» rechts, wie «Als Liste» auf der Karte (auch auf schmalen Fenstern).
-- **«Karte aufräumen»** ordnet Bäume neu an, Kinder unter den Eltern. Seit 30.11.2026 stehen verwandte Hauptthemen nebeneinander statt alphabetisch: verwandt sind Themen mit gemeinsamen Wörtern in Titel, Begriffen und Tipps oder mit einer Verbindung zwischen den Bäumen. Ohne Claude-Aufruf, bei gleichen Lektionen immer dieselbe Anordnung.
+- In der Liste stehen Sortierung und «Als Tafel» rechts, wie «Als Liste» auf der Karte (auch auf schmalen Fenstern).
+- **«Tafel aufräumen»** ordnet Bäume neu an, Kinder unter den Eltern. Seit 30.11.2026 stehen verwandte Hauptthemen nebeneinander statt alphabetisch: verwandt sind Themen mit gemeinsamen Wörtern in Titel, Begriffen und Tipps oder mit einer Verbindung zwischen den Bäumen. Ohne Claude-Aufruf, bei gleichen Lektionen immer dieselbe Anordnung.
 - Auf schmalen Fenstern behält die Karte eine lesbare Mindestgrösse und lässt sich im Rahmen verschieben.
 
 ### Landkarte: unterer Teil (seit 30.11.2026, Mockup A)
@@ -314,7 +314,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - Der geplante Task bearbeitet alle offenen Einträge in einem Lauf. Bricht ein Lauf vorher ab (Limit, Länge), startet die App ihn erneut, solange das Fenster offen ist und noch etwas offen ist.
 - Während des Abarbeitens heisst der Knopf «Abarbeiten anhalten». Ein Lauf ohne Fortschritt beendet das Abarbeiten mit einer Meldung; am Schluss steht «abgearbeitet», bei Fehlern mit deren Anzahl.
 - Scheitert der Task am Nutzungslimit des Kontos, bleibt alles in der Warteschlange stehen, bis das Limit wieder frei ist.
-- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag (seit 1.12.2026 zuerst Aufträge mit Vorrang aus einer Lektion) und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (regulär alle 3 Stunden und von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
+- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag (seit 1.12.2026 zuerst Aufträge mit Vorrang aus einer Lektion) und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (z. B. zwei Starts von Hand oder ein automatischer und einer von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
 - Arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab. Ein Eintrag, der gut 45 Minuten ohne jede Änderung auf «in Arbeit» hängt, blockiert nicht (siehe «Änderungen vom 1.12.2026»). Höchstens 10 Startversuche je Klick. Ein hängender Start gilt nach 20 Sekunden als unklar.
 - Ist das Fenster geschlossen, macht erst der nächste reguläre Lauf weiter.
 

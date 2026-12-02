@@ -91,6 +91,8 @@ const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.g
 const visible = (g) => !!g && !g.classList.contains("hidden") && !g.classList.contains("gone");
 
 // mode(): gewählte Einstellung; tr: Übersetzung für Texte an der Tafel; onReplay(k): Satz k nochmals sprechen (calm).
+const boardsOf = new WeakMap(); // Dokument → Tafeln mit Fokus-Lauschern
+
 export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) => t, onReplay = () => {}, chalk }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, now = "classic", cur = -1, spans = [], said = [], shown = new Set(), mentioned = new Set(), aim = null, replaying = false, waiting = null; // waiting: Animation des Satzes, die auf ihr Ziel wartet
@@ -180,6 +182,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
   }
   const fromText = (ev) => ev.target?.closest?.("[data-link]") ?? (ev.target?.matches?.("button") ? ev.target.querySelector("[data-link]") : null);
   const fromBoard = (ev) => ev.target?.closest?.("[data-el]");
+  const mine = []; // eigene Lauscher am Dokument
   for (const [type, on] of [["mouseover", true], ["mouseout", false], ["focusin", true], ["focusout", false]]) {
     textEl.addEventListener(type, (ev) => light(fromText(ev)?.getAttribute("data-link"), on));
     if (type.startsWith("mouse")) { svg.addEventListener(type, (ev) => light(fromBoard(ev)?.getAttribute("data-el"), on)); continue; }
@@ -192,7 +195,12 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
       if (svg.contains(ev.target)) light(fromBoard(ev)?.getAttribute("data-el"), on);
     };
     doc.addEventListener(type, onDoc);
+    mine.push([type, onDoc]);
   }
+  // Ohne jedes Fokus-Ereignis räumten die Lauscher sich nie weg und hielten alte Tafeln fest (Prüfung 11):
+  // jede neue Tafel entfernt die Lauscher der Tafeln, die nicht mehr im Dokument stehen.
+  const others = (boardsOf.get(doc) ?? []).filter((b) => { if (b.svg.isConnected) return true; for (const [t, fn] of b.mine) doc.removeEventListener(t, fn); return false; });
+  boardsOf.set(doc, [...others, { svg, mine }]);
 
   return {
     // Neuer Schritt (nach dem Zeichnen und dem Text): Plan, Farbtöne, Wörter.

@@ -1,6 +1,5 @@
 // Idee 1 «Die Frage wird zur Tafel»: Die Antwort steht als Entwurf in der Lektion (nach dem aktuellen Schritt) und läuft wie jeder Schritt.
 // «Als Abzweigung anhängen» speichert sie (Schritt «3a»), «Verwerfen» stellt die Lektion wieder her. Der Entwurf schreibt keinen Fortschritt.
-import { sceneOf } from "./schema.js";
 
 // Nummer eines Schritts im Inhalt: Abzweigungen heissen nach dem Schritt davor «3a», «3b».
 export function stepLabel(lesson, i) {
@@ -9,13 +8,10 @@ export function stepLabel(lesson, i) {
   for (let k = 0; k <= i && k < steps.length; k++) { if (steps[k]?.branch) letter++; else { n++; letter = 0; } }
   return steps[i]?.branch ? `${Math.max(1, n)}${String.fromCharCode(96 + Math.min(26, letter))}` : String(n);
 }
-// Fügt die Antwort bei «at» ein. Zeichnete der folgende Schritt auf der Tafel davor weiter, wird er eigenständig (mit allem, was dort stand),
-// damit die Antwort nicht in seiner Tafel erscheint.
+// Fügt die Antwort bei «at» ein. Der folgende Schritt zeichnet weiter auf der Tafel davor: sceneOf überspringt Abzweigungen,
+// die Antwort erscheint also nicht in seiner Tafel (Prüfung 11; bisher wurde er dafür flachgelegt).
 export function insertBranch(lesson, at, answer) {
   const steps = [...lesson.steps];
-  let k = at; while (steps[k]?.image) k++; // Bildschritte dazwischen zeichnen nichts; massgebend ist der nächste Tafelschritt
-  const next = steps[k];
-  if (next?.builds) { const { builds: _b, ...rest } = next; steps[k] = { ...rest, scene: { elements: sceneOf(lesson, k).elements } }; }
   steps.splice(at, 0, ...answer);
   return { ...lesson, steps };
 }

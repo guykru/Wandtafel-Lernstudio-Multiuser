@@ -9,6 +9,22 @@ const NO_START = 10 * 60000; // beginnt ein Lauf so lange nicht sichtbar und än
 const STUCK = STALE_MS + 60000; // ändert sich so lange gar nichts (ein Eintrag hängt auf «working»), ist der Lauf vorbei; erst dann übernimmt der Task den Eintrag wieder
 const MAX_ATTEMPTS = 10;     // Startversuche je «Jetzt abarbeiten» (jeder zählt, auch «unclear»): kein endloses Neustarten
 
+import { runText } from "./queue-run.js";
+
+// Text zum Stand von «Jetzt abarbeiten» (Wandtafel und Einstellungen). next: Text zum nächsten regulären Lauf oder "".
+export function drainMessage(st, next = "") {
+  if (!st) return "";
+  const left = (st.open ?? 0) + (st.working ?? 0);
+  return {
+    running: st.runs ? `Arbeitet alles ab: Lauf ${st.runs}, noch ${left} offen. Lass dieses Fenster offen, bis alles erledigt ist.`
+      : `Arbeitet alles ab: Ein Lauf ist schon unterwegs und arbeitet alles ab. Noch ${left} offen; lass dieses Fenster offen.`,
+    done: st.failed ? `Die Warteschlange ist abgearbeitet, ${st.failed} mit Fehler.` : "Die Warteschlange ist abgearbeitet.",
+    stalled: `Ein Lauf hat nichts abgearbeitet; das Abarbeiten hört hier auf. Noch ${st.open ?? 0} offen.`,
+    stopped: "Abarbeiten angehalten. Ein Lauf, der schon arbeitet, bearbeitet trotzdem noch alle wartenden Einträge.",
+    limit: `Nach mehreren Starts hört das Abarbeiten hier auf. Noch ${st.open ?? 0} offen; «Jetzt abarbeiten» startet es erneut.`,
+  }[st.kind] ?? runText(st.result, next);
+}
+
 export function createDrain({ fire, counts, now, onState = () => {} }) {
   let on = false, waiting = false, firedAt = 0, lastBusy = 0, lastChange = 0, sig = "", seen = false, adopted = false, revived = false, away = new Map(), before = new Set(), errAtStart = 0, runs = 0, attempts = 0;
   const sigOf = (c) => `${c.open}|${c.working}|${c.error ?? 0}|${(c.openIds ?? []).join(",")}`;
