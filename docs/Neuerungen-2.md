@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: Prüfung 14). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 2.12.2026 (zuletzt: Prüfung 15). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -202,3 +202,41 @@ In Claude Code: drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen 
 - Bewusst gelassen: Jede Bewertung liest den Fortschritt für «Heute fällig» einmal frisch (nötig für eine richtige Zahl).
 
 **Tests:** 1757 grün, zwei volle Läufe hintereinander. Im echten Chrome nachgemessen: Fokus nach «Gesamtbild zeigen» (Menü), Taste F (Wiedergabe), Taste 3, Darstellung von «Echt ansehen».
+
+## Prüfung 15 (2.12.2026, PR 92)
+
+In Claude Code: drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lektion, Tafel, Kreide und Oberfläche im echten Chrome), danach ein unabhängiger Nachprüfer über den ganzen Branch. Kein kritischer Befund. Alle Befunde sind behoben, jeder mit einem Test, der den Fehler zuerst zeigte (`tests/pruefung15.test.js`, dazu P15-Tests in älteren Dateien). Erstmals im Browser gemessen: echtes Browser-Vollbild (Knopf, F, Escape, Verlassen von aussen, schnelles Umschalten: alles in Ordnung) und «Ablauf abspielen». Wo dieser Abschnitt älteren widerspricht, gilt dieser.
+
+**Daten und Speicher**
+- Ein hängendes Lesen der Einstellungen blockierte jedes spätere Speichern in diesem Fenster (Design, Tempo, Recherche-Task …). Das Lesen gibt seine Reihe jetzt nach 3 s frei.
+- Quellen einer Prüfung «Aktuelle Probleme» (Kennung `check`) machen eine herabgestufte Lektion (Schritte nur auf Wikipedia/Reddit gestützt) nicht mehr wieder zu «recherchiert»; sie belegen nur Probleme und Praxis.
+- Eigene Änderungen (Abzweigung, Markierung, Bildschritt) und «Neu erzeugen» prüfen vor dem Schreiben den gespeicherten Stand: Wurde die Lektion inzwischen anderswo geändert oder gelöscht, wird nichts überschrieben bzw. nichts neu angelegt («Die Lektion wurde inzwischen geändert/gelöscht …»).
+- Gleichnamige Bildschritte («Bild») werden beim Abgleich über ihr Bild zugeordnet (Position und Gesehenes landeten sonst beim falschen Schritt).
+- Sperrliste: auch stackapps.com, wikipedia.de, Wikidata, Wikimedia Commons, Wikiversity u. a., Kopien bei archive.today (auch mit mehreren Pfadteilen und www.) und im Google-Cache (auch kodiert).
+- Englisch: «Du siehst sie, sobald du die Lektion neu öffnest.»; der Hinweis «Möglicherweise war das Nutzungslimit erreicht.» erscheint auch bei englischen Lektionen («Aborted several times.»).
+- Sicherung einlesen: Nach «Einlesen» und «Abbrechen» bleibt der Fokus beim Feld der Sicherung.
+
+**Lernen und Üben**
+- Nach «Für heute ist alles wiederholt» tun Leertaste, G und N nichts mehr (vorher Absturz und ein falscher Kartenstand in der Datenbank).
+- Ein Doppelklick überspringt «Wirklich löschen» nicht mehr (eigene Karte, Notiz), beantwortet in Multiple Choice nicht die nächste Frage und verlässt den Abschluss der Fünf-Minuten-Runde nicht.
+- Karteneditor: Bearbeiten in mehrzeiligen Feldern; Zeilenumbrüche bleiben (vorher klebten Wörter zusammen und der Kartenstand ging verloren).
+- Fokus bleibt nach «Wiederholen» in «Heute fällig» und am Ende einer Wiederholung nach dem Wechsel zu «Entdecken»; «Troubleshooting-Weg erklären» und «Nur Probleme und Praxis prüfen» behalten den Fokus (aria-disabled).
+
+**Lektion, Tafel und Oberfläche**
+- Menü «Mehr» ragte bei rund 760–820 px Breite (iPad hochkant) links aus dem Fenster. Jetzt öffnet es dann nach rechts, auch nach Drehen des Geräts; im Browser bei 600–1300 px gemessen.
+- Taste F auf einem Bedienelement, das der Vollbildmodus verbirgt (Inhalt, Kopfzeile, Lektion löschen …): Der Fokus geht auf «Vollbild beenden».
+- Ablauf am Schrittende und «Ablauf abspielen» auf schmalen Fenstern: Der Rahmen folgt dem Punkt wie der Kreide (höchstens 40 px je Bild, kein Sprung); wer von Hand rollt, behält den Rahmen. Gemessen bei 390 px: «Ablauf abspielen» vorher 89 von 180 Bildern ausserhalb, jetzt 0; am Schrittende 8 von 180 (während der Rahmen zur ersten Station rollt).
+- Kommt eine Antwort als Entwurf an die Tafel, liegt der Fokus auf der Wiedergabe (vorher auf der Seite).
+- «Ablauf abspielen» während des Ablaufs am Schrittende: «Wiedergabe» geht danach zum nächsten Schritt, wenn es ohnehin weiterginge (vorher begann derselbe Schritt von vorn).
+- Pause: Die Kreide bleibt auch in ihrer Drehung stehen und dreht danach weiter (gemessen: Pause bei 72° auf dem Weg zu 145°, keine laufende Bewegung).
+- «Ruhige Darstellung», Animationen aus und «Bewegung reduzieren»: über eine ganze Lektion bei 1200 und 390 px keine einzige laufende Animation.
+
+**Nachprüfung (unabhängig):** behoben:
+- Die erste Korrektur der Kreiden-Drehung wirkte nicht (der Winkel wurde erst nach dem Anhalten gemessen und zeigte schon das Ziel).
+- Das Folgen des Ablauf-Punkts zog den Rahmen zurück, wenn man von Hand rollte.
+- «Wiedergabe» nach «Ablauf abspielen» ging auch ohne Autoplay und «am Stück» zum nächsten Schritt.
+- Weitere Umwege an der Sperrliste vorbei; Richtung des Menüs «Mehr» beim Drehen.
+
+**Offen (Entscheid Guy):** Die Pause hält den Ablauf am Schrittende nicht an (so seit Prüfung 8 gewollt und getestet; die Kreide dagegen hält an). Soll auch der Ablauf anhalten?
+
+**Tests:** 1781 grün, zwei volle Läufe hintereinander.

@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 2.12.2026, nach Prüfung 14 (PR 89, veröffentlicht). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 2.12.2026, nach Prüfung 15 (PR 92). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,33 +16,29 @@ Stand: 2.12.2026, nach Prüfung 14 (PR 89, veröffentlicht). Dieses Dokument sag
 
 ## Stand
 
-- `main` nach PR 89 (Prüfung 14). Veröffentlicht ist Version `1796219312-d0dd` (PR 89, am 2.12.2026 aus einem Chat).
-- Tests: 1757 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 92 (Prüfung 15). Veröffentlicht ist Version `1796219312-d0dd` (PR 89); PR 92 ist noch nicht veröffentlicht.
+- Tests: 1781 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 
 ## Zu veröffentlichen
 
-- Nichts offen (PR 89 veröffentlicht, Projekt-Dokumente angeglichen).
+- **PR 92** (Prüfung 15): alle geänderten Dateien in `src/` und `styles.css` seit `d1ff789` (`git diff --name-only d1ff789..<Merge von PR 92> -- src styles.css`). Danach im Projekt die Dokumente «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen.
 
 ## Hinweise für Prüfungen
 
 - Browser-Harness für Messungen (nicht im Repository): Python-Playwright mit `channel="chrome"`, lokaler Server aus dem Repository, `index.html` ausliefern, `window.claude` per Init-Script durch Attrappen für Datenbank, Claude und Stimme ersetzen, je Bild z. B. `getComputedStyle(ptr).transform` und `scrollLeft` aufzeichnen.
-- Prüfung 13 und 14 haben nicht gemessen: echtes Browser-Vollbild, Systemstimme, «Ablauf abspielen» am Schrittende, echte Touch-Geräte.
+- Prüfung 15 hat Browser-Vollbild und «Ablauf abspielen» gemessen. Weiterhin nicht gemessen: Systemstimme, echte Touch-Geräte.
+- Messskripte von Prüfung 15 (nicht im Repository): Menü «Mehr» über 600–1300 px, Ablauf-Punkt im Rahmen bei 390 px, keine Bewegung in der Pause bzw. in den ruhigen Modi.
 
 ## Offene Punkte für Guy
+
+- **Pause und Ablauf am Schrittende (Prüfung 15):** Die Pause hält den wandernden Punkt am Schrittende nicht an (so seit Prüfung 8 gewollt), die Kreide schon. Soll auch der Ablauf anhalten?
 
 - **Abschlusskarte:** Der Text heisst jetzt «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder», weil neue Karten im Modus «Lernen» sofort fällig sind. Sollen neue Karten wirklich erst ab morgen kommen, wäre das eine Änderung des Verhaltens: Entscheid offen.
 - **Schmale Fenster:** Der Rahmen der Tafel folgt neu der Kreide (statt sofort zum Ziel zu rollen). Im Browser gemessen, auf einem echten iPad oder Handy noch nicht angesehen.
 - Weg 2: Entscheide noch offen.
 - Mockup-Artefakte «Mockup Erklärtext» und «Mockup Recherche-Task in den Einstellungen» (https://claude.ai/artifact/Xfd4JSBP94dJMK63oYKrBz) bestehen noch.
 
-## Nächstes Vorhaben: Prüfung 15 (in Claude Code, Auftrag Guy vom 2.12.2026)
+## Nächstes Vorhaben
 
-«Die App nochmals unabhängig prüfen und alle Probleme beheben.» Vorgehen wie Prüfung 13 und 14 (siehe «Neuerungen 2»):
-
-1. Drei unabhängige Prüfer (Subagenten, Opus) parallel, nur lesen, je ein Bereich: Daten, Speicher und Erzeugen; Lernen und Üben; Lektion, Tafel, Kreide und Oberfläche (im echten Browser). Bericht mit Schwere, Stelle, Beleg und Vorschlag.
-2. Besonders ansehen, was in Prüfung 13 und 14 neu kam: `store.saveEdit`, `store.remapSeen`, `stepMap`, Quellen mit Kennung `check`, «Gewusst» einmal pro Tag, Rahmen folgt der Kreide auf schmalen Fenstern, Zähler der Umstellungen beim Recherche-Task.
-3. Nachholen, was bisher nicht gemessen wurde, soweit im Browser möglich: Browser-Vollbild, «Ablauf abspielen» am Schrittende.
-4. Alle Befunde beheben, je mit Test (rot → grün) in `tests/pruefung15.test.js`; Darstellung und Bewegung im Browser nachmessen.
-5. Unabhängiger Nachprüfer über den ganzen Branch, dessen Befunde ebenfalls beheben.
-6. Volle Suite zweimal grün, PR auf `main`, `docs/Neuerungen-2.md` (Abschnitt «Prüfung 15») und dieses Dokument nachführen, unter «Zu veröffentlichen» die PR-Nummer eintragen und Guy «Veröffentlichen: PR N» melden.
+Keines festgelegt. Prüfung 15 ist erledigt (PR 92).
