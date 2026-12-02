@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen
 
-Stand: 1.12.2026 (zuletzt: Entdecken und Lernen). Fortsetzung von «Wandtafel Lernstudio – Stand und Bedienung» (am 1.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben): Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026. Wo dieses Dokument dem älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen.md`.
+Stand: 2.12.2026 (zuletzt: Recherche-Task nur von Hand). Fortsetzung von «Wandtafel Lernstudio – Stand und Bedienung» (am 1.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben): Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026. Wo dieses Dokument dem älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen.md`.
 
 ## Erzählmodus (30.11.2026)
 
@@ -260,3 +260,17 @@ Ein unabhängiger Lerntest prüfte, ob die neuen Funktionen beim Verstehen helfe
 
 - **Entscheid Guy:** Die Übersicht mit allen Lektionen heisst in der Navigation und in allen deutschen Texten «Wandtafel» (z. B. «Zur Wandtafel», «Öffne zuerst eine Lektion auf der Wandtafel.», Anleitung «3. Die Wandtafel»). Die englische Oberfläche sagt weiterhin «Map». Ältere Abschnitte dieses Dokuments verwenden noch «Landkarte»; gemeint ist dieselbe Ansicht.
 - Technik: reine Textänderung in `src/` und `README.md`; Adresse `#karte` bleibt. Test: `tests/wandtafel-name.test.js`.
+
+## Recherche-Task nur von Hand (2.12.2026, PR 78)
+
+- **Entscheid Guy:** Der geplante Task läuft nicht mehr automatisch, weil jeder Lauf viel Nutzung braucht. Standard ist «Nur von Hand». Sein Zeitplan steht seit 2.12.2026 auf `CRON_TZ=Europe/Zurich 0 0 29 2 *` (nächster Termin 29.2.2028). Ganz abschalten geht nicht, ohne den Start von Hand zu gefährden. Modell bleibt Opus 5.5.
+- **Einstellungen → «Recherche-Task»** (neuer Abschnitt, Mockup vom 2.12.2026):
+  - Wahl «Nur von Hand» oder «Automatisch alle 3 Stunden» (7, 10, 13, 16, 19 und 22 Uhr).
+  - Unter der Wahl: «Nächster automatischer Lauf: keiner» bzw. «heute/morgen kurz nach HH:MM».
+  - Zähler der Warteschlange (wartet, in Arbeit, mit Fehler) und «Jetzt abarbeiten» (arbeitet wie auf der Wandtafel die ganze Warteschlange ab; gesperrt, wenn nichts wartet).
+  - Scheitert das Umstellen (Freigabe, Connector), bleibt die bisherige Wahl und eine Meldung sagt warum. Nach einem Zeitlimit heisst es «Unklar, ob der Zeitplan umgestellt wurde»: dann die gewünschte Wahl später nochmals treffen.
+- **Anderswo:** Ein wartender Auftrag zeigt bei «Nur von Hand» «Wartet auf «Jetzt abarbeiten»» statt «nächster Lauf kurz nach …». Meldungen nennen dann keinen nächsten Lauf. «Gründlich recherchieren» startet den Task wie bisher sofort.
+- **Technik:** Die App hat zusätzlich die Berechtigung `update_trigger` (Connector «Claude Code Remote»). Sie schickt nur Task-ID, Zeitplan und Modell, nie den Auftragstext, und nur für eine auf dem Gerät bestätigte Task-ID. Die Wahl steht in `settings.taskAuto` (Standard `false`, geht nicht in die Sicherung). Der Task wird zum Anzeigen nicht abgefragt (die Abfrage liefert jedes Mal den ganzen Auftragstext); die Zeit rechnet die App aus den festen Zeiten. Dateien: `src/task-schedule.js`, `src/task-box.js`. Tests: `tests/task-schedule.test.js`, Recherche-Task-Tests in `tests/app.test.js`.
+- «Alle Lektionen erneuern → Über die Warteschlange» verweist für den Rest nach einem Limit auf «Jetzt abarbeiten».
+- EINRICHTUNG.md: neue Tasks werden «nur von Hand» angelegt.
+- Offen (Review, klein): Zähler und Zeile zum nächsten Lauf werden nur beim Öffnen und nach einer Aktion neu berechnet; zwei gleichzeitig offene Einstellungen könnten parallel umstellen.

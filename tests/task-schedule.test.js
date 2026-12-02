@@ -36,7 +36,8 @@ test("Umschalten: ohne Task, ohne Bestätigung, ohne Connector oder mit Fehler w
   assert.equal((await fail("server_not_connected")).state, "not_connected");
   assert.equal((await fail("tool_error")).state, "failed");
   const hang = createScheduler({ mcp: { callTool: () => new Promise(() => {}) }, taskId: () => ID, timeoutMs: 20 });
-  assert.equal((await hang.set(true)).state, "failed");
+  assert.equal((await hang.set(true)).state, "unclear"); // vielleicht doch angekommen (Review)
+  assert.equal((await fail("server_unavailable")).state, "unclear");
 });
 
 test("Zeile zum nächsten automatischen Lauf", () => {
@@ -55,4 +56,13 @@ test("Englisch: neue Texte sind übersetzt", async () => {
   const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean);
   for (const t of ["Wartet auf «Jetzt abarbeiten»", "FSLogix – Wartet auf «Jetzt abarbeiten»", "Nächster automatischer Lauf: keiner",
     "Nächster automatischer Lauf: heute kurz nach 13:00", "Nur von Hand", "Automatisch alle 3 Stunden", "Recherche-Task"]) assert.ok(tr(t), t);
+});
+
+test("Review: Zeitlimit heisst «unklar», nicht «nicht geklappt»", async () => {
+  const { scheduleText } = await import("../src/task-schedule.js");
+  assert.match(scheduleText("unclear"), /Unklar/);
+});
+test("Review: «Alle Lektionen erneuern» verspricht keinen automatischen Lauf", async () => {
+  const src = (await import("node:fs")).readFileSync(new URL("../src/renew-all.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /macht der nächste Lauf weiter/);
 });

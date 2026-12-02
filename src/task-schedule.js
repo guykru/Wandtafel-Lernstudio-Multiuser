@@ -25,6 +25,7 @@ export function createScheduler({ mcp, taskId, trusted = () => true, timeoutMs =
       return { state: "ok", nextRunAt: typeof next === "string" ? next : "" };
     } catch (e) {
       const code = e?.code;
+      if (["timeout", "server_unavailable", "upstream_error"].includes(code)) return { state: "unclear" }; // vielleicht doch angekommen
       if (["server_not_connected", "needs_reauth", "selection_required", "server_not_found"].includes(code)) return { state: "not_connected" };
       if (["approval_required", "not_in_manifest", "consent_required", "not_granted", "blocked_by_policy"].includes(code)) return { state: "needs_approval" };
       return { state: "failed" };
@@ -39,6 +40,7 @@ export function scheduleText(state) {
     task_changed: "Die Task-ID wurde geändert. Bestätige sie unter «Daten und Technik».",
     no_mcp: "Umstellen ist in diesem Fenster nicht möglich.",
     not_connected: "Der Connector «Claude Code Remote» ist in diesem Fenster nicht verbunden.",
+    unclear: "Unklar, ob der Zeitplan umgestellt wurde. Wähl die gewünschte Einstellung in ein paar Minuten nochmals.",
     needs_approval: "Das Umstellen braucht deine Freigabe. Öffne die App im Hauptfenster von Claude und versuch es nochmals; dort fragt Claude nach.",
   }[state] ?? "Umstellen hat nicht geklappt. Versuch es später nochmals.";
 }

@@ -1449,7 +1449,8 @@ test("Recherche-Task: «Nur von Hand» ist Standard, ohne nächsten automatische
   assert.equal($("#set-task-auto").checked, false);
   assert.equal($("#task-next-manual").textContent, "Nächster automatischer Lauf: keiner");
   assert.equal($("#task-next-auto").hidden, true);
-  assert.match($("#task-counts").textContent, /1 wartet/);
+  assert.match($("#task-counts").textContent, /^1 wartet · 0 in Arbeit · 0 mit Fehler$/);
+  assert.doesNotMatch($("#set-task").textContent, /→ Später/); // den Knopf gibt es nicht (Review)
   assert.ok($('[data-act="task-run"]'));
 });
 test("Recherche-Task: «Automatisch» stellt den Zeitplan um, merkt es und zeigt den nächsten Lauf", async () => {
@@ -1476,7 +1477,7 @@ test("Recherche-Task: «Jetzt abarbeiten» in den Einstellungen startet den Task
   const { $, calls } = await taskSettings(async () => ({ payload: {} }));
   $('[data-act="task-run"]').click(); await tick(40);
   assert.equal(calls.filter((c) => c[1] === "fire_trigger").length, 1);
-  assert.match($("#task-msg").textContent, /gestartet|Lauf/);
+  assert.match($("#task-msg").textContent, /Abarbeiten läuft/); // wie auf der Wandtafel: ganze Warteschlange (Review)
 });
 
 // ---------- Englische Bedienoberfläche ----------

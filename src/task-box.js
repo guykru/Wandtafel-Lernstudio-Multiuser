@@ -3,12 +3,13 @@ import { scheduleLine, scheduleText } from "./task-schedule.js";
 import { runText } from "./queue-run.js";
 
 export function taskBox(ctx) {
-  const { h, state, now, keepSetting, scheduler, queueRun, queueCounts, nextRunText } = ctx;
+  const { h, state, now, keepSetting, scheduler, queueRun, queueCounts, nextRunText, drain } = ctx;
   const auto = () => state.settings.taskAuto === true;
   const msg = h("p", { id: "task-msg", class: "msg", role: "status" });
   const manualRadio = h("input", { id: "set-task-manual", type: "radio", name: "task-mode", value: "manual" });
   const autoRadio = h("input", { id: "set-task-auto", type: "radio", name: "task-mode", value: "auto" });
   const nextManual = h("span", { id: "task-next-manual", class: "meta task-next" });
+  let run = null;
   const nextAuto = h("span", { id: "task-next-auto", class: "meta task-next" });
   const counts = h("p", { id: "task-counts", class: "meta" });
   const show = () => {
@@ -17,7 +18,8 @@ export function taskBox(ctx) {
     nextManual.textContent = scheduleLine(false, now()); nextManual.hidden = on;
     nextAuto.textContent = scheduleLine(true, now()); nextAuto.hidden = !on;
     const c = queueCounts?.() ?? { open: 0, working: 0, error: 0 };
-    counts.textContent = `${c.open} wartet · ${c.working} in Arbeit · ${c.error} mit Fehler`;
+    run.disabled = !c.open; // nichts wartet: kein Lauf
+    counts.textContent = `${c.open} ${c.open === 1 ? "wartet" : "warten"} · ${c.working} in Arbeit · ${c.error} mit Fehler`;
   };
   let busy = false;
   const choose = async (ev) => {
@@ -35,10 +37,13 @@ export function taskBox(ctx) {
     } finally { busy = false; manualRadio.disabled = autoRadio.disabled = false; show(); }
   };
   manualRadio.addEventListener("change", choose); autoRadio.addEventListener("change", choose);
-  const run = h("button", { type: "button", "data-act": "task-run", text: "Jetzt abarbeiten", onclick: async () => {
+  run = h("button", { type: "button", "data-act": "task-run", text: "Jetzt abarbeiten", onclick: async () => {
     if (run.disabled) return;
     run.disabled = true; msg.textContent = "Der Lauf wird gestartet …";
-    try { msg.textContent = runText(await queueRun.fire(), nextRunText()); } finally { run.disabled = false; show(); }
+    try {
+      if (drain) { await drain.start(); msg.textContent = "Abarbeiten läuft. Den Stand siehst du in der Warteschlange auf der Wandtafel."; } // wie auf der Wandtafel: Lauf um Lauf, bis alles erledigt ist
+      else msg.textContent = runText(await queueRun.fire(), nextRunText());
+    } finally { run.disabled = false; show(); }
   } });
   const box = h("fieldset", { class: "group", id: "set-task", tabindex: "-1" }, h("legend", { text: "Recherche-Task" }),
     h("p", { class: "meta", text: "Der Task recherchiert Lektionen gründlich, prüft Probleme und Praxis und liest Websites und Unterlagen ein. Jeder Lauf braucht viel Nutzung." }),
@@ -49,7 +54,7 @@ export function taskBox(ctx) {
         h("span", { class: "meta", text: "7, 10, 13, 16, 19 und 22 Uhr – aber nur, wenn etwas wartet; sonst endet der Lauf nach wenigen Sekunden." }), " ", nextAuto))),
     h("h3", { class: "set-sub", text: "Warteschlange" }), counts,
     h("div", { class: "controls" }, run), msg,
-    h("p", { class: "meta", text: "Wartende Aufträge stammen z. B. aus «Alle Lektionen erneuern → Später». Ohne automatischen Lauf bleiben sie liegen, bis du hier startest." }));
+    h("p", { class: "meta", text: "Wartende Aufträge stammen z. B. aus «Alle Lektionen erneuern → Über die Warteschlange». Ohne automatischen Lauf bleiben sie liegen, bis du hier startest." }));
   show();
   return box;
 }

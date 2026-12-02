@@ -65,7 +65,9 @@ Ohne `mcp` und den geplanten Task funktioniert die App trotzdem; es fehlen dann 
 
 Der Task arbeitet die Warteschlange ab: «Gründlich recherchieren», Websites und PDFs. Schreib Claude:
 
-> Führe im Repository `node task/build-prompt.js <slug>` aus, mit dem slug meiner App, und lege mit dem ausgegebenen Text einen geplanten Task «Wandtafel Warteschlange» an. Er soll alle 3 Stunden zwischen 7 und 22 Uhr in meiner Zeitzone laufen und ohne Rückfragen arbeiten.
+> Führe im Repository `node task/build-prompt.js <slug>` aus, mit dem slug meiner App, und lege mit dem ausgegebenen Text einen geplanten Task «Wandtafel Warteschlange» an. Er soll nur von Hand laufen (Zeitplan `CRON_TZ=Europe/Zurich 0 0 29 2 *`, Modell Opus 5.5) und ohne Rückfragen arbeiten.
+
+Automatische Läufe (alle 3 Stunden von 7 bis 22 Uhr) schaltest du später in der App ein: Einstellungen → «Recherche-Task» → «Automatisch alle 3 Stunden».
 
 Notier dir die **ID des Tasks** aus Claudes Antwort. Sie beginnt mit `trig_`.
 
