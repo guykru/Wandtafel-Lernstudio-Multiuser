@@ -18,7 +18,16 @@ const int = (v) => (Number.isInteger(v) ? v : null);
 // Sperrliste (Prüfung 10): offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten zählen nie als Beleg, was immer der Task dazu einträgt.
 const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "quora.com"];
 const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } }; // ohne Punkt am Ende: «wikipedia.org.» ist dieselbe Seite
-export const blockedSource = (url) => { const host = hostOf(url); return BLOCKED.some((b) => host === b || host.endsWith(`.${b}`)); };
+// Auch Kurzadressen, die Übersetzungs-Umleitung von Google (en-m-wikipedia-org.translate.goog) und archivierte Kopien (web.archive.org/web/…/https://…) der gesperrten Seiten (Prüfung 13).
+const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co"];
+const blockedHost = (host) => [...BLOCKED, ...BLOCKED_SHORT].some((b) => host === b || host.endsWith(`.${b}`))
+  || (host.endsWith(".translate.goog") && BLOCKED.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -".translate.goog".length); return h === t || h.endsWith(`-${t}`); }));
+export const blockedSource = (url) => {
+  const host = hostOf(url);
+  if (blockedHost(host)) return true;
+  if (host === "web.archive.org" || host === "archive.org") { const m = /\/web\/[^/]*\/(?:https?:\/\/)?([^/?#]+)/i.exec(String(url).replace(/^https?:\/\/[^/]+/i, "")); if (m && blockedHost(m[1].toLowerCase().replace(/:\d+$/, "").replace(/\.+$/, ""))) return true; }
+  return false;
+};
 // Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
 export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//.test(x.url) && !!hostOf(x.url) && !blockedSource(x.url);
 export const BAD_URL = "Die Adresse muss öffentlich erreichbar sein (kein internes Gerät, keine IP-Adresse, höchstens 2000 Zeichen).";

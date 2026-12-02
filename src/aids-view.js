@@ -115,29 +115,32 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   }
   // Störfall-Szenario: Claude schreibt die Lage einmal (aus «In der Praxis» und «Aktuelle Probleme»); danach kommt sie aus dem Speicher.
   if (canIncident(lesson) && (sample || extrasOf(cur.id).incident)) {
-    const { store, state, signature, allLessons } = ctx;
+    const { store, state, signature, allLessons, doc } = ctx;
     const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
     let busy = false;
     const stored = () => fitIncident(extrasOf(cur.id).incident, lesson);
     const show = () => { const inc = stored(); const x = extrasOf(cur.id); msg.textContent = inc && x.incidentSig && signature && x.incidentSig !== signature(lesson) ? "Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz." : ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) changeExtras(cur.id, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())).catch(() => {}); } }); };
     const make = async (replace = false) => {
       if (busy || !aid("aidIncident")) return;
-      // Der gedrückte Knopf verschwindet: der Fokus geht auf die Meldung und danach auf die erste Möglichkeit (Prüfung 14)
-      const doc = box.ownerDocument, had = replace && box.contains(doc.activeElement);
       busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";
-      if (had) { msg.tabIndex = -1; msg.focus?.(); }
+      // Der gedrückte Knopf ist weg: der Fokus geht zur Meldung und danach zur neuen Lage – ausser man ist inzwischen anderswo (Prüfung 13).
+      const lost = () => !doc.activeElement || doc.activeElement === doc.body || doc.activeElement === msg || body.contains(doc.activeElement);
+      const toBody = () => { if (lost()) body.querySelector("button:not([disabled])")?.focus?.(); };
+      msg.tabIndex = -1; if (lost()) msg.focus?.();
       try {
-        if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) show(); return; } }
+        if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) { show(); toBody(); } return; } }
         const inc = await generateIncident(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
         if (!aid("aidIncident") || !allLessons().some((l) => l.id === cur.id)) return;
         await changeExtras(cur.id, (x) => setIncident(x, inc, signature(lesson)));
-        if (onLesson(cur) && body.isConnected) show();
+        if (onLesson(cur) && body.isConnected) { show(); toBody(); }
       } catch (e) {
         if (!onLesson(cur)) return;
+        const back = lost();
         if (stored()) show();
         else body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "incident-retry", text: "Nochmals versuchen", onclick: () => make(true) })));
         msg.textContent = messageOf(e);
-      } finally { busy = false; if (had && (doc.activeElement === msg || doc.activeElement === doc.body || !doc.activeElement)) body.querySelector("button")?.focus?.(); }
+        if (back) body.querySelector("button:not([disabled])")?.focus?.();
+      } finally { busy = false; }
     };
     const box = h("details", { id: "incident", class: "selftest" }, h("summary", { text: "Störfall üben" }),
       h("p", { class: "meta", text: "Eine Lage aus «In der Praxis»: Du wählst, was du prüfst. Die Tafel zeigt, was jede Prüfung ergibt." }), body, msg);

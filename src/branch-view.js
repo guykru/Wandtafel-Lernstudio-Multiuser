@@ -8,8 +8,7 @@ export function stepLabel(lesson, i) {
   for (let k = 0; k <= i && k < steps.length; k++) { if (steps[k]?.branch) letter++; else { n++; letter = 0; } }
   return steps[i]?.branch ? `${Math.max(1, n)}${String.fromCharCode(96 + Math.min(26, letter))}` : String(n);
 }
-// Index des n-ten gewöhnlichen Schritts (n ab 1; Abzweigungen zählen nicht) oder -1; Anzahl der gewöhnlichen Schritte (Prüfung 14).
-export function mainIndex(lesson, n) { const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; let k = 0; for (let i = 0; i < steps.length; i++) if (!steps[i]?.branch && ++k === n) return i; return -1; }
+// Anzahl der gewöhnlichen Schritte, ohne Abzweigungen (Prüfung 14).
 export const mainCount = (lesson) => (Array.isArray(lesson?.steps) ? lesson.steps : []).filter((s) => !s?.branch).length;
 // Fügt die Antwort bei «at» ein. Der folgende Schritt zeichnet weiter auf der Tafel davor: sceneOf überspringt Abzweigungen,
 // die Antwort erscheint also nicht in seiner Tafel (Prüfung 11; bisher wurde er dafür flachgelegt).
@@ -49,12 +48,15 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
   const keep = h("button", { type: "button", class: "primary", "data-act": "branch-keep", text: "Als Abzweigung anhängen", onclick: async () => {
     if (keep.disabled) return;
     keep.disabled = true; cur.draft = null;
+    // Solange gespeichert wird, gilt die Antwort als angehängt: «Verwerfen» und «Als Notiz speichern» sind gesperrt (Prüfung 13: sonst hiess es «verworfen», gespeichert war sie trotzdem).
+    const others = [...keep.parentNode.querySelectorAll("button")].filter((b) => b !== keep && !b.disabled); for (const b of others) b.disabled = true;
     cur.flash = attachedText(labels, mine[0].title);
     cur.focusPlay = true; // der Neuaufbau gibt den Fokus der Wiedergabe (lesson-view.js)
-    try { await saveEdited(lesson.steps, d.at, (i) => i); }
-    catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.disabled = false; say(messageOf(e)); }
+    try { await saveEdited(lesson.steps, d.at, (i) => i, (i) => (i >= d.at ? i + d.n : i)); } // gespeicherter Fortschritt: Schritte ab der Einfügestelle rücken nach hinten
+    catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.disabled = false; for (const b of others) b.disabled = false; say(messageOf(e)); }
   } });
   const drop = h("button", { type: "button", "data-act": "branch-drop", text: "Verwerfen", onclick: () => {
+    if (keep.disabled) return; // wird gerade angehängt
     cur.player?.stop?.();
     // Im Entwurf gesehene Schritte der Lektion bleiben gesehen (Prüfung 12: sonst löschte das nächste «Anhängen» sie auch im Speicher).
     const seen = new Set([...(d.originalSeen ?? []), ...[...(cur.seen ?? [])].map((i) => originalIndex(cur, i)).filter((i) => i !== null)]);

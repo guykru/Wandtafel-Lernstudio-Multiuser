@@ -30,7 +30,7 @@ test("nach dem letzten Schritt: Abschlusskarte mit allen Schritten, Fragen und n
   assert.equal(end.querySelectorAll("ol li").length, sampleLesson().steps.length);
   assert.ok(end.querySelector('[data-act="end-test"]'));
   assert.match(end.querySelector('[data-act="end-next"]').textContent, /Machine Catalogs/);
-  assert.match(end.textContent, /Karten? dieser Lektion komm(t|en) ab morgen wieder/);
+  assert.match(end.textContent, /Karten? dieser Lektion (ist|sind) jetzt in der Wiederholung/);
   end.querySelector('[data-act="end-test"]').click(); await tick();
   assert.equal($("#tab-test").getAttribute("aria-selected"), "true");
   assert.equal($$("#selftest[open]").length, 1);
@@ -38,7 +38,7 @@ test("nach dem letzten Schritt: Abschlusskarte mit allen Schritten, Fragen und n
 test("Abschlusskarte im Modus Entdecken: einmaliges Angebot, die Karten wiederkommen zu lassen; «Ja» schaltet auf Lernen", async () => {
   const { $, db } = await finish({ purpose: "explore" });
   const end = $("#lesson-end");
-  assert.match(end.textContent, /Soll(en)? die (\d+ )?Karten? dieser Lektion ab morgen wiederkommen\?/);
+  assert.match(end.textContent, /Soll(en)? die (\d+ )?Karten? dieser Lektion in die Wiederholung kommen\?/);
   end.querySelector('[data-act="end-learn-yes"]').click(); await tick(30);
   assert.equal(db.data.get("settings/main").purpose, "learn");
 });

@@ -5,7 +5,7 @@ import { startApp as rawApp } from "../src/app.js";
 import { validateLesson } from "../src/schema.js";
 import { searchContent } from "../src/search.js";
 import { buildSheet, sheetHtml } from "../src/sheet.js";
-import { mainIndex, mainCount } from "../src/branch-view.js";
+import { mainCount } from "../src/branch-view.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
 import { sampleLesson, startStepwise, waitFor } from "./helpers.js";
@@ -31,7 +31,6 @@ const count = (a) => a.$$(".meta, .count").map((m) => m.textContent).find((t) =>
 
 test("P14-C4: Hilfsfunktionen zählen nur die Schritte, nicht die Abzweigungen", () => {
   const L = branched();
-  assert.equal(mainIndex(L, 1), 0); assert.equal(mainIndex(L, 2), 1); assert.equal(mainIndex(L, 3), 3); assert.equal(mainIndex(L, 4), -1);
   assert.equal(mainCount(L), 3);
 });
 
@@ -65,12 +64,11 @@ test("P14-C4: «Weiterlernen» auf der Wandtafel nennt den Schritt wie im Inhalt
 });
 
 const finished = async (purpose = "explore") => { const a = await boot(branched(), { autoPlay: null, autoChosen: false, mode: "normal", pauseAtDemo: false, purpose }); await openLesson(a); await waitFor(() => a.$("#lesson-end") && !a.$("#lesson-end").hidden); return a; };
-test("P14-C4: die Schlusskarte zählt die Schritte ohne Abzweigungen; die Abzweigung steht beim Schritt", async () => {
+test("P14-C4: die Schlusskarte zählt die Schritte ohne Abzweigungen und nennt die Abzweigung «2a»", async () => {
   const a = await finished();
   const end = a.$("#lesson-end");
   assert.match(end.textContent, /Das waren die 3 Schritte/);
-  assert.equal(end.querySelectorAll(".end-steps > li").length, 3);
-  assert.equal(end.querySelector(".end-steps > li:nth-child(2) ul li").textContent, "2a Warum");
+  assert.match(end.querySelector(".end-steps > li:nth-child(3)").textContent, /^2a\. Warum$/);
 });
 
 test("P14-C1: nach einer Aktion im Menü «Mehr» bleibt der Fokus beim Menü", async () => {

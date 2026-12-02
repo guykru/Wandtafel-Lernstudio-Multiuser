@@ -64,7 +64,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     return had;
   }
   // Nach onStep: der Schritttitel steht dann schon (die Ansicht setzt den Fokus dorthin).
-  const refocus = (lost) => { const a = textEl.ownerDocument.activeElement; if (lost && (!a || a === textEl.ownerDocument.body)) onFocusLost(); };
+  let imageHadFocus = false;
+  const refocus = (lost) => { const a = textEl.ownerDocument.activeElement; if ((lost || imageHadFocus) && (!a || a === textEl.ownerDocument.body)) onFocusLost(); imageHadFocus = false; };
   function markLine(current) {
     [...textEl.children].forEach((p, k) => p.classList.toggle("now", k === current));
   }
@@ -74,6 +75,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const isImage = !!step.image && !!imageEl;
     svg.style.display = isImage ? "none" : "";
     if (imageEl) {
+      // Lag der Fokus auf einer Markierung des Bildes, verschwindet sie jetzt: der Fokus geht danach zum Schritttitel (Prüfung 13).
+      const a = imageEl.ownerDocument.activeElement; imageHadFocus = !!a && a !== imageEl && imageEl.contains(a);
       imageEl.hidden = !isImage;
       if (isImage) renderImageStep(imageEl, step.image, { url: imageUrl(step.image.assetId), canNext: index < lastOf(), onNext: () => go(index + 1) });
       else imageEl.replaceChildren();

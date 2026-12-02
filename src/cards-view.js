@@ -27,7 +27,7 @@ export function showCards(ctx) {
   });
   drawDue();
   if (!cur) { view.replaceChildren(dueAll, h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Wandtafel." }), h("a", { href: "#karte", text: "Zur Wandtafel" }))); return; }
-  const lesson = cur.lesson, cards = cardsOf(lesson, cur.id);
+  const lesson = cur.draft?.original ?? cur.lesson, cards = cardsOf(lesson, cur.id); // ohne offenen Entwurf (Antwort an der Tafel): «Zu Schritt …» öffnet die gespeicherte Lektion (Prüfung 13)
   const box = h("div", {});
   const quizBox = h("div", {});
   const quizFrame = h("div", { class: "frame", id: "quiz" }, h("h2", { class: "hand", text: `Zeig mir, wo: ${lesson.title}` }), quizBox);

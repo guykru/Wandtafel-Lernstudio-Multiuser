@@ -44,9 +44,13 @@ export function practicePart(ctx, cur, lesson, quick) {
     onGenerate: async (via) => {
       const guide = await generateGuide(sample, { lesson, via, profile: profile(), language: languageOf(lesson), clear: clearMode() });
       // Nur die Anleitung speichern, und zwar in die Fassung, die jetzt gilt (die Lektion kann inzwischen ersetzt oder gelöscht sein).
-      if (store.ready) await store.saveGuide(cur.id, guide, via);
-      else if (state.local.has(cur.id)) state.local.set(cur.id, { ...state.local.get(cur.id), practice: { ...lesson.practice, guide, guideVia: via } });
-      lesson.practice = { ...lesson.practice, guide, guideVia: via };
+      // guideSaving: der Abgleich hält die eigene, eben gespeicherte Anleitung nicht für eine aus einem anderen Fenster (sync.js).
+      cur.guideSaving = true;
+      try {
+        if (store.ready) await store.saveGuide(cur.id, guide, via);
+        else if (state.local.has(cur.id)) state.local.set(cur.id, { ...state.local.get(cur.id), practice: { ...lesson.practice, guide, guideVia: via } });
+        lesson.practice = { ...lesson.practice, guide, guideVia: via };
+      } finally { cur.guideSaving = false; }
       return guide;
     },
   });

@@ -17,7 +17,7 @@ import { renderScene, revealAll } from "./scene.js"; import { settle } from "./a
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, mainIndex } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
 let offMenu = null;
 
@@ -235,7 +235,7 @@ export function showLesson(ctx) {
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t), narration: () => state.settings.narration, chalk: () => state.settings.chalkMotion, tr: (t) => translator.text(t),
     onStep: (i) => { markJump(`Schritt ${lab(i)} beginnt`); if (i !== total() - 1) { end?.hide(); cur.endShown = false; } const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); moreBox.replaceChildren(); } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); editBtn.hidden = !lesson.steps[i].image || !store.ready || !assets; editBox.replaceChildren();
       flowBtn.hidden = !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow") || svg.getAttribute("data-narr") === "calm" || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches; }, /* ruhige Darstellung, Datenfluss aus oder «Bewegung reduzieren» im System: kein Ablauf (wie scene.js) */
-    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) { end?.show(); cur.endShown = true; } if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${lab(i)} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ { const o = originalIndex(cur, i); if (o !== null && !cur.newVersion) store.markSeen(cur.id, o).catch(() => {}); } /* ein Entwurf (Antwort an der Tafel) schreibt keinen Fortschritt */
+    onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) { end?.show(); cur.endShown = true; } if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${lab(i)} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ { const o = originalIndex(cur, i); if (o !== null && cur.waitingEdit) (cur.heldSeen ??= new Set()).add(o); /* eine Änderung aus einem anderen Fenster wartet: die Nummern stimmen vielleicht nicht mehr, sync.js rechnet sie beim Erscheinen um */ else if (o !== null && !cur.newVersion) store.markSeen(cur.id, o).catch(() => {}); } /* ein Entwurf (Antwort an der Tafel) schreibt keinen Fortschritt */
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent && end?.box.hidden) say("Alle Schritte gesehen. Im Reiter «Üben» warten Fragen zur Lektion."); } }, /* mit Abschlusskarte: kein doppelter Hinweis */
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); }, onFocusLost: () => focusTitle() });
   cur.player = player;
@@ -251,7 +251,7 @@ export function showLesson(ctx) {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
-    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (n) => { const i = mainIndex(lesson, n); if (i >= 0) toStep(i); }, // Taste «3» = Schritt 3, Abzweigungen zählen nicht (Prüfung 14)
+    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (i) => { const j = lesson.steps.findIndex((_, k) => lab(k) === String(i + 1)); if (j >= 0) toStep(j); }, // die Taste meint die Nummer im Inhalt: Abzweigungen («2a») zählen nicht mit (Prüfung 13)
   };
   onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no", tabindex: "-1" }); // Ziel für den Fokus, wenn ein Schrittwechsel den fokussierten Knopf ersetzt
@@ -286,19 +286,21 @@ export function showLesson(ctx) {
 
   // Eigene Änderungen speichern, ohne dass sie als «neue Fassung» gelten (Fortschritt bleibt).
   const DRAFT_OPEN = "Häng die Antwort an der Tafel zuerst an oder verwirf sie.";
-  async function saveEdited(steps, startAt, remap = (i) => i) {
+  // remap: alte → neue Nummer der Schritte dieser Ansicht; stored: dasselbe für den gespeicherten Fortschritt (bei einem Entwurf zählt die Ansicht schon mit den neuen Schritten).
+  async function saveEdited(steps, startAt, remap = (i) => i, stored = remap) {
     if (cur.draft) throw { code: "draft", message: DRAFT_OPEN }; // «Anhängen» räumt den Entwurf vorher weg
     if (stale()) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." }; // andere Fassung als die hier gezeigte: nichts speichern (Markierungen, Schritt löschen, Bild)
     const next = validateLesson({ ...lesson, steps }).lesson;
-    const full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
+    let full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
     const before = state.signatures.get(cur.id);
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
-    try { if (store.ready) await store.saveLesson(full); else state.local.set(cur.id, full); }
+    // saveEdit behält, was andere inzwischen daneben geschrieben haben (Anleitung, Prüfergebnis); die Ansicht zeigt danach genau das Gespeicherte.
+    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full)).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
     catch (e) { state.signatures.set(cur.id, before); throw e; }
     state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.
     const seen = [...seenSet].map(remap).filter((i) => Number.isInteger(i) && i >= 0 && i < full.steps.length);
-    store.setSeen(cur.id, seen).catch(() => {});
+    store.remapSeen(cur.id, stored, seen, full.steps.length).catch(() => {}); // unter der Sperre aus dem gespeicherten Stand: was ein anderes Fenster gesehen hat, bleibt
     if (state.current !== cur) { showNewer(full, "Die Lektion wurde geändert. Die Änderung erscheint, sobald du hier fertig bist.", true); return; } // inzwischen woanders: die andere Ansicht nur nachführen, wenn es dort nicht stört
     player.stop();
     state.current = { ...cur, lesson: full, player: null, play: false, startAt, seen: new Set(seen), endShown: false, shownSig: undefined }; // shownSig: die eben gespeicherte Fassung

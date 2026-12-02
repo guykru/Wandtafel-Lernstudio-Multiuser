@@ -46,7 +46,10 @@ export function regenPart(ctx, cur, lesson, v) {
       if (pendingFor(cur.id)) { notice(waitingText(pendingFor(cur.id))); return; } // inzwischen eine Recherche angestossen: sie hat Vorrang
       const full = { ...r.lesson, id: cur.id };
       // Eine schon erzeugte Anleitung bleibt erhalten.
-      if (lesson.practice?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: lesson.practice.guide, guideVia: lesson.practice.guideVia };
+      // Aus dem gespeicherten Stand (ein anderes Fenster kann sie inzwischen erzeugt haben), sonst aus dieser Ansicht.
+      const stored = store.ready ? (await store.getLesson(cur.id).catch(() => null))?.practice : null;
+      const kept = stored?.guide?.length ? stored : lesson.practice;
+      if (kept?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: kept.guide, guideVia: kept.guideVia };
       const had = state.signatures.has(cur.id), before = state.signatures.get(cur.id);
       state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Fassung für eine fremde
       if (store.ready) {

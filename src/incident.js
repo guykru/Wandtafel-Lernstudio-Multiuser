@@ -90,8 +90,8 @@ export function renderIncident(el, ctx, lesson, inc, { onNew = null, onDone = nu
     const path = inc.rounds.map((x) => x.options.find((o) => o.verdict === "lead" || o.verdict === "cause")?.label).filter(Boolean);
     after.replaceChildren(...(solved ? [inc.fix ? h("p", {}, h("b", { text: "Behebung:" }), " ", h("span", { translate: "no", text: inc.fix })) : null,
       h("p", { class: "meta" }, h("span", { text: "Kürzester Prüfweg:" }), " ", h("span", { translate: "no", text: path.join(" → ") }))].filter(Boolean) : []));
-    opts.replaceChildren(...(solved ? [] : r.options.map((o, j) => { const b = h("button", { type: "button", class: "quiet", text: o.label, onclick: () => choose(j) }); b.disabled = tried.some((t) => t.round === round && t.option === j); return b; })));
-    foot.replaceChildren(...[tried.length ? h("button", { type: "button", "data-act": "incident-reset", text: "Lage neu beginnen", onclick: () => { round = 0; tried = []; solved = false; msg.textContent = "Was prüfst du zuerst?"; draw(); opts.querySelector("button")?.focus?.(); } }) : null, // der Knopf selbst verschwindet: Fokus auf die erste Möglichkeit (Prüfung 14)
+    opts.replaceChildren(...(solved ? [] : r.options.map((o, j) => { const b = h("button", { type: "button", class: "quiet", text: o.label, onclick: (ev) => { if (ev?.detail > 1) return; choose(j); } }); /* der zweite Klick eines Doppelklicks trifft sonst die Option der nächsten Runde (Prüfung 13) */ b.disabled = tried.some((t) => t.round === round && t.option === j); return b; })));
+    foot.replaceChildren(...[tried.length ? h("button", { type: "button", "data-act": "incident-reset", text: "Lage neu beginnen", onclick: () => { round = 0; tried = []; solved = false; msg.textContent = "Was prüfst du zuerst?"; draw(); focusOpen(); } }) : null,
       onNew ? h("button", { type: "button", class: "quiet", "data-act": "incident-new", text: "Neuen Störfall erzeugen", onclick: onNew }) : null].filter(Boolean));
   }
   function choose(j) {
@@ -101,8 +101,10 @@ export function renderIncident(el, ctx, lesson, inc, { onNew = null, onDone = nu
     if (o.verdict === "cause") { solved = true; onDone?.({ wrong: tried.filter((t) => !["lead", "cause"].includes(inc.rounds[t.round].options[t.option].verdict)).length }); }
     else if (o.verdict === "lead") round++;
     draw();
-    (opts.querySelector("button:not([disabled])") ?? foot.querySelector("button"))?.focus?.();
+    focusOpen();
   }
+  // Nach jedem Neuaufbau der Knöpfe: der Fokus geht zur ersten freien Option (sonst fiele er auf die Seite).
+  const focusOpen = () => (opts.querySelector("button:not([disabled])") ?? foot.querySelector("button"))?.focus?.();
   el.replaceChildren(h("p", { class: "incident-lage" }, h("b", { text: "Lage:" }), " ", h("span", { translate: "no", text: inc.situation })), boardBox, ask, opts, msg, after, foot);
   draw();
 }

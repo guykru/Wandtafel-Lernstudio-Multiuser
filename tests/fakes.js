@@ -46,16 +46,18 @@ const deepMerge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.en
 export function fakeDb() {
   const data = new Map();
   const listeners = [];
-  const notify = () => listeners.forEach((l) => l());
+  // Wie die echte db: Ein Snapshot einer Sammlung kommt nur, wenn sich in ihr etwas geändert hat (Prüfung 13: sonst heilte ein
+  // Schreiben in «progress» einen Fehler im Abgleich der Lektionen nachträglich).
+  const notify = (path) => listeners.filter((l) => String(path).startsWith(l.scope + "/")).forEach((l) => l());
   const leases = new Map();
   const db = {
     data, writes: 0, acquires: 0, leases,
     doc(path) {
       return {
         async get() { const d = data.get(path); return { exists: d !== undefined, data: () => (d === undefined ? undefined : structuredClone(d)), id: path.split("/").pop() }; },
-        async set(v) { db.writes++; data.set(path, structuredClone(v)); notify(); },
+        async set(v) { db.writes++; data.set(path, structuredClone(v)); notify(path); },
         // wie die echte db: verlangt das Dokument (sonst invalid_argument), führt verschachtelte Objekte rekursiv zusammen (Arrays und einfache Werte ersetzt)
-        async update(v) { db.writes++; if (!data.has(path)) throw { code: "invalid_argument", message: "missing document" }; data.set(path, deepMerge(data.get(path), structuredClone(v))); notify(); },
+        async update(v) { db.writes++; if (!data.has(path)) throw { code: "invalid_argument", message: "missing document" }; data.set(path, deepMerge(data.get(path), structuredClone(v))); notify(path); },
         // kurze, kooperative Sperre (Lease) wie die echte db: belegt → { acquired: false }; derselbe Halter verlängert; läuft von selbst ab
         async acquire({ holder, ttlMs = 30000 } = {}) {
           const t = Date.now(), cur = leases.get(path), ttl = Math.min(600000, Math.max(1000, ttlMs || 30000));
@@ -63,7 +65,7 @@ export function fakeDb() {
           leases.set(path, { holder, until: t + ttl }); db.acquires++;
           return { acquired: true, holder, expiresAt: new Date(t + ttl).toISOString() };
         },
-        async delete() { db.writes++; data.delete(path); notify(); },
+        async delete() { db.writes++; data.delete(path); notify(path); },
       };
     },
     collection(name) {
@@ -72,7 +74,7 @@ export function fakeDb() {
       return {
         async get() { return read(); },
         doc(id) { return db.doc(name + "/" + id); },
-        onSnapshot(cb) { const l = () => cb(read()); listeners.push(l); queueMicrotask(l); return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); }; },
+        onSnapshot(cb) { const l = () => cb(read()); l.scope = name; listeners.push(l); queueMicrotask(l); return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); }; },
       };
     },
   };

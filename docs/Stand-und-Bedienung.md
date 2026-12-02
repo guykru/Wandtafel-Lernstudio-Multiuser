@@ -131,7 +131,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
   - **Menü «Mehr»:** liegt bis 760 px Breite über die ganze Breite.
 - **Pause und Wiedergabe:** «Wiedergabe» macht dort weiter, wo pausiert wurde. Nach einer Pause von mehreren Minuten beendet Claude die Lesung; dann beginnt der angehaltene Satz von vorn (die Claude-Stimme kann nicht mitten in einen Satz springen), nicht der ganze Schritt. Pause während der Ablauf-Animation am Schrittende startet den Schritt nicht neu.
 - **«Vollbild»:** zeigt nur Tafel, Text und Bedienung und schaltet zusätzlich das Browser-Vollbild ein, wenn das Fenster es erlaubt. Escape oder «Vollbild beenden» beendet beides. War das Browser-Vollbild schon über die Kopfzeile an, bleibt es beim Beenden an.
-- **Tastenkürzel** (nur in der Lektion, nicht in Feldern, Reitern, Menüs und auf der Tafel): Leertaste Wiedergabe/Pause, ← → Schritt zurück/weiter, R Schritt wiederholen, 1–9 zu diesem Schritt (Abzweigungen wie «2a» zählen nicht mit; seit Prüfung 14), F Vollbild, ? Info-Kasten mit dieser Liste. Eine gehaltene Taste zählt bei R, F, ? und Ziffern nur einmal.
+- **Tastenkürzel** (nur in der Lektion, nicht in Feldern, Reitern, Menüs und auf der Tafel): Leertaste Wiedergabe/Pause, ← → Schritt zurück/weiter, R Schritt wiederholen, 1–9 zu diesem Schritt (Nummer wie im Inhalt; Abzweigungen wie «2a» zählen nicht mit), F Vollbild, ? Info-Kasten mit dieser Liste. Eine gehaltene Taste zählt bei R, F, ? und Ziffern nur einmal.
 - **Wischen:** Auf Touch-Geräten blättert ein Wisch nach links oder rechts über den Text unter der Tafel zum nächsten oder vorherigen Schritt. Nicht, wenn dabei Text markiert wurde oder der Wisch auf einem Knopf oder Begriff beginnt.
 - **«Gründlich recherchieren»** (bei recherchierten Lektionen «Aktualisieren») steht seit 30.11.2026 als hervorgehobener Knopf in der Kopfzeile der Lektion, nicht mehr im Menü «Mehr».
 - **Menü «Mehr»:** Stimme, Sprechtempo, «Ablauf abspielen», «Gesamtbild zeigen», «Nur Probleme und Praxis prüfen» (nicht bei «nicht belegten» Lektionen: dort hilft «Gründlich recherchieren»), «Neu erzeugen», «Am Stück anhören», «Spickzettel», Karteikarten. Nach einer Aktion bleibt der Fokus beim Menü.
@@ -305,7 +305,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit bekommen bestehende Lektionen neue Funktionen (Merksätze, Animationen, Videos, Produktnamen). Beide Wege fragen vor dem Start nach.
 - **Über die Warteschlange:** Claude-Wissen und recherchierte Lektionen als «Gründlich recherchieren» bzw. «Aktualisieren»; der Task startet sofort und recherchiert seit 30.11.2026 **alle wartenden Einträge in einem Lauf**, einen nach dem anderen (vorher höchstens 5 pro Lauf). Das braucht viel Claude-Kontingent; ist es aufgebraucht, scheitert der Lauf und der nächste macht weiter. Sprache je Lektion.
 - **Sofort in diesem Fenster:** nur Schnellversionen aus Claude-Wissen, nacheinander, solange das Fenster offen ist; braucht das Claude-Kontingent. Vor dem Erzeugen und vor dem Speichern wird jede Lektion frisch geprüft: gelöscht, anderswo geändert, neue Bilder oder inzwischen recherchiert → übersprungen. «Nach dieser Lektion aufhören»; ein Limit beendet den Lauf. Der Lauf übersteht einen Wechsel der Ansicht; ein zweiter ist solange gesperrt.
-- Nie erneuert: Lektionen mit eigenen Bildern, aus eigenen Unterlagen oder Websites, gerade entstehende und schon wartende. Seit diesem Stand hat auch die einzelne Lektion aus einer Unterlage oder Website kein «Gründlich recherchieren» mehr.
+- Nie erneuert: Lektionen mit eigenen Bildern oder eigenen Abzweigungen (seit Prüfung 13, 2.12.2026), aus eigenen Unterlagen oder Websites, gerade entstehende und schon wartende. Seit diesem Stand hat auch die einzelne Lektion aus einer Unterlage oder Website kein «Gründlich recherchieren» mehr.
 - Gesehene Schritte beginnen neu, der Kartenstand bleibt.
 
 
@@ -334,3 +334,12 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 ## Erzählmodus, Quellen und Änderungen seit 30.11.2026
 
 Siehe «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`) und ab dem 2.12.2026 (Recherche-Task, Prüfung 11) «Wandtafel Lernstudio – Neuerungen 2» (`docs/Neuerungen-2.md`).
+
+## Nachtrag Prüfung 13 (2.12.2026)
+
+Geänderte Bedienung, Einzelheiten in «Neuerungen 2»:
+- **Schmale Fenster:** Im Erzählmodus mit Bewegung folgt der Rahmen der Tafel der Kreide; in der Pause und nach einem Rollen von Hand bleibt die Tafel, wo sie ist.
+- **Pause:** Die Kreide hält auch mitten in einer Fahrt an (samt Bogen) und fährt nach «Wiedergabe» den Rest des Wegs.
+- **Abschlusskarte:** «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder» (neue Karten sind im Modus «Lernen» sofort fällig); die Schritte sind wie im Inhalt nummeriert.
+- **Abzweigung anhängen:** Solange gespeichert wird, sind «Verwerfen» und «Als Notiz speichern» gesperrt.
+- **Quellen:** Auch Kurzadressen, Übersetzungs-Umleitungen und archivierte Kopien von Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Beleg.

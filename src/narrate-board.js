@@ -153,7 +153,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     appeared(ids, info) {
       if (info.k !== last) return;
       latest = ids.filter((id) => plan.byId.get(id)?.type !== "arrow").at(-1) ?? latest;
-      const shown = ids.at(-1) ? [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === ids.at(-1)) : null; if (shown) keepVisible(svg, shown); // schmale Fenster: das Neue liegt im Bild
+      const shown = ids.at(-1) ? [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === ids.at(-1)) : null; if (shown && !(mode === "story" && info.live)) keepVisible(svg, shown); // schmale Fenster: das Neue liegt im Bild (mit Bewegung folgt der Rahmen der Kreide dorthin, narrate.js)
       if (mode === "story" && info.live) motion.appeared(ids, info);
       showNote(last);
     },
