@@ -39,11 +39,11 @@ test("parseBoardAnswer: weiterzeichnende Schritte mit Frage; Unbrauchbares ergib
   assert.equal(parseBoardAnswer(JSON.stringify({ steps: [1, 2, 3, 4] }), L(), 0, "Q").length, 0);
   assert.equal(parseBoardAnswer(JSON.stringify({ steps: [{ title: "a", scene: { elements: [] }, lines: [{ text: "x" }] }, { title: "b", scene: { elements: [] }, lines: [{ text: "y" }] }, { title: "c", scene: { elements: [] }, lines: [{ text: "z" }] }] }), L(), 0, "Q").length, 2, "höchstens 2");
 });
-test("insertBranch: Antwort nach dem Schritt; ein folgender weiterzeichnender Schritt wird eigenständig; validateLesson behält die Abzweigung", () => {
+test("insertBranch: Antwort nach dem Schritt; ein folgender weiterzeichnender Schritt zeichnet ohne die Antwort weiter (Prüfung 11); validateLesson behält die Abzweigung", () => {
   const steps = parseBoardAnswer(answer, L(), 0, "Warum?");
   const next = insertBranch(L(), 1, steps);
   assert.deepEqual(next.steps.map((s) => s.title), ["Weg", "Warum es dauert", "Weg zum Speicher", "Weiter", "Drei"]);
-  assert.equal(next.steps[3].builds, undefined); assert.deepEqual(sceneOf(next, 3).elements.map((e) => e.id), ["u", "g", "s", "p", "a1", "a2", "a3", "x", "a4"], "die alte Tafel, ohne die Antwort");
+  assert.equal(next.steps[3].builds, true); assert.deepEqual(sceneOf(next, 3).elements.map((e) => e.id), ["u", "g", "s", "p", "a1", "a2", "a3", "x", "a4"], "die alte Tafel, ohne die Antwort");
   assert.deepEqual(sceneOf(next, 2).elements.map((e) => e.id).slice(-3), ["n1", "b1", "n2"], "die Antwort zeichnet auf der Tafel weiter");
   const v = validateLesson(next).lesson;
   assert.equal(v.steps[1].branch.question, "Warum?"); assert.equal(v.steps[3].branch, undefined);

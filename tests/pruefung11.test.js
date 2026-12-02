@@ -92,3 +92,80 @@ test("P11-B3: die Kreide dreht auf dem kürzesten Weg (kein Kreiseln um 265° od
   assert.equal(nearestAngle(350, 40), 400);
   assert.equal(nearestAngle(null, 145), 145);
 });
+
+// ---------- Stimme (Prüfer «Stimme, Wiedergabe und Tafel») ----------
+import { createVoice } from "../src/voice.js";
+import { fakeTimer } from "./fakes.js";
+function ctts(lineDelay = 0) {
+  let onLine = () => {}, onPos = () => {};
+  const later = (fn) => (lineDelay ? setTimeout(fn, lineDelay) : queueMicrotask(fn));
+  const t = { calls: [], cur: null,
+    onLine(cb) { onLine = cb; }, onPosition(cb) { onPos = cb; }, onState() {},
+    speak(lines, opts) { t.calls.push({ text: lines.map((l) => l.text).join("|"), opts }); return new Promise((res, rej) => { t.cur = { res, rej }; later(() => onLine({ line: 0, id: lines[0].id })); }); },
+    pos(ms) { onPos({ ms, line: 0 }); }, end() { t.cur.res(); }, fail(e) { t.cur.rej(e); },
+    stop() { t.cur?.rej({ code: "stopped", reason: "viewer_stopped" }); }, pause() {}, resume() {}, setRate() {} };
+  return t;
+}
+const t0 = () => new Promise((r) => setTimeout(r, 0));
+const L = (p) => Array.from({ length: 4 }, (_, i) => ({ text: `${p} ${i} ist ein deutscher Satz und hat ungefähr vierzig Zeichen.` }));
+
+test("P11-B2: eine verspätete Position der alten Lesung schiebt die Sätze der neuen nicht vor", async () => {
+  const tts = ctts(20); const v = createVoice({ tts, mode: "claude", timer: fakeTimer() });
+  v.speak(L("Alt"), { onLine: () => {} }); await new Promise((r) => setTimeout(r, 30)); tts.pos(4000);
+  const B = [];
+  v.speak(L("Neu"), { onLine: (i) => B.push(i) });
+  await t0(); // die neue Lesung ist abgeschickt, aber noch nicht zu hören
+  tts.pos(8000); // verspätete Position der alten Lesung
+  await new Promise((r) => setTimeout(r, 40));
+  assert.deepEqual(B, [0]);
+});
+
+test("P11-B4: die Ersatzstimme übernimmt ein während der Claude-Lesung geändertes Tempo", async () => {
+  const tts = ctts(); const utt = [];
+  const synth = { getVoices: () => [], speak(u) { utt.push(u); queueMicrotask(() => u.onend()); }, cancel() {}, pause() {}, resume() {} };
+  function U(t) { this.text = t; }
+  const v = createVoice({ tts, synth, Utterance: U, mode: "claude", fallback: () => true, timer: fakeTimer() });
+  const p = v.speak(L("S"), { rate: 1 }); await t0();
+  v.setRate(1.4);
+  tts.fail({ code: "rate_limited" }); await p;
+  assert.ok(utt.length > 0);
+  assert.ok(utt.every((u) => u.rate === 1.4), JSON.stringify(utt.map((u) => u.rate)));
+});
+
+test("P11-B8: nach einem Abbruch kurz nach einem geschätzten Satzanfang beginnt die Wiederholung beim Satz davor", async () => {
+  const tts = ctts(); const v = createVoice({ tts, mode: "claude", timer: fakeTimer() });
+  const on = []; v.speak(L("S"), { onLine: (i) => on.push(i) }); await t0(); await t0();
+  tts.pos(3500); // Satz 1 gilt (geschätzt) als eben begonnen
+  assert.deepEqual(on, [0, 1]);
+  tts.fail({ code: "stopped", reason: "time_limit" }); await t0(); await t0();
+  assert.match(tts.calls.at(-1).text, /^S 0 /, tts.calls.at(-1).text.slice(0, 20));
+});
+
+// ---------- Abzweigung: der Schritt danach behält die geerbte Tafel ----------
+import { validateLesson, sceneOf } from "../src/schema.js";
+import { insertBranch } from "../src/branch-view.js";
+import { createPlayer } from "../src/player.js";
+import { makeSvg } from "./dom.js";
+test("P11-B1: nach einer Abzweigung zeigt der folgende Schritt die geerbte Tafel sofort (auch gespeichert)", () => {
+  const L = validateLesson({ id: "l1", title: "AVD", topic: "AVD", steps: [
+    { title: "Weg", scene: { elements: [{ type: "box", id: "u", col: 0, row: 0, label: "Benutzer" }, { type: "box", id: "p", col: 3, row: 0, label: "Profil" }] },
+      lines: [{ text: "Der Benutzer hat ein Profil.", reveal: ["u", "p"] }] },
+    { title: "Weiter", builds: true, scene: { elements: [{ type: "box", id: "x", col: 4, row: 0, label: "Speicher" }] }, lines: [{ text: "Das liegt im Speicher.", reveal: ["x"] }, { text: "Zweiter Satz.", reveal: [] }] },
+  ] }).lesson;
+  const ans = [{ title: "Antwort", builds: true, branch: { question: "Q" }, scene: { elements: [{ type: "box", id: "n1", col: 2, row: 2, label: "Neu" }] }, lines: [{ text: "Neu.", reveal: ["n1"] }] }];
+  const withBranch = insertBranch(L, 1, ans);
+  const saved = validateLesson(withBranch).lesson; // so wird «Als Abzweigung anhängen» gespeichert
+  for (const lesson of [withBranch, saved]) {
+    const sc = sceneOf(lesson, 2);
+    assert.deepEqual(sc.inherited, ["u", "p"]);
+    assert.ok(!sc.elements.some((e) => e.id === "n1"), "die Antwort steht nicht auf der Tafel des nächsten Schritts");
+    const win = makeDom('<!DOCTYPE html><body></body>'); const svg = makeSvg(win); const mk = () => win.document.createElement("div");
+    const voice = { mode: () => "off", wanted: () => "off", speak: () => new Promise(() => {}), stop() {}, pause() {}, resume() {}, setRate: () => false };
+    const p = createPlayer({ lesson, svg, textEl: mk(), demoEl: mk(), voice, wait: () => Promise.resolve(), narration: () => "classic" });
+    p.go(2);
+    const vis = (id) => !svg.querySelector(`[data-el="${id}"]`)?.classList.contains("hidden");
+    assert.ok(vis("u") && vis("p"), "geerbte Kästen sind sofort sichtbar");
+    assert.ok(!vis("x"), "der eigene Kasten erscheint mit seinem Satz");
+    p.stop?.();
+  }
+});

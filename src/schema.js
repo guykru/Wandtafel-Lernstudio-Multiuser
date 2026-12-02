@@ -323,9 +323,12 @@ export function sceneOf(lesson, index) {
   if (!step || step.image) return { elements: [], inherited: [], carried: [] };
   const chain = [];
   let j = index;
+  // Ein gewöhnlicher Schritt zeichnet auf der Tafel des letzten gewöhnlichen weiter: Bildschritte und Abzweigungen (3a) dazwischen überspringt er
+  // (Prüfung 11: bisher wurde er beim Anhängen flachgelegt, und die geerbte Tafel blieb bis zum Schrittende versteckt).
+  const main = !step.branch;
   while (steps[j]?.builds) {
     let k = j - 1;
-    while (k >= 0 && steps[k].image) k--;
+    while (k >= 0 && (steps[k].image || (main && steps[k].branch))) k--;
     if (k < 0) break;
     chain.unshift(steps[k]); j = k;
   }

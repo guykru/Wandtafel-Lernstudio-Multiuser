@@ -81,7 +81,8 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     active = null; utterance = null;
   }
 
-  if (tts?.onLine) tts.onLine(({ id }) => { if (lineCb) lineCb(id); });
+  let lineSeen = null; // meldet der laufenden Block-Lesung, dass ihr Text zu hören ist (Prüfung 11)
+  if (tts?.onLine) tts.onLine(({ id }) => { lineSeen?.(id); if (lineCb) lineCb(id); });
 
   let denied = false;        // Vorlesen wurde für die App ausgeschaltet: dann spricht keine andere Stimme an ihrer Stelle
   let liveRate = null;       // während einer Lesung gewähltes Tempo
@@ -151,11 +152,14 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       if (!alive()) return { ok: true };
       const now = liveRate ?? rate; // ein Tempowechsel während der Lesung gilt auch für ihre folgenden Stücke
       // Gehörte Zeichen: jede gehörte Spanne zählt im Tempo, das in ihr galt (ein Tempowechsel mitten im Text verschiebt nichts rückwirkend).
-      let heardMs = 0, weighted = 0, mine = null;
+      let heardMs = 0, weighted = 0, mine = null, begun = false, markAt = null;
+      // Positionen zählen erst, wenn dieser Text zu hören ist: eine verspätete Meldung der abgelösten Lesung
+      // (Schritt-, Stimm- oder Tempowechsel) schöbe sonst die Sätze der neuen vor (Prüfung 11).
+      if (b.marks) lineSeen = (id) => { if (String(id) === b.id) begun = true; };
       if (b.marks) posCb = mine = (ms) => {
-        if (!alive()) return;
+        if (!alive() || !begun) return;
         if (ms > heardMs) { weighted += (ms - heardMs) * speed(); heardMs = ms; }
-        for (const m of b.marks) if (Number(m.id) > last && weighted + BLOCK_LEAD * speed() >= m.at * blockPace) lineCb?.(m.id);
+        for (const m of b.marks) if (Number(m.id) > last && weighted + BLOCK_LEAD * speed() >= m.at * blockPace) { lineCb?.(m.id); markAt = m.at; }
       };
       try {
         await tts.speak(b.marks ? [{ text: b.text, language: b.language, id: b.id }] : b.lines, now ? { rate: now, language: b.language } : { language: b.language });
@@ -167,9 +171,13 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       }
       catch (e) {
         if (!alive()) return { ok: true };
-        return { ok: false, resumeAt: Math.max(0, Number(b.id), last), code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
+        // Wiederholen ab dem gehörten Satz. Begann der letzte (geschätzt) erst vor weniger als 1 s, ab dem davor:
+        // die Schätzung kann vorauslaufen, sonst fehlte der Rest des wirklich gehörten Satzes (Prüfung 11).
+        let at = Math.max(0, Number(b.id), last);
+        if (b.marks && at > Number(b.id) && markAt !== null && weighted - (markAt * blockPace - BLOCK_LEAD * speed()) < 1000 * speed()) at -= 1; // gehört seit dem geschätzten Beginn
+        return { ok: false, resumeAt: at, code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
       }
-      finally { if (posCb === mine) posCb = null; } // eine abgelöste Lesung räumt nur ihre eigene Schätzung weg
+      finally { if (posCb === mine) { posCb = null; lineSeen = null; } } // eine abgelöste Lesung räumt nur ihre eigene Schätzung weg
     }
     return { ok: true };
   }
@@ -298,7 +306,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
             }
           }
           if (!alive()) return;
-          if (m === "system") { active = "system"; try { synth.resume(); } catch { /* egal */ } await speakSystem(list, from, onLine, rate, alive); }
+          if (m === "system") { active = "system"; try { synth.resume(); } catch { /* egal */ } await speakSystem(list, from, onLine, liveRate ?? rate, alive); } // ein inzwischen geändertes Tempo gilt auch für die Ersatzstimme (Prüfung 11)
           else if (m === "off") { active = null; await speakSilent(list, from, onLine, alive); }
           if (alive()) { finish = null; lineCb = null; active = null; utterance = null; stopWords(); resolve("done"); }
         })();
