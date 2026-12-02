@@ -520,7 +520,10 @@ test("Oberfläche 3: Schmale Fenster – der Rahmen folgt der Kreide und rollt n
   b.n.line(4); b.n.word(4, 1, 900); // Erwähnung: weite Fahrt von c zurück zu a; die Kreide steht noch bei c
   assert.equal(b.ptr().style.transform, b.at("a"));
   const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? b.win.requestAnimationFrame(f) : r()); f(); });
-  await frames(4); // der Folger hat mehrmals nachgesehen
+  // Die Uhr steht, solange der Test Bilder zählt: Der Folger rechnet die Fahrt der Kreide in Uhrzeit (Date.now), und unter Last
+  // dauerten vier Bilder länger als die Fahrt – dann zeigte er planmässig schon das Ziel (2.12.2026, schwankender Test).
+  const realNow = Date.now, frozen = realNow(); Date.now = () => frozen;
+  try { await frames(4); } finally { Date.now = realNow; } // der Folger hat mehrmals nachgesehen
   assert.equal(body.scrollLeft, start, "solange die Kreide noch im Bild ist, rollt nichts");
   chalkAt = 300; await waitFor(() => body.scrollLeft < start && body.scrollLeft > 0); // unterwegs: der Rahmen geht mit
   assert.ok(chalkAt - body.scrollLeft >= 40, "die Kreide bleibt mit Rand im Bild");

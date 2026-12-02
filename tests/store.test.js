@@ -362,3 +362,12 @@ test("Sicherung: «Inhalt zugeklappt» (tocShown) wandert mit", async () => {
   await b.importAll(JSON.parse(JSON.stringify(await a.exportAll())));
   assert.equal((await b.getSettings()).tocShown, true);
 });
+test("importAll: claudeVoice aus einer Sicherung nur mit erlaubtem Wert (2.12.2026)", async () => {
+  const b = createStore(fakeDb());
+  await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { claudeVoice: "glassy" } });
+  assert.equal((await b.getSettings()).claudeVoice, "glassy");
+  await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { claudeVoice: "evil" } });
+  assert.equal((await b.getSettings()).claudeVoice, "glassy");
+  await b.importAll({ app: "wandtafel-lernstudio", version: 1, lessons: [], settings: { claudeVoice: 42 } });
+  assert.equal((await b.getSettings()).claudeVoice, "glassy");
+});

@@ -265,8 +265,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     log: () => events.map((e) => ({ ...e })),
     systemVoices,
     setSystemVoice(uri) { chosenUri = uri || ""; },
-    // claudeVoice: nur für diese Lesung eine andere Claude-Stimme (Probehören in den Einstellungen).
-    speak(lines, { onLine = () => {}, onWord = null, rate, mode: once, claudeVoice: onceVoice } = {}) {
+    // claudeVoice: nur für diese Lesung eine andere Claude-Stimme. probe: Probehören in den Einstellungen – bei Limit oder Ausfall
+    // spricht keine Ersatzstimme (man soll die Claude-Stimme hören) und es entsteht keine Sperre, die danach Lektionen trifft.
+    speak(lines, { onLine = () => {}, onWord = null, rate, mode: once, claudeVoice: onceVoice, probe = false } = {}) {
       liveRate = null;
       if (finish) silence();
       halt();
@@ -299,6 +300,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               // Unser Text passt nicht: dieser Schritt läuft still weiter, der Text steht auf dem Bildschirm.
               if (code === "invalid_argument") { note(r, code, "silent"); onNotice(code, {}); m = "off"; break; }
               // Limit oder Ausfall: Die gewählte Stimme wird ohne ausdrückliche Einstellung nie durch die eingebaute ersetzt.
+              if (probe) { note(r, code, "halted"); onNotice("probe", {}); return halt(); }
               const waitMs = Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 0;
               // Ausnahme, wenn es in den Einstellungen so gewählt ist: Die eingebaute Stimme springt ein und bleibt, bis die Wartezeit um ist.
               if (fallback() && systemOk) {

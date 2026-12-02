@@ -156,3 +156,27 @@ test("Englisch: die neuen Texte sind übersetzt (mit “” statt «»)", () => 
   }
   assert.equal(en.get("Weich (Standard)"), "Soft (default)");
 });
+
+// --- Nachprüfung ---
+test("Probehören bei Limit: keine Ersatzstimme, keine Sperre für Lektionen, ein Hinweis sagt warum", async () => {
+  const notices = [];
+  const tts = fakeTts({ fail: "rate_limited" }); const synth = fakeSynth();
+  const v = createVoice({ tts, synth, mode: "claude", Utterance: FakeUtterance, wait: noWait, fallback: () => true, onNotice: (c, i) => notices.push([c, i]) });
+  const r = await v.speak([{ text: "Probe.", language: "de" }], { mode: "claude", claudeVoice: "airy", probe: true });
+  assert.equal(r, "halted");
+  assert.equal(synth.spoken.length, 0, "die eingebaute Stimme liest den Probesatz nicht");
+  assert.equal(v.blocked(), null, "keine Sperre, die danach Lektionen trifft");
+  assert.equal(v.mode(), "claude");
+  assert.deepEqual(notices.map(([c]) => c), ["probe"]);
+});
+test("Probehören in der App: der Hinweis bei Ausfall nennt das Probehören, auf Deutsch und Englisch", async () => {
+  for (const [ui, re] of [["de", /Probehören geht später wieder/], ["en", /Preview works again later/]]) {
+    const db = fakeDb(); db.data.set("settings/main", { uiLanguage: ui });
+    const tts = fakeTts({ fail: "unavailable" });
+    const { $, win } = await boot({ caps: { db, tts }, hash: "#profil", prepare: withSynth(fakeSynth()) });
+    $('[data-act="preview-claude-voice"]').click();
+    await waitFor(() => $("#voice-band"));
+    assert.match($("#voice-band").textContent, re);
+    assert.equal(win.document.querySelectorAll("#voice-band").length, 1);
+  }
+});

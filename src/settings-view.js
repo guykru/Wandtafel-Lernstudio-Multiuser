@@ -149,7 +149,7 @@ export async function showSettings(ctx) {
     claudeSel = h("select", { id: "set-claude-voice" }, ...CLAUDE_VOICES.map((v) => h("option", { value: v, text: CLAUDE_VOICE_LABEL[v] })));
     claudeSel.value = claudeVoiceOf(s.claudeVoice);
     const hear = h("button", { type: "button", "data-act": "preview-claude-voice", text: "Probehören", onclick: () => {
-      voice.speak([{ text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" }], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate() });
+      voice.speak([{ text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" }], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate(), probe: true });
     } });
     claudeRow = h("label", {}, "Claude-Stimme", h("span", { class: "controls" }, claudeSel, hear));
   }
