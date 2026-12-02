@@ -109,6 +109,23 @@ test("P14-B6: «Heute fällig» geht nach dem Wiederholen mit (vorher blieb die 
   await waitFor(() => /Heute fällig: 1 Karte ·/.test($("#due-all").textContent));
   assert.equal(db.data.get("progress/l1").cards[Object.keys(db.data.get("progress/l1").cards)[0]].box, 1);
 });
+test("P14-N4: ein älteres Neuzeichnen von «Heute fällig», das später ankommt, überschreibt das neuere nicht", async () => {
+  const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
+  const { $, win } = await boot(db);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  win.location.hash = "#karten"; await waitFor(() => $("#due-all") && !$("#due-all").hidden && $('[data-act="review-reveal"]'));
+  // ab jetzt hängt das nächste Lesen des Fortschritts (Stand von damals: 2 fällig)
+  const orig = db.collection.bind(db); let release = null, armed = true;
+  db.collection = (name) => { const c = orig(name); if (name !== "progress") return c;
+    return { ...c, get: async () => { if (!armed) return c.get(); armed = false; const snap = await c.get(); await new Promise((r) => { release = r; }); return snap; } }; };
+  $('[data-act="review-reveal"]').click(); $('[data-act="review-again"]').click();
+  await waitFor(() => release);
+  await waitFor(() => $('[data-act="review-reveal"]') && !$('[data-act="review-reveal"]').hidden);
+  $('[data-act="review-reveal"]').click(); $('[data-act="review-known"]').click();
+  await waitFor(() => /Heute fällig: 1 Karte ·/.test($("#due-all").textContent));
+  release(); await tick(40);
+  assert.match($("#due-all").textContent, /Heute fällig: 1 Karte ·/, "die alte Zahl kommt nicht zurück");
+});
 test("Karteikarten ohne offene Lektion: «Heute fällig» steht trotzdem da", async () => {
   const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
   const { $ } = await boot(db, { hash: "#karten" });

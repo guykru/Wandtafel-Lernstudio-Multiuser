@@ -29,7 +29,7 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
     ev.stopPropagation(); // keine gewöhnliche Einstellung: das Formular speichert hier nichts
     const want = autoRadio.checked;
     if (busy || want === auto()) { show(); return; }
-    busy = true; since = Infinity; state.taskSwitching = true; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
+    busy = true; since = Infinity; state.taskSwitching = true; state.taskGen = (state.taskGen ?? 0) + 1; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
     msg.textContent = "Der Zeitplan wird umgestellt …";
     try {
       // Über den Speicher: zwei Fenster stellen nie gleichzeitig um, und eine schon umgestellte Wahl wird nur übernommen (2.12.2026)

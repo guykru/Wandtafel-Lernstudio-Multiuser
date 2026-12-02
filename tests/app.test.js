@@ -1513,6 +1513,21 @@ test("Recherche-Task: die Zähler folgen der Warteschlange, ohne die Einstellung
   await db.doc("queue/q1").set({ id: "q1", type: "research", topic: "AVD", status: "error", error: "x", createdAt: "2026-11-28T10:00:00.000Z" }); await tick(30);
   assert.equal($("#task-counts").textContent, "1 wartet · 0 in Arbeit · 1 mit Fehler");
 });
+test("P14-N3: ein langsames Nachlesen, das vor dem Umstellen begann, schreibt die alte Wahl nicht zurück", async () => {
+  const { $, db, win } = await taskSettings(async () => ({ payload: {} }));
+  // das nächste Lesen der Einstellungen liefert den Stand von damals und kommt erst nach dem Umstellen an
+  const orig = db.doc.bind(db); let release = null, armed = true;
+  db.doc = (path) => { const ref = orig(path); if (path !== "settings/main") return ref;
+    return { ...ref, get: async () => { if (!armed) return ref.get(); armed = false; const snap = await ref.get(); await new Promise((r) => { release = r; }); return snap; } }; };
+  $("#set-task-manual").dispatchEvent(new win.FocusEvent("focusin", { bubbles: true }));
+  await waitFor(() => release);
+  db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: true }); // inzwischen hat ein anderes Fenster umgestellt
+  $("#set-task-auto").checked = true; $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true }));
+  await waitFor(() => /schon so eingestellt/.test($("#task-msg").textContent));
+  release(); await tick(60);
+  assert.equal($("#set-task-auto").checked, true, "die neue Wahl bleibt");
+  assert.equal($("#task-next-auto").hidden, false);
+});
 test("P14-A7: stellt ein anderes Fenster um, zeigt dieses Fenster die neue Wahl, sobald man in den Block kommt oder die Warteschlange sich ändert", async () => {
   const { $, db, win } = await taskSettings(async () => ({ payload: {} }));
   assert.equal($("#set-task-manual").checked, true);

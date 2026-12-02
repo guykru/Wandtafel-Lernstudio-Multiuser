@@ -34,6 +34,14 @@ test("P14-C4: Hilfsfunktionen zählen nur die Schritte, nicht die Abzweigungen",
   assert.equal(mainCount(L), 3);
 });
 
+test("P14-N2: «Schritt 2a von 5» und «Gesamtbild aus Schritt 2a» sind auf Englisch übersetzt", async () => {
+  const { lookup } = await import("../src/i18n.js");
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  assert.equal(lookup(EN, EN_PATTERNS, "Schritt 2a von 5"), "Step 2a of 5");
+  assert.equal(lookup(EN, EN_PATTERNS, "Gesamtbild aus Schritt 2a: Warum"), "Overview from step 2a: Warum");
+  assert.equal(lookup(EN, EN_PATTERNS, "Schritt 3 von 5"), "Step 3 of 5");
+});
+
 test("P14-B8: die Suche nennt eine Abzweigung «Schritt 2a»", () => {
   const L = branched();
   assert.ok(searchContent([L], {}, "Warum")[0].hits.some((h) => h.where === "Schritt 2a"));
