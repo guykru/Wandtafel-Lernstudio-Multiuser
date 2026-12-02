@@ -18,12 +18,12 @@ export function insertBranch(lesson, at, answer) {
 // Schritt i des Entwurfs in der gespeicherten Lektion (null: ein Schritt der Antwort).
 export const originalIndex = (cur, i) => { const d = cur?.draft; if (!d) return i; return i < d.at ? i : i >= d.at + d.n ? i - d.n : null; };
 
-export function previewBranch(ctx, cur, { at, steps, question }) {
+export function previewBranch(ctx, cur, { at, base = at - 1, steps, question }) {
   const { state, again } = ctx;
   cur.player?.stop?.();
   const shift = (i) => (i >= at ? i + steps.length : i);
   state.current = { ...cur, lesson: insertBranch(cur.lesson, at, steps), player: null, play: true, startAt: at, seen: new Set([...(cur.seen ?? [])].map(shift)),
-    draft: { at, n: steps.length, question, original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "" };
+    draft: { at, base, n: steps.length, question, original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "" };
   again();
 }
 
@@ -53,11 +53,23 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
   } });
   const drop = h("button", { type: "button", "data-act": "branch-drop", text: "Verwerfen", onclick: () => {
     cur.player?.stop?.();
-    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: Math.max(0, d.at - 1), seen: d.originalSeen ?? new Set(), flash: "Die Antwort ist verworfen.", focusPlay: true };
+    // Im Entwurf gesehene Schritte der Lektion bleiben gesehen (Prüfung 12: sonst löschte das nächste «Anhängen» sie auch im Speicher).
+    const seen = new Set([...(d.originalSeen ?? []), ...[...(cur.seen ?? [])].map((i) => originalIndex(cur, i)).filter((i) => i !== null)]);
+    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: d.base ?? Math.max(0, d.at - 1), seen, flash: "Die Antwort ist verworfen.", focusPlay: true };
     again();
   } });
   return h("div", { id: "draft-bar", class: "note draft-bar" },
     h("p", { class: "hand", translate: "no", text: d.question }),
     h("p", { class: "meta", text: `Antwort auf deine Frage: ${labels.length > 1 ? `Schritte ${labels.join(" und ")}` : `Schritt ${labels[0]}`}. Noch nicht gespeichert.` }),
     h("div", { class: "controls" }, keep, drop, keepNote ? keepNote(d.question, text) : null));
+}
+// Wohin eine neue Frage bei Schritt index kommt (Prüfung 12): sie gehört zum gewöhnlichen Schritt (base, auch wenn man gerade eine Abzweigung ansieht)
+// und steht nach dessen bisherigen Abzweigungen (2a bleibt 2a, die neue wird 2b).
+export function branchAt(lesson, index) {
+  const steps = lesson?.steps ?? [];
+  let base = index;
+  while (base > 0 && steps[base]?.branch) base--;
+  let at = base + 1;
+  while (steps[at]?.branch) at++;
+  return { at, base };
 }

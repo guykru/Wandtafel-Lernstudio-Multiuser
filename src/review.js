@@ -1,6 +1,5 @@
 // Wiederholen nach Abstand (Leitner-Fächer): gewusst → nächstes Fach mit längerem Abstand, nicht gewusst → zurück an den Anfang.
 export const INTERVALS = [1, 3, 7, 14, 30]; // Tage bis zur nächsten Wiederholung, pro Fach 1 bis 5
-const DAY = 86400000;
 
 // misses: wie oft die Karte nicht gewusst wurde (für die Liste «Schwierige Karten»); fehlt, solange es keinen Fehler gab.
 export function rate(state, known, now) {
@@ -9,7 +8,9 @@ export function rate(state, known, now) {
   const more = misses ? { misses } : {};
   if (!known) return { box: 0, due: now.toISOString(), ...more };
   const box = Math.min(INTERVALS.length, (Number.isInteger(state?.box) ? Math.max(0, state.box) : 0) + 1);
-  return { box, due: new Date(now.getTime() + INTERVALS[box - 1] * DAY).toISOString(), ...more };
+  // In Kalendertagen zur selben Uhrzeit (Prüfung 12): mit festen 24 Stunden verschöbe die Sommerzeitumstellung den Termin um einen Tag.
+  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + INTERVALS[box - 1], now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+  return { box, due: due.toISOString(), ...more };
 }
 
 // Schlüssel einer Karte: hängt am Text der Vorderseite, nicht an ihrer Position. So bleibt der Stand, wenn eine neue Fassung die Karten umstellt.

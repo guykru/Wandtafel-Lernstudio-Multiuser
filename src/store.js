@@ -262,7 +262,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       let skipped = 0;
       for (const raw of dump.lessons) {
         if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
-        const { lesson } = validateLesson(raw);
+        const { lesson, problems } = validateLesson(raw);
+        // Eine unbrauchbare Lektion ersetzt die eigene nicht durch den Platzhalter «konnte nicht dargestellt werden» (Prüfung 12).
+        if (problems.includes("Keine Schritte") || problems.includes("Lektion unbrauchbar")) { skipped++; continue; }
         // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
         await saveLesson({ ...lesson, id: raw.id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
         ids.add(raw.id);
@@ -276,7 +278,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (const pr of once(list(dump.progress), (pr) => (okId(pr.lessonId) ? pr.lessonId : pr.id))) {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
-        if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { await db.doc(`progress/${id}`).set({ lessonId: id, seen: (Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...keep(pr) }); withProgress.add(id); }
+        // Ohne Kartenstand in der Datei bleibt der eigene (Prüfung 12: eine ältere Sicherung löschte sonst alle Wiederholungstermine).
+        if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { const cards = keep(pr).cards ? keep(pr) : keep(await one(`progress/${id}`));
+          await db.doc(`progress/${id}`).set({ lessonId: id, seen: (Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...cards }); withProgress.add(id); }
       }
       // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
       for (const id of ids) {
@@ -508,7 +512,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         try { await timed(this.patchSettings({ taskAuto: want }), 5000); taskUnsaved = false; return { ...r, saved: true }; } catch { taskUnsaved = true; return { ...r, saved: false }; }
       } finally { if (beat) globalThis.clearInterval(beat); }
     },
-    patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => { const next = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}), ...patch }; await db.doc("settings/main").set(clone(next)); return next; }); },
+    // Nur die geänderten Felder schreiben (Prüfung 12): ein anderes Fenster, das gleichzeitig etwas anderes umstellt, behält seine Änderung.
+    // Verschachtelte Werte und ein noch fehlendes Dokument schreiben das ganze Dokument (update führte Objekte zusammen bzw. verlangt das Dokument).
+    patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => {
+      const ref = db.doc("settings/main"), cur = await one("settings/main");
+      const flat = Object.values(patch).every((v) => !v || typeof v !== "object" || Array.isArray(v));
+      if (cur && flat) { try { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? cur), ...patch }; } catch (e) { if (!gone(e)) throw e; } }
+      const next = { ...DEFAULT_SETTINGS, ...(cur ?? {}), ...patch }; await ref.set(clone(next)); return next; }); },
     async enqueue(item, text) {
       if (!ready) NO_DB();
       if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
@@ -585,8 +595,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
           const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
           const local = now(), two = (n) => String(n).padStart(2, "0");
-          delete fresh.building; delete fresh.buildingAt;
-          await db.doc(`lessons/${q.lessonId}`).set({ ...fresh, issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}` });
+          // Nur die geprüften Felder schreiben (Prüfung 12): eine gleichzeitige Änderung aus einem anderen Fenster (Bild, Markierung) bleibt.
+          // practice nur mit den geprüften Feldern: update führt es mit dem Rest (z. B. der Anleitung) zusammen.
+          const patch = { issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}`, ...(fresh.building ? { building: false } : {}) };
+          try { await db.doc(`lessons/${q.lessonId}`).update(clone(patch)); } catch (e) { if (!gone(e)) throw e; } // inzwischen gelöscht: nichts anlegen
           done.push(q.lessonId);
           await db.doc(`queue/${q.id}`).delete();
         }

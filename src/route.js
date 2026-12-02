@@ -27,13 +27,15 @@ export function cleanRoute(raw, lessons, from, to) {
   const ids = new Set(lessons.map((l) => l.id));
   if (!raw || typeof raw !== "object" || !ids.has(from) || !ids.has(to) || from === to) return null;
   const seen = new Set([from, to]), mid = [];
-  let missing = 0, toWhy = "";
-  for (const x of Array.isArray(raw.route) ? raw.route : []) {
+  let missing = 0, toWhy = "", any = false;
+  if (!Array.isArray(raw.route)) return null; // Prüfung 12: {"error": …} oder {} ist keine Route
+  for (const x of raw.route) {
     const why = typeof x?.why === "string" ? flat(x.why).trim().slice(0, 200) : "";
-    if (typeof x?.id === "string") { if (x.id === to && why) toWhy = why; if (ids.has(x.id) && !seen.has(x.id)) { seen.add(x.id); mid.push({ id: x.id, ...(why ? { why } : {}) }); } continue; }
+    if (typeof x?.id === "string") { if (ids.has(x.id)) any = true; if (x.id === to && why) toWhy = why; if (ids.has(x.id) && !seen.has(x.id)) { seen.add(x.id); mid.push({ id: x.id, ...(why ? { why } : {}) }); } continue; }
     const m = typeof x?.missing === "string" ? flat(x.missing).trim().slice(0, 80) : "";
-    if (m && missing < MAX_MISSING && !lessons.some((l) => normalizeTitle(l.title) === normalizeTitle(m))) { missing++; mid.push({ missing: m, why }); }
+    if (m && missing < MAX_MISSING && !lessons.some((l) => normalizeTitle(l.title) === normalizeTitle(m))) { missing++; any = true; mid.push({ missing: m, why }); }
   }
+  if (!any) return null; // keine einzige brauchbare Station
   const items = [{ id: from }, ...mid.slice(0, MAX_ITEMS - 2), { id: to, ...(toWhy ? { why: toWhy } : {}) }];
   return { from, to, items, text: typeof raw.text === "string" ? flat(raw.text).trim().slice(0, 400) : "" };
 }

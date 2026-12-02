@@ -65,8 +65,8 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     compareBox.replaceChildren(mk("span", "", "Deine Antwort:"), " ", own(...mine.split(/(\s+)/).map((w) => (w.trim() && !words.has(norm(w)) ? mk("mark", "", w) : doc.createTextNode(w)))));
   }
   const reveal = btn("Antwort zeigen", () => { back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
-  const known = btn("Gewusst", () => answer(true)); known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");
-  const again = btn("Nochmals", () => answer(false)); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
+  const known = btn("Gewusst", (ev) => { if (ev?.detail > 1) return; answer(true); }); /* der zweite Klick eines Doppelklicks auf «Antwort zeigen» zählt nicht (Prüfung 12) */ known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");
+  const again = btn("Nochmals", (ev) => { if (ev?.detail > 1) return; answer(false); }); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
   if (speak) btn("Vorlesen", () => speak({ text: side().text, language: side().language || "de" }));
   bar.appendChild(count);
   const hint = mk("p", "meta", "Überleg dir die Antwort, dann «Antwort zeigen».");

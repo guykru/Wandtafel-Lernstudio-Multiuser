@@ -3,6 +3,7 @@ import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { isResearched } from "./schema.js";
 import { layoutMap, renderMap, tidyPositions, MAP } from "./map.js";
+import { keepVisible } from "./scene.js";
 import { dueSummary } from "./review.js";
 import { buildPaths } from "./paths.js";
 import { weekSummary, renderWeek } from "./week.js";
@@ -25,7 +26,7 @@ import { planRound, showRound } from "./round.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
-  const { drain, deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
+  const { signature, drain, deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let arranging = false; // «Tafel aufräumen» speichert gerade (auch über ein Neuzeichnen der Ansicht hinweg)
   let mapZoom = null; // null = ganze Karte (Standard, auch nach dem Aufräumen); Zahl = von Hand gezoomt (1 = Grundgrösse der Punkte), bleibt beim Wechsel der Ansicht erhalten
@@ -85,6 +86,9 @@ export function createMapView(ctx) {
     });
     if (held) [...mapParts.svg.querySelectorAll(".node")].find((n) => n.getAttribute("data-id") === held)?.focus?.({ preventScroll: true });
     parts.applyZoom(); parts.applySearch(); parts.suggest.refresh(); parts.bulk.mark(parts.svg, parts.tidy); parts.route?.mark();
+    // Schmale Fenster (Prüfung 12; nach dem Zoom gemessen): beim ersten Zeichnen die zuletzt besuchte Lektion in die Mitte, sonst die erste; die Tafel ist dort breiter als ihr Rahmen.
+    if (!parts.centered && lessons.length) { parts.centered = true; const last = [...lessons].sort((a, b) => String(progress?.[b.id]?.lastVisit ?? "").localeCompare(String(progress?.[a.id]?.lastVisit ?? "")))[0];
+      const nodes = [...parts.svg.querySelectorAll(".node")]; keepVisible(parts.svg, nodes.find((n) => n.getAttribute("data-id") === last?.id) ?? nodes[0]); }
     parts.refreshExtras();
     refreshQueue();
     refreshTips();
@@ -342,7 +346,7 @@ export function createMapView(ctx) {
       dueBox.hidden = !learnMode() || lessons.length === 0;
       if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
-      const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now() }) : [];
+      const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
       if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => showMap() }); } })));
       // Lernpfade: die zuletzt benutzten zuerst, höchstens drei offen
       const used = (p) => p.lessons.map((l) => String(state.progress[l.id]?.lastVisit ?? "")).sort().pop() ?? "";

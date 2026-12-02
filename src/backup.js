@@ -3,7 +3,7 @@ import { imageAssetIds } from "./schema.js";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_IMAGE = 20 * 1024 * 1024;
-export const MAX_TOTAL = 100 * 1024 * 1024; // alle Bilder zusammen: die Datei soll sich wieder einlesen lassen
+export const MAX_TOTAL = 80 * 1024 * 1024; // alle Bilder zusammen: als Base64 rund 107 MiB, Platz für die Lektionen bis zur Einlese-Grenze von 150 MiB (Prüfung 12)
 
 export function toBase64(buffer) {
   const b = new Uint8Array(buffer);
@@ -21,16 +21,17 @@ export function fromBase64(text) {
 // fetchBlob(assetId) liefert das Bild. Jedes Bild kommt einmal in die Liste; was sich nicht lesen lässt, wird gezählt.
 export async function collectImages(lessons, fetchBlob, maxTotal = MAX_TOTAL) {
   const ids = [...new Set((Array.isArray(lessons) ? lessons : []).flatMap(imageAssetIds))];
-  const images = []; let missing = 0, total = 0;
+  const images = []; let missing = 0, tooBig = 0, total = 0;
   for (const id of ids) {
     try {
       const blob = await fetchBlob(id);
-      if (!blob || !TYPES.includes(blob.type) || blob.size > MAX_IMAGE || total + blob.size > maxTotal) { missing++; continue; }
+      if (!blob || !TYPES.includes(blob.type)) { missing++; continue; }
+      if (blob.size > MAX_IMAGE || total + blob.size > maxTotal) { tooBig++; continue; } // lesbar, aber zu gross für die Datei (Prüfung 12)
       total += blob.size;
       images.push({ id, type: blob.type, data: toBase64(await blob.arrayBuffer()) });
     } catch { missing++; }
   }
-  return { images, missing };
+  return { images, missing, ...(tooBig ? { tooBig } : {}) };
 }
 
 // Lädt Bilder der Sicherung hoch, die es in der App nicht mehr gibt, und gibt eine Sicherung zurück, deren Lektionen auf die neuen Kennungen zeigen.
@@ -63,10 +64,11 @@ export async function saveBackup({ store, downloads, fetchBlob, today }) {
   const pics = await collectImages(dump.lessons, fetchBlob);
   dump.images = pics.images;
   await downloads.save({ filename: `wandtafel-sicherung-${today()}.json`, data: JSON.stringify(dump, null, 1) });
-  return { lessons: dump.lessons.length, images: pics.images.length, missing: pics.missing, ids: dump.lessons.map((l) => l?.id) };
+  return { lessons: dump.lessons.length, images: pics.images.length, missing: pics.missing, tooBig: pics.tooBig ?? 0, ids: dump.lessons.map((l) => l?.id) };
 }
 // Die Meldung dazu, Satz für Satz (jeder lässt sich für sich übersetzen).
 // want: Lektionen, die in der Datei sein müssen (vor dem Löschen); fehlt eine, steht das zuoberst.
 export const backupSentences = (r, want = []) => [((n) => (n ? `Achtung: ${n === 1 ? "1 Lektion fehlt" : `${n} Lektionen fehlen`} in der Sicherung.` : ""))(want.filter((id) => !(r.ids ?? []).includes(id)).length),
   `Sicherung mit ${r.lessons} ${r.lessons === 1 ? "Lektion" : "Lektionen"}${r.images ? ` und ${r.images === 1 ? "1 Bild" : `${r.images} Bildern`}` : ""} übergeben.`,
-  r.missing ? `${r.missing === 1 ? "1 Bild liess sich nicht lesen und fehlt" : `${r.missing} Bilder liessen sich nicht lesen und fehlen`} in der Datei.` : ""].filter(Boolean);
+  r.missing ? `${r.missing === 1 ? "1 Bild liess sich nicht lesen und fehlt" : `${r.missing} Bilder liessen sich nicht lesen und fehlen`} in der Datei.` : "",
+  r.tooBig ? `${r.tooBig === 1 ? "1 Bild war zu gross für die Sicherung und fehlt" : `${r.tooBig} Bilder waren zu gross für die Sicherung und fehlen`} in der Datei.` : ""].filter(Boolean);

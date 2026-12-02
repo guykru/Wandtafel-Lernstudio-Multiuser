@@ -223,7 +223,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       // Die gemischte Wiederholung ist selbst eine Lernhilfe: sie endet mit dem Wechsel zu «Entdecken».
       if (!running || (state.mixed && id !== "learn")) { showCards(); return; }
       if (id === "learn") { doc.getElementById("review-note")?.remove(); return; }
-      doc.getElementById("hard-cards")?.remove(); // Lernhilfe: gehört nicht in den Modus «Entdecken»
+      doc.getElementById("hard-cards")?.remove(); doc.getElementById("due-all")?.remove(); // Lernhilfen («Heute fällig» auch, Prüfung 12): gehören nicht in den Modus «Entdecken»
       if (!doc.getElementById("review-note")) running.after(h("p", { id: "review-note", class: "meta", role: "status", text: "Der Modus «Entdecken» gilt, sobald diese Wiederholung fertig ist." }));
     }
     else if (here === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
@@ -352,7 +352,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
 
-  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => where() === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, clock: () => now().getTime() });
+  const live = createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson: () => showLesson(), onLessonView: () => where() === "#lektion", incompleteText: INCOMPLETE, hasStore: () => store.ready, exists: async (id) => !!(await store.getLesson(id)), clock: () => now().getTime() });
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
@@ -387,7 +387,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     await show(settingsCtx);
   }
 
-  const mapCtx = { changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
+  const mapCtx = { signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------

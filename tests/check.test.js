@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createStore } from "../src/store.js";
 import { validateLesson } from "../src/schema.js";
 import { fakeDb } from "./fakes.js";
-import { sampleLesson } from "./helpers.js";
+import { sampleLesson, waitFor } from "./helpers.js";
 
 const NOW = new Date("2026-11-28T11:00:00Z");
 const base = () => ({ ...sampleLesson(), id: "l1", status: "researched", asOf: "2026-10-01",
@@ -120,7 +120,7 @@ async function boot(db, hash = "") {
   const $ = (s) => win.document.querySelector(s);
   return { win, $ };
 }
-const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $(".frame h2")); await tick(20); }; // Prüfung 12: auf die Lektion warten
 
 test("«Nur Probleme und Praxis prüfen» stellt einen Auftrag vom Typ check in die Warteschlange", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", base());

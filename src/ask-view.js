@@ -2,6 +2,7 @@
 import { askQuestion } from "./ask.js";
 import { renderScene, revealAll } from "./scene.js";
 import { boardAnswer } from "./board-answer.js";
+import { branchAt } from "./branch-view.js";
 
 // onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
 // canBranch(): darf die Antwort als Schritte an die Tafel (Idee 1)? showBranch({ at, steps, question }): zeigt sie dort als Entwurf.
@@ -21,13 +22,13 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       if (question.trim()) { pause(); say("Antwort wird geschrieben …"); }
       // Die Frage wird zur Tafel: ein bis zwei Schritte, die auf der Tafel weiterzeichnen (nicht beim Lernbegleiter, der nur einen Denkanstoss gibt).
       if (question.trim() && !tutorBox.checked && canBranch()) {
-        const at = stepIndex() + 1;
+        const { at, base } = branchAt(lesson, stepIndex());
         say("Die Antwort wird an die Tafel gezeichnet …");
         try {
-          const steps = await boardAnswer(sample, { lesson, stepIndex: at - 1, question, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+          const steps = await boardAnswer(sample, { lesson, stepIndex: base, question, profile: profile(), language: languageOf(lesson), clear: clearMode() });
           if (!onLesson(cur) || !noteBox.isConnected) return;
           if (askInput.value === question) askInput.value = "";
-          showBranch({ at, steps, question: question.trim() });
+          showBranch({ at, base, steps, question: question.trim() });
           return;
         } catch (e) { if (["rate_limited", "not_granted"].includes(e?.code)) throw e; } // sonst wie bisher als Text mit Skizze
       }

@@ -8,8 +8,11 @@ const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld ge
 // queued: Claude-Wissen und Recherche (eigene Unterlagen und Websites würden zur Web-Recherche über ihr Thema), ohne wartende.
 // now: nur Schnellversionen aus Claude-Wissen (recherchierte verlören ihre Quellen).
 // Nie: Lektionen mit eigenen Bildern (sie würden ersetzt) und Lektionen, die gerade entstehen.
-export function renewPlan(lessons, { pending = () => null, building = () => false } = {}) {
-  const list = (Array.isArray(lessons) ? lessons : []).filter((l) => !l.building && !building(l.id));
+// Ein Entwurf mit building, älter als 15 Minuten, ist hängengeblieben (Fenster mitten im Entstehen geschlossen, wie in live-create.js) und wird erneuert (Prüfung 12).
+const STALE = 15 * 60000;
+export function renewPlan(lessons, { pending = () => null, building = () => false, now = () => Date.now() } = {}) {
+  const busy = (l) => { if (!l.building) return false; const t = Date.parse(l.buildingAt ?? ""); return !Number.isFinite(t) || now() - t < STALE; }; // ohne Zeitpunkt: vorsichtshalber «entsteht»
+  const list = (Array.isArray(lessons) ? lessons : []).filter((l) => !busy(l) && !building(l.id));
   const skippedImages = list.filter(hasImages);
   const free = list.filter((l) => !hasImages(l));
   return {
@@ -28,7 +31,7 @@ export async function renewQueued(lessons, { enqueue, start, base = () => ({}) }
 }
 
 // Ist die Lektion noch dieselbe wie in der Momentaufnahme? Sonst überspringen (gelöscht, anderswo geändert, neue Bilder, inzwischen recherchiert).
-const same = (old, cur) => !!cur && !hasImages(cur) && !cur.building && !isResearched(cur) && String(cur.editedAt ?? "") === String(old.editedAt ?? "") && JSON.stringify(cur.steps ?? []) === JSON.stringify(old.steps ?? []);
+const same = (old, cur) => !!cur && !hasImages(cur) && !!cur.building === !!old.building && !isResearched(cur) && String(cur.editedAt ?? "") === String(old.editedAt ?? "") && JSON.stringify(cur.steps ?? []) === JSON.stringify(old.steps ?? []);
 
 // Nacheinander, eine Lektion nach der anderen. fresh(id): die Lektion, wie sie jetzt ist (vor dem Erzeugen und vor dem Speichern geprüft).
 // cancelled(): nach der laufenden Lektion aufhören. Ein Fehler (z. B. Limit oder Speichern) beendet den Lauf.
@@ -62,7 +65,7 @@ export function renewBox(ctx) {
   const msg = h("p", { id: "renew-msg", class: "msg", role: "status" });
   const ask = h("div", { id: "renew-ask" });
   const progress = h("p", { id: "renew-progress", class: "meta", "aria-live": "off" });
-  const plan = () => renewPlan(allLessons(), { pending: pendingFor, building: (id) => !!live?.planOf?.(id) });
+  const plan = () => renewPlan(allLessons(), { pending: pendingFor, building: (id) => !!live?.planOf?.(id), now: () => now().getTime() });
   const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
   const qBtn = h("button", { type: "button", "data-act": "renew-queue" });
   const nowBtn = h("button", { type: "button", "data-act": "renew-now" });

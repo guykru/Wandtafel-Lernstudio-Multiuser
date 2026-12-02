@@ -192,7 +192,8 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 /* Vollbild: nur Tafel, gesprochener Text und Bedienung */
 :root.focus-mode .topbar, :root.focus-mode #bands, :root.focus-mode #view > :not(.frame),
 :root.focus-mode .frame > .head, :root.focus-mode .frame > .meta, :root.focus-mode .frame > .steps,
-:root.focus-mode .frame > .ask, :root.focus-mode [data-act="research"], :root.focus-mode [data-act="cards"] { display: none; }
+:root.focus-mode .frame > .ask, :root.focus-mode [data-act="research"], :root.focus-mode [data-act="cards"],
+:root.focus-mode #narration-hint, :root.focus-mode .frame > .voice-hint { display: none; } /* Hinweise nicht im Vollbild (Prüfung 12): die Breitenformel rechnet nur mit Tafel und Bedienung */
 :root.focus-mode .app { max-width: none; padding: 8px 16px; }
 :root.focus-mode .frame { border-width: 0; padding: 0; background: none; box-shadow: none; }
 :root.focus-mode .boardwrap > svg.board { display: block; width: min(100%, calc((100vh - 190px) * 960 / 520)); margin-inline: auto; } /* Breite statt max-height: so deckt sich die Zeichnung mit dem Element (wichtig für den Zoom-Mittelpunkt) */
@@ -903,7 +904,7 @@ svg.board .narr-text.s1 { font-size: 17px; } svg.board .narr-text.s2 { font-size
 .lesson-info .research-top { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; cursor: pointer; }
 .lesson-info .research-top[aria-disabled="true"] { background: transparent; color: var(--chalk-dim); border-color: var(--line); font-weight: 400; cursor: default; }
 /* Stumm-Knopf in der Bedienleiste: gedrückt = Stimme aus */
-.playbar [data-act="mute"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); text-decoration: line-through; }
+.playbar [data-act="mute"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); } /* nicht durchgestrichen (Prüfung 12): das las sich wie «nicht stumm» */
 /* Pause (Prüfung 8): Kreidestrich, Paket und Kreide halten an, bis «Wiedergabe» sie weiterlaufen lässt */
 svg.board.narr-paused, svg.board.narr-paused * { animation-play-state: paused !important; }
 /* Prüfung 9: in der Pause bleibt die Beschriftung eines eben gezeichneten Kastens lesbar (ihre Einblendung stünde sonst bei Deckkraft 0); die Einblendung selbst bleibt nur angehalten, sonst begänne sie nach «Wiedergabe» von vorn */

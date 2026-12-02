@@ -55,7 +55,8 @@ export function parseBoardAnswer(text, lesson, stepIndex, question) {
   const placed = raw.filter((s) => Array.isArray(s.lines) && s.lines.some((l) => String(l?.text ?? "").trim()))
     .map((s) => ({ ...s, scene: { ...(s.scene ?? {}), elements: (Array.isArray(s.scene?.elements) ? s.scene.elements : []).filter(onFree) } }));
   if (!placed.length) return [];
-  const v = validateLesson({ ...lesson, steps: [...before, ...placed.map((s) => ({ ...s, builds: build, branch: { question } }))] }).lesson;
+  const tag = Math.random().toString(36).slice(2, 10); // eine Kennung je Antwort: zweimal dieselbe Frage sind zwei Abzweigungen (Nachprüfung 12)
+  const v = validateLesson({ ...lesson, steps: [...before, ...placed.map((s) => ({ ...s, builds: build, branch: { question, id: tag } }))] }).lesson;
   return v.steps.slice(before.length);
 }
 

@@ -25,7 +25,7 @@ export function renderTrouble(el, pitfalls, { rnd = Math.random } = {}) {
     const bar = mk("div", "controls");
     const reveal = btn("Auflösen", "trouble-show", () => {
       solution.hidden = false; reveal.hidden = true;
-      bar.appendChild(btn(at + 1 < order.length ? "Nächster Fall" : "Fertig", "trouble-next", () => { at++; show(true); }));
+      bar.appendChild(btn(at + 1 < order.length ? "Nächster Fall" : "Fertig", "trouble-next", (ev) => { if (ev?.detail > 1) return; at++; show(true); }) /* Doppelklick auf «Auflösen»: die Lösung bleibt stehen (Prüfung 12) */);
       solution.focus?.();
     });
     bar.appendChild(reveal);

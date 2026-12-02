@@ -9,7 +9,7 @@ import { renderTrouble } from "./trouble.js";
 const MAX_CARDS = 4;
 const side = (s) => String(typeof s === "object" && s ? s.text ?? "" : s ?? "");
 // Aufgaben der Runde. lessons: mit Karten (cardsOf). extras: state.extras. Ohne Material: [].
-export function planRound({ lessons, progress, extras = {}, now, rnd = Math.random }) {
+export function planRound({ lessons, progress, extras = {}, now, rnd = Math.random, signature = null }) {
   const cards = mixedDue(lessons, progress, now, rnd).slice(0, MAX_CARDS).map((c) => ({ kind: "card", ...c }));
   const started = lessons.filter((l) => progress?.[l.id]?.lastVisit || (progress?.[l.id]?.seen ?? []).length);
   const pick = (list) => list[Math.min(list.length - 1, Math.floor(rnd() * list.length))];
@@ -21,7 +21,9 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   const tasks = [...cards];
   const board = weak.length ? pick(weak) : fresh.length ? pick(fresh) : slots.length ? pick(slots) : null;
   if (board) tasks.push({ kind: "rebuild", lesson: board.lesson, step: board.step });
-  const all = started.map((l) => ({ lesson: l, inc: fitIncident(cleanExtras(extras[l.id]).incident, l), wrong: drill(l)?.incident?.wrong ?? null })).filter((x) => x.inc);
+  // Ein Störfall zu einer älteren Fassung kommt nicht in die Runde (Prüfung 12: Lage und Ursache passen vielleicht nicht mehr zur Tafel).
+  const current = (l) => { const sig = cleanExtras(extras[l.id]).incidentSig; return !signature || !sig || sig === signature(l); };
+  const all = started.filter(current).map((l) => ({ lesson: l, inc: fitIncident(cleanExtras(extras[l.id]).incident, l), wrong: drill(l)?.incident?.wrong ?? null })).filter((x) => x.inc);
   const missed = all.filter((x) => x.wrong > 0), untried = all.filter((x) => x.wrong === null);
   const incidents = missed.length ? missed : untried.length ? untried : all;
   const pits = started.flatMap((l) => (l.practice?.pitfalls ?? []).filter((p) => p?.symptom && (p.cause || p.fix)).map((p) => ({ lesson: l, pitfall: p })));
@@ -71,8 +73,9 @@ export function showRound(ctx, tasks, { onExit }) {
       const k = tasks.slice(0, at + 1).filter((x) => x.kind === "card").length, total = tasks.filter((x) => x.kind === "card").length;
       where.replaceChildren(h("span", { text: `Karte ${k} von ${total}` }), " · ", h("span", { translate: "no", text: t.title }));
       const back = h("p", { class: "answer", translate: "no", text: side(t.card.back) }); back.hidden = true;
-      const rate = async (known) => { doneCount++; try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } next(); };
-      const flip = btn("Umdrehen", "round-flip", () => { back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", () => rate(true), true), btn("Nochmals", "round-again", () => rate(false))); foot.querySelector("button")?.focus?.(); }, true);
+      let rating = false; // nur einmal bewerten, auch bei Doppelklick (Prüfung 12)
+      const rate = async (known) => { if (rating) return; rating = true; doneCount++; try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } next(); };
+      const flip = btn("Umdrehen", "round-flip", () => { back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", (ev) => { if (!(ev?.detail > 1)) rate(true); }, true), btn("Nochmals", "round-again", (ev) => { if (!(ev?.detail > 1)) rate(false); })); /* Doppelklick auf «Umdrehen» bewertet nicht */ foot.querySelector("button")?.focus?.(); }, true);
       stage.replaceChildren(h("p", { class: "hand round-big", translate: "no", text: side(t.card.front) }), back);
       foot.replaceChildren(flip, skip);
     } else if (t.kind === "rebuild") {

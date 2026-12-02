@@ -7,7 +7,8 @@ const MISSING = "Begriffe und Karteikarten kamen nicht an. «Neu erzeugen» im M
 // Lektionen aus einer eigenen Unterlage haben kein «Neu erzeugen».
 const MISSING_DOC = "Begriffe und Karteikarten kamen nicht an. Lies den Text nochmals ein, wenn du sie brauchst.";
 const INCOMPLETE_DOC = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und lies den Text nochmals ein, wenn dir Schritte fehlen.";
-export function createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson, onLessonView, incompleteText, hasStore, clock = () => Date.now() }) {
+export function createLive({ state, keepLesson, openLesson, signature, stopCurrent, showLesson, onLessonView, incompleteText, hasStore, exists: existsRaw = async () => true, clock = () => Date.now() }) {
+  const exists = async (id) => { try { return await existsRaw(id); } catch { return true; } }; // Lesefehler: lieber speichern als die fertige Lektion verlieren
   const building = new Map(); // id → { outline, cancelled, sig, until }  (until: nach dem Abschluss noch kurz Nachzügler des Abgleichs übergehen)
   const cur = (id) => (state.current?.id === id ? state.current : null);
   // Die offene Lektion nachführen: mit sichtbarer Ansicht über deren grow/settle, sonst direkt im Zustand (die Ansicht baut sich später daraus auf).
@@ -72,6 +73,8 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
             return;
           }
           if (outline.length) building.get(id).outline = outline;
+          // In einem anderen Fenster gelöscht (Prüfung 12): nicht wieder anlegen.
+          if (hasStore() && !(await exists(id))) { building.get(id).cancelled = true; return; }
           await keepLesson({ ...lesson, id, building: true, buildingAt: new Date(clock()).toISOString() });
           if (!gone()) apply(id, lesson, false);
         }),
@@ -79,7 +82,7 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
         finish: (lesson, { incomplete = false, noAppendix = false } = {}) => then(async () => {
           const full = { ...(lesson ?? last), id: id ?? "" };
           if (id === null) { id = await keepLesson(full); return id; } // kein Entwurf unterwegs: wie bisher erst am Schluss
-          if (gone()) { building.delete(id); return id; }
+          if (gone() || (hasStore() && !(await exists(id)))) { building.delete(id); return id; }
           const b = building.get(id); foreign.delete(id); // der erste Entwurf kann vor dem Eintrag hier angekommen sein
           b.sig = signature(full); b.until = hasStore() ? clock() + 5000 : 1;
           try { await keepLesson(full); } catch (e) { building.delete(id); throw e; } // sonst gälte die Lektion in diesem Fenster für immer als «entsteht»

@@ -119,7 +119,7 @@ test("importAll: Notizen nur zu eingelesenen Lektionen, unbrauchbare werden bere
 test("collectImages: über der Gesamtgrenze kommen weitere Bilder nicht mehr in die Datei und werden gezählt", async () => {
   const lessons = [withImage("a", "img1"), withImage("b", "img2")];
   const r = await collectImages(lessons, async () => new Blob([bytes(60)], { type: "image/png" }), 100);
-  assert.equal(r.images.length, 1); assert.equal(r.missing, 1);
+  assert.equal(r.images.length, 1); assert.equal(r.tooBig, 1); assert.equal(r.missing, 0); // Prüfung 12: «zu gross», nicht «nicht lesbar»
 });
 test("restoreImages: kaputte Lektionsliste wirft nicht; hochgeladene Kennungen werden gemeldet", async () => {
   assert.equal((await restoreImages({ lessons: "x", images: [{ id: "a", type: "image/png", data: "AAAA" }] }, fakeAssets())).restored, 0);

@@ -212,7 +212,7 @@ test("Vorrang für eine Lektion, die schon wartet: der Klick setzt first am best
   const a = await app({ settings: { voice: "off" }, prepare: (db) => db.data.set("queue/q1", { id: "q1", type: "research", status: "open", lessonId: "l1", topic: "AVD", createdAt: "2026-12-01T08:00:00Z" }) });
   await a.open("l1"); await tick(10);
   const b = a.$('[data-act="research"]');
-  assert.match(b.textContent, /Wartet/); assert.equal(b.getAttribute("aria-disabled"), "false", "klickbar: Vorrang geben");
+  assert.equal(b.textContent, "Jetzt starten"); assert.equal(b.getAttribute("aria-disabled"), "false", "klickbar: Vorrang geben"); // Prüfung 12: die Beschriftung sagt, dass der Klick startet
   b.click();
   await waitFor(() => a.db.data.get("queue/q1").first === true);
   await waitFor(() => /Jetzt starten/.test(b.textContent)); // Start ohne Task scheitert; «Nur von Hand»: nochmals startbar (Prüfung 11)

@@ -6,6 +6,7 @@ import { renderCardEditor } from "./card-editor.js";
 import { addCard, editCard, removeCard, restoreHidden, hiddenCount } from "./extras.js";
 import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
+import { stepLabel } from "./branch-view.js";
 
 export function showCards(ctx) {
   const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win } = ctx;
@@ -63,7 +64,7 @@ export function showCards(ctx) {
       ...hard.map((x) => { const i = stepFor(x.card, lesson);
         return h("div", { class: "card-row" }, h("p", { translate: "no" }, h("strong", { text: x.card.front.text }), doc.createTextNode(" – " + x.card.back.text)),
           h("div", { class: "controls" }, h("span", { class: "meta", text: `${x.misses}-mal nicht gewusst` }),
-            i !== null ? h("button", { type: "button", "data-act": "hard-step", onclick: () => openLesson(cur.id, { play: false, startAt: i }) }, h("span", { text: `Zu Schritt ${i + 1}` })) : null)); })));
+            i !== null ? h("button", { type: "button", "data-act": "hard-step", onclick: () => openLesson(cur.id, { play: false, startAt: i }) }, h("span", { text: `Zu Schritt ${stepLabel(lesson, i)}` })) : null)); })));
       const fresh = doc.getElementById("hard-cards");
       if (fresh && open) fresh.open = true;
       if (fresh && focused) fresh.querySelector("summary")?.focus?.({ preventScroll: true });
