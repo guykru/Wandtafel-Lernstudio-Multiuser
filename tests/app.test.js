@@ -142,8 +142,8 @@ test("Frage per Tastatur: Antwort erscheint als Notiz, Vertiefen legt Unterlekti
 test("leere Frage zeigt eine Meldung statt eines Aufrufs", async () => {
   const db = seeded(); const sample = fakeSample([]);
   const { $, win } = await boot({ caps: { db, sample } });
-  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
-  $('[data-act="ask-send"]').click(); await tick();
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="ask-send"]')); // unter Last dauert der Aufbau länger (Prüfung 11)
+  $('[data-act="ask-send"]').click(); await waitFor(() => /Stell zuerst eine Frage/.test($("#lesson-msg")?.textContent ?? ""));
   assert.match($("#lesson-msg").textContent, /Stell zuerst eine Frage/);
   assert.equal(sample.calls.length, 0);
 });
