@@ -11,6 +11,9 @@ export const sinceText = (ms) => (ms < 60000 ? "seit weniger als 1 Min." : `seit
 
 // job(): der Auftrag dieser Lektion oder nichts. since(q): Startzeit in ms, wenn er läuft, sonst null. alive(): ist die Lektion noch offen?
 // refresh(): frischt Knopf und Balken gemeinsam auf (ruft update); ohne sie nur den Balken.
+// Grund eines gescheiterten Auftrags; der Hinweis aufs Nutzungslimit auch bei englischen Lektionen (der Task schreibt dort «Aborted several times.», Prüfung 15).
+export const failText = (bad) => `${bad.type === "check" ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${["Mehrfach abgebrochen.", "Aborted several times."].includes(bad.error) ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
+
 export function researchProgress({ h, now, job, since, alive, tick = 10000, refresh = null }) {
   const bar = h("progress", { max: "100", value: "0", "aria-label": "Geschätzter Fortschritt" });
   const text = h("span", { class: "text" });
@@ -69,7 +72,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
     progress.update();
     // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
     fail.hidden = !bad;
-    if (bad) fail.textContent = `${bad.type === "check" ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${bad.error === "Mehrfach abgebrochen." ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
+    if (bad) fail.textContent = failText(bad);
     if (!running && OURS.includes(said())) say(""); // die einmalige Ansage gilt nicht mehr
     button.setAttribute("aria-disabled", pending && !canBoost(pending) ? "true" : "false");
     // Der Klick startet den Task sofort: das sagen Beschriftung und title (Prüfung 12: «Wartet auf …» klang nach einem blossen Zustand).

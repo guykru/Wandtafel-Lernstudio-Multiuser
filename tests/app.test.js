@@ -1870,6 +1870,18 @@ test("Sicherung einlesen gilt als Sicherung: die Erinnerung bleibt danach weg", 
   pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click(); await tick(120);
   assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
 });
+test("P15-A5: nach «Einlesen» und «Abbrechen» beim Einlesen einer Sicherung bleibt der Fokus beim Feld der Sicherung", async () => {
+  for (const act of ["import-no", "import-yes"]) {
+    const { $, win } = await threeLessons();
+    win.location.hash = "#profil"; await waitFor(() => $("#backup-file"));
+    const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
+    pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]);
+    await waitFor(() => $(`[data-act="${act}"]`));
+    $(`[data-act="${act}"]`).focus(); $(`[data-act="${act}"]`).click();
+    await waitFor(() => /eingelesen\.|Nichts eingelesen/.test($("#backup-msg")?.textContent ?? ""));
+    assert.equal(win.document.activeElement?.id, "backup-file", act);
+  }
+});
 test("Befehlsliste: der Name der Shell ist vor dem Übersetzen geschützt", async () => {
   const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
   l.steps[0].commands = [{ shell: "Art", code: "dir", note: "" }];

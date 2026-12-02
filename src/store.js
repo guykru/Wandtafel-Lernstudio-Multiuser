@@ -380,9 +380,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Die Anleitung «In der Praxis» kommt in die Fassung, die jetzt gespeichert ist – nicht in die, die beim Öffnen galt.
     // Eigene Änderung an den Schritten speichern (Abzweigung, Markierung, Bildschritt). Was ein anderes Fenster oder der Task
     // inzwischen daneben geschrieben hat (Anleitung, «Aktuelle Probleme», Quellen), kommt aus dem frisch gelesenen Stand (Prüfung 13).
-    async saveEdit(lesson) {
+    // same(fresh): stammt der gespeicherte Stand noch von der Fassung, auf der die Änderung beruht? Sonst nichts schreiben (Prüfung 15:
+    // eine Änderung aus einem anderen Fenster ginge verloren, eine dort gelöschte Lektion entstünde wieder).
+    async saveEdit(lesson, { same = null } = {}) {
       if (!ready) NO_DB();
       const fresh = await one(`lessons/${lesson.id}`), side = {};
+      if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
+      if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
       for (const k of ["issues", "practice", "sources", "checkedAt"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k];
       const full = { ...lesson, ...side };
       await saveLesson(full);
@@ -493,7 +497,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     },
     async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
     // Liest erst nach laufenden patchSettings dieses Fensters (gleiche Reihe): sonst überholt das Lesen ein eben begonnenes Speichern (Nachprüfung 7)
-    readSettings() { return inTurn("settings", () => this.getSettings()); },
+    readSettings() { return inTurn("settings", () => timed(this.getSettings(), 3000)); }, // hängt das Lesen, gibt es die Reihe nach 3 s frei: sonst warteten alle späteren Speicherungen (Prüfung 15)
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
     async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, 30) : []; },
     // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Wandtafel.
