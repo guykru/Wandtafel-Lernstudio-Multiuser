@@ -43,7 +43,8 @@ export function renderSelftest(el, cards, { picks = [], learn = false, onRate = 
     const a = mk("p", "selftest-a answer", textOf(card.back)); a.setAttribute("translate", "no"); a.lang = card.back?.language || "de"; a.hidden = true; a.tabIndex = -1;
     const bar = mk("div", "controls");
     const next = (ok) => { if (learn) { onRate(queue[at], ok); if (ok) known++; } at++; show(); };
-    const reveal = btn("Antwort zeigen", "selftest-show", () => {
+    const reveal = btn("Antwort zeigen", "selftest-show", (ev) => {
+      if (ev?.detail > 1) return; // Doppelklick auf «Nächste Frage»: die nächste Antwort bleibt zu (Prüfung 13)
       a.hidden = false; reveal.hidden = true;
       // Der zweite Klick eines Doppelklicks auf «Antwort zeigen» trifft den Knopf an derselben Stelle und zählt nicht (Prüfung 12).
       const once = (fn) => (ev) => { if (ev?.detail > 1) return; fn(); };

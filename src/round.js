@@ -68,24 +68,24 @@ export function showRound(ctx, tasks, { onExit }) {
       foot.querySelector("button")?.focus?.();
       return;
     }
-    const t = tasks[at], skip = btn("Überspringen", "round-skip", next);
+    const t = tasks[at], once = (fn) => (ev) => { if (ev?.detail > 1) return; fn(); }, skip = btn("Überspringen", "round-skip", once(next)); // der zweite Klick eines Doppelklicks trifft sonst den Knopf der nächsten Aufgabe (Prüfung 13)
     if (t.kind === "card") {
       const k = tasks.slice(0, at + 1).filter((x) => x.kind === "card").length, total = tasks.filter((x) => x.kind === "card").length;
       where.replaceChildren(h("span", { text: `Karte ${k} von ${total}` }), " · ", h("span", { translate: "no", text: t.title }));
       const back = h("p", { class: "answer", translate: "no", text: side(t.card.back) }); back.hidden = true;
       let rating = false; // nur einmal bewerten, auch bei Doppelklick (Prüfung 12)
       const rate = async (known) => { if (rating) return; rating = true; doneCount++; try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } next(); };
-      const flip = btn("Umdrehen", "round-flip", () => { back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", (ev) => { if (!(ev?.detail > 1)) rate(true); }, true), btn("Nochmals", "round-again", (ev) => { if (!(ev?.detail > 1)) rate(false); })); /* Doppelklick auf «Umdrehen» bewertet nicht */ foot.querySelector("button")?.focus?.(); }, true);
+      const flip = btn("Umdrehen", "round-flip", (ev) => { if (ev?.detail > 1) return; back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", (ev) => { if (!(ev?.detail > 1)) rate(true); }, true), btn("Nochmals", "round-again", (ev) => { if (!(ev?.detail > 1)) rate(false); })); /* Doppelklick auf «Umdrehen» bewertet nicht */ foot.querySelector("button")?.focus?.(); }, true);
       stage.replaceChildren(h("p", { class: "hand round-big", translate: "no", text: side(t.card.front) }), back);
       foot.replaceChildren(flip, skip);
     } else if (t.kind === "rebuild") {
       where.replaceChildren(h("span", { text: "Tafel aufbauen" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
-      const done = btn("Erledigt, weiter", "round-next", next, true); done.hidden = true;
+      const done = btn("Erledigt, weiter", "round-next", once(next), true); done.hidden = true;
       renderRebuild(stage, ctx, t.lesson, { startStep: t.step ?? null, goStep: (i) => ctx.openLesson(t.lesson.id, { startAt: i, play: true }), onDone: (r) => { done.hidden = false; if (r) keep(t.lesson.id, "rebuild", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }); } });
       foot.replaceChildren(done, skip);
     } else if (t.kind === "incident") {
       where.replaceChildren(h("span", { text: "Störfall" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
-      const done = btn("Erledigt, weiter", "round-next", next, true); done.hidden = true;
+      const done = btn("Erledigt, weiter", "round-next", once(next), true); done.hidden = true;
       renderIncident(stage, ctx, t.lesson, t.inc, { onDone: (r) => { done.hidden = false; if (r) keep(t.lesson.id, "incident", r); } });
       foot.replaceChildren(done, skip);
     } else {

@@ -9,11 +9,11 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
   const cardsLine = () => {
     const n = cards.length;
     if (!n) return null;
-    if (learnMode()) return h("p", { class: "meta", text: n === 1 ? "Die Karte dieser Lektion kommt ab morgen wieder." : `Die ${n} Karten dieser Lektion kommen ab morgen wieder.` });
+    if (learnMode()) return h("p", { class: "meta", text: n === 1 ? "Die Karte dieser Lektion ist jetzt in der Wiederholung." : `Die ${n} Karten dieser Lektion sind jetzt in der Wiederholung.` });
     if (!offerOn()) return null;
     // Modus Entdecken: einmal anbieten, was die verteilte Wiederholung bringt – ohne den Modus aufzudrängen.
     const line = h("p", { class: "meta end-offer" },
-      h("span", { text: n === 1 ? "Soll die Karte dieser Lektion ab morgen wiederkommen? (Modus «Lernen») " : `Sollen die ${n} Karten dieser Lektion ab morgen wiederkommen? (Modus «Lernen») ` }),
+      h("span", { text: n === 1 ? "Soll die Karte dieser Lektion in die Wiederholung kommen? (Modus «Lernen») " : `Sollen die ${n} Karten dieser Lektion in die Wiederholung kommen? (Modus «Lernen») ` }),
       h("button", { type: "button", "data-act": "end-learn-yes", text: "Ja", onclick: () => { doc.querySelector('[data-purpose="learn"]')?.click(); line.remove(); } }), " ",
       h("button", { type: "button", "data-act": "end-learn-no", text: "Nein", onclick: () => line.remove() }), " ",
       h("button", { type: "button", "data-act": "end-learn-never", text: "Nicht mehr fragen", onclick: () => { keepSetting({ learnOffer: false }); line.remove(); } }));

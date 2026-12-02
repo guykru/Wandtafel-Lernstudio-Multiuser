@@ -23,7 +23,8 @@ export function renderTrouble(el, pitfalls, { rnd = Math.random } = {}) {
     const line = (label, text) => { if (!text) return; const row = mk("p", ""); row.appendChild(mk("strong", "", `${label}: `)); const t = mk("span", "", text); t.setAttribute("translate", "no"); row.appendChild(t); solution.appendChild(row); };
     line("Ursache", str(p.cause)); line("Behebung", str(p.fix));
     const bar = mk("div", "controls");
-    const reveal = btn("Auflösen", "trouble-show", () => {
+    const reveal = btn("Auflösen", "trouble-show", (ev) => {
+      if (ev?.detail > 1) return; // Doppelklick auf «Nächster Fall»: die nächste Lösung bleibt zu (Prüfung 13)
       solution.hidden = false; reveal.hidden = true;
       bar.appendChild(btn(at + 1 < order.length ? "Nächster Fall" : "Fertig", "trouble-next", (ev) => { if (ev?.detail > 1) return; at++; show(true); }) /* Doppelklick auf «Auflösen»: die Lösung bleibt stehen (Prüfung 12) */);
       solution.focus?.();

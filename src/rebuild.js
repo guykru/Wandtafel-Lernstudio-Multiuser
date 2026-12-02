@@ -97,9 +97,9 @@ export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.r
       : placed.length === order.length ? `Alle ${order.length} gesetzt. Vergleiche mit der Erklärung.` : `Platz ${placed.length + 1} von ${order.length}: Welcher Kasten kam als Nächstes?`;
     stackRow.replaceChildren(...(checked ? [] : stack.filter((s) => !placed.includes(s)).map((s) => h("button", { type: "button", class: "quiet", text: s, onclick: () => { placed = [...placed, s]; draw(); focusNext(); } }))));
     actions.replaceChildren(...[
-      !checked && placed.length === order.length ? h("button", { type: "button", class: "primary", "data-act": "rebuild-check", text: "Vergleichen", onclick: () => { checked = true; draw(); onDone?.({ step: index, sig: stepSig(lesson, index), hits: checkRebuild(order, placed).filter((r) => r.ok).length, total: order.length }); } }) : null,
+      !checked && placed.length === order.length ? h("button", { type: "button", class: "primary", "data-act": "rebuild-check", text: "Vergleichen", onclick: () => { checked = true; draw(); actions.querySelector("button")?.focus?.(); onDone?.({ step: index, sig: stepSig(lesson, index), hits: checkRebuild(order, placed).filter((r) => r.ok).length, total: order.length }); } }) : null,
       checked ? h("button", { type: "button", class: "primary", "data-act": "rebuild-play", text: "Erklärung nochmals abspielen", onclick: () => goStep(index) }) : null,
-      placed.length ? h("button", { type: "button", "data-act": "rebuild-reset", text: "Neu beginnen", onclick: () => { start(index); } }) : null,
+      placed.length ? h("button", { type: "button", "data-act": "rebuild-reset", text: "Neu beginnen", onclick: () => { start(index); focusNext(); } }) : null,
     ].filter(Boolean));
   }
   // Der Fokus bleibt im Bereich: auf dem nächsten Namen im Stapel oder dem Knopf «Vergleichen».

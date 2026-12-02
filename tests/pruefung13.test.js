@@ -309,3 +309,160 @@ test("Daten K3: Die Test-Datenbank meldet eine Änderung nur der Sammlung, in de
   await db.doc("progress/l1").set({ seen: [0] });
   assert.equal(lessons, 0); assert.equal(progress, 1);
 });
+
+// --- Lernen und Üben ---
+import { readFileSync } from "node:fs";
+import { renderReview } from "../src/cards.js";
+import { renderSelftest } from "../src/selftest.js";
+import { renderTrouble } from "../src/trouble.js";
+import { renderIncident } from "../src/incident.js";
+import { showRound } from "../src/round.js";
+import { renderRebuild } from "../src/rebuild.js";
+import { renderExplainBoard } from "../src/explain-board.js";
+import { aidsPart } from "../src/aids-view.js";
+import { showCards } from "../src/cards-view.js";
+import { insertBranch } from "../src/branch-view.js";
+import { cardKey } from "../src/review.js";
+import { messageOf } from "../src/messages.js";
+
+function page(html = '<!DOCTYPE html><body><div id="v"></div></body>') {
+  const win = makeDom(html), doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter((x) => x != null && x !== "")); return n; };
+  const click = (b, detail = 1) => b.dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail }));
+  const mount = () => { const el = doc.createElement("div"); doc.body.append(el); return el; };
+  const firstVisible = (bar) => [...bar.querySelectorAll("button")].find((b) => !b.hidden);
+  return { win, doc, h, click, mount, firstVisible };
+}
+const twoCards = [{ front: { text: "F1" }, back: { text: "B1" } }, { front: { text: "F2" }, back: { text: "B2" } }];
+const incident2 = { step: 0, situation: "S", cause: "C", rounds: [
+  { question: "Q1", options: [{ label: "Spur", el: "a", finding: "auffällig", verdict: "lead", explain: "e" }, { label: "Egal", el: "", finding: "", verdict: "ok", explain: "e" }] },
+  { question: "Q2", options: [{ label: "Falsch", el: "b", finding: "ok", verdict: "ok", explain: "e" }, { label: "Ursache", el: "", finding: "", verdict: "cause", explain: "e" }] }] };
+const incLesson = { id: "l1", title: "L", steps: [{ title: "T", scene: { elements: [bx("a", 0, 0), bx("b", 2, 0)] }, lines: [{ text: "x", reveal: ["a", "b"] }] }], practice: { pitfalls: [{ symptom: "S", cause: "C", fix: "F" }] } };
+
+test("Üben W1: Störfall – der zweite Klick eines Doppelklicks wählt in der nächsten Runde nicht mit", () => {
+  const p = page(), el = p.mount(); let done = null;
+  renderIncident(el, { h: p.h, doc: p.doc }, incLesson, incident2, { onDone: (r) => { done = r; } });
+  const opts = () => el.querySelector(".controls[translate='no']").querySelectorAll("button");
+  p.click(opts()[0], 1); p.click(opts()[0], 2); // «Spur», der zweite Klick träfe «Falsch» der Runde 2
+  assert.deepEqual([...opts()].filter((b) => b.disabled).map((b) => b.textContent), []);
+  p.click(opts()[1], 1);
+  assert.deepEqual(done, { wrong: 0 });
+});
+test("Üben W1: Runde – ein Doppelklick auf «Überspringen» überspringt eine Aufgabe, nicht zwei", () => {
+  const p = page(); const v = p.doc.getElementById("v");
+  const card = (t) => ({ kind: "card", lessonId: "l1", title: "L", key: "c_0000000" + t, card: { front: { text: "F" + t }, back: { text: "B" + t } } });
+  showRound({ h: p.h, view: v, store: { rateCard: async () => {} }, now: () => new Date(), doc: p.doc }, [card(1), card(2), card(3), card(4)], { onExit() {} });
+  p.doc.querySelector('[data-act="round-start"]').click();
+  p.click(p.doc.querySelector('[data-act="round-skip"]'), 1); p.click(p.doc.querySelector('[data-act="round-skip"]'), 2);
+  assert.match(p.doc.querySelector("#round .meta").textContent, /Karte 2 von 4/);
+  // Tastatur (detail 0) überspringt weiter jedes Mal
+  p.click(p.doc.querySelector('[data-act="round-skip"]'), 0);
+  assert.match(p.doc.querySelector("#round .meta").textContent, /Karte 3 von 4/);
+});
+const flowLesson = () => validateLesson({ title: "L", steps: [{ title: "T", scene: { elements: [{ type: "box", id: "u", col: 0, row: 0, label: "Benutzer" }, { type: "box", id: "g", col: 2, row: 0, label: "Gateway" }, { type: "box", id: "s", col: 4, row: 0, label: "Host" }, { type: "arrow", id: "p1", from: "u", to: "g", label: "RDP" }, { type: "arrow", id: "p2", from: "g", to: "s", label: "Sitzung" }] },
+  lines: [{ text: "Der Benutzer.", reveal: ["u"] }, { text: "Das Gateway.", reveal: ["g", "p1"] }, { text: "Der Host.", reveal: ["s", "p2"] }] }] }).lesson;
+test("Üben W1/W2: Tafel erklären – Doppelklick auf «Fertig» verwirft die Rückmeldung nicht; der Fokus bleibt bei den Knöpfen und wird niemandem weggenommen", async () => {
+  const p = page(), el = p.mount(); let release, asked = 0;
+  const sample = () => { asked++; return new Promise((r) => { release = r; }); };
+  renderExplainBoard(el, { h: p.h, doc: p.doc, sample }, flowLesson(), {});
+  const input = el.querySelector("textarea"); input.value = "Der Benutzer geht über RDP zum Gateway"; input.dispatchEvent(new p.win.Event("input"));
+  const fin = el.querySelector('[data-act="explain-board-done"]'); fin.focus(); p.click(fin, 1);
+  assert.notEqual(p.doc.activeElement, p.doc.body, "Fokus nach «Fertig» nicht verloren");
+  assert.ok(el.contains(p.doc.activeElement));
+  p.click(el.querySelector(".controls button"), 2); // gleiche Stelle wie «Fertig»
+  const other = p.doc.createElement("input"); p.doc.body.append(other); other.focus(); // inzwischen anderswo
+  release({ text: JSON.stringify({ relations: [{ id: "p1", ok: true }], tip: "Mehr zum Host" }) });
+  await waitFor(() => /Mehr zum Host/.test(el.textContent));
+  assert.equal(asked, 1);
+  assert.equal(p.doc.activeElement, other, "der Fokus bleibt, wo getippt wird");
+});
+test("Üben W2: Tafel aufbauen – nach «Vergleichen» und «Neu beginnen» liegt der Fokus auf einem Knopf", () => {
+  const p = page(), el = p.mount();
+  renderRebuild(el, { h: p.h, doc: p.doc }, flowLesson(), { rnd: () => 0 });
+  for (let k = 0; k < 3; k++) el.querySelector(".rebuild-stack button").click();
+  const cmp = el.querySelector('[data-act="rebuild-check"]'); cmp.focus(); cmp.click();
+  assert.equal(p.doc.activeElement?.getAttribute("data-act"), "rebuild-play");
+  const re = el.querySelector('[data-act="rebuild-reset"]'); re.focus(); re.click();
+  assert.ok(el.querySelector(".rebuild-stack").contains(p.doc.activeElement), "Fokus auf dem ersten Kasten des Stapels");
+});
+test("Üben W2: Störfall – nach «Lage neu beginnen» und «Neuen Störfall erzeugen» geht der Fokus nicht verloren", async () => {
+  const p = page(), el = p.mount();
+  renderIncident(el, { h: p.h, doc: p.doc }, incLesson, incident2, {});
+  el.querySelector(".controls[translate='no'] button:nth-child(2)").click(); // «Egal»
+  const reset = el.querySelector('[data-act="incident-reset"]'); reset.focus(); reset.click();
+  assert.equal(p.doc.activeElement?.textContent, "Spur");
+  let extras = { quiz: [], notes: [], incident: incident2, incidentSig: "" }, release;
+  const ctx = { h: p.h, doc: p.doc, aid: () => true, sample: () => new Promise((r) => { release = r; }), languageOf: () => "de", clearMode: () => false, messageOf: () => "Fehler", onLesson: () => true, extrasOf: () => extras,
+    changeExtras: async (id, fn) => { extras = { ...extras, ...fn(extras) }; }, store: { ready: false }, state: { extras: {} }, signature: () => "s", allLessons: () => [incLesson], now: () => new Date() };
+  const det = aidsPart(ctx, { id: "l1" }, incLesson).nodes.find((n) => n.id === "incident"); p.doc.body.append(det);
+  det.open = true; det.dispatchEvent(new p.win.Event("toggle"));
+  const nb = det.querySelector('[data-act="incident-new"]'); nb.focus(); nb.click();
+  assert.ok(det.contains(p.doc.activeElement) && p.doc.activeElement !== p.doc.body, "während Claude schreibt: Fokus auf der Meldung");
+  release({ text: JSON.stringify({ step: 0, situation: "Neu", cause: "C2", rounds: incident2.rounds }) });
+  await waitFor(() => /Neu/.test(det.querySelector(".incident-lage")?.textContent ?? ""));
+  await waitFor(() => p.doc.activeElement?.tagName === "BUTTON" && det.contains(p.doc.activeElement));
+});
+
+test("Üben K1: Der zweite Klick eines Doppelklicks deckt die nächste Antwort nicht auf (Wiederholen, Selbsttest, Fehlersuche, Runde)", () => {
+  const p = page();
+  let el = p.mount(); renderReview(el, twoCards, { due: [0, 1] });
+  p.firstVisible(el.querySelector(".controls")).click();
+  p.click(p.firstVisible(el.querySelector(".controls")), 1); p.click(p.firstVisible(el.querySelector(".controls")), 2);
+  assert.doesNotMatch(el.querySelector(".card").textContent, /B2/, "Wiederholen: Rückseite der zweiten Karte bleibt zu");
+  el = p.mount(); renderSelftest(el, twoCards, { picks: [0, 1], learn: true });
+  el.querySelector('[data-act="selftest-show"]').click();
+  p.click(p.firstVisible(el.querySelector(".controls")), 1); p.click(p.firstVisible(el.querySelector(".controls")), 2);
+  assert.equal(el.querySelector(".selftest-a").hidden, true, "Selbsttest");
+  el = p.mount(); renderTrouble(el, [{ symptom: "S1", cause: "C1" }, { symptom: "S2", cause: "C2" }], { rnd: () => 0 });
+  el.querySelector('[data-act="trouble-show"]').click();
+  p.click(p.firstVisible(el.querySelector(".controls")), 1); p.click(p.firstVisible(el.querySelector(".controls")), 2);
+  assert.equal(el.querySelector(".trouble-solution").hidden, true, "Fehlersuche");
+  // Tastatur und einzelner Klick decken weiter auf
+  p.click(el.querySelector('[data-act="trouble-show"]'), 0);
+  assert.equal(el.querySelector(".trouble-solution").hidden, false);
+});
+
+test("Üben K2: Während «Als Abzweigung anhängen» speichert, lässt sich die Antwort nicht mehr verwerfen", async () => {
+  const db = seed(four("S", 3)); let slow = false; const orig = db.doc.bind(db);
+  db.doc = (path) => { const d = orig(path); return path !== "lessons/l1" ? d : { ...d, async set(v) { if (slow) await sleep(120); return d.set(v); } }; };
+  const A = await boot(db, { sample: fakeSample([answer], { board: true }) });
+  await A.open();
+  A.$("#ask-input").value = "Warum?"; A.$('[data-act="ask-send"]').click(); await waitFor(() => A.$("#draft-bar"));
+  slow = true;
+  A.$('[data-act="branch-keep"]').click();
+  const drop = A.$('[data-act="branch-drop"]');
+  assert.equal(drop.disabled, true);
+  drop.click(); drop.dispatchEvent(new A.win.MouseEvent("click", { bubbles: true }));
+  await sleep(20);
+  assert.doesNotMatch(A.$("#lesson-msg")?.textContent ?? "", /verworfen/);
+  await waitFor(() => titles(db).includes("Antwort"));
+  await waitFor(() => A.$$("#steps button").length === 4);
+});
+
+test("Üben K3: Karteikarten bei offenem Entwurf – «Zu Schritt …» zählt nach der gespeicherten Lektion", async () => {
+  const p = page(); p.win.location.hash = "#karten";
+  const s = (t, words) => ({ title: t, scene: { elements: [] }, lines: [{ text: words }] });
+  const saved = { id: "l1", title: "L", steps: [s("Eins", "Anmeldung Benutzer"), s("Zwei", "Gateway Verbindung"), s("Drei", "Profilcontainer FSLogix Speicher"), s("Vier", "Abmeldung Ende")] };
+  const card = { front: { text: "Wo liegt der Profilcontainer?" }, back: { text: "FSLogix Speicher" } }; saved.cards = [card];
+  const draft = insertBranch(saved, 2, [{ ...s("Antwort", "Gateway Erklärung"), branch: { question: "Warum?", id: "x" } }]);
+  const cur = { id: "l1", lesson: draft, draft: { at: 2, base: 1, n: 1, question: "Warum?", original: saved } }; let opened = null;
+  const progress = { l1: { lastVisit: "x", cards: { [cardKey(card)]: { box: 0, misses: 3, due: "2026-12-01T10:00:00Z" } } } };
+  showCards({ baseCardsOf: (l) => l.cards, reviewLesson() {}, allLessons: () => [saved], reviewAll() {}, again() {}, aid: () => true, openLesson: (id, o) => { opened = o; }, cardsOf: (l) => l.cards ?? [],
+    changeExtras: async () => {}, extrasOf: () => ({ notes: [], hidden: [], cards: [], edits: {} }), h: p.h, learnMode: () => true, messageOf: String, now: () => new Date("2026-12-02T10:00:00Z"),
+    safe: async (fn, d) => { try { return await fn(); } catch { return d; } }, speechRate: () => 1, state: { current: cur }, stopCurrent() {}, store: { ready: true, listProgress: async () => progress }, view: p.doc.getElementById("v"), voice: { speak() {} }, win: p.win });
+  await waitFor(() => p.doc.querySelector('[data-act="hard-step"]'));
+  p.doc.querySelector('[data-act="hard-step"]').click();
+  assert.equal(saved.steps[opened.startAt].title, "Drei");
+  assert.match(p.doc.querySelector('[data-act="hard-step"]').textContent, /Zu Schritt 3$/);
+});
+
+test("Üben K4–K7: Meldung zum offenen Entwurf, englische Runde, Text der Abschlusskarte, englische Anführungszeichen", () => {
+  const DRAFT = "Häng die Antwort an der Tafel zuerst an oder verwirf sie.";
+  assert.equal(messageOf({ code: "draft", message: DRAFT }), DRAFT);
+  const en = (t) => lookup(EN, EN_PATTERNS, t);
+  for (const t of [DRAFT, "Die Karte dieser Lektion ist jetzt in der Wiederholung.", "Die 3 Karten dieser Lektion sind jetzt in der Wiederholung.", "Soll die Karte dieser Lektion in die Wiederholung kommen? (Modus «Lernen»)", "Sollen die 3 Karten dieser Lektion in die Wiederholung kommen? (Modus «Lernen»)"]) { assert.ok(en(t) && en(t) !== t, t); assert.doesNotMatch(en(t), /[«»]/); }
+  const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  assert.match(src("app.js").split("\n").find((l) => l.includes("const mapCtx =")), /\btranslator\b/, "die Runde bekommt den Übersetzer");
+  assert.doesNotMatch(src("lesson-end.js"), /ab morgen/, "neue Karten sind im Modus «Lernen» sofort fällig");
+  assert.doesNotMatch(src("compare.js"), /Use «/);
+});
