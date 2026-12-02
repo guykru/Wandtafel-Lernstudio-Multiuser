@@ -24,13 +24,14 @@ Stand: 2.12.2026, nach der Wahl der Claude-Stimme (PR 94). Dieses Dokument sagt 
 
 - **PR 94** (Wahl der Claude-Stimme): alle geänderten Dateien in `src/` und `styles.css` seit dem Merge von PR 92 (`git diff --name-only 99b8f49..<Merge von PR 94> -- src styles.css`). Danach im Projekt die Dokumente «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen. Keine neuen Berechtigungen.
 
-## Wackliger Test (beim Veröffentlichen von PR 92 gefunden) – behoben mit PR 94
+## Wackliger Test (beim Veröffentlichen von PR 92 gefunden) – behoben mit PR 94, nachgeprüft mit PR 95
 
 - `tests/pruefung13.test.js`, «Schmale Fenster – der Rahmen folgt der Kreide und rollt nicht sofort zum Ziel». Zwei Ursachen, beide im Test, gemessen (Messpunkte am Rollstand):
   - **«actual 0»:** Erzähler und Kreide rechnen Fahrten in Uhrzeit (`whereNow` in `src/narrate-motion.js`). Der Test liess nach `word(3)` (Fahrt a → c) kaum Zeit verstreichen; für ihre Uhr stand die Kreide noch bei a. Ohne Millisekundenwechsel bis `word(4)` (zurück zu a) war der Weg genau 0, also Fahrzeit 0 ms, und der Rahmen zentrierte sofort. Mit Wechsel war der Weg winzig, Fahrzeit mindestens 400 ms: grün.
   - **«actual 8»:** Unter Last dauerten die vier abgewarteten Bilder länger als die Fahrt; dann zeigte der Folger planmässig das Ziel mit 12 px Rand (Kasten a bei 20 px).
 - Die App rechnet richtig (eine Kreide, die bei a steht, braucht nach a keine Fahrt; die Kreide fährt per CSS ebenfalls nach Uhrzeit).
 - Behebung: `createNarrator`, `createBoard` und `createMotion` haben eine Uhr `now` (Standard `Date.now`); der Test gibt eine steuerbare mit und stellt sie nach der Fahrt zu c weiter. Belege: ohne Weiterstellen 3 von 3 rot (`actual 0`), alter Test unter Last (`tests/tools/last.mjs`) 4 von 4 rot (`actual 8`), neuer 6 von 6 grün unter Last, volle Suite dreimal grün.
+- Nachgeprüft in Claude Code (PR 95): unter Last 20 von 20 grün; im echten Chrome mit 6-fach gedrosselter CPU bleibt die Kreide bei 390 px immer im Rahmen. Das Last-Werkzeug misst seither mit `performance.now()` (hält ein Test `Date.now` über ein `await` an, hing es sonst). PR 95 ändert nichts in `src/`.
 
 ## Hinweise für Prüfungen
 

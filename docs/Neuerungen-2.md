@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: Wahl der Claude-Stimme, PR 94). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 2.12.2026 (zuletzt: wackliger Test nachgeprüft, PR 95). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -255,3 +255,9 @@ Auftrag Guy: Die Claude-Stimme liest deutsche Lektionen mit englischem Akzent. N
 - **Prüfung:** Tests zuerst (`tests/stimme-deutsch.test.js`, dazu `tests/store.test.js`), im Browser nachgesehen (Namen Deutsch und Englisch, Probehören, Fokus, Lektion, «Ruhige Darstellung» ohne Bewegung), unabhängiger Nachprüfer (zwei niedrige Befunde, beide mit Test behoben).
 
 **Tests:** 1797 grün, drei volle Läufe hintereinander.
+
+## Wackliger Test unabhängig nachgeprüft (2.12.2026, PR 95)
+
+- In Claude Code parallel zu PR 94 untersucht (Auftrag Übergabe, «Wackliger Test»); PR 94 wurde zuerst zusammengeführt (Entscheid Guy), seine Lösung (steuerbare Uhr `now`) gilt.
+- Bestätigt: Die App springt nicht. Im echten Chrome bleibt die Kreide bei 390 px in allen Bildern im Rahmen, auch mit 6-fach gedrosselter CPU (grösster Rollschritt 45 px wie ungedrosselt). Die Fassung aus PR 94 ist unter Last 20 von 20 und ohne Last 20 von 20 grün.
+- Last-Werkzeug `tests/tools/last.mjs` misst neu mit `performance.now()` statt `Date.now()`: Hält ein Test die Uhr über ein `await` hinweg an, endete die Last-Schleife sonst nie (der Lauf hing). Heute tut das kein Test; vorbeugend. Keine Änderung in `src/`, nichts zu veröffentlichen.
