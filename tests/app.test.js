@@ -1480,6 +1480,28 @@ test("Recherche-Task: «Jetzt abarbeiten» in den Einstellungen startet den Task
   assert.match($("#task-msg").textContent, /Abarbeiten läuft/); // wie auf der Wandtafel: ganze Warteschlange (Review)
 });
 
+test("Recherche-Task: die Zähler folgen der Warteschlange, ohne die Einstellungen neu zu öffnen", async () => {
+  const { $, db } = await taskSettings(async () => ({ payload: {} }));
+  assert.match($("#task-counts").textContent, /^1 wartet/);
+  await db.doc("queue/q2").set({ id: "q2", type: "research", topic: "FSLogix", status: "open", createdAt: "2026-11-28T10:05:00.000Z" }); await tick(30);
+  assert.match($("#task-counts").textContent, /^2 warten/);
+  await db.doc("queue/q1").set({ id: "q1", type: "research", topic: "AVD", status: "error", error: "x", createdAt: "2026-11-28T10:00:00.000Z" }); await tick(30);
+  assert.equal($("#task-counts").textContent, "1 wartet · 0 in Arbeit · 1 mit Fehler");
+});
+test("Recherche-Task: die Zeile zum nächsten Lauf geht jede Minute mit der Uhr", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let clock = new Date("2026-11-28T11:59:00Z"); // 12:59 Zürich
+  const db = fakeDb(); db.data.set("settings/main", { queueTask: "trig_01SsHqvTyHF6WwJgvdBoimss", taskAuto: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>'); win.location.hash = "#profil";
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => clock, wait: noWait, shrink: async (f) => f, undoMs: 25 });
+  await tick();
+  const line = () => win.document.querySelector("#task-next-auto").textContent;
+  assert.equal(line(), "Nächster automatischer Lauf: heute kurz nach 13:00");
+  clock = new Date("2026-11-28T12:01:00Z"); // 13:01 Zürich
+  t.mock.timers.tick(60000);
+  assert.equal(line(), "Nächster automatischer Lauf: heute kurz nach 16:00");
+});
+
 // ---------- Englische Bedienoberfläche ----------
 test("Sprache der Bedienoberfläche: Englisch übersetzt Leiste und Ansichten, Deutsch stellt sie wieder her; die Wahl wird gespeichert", async () => {
   const db = fakeDb();
