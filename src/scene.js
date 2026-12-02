@@ -226,7 +226,7 @@ const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.g
 // Schmale Fenster (Prüfung 10): Die Tafel ist dort breiter als ihr Rahmen. Das besprochene Element kommt in die Mitte, ohne Gleiten.
 export function keepVisible(svg, target) {
   const wrap = svg?.parentNode;
-  if (!target || !wrap || !(wrap.scrollWidth > wrap.clientWidth + 1)) return;
+  if (!target || !wrap || svg.classList?.contains("zoomed") || !(wrap.scrollWidth > wrap.clientWidth + 1)) return; // hineingezoomt ist der Rahmen fest
   const r = target.getBoundingClientRect?.(), w = wrap.getBoundingClientRect?.();
   if (!r || !w || !r.width) return;
   wrap.scrollLeft = Math.max(0, wrap.scrollLeft + (r.left + r.width / 2) - (w.left + w.width / 2));

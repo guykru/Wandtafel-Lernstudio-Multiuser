@@ -264,7 +264,9 @@ test("N-6: ein mit aria-disabled gesperrter Knopf sieht gesperrt aus", async () 
   assert.match(css, /button\[aria-disabled="true"\]\s*\{[^}]*opacity/);
 });
 
-test("N-7: nach der Pause fährt die Kreide ans Ziel und tippt nicht in der Luft", async () => {
+// Prüfung 13: Nach der Pause fährt die Kreide den Rest des Wegs (statt ans Ziel zu springen); das Antippen ist eine Animation,
+// hält mit narr-paused an und kommt darum beim Ankommen.
+test("N-7: nach der Pause fährt die Kreide den Rest des Wegs ans Ziel", async () => {
   const third = (raw) => { raw.steps[0].lines.push({ text: "Der Benutzer sieht nichts davon.", language: "de", reveal: [] }); };
   const { svg, player, timer, next } = setupNarr({ mutate: third });
   player.go(0); await ntick(); timer.advance(1700); await next(); timer.advance(1500); await next(); timer.advance(400);
@@ -272,6 +274,7 @@ test("N-7: nach der Pause fährt die Kreide ans Ziel und tippt nicht in der Luft
   const target = ptr.style.transform;
   player.pause(); assert.notEqual(ptr.style.transform, target);
   player.play();
-  assert.equal(ptr.style.transform, target, "am Ziel");
-  assert.equal(ptr.classList.contains("tap"), false, "kein Antippen neben dem Kasten");
+  assert.equal(ptr.style.transform, target, "unterwegs zum Ziel");
+  assert.match(ptr.style.transition, /^transform \d+ms cubic-bezier/, "mit Übergang, kein Sprung");
+  await waitFor(() => ptr.style.transition === ""); // angekommen: die nächste Fahrt gleitet wieder nach --hop
 });

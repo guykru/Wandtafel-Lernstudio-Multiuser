@@ -137,7 +137,7 @@ test("Kreide 3: Wird die Wiedergabe in der Pause von aussen beendet, ruht die Kr
   b.n.stop();
 });
 
-test("Kreide 4: Schmale Fenster – beim Nachziehen bleibt der Pfeil im Bild, nicht der Zielkasten", () => {
+test("Kreide 4: Schmale Fenster – beim Nachziehen bleibt der Pfeil im Bild, nicht der Zielkasten", async () => {
   const b = chalkBoard(); const body = b.win.document.body; const seen = [];
   Object.defineProperty(body, "scrollWidth", { configurable: true, get: () => 1000 });
   Object.defineProperty(body, "clientWidth", { configurable: true, get: () => 390 });
@@ -147,7 +147,9 @@ test("Kreide 4: Schmale Fenster – beim Nachziehen bleibt der Pfeil im Bild, ni
   assert.equal(seen.at(-1), "a", "sonst das Element, auf das die Kreide zeigt");
   b.n.line(1); seen.length = 0;
   b.n.word(1, 4, 600);
-  assert.equal(seen.at(-1), "ab", `zuletzt ins Bild gerückt: ${seen.join(", ")}`);
+  // der Rahmen folgt der Kreide, solange sie schreibt; am Schluss liegt der Pfeil im Bild
+  await waitFor(() => seen.at(-1) === "ab");
+  assert.equal(seen.includes("b"), false, `der Zielkasten wird nicht in die Mitte gerückt: ${seen.join(", ")}`);
   b.n.stop();
 });
 
@@ -465,4 +467,109 @@ test("Üben K4–K7: Meldung zum offenen Entwurf, englische Runde, Text der Absc
   assert.match(src("app.js").split("\n").find((l) => l.includes("const mapCtx =")), /\btranslator\b/, "die Runde bekommt den Übersetzer");
   assert.doesNotMatch(src("lesson-end.js"), /ab morgen/, "neue Karten sind im Modus «Lernen» sofort fällig");
   assert.doesNotMatch(src("compare.js"), /Use «/);
+});
+
+// --- Lektion, Oberfläche und Kreide (Prüfer C) ---
+import { endCard } from "../src/lesson-end.js";
+import { setupNarr, tick as ntick } from "./narr-helpers.js";
+
+test("Oberfläche 1/7: Lektionsende ohne «null»; Zahl und Nummern der Schritte wie im Inhalt", () => {
+  const p = page();
+  const lesson = { title: "L", steps: [{ title: "Eins" }, { title: "Zwei" }, { title: "Antwort", branch: { question: "Warum?", id: "k" } }, { title: "Drei" }] };
+  const ctx = { h: p.h, doc: p.doc, learnMode: () => false, offerOn: () => false, state: { settings: { learnOffer: false } }, messageOf: String, keepSetting: async () => {}, translator: null };
+  let end;
+  try { end = endCard(ctx, { lesson, cards: () => [], onTest() {}, onNext() {} }); } catch (e) { assert.fail(`endCard: ${e.message}`); }
+  end.show();
+  assert.doesNotMatch(end.box.textContent, /null/);
+  assert.match(end.box.textContent, /Das waren die 3 Schritte:/);
+  assert.deepEqual([...end.box.querySelectorAll(".end-steps li")].map((li) => li.textContent), ["1. Eins", "2. Zwei", "2a. Antwort", "3. Drei"]);
+});
+
+test("Oberfläche 2: Bildschritt – nach «Weiter» auf einer Markierung geht der Fokus nicht verloren", async () => {
+  const mutate = (raw) => { raw.steps[1] = { title: "Bild", image: { assetId: "a".repeat(8), alt: "Portal", spots: [{ id: "s1", x: 10, y: 10, w: 20, h: 20, label: "Menü", text: "Hier." }] }, lines: [{ text: "Das Portal.", language: "de" }] }; };
+  const win = makeDom(); const imageEl = win.document.createElement("div"); win.document.body.appendChild(imageEl);
+  let lost = 0;
+  const { createPlayer } = await import("../src/player.js"); const { createVoice } = await import("../src/voice.js"); const { fakeTimer } = await import("./fakes.js");
+  const raw = sampleLesson(); mutate(raw); const { lesson } = validateLesson(raw);
+  assert.ok(lesson.steps[1].image, "Bildschritt gültig");
+  const svg = makeSvg(win), textEl = win.document.createElement("div"), demoEl = win.document.createElement("div"); win.document.body.append(textEl, demoEl);
+  const player = createPlayer({ lesson, svg, textEl, demoEl, imageEl, imageUrl: () => "x.png", voice: createVoice({ mode: "off", wait: () => new Promise(() => {}), timer: fakeTimer() }), wait: noWait, narration: () => "classic", onSeen() {}, onFocusLost: () => { lost++; } });
+  player.show(1);
+  const nextSpot = imageEl.querySelector("button.next, [data-act='image-next'], button");
+  assert.ok(nextSpot, "Markierung oder «Weiter» im Bild");
+  nextSpot.focus(); assert.ok(imageEl.contains(win.document.activeElement));
+  player.show(2);
+  assert.equal(lost, 1, "der Fokus geht zum Schritttitel");
+});
+
+test("Oberfläche 3: Schmale Fenster – der Rahmen folgt der Kreide und rollt nicht sofort zum Ziel", async () => {
+  const b = chalkBoard(); const body = b.win.document.body;
+  Object.defineProperty(body, "scrollWidth", { configurable: true, get: () => 1000 });
+  Object.defineProperty(body, "clientWidth", { configurable: true, get: () => 390 });
+  body.getBoundingClientRect = () => ({ left: 0, right: 390, top: 0, bottom: 300, width: 390, height: 300 });
+  const rect = (left, w = 80) => () => ({ left: left() - body.scrollLeft, right: left() + w - body.scrollLeft, top: 0, bottom: 40, width: w, height: 40 });
+  b.el("a").getBoundingClientRect = rect(() => 20); b.el("c").getBoundingClientRect = rect(() => 700); b.el("b").getBoundingClientRect = rect(() => 250); b.el("ab").getBoundingClientRect = rect(() => 120);
+  b.n.line(0); b.n.word(0, 1, 900); // erster Auftritt: sofort im Bild
+  let chalkAt = 700; b.ptr().getBoundingClientRect = rect(() => chalkAt, 30);
+  b.n.line(1); b.n.line(2); b.n.line(3); b.n.word(3, 1, 900);
+  await waitFor(() => body.scrollLeft > 300); // der Rahmen ist der Kreide zu c gefolgt
+  const start = body.scrollLeft;
+  b.n.line(4); b.n.word(4, 1, 900); // Erwähnung: weite Fahrt von c zurück zu a; die Kreide steht noch bei c
+  assert.equal(b.ptr().style.transform, b.at("a"));
+  await sleep(40);
+  assert.equal(body.scrollLeft, start, "solange die Kreide noch im Bild ist, rollt nichts");
+  chalkAt = 300; await waitFor(() => body.scrollLeft < start && body.scrollLeft > 0); // unterwegs: der Rahmen geht mit
+  assert.ok(chalkAt - body.scrollLeft >= 40, "die Kreide bleibt mit Rand im Bild");
+  chalkAt = 20; await waitFor(() => body.scrollLeft === 0);
+  b.n.stop();
+});
+test("Oberfläche 3: hineingezoomt rollt die Tafel nicht", () => {
+  const b = chalkBoard(); const body = b.win.document.body;
+  Object.defineProperty(body, "scrollWidth", { configurable: true, get: () => 1300 });
+  Object.defineProperty(body, "clientWidth", { configurable: true, get: () => 1000 });
+  body.getBoundingClientRect = () => ({ left: 0, right: 1000, top: 0, bottom: 300, width: 1000, height: 300 });
+  for (const id of ["a", "b", "c", "ab"]) b.el(id).getBoundingClientRect = () => ({ left: 100, right: 180, top: 0, bottom: 40, width: 80, height: 40 });
+  b.svg.classList.add("zoomed"); body.scrollLeft = 0;
+  b.n.line(0); b.n.word(0, 1, 900); b.n.line(1); b.n.word(1, 4, 600);
+  assert.equal(body.scrollLeft, 0);
+  b.n.stop();
+});
+
+test("Oberfläche 4: Pause mitten in einer Fahrt – die Kreide hält unterwegs und fährt danach den Rest mit Übergang", async (t) => {
+  const c = clock(t); const b = chalkBoard();
+  b.n.line(0); b.n.word(0, 1, 900); b.n.line(1); b.n.line(2); b.n.line(3);
+  b.n.word(3, 1, 900);
+  const hop = Number.parseInt(b.ptr().style.getPropertyValue("--hop"), 10);
+  c.add(300); b.n.rest();
+  assert.notEqual(b.ptr().style.transform, b.at("c"));
+  b.n.resume();
+  assert.equal(b.ptr().style.transform, b.at("c"));
+  const m = /^transform (\d+)ms cubic-bezier/.exec(b.ptr().style.transition);
+  assert.ok(m && Math.abs(Number(m[1]) - (hop - 300)) <= 2, `Rest ${hop - 300} ms: ${b.ptr().style.transition}`);
+  b.n.stop();
+});
+
+test("Oberfläche 5: Zifferntasten springen zur Nummer im Inhalt, auch mit Abzweigungen", async () => {
+  const l = four("S", 5); l.steps.splice(2, 0, { ...l.steps[0], title: "Antwort", builds: true, branch: { question: "Warum?", id: "k1" }, scene: { elements: [bx("n1", 2, 2)] }, lines: [{ text: "Darum.", reveal: ["n1"] }] });
+  const db = seed({ ...validateLesson(l).lesson, id: "l1" });
+  const A = await boot(db); await A.open();
+  const press = (key) => A.win.document.dispatchEvent(new A.win.KeyboardEvent("keydown", { key, bubbles: true }));
+  press("3"); await waitFor(() => /S3/.test(A.$('#steps [aria-current="step"]')?.textContent ?? ""));
+  press("5"); await waitFor(() => /S5/.test(A.$('#steps [aria-current="step"]')?.textContent ?? ""));
+  press("2"); await waitFor(() => /S2/.test(A.$('#steps [aria-current="step"]')?.textContent ?? ""));
+});
+
+test("Oberfläche 6: Hineingezoomt geht die Kreide nicht zu Erwähnungen ausserhalb des Ausschnitts", () => {
+  const b = chalkBoard(); const body = b.win.document.body;
+  body.getBoundingClientRect = () => ({ left: 0, top: 0, right: 400, bottom: 300, width: 400, height: 300 });
+  b.el("a").getBoundingClientRect = () => ({ left: 900, right: 980, top: 0, bottom: 40, width: 80, height: 40 }); // ausserhalb
+  b.n.line(0); b.n.word(0, 1, 900); b.n.line(1); b.n.word(1, 4, 600);
+  const before = b.ptr().style.transform;
+  b.svg.classList.add("zoomed");
+  b.n.line(2); b.n.word(2, 1, 600); // «Benutzer» wird erwähnt, liegt aber ausserhalb
+  assert.equal(b.ptr().style.transform, before);
+  b.svg.classList.remove("zoomed");
+  b.n.line(4); b.n.word(4, 1, 600);
+  assert.equal(b.ptr().style.transform, b.at("a"), "ohne Zoom wie bisher");
+  b.n.stop();
 });

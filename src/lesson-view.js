@@ -250,7 +250,7 @@ export function showLesson(ctx) {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
-    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (i) => { if (i < lesson.steps.length) toStep(i); },
+    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (i) => { const j = lesson.steps.findIndex((_, k) => lab(k) === String(i + 1)); if (j >= 0) toStep(j); }, // die Taste meint die Nummer im Inhalt: Abzweigungen («2a») zählen nicht mit (Prüfung 13)
   };
   onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no", tabindex: "-1" }); // Ziel für den Fokus, wenn ein Schrittwechsel den fokussierten Knopf ersetzt

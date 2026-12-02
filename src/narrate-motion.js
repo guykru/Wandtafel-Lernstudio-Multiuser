@@ -21,7 +21,9 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, on = false, boxes = new Map(), flies = [];
   let at = null; // wo die Kreide zuletzt stand (für Dauer und Bogen der nächsten Fahrt)
-  let hopFrozen = null; // Ziel einer in der Pause angehaltenen Fahrt zu einem Kasten
+  let hopFrozen = null, hopTimer = null; // { to, rest }: Ziel und Restzeit einer in der Pause angehaltenen Fahrt zu einem Kasten
+  // Wo die Kreide im laufenden Übergang gerade wirklich steht (nur im Browser; die Test-DOM kennt keine Stilberechnung).
+  const measured = (ptr) => { try { const t = win?.getComputedStyle?.(ptr)?.transform; if (!t || t === "none" || typeof win.DOMMatrixReadOnly !== "function") return null; const m = new win.DOMMatrixReadOnly(t); return Number.isFinite(m.e) && Number.isFinite(m.f) ? [m.e, m.f] : null; } catch { return null; } };
   let trip = null; // laufende Fahrt { from, to, t0, ms }: bei einer Umkehr unterwegs zählt der wirkliche Standort
   // CSS «ease-out» = cubic-bezier(0, 0, .58, 1): Fortschritt zur Zeit t (0 bis 1).
   const easeOut = (t) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const s = (lo + hi) / 2; if (3 * (1 - s) * s * s * 0.58 + s * s * s < t) lo = s; else hi = s; } const s = (lo + hi) / 2; return 3 * (1 - s) * s * s + s * s * s; };
@@ -66,6 +68,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   // Kreide zur Ruhe: kein Nachziehen, kein Antippen mehr unterwegs.
   function calm() {
     if (trace) { win?.clearTimeout(trace); trace = null; }
+    if (hopTimer) { win?.clearTimeout(hopTimer); hopTimer = null; }
     going = null; frozen = null; hopFrozen = null; svg.classList.remove("narr-paused"); // auch eine in der Pause angehaltene Fahrt gilt nicht mehr (Prüfung 13)
     for (const t of taps.splice(0)) { win?.clearTimeout(t.timer); t.g.classList.remove("tapped"); t.g.style.removeProperty("--hop"); }
     const ptr = svg.querySelector("g.pointer");
@@ -115,10 +118,18 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   function freeze() {
     svg.classList.add("narr-paused");
     const ptr = svg.querySelector("g.pointer");
-    ptr?.querySelector(".lift")?.classList.remove("lifting"); // die Fahrt läuft zu Ende, der Bogen bliebe sonst angehalten in der Luft
     land(); // fliegende Wörter landen sofort (Prüfung 11: ein Übergang lässt sich nicht anhalten)
     // Fahrt zu einem Kasten: Die Kreide bleibt dort stehen, wo sie gerade ist (Prüfung 11; bisher fuhr sie in der Pause zu Ende).
-    if (!going && ptr && trip) { const p = whereNow(); hopFrozen = trip.to; trip = null; if (p) { ptr.style.transition = "none"; put(ptr, p[0], p[1]); at = p; } return; }
+    // Gemessen, nicht geschätzt (Prüfung 13): die Lage kommt aus dem laufenden Übergang. Bogen und Antippen sind Animationen und halten
+    // mit der Klasse narr-paused von selbst an; nach der Pause laufen sie mit dem Rest der Fahrt weiter.
+    if (!going && ptr && trip) {
+      const p = measured(ptr) ?? whereNow(), rest = Math.max(0, Math.round(trip.ms - (Date.now() - trip.t0)));
+      hopFrozen = { to: trip.to, rest }; trip = null;
+      if (!rest) ptr.querySelector(".lift")?.classList.remove("lifting");
+      if (p) { ptr.style.transition = "none"; put(ptr, p[0], p[1]); at = p; }
+      return;
+    }
+    ptr?.querySelector(".lift")?.classList.remove("lifting");
     if (!going || !ptr) return;
     if (trace) { win?.clearTimeout(trace); trace = null; }
     const g = going; going = null;
@@ -126,7 +137,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     // Noch im Anflug (Prüfung 13): Die Kreide hält dort, wo sie unterwegs ist. Der Strich hat seine Wartezeit (--draw-wait) erst
     // zum Teil hinter sich; nach der Pause fährt die Kreide darum zuerst den Rest des Anflugs und zieht dann mit dem Strich.
     if (g.t0 === null) {
-      const t = clamp((Date.now() - g.h0) / g.hop, 0, 1), k = easeOut(t), p = g.start ? [g.start[0] + (x1 - g.start[0]) * k, g.start[1] + (y1 - g.start[1]) * k] : [x1, y1];
+      const t = clamp((Date.now() - g.h0) / g.hop, 0, 1), k = easeOut(t), p = measured(ptr) ?? (g.start ? [g.start[0] + (x1 - g.start[0]) * k, g.start[1] + (y1 - g.start[1]) * k] : [x1, y1]);
       ptr.style.transition = "none"; put(ptr, p[0], p[1]); at = p;
       frozen = { seg: g.seg, from: 0, ms: g.ms, start: p, hop: Math.max(0, Math.round(g.hop * (1 - t))) };
       return;
@@ -138,8 +149,13 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   function thaw() {
     svg.classList.remove("narr-paused");
     const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
-    // Angehaltene Fahrt zu einem Kasten: ohne Antippen am Ziel absetzen (das Antippen gehörte zum Ankommen; Nachprüfung 11), danach gleitet die nächste Fahrt wieder.
-    if (hopFrozen && ptr) { const to = hopFrozen; hopFrozen = null; ptr.classList.remove("tap"); put(ptr, to[0], to[1]); at = to; win?.setTimeout(() => { ptr.style.transition = ""; }, 0); }
+    // Angehaltene Fahrt zu einem Kasten: Die Kreide fährt den Rest des Wegs in der restlichen Zeit (Prüfung 13; bisher sprang sie ans Ziel).
+    if (hopFrozen && ptr) {
+      const { to, rest } = hopFrozen, from = at; hopFrozen = null;
+      ptr.style.transition = rest ? `transform ${rest}ms cubic-bezier(.45, .05, .35, 1)` : "";
+      put(ptr, to[0], to[1]); at = to;
+      if (rest && from) { trip = { from, to, t0: Date.now(), ms: rest }; hopTimer = win?.setTimeout(() => { hopTimer = null; ptr.style.transition = ""; }, rest) ?? null; if (!hopTimer) ptr.style.transition = ""; }
+    }
     if (f && ptr && on) { if (f.hop > 0) approach(ptr, f.seg, f.ms, f.start, f.hop); else run(ptr, f.seg, f.from, f.ms); }
   }
 
@@ -197,7 +213,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     rest() { if (on) freeze(); else calm(); },
     resume() { thaw(); },
     // Von aussen beendet: eine in der Pause angehaltene Fahrt endet an ihrem Ziel (die Kreide ruht nicht mitten im Weg).
-    settle() { const to = hopFrozen, ptr = svg.querySelector("g.pointer"); calm(); if (to && ptr && on) { put(ptr, to[0], to[1]); at = to; trip = null; } },
+    settle() { const to = hopFrozen?.to, ptr = svg.querySelector("g.pointer"); calm(); if (to && ptr && on) { put(ptr, to[0], to[1]); at = to; trip = null; } },
     end() { calm(); },
     stop() { land(); calm(); },
   };

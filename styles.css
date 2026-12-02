@@ -813,7 +813,7 @@ svg.board .gone.now { transition: none; }
 /* Abschluss der Lektion (Paket B, Variante A): Karte unter dem Erklärtext */
 .lesson-end { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 12px; }
 .lesson-end h3 { margin: 0 0 6px; }
-.lesson-end .end-steps { margin: 4px 0 10px; padding-left: 22px; }
+.lesson-end .end-steps { margin: 4px 0 10px; padding-left: 0; list-style: none; } .lesson-end .end-steps .end-no { display: inline-block; min-width: 2.2em; }
 .lesson-end .controls { flex-wrap: wrap; gap: 8px; }
 .lesson-end .end-offer button { margin-left: 4px; }
 .lesson-end .end-status:empty { display: none; } .lesson-end .end-status { color: var(--accent); margin: 6px 0 0; }

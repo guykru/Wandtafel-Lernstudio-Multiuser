@@ -1,3 +1,4 @@
+import { stepLabel } from "./branch-view.js";
 // Abschluss der Lektion (Paket B, Variante A): nach dem letzten Schritt eine Karte unter der Tafel.
 // Kernpunkte (die Schritte), kurze Abrufübung, nächstes Thema und was mit den Karteikarten geschieht.
 export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
@@ -33,16 +34,16 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
   };
   const draw = () => {
     cards = typeof cardsNow === "function" ? cardsNow() : cardsNow; // beim Zeigen: bei einer wachsenden Lektion kommen die Karten zuletzt
-    const next = lesson.next?.[0]?.topic;
+    const next = lesson.next?.[0]?.topic, main = lesson.steps.filter((st) => !st.branch).length || lesson.steps.length;
     box.replaceChildren(
       h("h3", { id: "lesson-end-head", class: "hand" }, h("span", { text: "Lektion fertig: " }), h("span", { translate: "no", text: lesson.title })),
-      h("p", { class: "meta", text: lesson.steps.length === 1 ? "Das war der Schritt:" : `Das waren die ${lesson.steps.length} Schritte:` }),
-      h("ol", { class: "end-steps", translate: "no" }, ...lesson.steps.map((st) => h("li", { text: String(st.title ?? "") }))),
+      // Zahl und Nummern wie im Inhalt (Prüfung 13): Abzweigungen heissen «2a» und zählen nicht als eigene Schritte.
+      h("p", { class: "meta", text: main === 1 ? "Das war der Schritt:" : `Das waren die ${main} Schritte:` }),
+      h("ol", { class: "end-steps", translate: "no" }, ...lesson.steps.map((st, i) => h("li", {}, h("span", { class: "end-no", text: `${stepLabel(lesson, i)}.` }), " ", h("span", { text: String(st.title ?? "") })))),
       h("div", { class: "controls" },
         cards.length ? h("button", { type: "button", class: "primary", "data-act": "end-test", text: cards.length >= 3 ? "Kurz prüfen: 3 Fragen" : "Kurz prüfen", onclick: onTest }) : null,
         next ? nextBtn(next) : null),
-      next ? status : null,
-      cardsLine());
+      ...[next ? status : null, cardsLine()].filter(Boolean)); // replaceChildren schriebe null als Text «null» (Prüfung 13)
   };
   return {
     box,
