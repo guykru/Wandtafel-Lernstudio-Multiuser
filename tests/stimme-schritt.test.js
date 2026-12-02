@@ -24,7 +24,7 @@ test("Claude-Stimme: wechselt die Sprache, beginnt ein neuer Aufruf mit eigener 
 test("Claude-Stimme: das Tempo bleibt neben der Sprache erhalten", async () => {
   const tts = fakeTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
   await v.speak([{ text: "Hallo und willkommen." }], { rate: 1.2 });
-  assert.deepEqual(tts.opts[0], { rate: 1.2, language: "de" });
+  assert.deepEqual(tts.opts[0], { rate: 1.2, language: "de", voice: "buttery" }); // seit 2.12.2026 nennt jede Lesung die Claude-Stimme
 });
 
 function setupPlay(opts) {

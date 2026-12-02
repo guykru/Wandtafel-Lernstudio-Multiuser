@@ -4,6 +4,8 @@ import { restoreImages, saveBackup, backupSentences } from "./backup.js";
 import { deleteImages } from "./images.js";
 import { imageAssetIds } from "./schema.js";
 import { voiceLogParts } from "./voice-log.js";
+import { CLAUDE_VOICES, claudeVoiceOf } from "./voice.js";
+import { CLAUDE_VOICE_LABEL } from "./messages.js";
 import { jumpLogLines } from "./jump-log.js";
 import { renewBox } from "./renew-all.js";
 import { taskBox } from "./task-box.js";
@@ -70,6 +72,8 @@ export async function showSettings(ctx) {
   rateSet.value = String(speechRate());
   const uiSel = h("select", { id: "set-ui-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
   uiSel.value = state.settings.uiLanguage === "en" ? "en" : "de";
+  // Englische Oberfläche (Guy, 2.12.2026): neue Lektionen folgen der Sprache der Oberfläche, damit die Stimme englisch liest; danach einzeln wählbar.
+  uiSel.addEventListener("change", () => { langSel.value = uiSel.value === "en" ? "en" : "de"; });
   const langSel = h("select", { id: "set-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
   langSel.value = contentLanguage();
   // Version: Standard oder klar strukturiert (für Lernende im Autismus-Spektrum optimiert)
@@ -139,6 +143,16 @@ export async function showSettings(ctx) {
     } });
     sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview));
   }
+  // Wahl der Claude-Stimme (Guy, 2.12.2026): vier Stimmen der Plattform; «Probehören» liest immer Deutsch, mit Fachbegriffen.
+  let claudeSel = null, claudeRow = null;
+  if (voice.available().includes("claude")) {
+    claudeSel = h("select", { id: "set-claude-voice" }, ...CLAUDE_VOICES.map((v) => h("option", { value: v, text: CLAUDE_VOICE_LABEL[v] })));
+    claudeSel.value = claudeVoiceOf(s.claudeVoice);
+    const hear = h("button", { type: "button", "data-act": "preview-claude-voice", text: "Probehören", onclick: () => {
+      voice.speak([{ text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" }], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate() });
+    } });
+    claudeRow = h("label", {}, "Claude-Stimme", h("span", { class: "controls" }, claudeSel, hear));
+  }
   // Jede Änderung wird sofort gespeichert (kein Knopf): nacheinander, damit die letzte Eingabe gewinnt.
   let saving = Promise.resolve();
   const save = () => { saving = saving.then(saveNow, saveNow); return saving; };
@@ -170,7 +184,7 @@ export async function showSettings(ctx) {
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
   const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -206,7 +220,7 @@ export async function showSettings(ctx) {
       h("details", { id: "aids-more", class: "set-more" }, aidSum,
         h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))))),
     group("set-voice-group", "Stimme und Wiedergabe",
-      h("label", {}, "Standardstimme", voiceSel), sysRow,
+      h("label", {}, "Standardstimme", voiceSel), claudeRow, sysRow,
       h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, through, "Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg"), playNote,
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
