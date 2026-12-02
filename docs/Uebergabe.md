@@ -36,6 +36,13 @@ Stand: 2.12.2026, nach Prüfung 14 (PR 89, veröffentlicht). Dieses Dokument sag
 - Weg 2: Entscheide noch offen.
 - Mockup-Artefakte «Mockup Erklärtext» und «Mockup Recherche-Task in den Einstellungen» (https://claude.ai/artifact/Xfd4JSBP94dJMK63oYKrBz) bestehen noch.
 
-## Nächstes Vorhaben
+## Nächstes Vorhaben: Prüfung 15 (in Claude Code, Auftrag Guy vom 2.12.2026)
 
-Keines festgelegt.
+«Die App nochmals unabhängig prüfen und alle Probleme beheben.» Vorgehen wie Prüfung 13 und 14 (siehe «Neuerungen 2»):
+
+1. Drei unabhängige Prüfer (Subagenten, Opus) parallel, nur lesen, je ein Bereich: Daten, Speicher und Erzeugen; Lernen und Üben; Lektion, Tafel, Kreide und Oberfläche (im echten Browser). Bericht mit Schwere, Stelle, Beleg und Vorschlag.
+2. Besonders ansehen, was in Prüfung 13 und 14 neu kam: `store.saveEdit`, `store.remapSeen`, `stepMap`, Quellen mit Kennung `check`, «Gewusst» einmal pro Tag, Rahmen folgt der Kreide auf schmalen Fenstern, Zähler der Umstellungen beim Recherche-Task.
+3. Nachholen, was bisher nicht gemessen wurde, soweit im Browser möglich: Browser-Vollbild, «Ablauf abspielen» am Schrittende.
+4. Alle Befunde beheben, je mit Test (rot → grün) in `tests/pruefung15.test.js`; Darstellung und Bewegung im Browser nachmessen.
+5. Unabhängiger Nachprüfer über den ganzen Branch, dessen Befunde ebenfalls beheben.
+6. Volle Suite zweimal grün, PR auf `main`, `docs/Neuerungen-2.md` (Abschnitt «Prüfung 15») und dieses Dokument nachführen, unter «Zu veröffentlichen» die PR-Nummer eintragen und Guy «Veröffentlichen: PR N» melden.
