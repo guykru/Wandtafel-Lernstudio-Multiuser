@@ -100,3 +100,60 @@ test("P15-A8: Sperrliste: weitere Seiten von Wikipedia & Co. und Kopien davon z�
     "https://archive.ph/https://de.wikipedia.org/wiki/X", "https://webcache.googleusercontent.com/search?q=cache:https://de.wikipedia.org/wiki/X"]) assert.equal(blockedSource(u), true, u);
   for (const u of ["https://learn.microsoft.com/x", "https://archive.ph/https://learn.microsoft.com/x", "https://webcache.googleusercontent.com/search?q=cache:https://learn.microsoft.com/x"]) assert.equal(blockedSource(u), false, u);
 });
+
+// ---------- Lernen und Üben ----------
+test("P15-B1: nach «Für heute ist alles wiederholt» tun Leertaste, G und N nichts mehr", async () => {
+  const { renderReview } = await import("../src/cards.js");
+  const win = makeDom(); const doc = win.document; const el = doc.createElement("div"); doc.body.appendChild(el);
+  const rated = [], errors = [];
+  win.addEventListener("error", (e) => errors.push(e.message));
+  renderReview(el, [{ front: { text: "F" }, back: { text: "B" } }], { due: [0], onRate: (i, k) => rated.push([i, k]) });
+  const key = (k) => (doc.activeElement && el.contains(doc.activeElement) ? doc.activeElement : el).dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true }));
+  key(" "); key("g");
+  assert.match(el.textContent, /Für heute ist alles wiederholt/);
+  key(" "); key("g"); key("n");
+  assert.deepEqual(rated, [[0, true]]);
+  assert.deepEqual(errors, []);
+});
+
+test("P15-B2: ein Doppelklick auf «Löschen» überspringt «Wirklich löschen» nicht (eigene Karte und Notiz)", async () => {
+  const { renderCardEditor } = await import("../src/card-editor.js");
+  const win = makeDom(); const doc = win.document; const el = doc.createElement("div"); doc.body.appendChild(el);
+  const removed = [];
+  renderCardEditor(el, { cards: [{ front: { text: "F" }, back: { text: "B" }, own: true }], onRemove: async (k) => { removed.push(k); } });
+  const b = el.querySelector('[data-act="card-remove"]');
+  b.dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail: 1 })); b.dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail: 2 }));
+  assert.deepEqual(removed, []); assert.equal(b.textContent, "Wirklich löschen");
+  b.dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail: 1 }));
+  assert.equal(removed.length, 1, "ein eigener Klick bestätigt");
+  // Notiz
+  const db = fakeDb(); db.data.set("extras/l1", { notes: [{ id: "n1", step: 0, stepTitle: "", question: "Q?", answer: "A.", at: "2026-11-28T10:00:00.000Z" }] });
+  const a = await boot({ db });
+  await a.open();
+  await waitFor(() => a.$('[data-act="note-delete"]'));
+  const d = a.$('[data-act="note-delete"]');
+  let writes = 0; const orig = a.db.doc.bind(a.db);
+  a.db.doc = (path) => { const ref = orig(path); if (path !== "extras/l1") return ref; return { ...ref, set: (v) => { writes++; return ref.set(v); }, update: (v) => { writes++; return ref.update(v); }, delete: () => { writes++; return ref.delete(); } }; };
+  d.dispatchEvent(new a.win.MouseEvent("click", { bubbles: true, detail: 1 })); d.dispatchEvent(new a.win.MouseEvent("click", { bubbles: true, detail: 2 }));
+  assert.equal(d.textContent, "Wirklich löschen");
+  d.dispatchEvent(new a.win.MouseEvent("click", { bubbles: true, detail: 1 })); // erst ein eigener Klick bestätigt
+  await waitFor(() => !a.db.data.get("extras/l1")?.notes?.length);
+  assert.equal(writes, 1, "nur der bestätigte Klick löscht (der Doppelklick schrieb vorher schon)");
+});
+
+test("P15-B6: der Karteneditor behält Zeilenumbrüche; nur die Rückseite geändert = derselbe Schlüssel", async () => {
+  const { renderCardEditor } = await import("../src/card-editor.js");
+  const { cardKey } = await import("../src/review.js");
+  const win = makeDom(); const doc = win.document; const el = doc.createElement("div"); doc.body.appendChild(el);
+  const card = { front: { text: "Befehl für\nHost Pool?" }, back: { text: "Get-AzWvdHostPool\n-ResourceGroupName" } };
+  let got = null;
+  renderCardEditor(el, { cards: [card], onEdit: async (key, f, b) => { got = { key, f, b }; } });
+  el.querySelector('[data-act="card-edit"]').click();
+  const [front, back] = el.querySelectorAll(".card-row textarea, .card-row input");
+  assert.equal(front.value, "Befehl für\nHost Pool?");
+  back.value = back.value + " -Name X";
+  el.querySelector('[data-act="card-save"]').click();
+  await waitFor(() => got);
+  assert.equal(got.f, "Befehl für\nHost Pool?"); assert.equal(got.b, "Get-AzWvdHostPool\n-ResourceGroupName -Name X");
+  assert.equal(cardKey({ front: got.f }), cardKey(card));
+});

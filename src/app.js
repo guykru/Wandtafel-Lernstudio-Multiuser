@@ -364,7 +364,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Karten einer bestimmten Lektion wiederholen (aus «Heute fällig», wenn die gemischte Wiederholung aus ist)
   const reviewLesson = async (id) => { const lesson = await loadLesson(id); if (!lesson) return; stopCurrent(); state.current = { id, lesson, play: false, player: null, seen: new Set((state.progress[id]?.seen ?? []).filter((i) => i < lesson.steps.length)) }; remember(id); if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten"; };
   const cardsCtx = { baseCardsOf, reviewLesson, reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win };
-  function showCards() { mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } }
+  function showCards() { const had = view.contains(doc.activeElement); mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) view.focus({ preventScroll: true }); } // Anstoss aus der Ansicht: der Fokus bleibt nach dem Neuaufbau darin (Prüfung 15)
   // Gemischte Wiederholung über alle Lektionen: läuft in der Ansicht «Karteikarten», bis man sie verlässt.
   const reviewAll = () => { state.mixed = true; if (win.location.hash !== "#karten") win.location.hash = "#karten"; else showCards(); };
 

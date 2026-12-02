@@ -372,7 +372,8 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .selftest-done { font-weight: 600; }
 .card-row { border-top: 1px solid var(--line); padding: 8px 0; }
 .card-row p { margin: 0 0 6px; }
-.card-row input, .card-new input { display: block; width: 100%; margin: 4px 0; }
+.card-row input, .card-row textarea, .card-new input { display: block; width: 100%; margin: 4px 0; }
+.card-row textarea { resize: vertical; font: inherit; }
 .card-new { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
 #notes .note .chip { margin-bottom: 4px; }
 .sheet-note { margin: 0 0 8px; }

@@ -31,7 +31,7 @@ test("neue Karte: das Formular übergibt beide Seiten", async () => {
 test("Bearbeiten: Felder mit dem bisherigen Text, Speichern übergibt den Schlüssel der Karte", async () => {
   const { el, calls } = setup();
   el.querySelector('[data-act="card-edit"]').click();
-  const [f, b] = el.querySelectorAll(".card-row input");
+  const [f, b] = el.querySelectorAll(".card-row textarea") // Textbereich seit Prüfung 15;
   assert.equal(f.value, "A?"); assert.equal(b.value, "a");
   b.value = "besser";
   el.querySelector('[data-act="card-save"]').click();
@@ -42,7 +42,7 @@ test("Abbrechen zeigt die Karte wieder unverändert", () => {
   const { el, calls } = setup();
   el.querySelector('[data-act="card-edit"]').click();
   el.querySelector('[data-act="card-cancel"]').click();
-  assert.equal(el.querySelectorAll(".card-row input").length, 0);
+  assert.equal(el.querySelectorAll(".card-row input, .card-row textarea").length, 0);
   assert.deepEqual(calls, []);
 });
 test("Löschen übergibt den Schlüssel; ein Fehler erscheint als Meldung", async () => {

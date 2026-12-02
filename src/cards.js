@@ -74,6 +74,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   // Tasten: nur ausserhalb von Eingabefeldern; die Leertaste auf einem Knopf bleibt dessen Klick.
   el.addEventListener("keydown", (ev) => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.target?.closest?.("input, textarea, select")) return;
+    if (!el.hasAttribute("data-review")) return; // fertig («Für heute ist alles wiederholt»): keine Karte mehr, die Tasten tun nichts (Prüfung 15)
     const k = ev.key.toLowerCase();
     if (k === " " && !back && !ev.target?.closest?.("button")) { ev.preventDefault(); reveal.click(); }
     else if (k === "g" && back) { ev.preventDefault(); known.click(); }

@@ -1427,7 +1427,7 @@ test("«Troubleshooting-Weg erklären» meldet sofort direkt beim Knopf, dass di
   const btns = $$('#issues [data-act="troubleshoot"]');
   btns[0].click(); await tick();
   assert.match($$("#issues .issue")[0].querySelector(".msg").textContent, /wird vorbereitet/);
-  assert.equal(btns[0].disabled, true);
+  assert.equal(btns[0].getAttribute("aria-disabled"), "true"); assert.equal(btns[0].disabled, false, "aria-disabled: der Fokus bleibt (Prüfung 15)");
   btns[1].click(); await tick();
   assert.match($$("#issues .issue")[1].querySelector(".msg").textContent, /läuft schon/);
   release(); await tick(60);
@@ -1437,7 +1437,7 @@ test("scheitert das Erzeugen, steht der Grund direkt beim Knopf", async () => {
   const { $, $$ } = await richLesson([{ throw: "rate_limited" }]);
   $('#issues [data-act="troubleshoot"]').click(); await tick(40);
   assert.ok($("#issues .issue .msg").textContent.length > 10);
-  assert.equal($('#issues [data-act="troubleshoot"]').disabled, false);
+  assert.equal($('#issues [data-act="troubleshoot"]').getAttribute("aria-disabled"), "false");
 });
 
 // ---------- Einrichtung: geplanter Task ist konfigurierbar ----------

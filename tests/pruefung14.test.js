@@ -157,7 +157,7 @@ test("P14-B4: Knöpfe, die während der Arbeit gesperrt sind, behalten den Fokus
   assert.equal(b.getAttribute("aria-disabled"), "false");
   // dieselbe Regel in den übrigen Ansichten: kein «disabled = true» an einem eben gedrückten Knopf
   const { readFileSync } = await import("node:fs");
-  for (const f of ["aids-view.js", "compare.js", "notes-view.js", "route.js", "practice-view.js", "lesson-end.js"]) {
+  for (const f of ["aids-view.js", "compare.js", "notes-view.js", "route.js", "practice-view.js", "lesson-end.js", "lesson-parts.js"]) {
     const src = readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
     assert.doesNotMatch(src, /\b(send|keepCard|b|save|btn)\.disabled = true/, f);
   }

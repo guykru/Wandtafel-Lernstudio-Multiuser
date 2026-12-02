@@ -327,3 +327,12 @@ test("Aufbauen und Tafel erklären melden den Fingerabdruck mit", () => {
   btn(t2, "Fertig").click();
   assert.equal(got2[0].sig, stepSig(board("x"), 0));
 });
+test("P15-B7: ein Doppelklick auf den letzten Knopf der Runde überspringt den Abschluss nicht", () => {
+  const t = setup(), view = t.root; let left = 0;
+  showRound({ h: t.h, doc: t.doc, view, store: { rateCard: async () => {} }, now: () => new Date("2026-12-02T10:00:00Z") }, [{ kind: "trouble", lesson: board("a"), pitfall: { symptom: "S", cause: "C", fix: "F" } }], { onExit: () => { left++; } });
+  btn(t, "Runde starten").click();
+  const first = () => view.querySelector('[data-act="round-next"], [data-act="round-exit"]');
+  first().dispatchEvent(new t.win.MouseEvent("click", { bubbles: true, detail: 1 }));
+  first().dispatchEvent(new t.win.MouseEvent("click", { bubbles: true, detail: 2 }));
+  assert.match(view.textContent, /Fertig nach/); assert.equal(left, 0, "die Runde ist nicht verlassen");
+});

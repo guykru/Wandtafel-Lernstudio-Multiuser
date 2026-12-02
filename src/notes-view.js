@@ -15,7 +15,8 @@ export function notesPart(ctx, cur, lesson, { goStep = () => {}, onChange = () =
     box.replaceChildren(h("h3", { class: "hand", tabindex: "-1", text: "Meine Notizen" }), ...notes.map((n0) => {
       const n = { ...n0, step: stepOf(n0) };
       const inRange = n.step < lesson.steps.length;
-      const del = h("button", { type: "button", "data-act": "note-delete", text: "Notiz löschen", onclick: async () => {
+      const del = h("button", { type: "button", "data-act": "note-delete", text: "Notiz löschen", onclick: async (ev) => {
+        if (ev?.detail > 1) return; // der zweite Klick eines Doppelklicks bestätigt nicht (Prüfung 15)
         if (del.getAttribute("data-sure") !== "1") { del.setAttribute("data-sure", "1"); del.textContent = "Wirklich löschen"; return; }
         try { await changeExtras(cur.id, (x) => removeNote(x, n.id)); if (onLesson(cur)) { draw(); (box.querySelector('[data-act="note-delete"]') ?? box.ownerDocument.getElementById("ask-input"))?.focus?.(); } } catch (e) { msg.textContent = messageOf(e); }
       } });

@@ -26,8 +26,9 @@ export function issuesPart(ctx, lesson, quick, branch) {
       // Rückmeldung direkt beim Knopf: die Meldezeile der Lektion liegt weit unten.
       const status = h("span", { class: "msg", role: "status" });
       const b = h("button", { type: "button", "data-act": "troubleshoot", text: "Troubleshooting-Weg erklären", onclick: async () => {
-        b.disabled = true;
-        try { await branch(`Troubleshooting: ${x.title}`, (t) => { status.textContent = t; }); } finally { b.disabled = false; }
+        if (b.getAttribute("aria-disabled") === "true") return;
+        b.setAttribute("aria-disabled", "true"); // aria-disabled statt disabled: der Fokus bleibt (Prüfung 15)
+        try { await branch(`Troubleshooting: ${x.title}`, (t) => { status.textContent = t; }); } finally { b.setAttribute("aria-disabled", "false"); }
       } });
       return h("div", { class: "issue" }, h("strong", { translate: "no", text: x.title }), x.text ? h("p", { translate: "no", text: x.text }) : null, h("div", { class: "controls" }, b, status));
     })) : null;
@@ -138,9 +139,9 @@ export function selftestPart(ctx, cur, lesson) {
 export function checkPart(ctx, cur, lesson, say) {
   const { h, store, state, pendingFor, languageOf, clearMode, now, messageOf, startQueue } = ctx;
   const b = h("button", { type: "button", "data-act": "check", text: "Nur Probleme und Praxis prüfen", onclick: async () => {
-    if (b.disabled) return;
+    if (b.getAttribute("aria-disabled") === "true") return;
     if (pendingFor(cur.id)) { say("Für diese Lektion wartet schon ein Auftrag in der Warteschlange."); return; }
-    b.disabled = true;
+    b.setAttribute("aria-disabled", "true"); // aria-disabled statt disabled: der Fokus bleibt (Prüfung 15)
     try {
       const item = { type: "check", ...(lesson.sourceType === "website" ? {} : { first: true }) /* Lektion aus einer fremden Seite: kein Vorrang vor eigenen Aufträgen */, lessonId: cur.id, topic: lesson.topic || lesson.title, language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
       const id = await store.enqueue(item);
@@ -150,7 +151,7 @@ export function checkPart(ctx, cur, lesson, say) {
       const started = await startQueue(); // sofort ausführen statt auf den nächsten Lauf zu warten
       if (state.lastStart === "started") { (state.kicked ??= new Map()).set(id, now().getTime()); cur.updateResearch?.(); } // Kopf: «Wird jetzt geprüft» mit Ladebalken
       say(`Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben. ${started}`);
-    } catch (e) { say(messageOf(e)); } finally { b.disabled = false; }
+    } catch (e) { say(messageOf(e)); } finally { b.setAttribute("aria-disabled", "false"); }
   } });
   b.hidden = !store.ready || lesson.sourceType === "document" || lesson.unverified === true; // «nicht belegt»: das Ergebnis würde verworfen; hier hilft «Gründlich recherchieren» (Prüfung 14)
   return b;
