@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: Prüfung 11). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 2.12.2026 (zuletzt: Grenzen behoben, Einstellungen aufgeräumt). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -15,7 +15,7 @@ Stand: 2.12.2026 (zuletzt: Prüfung 11). Fortsetzung von «Wandtafel Lernstudio 
 - «Alle Lektionen erneuern → Über die Warteschlange» verweist für den Rest nach einem Limit auf «Jetzt abarbeiten».
 - EINRICHTUNG.md: neue Tasks werden «nur von Hand» angelegt.
 - Nachgeführt (PR 79): Der Block geht mit, solange die Einstellungen offen sind. Die Zähler ändern sich, sobald sich die Warteschlange ändert, die Zeile zum nächsten Lauf jede Minute. Der Zeitgeber endet, sobald der Block nicht mehr angezeigt wird. Tests: zwei weitere Recherche-Task-Tests in `tests/app.test.js`.
-- Offen (Review, klein): Zwei gleichzeitig offene Einstellungen in verschiedenen Fenstern könnten parallel umstellen.
+- Zwei gleichzeitig offene Einstellungen konnten parallel umstellen (mit PR 83 behoben, siehe unten).
 
 ## Prüfung 11 (2.12.2026, PR 80)
 
@@ -50,4 +50,12 @@ Drei unabhängige Prüfer (Funktion und Daten; Stimme, Wiedergabe und Tafel; Obe
 - Nach einer Pause mitten in der Fahrt setzt sich die Kreide am Ziel ab und tippt nicht in der Luft.
 - «Stand und Bedienung» nennt die neuen Namen «Tafel …».
 
-**Bekannte Grenze:** Positionsmeldungen der Claude-Stimme tragen keine Kennung der Lesung. Kommt eine verspätete Meldung der alten Lesung erst an, nachdem die neue schon zu hören ist, kann sie die Schätzung weiterhin verschieben.
+**Bekannte Grenze (mit PR 83 behoben, siehe unten):** Positionsmeldungen der Claude-Stimme tragen keine Kennung der Lesung.
+
+## Grenzen behoben, Einstellungen aufgeräumt (2.12.2026, PR 83)
+
+- **Claude-Stimme, verspätete Positionen:** Die Plattform nennt bei einer Positionsmeldung keine Lesung. Die App nimmt eine Position nur an, wenn sie plausibel ist: Gehörte Zeit wächst höchstens so schnell wie die Uhr (Faktor 1,2, plus 1 s Spiel). Eine Meldung der abgelösten Lesung springt weiter, als seither Zeit vergangen ist, und fällt weg – auch wenn die neue Lesung schon zu hören ist. Restgrenzen (klein): Wird eine Lesung schon nach weniger als rund 1 s abgelöst, kann deren späte Meldung die neue um höchstens etwa 1 s vorschieben. Meldet die Stimme den ersten Satz erst deutlich nach dem Tonbeginn, erscheinen die Kästen am Anfang bis etwa 1–2 s später.
+- **Zwei Fenster stellen gleichzeitig um:** Wer den Zeitplan umstellt, hält eine kurze Sperre der Datenbank (5 s, jede Sekunde verlängert), bis Umstellen und Speichern fertig sind. Ein zweites Fenster meldet «Ein anderes Fenster stellt gerade um. Versuch es in ein paar Sekunden nochmals.». Hat ein anderes Fenster die gewünschte Wahl schon eingestellt, schickt dieses nichts an den Task und zeigt «Das ist schon so eingestellt (in einem anderen Fenster umgestellt).». Scheiterte hier zuletzt das Speichern, gibt es diese Abkürzung nicht (sonst bliebe der Task falsch eingestellt). Lesen und Speichern haben Zeitlimits (3 s bzw. 5 s); ein hängendes Lesen hält das Umstellen nicht auf.
+- **Einstellungen aufgeräumt (Bild Guy: Lücke unter «Neue Lektionen»):** zwei Spalten, jede für sich gestapelt. Links Aussehen, Neue Lektionen, Recherche-Task; rechts Lernen, Stimme und Wiedergabe; darunter Daten und Technik. Sprungmarken in dieser Reihenfolge. Die Task-ID steht oben im Block «Recherche-Task» (vorher unter «Daten und Technik»); Meldungen und EINRICHTUNG.md verweisen dorthin. Leere Zeilen nehmen keinen Platz mehr ein, «Warteschlange» ist ein kleiner Zwischentitel.
+- Unabhängig geprüft; behoben: falsche Abkürzung «schon so» nach gescheitertem Speichern, hängendes Lesen, Sperre zu kurz für Fenster im Hintergrund, Statuszeile bleibt für Vorleseprogramme im Dokument, Task-ID weiter oben, einheitliche Verweise.
+- Technik: `voice.js` (`MAX_SPEED`, `POS_SLACK`, `lastAt`), `store.js` (`switchTask`, `taskUnsaved`), `task-box.js` (`idField`), `settings-view.js` (`.set-col`). Tests: `tests/grenzen.test.js`.

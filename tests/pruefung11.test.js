@@ -133,7 +133,7 @@ test("P11-B4: die Ersatzstimme übernimmt ein während der Claude-Lesung geände
 });
 
 test("P11-B8: nach einem Abbruch kurz nach einem geschätzten Satzanfang beginnt die Wiederholung beim Satz davor", async () => {
-  const tts = ctts(); const v = createVoice({ tts, mode: "claude", timer: fakeTimer() });
+  const tts = ctts(); const v = createVoice({ tts, mode: "claude", timer: fakeTimer(), clock: (() => { let t = 0; return () => (t += 100000); })() }); // Uhr läuft mit (Plausibilität der Position)
   const on = []; v.speak(L("S"), { onLine: (i) => on.push(i) }); await t0(); await t0();
   tts.pos(3500); // Satz 1 gilt (geschätzt) als eben begonnen
   assert.deepEqual(on, [0, 1]);
@@ -216,8 +216,8 @@ test("P11-UI: neue Texte, Zähler mit «wartet» und Meldungen beim gescheiterte
   const hint = " Der Auftrag wartet, bis du «Jetzt starten» drückst.";
   for (const wait of ["Der Auftrag steht in der Warteschlange.", "Der Auftrag hat jetzt Vorrang."])
     for (const st of ["no_mcp", "not_connected", "needs_approval", "unclear", "failed", "no_task", "task_changed"]) { const t = `${wait} ${runText(st, "")}${hint}`; assert.ok(tr(t), t); }
-  assert.match(EN.get(scheduleText("no_task")), /Data and system/);
-  assert.match(EN.get(scheduleText("task_changed")), /Data and system/);
+  assert.match(EN.get(scheduleText("no_task")), /Research task/);
+  assert.match(EN.get(scheduleText("task_changed")), /Research task/);
   for (const k of ["Die Wiedergabe hält nach jedem Schritt an. «Wiedergabe» spielt den nächsten."]) assert.doesNotMatch(EN.get(k), /[«»]/, k);
 });
 

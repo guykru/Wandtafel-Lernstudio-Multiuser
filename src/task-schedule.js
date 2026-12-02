@@ -37,8 +37,8 @@ export function createScheduler({ mcp, taskId, trusted = () => true, timeoutMs =
 
 export function scheduleText(state) {
   return {
-    no_task: "Es ist noch kein geplanter Task eingetragen. Trag seine ID unter «Daten und Technik» ein.",
-    task_changed: "Die Task-ID wurde geändert. Bestätige sie unter «Daten und Technik».",
+    no_task: "Es ist noch kein geplanter Task eingetragen. Trag seine ID unter «Recherche-Task» ein.",
+    task_changed: "Die Task-ID wurde geändert. Bestätige sie unter «Recherche-Task».",
     no_mcp: "Umstellen ist in diesem Fenster nicht möglich.",
     not_connected: "Der Connector «Claude Code Remote» ist in diesem Fenster nicht verbunden.",
     unclear: "Unklar, ob der Zeitplan umgestellt wurde. Wähl die gewünschte Einstellung in ein paar Minuten nochmals.",

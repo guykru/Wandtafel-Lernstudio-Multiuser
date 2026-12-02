@@ -77,9 +77,9 @@ Wichtig: Der Text des Tasks enthält den slug deiner App. Ein Task mit fremdem s
 
 1. Öffne die App über den Link.
 2. Geh auf «Einstellungen».
-3. Trag bei «Geplanter Task» die ID aus Schritt 2 ein.
+3. Trag im Abschnitt «Recherche-Task» bei «Geplanter Task» die ID aus Schritt 2 ein.
 4. Wähl die Version («Klar strukturiert» oder «Standard»), das Design, dein Vorwissen und deine Interessen.
-5. Klick auf «Speichern».
+5. Jede Änderung wird sofort gespeichert.
 
 ## Schritt 4: Ausprobieren
 

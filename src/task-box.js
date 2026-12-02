@@ -3,7 +3,7 @@ import { scheduleLine, scheduleText } from "./task-schedule.js";
 import { runText } from "./queue-run.js";
 import { drainMessage } from "./queue-drain.js";
 
-export function taskBox(ctx) {
+export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-ID samt Hinweisen (aus den Einstellungen)
   const { h, state, now, store, scheduler, queueRun, queueCounts, nextRunText, drain } = ctx;
   let serverNext = state.taskNext ?? ""; // vom Task gemeldeter nächster Lauf (nur in diesem Fenster bekannt)
   const auto = () => state.settings.taskAuto === true;
@@ -32,15 +32,18 @@ export function taskBox(ctx) {
     busy = true; since = Infinity; state.taskSwitching = true; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
     msg.textContent = "Der Zeitplan wird umgestellt …";
     try {
-      const r = await scheduler.set(want);
-      if (r.state === "ok") {
+      // Über den Speicher: zwei Fenster stellen nie gleichzeitig um, und eine schon umgestellte Wahl wird nur übernommen (2.12.2026)
+      const r = store?.ready && store.switchTask ? await store.switchTask(want, () => scheduler.set(want), { from: auto() }) : await scheduler.set(want);
+      if (r.state === "same") { state.settings = { ...state.settings, taskAuto: want }; msg.textContent = "Das ist schon so eingestellt (in einem anderen Fenster umgestellt)."; }
+      else if (r.state === "busy") msg.textContent = "Ein anderes Fenster stellt gerade um. Versuch es in ein paar Sekunden nochmals.";
+      else if (r.state === "ok") {
         state.settings = { ...state.settings, taskAuto: want };
         serverNext = state.taskNext = want ? r.nextRunAt : "";
         msg.textContent = want ? "Umgestellt: Der Task läuft automatisch alle 3 Stunden." : "Umgestellt: Der Task läuft nur noch, wenn du ihn startest.";
         // Gespeichert wird direkt: scheitert es, stimmt die Anzeige nach dem Neuladen nicht mehr mit dem Task überein (Prüfung 11)
-        try { if (!store?.ready) throw new Error("no store"); await store.patchSettings({ taskAuto: want }); }
-        catch { msg.textContent += " Die Wahl liess sich aber nicht speichern; beim nächsten Öffnen der Einstellungen zeigt die App vielleicht wieder die alte. Stell sie dann nochmals um."; }
+        if (r.saved !== true) msg.textContent += " Die Wahl liess sich aber nicht speichern; beim nächsten Öffnen der Einstellungen zeigt die App vielleicht wieder die alte. Stell sie dann nochmals um.";
       } else msg.textContent = scheduleText(r.state); // die bisherige Wahl bleibt
+    } catch { msg.textContent = scheduleText("failed"); // unerwarteter Fehler: die bisherige Wahl bleibt (Review 2.12.2026)
     } finally { busy = false; state.taskSwitching = false; show(); }
   };
   manualRadio.addEventListener("change", choose); autoRadio.addEventListener("change", choose);
@@ -56,6 +59,7 @@ export function taskBox(ctx) {
   } });
   const box = h("fieldset", { class: "group", id: "set-task", tabindex: "-1" }, h("legend", { text: "Recherche-Task" }),
     h("p", { class: "meta", text: "Der Task recherchiert Lektionen gründlich, prüft Probleme und Praxis und liest Websites und Unterlagen ein. Jeder Lauf braucht viel Claude-Kontingent." }),
+    ...idField, // Task-ID gleich oben: ohne sie läuft nichts (aufgeräumt 2.12.2026)
     h("fieldset", { class: "modes" }, h("legend", { text: "Wann er läuft" }),
       // Name des Felds ist nur die fette Zeile; Erklärung und nächster Lauf als Beschreibung (kürzer für Vorleseprogramme, Prüfung 11)
       h("label", { class: "mode" }, manualRadio, h("span", {}, h("strong", { id: "task-manual-name", text: "Nur von Hand" }), " ",

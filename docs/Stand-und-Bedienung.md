@@ -14,7 +14,7 @@ Stand: 1.12.2026 (zuletzt: Prüfung 9). Dieses Dokument beschreibt, was die App 
 - Mockups Kopf der Lektion (A, B, C; gebaut ist B mit Abzeichen): https://claude.ai/artifact/GtxZqPnPcHi2hco8fFUPgN
 - Mockup Einstellungen aufgeräumt (gebaut): https://claude.ai/artifact/WnEZrGeW8eC6e9ZVcf1sR1
 - Mockups Ausprobieren (A, B; gebaut ist A): https://claude.ai/artifact/E4UoeNFTh7FwkbuiieKZnx
-- Geplanter Task «Wandtafel Warteschlange»: seit 2.12.2026 standardmässig nur von Hand (umschaltbar auf alle 3 Stunden von 7 bis 22 Uhr unter Einstellungen → «Recherche-Task», siehe «Neuerungen»), recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen und hat seit Prüfung 5 strengere Sicherheitsregeln (nur lessons, queue, queueText, progress schreiben; keine anderen Werkzeuge; keine Daten an fremde Adressen). Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
+- Geplanter Task «Wandtafel Warteschlange»: seit 2.12.2026 standardmässig nur von Hand (umschaltbar auf alle 3 Stunden von 7 bis 22 Uhr unter Einstellungen → «Recherche-Task», siehe «Neuerungen»), recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Recherche-Task». Sein Text kennt seit 29.11.2026 die Animationen und hat seit Prüfung 5 strengere Sicherheitsregeln (nur lessons, queue, queueText, progress schreiben; keine anderen Werkzeuge; keine Daten an fremde Adressen). Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
 
 ## Zwei Modi
 
@@ -40,7 +40,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 | Landkarte | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Landkarte: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
 | Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Landkarte (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
 | Karteikarten | Modus Entdecken: durchblättern. Modus Lernen: fällige Karten wiederholen, darunter alle Karten und die schwierigen Karten (die Liste zieht nach jeder Bewertung nach). «Karten bearbeiten» für eigene Karten |
-| Einstellungen | Seit 30.11.2026 fünf Kästen mit Sprungmarken oben: Aussehen (Design, Textgrösse, Kopf der Landkarte, Sprache, Ruhige Darstellung; Animationen einzeln zugeklappt), Lernen (Modus, Version; Lernhilfen zugeklappt), Neue Lektionen (Vorwissen, Interessen, Länge, Sprache), Stimme und Wiedergabe, Daten und Technik (Task-ID, Sicherung, «App aktualisieren», Zustand des Fensters und Protokolle zugeklappt). Jede Änderung wird sofort gespeichert; «Gespeichert» steht oben |
+| Einstellungen | Seit 2.12.2026 sechs Kästen in zwei Spalten, mit Sprungmarken oben in derselben Reihenfolge. Links: Aussehen (Design, Textgrösse, Kopf der Wandtafel, Sprache, Ruhige Darstellung; Animationen einzeln zugeklappt), Neue Lektionen (Vorwissen, Interessen, Länge, Sprache), Recherche-Task (Task-ID, «Nur von Hand» oder «Automatisch», Warteschlange, «Jetzt abarbeiten»). Rechts: Lernen (Modus, Version; Lernhilfen zugeklappt), Stimme und Wiedergabe. Darunter über die ganze Breite: Daten und Technik («Alle Lektionen erneuern», Sicherung, «App aktualisieren», Zustand des Fensters und Protokolle zugeklappt). Auf schmalen Fenstern eine Spalte in derselben Reihenfolge. Jede Änderung wird sofort gespeichert; «Gespeichert» steht oben |
 
 ### Landkarte: Kopfbereich
 
@@ -239,7 +239,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 ## Recherche und Warteschlange
 
 - «Gründlich recherchieren», «Nur Probleme und Praxis prüfen» und ein neuer Auftrag aus Website oder PDF **starten den geplanten Task sofort**.
-- Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Daten und Technik», und das Fenster kann den Connector «Claude Code Remote» erreichen.
+- Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Recherche-Task», und das Fenster kann den Connector «Claude Code Remote» erreichen.
 - Teil-Aktualisierung: Der Task recherchiert nur «Aktuelle Probleme» und «In der Praxis». Schritte, Bilder und Fortschritt bleiben. Das Ergebnis bleibt in der Warteschlange, bis es in der Lektion steht.
 - Die Anzeige «nächster Lauf» stimmt auch in den Nächten der Zeitumstellung.
 
@@ -320,7 +320,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 
 ## Task-ID je Gerät (Prüfung 6)
 
-- Jedes Gerät merkt sich die ID des geplanten Tasks. Beim ersten Mal wird sie still übernommen. Ändert sie sich später in den Einstellungen (z. B. von einem anderen Gerät), startet «Jetzt abarbeiten» erst nach «Bestätigen» unter Einstellungen → «Daten und Technik».
+- Jedes Gerät merkt sich die ID des geplanten Tasks. Beim ersten Mal wird sie still übernommen. Ändert sie sich später in den Einstellungen (z. B. von einem anderen Gerät), startet «Jetzt abarbeiten» erst nach «Bestätigen» unter Einstellungen → «Recherche-Task».
 
 ## Prüfung 7 (30.11.2026)
 

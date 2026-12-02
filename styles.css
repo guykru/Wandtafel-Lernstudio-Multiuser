@@ -1088,3 +1088,9 @@ svg.board.mini .el.what-wrong text { text-decoration: line-through; }
 
 /* Mit aria-disabled gesperrte Knöpfe (behalten den Fokus, Prüfung 11) sehen gesperrt aus */
 button[aria-disabled="true"] { opacity: .55; cursor: default; }
+
+/* Einstellungen aufgeräumt (2.12.2026): zwei Spalten, jede für sich gestapelt; leere Meldezeilen nehmen keinen Platz ein; Zwischentitel klein */
+#settings-form > .set-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+#play-note:empty { display: none; }
+#task-msg:empty { margin: 0; min-height: 0; } /* Statuszeile bleibt im DOM, damit Meldungen angesagt werden (wie #backup-msg) */
+#settings-form h3.set-sub { margin: 4px 0 0; font-size: 14px; font-family: inherit; }

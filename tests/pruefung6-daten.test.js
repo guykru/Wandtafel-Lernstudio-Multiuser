@@ -198,7 +198,7 @@ test("Prüfung 6/9: queue-run startet nicht, wenn die Task-ID nicht bestätigt i
   const run = createQueueRunner({ mcp: { callTool: async () => { calls++; } }, task: { server: "S", tool: "t" }, taskId: () => "trig_abcdefgh", trusted: () => false, now: () => 0 });
   assert.equal(await run.fire(), "task_changed");
   assert.equal(calls, 0);
-  assert.equal(runText("task_changed"), "Die Task-ID wurde geändert. Bestätige sie in den Einstellungen unter «Daten und Technik».");
+  assert.equal(runText("task_changed"), "Die Task-ID wurde geändert. Bestätige sie in den Einstellungen unter «Recherche-Task».");
 });
 test("Prüfung 6/9: fremde Task-ID in den Einstellungen: «Jetzt abarbeiten» feuert nicht, nach Bestätigen schon", async () => {
   const calls = []; const mcp = { callTool: async (s, t, a) => { calls.push(a.trigger_id); return {}; } };
@@ -244,7 +244,7 @@ test("Prüfung 6/9: ohne localStorage verhält sich «Jetzt abarbeiten» wie bis
   assert.deepEqual(calls, ["trig_abcdefgh"]);
 });
 test("Prüfung 6/9: neue Texte sind übersetzt", () => {
-  for (const t of ["Die Task-ID wurde geändert. Bestätige sie in den Einstellungen unter «Daten und Technik».", "Bestätigen"]) assert.ok(EN.get(t), t);
+  for (const t of ["Die Task-ID wurde geändert. Bestätige sie in den Einstellungen unter «Recherche-Task».", "Bestätigen"]) assert.ok(EN.get(t), t);
 });
 
 // ---------- 10: Aufträge aus einer Sicherung ----------

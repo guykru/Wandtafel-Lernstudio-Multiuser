@@ -182,6 +182,9 @@ export async function showSettings(ctx) {
   const group = (id, legend, ...kids) => h("fieldset", { class: "group", id, tabindex: "-1" }, h("legend", { text: legend }), ...kids);
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); },
     onchange: (ev) => { sums(); showNarr(); if (ev.target?.id === "backup-file") return; save(); } }, // die Sicherungsdatei ist keine Einstellung
+    // Zwei Spalten, jede für sich gestapelt (aufgeräumt 2.12.2026): sonst ist jede Zeile so hoch wie ihr höchster Kasten, und links
+    // unter «Neue Lektionen» blieb eine Lücke. Links: Aussehen, Neue Lektionen, Recherche-Task; rechts: Lernen, Stimme. Darunter über die ganze Breite: Daten und Technik.
+    h("div", { class: "set-col" },
     group("set-look", "Aussehen",
       h("label", {}, "Design", themeSel),
       h("label", {}, "Textgrösse (Erklärtext, Begriffe)", textSel),
@@ -190,16 +193,18 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, calm, "Ruhige Darstellung: ohne Animationen und ohne Blinken"),
       h("details", { id: "anim-more", class: "set-more" }, animSum,
         h("fieldset", { class: "modes", id: "anim-set" }, h("legend", { text: "Animationen" }), ...animBoxes.map(([, label, box], i) => h("label", { class: i ? "check sub" : "check" }, box, label)), animNote))),
-    group("set-learn", "Lernen",
-      purposeBox, modeBox,
-      h("details", { id: "aids-more", class: "set-more" }, aidSum,
-        h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))))),
     group("set-new", "Neue Lektionen",
       h("p", { class: "meta", text: "Gilt für Lektionen, die ab jetzt entstehen." }),
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
       h("div", { class: "set-pair" }, h("label", {}, "Länge", lenSel), h("label", {}, "Sprache", langSel))),
+    ctx.scheduler ? taskBox(ctx, { idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm])),
+    h("div", { class: "set-col" },
+    group("set-learn", "Lernen",
+      purposeBox, modeBox,
+      h("details", { id: "aids-more", class: "set-more" }, aidSum,
+        h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))))),
     group("set-voice-group", "Stimme und Wiedergabe",
       h("label", {}, "Standardstimme", voiceSel), sysRow,
       h("label", {}, "Sprechtempo", rateSet),
@@ -207,11 +212,10 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
       h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote, h("label", {}, "Bewegung der Kreide (Erzählmodus)", chalkSel)),
-      h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
-    ctx.scheduler ? taskBox(ctx) : null,
+      h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)"))),
     group("set-tech", "Daten und Technik",
-      h("label", {}, "Geplanter Task (ID für «Jetzt abarbeiten», siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, renewBox(ctx), extra));
-  const NAV = [["set-look", "Aussehen"], ["set-learn", "Lernen"], ["set-new", "Neue Lektionen"], ["set-voice-group", "Stimme"], ["set-task", "Recherche-Task"], ["set-tech", "Daten und Technik"]];
+      renewBox(ctx), extra));
+  const NAV = [["set-look", "Aussehen"], ["set-new", "Neue Lektionen"], ["set-task", "Recherche-Task"], ["set-learn", "Lernen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]]; // in der Reihenfolge der Seite
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, msg, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
     onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, form));
