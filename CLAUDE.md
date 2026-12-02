@@ -5,6 +5,7 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 ## Wo die Arbeit stattfindet
 
 - Entwickelt, veröffentlicht und dokumentiert wird in Chats im claude.ai-Projekt **«Learning Tool»**. Claude Code kann die App nicht veröffentlichen (mehrere Dateien, Datenbank, Claude-Aufrufe, Vorlesen); geprüft am 2.12.2026.
+- **Prüfungen immer in einem neuen Chat** (Entscheid Guy, 2.12.2026): Verlangt Guy in einem laufenden Chat eine Prüfung der App, nicht dort prüfen, sondern den Auftrag in die Übergabe schreiben und den Einstiegstext geben. Ausnahme: Guy sagt ausdrücklich, es solle im laufenden Chat geschehen.
 - **Ein Chat pro grösserem Vorhaben.** Wird ein Verlauf lang oder beginnt ein neues Vorhaben: Übergabe in «Wandtafel Lernstudio – Übergabe» schreiben (Stand, offene Punkte, nächster Schritt) und Guy einen fertigen Einstiegstext für den neuen Chat geben. Claude kann keine Chats selbst anlegen.
 - Neuer Chat: Repository über `add_repo` (guykru/Wandtafel-Lernstudio, Zugriff «push») holen, klonen, diese Datei und die Übergabe lesen.
 
