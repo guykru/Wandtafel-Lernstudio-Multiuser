@@ -1,3 +1,10 @@
+// Liegt der Termin der Karte nach heute? Dann zählt ein «Gewusst» nicht nochmals (Prüfung 12 im Selbsttest, Prüfung 13 überall:
+// sonst stiege eine Karte an einem Tag mehrere Fächer, z. B. aus einem zweiten Fenster mit altem Stand).
+export function notDueYet(state, now) {
+  const t = Date.parse(state?.due ?? "");
+  return Number.isFinite(t) && t >= new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+}
+
 // Wiederholen nach Abstand (Leitner-Fächer): gewusst → nächstes Fach mit längerem Abstand, nicht gewusst → zurück an den Anfang.
 export const INTERVALS = [1, 3, 7, 14, 30]; // Tage bis zur nächsten Wiederholung, pro Fach 1 bis 5
 

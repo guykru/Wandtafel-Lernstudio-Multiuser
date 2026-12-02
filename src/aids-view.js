@@ -36,15 +36,15 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const result = h("div", { id: "explain-result", "aria-live": "polite" });
     const list = (title, items, cls) => (items.length ? h("div", { class: `explain-list ${cls}` }, h("p", { class: "meta", text: title }), h("ul", { translate: "no" }, ...items.map((t) => h("li", { text: t })))) : null);
     const send = h("button", { type: "button", class: "primary", "data-act": "explain-send", text: "Rückmeldung holen", onclick: async () => {
-      if (send.disabled || !aid("aidExplain")) return; // nur im Modus «Lernen»
-      send.disabled = true; msg.textContent = "Claude liest deine Erklärung …"; result.replaceChildren();
+      if (send.getAttribute("aria-disabled") === "true" || !aid("aidExplain")) return; // aria-disabled: der Fokus bleibt (Prüfung 13) // nur im Modus «Lernen»
+      send.setAttribute("aria-disabled", "true"); msg.textContent = "Claude liest deine Erklärung …"; result.replaceChildren();
       try {
         const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode(), question });
         if (!onLesson(cur) || !result.isConnected) return;
         msg.textContent = "";
         result.replaceChildren(...[list("Das stimmt", f.right, "ok"), list("Das fehlt noch", f.gaps, "gap"), list("Das stimmt so nicht", f.wrong, "bad"),
           f.step !== null ? h("p", {}, h("button", { type: "button", "data-act": "explain-step", onclick: () => goStep(f.step) }, h("span", { text: `Schritt ${stepLabel(lesson, f.step)} nochmals ansehen` }))) : null].filter(Boolean));
-      } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { send.disabled = false; }
+      } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { send.setAttribute("aria-disabled", "false"); }
     } });
     const box = h("details", { id: "explain", class: "selftest" }, h("summary", { text: "Erklär es selbst" }),
       h("p", { class: "meta", text: "Schreib in eigenen Worten, was du aus der Lektion mitnimmst. Claude sagt dir, was stimmt, was fehlt und was nicht stimmt." }),
@@ -122,7 +122,10 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const show = () => { const inc = stored(); const x = extrasOf(cur.id); msg.textContent = inc && x.incidentSig && signature && x.incidentSig !== signature(lesson) ? "Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz." : ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) changeExtras(cur.id, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())).catch(() => {}); } }); };
     const make = async (replace = false) => {
       if (busy || !aid("aidIncident")) return;
+      // Der gedrückte Knopf verschwindet: der Fokus geht auf die Meldung und danach auf die erste Möglichkeit (Prüfung 13)
+      const doc = box.ownerDocument, had = replace && box.contains(doc.activeElement);
       busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";
+      if (had) { msg.tabIndex = -1; msg.focus?.(); }
       try {
         if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) show(); return; } }
         const inc = await generateIncident(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
@@ -134,7 +137,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
         if (stored()) show();
         else body.replaceChildren(h("div", { class: "controls" }, h("button", { type: "button", "data-act": "incident-retry", text: "Nochmals versuchen", onclick: () => make(true) })));
         msg.textContent = messageOf(e);
-      } finally { busy = false; }
+      } finally { busy = false; if (had && (doc.activeElement === msg || doc.activeElement === doc.body || !doc.activeElement)) body.querySelector("button")?.focus?.(); }
     };
     const box = h("details", { id: "incident", class: "selftest" }, h("summary", { text: "Störfall üben" }),
       h("p", { class: "meta", text: "Eine Lage aus «In der Praxis»: Du wählst, was du prüfst. Die Tafel zeigt, was jede Prüfung ergibt." }), body, msg);

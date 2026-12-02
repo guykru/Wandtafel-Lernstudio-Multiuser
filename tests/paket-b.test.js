@@ -99,6 +99,16 @@ test("Karteikarten im Modus Lernen: zuoberst «Heute fällig» über alle Lektio
   $('#due-all [data-act="due-all-review"]').click(); await tick(30);
   assert.ok($("#mixed-from"), "gemischte Wiederholung über alle Lektionen");
 });
+test("P13-B6: «Heute fällig» geht nach dem Wiederholen mit (vorher blieb die alte Zahl stehen)", async () => {
+  const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
+  const { $, win } = await boot(db);
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  win.location.hash = "#karten"; await waitFor(() => $("#due-all") && !$("#due-all").hidden && $('[data-act="review-reveal"]'));
+  assert.match($("#due-all").textContent, /2 Karten aus 2 Lektionen/);
+  $('[data-act="review-reveal"]').click(); $('[data-act="review-known"]').click();
+  await waitFor(() => /Heute fällig: 1 Karte ·/.test($("#due-all").textContent));
+  assert.equal(db.data.get("progress/l1").cards[Object.keys(db.data.get("progress/l1").cards)[0]].box, 1);
+});
 test("Karteikarten ohne offene Lektion: «Heute fällig» steht trotzdem da", async () => {
   const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
   const { $ } = await boot(db, { hash: "#karten" });
@@ -224,10 +234,10 @@ test("Nächstes Thema: der Knopf meldet sich sofort bei sich selbst, ist gesperr
   const { $ } = await finish({ purpose: "explore" });
   const btn = $('[data-act="end-next"]');
   btn.click();
-  assert.equal(btn.disabled, true, "gesperrt, solange sie entsteht");
+  assert.equal(btn.getAttribute("aria-disabled"), "true", "gesperrt, solange sie entsteht (aria-disabled: der Fokus bleibt, Prüfung 13)");
   assert.equal(btn.getAttribute("aria-busy"), "true");
   assert.match($("#lesson-end .end-status").textContent, /«Machine Catalogs» wird vorbereitet/);
-  await waitFor(() => !$('[data-act="end-next"]').disabled);
+  await waitFor(() => $('[data-act="end-next"]').getAttribute("aria-disabled") === "false");
   assert.notEqual($("#lesson-end .end-status").textContent, "", "der Fehler steht beim Knopf");
   assert.doesNotMatch($("#lesson-end .end-status").textContent, /wird vorbereitet/);
   assert.equal($("#lesson-end .end-status").getAttribute("role"), "status");

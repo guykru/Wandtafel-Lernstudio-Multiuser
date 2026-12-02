@@ -230,6 +230,18 @@ test("Tafel erklären: mit Claude eine Rückmeldung je Beziehung", async () => {
   assert.match(t.root.textContent, /! Session Host → Profil-Container: fehlt: Was macht der Host beim Anmelden mit dem Profil\?/);
   assert.match(t.root.textContent, /Tipp: Sag, was über einen Pfeil läuft\./);
 });
+test("P13-B4b: «Fertig» bei «Tafel erklären»: der Fokus bleibt bei den Knöpfen, während Claude prüft", async () => {
+  const t = setup(); let answer;
+  const sample = () => new Promise((r) => { answer = r; });
+  renderExplainBoard(t.root, { h: t.h, doc: t.doc, sample, languageOf: () => "de", clearMode: () => false, dictation: { available: false } }, ex(), {});
+  const input = t.root.querySelector("#explain-board-input");
+  input.value = "Der User verbindet sich über das Gateway mit dem Host."; input.dispatchEvent(new t.win.Event("input"));
+  const fin = btn(t, "Fertig"); fin.focus(); fin.click();
+  assert.notEqual(t.doc.activeElement, t.doc.body, "während Claude prüft");
+  assert.ok(t.root.contains(t.doc.activeElement));
+  answer({ text: "{}" }); await tick(); await tick();
+  assert.ok(t.root.contains(t.doc.activeElement));
+});
 test("Extras: Ergebnis von «Tafel erklären» zählt für die Runde wie «Aufbauen»", () => {
   const x = setDrill({}, "explain", { lessonStep: 0, hits: 1, total: 3 }, new Date("2026-12-01T10:00:00Z"));
   assert.deepEqual(x.drill.explain, { 0: { hits: 1, total: 3, at: "2026-12-01T10:00:00.000Z" } });

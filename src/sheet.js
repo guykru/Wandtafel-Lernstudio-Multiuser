@@ -1,6 +1,7 @@
 // Spickzettel: das Wichtigste einer Lektion auf einer Seite – in der App zum Drucken, als Datei zum Mitnehmen.
 import { renderScene, revealAll } from "./scene.js";
 import { sceneOf } from "./schema.js";
+import { stepLabel } from "./branch-view.js";
 import { settle } from "./anim.js";
 import { riskyCommand, FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 
@@ -9,8 +10,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // Was auf den Zettel kommt, einmal gesammelt (für die Ansicht und für die Datei).
 export function sheetData(lesson, extras = null) {
   const notes = (extras?.notes ?? []).map((n) => ({ step: Number.isInteger(n.step) ? n.step + 1 : 0, question: String(n.question ?? ""), answer: String(n.answer ?? "") })).filter((n) => n.question && n.answer);
-  const steps = (lesson.steps ?? []).map((s, i) => ({ n: i + 1, title: String(s.title ?? "") }));
-  const commands = (lesson.steps ?? []).flatMap((s, i) => (s.commands ?? []).map((c) => ({ step: i + 1, shell: String(c.shell ?? ""), code: String(c.code ?? ""), note: String(c.note ?? "") })));
+  const steps = (lesson.steps ?? []).map((s, i) => ({ n: stepLabel(lesson, i), title: String(s.title ?? ""), branch: !!s.branch })); // Abzweigungen stehen beim Schritt davor (Prüfung 13)
+  const commands = (lesson.steps ?? []).flatMap((s, i) => (s.commands ?? []).map((c) => ({ step: stepLabel(lesson, i), shell: String(c.shell ?? ""), code: String(c.code ?? ""), note: String(c.note ?? "") })));
   const terms = (lesson.terms ?? []).map((t) => ({ term: String(t.term ?? ""), hint: String(t.hint ?? "") }));
   const issues = (lesson.issues ?? []).map((x) => ({ title: String(x.title ?? ""), text: String(x.text ?? "") }));
   const pr = lesson.practice ?? {};
@@ -36,7 +37,11 @@ export function buildSheet(doc, lesson, extras = null) {
   const part = (cls, heading) => { const s = el("div", cls); s.appendChild(el("h3", "", heading)); root.appendChild(s); return s; };
   const steps = part("sheet-steps", "Schritte");
   const ol = el("ol"); ol.setAttribute("translate", "no");
-  for (const s of d.steps) ol.appendChild(el("li", "", s.title));
+  for (const s of d.steps) {
+    const last = ol.lastElementChild;
+    if (s.branch && last) { const sub = last.querySelector("ul") ?? last.appendChild(el("ul")); sub.appendChild(el("li", "", `${s.n} ${s.title}`)); }
+    else ol.appendChild(el("li", "", s.title));
+  }
   steps.appendChild(ol);
   if (d.terms.length) {
     const box = part("sheet-terms", "Begriffe");
@@ -101,6 +106,16 @@ const dateOf = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").revers
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Eigenständige Datei ohne Skripte; alle Inhalte sind maskiert. labels: Überschriften in der Sprache der Oberfläche.
+// Schritte als Liste; Abzweigungen als Unterliste beim Schritt davor («2a …»)
+function stepsHtml(steps) {
+  let out = "", open = false;
+  steps.forEach((s, i) => {
+    if (s.branch && i > 0) { out += `${open ? "" : "<ul>"}<li>${esc(s.n)} ${esc(s.title)}</li>`; open = true; return; }
+    if (i > 0) out += `${open ? "</ul>" : ""}</li>`;
+    open = false; out += `<li>${esc(s.title)}`;
+  });
+  return steps.length ? `${out}${open ? "</ul>" : ""}</li>` : "";
+}
 export function sheetHtml(lesson, labels = {}, lang = "de", extras = null) {
   const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE, ...labels };
   const d = sheetData(lesson, extras);
@@ -108,7 +123,7 @@ export function sheetHtml(lesson, labels = {}, lang = "de", extras = null) {
   const out = [`<!DOCTYPE html><html lang="${lang === "en" ? "en" : "de"}"><head><meta charset="utf-8"><title>${esc(d.title)}</title>`,
     "<style>body{font:15px/1.45 system-ui,sans-serif;max-width:46em;margin:2em auto;padding:0 1em;color:#111}h1{font-size:1.5em;margin:0 0 .2em}h2{font-size:1.05em;margin:1.2em 0 .3em;border-bottom:1px solid #999}pre{background:#f2f2f2;padding:.5em .7em;white-space:pre-wrap;word-break:break-word;margin:.2em 0}dt{font-weight:600}dd{margin:0 0 .4em 1em}.m{color:#555;font-size:.85em;margin:.6em 0 0}</style></head><body>",
     `<h1>${esc(d.title)}</h1>`, d.asOf ? `<p class="m">${esc(L.asOf)} ${esc(dateOf(d.asOf))}</p>` : "",
-    `<h2>${esc(L.steps)}</h2><ol>${d.steps.map((s) => `<li>${esc(s.title)}</li>`).join("")}</ol>`];
+    `<h2>${esc(L.steps)}</h2><ol>${stepsHtml(d.steps)}</ol>`];
   if (d.terms.length) out.push(`<h2>${esc(L.terms)}</h2><dl>${d.terms.map((t) => `<dt>${esc(t.term)}</dt><dd>${esc(t.hint)}</dd>`).join("")}</dl>`);
   if (d.commands.length) out.push(`<h2>${esc(L.commands)}</h2>${source}${d.commands.map((c) => `<p class="m">${esc(L.step)} ${c.step}${c.shell ? " · " + esc(c.shell) : ""}</p>${warn(c.code)}<pre>${esc(c.code)}</pre>${c.note ? `<p>${esc(c.note)}</p>` : ""}`).join("")}`);
   if (d.issues.length) out.push(`<h2>${esc(L.issues)}</h2>${d.issues.map((x) => `<p><strong>${esc(x.title)}</strong>${x.text ? ": " + esc(x.text) : ""}</p>`).join("")}`);

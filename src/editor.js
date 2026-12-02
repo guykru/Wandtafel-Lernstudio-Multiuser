@@ -58,6 +58,7 @@ export function renderSpotEditor(el, image, { url = "" } = {}) {
       shot.appendChild(box);
       if (refocus && s.id === selected) { refocus = false; box.focus(); }
     });
+    if (refocus && !spots.length) add.focus?.(); // letzte Markierung gelöscht: Fokus auf «Neue Markierung» (Prüfung 13)
     refocus = false;
     list.replaceChildren();
     spots.forEach((s, i) => {

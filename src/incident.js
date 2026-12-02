@@ -91,7 +91,7 @@ export function renderIncident(el, ctx, lesson, inc, { onNew = null, onDone = nu
     after.replaceChildren(...(solved ? [inc.fix ? h("p", {}, h("b", { text: "Behebung:" }), " ", h("span", { translate: "no", text: inc.fix })) : null,
       h("p", { class: "meta" }, h("span", { text: "Kürzester Prüfweg:" }), " ", h("span", { translate: "no", text: path.join(" → ") }))].filter(Boolean) : []));
     opts.replaceChildren(...(solved ? [] : r.options.map((o, j) => { const b = h("button", { type: "button", class: "quiet", text: o.label, onclick: () => choose(j) }); b.disabled = tried.some((t) => t.round === round && t.option === j); return b; })));
-    foot.replaceChildren(...[tried.length ? h("button", { type: "button", "data-act": "incident-reset", text: "Lage neu beginnen", onclick: () => { round = 0; tried = []; solved = false; msg.textContent = "Was prüfst du zuerst?"; draw(); } }) : null,
+    foot.replaceChildren(...[tried.length ? h("button", { type: "button", "data-act": "incident-reset", text: "Lage neu beginnen", onclick: () => { round = 0; tried = []; solved = false; msg.textContent = "Was prüfst du zuerst?"; draw(); opts.querySelector("button")?.focus?.(); } }) : null, // der Knopf selbst verschwindet: Fokus auf die erste Möglichkeit (Prüfung 13)
       onNew ? h("button", { type: "button", class: "quiet", "data-act": "incident-new", text: "Neuen Störfall erzeugen", onclick: onNew }) : null].filter(Boolean));
   }
   function choose(j) {

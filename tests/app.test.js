@@ -534,6 +534,20 @@ test("Markierungen bearbeiten und speichern: Lektion aktualisiert, Fortschritt b
   assert.equal($(".shot button.spot").getAttribute("aria-label"), "Erstellen");
   assert.equal($("input.spot-label"), null);
 });
+test("P13-C2: «Abbrechen» im Markierungseditor und in der Rückfrage zum Löschen lassen den Fokus nicht fallen", async () => {
+  const { $, win } = await boot({ caps: { db: seededImage(), assets: fakeAssets() } });
+  const doc = win.document;
+  await openL1($, win);
+  $('[data-act="prev"]').click(); $('[data-act="prev"]').click(); await tick();
+  $('[data-act="edit-spots"]').click(); await tick();
+  $('[data-act="step-delete"]').click(); await tick();
+  const no = [...doc.querySelectorAll("button")].filter((b) => b.textContent === "Abbrechen").find((b) => b.closest(".note"));
+  no.focus(); no.click();
+  assert.equal(doc.activeElement?.getAttribute("data-act"), "step-delete");
+  const cancel = [...doc.querySelectorAll("button")].find((b) => b.textContent === "Abbrechen");
+  cancel.focus(); cancel.click(); await tick();
+  assert.equal(doc.activeElement?.getAttribute("data-act"), "edit-spots");
+});
 test("auf einem Tafelschritt gibt es kein «Markierungen bearbeiten»", async () => {
   const { $, win } = await boot({ caps: { db: seeded(), assets: fakeAssets() } });
   await openL1($, win);
@@ -1104,6 +1118,17 @@ test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Tafel aufräumen» 
   $('[data-act="arrange"]').click(); $('[data-act="arrange-confirm"]').click(); await tick(60);
   assert.equal(w(), 100, "nach dem Aufräumen ganze Karte");
   $('[data-act="zoom-in"]').click(); assert.ok(w() > 100);
+});
+test("P13-C2: «Neu anordnen» lässt den Fokus nicht fallen", async () => {
+  const db = fakeDb();
+  for (let i = 0; i < 3; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
+  const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
+  await waitFor(() => $('[data-act="arrange"]'));
+  $('[data-act="arrange"]').click();
+  const ok = $('[data-act="arrange-confirm"]'); ok.focus(); ok.click();
+  assert.notEqual(win.document.activeElement, win.document.body, "während des Aufräumens");
+  await waitFor(() => !$("#map-arrange-box .msg"));
+  await waitFor(() => win.document.activeElement?.getAttribute("data-act") === "arrange");
 });
 test("Karte: nach «Tafel aufräumen» gilt wieder «ganze Karte», auch wenn sie danach breiter wird", async () => {
   const db = fakeDb();

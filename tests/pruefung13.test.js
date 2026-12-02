@@ -76,3 +76,89 @@ test("P13-A4–A6: Meldungen der App erscheinen auf Englisch ganz englisch", asy
   assert.equal(en("Lektion 2 von 5 wird neu erzeugt: Netz … Schritt 1 wird geschrieben"), "Creating lesson 2 of 5 again: Netz … writing step 1");
   assert.equal(en("Netzwerk – Fehler: Unbekannter Fehler."), "Netzwerk – error: Unknown error.");
 });
+
+test("P13-W: «Echt ansehen» kennzeichnet Links von Wikipedia, Reddit & Co. als «kein Beleg · nur zum Anschauen»", async () => {
+  const { renderWatch } = await import("../src/demo.js");
+  const { makeDom } = await import("./dom.js");
+  const { lookup } = await import("../src/i18n.js");
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  const el = makeDom().window.document.createElement("div");
+  renderWatch(el, { watch: [{ title: "Doku", url: "https://learn.microsoft.com/x", kind: "doc" }, { title: "Thread", url: "https://www.reddit.com/r/x", kind: "doc", note: "r/sysadmin" }] });
+  const [ok, bad] = [...el.querySelectorAll("a")];
+  assert.match(ok.textContent, /✓ aus der Recherche/);
+  assert.doesNotMatch(bad.textContent, /✓/);
+  const note = bad.querySelector(".real-blocked");
+  assert.equal(note.textContent, "kein Beleg · nur zum Anschauen");
+  assert.equal(note.getAttribute("title"), "Wikipedia, Reddit, Stack Overflow und Quora zählen nicht als Quelle.");
+  assert.equal(lookup(EN, EN_PATTERNS, "kein Beleg · nur zum Anschauen"), "not evidence · just to watch");
+  assert.ok(lookup(EN, EN_PATTERNS, "Wikipedia, Reddit, Stack Overflow und Quora zählen nicht als Quelle."));
+});
+
+test("P13-B1: eine lange Karte der Lektion bleibt beim Bearbeiten ganz; der Kartenstand bleibt beim Schlüssel", async () => {
+  const { editCard, mergeCards, cardText } = await import("../src/extras.js");
+  const { cardKey } = await import("../src/review.js");
+  const longFront = "Welche Voraussetzung gilt? " + "Das ist ein langer Fragetext mit vielen Worten. ".repeat(10);
+  const longBack = "Antwort. " + "Weitere Erklärung zum Thema mit Details. ".repeat(15);
+  const L = validateLesson({ ...sampleLesson(), cards: [{ front: longFront, back: longBack }] }).lesson;
+  const c = L.cards[0], key = cardKey(c);
+  const merged = mergeCards(L.cards, editCard({}, L.cards, key, c.front.text, c.back.text + " Ergänzt."));
+  assert.equal(merged[0].front.text, c.front.text.trim(), "Vorderseite unverändert");
+  assert.equal(merged[0].back.text, (c.back.text + " Ergänzt.").trim());
+  assert.equal(cardKey(merged[0]), key, "gleiche Vorderseite: gleicher Schlüssel, der Stand bleibt");
+  assert.equal(cardKey({ front: cardText(longFront + " x".repeat(600)) }), cardKey({ front: cardText(longFront + " x".repeat(600)) }));
+  // der Editor lässt so lange Seiten zu
+  const { renderCardEditor } = await import("../src/card-editor.js");
+  const { makeDom } = await import("./dom.js");
+  const el = makeDom().window.document.createElement("div");
+  renderCardEditor(el, { cards: L.cards });
+  el.querySelector('[data-act="card-edit"]').click();
+  for (const i of el.querySelectorAll("input")) assert.equal(i.getAttribute("maxlength"), "1000");
+});
+
+test("P13-B7: die englische Vergleichskarte setzt “” statt «»", async () => {
+  const { whenText } = await import("../src/compare.js");
+  assert.equal(whenText("RDP", "you need a desktop", true), "Use “RDP” when you need a desktop.");
+  assert.equal(whenText("RDP", "du einen Desktop brauchst", false), "Nimm «RDP», wenn du einen Desktop brauchst.");
+});
+
+test("P13-B5:«Gewusst» zählt am selben Tag nur einmal, auch aus einem zweiten Fenster mit altem Stand", async () => {
+  const db = fakeDb(), a = createStore(db, { now: () => NOW }), b = createStore(db, { now: () => NOW });
+  await a.rateCard("l1", "c_0000000a", true);
+  const r = await b.rateCard("l1", "c_0000000a", true); // Fenster B hatte die Karte noch in der Liste
+  assert.equal(db.data.get("progress/l1").cards.c_0000000a.box, 1);
+  assert.equal(r.box, 1);
+  await b.rateCard("l1", "c_0000000a", false); // «Nochmals» zählt immer
+  assert.equal(db.data.get("progress/l1").cards.c_0000000a.box, 0);
+  await b.rateCard("l1", "c_0000000a", true); // jetzt wieder fällig: zählt
+  assert.equal(db.data.get("progress/l1").cards.c_0000000a.box, 1);
+});
+
+test("P13-B2: «Abbrechen» im Karteneditor gibt den Fokus an «Bearbeiten» derselben Karte zurück", async () => {
+  const { renderCardEditor } = await import("../src/card-editor.js");
+  const { makeDom } = await import("./dom.js");
+  const doc = makeDom().window.document; const el = doc.createElement("div"); doc.body.appendChild(el);
+  renderCardEditor(el, { cards: validateLesson(sampleLesson()).lesson.cards });
+  const row = [...el.querySelectorAll(".card-row")].at(-1);
+  row.querySelector('[data-act="card-edit"]').click();
+  const cancel = row.querySelector('[data-act="card-cancel"]'); cancel.focus(); cancel.click();
+  assert.equal(doc.activeElement, row.querySelector('[data-act="card-edit"]'));
+});
+
+test("P13-B4: Knöpfe, die während der Arbeit gesperrt sind, behalten den Fokus (aria-disabled statt disabled)", async () => {
+  const { buildPractice } = await import("../src/practice-view.js");
+  const { makeDom } = await import("./dom.js");
+  const doc = makeDom().window.document;
+  let done; const box = buildPractice(doc, { practice: { requirements: ["R."], pitfalls: [], guide: [] }, onGenerate: () => new Promise((r) => { done = r; }) });
+  doc.body.appendChild(box);
+  const b = box.querySelector('[data-act="guide"]'); b.focus(); b.click();
+  assert.equal(b.disabled, false); assert.equal(b.getAttribute("aria-disabled"), "true"); assert.equal(doc.activeElement, b);
+  b.click(); // zweiter Klick während der Arbeit: nichts
+  done([]); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(b.getAttribute("aria-disabled"), "false");
+  // dieselbe Regel in den übrigen Ansichten: kein «disabled = true» an einem eben gedrückten Knopf
+  const { readFileSync } = await import("node:fs");
+  for (const f of ["aids-view.js", "compare.js", "notes-view.js", "route.js", "practice-view.js", "lesson-end.js"]) {
+    const src = readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /\b(send|keepCard|b|save|btn)\.disabled = true/, f);
+  }
+});

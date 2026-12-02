@@ -1,7 +1,7 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
-import { rate } from "./review.js";
+import { rate, notDueYet } from "./review.js";
 import { normalizeTitle, cleanTips, validateLesson, isProof, publicHttps, BAD_URL } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { LENGTHS } from "./generate.js";
@@ -443,7 +443,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
       let next = null;
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
-      await writeProgress(lessonId, (p) => { next = rate(cleanCards(p?.cards)[key], known, now()); return { cards: { [key]: { misses: 0, ...next } } }; });
+      await writeProgress(lessonId, (p) => { const st = cleanCards(p?.cards)[key], t = now();
+        if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 13)
+        next = rate(st, known, t); return { cards: { [key]: { misses: 0, ...next } } }; });
       return next;
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)

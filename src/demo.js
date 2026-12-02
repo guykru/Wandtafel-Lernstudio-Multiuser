@@ -1,5 +1,6 @@
 // Klick-Demos: Schalter-Diagramm (toggle) und schematisches Fenster (window).
 import { hostOf } from "./lesson-links.js";
+import { blockedSource } from "./schema.js";
 export function evaluateToggle(demo, state) {
   const s = state ?? {};
   for (const o of demo?.outcomes ?? []) {
@@ -195,7 +196,11 @@ export function renderWatch(el, { watch = [], query = "", quick = false, id = ""
     links.appendChild(a);
   };
   for (const w of watch) {
-    const note = node(doc, "span", "real-note"); note.append(node(doc, "span", "", "✓ aus der Recherche"));
+    // Links zum Ansehen sind keine Belege; stammen sie von Wikipedia, Reddit & Co., sagt die App das (Prüfung 13, Entscheid Guy)
+    const blocked = blockedSource(w.url), note = node(doc, "span", "real-note");
+    const mark = node(doc, "span", blocked ? "real-blocked" : "", blocked ? "kein Beleg · nur zum Anschauen" : "✓ aus der Recherche");
+    if (blocked) mark.title = "Wikipedia, Reddit, Stack Overflow und Quora zählen nicht als Quelle.";
+    note.append(mark);
     if (w.note) { const n = node(doc, "span", "", ` · ${w.note}`); n.setAttribute("translate", "no"); note.append(n); }
     // Der Hostname steht immer sichtbar neben dem Titel: so zeigt sich, wohin der Link wirklich führt.
     const host = hostOf(w.url); const where = node(doc, "span", "real-host", host ? `(${host})` : ""); where.setAttribute("translate", "no");

@@ -238,7 +238,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Vollbild: nur Tafel, Text und Bedienung; ein Ansichtswechsel oder Escape beendet es.
   let focusBtn = null;
   const setFocusMode = (on) => {
-    doc.documentElement.classList.toggle("focus-mode", !!on);
+    doc.documentElement.classList.toggle("focus-mode", !!on); if (on && doc.activeElement?.closest?.(".frame > .steps")) doc.querySelector('[data-act="play"]')?.focus?.(); // die Schrittliste ist im Vollbild verborgen (Prüfung 13)
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
   const fullscreen = createFullscreen(doc, { onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: () => { jumps.event("Browser-Vollbild von aussen beendet (Escape, Browser oder Neuladen)"); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); } }); nav.appendChild(fullscreen.button(h));
@@ -253,7 +253,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (cmdK && !macField) { ev.preventDefault(); const field = mapView?.active() ? doc.getElementById("map-search") : null; if (field && !field.closest("[hidden]")) { field.focus(); field.select?.(); } else quick.show(); return; }
     const keys = state.current?.keys, act = keys && where() === "#lektion" ? lessonAction(ev) : null;
     if (act === "help") { ev.preventDefault(); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); infoBtn.click(); const k = doc.getElementById("keys-help")?.closest("details"); if (k) { k.open = true; k.querySelector("summary")?.focus(); } return; } // «?»: gleich bei den Tastenkürzeln
-    const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)) - 1)) : keys?.[act];
+    const fn = act?.startsWith("step:") ? keys.step && (() => keys.step(Number(act.slice(5)))) : keys?.[act];
     if (fn) { ev.preventDefault(); fn(); }
   });
 

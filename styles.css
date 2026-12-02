@@ -786,6 +786,7 @@ svg.board .gone.now { transition: none; }
 .demo .real-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; color: var(--chalk); text-decoration: none; font-size: 0.9rem; }
 .demo .real-link:hover, .demo .real-link:focus-visible { border-color: var(--accent); color: var(--accent); }
 .demo .real-note { font-size: 0.75rem; color: var(--chalk-dim); }
+.demo .real-blocked { color: var(--chalk); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } /* wie «kein Beleg» bei den Quellen */
 .demo .real-host { font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .sources .host { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 .sources .src-meta { font-size: max(12px, 0.9em); color: var(--chalk-dim); }
