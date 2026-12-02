@@ -16,7 +16,7 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const int = (v) => (Number.isInteger(v) ? v : null);
 
 // Sperrliste (Prüfung 10): offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten zählen nie als Beleg, was immer der Task dazu einträgt.
-const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "quora.com"];
+const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "stackapps.com", "quora.com", "wikipedia.de", "wikidata.org", "wikimedia.org", "wikiversity.org", "wikiquote.org", "wikisource.org", "wikivoyage.org", "wikinews.org"]; // Wikimedia-Projekte und stackapps.com seit Prüfung 15
 const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } }; // ohne Punkt am Ende: «wikipedia.org.» ist dieselbe Seite
 // Auch Kurzadressen, die Übersetzungs-Umleitung von Google (en-m-wikipedia-org.translate.goog) und archivierte Kopien (web.archive.org/web/…/https://…) der gesperrten Seiten (Prüfung 13).
 const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co"];
@@ -26,6 +26,11 @@ export const blockedSource = (url) => {
   const host = hostOf(url);
   if (blockedHost(host)) return true;
   if (host === "web.archive.org" || host === "archive.org") { const m = /\/web\/[^/]*\/(?:https?:\/\/)?([^/?#]+)/i.exec(String(url).replace(/^https?:\/\/[^/]+/i, "")); if (m && blockedHost(m[1].toLowerCase().replace(/:\d+$/, "").replace(/\.+$/, ""))) return true; }
+  // Kopien bei archive.today (archive.ph/is/…) und im Google-Cache, die die gesperrte Adresse im Pfad oder in q=cache: tragen (Prüfung 15)
+  let raw = String(url); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ } // auch kodierte Adressen (Nachprüfung 15)
+  const inner = /^(www\.)?archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]+\/)*?(https?:\/\/\S+)/i.exec(raw)?.[1]
+    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] : null;
+  if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
   return false;
 };
 // Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
@@ -51,7 +56,7 @@ export function realDay(v, { future = false } = {}) {
 // «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» und Website-Lektionen zählen nie dazu;
 // sonst braucht es eine eigene Unterlage oder mindestens eine Quelle, die als Beleg zählt (wie validateLesson).
 export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true && l.sourceType !== "website"
-  && Array.isArray(l.steps) && l.steps.length > 0 && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.slice(0, 30).some(isProof)));
+  && Array.isArray(l.steps) && l.steps.length > 0 && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.slice(0, 30).some((x) => isProof(x) && x?.check !== true))); // Quellen einer Prüfung belegen nur Probleme und Praxis, nicht die Schritte (Prüfung 15)
 
 export function normalizeTitle(s) {
   return str(s).trim().replace(/\s+/g, " ").toLowerCase();
@@ -421,7 +426,7 @@ export function validateLesson(raw) {
   // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
   // Herabgestuft (downgraded): gilt als Schnellversion, wird aber nicht «sofort» aus Claude-Wissen ersetzt; die Lektion nennt den Grund.
-  else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
+  else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked && !x.check /* Quellen einer Prüfung belegen die Schritte nicht (Prüfung 15) */)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   // Wie in sceneOf: Eine Abzweigung (3a) baut auf dem Schritt direkt davor auf, ein gewöhnlicher Schritt auf dem letzten gewöhnlichen

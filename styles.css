@@ -243,6 +243,7 @@ svg.board:not(.mini) .el-box, svg.board:not(.mini) .el-icon { cursor: pointer; }
 .moremenu-items label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--chalk-dim); }
 .moremenu-items select { width: 100%; }
 .moremenu-items button, .moremenu-items a { text-align: left; }
+.moremenu-items.open-right { left: 0; right: auto; } /* «Mehr» steht links: das Menü öffnet nach rechts (Prüfung 15, lesson-view.js) */
 svg.board [role="button"]:focus-visible rect, svg.board [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .filepick { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
 .filepick input { width: 100%; min-width: 0; }
@@ -372,7 +373,8 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 .selftest-done { font-weight: 600; }
 .card-row { border-top: 1px solid var(--line); padding: 8px 0; }
 .card-row p { margin: 0 0 6px; }
-.card-row input, .card-new input { display: block; width: 100%; margin: 4px 0; }
+.card-row input, .card-row textarea, .card-new input { display: block; width: 100%; margin: 4px 0; }
+.card-row textarea { resize: vertical; font: inherit; }
 .card-new { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
 #notes .note .chip { margin-bottom: 4px; }
 .sheet-note { margin: 0 0 8px; }
@@ -908,6 +910,7 @@ svg.board .narr-text.s1 { font-size: 17px; } svg.board .narr-text.s2 { font-size
 .playbar [data-act="mute"][aria-pressed="true"] { border-color: var(--accent); color: var(--accent); } /* nicht durchgestrichen (Prüfung 12): das las sich wie «nicht stumm» */
 /* Pause (Prüfung 8): Kreidestrich, Paket und Kreide halten an, bis «Wiedergabe» sie weiterlaufen lässt */
 svg.board.narr-paused, svg.board.narr-paused * { animation-play-state: paused !important; }
+svg.board.narr-paused .pointer rect.chalk { transition: none !important; } /* die Drehung hält an (Prüfung 15; narrate-motion.js setzt den gemessenen Winkel) */
 /* Prüfung 9: in der Pause bleibt die Beschriftung eines eben gezeichneten Kastens lesbar (ihre Einblendung stünde sonst bei Deckkraft 0); die Einblendung selbst bleibt nur angehalten, sonst begänne sie nach «Wiedergabe» von vorn */
 svg.board.narr-paused .draw text { opacity: 1 !important; }
 /* Prüfung 9: «Animationen in Lektionen» aus heisst keine Bewegung an der Tafel, in jedem Modus (auch «Wie bisher») */

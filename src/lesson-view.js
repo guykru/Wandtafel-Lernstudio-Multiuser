@@ -19,7 +19,7 @@ import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
-let offMenu = null;
+let offMenu = null, onResize = null;
 
 export function showLesson(ctx) {
   const { autoOn, markJump, setVoiceNotice, INCOMPLETE, RATES, VOICE_LABEL, SVG_NS, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
@@ -89,6 +89,7 @@ export function showLesson(ctx) {
   // Die Fassung, die diese Ansicht zeigt: beim ersten Aufbau festgehalten und für Neuaufbau und Entwurf ({...cur}) behalten (Nachprüfung 12:
   // wartet eine fremde Änderung, stünde sonst schon ihre Kennung hier, und «Anhängen» überschriebe sie).
   cur.shownSig ??= state.signatures.get(cur.id) ?? null; const shownSig = cur.shownSig;
+  const sameStored = (f) => { if (shownSig === null) return true; const s = signature(validateLesson(f).lesson); return s === shownSig || s === signature(lesson); }; // gespeicherter Stand = gezeigte Fassung? (Prüfung 15)
   const stale = () => { const at = state.signatures.get(cur.id) ?? null; return shownSig !== null && at !== shownSig && at !== signature(lesson); }; // zweiter Vergleich: eine hier gewachsene Lektion
   const seenSet = cur.seen ?? (cur.seen = new Set());
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
@@ -295,7 +296,7 @@ export function showLesson(ctx) {
     const before = state.signatures.get(cur.id);
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
     // saveEdit behält, was andere inzwischen daneben geschrieben haben (Anleitung, Prüfergebnis); die Ansicht zeigt danach genau das Gespeicherte.
-    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full)).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
+    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
     catch (e) { state.signatures.set(cur.id, before); throw e; }
     state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.
@@ -410,7 +411,7 @@ export function showLesson(ctx) {
     } catch (e) { if (onLesson(cur)) report(messageOf(e)); return false; } finally { branching = false; }
   }
   // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (lesson-regen.js)
-  const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, showNewer, stop: () => { player.stop(); updatePlay(); } });
+  const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, sameStored, showNewer, stop: () => { player.stop(); updatePlay(); } });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
   const noRegen = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched" || lesson.downgraded === true;
   // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.
@@ -452,11 +453,18 @@ export function showLesson(ctx) {
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {
     moreMenu.addEventListener("click", (ev) => { if (!ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) return; moreMenu.open = false; const a = doc.activeElement; if (!a || a === doc.body || (moreMenu.contains(a) && a.tagName !== "SUMMARY")) moreMenu.querySelector("summary")?.focus(); }); // der Knopf ist nun verborgen: Fokus aufs Menü, sofern die Aktion ihn nicht selbst gesetzt hat (Prüfung 14)
+    // Steht «Mehr» nach dem Umbruch der Bedienleiste links (z. B. iPad hochkant), ragte das rechtsbündige Menü aus dem Fenster: dann öffnet es nach rechts (Prüfung 15)
+    const placeMenu = () => { const items = moreMenu.querySelector(".moremenu-items"); if (!items || !moreMenu.open || !moreMenu.isConnected) return; items.classList.remove("open-right"); if ((items.getBoundingClientRect?.().left ?? 0) < 8) items.classList.add("open-right"); };
+    moreMenu.addEventListener("toggle", placeMenu);
     moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.preventDefault(); ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
     // Nur ein Lauscher am Dokument, auch wenn die Ansicht mehrmals aufgebaut wird
     if (offMenu) doc.removeEventListener("click", offMenu);
     offMenu = (ev) => { if (moreMenu.isConnected && moreMenu.open && !moreMenu.contains(ev.target)) moreMenu.open = false; };
     doc.addEventListener("click", offMenu);
+    // auch beim Drehen oder Ändern der Fenstergrösse bei offenem Menü (Nachprüfung 15); nur ein Lauscher
+    const win0 = doc.defaultView;
+    if (onResize) win0?.removeEventListener("resize", onResize);
+    onResize = placeMenu; win0?.addEventListener("resize", onResize);
   }
   updateResearch();
   if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);

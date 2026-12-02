@@ -126,6 +126,24 @@ test("P14-N4: ein älteres Neuzeichnen von «Heute fällig», das später ankomm
   release(); await tick(40);
   assert.match($("#due-all").textContent, /Heute fällig: 1 Karte ·/, "die alte Zahl kommt nicht zurück");
 });
+test("P15-B4/B8: «Wiederholen» in «Heute fällig» und das Ende einer Wiederholung nach dem Wechsel zu «Entdecken» lassen den Fokus in der Ansicht", async () => {
+  const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
+  const { $, win } = await boot(db);
+  const doc = win.document;
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
+  win.location.hash = "#karten"; await waitFor(() => $("#due-all") && !$("#due-all").hidden && $('[data-act="review-reveal"]'));
+  const go = $('#due-all [data-act="due-all-review"]'); go.focus(); go.click();
+  await waitFor(() => doc.activeElement && doc.activeElement !== doc.body);
+  assert.ok($("#view").contains(doc.activeElement) || doc.activeElement === $("#view"), "nach «Wiederholen»");
+  // eine Wiederholung in der Kartenansicht, Moduswechsel, dann fertig
+  $('[data-act="mixed-leave"]').click(); // zu den Karten der offenen Lektion
+  await waitFor(() => $('#view [data-act="review-reveal"]') && !$("#mixed-from"));
+  doc.querySelector('[data-purpose="explore"]').click();
+  const reveal = $('#view [data-act="review-reveal"]'); assert.ok(reveal, "die laufende Wiederholung bleibt (data-review)");
+  reveal.click(); $('#view [data-act="review-known"]').focus(); $('#view [data-act="review-known"]').click();
+  await waitFor(() => !$('#view [data-act="review-known"]') && doc.activeElement && doc.activeElement !== doc.body);
+  assert.ok($("#view").contains(doc.activeElement) || doc.activeElement === $("#view"), "nach dem Ende der Wiederholung");
+});
 test("Karteikarten ohne offene Lektion: «Heute fällig» steht trotzdem da", async () => {
   const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
   const { $ } = await boot(db, { hash: "#karten" });

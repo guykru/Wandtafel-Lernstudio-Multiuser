@@ -116,7 +116,11 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   }
   // Pause: Strich, Paket und Kreide halten an (die Kreide dort, wo sie auf dem Pfeil gerade ist).
   function freeze() {
+    // Die Drehung der Kreide ist ein Übergang und hielte mit narr-paused nicht an: ihren Winkel VOR dem Anhalten messen (mit der Klasse
+    // ist der Übergang schon aufgehoben und der Stil zeigt den Zielwinkel, Nachprüfung 15) und dort stehen lassen
+    const chalkRect = svg.querySelector("g.pointer rect.chalk"), turned = chalkRect && win?.getComputedStyle ? win.getComputedStyle(chalkRect).transform : "";
     svg.classList.add("narr-paused");
+    if (chalkRect && turned && turned !== "none") chalkRect.style.transform = turned;
     // Das Aufleuchten des angetippten Kastens ist eine Animation und hält an; sein Zeitgeber hält darum mit an (Nachprüfung 13:
     // sonst war die Markierung nach einer längeren Pause weg, bevor die Kreide ankam).
     for (const t of taps) { if (t.timer) { win?.clearTimeout(t.timer); t.timer = null; t.left = Math.max(0, t.until - Date.now()); } }
@@ -151,6 +155,9 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   }
   function thaw() {
     svg.classList.remove("narr-paused");
+    // Nach der Pause dreht die Kreide vom angehaltenen Winkel zum Ziel weiter
+    const turn = svg.querySelector("g.pointer rect.chalk"), deg = Number.parseFloat(turn?.getAttribute("data-deg") ?? "");
+    if (turn && Number.isFinite(deg)) turn.style.transform = `rotate(${deg}deg)`;
     for (const t of taps) { if (!t.timer && win) { t.until = Date.now() + t.left; t.timer = win.setTimeout(t.done, t.left); } }
     const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
     // Angehaltene Fahrt zu einem Kasten: Die Kreide fährt den Rest des Wegs in der restlichen Zeit (Prüfung 13; bisher sprang sie ans Ziel).

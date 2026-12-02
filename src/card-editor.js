@@ -7,6 +7,8 @@ export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdi
   const mk = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (v !== null && v !== undefined) n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
   const btn = (text, act, fn, cls) => { const b = mk("button", { type: "button", "data-act": act, text, class: cls ?? null }); b.addEventListener("click", fn); return b; };
   const field = (label, value = "") => { const i = mk("input", { type: "text", maxlength: "1000", "aria-label": label, placeholder: label }); i.value = value; return i; };
+  // Beim Bearbeiten ein Textbereich: Karten der Lektion können Zeilenumbrüche haben (ein einzeiliges Feld entfernte sie, Prüfung 15)
+  const area = (label, value = "") => { const i = mk("textarea", { maxlength: "1000", "aria-label": label, placeholder: label, rows: String(Math.min(6, Math.max(1, value.split("\n").length))) }); i.value = value; return i; };
   const msg = mk("p", { class: "msg", role: "status" });
   const run = async (fn) => { msg.textContent = ""; try { await fn(); } catch (e) { msg.textContent = messageOf(e); } };
   const list = mk("div", { class: "card-list" });
@@ -19,11 +21,11 @@ export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdi
         mk("div", { class: "controls" },
           btn("Bearbeiten", "card-edit", edit),
           // Ausblenden lässt sich zurückholen, Löschen nicht: darum braucht Löschen einen zweiten Klick.
-          btn(c.own ? "Löschen" : "Ausblenden", "card-remove", (ev) => { const b = ev.currentTarget; if (c.own && b.getAttribute("data-sure") !== "1") { b.setAttribute("data-sure", "1"); b.textContent = "Wirklich löschen"; return; } run(() => onRemove(key)); }),
+          btn(c.own ? "Löschen" : "Ausblenden", "card-remove", (ev) => { const b = ev.currentTarget; if (c.own && ev.detail > 1) return; /* der zweite Klick eines Doppelklicks bestätigt nicht (Prüfung 15) */ if (c.own && b.getAttribute("data-sure") !== "1") { b.setAttribute("data-sure", "1"); b.textContent = "Wirklich löschen"; return; } run(() => onRemove(key)); }),
           c.own ? mk("span", { class: "meta", text: "eigene Karte" }) : null));
     };
     const edit = () => {
-      const front = field("Vorderseite", c.front.text), back = field("Rückseite", c.back.text);
+      const front = area("Vorderseite", c.front.text), back = area("Rückseite", c.back.text);
       box.replaceChildren(front, back, mk("div", { class: "controls" },
         btn("Speichern", "card-save", () => run(() => onEdit(key, front.value, back.value)), "primary"), btn("Abbrechen", "card-cancel", () => { view(); box.querySelector('[data-act="card-edit"]')?.focus?.(); }) /* Fokus zurück (Prüfung 14) */));
       front.focus?.();

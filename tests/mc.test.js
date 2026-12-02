@@ -172,3 +172,14 @@ test("renderMc: die Begründung bleibt unübersetzt; ohne onNew und onAgain gibt
   el.querySelector('[data-act="mc-next"]').click();
   assert.equal(el.querySelector('[data-act="mc-new"]'), null); assert.equal(el.querySelector('[data-act="mc-again"]'), null);
 });
+test("P15-B5: ein Doppelklick auf «Nächste Frage» beantwortet die nächste Frage nicht", () => {
+  const { el, doc } = setup();
+  const win = doc.defaultView;
+  opt(el, "Eine Gruppe von Session Hosts").click();
+  const next = el.querySelector('[data-act="mc-next"]');
+  next.dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail: 1 }));
+  // der zweite Klick landet auf einer Antwort der neuen Frage
+  opt(el, "Lagert das Profil aus").dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail: 2 }));
+  assert.equal(el.querySelector('[data-act="mc-next"]'), null, "Frage 2 ist noch offen");
+  assert.ok([...el.querySelectorAll(".mc-option")].every((b) => !b.disabled));
+});

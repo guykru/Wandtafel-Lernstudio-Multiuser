@@ -13,7 +13,7 @@ import { createMapView } from "./map-view.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
-import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
+import { createJumpLog } from "./jump-log.js"; import { createFullscreen, FOCUS_HIDDEN } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
@@ -90,7 +90,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const taskTrusted = () => { const c = confirmedTask(); return c === null || c === queueTaskId(); };
   // Vor jedem Start und beim Zeichnen der Einstellungen frisch gelesen: ein anderes Fenster kann die ID geändert haben (Prüfung 7)
   // In der Reihenfolge der Speichervorgänge (readSettings), höchstens 3 s: hängt das Lesen, gilt der bekannte Stand (Nachprüfung 7)
-  const freshTask = async () => { if (!store.ready) return; let t; const gen = state.taskGen ?? 0; const s = await Promise.race([store.readSettings(), new Promise((r) => { t = setTimeout(() => r(null), 3000); })]).finally(() => clearTimeout(t)); if (s) state.settings = { ...state.settings, queueTask: s.queueTask, ...(state.taskSwitching || (state.taskGen ?? 0) !== gen ? {} : { taskAuto: s.taskAuto === true }) }; }; // gen: ein Lesen von vor dem letzten Umstellen gilt nicht (Prüfung 14) // taskAuto: ein anderes Fenster kann umgestellt haben (Prüfung 11); nicht während hier umgestellt wird // taskAuto: ein anderes Fenster kann umgestellt haben (Prüfung 11)
+  const freshTask = async () => { if (!store.ready) return; let t; const gen = state.taskGen ?? 0; const s = await Promise.race([store.readSettings().catch(() => null), new Promise((r) => { t = setTimeout(() => r(null), 3000); })]).finally(() => clearTimeout(t)); if (s) state.settings = { ...state.settings, queueTask: s.queueTask, ...(state.taskSwitching || (state.taskGen ?? 0) !== gen ? {} : { taskAuto: s.taskAuto === true }) }; }; // taskAuto: ein anderes Fenster kann umgestellt haben (Prüfung 11), nicht während hier umgestellt wird; gen: ein Lesen von vor dem letzten Umstellen gilt nicht (Prüfung 14)
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => (state.settings.taskAuto === true ? queueLabel({ status: "open" }, now(), true).replace(/^Wartet – nächster Lauf /, "") : ""); // nur von Hand (Standard): kein nächster Lauf
@@ -238,7 +238,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Vollbild: nur Tafel, Text und Bedienung; ein Ansichtswechsel oder Escape beendet es.
   let focusBtn = null;
   const setFocusMode = (on) => {
-    doc.documentElement.classList.toggle("focus-mode", !!on); if (on && doc.activeElement?.closest?.(".frame > .steps")) doc.querySelector('[data-act="play"]')?.focus?.(); // die Schrittliste ist im Vollbild verborgen (Prüfung 14)
+    doc.documentElement.classList.toggle("focus-mode", !!on); if (on && doc.activeElement?.closest?.(FOCUS_HIDDEN)) (focusBtn?.isConnected ? focusBtn : doc.querySelector('[data-act="play"]'))?.focus?.(); // verborgen im Vollbild: Fokus auf «Vollbild beenden» (Prüfung 14, 15)
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
   const fullscreen = createFullscreen(doc, { onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: () => { jumps.event("Browser-Vollbild von aussen beendet (Escape, Browser oder Neuladen)"); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); } }); nav.appendChild(fullscreen.button(h));
@@ -364,7 +364,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Karten einer bestimmten Lektion wiederholen (aus «Heute fällig», wenn die gemischte Wiederholung aus ist)
   const reviewLesson = async (id) => { const lesson = await loadLesson(id); if (!lesson) return; stopCurrent(); state.current = { id, lesson, play: false, player: null, seen: new Set((state.progress[id]?.seen ?? []).filter((i) => i < lesson.steps.length)) }; remember(id); if (win.location.hash === "#karten") showCards(); else win.location.hash = "#karten"; };
   const cardsCtx = { baseCardsOf, reviewLesson, reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win };
-  function showCards() { mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } }
+  function showCards() { const had = view.contains(doc.activeElement); mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) view.focus({ preventScroll: true }); } // Anstoss aus der Ansicht: der Fokus bleibt nach dem Neuaufbau darin (Prüfung 15)
   // Gemischte Wiederholung über alle Lektionen: läuft in der Ansicht «Karteikarten», bis man sie verlässt.
   const reviewAll = () => { state.mixed = true; if (win.location.hash !== "#karten") win.location.hash = "#karten"; else showCards(); };
 

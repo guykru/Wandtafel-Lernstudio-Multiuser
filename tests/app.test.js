@@ -1427,7 +1427,7 @@ test("«Troubleshooting-Weg erklären» meldet sofort direkt beim Knopf, dass di
   const btns = $$('#issues [data-act="troubleshoot"]');
   btns[0].click(); await tick();
   assert.match($$("#issues .issue")[0].querySelector(".msg").textContent, /wird vorbereitet/);
-  assert.equal(btns[0].disabled, true);
+  assert.equal(btns[0].getAttribute("aria-disabled"), "true"); assert.equal(btns[0].disabled, false, "aria-disabled: der Fokus bleibt (Prüfung 15)");
   btns[1].click(); await tick();
   assert.match($$("#issues .issue")[1].querySelector(".msg").textContent, /läuft schon/);
   release(); await tick(60);
@@ -1437,7 +1437,7 @@ test("scheitert das Erzeugen, steht der Grund direkt beim Knopf", async () => {
   const { $, $$ } = await richLesson([{ throw: "rate_limited" }]);
   $('#issues [data-act="troubleshoot"]').click(); await tick(40);
   assert.ok($("#issues .issue .msg").textContent.length > 10);
-  assert.equal($('#issues [data-act="troubleshoot"]').disabled, false);
+  assert.equal($('#issues [data-act="troubleshoot"]').getAttribute("aria-disabled"), "false");
 });
 
 // ---------- Einrichtung: geplanter Task ist konfigurierbar ----------
@@ -1869,6 +1869,18 @@ test("Sicherung einlesen gilt als Sicherung: die Erinnerung bleibt danach weg", 
   const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
   pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click(); await tick(120);
   assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
+});
+test("P15-A5: nach «Einlesen» und «Abbrechen» beim Einlesen einer Sicherung bleibt der Fokus beim Feld der Sicherung", async () => {
+  for (const act of ["import-no", "import-yes"]) {
+    const { $, win } = await threeLessons();
+    win.location.hash = "#profil"; await waitFor(() => $("#backup-file"));
+    const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
+    pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]);
+    await waitFor(() => $(`[data-act="${act}"]`));
+    $(`[data-act="${act}"]`).focus(); $(`[data-act="${act}"]`).click();
+    await waitFor(() => /eingelesen\.|Nichts eingelesen/.test($("#backup-msg")?.textContent ?? ""));
+    assert.equal(win.document.activeElement?.id, "backup-file", act);
+  }
 });
 test("Befehlsliste: der Name der Shell ist vor dem Übersetzen geschützt", async () => {
   const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };

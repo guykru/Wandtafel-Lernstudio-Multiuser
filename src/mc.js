@@ -94,7 +94,8 @@ export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = 
     const box = mk("div", "mc-options"); box.setAttribute("role", "group"); box.setAttribute("aria-labelledby", "mc-count mc-question"); // so hört man beim Fokus auf einer Antwort auch die Frage
     const buttons = order.map((o) => {
       const b = mk("button", "mc-option", o.text); b.type = "button"; b.setAttribute("translate", "no");
-      b.addEventListener("click", () => {
+      b.addEventListener("click", (ev) => {
+        if (ev?.detail > 1) return; // der zweite Klick eines Doppelklicks auf «Nächste Frage» trifft sonst eine Antwort der neuen Frage (Prüfung 15)
         const ok = o.i === x.correct;
         if (ok) right++;
         for (const [k, other] of buttons.entries()) { other.disabled = true; if (order[k].i === x.correct) other.setAttribute("data-state", "right"); }
@@ -103,7 +104,7 @@ export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = 
         feedback.replaceChildren(mk("strong", "", ok ? "Richtig." : "Nicht richtig."));
         if (!ok) { feedback.append(" ", mk("span", "", "Richtig ist:"), " "); const t = mk("span", "", x.options[x.correct]); t.setAttribute("translate", "no"); feedback.append(t, "."); }
         if (x.why) { const w = mk("span", "", x.why); w.setAttribute("translate", "no"); feedback.append(" ", w); }
-        const next = btn(at + 1 < list.length ? "Nächste Frage" : "Ergebnis zeigen", "mc-next", () => { at++; show(true); });
+        const next = btn(at + 1 < list.length ? "Nächste Frage" : "Ergebnis zeigen", "mc-next", (ev) => { if (ev?.detail > 1) return; at++; show(true); });
         bar.replaceChildren(next); next.focus?.();
       });
       return b;

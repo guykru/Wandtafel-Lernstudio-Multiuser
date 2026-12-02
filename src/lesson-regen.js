@@ -4,6 +4,7 @@ import { generateQuick, progressNote } from "./generate.js";
 export const REGEN_CHANGED = "Die Lektion wurde inzwischen geändert. Die neu erzeugte Fassung wird nicht gespeichert.";
 export const REGEN_RESEARCH = "Für diese Lektion wartet eine Recherche. Erzeuge sie danach neu.";
 export const REGEN_CHECK = "Für diese Lektion wartet eine Prüfung. Erzeuge sie danach neu.";
+export const REGEN_GONE = "Die Lektion wurde inzwischen gelöscht. Die neu erzeugte Fassung wird nicht gespeichert.";
 export const REGEN_DROPPED = "Die neu erzeugte Fassung wurde nicht gespeichert, weil die Lektion zum Löschen vorgemerkt war.";
 // Wartender Auftrag beim Namen: «check» prüft nur Probleme und Praxis, alle anderen recherchieren.
 const waitingText = (q) => (q?.type === "check" ? REGEN_CHECK : REGEN_RESEARCH);
@@ -13,7 +14,7 @@ export function takeFlash(state, id) { const t = state.regenFlash?.get(id) ?? ""
 // v: was die Ansicht mitgibt – editing(), busy/busyOf/release (laufende Arbeiten je Lektion), stop() (Wiedergabe anhalten), say(), stale() (andere Fassung als die gezeigte), showNewer().
 export function regenPart(ctx, cur, lesson, v) {
   const { allLessons, clearMode, contentLanguage, h, lessonLength, messageOf, onLesson, openLesson, pendingFor, profile, sample, signature, state, store, today, win } = ctx;
-  const { editing, busy, busyOf, release, stop, say, stale, showNewer } = v;
+  const { editing, busy, busyOf, release, stop, say, stale, sameStored = () => true, showNewer } = v;
   // Meldung in der offenen Ansicht dieser Lektion (auch wenn sie inzwischen neu aufgebaut wurde)
   const notice = (t) => {
     if (state.current?.id === cur.id && win.location.hash === "#lektion" && state.current.notice) state.current.notice(t);
@@ -47,7 +48,11 @@ export function regenPart(ctx, cur, lesson, v) {
       const full = { ...r.lesson, id: cur.id };
       // Eine schon erzeugte Anleitung bleibt erhalten.
       // Aus dem gespeicherten Stand (ein anderes Fenster kann sie inzwischen erzeugt haben), sonst aus dieser Ansicht.
-      const stored = store.ready ? (await store.getLesson(cur.id).catch(() => null))?.practice : null;
+      const now0 = store.ready ? await store.getLesson(cur.id).catch(() => undefined) : undefined;
+      // Frisch gelesen (Prüfung 15): inzwischen gelöscht oder in einem anderen Fenster geändert, auch wenn es hier noch nicht angekommen ist
+      if (now0 === null) { notice(REGEN_GONE); return; }
+      if (now0 && !sameStored(now0)) { notice(REGEN_CHANGED); return; }
+      const stored = now0?.practice;
       const kept = stored?.guide?.length ? stored : lesson.practice;
       if (kept?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: kept.guide, guideVia: kept.guideVia };
       const had = state.signatures.has(cur.id), before = state.signatures.get(cur.id);

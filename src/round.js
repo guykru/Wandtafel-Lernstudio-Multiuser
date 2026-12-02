@@ -64,7 +64,7 @@ export function showRound(ctx, tasks, { onExit }) {
       where.textContent = "Abschluss";
       stage.replaceChildren(...(doneCount ? [h("p", { class: "hand round-big", text: `Fertig nach ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` }), h("p", { class: "meta", text: "Was du nochmals wolltest oder übersehen hast, kommt in einer nächsten Runde wieder." })]
         : [h("p", { class: "hand round-big", text: "Alles übersprungen." }), h("p", { class: "meta", text: "Die Aufgaben bleiben fällig und kommen in der nächsten Runde wieder." })]));
-      foot.replaceChildren(btn("Zur Wandtafel", "round-exit", onExit, true));
+      foot.replaceChildren(btn("Zur Wandtafel", "round-exit", (ev) => { if (ev?.detail > 1) return; onExit(); }, true)); // der zweite Klick eines Doppelklicks verlässt den Abschluss nicht (Prüfung 15)
       foot.querySelector("button")?.focus?.();
       return;
     }
@@ -91,7 +91,7 @@ export function showRound(ctx, tasks, { onExit }) {
     } else {
       where.replaceChildren(h("span", { text: "Fehlersuche" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
       renderTrouble(stage, [t.pitfall]);
-      foot.replaceChildren(btn("Erledigt, weiter", "round-next", () => { doneCount++; next(); }, true), skip);
+      foot.replaceChildren(btn("Erledigt, weiter", "round-next", once(() => { doneCount++; next(); }), true), skip);
     }
     (stage.querySelector("button") ?? foot.querySelector("button"))?.focus?.();
   }

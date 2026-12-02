@@ -142,7 +142,7 @@ test("Karte der Lektion ändern: die Lektion bleibt, die eigene Fassung ersetzt 
   const { $, $$, win } = await boot({ caps: { db } });
   await toCards($, win);
   $('[data-act="card-edit"]').click();
-  const [, b] = $$(".card-row input");
+  const [, b] = $$(".card-row textarea");
   b.value = "Session Hosts mit gleicher Aufgabe";
   $('[data-act="card-save"]').click(); await tick(40);
   assert.equal(db.data.get("lessons/l1").cards[0].back.text, "Gruppe von Session Hosts");
@@ -247,7 +247,7 @@ test("Karte mit neuer Vorderseite behält ihren Wiederholungsstand", async () =>
   const { $, $$, win } = await boot({ caps: { db } });
   await toCards($, win);
   $('[data-act="card-edit"]').click();
-  const [f] = $$(".card-row input");
+  const [f] = $$(".card-row textarea");
   f.value = "Was ist ein Host Pool?";
   $('[data-act="card-save"]').click(); await tick(60);
   const cards = db.data.get("progress/l1").cards;

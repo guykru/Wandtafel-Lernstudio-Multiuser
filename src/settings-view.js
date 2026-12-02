@@ -227,7 +227,7 @@ export async function showSettings(ctx) {
   const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [doc.createTextNode(" ")] : []), h("span", { text: t })]));
   // Rückfrage in der Seite (kein Dialogfenster): löst mit true oder false auf.
   const askImport = (total, dup) => new Promise((done) => {
-    const end = (v) => { backupMsg.replaceChildren(); done(v); };
+    const end = (v) => { backupMsg.replaceChildren(); backupFile.focus?.(); done(v); }; // der Knopf ist weg: Fokus zurück aufs Feld der Sicherung (Prüfung 15)
     const yes = h("button", { type: "button", class: "primary", "data-act": "import-yes", text: "Einlesen", onclick: () => end(true) });
     sentences(backupMsg, [`Die Sicherung enthält ${total === 1 ? "1 Lektion" : `${total} Lektionen`}.`, `${dup} davon gibt es schon: Inhalt und Fortschritt werden durch den Stand aus der Datei ersetzt.`,
       "Notizen, eigene Karten und Auswahlfragen bleiben und werden ergänzt."]);
@@ -279,6 +279,7 @@ export async function showSettings(ctx) {
       await again();
       const m = doc.getElementById("backup-msg");
       if (m) sentences(m, done);
+      doc.getElementById("backup-file")?.focus?.(); // die Ansicht ist neu gezeichnet: Fokus wieder beim Feld der Sicherung (Prüfung 15)
       return;
     } catch (e) { backupMsg.textContent = e?.code === "bad_backup" ? e.message : messageOf(e); }
     try { backupFile.value = ""; } catch { /* egal */ }

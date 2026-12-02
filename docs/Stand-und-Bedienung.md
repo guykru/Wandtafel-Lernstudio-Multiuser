@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 2.12.2026 (zuletzt: Prüfung 14). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 2.12.2026 (zuletzt: Prüfung 15). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -173,6 +173,7 @@ Seit 29.11.2026. Eine Animation gehört zu einem Satz und startet mit ihm. Claud
 - **«Ruhige Darstellung» zeigt keine Animationen** (Entscheid von Guy, 30.11.2026). Sie ist in der Version «Klar strukturiert» standardmässig ein. Solange sie an ist, sind die Animations-Schalter gesperrt, und ein Satz sagt warum. Auch die Systemeinstellung «Bewegung reduzieren» schaltet alles ab.
 - **Der Endzustand gilt immer:** Zustand, Vorher/Nachher und Zähler verändern die Tafel auch ohne Bewegung – beim Spulen, bei abgeschalteter Animation, im nächsten weiterzeichnenden Schritt, auf dem Spickzettel und im Gesamtbild. Dabei gilt die Reihenfolge der Sätze.
 - **Unterzeile im Kasten:** Für die neue Unterzeile rückt die Beschriftung hoch. In niedrigen Kästen weicht ein Symbol, wenn sonst kein Platz ist (zweizeilige Beschriftung oder Balken). Zähler und Zustand am selben Kasten stehen gemeinsam («18 Sitzungen · voll»), wenn es Platz hat; sonst gilt das Neuere. Gekürzt wird nach gemessener Breite.
+- **Ablauf auf schmalen Fenstern (Prüfung 15):** Der Rahmen der Tafel folgt dem wandernden Punkt wie der Kreide (höchstens 40 px je Bild, kein Sprung). In der Pause steht die Kreide auch in ihrer Drehung still. Die Pause hält den Ablauf am Schrittende weiterhin nicht an (so gewollt; Entscheid offen, siehe Übergabe).
 - **Prüfung der Animationen (30.11.2026):** Das «Ablauf»-Spiel (wandernder Punkt am Schrittende, Knopf «Ablauf abspielen») ruht bei «Ruhiger Darstellung» und «Bewegung reduzieren». Beim Spulen oder Springen verschwindet Ausgeblendetes sofort statt erneut auszublenden. Markierungen auf Bildern hören nach Stopp oder Abbruch auf zu blinken. Das Häkchen eines neu gesehenen Schritts springt nur einmal (nicht erneut nach dem Fokusmodus). Im Spickzettel-Druck ist der Zählbalken gefüllt. Bewusst gelassen: Nach dem Abspielen bleibt der Zoom bis zum nächsten Schritt stehen, nach einem Sprung zum Schritt nicht.
 - Verblasste Elemente sind auch mit der Tastatur nicht mehr erreichbar. Unbrauchbare Animationen fallen beim Prüfen der Lektion weg.
 - Nicht enthalten: zählende Ziffern, Animationen in Bildschritten, Bearbeiten von Animationen im Editor.
@@ -202,7 +203,7 @@ Jede ist unter Einstellungen → «Lernen» einzeln abschaltbar.
 | Funktion | Bedienung | Wichtig zu wissen |
 |---|---|---|
 | Notizen | Unter einer Antwort «Als Notiz speichern» | Bleiben bei einer neuen Fassung der Lektion, stehen auf dem Spickzettel, höchstens 40 pro Lektion |
-| Eigene Karten | Karteikarten → «Karten bearbeiten» | Eigene Karte schreiben, Karte der Lektion ändern oder ausblenden |
+| Eigene Karten | Karteikarten → «Karten bearbeiten» | Eigene Karte schreiben, Karte der Lektion ändern oder ausblenden. Beim Bearbeiten mehrzeilige Felder (Zeilenumbrüche bleiben); Löschen braucht einen zweiten, eigenen Klick |
 | Suche im Inhalt | Suchfeld auf der Landkarte | Findet Text in Schritten, Befehlen, Begriffen, Karten, «In der Praxis» und Notizen |
 | Wochenrückblick | Landkarte → «Letzte 7 Tage» | Zahlen zu geöffneten und abgeschlossenen Lektionen, im Modus Lernen auch zu den Karten |
 
