@@ -117,6 +117,9 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   // Pause: Strich, Paket und Kreide halten an (die Kreide dort, wo sie auf dem Pfeil gerade ist).
   function freeze() {
     svg.classList.add("narr-paused");
+    // Das Aufleuchten des angetippten Kastens ist eine Animation und hält an; sein Zeitgeber hält darum mit an (Nachprüfung 13:
+    // sonst war die Markierung nach einer längeren Pause weg, bevor die Kreide ankam).
+    for (const t of taps) { if (t.timer) { win?.clearTimeout(t.timer); t.timer = null; t.left = Math.max(0, t.until - Date.now()); } }
     const ptr = svg.querySelector("g.pointer");
     land(); // fliegende Wörter landen sofort (Prüfung 11: ein Übergang lässt sich nicht anhalten)
     // Fahrt zu einem Kasten: Die Kreide bleibt dort stehen, wo sie gerade ist (Prüfung 11; bisher fuhr sie in der Pause zu Ende).
@@ -148,6 +151,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   }
   function thaw() {
     svg.classList.remove("narr-paused");
+    for (const t of taps) { if (!t.timer && win) { t.until = Date.now() + t.left; t.timer = win.setTimeout(t.done, t.left); } }
     const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
     // Angehaltene Fahrt zu einem Kasten: Die Kreide fährt den Rest des Wegs in der restlichen Zeit (Prüfung 13; bisher sprang sie ans Ziel).
     if (hopFrozen && ptr) {
@@ -208,7 +212,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
       // Antippen: beim Ankommen (CSS wartet den Flug ab); die Klasse neu setzen, damit es jedes Mal läuft.
       ptr.classList.remove("tap"); void ptr.getBoundingClientRect?.(); ptr.classList.add("tap");
       const g = byId(svg, id);
-      if (g && win) { g.style.setProperty("--hop", `${hop}ms`); g.classList.add("tapped"); taps.push({ g, timer: win.setTimeout(() => { g.classList.remove("tapped"); g.style.removeProperty("--hop"); }, hop + 1000) }); }
+      if (g && win) { g.style.setProperty("--hop", `${hop}ms`); g.classList.add("tapped"); const t = { g, timer: null, until: Date.now() + hop + 1000, left: 0 }; t.done = () => { g.classList.remove("tapped"); g.style.removeProperty("--hop"); taps = taps.filter((x) => x !== t); }; t.timer = win.setTimeout(t.done, hop + 1000); taps.push(t); }
     },
     rest() { if (on) freeze(); else calm(); },
     resume() { thaw(); },

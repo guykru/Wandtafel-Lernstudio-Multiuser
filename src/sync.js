@@ -70,8 +70,10 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           let startAt = Number.isInteger(at) ? map[at] ?? null : undefined;
           if (startAt === null) { startAt = 0; for (let i = at - 1; i >= 0; i--) if (Number.isInteger(map[i])) { startAt = map[i]; break; } } // den Schritt gibt es nicht mehr: der letzte davor
           // Was während des Wartens gesehen wurde, zählt beim richtigen Schritt der neuen Fassung.
-          for (const i of cur.heldSeen ?? []) if (Number.isInteger(map[i])) store.markSeen(l.id, map[i]).catch(() => {});
-          openLesson(l.id, { startAt, flash });
+          // Erst speichern, dann öffnen (Nachprüfung 13): die neue Ansicht liest den Fortschritt und zeigte die Schritte sonst als ungesehen.
+          const kept = [...(cur.heldSeen ?? [])].map((i) => map[i]).filter(Number.isInteger);
+          if (!kept.length) { openLesson(l.id, { startAt, flash }); return; }
+          Promise.allSettled(kept.map((i) => store.markSeen(l.id, i))).then(() => { if (state.current === cur) openLesson(l.id, { startAt, flash }); });
         };
         // Wer zuhört oder tippt, wird nicht unterbrochen (Prüfung 12): die Änderung erscheint an der nächsten ruhigen Stelle.
         if (open.canRefresh?.() === false && open.tryIdle) {

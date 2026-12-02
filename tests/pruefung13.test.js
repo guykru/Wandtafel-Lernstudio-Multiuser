@@ -171,7 +171,7 @@ async function boot(db, { sample = fakeSample([]) } = {}) {
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
   const open = async (id = "l1") => { await waitFor(() => $(`svg.map [data-id="${id}"]`)); $(`svg.map [data-id="${id}"]`).dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $("#ask-input")); };
   const idle = () => { $("#ask-input").value = ""; $("#ask-input").dispatchEvent(new win.Event("input", { bubbles: true })); };
-  const branch = async (i = 0) => { $$("#steps button")[i].click(); await sleep(30); $("#ask-input").value = "Warum?"; $('[data-act="ask-send"]').click(); await waitFor(() => $("#draft-bar")); $('[data-act="branch-keep"]').click(); };
+  const branch = async (i = 0) => { $$("#steps button")[i].click(); await waitFor(() => $$("#steps button")[i].getAttribute("aria-current") === "step"); $("#ask-input").value = "Warum?"; $('[data-act="ask-send"]').click(); await waitFor(() => $("#draft-bar")); $('[data-act="branch-keep"]').click(); };
   return { win, $, $$, open, idle, branch };
 }
 const bx = (id, col, row) => ({ type: "box", id, col, row, label: id.toUpperCase() });
@@ -255,13 +255,16 @@ test("Daten W4: Wartet eine Änderung aus einem anderen Fenster, zählt Gesehene
   await db.doc("lessons/l1").set(foreign(db));
   await waitFor(() => /anderen Fenster/.test(A.$("#lesson-msg")?.textContent ?? ""));
   A.$$("#steps button")[3].click(); // S4 in der alten Ansicht
-  await sleep(120);
+  await waitFor(() => /S4/.test(A.$('#steps [aria-current="step"]')?.textContent ?? "") && A.$$("#steps button")[3].classList.contains("seen"));
   const t = titles(db);
-  assert.deepEqual((db.data.get("progress/l1")?.seen ?? []).map((i) => t[i]).filter((x) => x === "S3"), [], "S3 gilt nicht als gesehen");
   A.idle();
   await waitFor(() => A.$$("#steps button").length === 6);
   await waitFor(() => /S4/.test(A.$('#steps [aria-current="step"]')?.textContent ?? ""));
   await waitFor(() => (db.data.get("progress/l1")?.seen ?? []).map((i) => t[i]).includes("S4"));
+  // Die Schreibvorgänge einer Lektion laufen nacheinander: stünde S3 fälschlich drin, wäre es vor S4 geschrieben worden.
+  assert.deepEqual(db.data.get("progress/l1").seen.map((i) => t[i]).filter((x) => x === "S3"), [], "S3 gilt nicht als gesehen");
+  // Nachprüfung: die neu geöffnete Ansicht zeigt den während des Wartens gesehenen Schritt als gesehen
+  assert.ok(A.$$("#steps button").find((x) => /S4/.test(x.textContent)).classList.contains("seen"));
 });
 test("Daten W4: stepMap findet Schritte über Titel und Abzweigung; gleiche Titel der Reihe nach", () => {
   const s = (title, branch) => ({ title, ...(branch ? { branch } : {}) });
@@ -516,7 +519,8 @@ test("Oberfläche 3: Schmale Fenster – der Rahmen folgt der Kreide und rollt n
   const start = body.scrollLeft;
   b.n.line(4); b.n.word(4, 1, 900); // Erwähnung: weite Fahrt von c zurück zu a; die Kreide steht noch bei c
   assert.equal(b.ptr().style.transform, b.at("a"));
-  await sleep(40);
+  const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? b.win.requestAnimationFrame(f) : r()); f(); });
+  await frames(4); // der Folger hat mehrmals nachgesehen
   assert.equal(body.scrollLeft, start, "solange die Kreide noch im Bild ist, rollt nichts");
   chalkAt = 300; await waitFor(() => body.scrollLeft < start && body.scrollLeft > 0); // unterwegs: der Rahmen geht mit
   assert.ok(chalkAt - body.scrollLeft >= 40, "die Kreide bleibt mit Rand im Bild");
@@ -528,7 +532,7 @@ test("Oberfläche 3: hineingezoomt rollt die Tafel nicht", () => {
   Object.defineProperty(body, "scrollWidth", { configurable: true, get: () => 1300 });
   Object.defineProperty(body, "clientWidth", { configurable: true, get: () => 1000 });
   body.getBoundingClientRect = () => ({ left: 0, right: 1000, top: 0, bottom: 300, width: 1000, height: 300 });
-  for (const id of ["a", "b", "c", "ab"]) b.el(id).getBoundingClientRect = () => ({ left: 100, right: 180, top: 0, bottom: 40, width: 80, height: 40 });
+  for (const id of ["a", "b", "c", "ab"]) b.el(id).getBoundingClientRect = () => ({ left: 850, right: 930, top: 0, bottom: 40, width: 80, height: 40 }); // rechts der Mitte: ohne die Zoom-Abfrage rollte die Tafel
   b.svg.classList.add("zoomed"); body.scrollLeft = 0;
   b.n.line(0); b.n.word(0, 1, 900); b.n.line(1); b.n.word(1, 4, 600);
   assert.equal(body.scrollLeft, 0);
@@ -571,5 +575,54 @@ test("Oberfläche 6: Hineingezoomt geht die Kreide nicht zu Erwähnungen ausserh
   b.svg.classList.remove("zoomed");
   b.n.line(4); b.n.word(4, 1, 600);
   assert.equal(b.ptr().style.transform, b.at("a"), "ohne Zoom wie bisher");
+  b.n.stop();
+});
+
+// --- Nachprüfung ---
+test("Nachprüfung W1: In der Pause folgt der Rahmen der Kreide nicht (die Tafel lässt sich von Hand rollen); «Wiedergabe» nimmt das Folgen wieder auf", async () => {
+  const b = chalkBoard(); const body = b.win.document.body;
+  Object.defineProperty(body, "scrollWidth", { configurable: true, get: () => 1000 });
+  Object.defineProperty(body, "clientWidth", { configurable: true, get: () => 390 });
+  body.getBoundingClientRect = () => ({ left: 0, right: 390, top: 0, bottom: 300, width: 390, height: 300 });
+  const rect = (left, w = 80) => () => ({ left: left() - body.scrollLeft, right: left() + w - body.scrollLeft, top: 0, bottom: 40, width: w, height: 40 });
+  for (const [id, x] of [["a", 20], ["b", 250], ["ab", 120], ["c", 700]]) b.el(id).getBoundingClientRect = rect(() => x);
+  const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? b.win.requestAnimationFrame(f) : r()); f(); });
+  b.n.line(0); b.n.word(0, 1, 900);
+  let chalkAt = 20; b.ptr().getBoundingClientRect = rect(() => chalkAt, 30);
+  b.n.line(1); b.n.word(1, 4, 600); // die Kreide zieht den Pfeil nach (Klasse writing)
+  await frames(2);
+  b.n.rest(); // Pause
+  await frames(2);
+  body.scrollLeft = 400; // von Hand gerollt
+  await frames(6);
+  assert.equal(body.scrollLeft, 400, "der Rahmen bleibt, wo der Mensch ihn hinrollt");
+  body.scrollLeft = 0; chalkAt = 600;
+  b.n.resume();
+  await waitFor(() => body.scrollLeft > 200); // das Folgen läuft wieder
+  // von Hand gerollt, während die Kreide fährt: das Folgen hört auf
+  body.scrollLeft = 50; await frames(6);
+  assert.equal(body.scrollLeft, 50);
+  b.n.stop();
+});
+test("Nachprüfung W2: Die Markierung des angetippten Kastens übersteht eine lange Pause und endet erst nach ihrer Restzeit", (t) => {
+  const c = clock(t); const b = chalkBoard();
+  // Zeitgeber der Seite von Hand: fällige laufen erst, wenn der Test sie auslöst.
+  const timers = new Map(); let seq = 0;
+  b.win.setTimeout = (fn, ms) => { timers.set(++seq, { fn, ms }); return seq; };
+  b.win.clearTimeout = (id) => { timers.delete(id); };
+  const fire = (min) => { for (const [id, x] of [...timers]) if (x.ms >= min) { timers.delete(id); x.fn(); } };
+  b.n.line(0); b.n.word(0, 1, 900); b.n.line(1); b.n.line(2); b.n.line(3);
+  b.n.word(3, 1, 900); // Fahrt zu c, das Aufleuchten wartet die Fahrt ab
+  const hop = Number.parseInt(b.ptr().style.getPropertyValue("--hop"), 10);
+  assert.ok(b.el("c").classList.contains("tapped"));
+  c.add(100); b.n.rest();
+  c.add(60000); fire(1000); // eine Minute Pause: was noch offen ist, läuft ab
+  assert.ok(b.el("c").classList.contains("tapped"), "in der Pause bleibt die Markierung");
+  b.n.resume();
+  assert.ok(b.el("c").classList.contains("tapped"));
+  const left = [...timers.values()].map((x) => x.ms).filter((ms) => ms >= 1000);
+  assert.deepEqual(left, [hop + 900], "nach «Wiedergabe» läuft die Restzeit");
+  fire(1000);
+  assert.equal(b.el("c").classList.contains("tapped"), false);
   b.n.stop();
 });

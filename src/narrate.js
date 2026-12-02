@@ -144,9 +144,10 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
   // Schmale Fenster (Prüfung 13): Die Tafel ist breiter als ihr Rahmen. Rollte sie sofort zum Ziel, flöge die Kreide von ausserhalb herein;
   // bei einem langen Pfeil schriebe sie ausserhalb. Darum folgt der Rahmen der Kreide, solange sie fährt oder schreibt, und zeigt am Schluss das Ziel.
   // Nur mit Bewegung (story); ohne Fahrt (erster Auftritt, calm) rückt das Ziel wie bisher sofort in die Mitte.
-  let following = 0;
-  const unroll = () => { following++; };
+  let following = 0, held = null; // held: in der Pause angehaltenes Folgen { seen, rest }
+  const unroll = () => { following++; held = null; };
   function follow(seen, ms) {
+    held = null;
     const my = ++following, wrap = svg.parentNode, ptr = svg.querySelector("g.pointer"), raf = win?.requestAnimationFrame?.bind(win);
     if (svg.classList.contains("zoomed")) return; // hineingezoomt rollt nichts
     if (!raf || !ms || !ptr || !wrap || !(wrap.scrollWidth > wrap.clientWidth + 1)) { keepVisible(svg, seen); return; }
@@ -158,13 +159,16 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
       if (r.left < w.left + p) wrap.scrollLeft = Math.max(0, wrap.scrollLeft - (w.left + p - r.left));
       else if (r.right > w.right - p) wrap.scrollLeft += r.right - (w.right - p);
     };
-    let end = Date.now() + ms + 80, last = Date.now();
+    const end = Date.now() + ms + 80;
+    let mine = wrap.scrollLeft; // wohin der Rahmen zuletzt von hier gerollt wurde
     const step = () => {
       if (my !== following || !svg.isConnected) return;
       const t = Date.now();
-      if (svg.classList.contains("narr-paused")) end += t - last; // in der Pause steht auch die Kreide
-      last = t;
-      into(ptr.getBoundingClientRect?.(), 44);
+      // Pause: Die Kreide steht, also folgt auch nichts (Nachprüfung 13: sonst liess sich die Tafel in der Pause nicht von Hand rollen).
+      // «Wiedergabe» nimmt das Folgen mit der restlichen Zeit wieder auf.
+      if (svg.classList.contains("narr-paused")) { held = { seen, rest: Math.max(1, end - t) }; return; }
+      if (Math.abs(wrap.scrollLeft - mine) > 1) return; // von Hand gerollt: der Rahmen gehört dem Menschen
+      into(ptr.getBoundingClientRect?.(), 44); mine = wrap.scrollLeft;
       if (t < end || ptr.classList.contains("writing")) raf(step);
       else if (visible(seen)) { const r = seen.getBoundingClientRect?.(), w = wrap.getBoundingClientRect?.(); if (r && w && r.width <= w.width) into(r, 12); } // was nicht ganz hineinpasst (langer Pfeil), bleibt bei der Kreide
     };
@@ -314,7 +318,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     // Von aussen unterbrochen: die Kreide ruht, nichts bleibt eingefroren.
     settle() { if (plan) board.settle(); },
     // «Wiedergabe» nach der Pause: Strich und Kreide laufen weiter.
-    resume() { if (plan) board.resume(); },
+    resume() { if (!plan) return; const h = held; board.resume(); if (h && visible(h.seen)) follow(h.seen, h.rest); },
     stop() { unroll(); unsay(); board.stop(); },
   };
 }
