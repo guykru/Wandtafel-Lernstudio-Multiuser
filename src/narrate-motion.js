@@ -17,7 +17,8 @@ export function nearestAngle(prev, deg) {
   return prev + diff;
 }
 
-export function createMotion({ svg, textEl, chalk = () => "soft" }) {
+// now: Uhr in ms (für Tests); Fahrten der Kreide laufen wie ihr CSS-Übergang nach der Uhrzeit.
+export function createMotion({ svg, textEl, chalk = () => "soft", now = () => Date.now() }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, on = false, boxes = new Map(), flies = [];
   let at = null; // wo die Kreide zuletzt stand (für Dauer und Bogen der nächsten Fahrt)
@@ -28,7 +29,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   // CSS «ease-out» = cubic-bezier(0, 0, .58, 1): Fortschritt zur Zeit t (0 bis 1).
   const easeOut = (t) => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const s = (lo + hi) / 2; if (3 * (1 - s) * s * s * 0.58 + s * s * s < t) lo = s; else hi = s; } const s = (lo + hi) / 2; return 3 * (1 - s) * s * s + s * s * s; };
   const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const whereNow = () => { if (!trip || !at) return at; const t = (Date.now() - trip.t0) / trip.ms; if (!(t < 1)) return at; const k = inOut(Math.max(0, t)); return [trip.from[0] + (trip.to[0] - trip.from[0]) * k, trip.from[1] + (trip.to[1] - trip.from[1]) * k]; };
+  const whereNow = () => { if (!trip || !at) return at; const t = (now() - trip.t0) / trip.ms; if (!(t < 1)) return at; const k = inOut(Math.max(0, t)); return [trip.from[0] + (trip.to[0] - trip.from[0]) * k, trip.from[1] + (trip.to[1] - trip.from[1]) * k]; };
   const spot = (ptr) => { const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/.exec(ptr.getAttribute("transform") ?? ""); return m ? [Number(m[1]), Number(m[2])] : null; };
   let trace = null, taps = [], going = null, frozen = null; // going: laufende Fahrt auf einem Pfeil; frozen: in der Pause angehalten
   // Wo die Beschriftung eines Elements auf dem Bildschirm steht.
@@ -85,7 +86,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     const [, , x2, y2] = ends(seg);
     ptr.classList.add("writing");
     ptr.style.transition = `transform ${ms}ms linear`; put(ptr, x2, y2); at = [x2, y2]; trip = null;
-    going = { seg, from, ms, t0: Date.now() };
+    going = { seg, from, ms, t0: now() };
     trace = win?.setTimeout(() => { trace = null; going = null; ptr.classList.remove("writing"); ptr.style.transition = ""; }, ms) ?? null; // Strich fertig: die Kreide ruht am Pfeilende
   }
   // Lage der Kreide: Sie liegt hinter ihrer Spitze. Beim Antippen eines Kastens zeigt sie nach rechts unten aus ihm heraus;
@@ -111,7 +112,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     const [x1, y1] = ends(seg);
     ptr.style.transition = `transform ${hop}ms ease-out`;
     put(ptr, x1, y1); at = [x1, y1]; trip = null;
-    going = { seg, from: 0, ms: left, t0: null, start, hop, h0: Date.now() };
+    going = { seg, from: 0, ms: left, t0: null, start, hop, h0: now() };
     trace = win?.setTimeout(() => run(ptr, seg, 0, left), hop) ?? null;
   }
   // Pause: Strich, Paket und Kreide halten an (die Kreide dort, wo sie auf dem Pfeil gerade ist).
@@ -123,14 +124,14 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     if (chalkRect && turned && turned !== "none") chalkRect.style.transform = turned;
     // Das Aufleuchten des angetippten Kastens ist eine Animation und hält an; sein Zeitgeber hält darum mit an (Nachprüfung 13:
     // sonst war die Markierung nach einer längeren Pause weg, bevor die Kreide ankam).
-    for (const t of taps) { if (t.timer) { win?.clearTimeout(t.timer); t.timer = null; t.left = Math.max(0, t.until - Date.now()); } }
+    for (const t of taps) { if (t.timer) { win?.clearTimeout(t.timer); t.timer = null; t.left = Math.max(0, t.until - now()); } }
     const ptr = svg.querySelector("g.pointer");
     land(); // fliegende Wörter landen sofort (Prüfung 11: ein Übergang lässt sich nicht anhalten)
     // Fahrt zu einem Kasten: Die Kreide bleibt dort stehen, wo sie gerade ist (Prüfung 11; bisher fuhr sie in der Pause zu Ende).
     // Gemessen, nicht geschätzt (Prüfung 13): die Lage kommt aus dem laufenden Übergang. Bogen und Antippen sind Animationen und halten
     // mit der Klasse narr-paused von selbst an; nach der Pause laufen sie mit dem Rest der Fahrt weiter.
     if (!going && ptr && trip) {
-      const p = measured(ptr) ?? whereNow(), rest = Math.max(0, Math.round(trip.ms - (Date.now() - trip.t0)));
+      const p = measured(ptr) ?? whereNow(), rest = Math.max(0, Math.round(trip.ms - (now() - trip.t0)));
       hopFrozen = { to: trip.to, rest }; trip = null;
       if (!rest) ptr.querySelector(".lift")?.classList.remove("lifting");
       if (p) { ptr.style.transition = "none"; put(ptr, p[0], p[1]); at = p; }
@@ -144,28 +145,28 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     // Noch im Anflug (Prüfung 13): Die Kreide hält dort, wo sie unterwegs ist. Der Strich hat seine Wartezeit (--draw-wait) erst
     // zum Teil hinter sich; nach der Pause fährt die Kreide darum zuerst den Rest des Anflugs und zieht dann mit dem Strich.
     if (g.t0 === null) {
-      const t = clamp((Date.now() - g.h0) / g.hop, 0, 1), k = easeOut(t), p = measured(ptr) ?? (g.start ? [g.start[0] + (x1 - g.start[0]) * k, g.start[1] + (y1 - g.start[1]) * k] : [x1, y1]);
+      const t = clamp((now() - g.h0) / g.hop, 0, 1), k = easeOut(t), p = measured(ptr) ?? (g.start ? [g.start[0] + (x1 - g.start[0]) * k, g.start[1] + (y1 - g.start[1]) * k] : [x1, y1]);
       ptr.style.transition = "none"; put(ptr, p[0], p[1]); at = p;
       frozen = { seg: g.seg, from: 0, ms: g.ms, start: p, hop: Math.max(0, Math.round(g.hop * (1 - t))) };
       return;
     }
-    const f = Math.min(1, g.from + (1 - g.from) * ((Date.now() - g.t0) / g.ms));
+    const f = Math.min(1, g.from + (1 - g.from) * ((now() - g.t0) / g.ms));
     ptr.style.transition = "none"; put(ptr, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f);
-    frozen = { seg: g.seg, from: f, ms: Math.max(120, g.ms - (Date.now() - g.t0)) };
+    frozen = { seg: g.seg, from: f, ms: Math.max(120, g.ms - (now() - g.t0)) };
   }
   function thaw() {
     svg.classList.remove("narr-paused");
     // Nach der Pause dreht die Kreide vom angehaltenen Winkel zum Ziel weiter
     const turn = svg.querySelector("g.pointer rect.chalk"), deg = Number.parseFloat(turn?.getAttribute("data-deg") ?? "");
     if (turn && Number.isFinite(deg)) turn.style.transform = `rotate(${deg}deg)`;
-    for (const t of taps) { if (!t.timer && win) { t.until = Date.now() + t.left; t.timer = win.setTimeout(t.done, t.left); } }
+    for (const t of taps) { if (!t.timer && win) { t.until = now() + t.left; t.timer = win.setTimeout(t.done, t.left); } }
     const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
     // Angehaltene Fahrt zu einem Kasten: Die Kreide fährt den Rest des Wegs in der restlichen Zeit (Prüfung 13; bisher sprang sie ans Ziel).
     if (hopFrozen && ptr) {
       const { to, rest } = hopFrozen, from = at; hopFrozen = null;
       ptr.style.transition = rest ? `transform ${rest}ms cubic-bezier(.45, .05, .35, 1)` : "";
       put(ptr, to[0], to[1]); at = to;
-      if (rest && from) { trip = { from, to, t0: Date.now(), ms: rest }; hopTimer = win?.setTimeout(() => { hopTimer = null; ptr.style.transition = ""; }, rest) ?? null; if (!hopTimer) ptr.style.transition = ""; }
+      if (rest && from) { trip = { from, to, t0: now(), ms: rest }; hopTimer = win?.setTimeout(() => { hopTimer = null; ptr.style.transition = ""; }, rest) ?? null; if (!hopTimer) ptr.style.transition = ""; }
     }
     if (f && ptr && on) { if (f.hop > 0) approach(ptr, f.seg, f.ms, f.start, f.hop); else run(ptr, f.seg, f.from, f.ms); }
   }
@@ -214,12 +215,12 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
         ptr.style.setProperty("--tilt", `${clamp((to[0] - from[0]) * 0.04, -12, 12).toFixed(1)}deg`);
         lift.classList.remove("lifting"); void lift.getBoundingClientRect?.(); lift.classList.add("lifting");
       }
-      trip = hop && from && to ? { from, to, t0: Date.now(), ms: hop } : null;
+      trip = hop && from && to ? { from, to, t0: now(), ms: hop } : null;
       at = to;
       // Antippen: beim Ankommen (CSS wartet den Flug ab); die Klasse neu setzen, damit es jedes Mal läuft.
       ptr.classList.remove("tap"); void ptr.getBoundingClientRect?.(); ptr.classList.add("tap");
       const g = byId(svg, id);
-      if (g && win) { g.style.setProperty("--hop", `${hop}ms`); g.classList.add("tapped"); const t = { g, timer: null, until: Date.now() + hop + 1000, left: 0 }; t.done = () => { g.classList.remove("tapped"); g.style.removeProperty("--hop"); taps = taps.filter((x) => x !== t); }; t.timer = win.setTimeout(t.done, hop + 1000); taps.push(t); }
+      if (g && win) { g.style.setProperty("--hop", `${hop}ms`); g.classList.add("tapped"); const t = { g, timer: null, until: now() + hop + 1000, left: 0 }; t.done = () => { g.classList.remove("tapped"); g.style.removeProperty("--hop"); taps = taps.filter((x) => x !== t); }; t.timer = win.setTimeout(t.done, hop + 1000); taps.push(t); }
     },
     rest() { if (on) freeze(); else calm(); },
     resume() { thaw(); },
