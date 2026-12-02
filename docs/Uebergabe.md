@@ -16,13 +16,18 @@ Stand: 2.12.2026, nach Prüfung 15 (PR 92). Dieses Dokument sagt der nächsten S
 
 ## Stand
 
-- `main` nach PR 92 (Prüfung 15). Veröffentlicht ist Version `1796219312-d0dd` (PR 89); PR 92 ist noch nicht veröffentlicht.
-- Tests: 1781 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 92 (Prüfung 15). Veröffentlicht ist Version `1796223287-65bc` (PR 92).
+- Tests: 1781 (in Claude Code zweimal grün; beim Veröffentlichen 1 wackliger Test, siehe unten), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 
 ## Zu veröffentlichen
 
-- **PR 92** (Prüfung 15): alle geänderten Dateien in `src/` und `styles.css` seit `d1ff789` (`git diff --name-only d1ff789..<Merge von PR 92> -- src styles.css`). Danach im Projekt die Dokumente «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen.
+- Nichts offen (PR 92 am 2.12.2026 aus einem Chat veröffentlicht, Version `1796223287-65bc`; Projekt-Dokumente angeglichen).
+
+## Wackliger Test (beim Veröffentlichen von PR 92 gefunden)
+
+- `tests/pruefung13.test.js`, «Oberfläche 3: Schmale Fenster – der Rahmen folgt der Kreide und rollt nicht sofort zum Ziel» (Zeile ~508): scheitert im vollen Lauf und auch einzeln etwa jedes dritte Mal (`expected 384, actual 0` bei «solange die Kreide noch im Bild ist, rollt nichts»). Unter Last immer: `node --import ./tests/tools/last.mjs --test --test-name-pattern="rollt nicht sofort zum Ziel" tests/pruefung13.test.js`.
+- Ein Versuch, nur die Uhr (`Date.now`) im Test zu verlangsamen, reichte nicht (dann `actual 8`): Der Rahmen springt schon beim Auftrag `word(4, …)` zum Ziel. Ursache noch unklar (Verdacht: `follow` bekommt `ms` 0, z. B. weil `at` nach `calm()` fehlt, oder ein Zeitgeber aus `narrate-motion.js` endet zwischen den Bildern). Zuerst klären, ob nur der Test wackelt oder die App unter Last wirklich springt; dann beheben (Test oder App), mit Beleg unter Last.
 
 ## Hinweise für Prüfungen
 
@@ -41,4 +46,4 @@ Stand: 2.12.2026, nach Prüfung 15 (PR 92). Dieses Dokument sagt der nächsten S
 
 ## Nächstes Vorhaben
 
-Keines festgelegt. Prüfung 15 ist erledigt (PR 92).
+Den wackligen Test oben klären und beheben (kleiner Auftrag für Claude Code). Danach der Auftrag «Stimme ohne englischen Akzent» (Guy hat den Auftragstext).
