@@ -81,14 +81,16 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     const ok = arrows.length ? arrows.filter((a) => said.has(a.id)).length : [...mentioned(input.value, elements)].length;
     onDone?.({ step: index, sig: stepSig(lesson, index), hits: ok, total: all.length });
     update();
-    if (!sample || !arrows.length) { focusFirst(); return; }
+    focusFirst(); // «Fertig» ist weg: der Fokus bleibt bei den Knöpfen, auch solange Claude prüft (Prüfung 13)
+    if (!sample || !arrows.length) return;
     const mine = ++asking; msg.textContent = "Claude prüft deine Erklärung …";
     try {
       const r = await sample(buildExplainBoardPrompt({ lesson, stepIndex: index, text: input.value, language: ctx.languageOf?.(lesson) ?? "de", clear: ctx.clearMode?.() ?? false }), { modelTier: "default", cache: false });
       if (mine !== asking || !done) return;
       feedback = parseExplainBoard(r?.text, elements);
     } catch { /* ohne Rückmeldung von Claude bleibt die Auswertung der Tafel */ }
-    if (mine === asking && done) { update(); focusFirst(); }
+    // Nach der Antwort nur, wenn der Fokus hier liegt oder verloren ging – nie jemandem wegnehmen, der inzwischen anderswo tippt.
+    if (mine === asking && done) { const may = !doc.activeElement || doc.activeElement === doc.body || actions.contains(doc.activeElement); update(); if (may) focusFirst(); }
   };
   const focusFirst = () => actions.querySelector("button")?.focus?.();
   function update() {
@@ -120,9 +122,9 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     const missing = done && (arrows.length ? arrows.some((a) => !(verdict.has(a.id) ? verdict.get(a.id).ok : rel.has(a.id))) : elements.filter(named).some((e) => !said.has(e.id)));
     actions.replaceChildren(...[
       !done && input.value.trim() ? h("button", { type: "button", class: "primary", "data-act": "explain-board-done", text: "Fertig", onclick: () => { finish(); } }) : null,
-      missing ? h("button", { type: "button", class: "primary", "data-act": "explain-board-more", text: "Fehlendes ergänzen", onclick: () => { done = false; feedback = null; asking++; update(); input.focus?.(); const n = input.value.length; input.setSelectionRange?.(n, n); } }) : null,
+      missing ? h("button", { type: "button", class: "primary", "data-act": "explain-board-more", text: "Fehlendes ergänzen", onclick: (ev) => { if (ev?.detail > 1) return; /* Doppelklick auf «Fertig» verwirft die Rückmeldung nicht (Prüfung 13) */ done = false; feedback = null; asking++; update(); input.focus?.(); const n = input.value.length; input.setSelectionRange?.(n, n); } }) : null,
       done ? h("button", { type: "button", "data-act": "explain-board-step", text: "Schritt nochmals ansehen", onclick: () => goStep(index) }) : null,
-      input.value.trim() || done ? h("button", { type: "button", "data-act": "explain-board-new", text: "Neu", onclick: () => { input.value = ""; done = false; feedback = null; asking++; update(); input.focus?.(); } }) : null,
+      input.value.trim() || done ? h("button", { type: "button", "data-act": "explain-board-new", text: "Neu", onclick: (ev) => { if (ev?.detail > 1) return; input.value = ""; done = false; feedback = null; asking++; update(); input.focus?.(); } }) : null,
     ].filter(Boolean));
   }
   const picker = stepPicker(h, lesson, steps, (i) => { input.value = ""; done = false; feedback = null; asking++; pick(i); }, "explain-board-step-pick");

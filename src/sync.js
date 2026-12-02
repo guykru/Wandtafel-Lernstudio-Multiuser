@@ -1,5 +1,12 @@
 // Abgleich der Lektionen: was ein Snapshot der Datenbank für die offene Lektion und die Wandtafel bedeutet.
 // Neue Fassung (Fortschritt beginnt neu), Änderung aus einem anderen Fenster (Fortschritt bleibt), Teil-Aktualisierung, Löschen anderswo.
+// Welcher Schritt der neuen Fassung entspricht welchem der alten? Gesucht über Titel und Abzweigung (Kennung, sonst Frage);
+// gleiche Schritte der Reihe nach. null: den Schritt gibt es nicht mehr.
+const stepKey = (s) => `${s?.branch ? (s.branch.id ? `#${s.branch.id}` : `?${s.branch.question ?? ""}`) : ""}\u0001${s?.title ?? ""}`;
+export function stepMap(oldSteps, newSteps) {
+  const used = new Set(), to = Array.isArray(newSteps) ? newSteps : [];
+  return (Array.isArray(oldSteps) ? oldSteps : []).map((s) => { const k = stepKey(s), j = to.findIndex((n, x) => !used.has(x) && stepKey(n) === k); if (j < 0) return null; used.add(j); return j; });
+}
 export function createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
   // Was die Wandtafel von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
@@ -30,10 +37,13 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       const open = state.current?.id === l.id ? state.current : null;
       if (open && old === sig && !state.importing && !grown && !open.freshSwap) { // wartet eine neue Fassung, gehören die neuen Angaben zu ihr, nicht in die alte
         const fresh = validateLesson(l).lesson;
-        if (sideOf(fresh) !== sideOf(open.lesson)) {
+        const ownGuide = !!open.guideSaving && sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideOf(open.lesson); // die eigene Anleitung wird gerade gespeichert
+        if (sideOf(fresh) !== sideOf(open.lesson) && !ownGuide) {
           // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
+          // Nur die Anleitung «In der Praxis» ist neu (in einem anderen Fenster erzeugt): das ist keine Prüfung.
+          const onlyGuide = sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideOf(open.lesson);
           Object.assign(open.lesson, { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt });
-          const done = "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
+          const done = onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
           if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
             if (open.canRefresh?.() === false) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`);
@@ -51,20 +61,36 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       if (!edited) reset();
       if (edited && state.current?.id === l.id && where() === "#lektion") {
         const open = state.current, flash = "Die Lektion wurde in einem anderen Fenster bearbeitet.";
-        const reopen = () => { if (state.current?.id !== l.id) return; /* auch ein Entwurf ({...cur}) dieser Ansicht */ openLesson(l.id, { startAt: open.player?.position?.().index ?? open.startAt, flash }); }; // Position und Gesehenes bleiben
+        // Position und Gesehenes bleiben. Die Schritte können sich verschoben haben (Abzweigung, Bildschritt aus dem anderen Fenster):
+        // die Position wird in der neuen Fassung über Titel und Abzweigung gesucht, nicht über die alte Nummer (Prüfung 13).
+        const reopen = () => {
+          const cur = state.current; if (cur?.id !== l.id) return; // auch ein Entwurf ({...cur}) dieser Ansicht
+          const latest = state.lessons.find((x) => x.id === l.id) ?? l, map = stepMap(cur.lesson?.steps, latest.steps);
+          const at = cur.player?.position?.().index ?? cur.startAt;
+          let startAt = Number.isInteger(at) ? map[at] ?? null : undefined;
+          if (startAt === null) { startAt = 0; for (let i = at - 1; i >= 0; i--) if (Number.isInteger(map[i])) { startAt = map[i]; break; } } // den Schritt gibt es nicht mehr: der letzte davor
+          // Was während des Wartens gesehen wurde, zählt beim richtigen Schritt der neuen Fassung.
+          // Erst speichern, dann öffnen (Nachprüfung 13): die neue Ansicht liest den Fortschritt und zeigte die Schritte sonst als ungesehen.
+          const kept = [...(cur.heldSeen ?? [])].map((i) => map[i]).filter(Number.isInteger);
+          if (!kept.length) { openLesson(l.id, { startAt, flash }); return; }
+          Promise.allSettled(kept.map((i) => store.markSeen(l.id, i))).then(() => { if (state.current === cur) openLesson(l.id, { startAt, flash }); });
+        };
         // Wer zuhört oder tippt, wird nicht unterbrochen (Prüfung 12): die Änderung erscheint an der nächsten ruhigen Stelle.
         if (open.canRefresh?.() === false && open.tryIdle) {
+          open.waitingEdit = true; // bis dahin schreibt die alte Ansicht keinen Fortschritt mit ihren alten Schrittnummern (lesson-view.js)
           open.freshSwap = open.onIdle = () => { open.onIdle = null; open.freshSwap = null; reopen(); };
           open.notice?.(`${flash} Die Änderung erscheint, sobald du fertig bist.`); open.tryIdle();
         } else reopen();
       }
       else if (state.current?.id === l.id) {
-        const checked = validateLesson(l), fresh = { ...checked.lesson, id: l.id }, open = state.current;
-        // Was die Prüfung der neuen Fassung meldet, steht in der Meldezeile (Prüfung 10): unbrauchbar ist nie «Recherchierte Fassung ist da».
-        const flash = checked.problems.includes("Keine Schritte") || checked.problems.includes("Lektion unbrauchbar") ? "Die neue Fassung war unbrauchbar. Starte die Recherche nochmals."
-          : `${fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert."}${checked.problems.some((p) => p.startsWith("Zu viele Schritte")) ? " Sie war zu lang und wurde auf 16 Schritte gekürzt." : ""}`;
+        const open = state.current;
         const swap = () => {
           if (state.current?.id !== l.id) return; // auch ein Entwurf ({...cur}) dieser Ansicht (Nachprüfung 12)
+          // Erst jetzt lesen (Prüfung 13): Was seit dem Eintreffen dazukam (z. B. das Ergebnis der Prüfung «Aktuelle Probleme»), gehört zur neuen Fassung.
+          const checked = validateLesson(state.lessons.find((x) => x.id === l.id) ?? l), fresh = { ...checked.lesson, id: l.id };
+          // Was die Prüfung der neuen Fassung meldet, steht in der Meldezeile (Prüfung 10): unbrauchbar ist nie «Recherchierte Fassung ist da».
+          const flash = checked.problems.includes("Keine Schritte") || checked.problems.includes("Lektion unbrauchbar") ? "Die neue Fassung war unbrauchbar. Starte die Recherche nochmals."
+            : `${fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert."}${checked.problems.some((p) => p.startsWith("Zu viele Schritte")) ? " Sie war zu lang und wurde auf 16 Schritte gekürzt." : ""}`;
           if (waits) reset();
           stopCurrent();
           state.current = { id: l.id, lesson: fresh, play: false, player: null, flash };

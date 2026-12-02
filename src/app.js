@@ -268,7 +268,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
-  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? []]); // was eine Teil-Aktualisierung ändert
+  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? ""]); // was eine Teil-Aktualisierung ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
   const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
@@ -387,7 +387,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     await show(settingsCtx);
   }
 
-  const mapCtx = { signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
+  const mapCtx = { translator, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------

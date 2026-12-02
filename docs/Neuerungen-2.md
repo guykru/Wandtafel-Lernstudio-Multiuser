@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: Prüfung 12). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 2.12.2026 (zuletzt: Prüfung 13). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -112,3 +112,50 @@ Drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lekti
 - **Entscheid Guy:** Die App wird weiter in Chats im Projekt «Learning Tool» entwickelt, nicht in Claude Code. Grund: Claude Code kann diese App laut Dokumentation nicht veröffentlichen (mehrere Dateien, Datenbank, Claude-Aufrufe, Vorlesen); Programmieren ginge dort, Veröffentlichen und Projekt-Dokumente blieben hier.
 - **CLAUDE.md** im Repository: Arbeitsweise (Superpowers), Befehle, Veröffentlichen, feste Regeln der App, Dokumentation. Jeder Chat liest sie zu Beginn.
 - **Ein Chat pro grösserem Vorhaben:** Claude schreibt am Ende eine Übergabe ins Projekt-Dokument «Wandtafel Lernstudio – Übergabe» und gibt Guy einen Einstiegstext für den neuen Chat (Claude kann Chats nicht selbst anlegen).
+
+## Prüfung 13 (2.12.2026, PR 87)
+
+Drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lektion, Oberfläche und Kreide im echten Browser), danach ein unabhängiger Nachprüfer über den ganzen Branch. Kein kritischer Befund. Alle wichtigen und kleinen Befunde sind behoben, jeder mit einem Test (`tests/pruefung13.test.js`, 38 Tests; dazu drei angepasste ältere). Wo dieser Abschnitt älteren widerspricht, gilt dieser.
+
+**Kreide (vier bekannte Befunde und was der Browser zusätzlich zeigte)**
+- Die Kreide fährt, statt zu springen: Die Dauer der Fahrt (`--hop`) wird gesetzt, bevor etwas das Layout liest (`pointAt(…, { scroll: false })`, danach `keepVisible`). Vor einem Pfeil steht sie nicht mehr zuerst beim Zielkasten.
+- Pause im Anflug zum Pfeilanfang: Die Kreide hält unterwegs an; nach der Pause fährt sie zuerst den Rest des Anflugs und zieht dann mit dem Strich (vorher sprang sie an den Pfeilanfang und lief dem Strich voraus).
+- Pause mitten in einer Fahrt zwischen Kästen: Die Lage wird gemessen statt geschätzt, der Bogen («Im Bogen») hält mit an statt abzufallen, und nach «Wiedergabe» fährt die Kreide den Rest des Wegs in der restlichen Zeit (vorher sprang sie ans Ziel). Das Antippen und das Aufleuchten des Kastens kommen beim Ankommen, auch nach einer langen Pause.
+- Eine in der Pause angehaltene Fahrt gilt nach Schrittwechsel, Wiederholen, Tempo oder Stumm nicht mehr (kein Sprung zu einem alten Ziel). Wird die Wiedergabe in der Pause von aussen beendet, ruht die Kreide am Ziel.
+- **Schmale Fenster (390 px): Der Rahmen folgt der Kreide.** Solange sie fährt oder schreibt, rollt die Tafel so wenig wie nötig mit; am Schluss liegt das Ziel im Bild. Vorher rollte die Tafel sofort zum Ziel, die Kreide flog von ausserhalb herein und schrieb lange Pfeile ausserhalb. In der Pause folgt nichts; wer die Tafel von Hand rollt, behält sie dort. Ohne Bewegung (Ruhig) rückt das Ziel wie bisher sofort in die Mitte.
+- Hineingezoomt rollt nichts, und die Kreide geht nicht zu erwähnten Kästen ausserhalb des Ausschnitts.
+- Gemessen im echten Browser (Chrome, 1280 und 390 px, «Weich» und «Im Bogen», ganze Lektion mit geerbter Tafel, Abzweigung, Vorher/Nachher, Bildschritt, Zoom): keine Sprünge. Bei 390 px war die Kreide vorher rund 8,5 s je Durchlauf ausserhalb des Bildes, jetzt ein Bild lang (17 ms). «Ruhige Darstellung», Animationen aus und «Bewegung reduzieren»: in keinem Bild eine laufende Animation oder ein Übergang.
+
+**Daten und mehrere Fenster**
+- Wartet eine neue Fassung und trifft danach das Ergebnis der Prüfung «Aktuelle Probleme» ein, gehört es beim Tausch dazu (vorher fehlte es, und die nächste eigene Änderung löschte es).
+- Eigene Änderungen an den Schritten (Abzweigung, Markierung, Bildschritt) behalten, was ein anderes Fenster oder der Task daneben geschrieben hat: Anleitung «In der Praxis», aktuelle Probleme, Quellen (`store.saveEdit`). Eine Anleitung aus einem anderen Fenster erscheint in der offenen Lektion («Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt.»). «Neu erzeugen» und «Alle Lektionen erneuern» nehmen die Anleitung aus dem gespeicherten Stand.
+- Gesehene Schritte: Beim Speichern einer eigenen Änderung wird der gespeicherte Fortschritt unter der Sperre umgerechnet (`store.remapSeen`); was ein anderes Fenster inzwischen gesehen hat, bleibt.
+- Wartet eine Änderung aus einem anderen Fenster, schreibt die alte Ansicht keinen Fortschritt mit alten Schrittnummern mehr. Beim Erscheinen werden Position und inzwischen Gesehenes über Titel und Abzweigung dem richtigen Schritt zugeordnet (`stepMap`).
+- **«Alle Lektionen erneuern» lässt Lektionen mit eigenen Abzweigungen aus** (wie Lektionen mit eigenen Bildern) und sagt es in der Rückfrage. Vorher gingen angehängte Antworten ohne Hinweis verloren.
+- Einstellungen bei der ersten Nutzung (Dokument fehlt noch): Zwei Fenster überschreiben sich nicht mehr.
+- Sperrliste für Quellen: auch Kurzadressen (w.wiki, qr.ae), stackoverflow.co, die Übersetzungs-Umleitung von Google (…-wikipedia-org.translate.goog) und archivierte Kopien (web.archive.org) der gesperrten Seiten zählen nie als Beleg.
+- Tests: Die Test-Datenbank meldet eine Änderung nur noch der betroffenen Sammlung (wie die echte); vorher verdeckte sie Fehler im Abgleich.
+
+**Lernen und Üben**
+- Doppelklick: Der zweite Klick wählt im Störfall nicht in der nächsten Runde mit, verwirft bei «Tafel erklären» die Rückmeldung von Claude nicht, überspringt in der Fünf-Minuten-Runde keine zweite Aufgabe und deckt die nächste Antwort nicht auf (Wiederholen, Selbsttest, Fehlersuche, Runde).
+- Fokus bleibt nach «Lage neu beginnen», «Neuen Störfall erzeugen», «Nochmals versuchen», «Vergleichen», «Neu beginnen» und «Fertig» (auch solange Claude prüft); er wird niemandem weggenommen, der inzwischen anderswo tippt.
+- Solange «Als Abzweigung anhängen» speichert, sind «Verwerfen» und «Als Notiz speichern» gesperrt (vorher hiess es «verworfen», gespeichert war die Antwort trotzdem).
+- Karteikarten bei offenem Entwurf: «Zu Schritt …» zählt nach der gespeicherten Lektion.
+- «Bild hinzufügen» oder «Markierungen speichern» bei offener Antwort an der Tafel zeigt die passende Meldung («Häng die Antwort an der Tafel zuerst an oder verwirf sie.»), auch auf Englisch.
+- Fünf-Minuten-Runde auf Englisch: die Tafeln sind übersetzt. Englische Vergleichs-Karteikarte mit “” statt «».
+- **Abschlusskarte, Text geändert:** «Die … Karten dieser Lektion sind jetzt in der Wiederholung.» bzw. «Sollen die … Karten dieser Lektion in die Wiederholung kommen? (Modus «Lernen»)». Vorher stand «ab morgen», die Karten sind im Modus «Lernen» aber sofort fällig. Sollen neue Karten wirklich erst ab morgen kommen, wäre das eine Änderung des Verhaltens (Entscheid Guy offen).
+
+**Lektion und Oberfläche**
+- Lektionsende: kein Text «null» mehr; Zahl und Nummern der Schritte wie im Inhalt («Das waren die 5 Schritte», Abzweigung als «2a»).
+- Bildschritt: Nach «Weiter» auf einer Markierung oder → geht der Fokus zum Schritttitel statt verloren.
+- Zifferntasten 1–9 springen zur Nummer im Inhalt; Abzweigungen («2a») zählen nicht mit.
+
+**Nachprüfung (unabhängig):** kein kritischer Befund; behoben:
+- Schmale Fenster: In der Pause hielt der neue Folger die Tafel bei der Kreide fest (von Hand rollen ging nicht) und lief ohne Ende. Jetzt endet er in der Pause und nach einem Rollen von Hand; «Wiedergabe» nimmt ihn wieder auf.
+- Nach einer längeren Pause leuchtete der angetippte Kasten nicht mehr auf (der Zeitgeber lief in der Pause weiter). Er hält jetzt mit an.
+- Ein während des Wartens gesehener Schritt war gespeichert, die neu geöffnete Ansicht zeigte ihn aber als ungesehen. Jetzt wird zuerst gespeichert, dann geöffnet.
+- Tests: ein Test ohne Aussage korrigiert, feste Wartezeiten durch Warten auf das Ergebnis ersetzt.
+
+**Tests:** 1726 grün, zwei volle Läufe hintereinander.
+
+**Nicht gemessen:** echtes Browser-Vollbild, Systemstimme, Ablauf am Schrittende («Ablauf abspielen»), echte Touch-Geräte.

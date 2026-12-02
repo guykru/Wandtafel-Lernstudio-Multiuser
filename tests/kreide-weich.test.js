@@ -130,11 +130,19 @@ test("Der Zeiger wird nicht bei jedem Zeigen neu eingehängt (sonst startet der 
   assert.equal(svg.querySelector("g.pointer"), ptr);
   assert.match(ptr.getAttribute("transform"), /translate/);
 });
-test("Pause mitten im Bogen: die Kreide bleibt nicht schräg in der Luft hängen", () => {
+// Prüfung 13: Die Kreide hält seit Prüfung 11 mitten in der Fahrt an; der Bogen hält mit ihr an (statt in einem Bild abzufallen)
+// und läuft nach der Pause mit dem Rest der Fahrt weiter. Ist die Fahrt schon zu Ende, bleibt kein Bogen stehen.
+test("Pause mitten im Bogen: der Bogen hält mit der Kreide an; nach einer beendeten Fahrt bleibt keiner stehen", () => {
   const b = board("arc"); tour(b);
-  assert.ok(b.svg.querySelector("g.pointer .lift").classList.contains("lifting"));
+  const lift = b.svg.querySelector("g.pointer .lift");
+  assert.ok(lift.classList.contains("lifting"));
   b.n.rest();
-  assert.equal(b.svg.querySelector("g.pointer .lift").classList.contains("lifting"), false);
+  assert.ok(lift.classList.contains("lifting"), "angehalten, nicht abgefallen");
+  assert.ok(b.svg.classList.contains("narr-paused"));
+  b.n.resume();
+  const real = Date.now; Date.now = () => real() + 5000; // die Fahrt ist längst zu Ende
+  try { b.n.rest(); } finally { Date.now = real; }
+  assert.equal(lift.classList.contains("lifting"), false);
   b.n.stop();
 });
 test("Umkehr mitten in der Fahrt: die Dauer richtet sich nach dem wirklichen Standort, nicht nach dem letzten Ziel", () => {

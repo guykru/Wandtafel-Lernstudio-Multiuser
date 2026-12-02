@@ -2,7 +2,7 @@
 // story: mit Bewegung (Strich, aktive Kreide, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
 // classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Kreide, Flug …), steht in narrate-board.js.
 import { wordsOf, findWordBy } from "./word-sync.js";
-import { reveal, revealQuiet, pointAt } from "./scene.js";
+import { reveal, revealQuiet, pointAt, keepVisible } from "./scene.js";
 import { playAnim } from "./anim.js";
 import { createBoard } from "./narrate-board.js";
 
@@ -138,6 +138,50 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     appear(k, Infinity, 0, false, quiet);
     if (waiting?.k === k) tryAnim(0, true); // der Satz endete vor dem Wort: die Animation läuft trotzdem (kurz)
   }
+  // Kreide setzen: erst Ziel und Dauer der Fahrt (board.pointer), dann das Layout lesen (keepVisible). Umgekehrt berechnete der
+  // Browser den Stil mit der neuen Position und der alten Dauer, und die Kreide sprang (Prüfung 13).
+  // Schmale Fenster: beim Nachziehen bleibt der Pfeil im Bild, sonst das Element, auf das die Kreide zeigt.
+  // Schmale Fenster (Prüfung 13): Die Tafel ist breiter als ihr Rahmen. Rollte sie sofort zum Ziel, flöge die Kreide von ausserhalb herein;
+  // bei einem langen Pfeil schriebe sie ausserhalb. Darum folgt der Rahmen der Kreide, solange sie fährt oder schreibt, und zeigt am Schluss das Ziel.
+  // Nur mit Bewegung (story); ohne Fahrt (erster Auftritt, calm) rückt das Ziel wie bisher sofort in die Mitte.
+  let following = 0, held = null; // held: in der Pause angehaltenes Folgen { seen, rest }
+  const unroll = () => { following++; held = null; };
+  function follow(seen, ms) {
+    held = null;
+    const my = ++following, wrap = svg.parentNode, ptr = svg.querySelector("g.pointer"), raf = win?.requestAnimationFrame?.bind(win);
+    if (svg.classList.contains("zoomed")) return; // hineingezoomt rollt nichts
+    if (!raf || !ms || !ptr || !wrap || !(wrap.scrollWidth > wrap.clientWidth + 1)) { keepVisible(svg, seen); return; }
+    // So wenig rollen wie nötig, bis r mit etwas Rand im Rahmen liegt.
+    const into = (r, pad) => {
+      const w = wrap.getBoundingClientRect?.();
+      if (!w?.width || !r || !(r.width || r.height)) return;
+      const p = Math.max(0, Math.min(pad, (w.width - r.width) / 2));
+      if (r.left < w.left + p) wrap.scrollLeft = Math.max(0, wrap.scrollLeft - (w.left + p - r.left));
+      else if (r.right > w.right - p) wrap.scrollLeft += r.right - (w.right - p);
+    };
+    const end = Date.now() + ms + 80;
+    let mine = wrap.scrollLeft; // wohin der Rahmen zuletzt von hier gerollt wurde
+    const step = () => {
+      if (my !== following || !svg.isConnected) return;
+      const t = Date.now();
+      // Pause: Die Kreide steht, also folgt auch nichts (Nachprüfung 13: sonst liess sich die Tafel in der Pause nicht von Hand rollen).
+      // «Wiedergabe» nimmt das Folgen mit der restlichen Zeit wieder auf.
+      if (svg.classList.contains("narr-paused")) { held = { seen, rest: Math.max(1, end - t) }; return; }
+      if (Math.abs(wrap.scrollLeft - mine) > 1) return; // von Hand gerollt: der Rahmen gehört dem Menschen
+      into(ptr.getBoundingClientRect?.(), 44); mine = wrap.scrollLeft;
+      if (t < end || ptr.classList.contains("writing")) raf(step);
+      else if (visible(seen)) { const r = seen.getBoundingClientRect?.(), w = wrap.getBoundingClientRect?.(); if (r && w && r.width <= w.width) into(r, 12); } // was nicht ganz hineinpasst (langer Pfeil), bleibt bei der Kreide
+    };
+    step();
+  }
+  function show(target, how) {
+    pointAt(svg, target, { scroll: false });
+    board.pointer(target, how);
+    const arrow = now === "story" && how?.arrow ? how.arrow : null, seen = byId(svg, arrow || target);
+    if (!visible(seen)) { unroll(); return; }
+    const ptr = svg.querySelector("g.pointer");
+    follow(seen, now !== "story" ? 0 : arrow ? 300 : Number.parseFloat(ptr?.style.getPropertyValue("--hop") ?? "") || 0);
+  }
   // Zeiger: zum zuletzt erschienenen Element des Satzes, mit focus dorthin, sobald es dasteht.
   function point(k, fresh = [], rest) {
     const L = plan.lines[k];
@@ -146,16 +190,23 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     const target = f ?? last ?? (now === "story" && visible(byId(svg, aim)) ? aim : null); // die Kreide ruht nur auf etwas, das noch dasteht
     // story: einen eben erschienenen Pfeil zieht die Kreide nach (sein Strich läuft bis zum Satzende).
     const arrow = now === "story" ? fresh.find((id) => plan.byId.get(id)?.type === "arrow") ?? null : null;
-    if (target !== aim || arrow || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; pointAt(svg, target); board.pointer(target, { arrow, rest }); }
+    if (target !== aim || arrow || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; show(target, { arrow, rest }); }
+    else if (now === "story" && last && visible(byId(svg, last))) keepVisible(svg, byId(svg, last)); // die Kreide bleibt, wo sie ist: das Neue rückt trotzdem ins Bild
   }
+  // Hineingezoomt (Prüfung 13): Die Kreide geht nur zu Elementen, die ganz im Ausschnitt liegen – sonst verschwände sie hinter dem Rand.
+  const inZoom = (g) => {
+    if (!svg.classList.contains("zoomed")) return true;
+    const w = svg.parentNode?.getBoundingClientRect?.(), r = g?.getBoundingClientRect?.();
+    return !w || !r || !w.width || !r.width || (r.left >= w.left - 1 && r.right <= w.right + 1 && r.top >= w.top - 1 && r.bottom <= w.bottom + 1);
+  };
   // story: Das Wort nennt ein Element, das schon dasteht – die Kreide fliegt hin und tippt es an.
   function mention(k, w) {
     // Auch ein Wort, das die Stimme nicht einzeln gemeldet hat, zählt (die jüngste offene Erwähnung); jede nur einmal.
     const open = (plan.lines[k]?.mentions ?? []).filter((x) => x.at <= w && !mentioned.has(`${k}:${x.at}`));
     for (const x of open) mentioned.add(`${k}:${x.at}`);
-    const m = open.filter((x) => visible(byId(svg, x.id))).at(-1);
+    const m = open.filter((x) => visible(byId(svg, x.id)) && inZoom(byId(svg, x.id))).at(-1);
     if (!m) return;
-    aim = m.id; pointAt(svg, m.id); board.pointer(m.id);
+    aim = m.id; show(m.id);
   }
   // Die Animation eines Satzes läuft, sobald ihr Ziel dasteht: Zustand, Zähler, Vorher/Nachher an ihrem Element,
   // «flow» sobald die Pfeile dieses Satzes erschienen sind (andere müssen nur sichtbar sein, wie bisher) – dann über den Rest des Satzes.
@@ -205,7 +256,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
   return {
     // Neuer Schritt (nach dem Zeichnen und dem Text): Plan, Farbtöne, Wörter.
     prepare(step, elements, image = false) {
-      board.reset();
+      unroll(); board.reset();
       cur = -1; spans = []; said = []; shown = new Set(); mentioned = new Set(); aim = null; replaying = false; waiting = null;
       svg.ownerDocument?.documentElement?.classList.toggle("narr-calm", resolve() === "calm"); // auch auf Bildschritten: von Hand gewähltes «Ruhig» heisst keine Bewegung
       now = image ? "classic" : resolve();
@@ -267,7 +318,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     // Von aussen unterbrochen: die Kreide ruht, nichts bleibt eingefroren.
     settle() { if (plan) board.settle(); },
     // «Wiedergabe» nach der Pause: Strich und Kreide laufen weiter.
-    resume() { if (plan) board.resume(); },
-    stop() { unsay(); board.stop(); },
+    resume() { if (!plan) return; const h = held; board.resume(); if (h && visible(h.seen)) follow(h.seen, h.rest); },
+    stop() { unroll(); unsay(); board.stop(); },
   };
 }
