@@ -48,7 +48,7 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
     keep.disabled = true; cur.draft = null;
     cur.flash = attachedText(labels, mine[0].title);
     cur.focusPlay = true; // der Neuaufbau gibt den Fokus der Wiedergabe (lesson-view.js)
-    try { await saveEdited(lesson.steps, d.at, (i) => i); }
+    try { await saveEdited(lesson.steps, d.at, (i) => i, (i) => (i >= d.at ? i + d.n : i)); } // gespeicherter Fortschritt: Schritte ab der Einfügestelle rücken nach hinten
     catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.disabled = false; say(messageOf(e)); }
   } });
   const drop = h("button", { type: "button", "data-act": "branch-drop", text: "Verwerfen", onclick: () => {

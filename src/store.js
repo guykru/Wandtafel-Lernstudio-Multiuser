@@ -378,6 +378,25 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       });
     },
     // Die Anleitung «In der Praxis» kommt in die Fassung, die jetzt gespeichert ist – nicht in die, die beim Öffnen galt.
+    // Eigene Änderung an den Schritten speichern (Abzweigung, Markierung, Bildschritt). Was ein anderes Fenster oder der Task
+    // inzwischen daneben geschrieben hat (Anleitung, «Aktuelle Probleme», Quellen), kommt aus dem frisch gelesenen Stand (Prüfung 13).
+    async saveEdit(lesson) {
+      if (!ready) NO_DB();
+      const fresh = await one(`lessons/${lesson.id}`), side = {};
+      for (const k of ["issues", "practice", "sources", "checkedAt"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k];
+      const full = { ...lesson, ...side };
+      await saveLesson(full);
+      return full;
+    },
+    // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen: aus dem unter der Sperre frisch gelesenen Stand
+    // (was ein anderes Fenster inzwischen gesehen hat, bleibt), dazu die eigenen (schon umgerechnet). count: Zahl der Schritte danach.
+    remapSeen(lessonId, remap, own = [], count = Infinity) {
+      return inTurn(lessonId, async () => {
+        if (!ready) return;
+        const ok = (i) => Number.isInteger(i) && i >= 0 && i < count;
+        await writeProgress(lessonId, (p) => ({ seen: [...new Set([...(Array.isArray(p?.seen) ? p.seen : []).map(remap), ...own].filter(ok))].sort((a, b) => a - b), lastVisit: now().toISOString() }));
+      });
+    },
     async saveGuide(id, guide, via) {
       if (!ready) NO_DB();
       const fresh = await one(`lessons/${id}`);
@@ -518,6 +537,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const ref = db.doc("settings/main"), cur = await one("settings/main");
       const flat = Object.values(patch).every((v) => !v || typeof v !== "object" || Array.isArray(v));
       if (cur && flat) { try { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? cur), ...patch }; } catch (e) { if (!gone(e)) throw e; } }
+      // Das Dokument fehlt noch (erste Nutzung): unter der kurzen Sperre anlegen. Hat es ein anderes Fenster im selben Moment
+      // angelegt, kommt nur das eigene Feld dazu, statt dessen Änderung mit Standardwerten zu überschreiben (Prüfung 13).
+      if (!cur && flat) return locked(ref, async () => {
+        const again = await one("settings/main");
+        if (again) { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...again, ...patch }; }
+        const made = { ...DEFAULT_SETTINGS, ...patch }; await ref.set(clone(made)); return made;
+      });
       const next = { ...DEFAULT_SETTINGS, ...(cur ?? {}), ...patch }; await ref.set(clone(next)); return next; }); },
     async enqueue(item, text) {
       if (!ready) NO_DB();

@@ -7,18 +7,21 @@ const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld ge
 
 // queued: Claude-Wissen und Recherche (eigene Unterlagen und Websites würden zur Web-Recherche über ihr Thema), ohne wartende.
 // now: nur Schnellversionen aus Claude-Wissen (recherchierte verlören ihre Quellen).
-// Nie: Lektionen mit eigenen Bildern (sie würden ersetzt) und Lektionen, die gerade entstehen.
+// Nie: Lektionen mit eigenen Bildern oder eigenen Abzweigungen (sie würden ersetzt) und Lektionen, die gerade entstehen.
 // Ein Entwurf mit building, älter als 15 Minuten, ist hängengeblieben (Fenster mitten im Entstehen geschlossen, wie in live-create.js) und wird erneuert (Prüfung 12).
 const STALE = 15 * 60000;
+const hasBranches = (l) => Array.isArray(l?.steps) && l.steps.some((s) => !!s?.branch);
 export function renewPlan(lessons, { pending = () => null, building = () => false, now = () => Date.now() } = {}) {
   const busy = (l) => { if (!l.building) return false; const t = Date.parse(l.buildingAt ?? ""); return !Number.isFinite(t) || now() - t < STALE; }; // ohne Zeitpunkt: vorsichtshalber «entsteht»
   const list = (Array.isArray(lessons) ? lessons : []).filter((l) => !busy(l) && !building(l.id));
   const skippedImages = list.filter(hasImages);
-  const free = list.filter((l) => !hasImages(l));
+  // Auch eigene Abzweigungen (Antworten auf eigene Fragen, als Schritte angehängt) würden ersetzt (Prüfung 13).
+  const skippedBranches = list.filter((l) => !hasImages(l) && hasBranches(l));
+  const free = list.filter((l) => !hasImages(l) && !hasBranches(l));
   return {
     queued: free.filter((l) => ["claude", "research"].includes(kind(l)) && !pending(l.id)),
     now: free.filter((l) => kind(l) === "claude" && !isResearched(l) && l.status !== "researched" && !pending(l.id)), // eine herabgestufte Recherche wird nicht «sofort» aus Claude-Wissen ersetzt
-    skippedImages,
+    skippedImages, skippedBranches,
     skippedOwn: free.filter((l) => ["document", "website"].includes(kind(l))),
   };
 }
@@ -31,7 +34,7 @@ export async function renewQueued(lessons, { enqueue, start, base = () => ({}) }
 }
 
 // Ist die Lektion noch dieselbe wie in der Momentaufnahme? Sonst überspringen (gelöscht, anderswo geändert, neue Bilder, inzwischen recherchiert).
-const same = (old, cur) => !!cur && !hasImages(cur) && !!cur.building === !!old.building && !isResearched(cur) && String(cur.editedAt ?? "") === String(old.editedAt ?? "") && JSON.stringify(cur.steps ?? []) === JSON.stringify(old.steps ?? []);
+const same = (old, cur) => !!cur && !hasImages(cur) && !hasBranches(cur) && !!cur.building === !!old.building && !isResearched(cur) && String(cur.editedAt ?? "") === String(old.editedAt ?? "") && JSON.stringify(cur.steps ?? []) === JSON.stringify(old.steps ?? []);
 
 // Nacheinander, eine Lektion nach der anderen. fresh(id): die Lektion, wie sie jetzt ist (vor dem Erzeugen und vor dem Speichern geprüft).
 // cancelled(): nach der laufenden Lektion aufhören. Ein Fehler (z. B. Limit oder Speichern) beendet den Lauf.
@@ -47,9 +50,11 @@ export async function renewNow(lessons, { generate, save, resetProgress, fresh =
     try { r = await generate(old); } catch (e) { return result({ error: e }); }
     // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht (wie bei «Neu erzeugen»).
     if (r.incomplete || (r.noAppendix && (old.cards?.length || old.terms?.length))) { kept++; continue; }
-    if (skip(old.id) || !same(old, await fresh(old.id))) { skipped++; continue; } // während des Erzeugens gelöscht oder geändert
+    const cur = await fresh(old.id);
+    if (skip(old.id) || !same(old, cur)) { skipped++; continue; } // während des Erzeugens gelöscht oder geändert
     const full = { ...r.lesson, id: old.id };
-    if (old.practice?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: old.practice.guide, guideVia: old.practice.guideVia };
+    const guided = cur.practice?.guide?.length ? cur.practice : old.practice; // die Anleitung aus dem Stand von jetzt (inzwischen erzeugt: sie bleibt)
+    if (guided?.guide?.length) full.practice = { requirements: [], pitfalls: [], ...(full.practice ?? {}), guide: guided.guide, guideVia: guided.guideVia };
     try { await save(full); await resetProgress(old.id); } catch (e) { return result({ error: e }); }
     done++;
   }
@@ -93,6 +98,7 @@ export function renewBox(ctx) {
       "Der geplante Task recherchiert alle wartenden Lektionen in einem Lauf, eine nach der anderen. Das braucht viel Claude-Kontingent; ist es aufgebraucht, arbeitet ein weiterer Lauf den Rest ab (Einstellungen → «Recherche-Task» → «Jetzt abarbeiten»).",
       "Gesehene Schritte beginnen danach neu, der Kartenstand bleibt.",
       p.skippedImages.length ? (p.skippedImages.length === 1 ? "1 Lektion mit eigenen Bildern bleibt, wie sie ist." : `${p.skippedImages.length} Lektionen mit eigenen Bildern bleiben, wie sie sind.`) : "",
+      p.skippedBranches.length ? (p.skippedBranches.length === 1 ? "1 Lektion mit eigenen Abzweigungen bleibt, wie sie ist." : `${p.skippedBranches.length} Lektionen mit eigenen Abzweigungen bleiben, wie sie sind.`) : "",
       p.skippedOwn.length ? (p.skippedOwn.length === 1 ? "1 Lektion aus einer eigenen Unterlage oder Website bleibt, wie sie ist." : `${p.skippedOwn.length} Lektionen aus eigenen Unterlagen oder Websites bleiben, wie sie sind.`) : ""], async () => {
       queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
       try {
@@ -105,7 +111,7 @@ export function renewBox(ctx) {
     const p = plan();
     msg.textContent = "";
     confirm([`${n(p.now.length, "Schnellversion", "Schnellversionen")} neu erzeugen?`, "Das braucht dein Claude-Kontingent und läuft, solange dieses Fenster offen ist.",
-      "Gesehene Schritte beginnen neu, der Kartenstand bleibt.", "Recherchierte Lektionen, eigene Unterlagen und Lektionen mit eigenen Bildern bleiben, wie sie sind."], () => start(), nowBtn);
+      "Gesehene Schritte beginnen neu, der Kartenstand bleibt.", "Recherchierte Lektionen, eigene Unterlagen und Lektionen mit eigenen Bildern oder Abzweigungen bleiben, wie sie sind."], () => start(), nowBtn);
   });
   // Zeigt das Ergebnis; false, wenn dieser Kasten nicht mehr angezeigt wird (dann zeigt es der nächste).
   const fill = (r) => {
