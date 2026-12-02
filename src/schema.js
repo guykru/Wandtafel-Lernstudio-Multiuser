@@ -325,10 +325,13 @@ export function sceneOf(lesson, index) {
   let j = index;
   // Ein gewöhnlicher Schritt zeichnet auf der Tafel des letzten gewöhnlichen weiter: Bildschritte und Abzweigungen (3a) dazwischen überspringt er
   // (Prüfung 11: bisher wurde er beim Anhängen flachgelegt, und die geerbte Tafel blieb bis zum Schrittende versteckt).
-  const main = !step.branch;
+  // Prüfung 12: je Glied neu entschieden. Eine Abzweigung baut auf der Abzweigung derselben Frage direkt davor auf, sonst auf dem gewöhnlichen Schritt;
+  // Abzweigungen anderer Fragen (2a vor einer zweiten Frage zu Schritt 2) zählen nicht.
   while (steps[j]?.builds) {
+    const q = steps[j].branch ? steps[j].branch.question : null;
     let k = j - 1;
-    while (k >= 0 && (steps[k].image || (main && steps[k].branch))) k--;
+    while (k >= 0 && steps[k].image) k--;
+    if (k >= 0 && steps[k].branch && (q === null || steps[k].branch.question !== q)) while (k >= 0 && (steps[k].image || steps[k].branch)) k--;
     if (k < 0) break;
     chain.unshift(steps[k]); j = k;
   }
@@ -412,14 +415,15 @@ export function validateLesson(raw) {
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   // Wie in sceneOf: Eine Abzweigung (3a) baut auf dem Schritt direkt davor auf, ein gewöhnlicher Schritt auf dem letzten gewöhnlichen
   // (Abzweigungen dazwischen zählen nicht; Nachprüfung 11: sonst fielen beim Neueinlesen Pfeile und Elemente des Folgeschritts weg).
-  let board = null, mainBoard = null;
+  let board = null, mainBoard = null, prevQ = null;
   // Vor dem Prüfen begrenzt (Prüfung 9): sonst kostet eine Datei mit tausenden weiterzeichnenden Schritten Minuten.
   const rawSteps = arr(r.steps);
   if (rawSteps.length > MAX_STEPS) problems.push(`Zu viele Schritte, auf ${MAX_STEPS} gekürzt`);
   let steps = rawSteps.slice(0, MAX.raw).map((s, i) => {
     // Weiterzeichnen hat eine Grenze: steht schon zu viel an der Tafel, beginnt der Schritt mit leerer Tafel.
     const isBranch = isObj(s) && isObj(s.branch) && !!plain(s.branch.question).trim(); // gleiche Regel wie in cleanStep
-    const under = isBranch ? board : mainBoard;
+    const q = isBranch ? cut(plain(s.branch.question).trim(), 300) : null;
+    const under = isBranch && prevQ === q ? board : mainBoard; // wie in sceneOf
     const full = isObj(s) && s.builds === true && !!under && under.ids.size >= MAX.board;
     if (full) problems.push(`Schritt ${i + 1}: Tafel voll, beginnt neu`);
     const st = cleanStep(s, i, problems, isObj(s) && s.builds === true && !full ? under : null, lang);
@@ -431,6 +435,7 @@ export function validateLesson(raw) {
         boxes: new Set([...(st.builds ? under.boxes : []), ...own.filter((e) => e.type === "box").map((e) => e.id)]),
       };
       if (!st.branch) mainBoard = board;
+      prevQ = st.branch ? st.branch.question : null;
     }
     return st;
   }).filter(Boolean);

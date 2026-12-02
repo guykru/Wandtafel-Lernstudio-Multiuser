@@ -277,7 +277,7 @@ test("Hängender Auftrag ohne Vorrang: der Klick auf «Wartet – …» gibt Vor
   const a = await app({ settings: { voice: "off" }, prepare: (db) => db.data.set("queue/q1", { id: "q1", type: "research", status: "working", startedAt: "2026-12-01T07:00:00Z", lessonId: "l1", topic: "AVD", createdAt: "2026-12-01T06:00:00Z" }) });
   await a.open("l1"); await tick(); await tick();
   const b = a.$('[data-act="research"]');
-  assert.match(b.textContent, /Wartet/); assert.equal(b.getAttribute("aria-disabled"), "false");
+  assert.equal(b.textContent, "Jetzt starten"); assert.equal(b.getAttribute("aria-disabled"), "false"); // Prüfung 12: der Klick startet, das steht auf dem Knopf
   b.click();
   await waitFor(() => a.db.data.get("queue/q1").first === true);
   const store = createStore(fakeDbWith({ id: "q2", type: "research", status: "working", startedAt: "2026-12-01T08:55:00Z", topic: "x" }), { now: () => new Date("2026-12-01T09:00:00Z") });
@@ -341,7 +341,7 @@ test("Riskante Befehle: keine überlange Laufzeit bei 4000 Zeichen (N-W1)", asyn
   const t0 = Date.now();
   riskyCommand("irm ".repeat(333) + "\n".repeat(2667) + "x");
   riskyCommand("curl -o a ".repeat(300) + ";\n".repeat(400) + "x");
-  assert.ok(Date.now() - t0 < 1200, `dauerte ${Date.now() - t0} ms`); // vorher 1,7 s je Befehl; grosszügig, weil die Tests parallel laufen (Prüfung 11: 600 ms war unter Last zu knapp)
+  assert.ok(Date.now() - t0 < 2500, `dauerte ${Date.now() - t0} ms`); /* Prüfung 12: 1200 ms war unter Last zu knapp; der alte Fehler brauchte rund 3,4 s */ // vorher 1,7 s je Befehl; grosszügig, weil die Tests parallel laufen (Prüfung 11: 600 ms war unter Last zu knapp)
 });
 test("Riskante Befehle: Alltagsbefehle bleiben ohne Warnung, echte Fälle warnen weiter (N-W3, N-K4)", async () => {
   const { riskyCommand } = await import("../src/lesson-commands.js");

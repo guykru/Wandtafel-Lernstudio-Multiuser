@@ -45,8 +45,10 @@ export function renderSelftest(el, cards, { picks = [], learn = false, onRate = 
     const next = (ok) => { if (learn) { onRate(queue[at], ok); if (ok) known++; } at++; show(); };
     const reveal = btn("Antwort zeigen", "selftest-show", () => {
       a.hidden = false; reveal.hidden = true;
-      if (learn) bar.append(btn("Gewusst", "selftest-known", () => next(true)), btn("Nochmals", "selftest-again-card", () => next(false)));
-      else bar.append(btn(at + 1 < queue.length ? "Nächste Frage" : "Fertig", "selftest-next", () => next(true)));
+      // Der zweite Klick eines Doppelklicks auf «Antwort zeigen» trifft den Knopf an derselben Stelle und zählt nicht (Prüfung 12).
+      const once = (fn) => (ev) => { if (ev?.detail > 1) return; fn(); };
+      if (learn) bar.append(btn("Gewusst", "selftest-known", once(() => next(true))), btn("Nochmals", "selftest-again-card", once(() => next(false))));
+      else bar.append(btn(at + 1 < queue.length ? "Nächste Frage" : "Fertig", "selftest-next", once(() => next(true))));
       a.focus?.();
     });
     bar.appendChild(reveal);

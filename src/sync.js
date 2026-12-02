@@ -47,8 +47,17 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       const edited = grown || (!!edit && edit !== wasEdit);
       const reset = () => store.resetProgress(l.id).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
       const waits = !edited && state.current?.id === l.id && where() === "#lektion" && state.current.canRefresh?.() === false && !!state.current.tryIdle; // die neue Fassung wartet: der Fortschritt beginnt erst mit ihr neu
-      if (!edited && !waits) reset();
-      if (edited && state.current?.id === l.id && where() === "#lektion") openLesson(l.id, { startAt: state.current.player?.position?.().index ?? state.current.startAt, flash: "Die Lektion wurde in einem anderen Fenster bearbeitet." }); // Position und Gesehenes bleiben
+      // Wartet die neue Fassung, beginnt der Fortschritt trotzdem gleich neu (Prüfung 12: wer zuerst eine andere Lektion öffnet, behielte sonst den alten Stand) und beim Erscheinen nochmals.
+      if (!edited) reset();
+      if (edited && state.current?.id === l.id && where() === "#lektion") {
+        const open = state.current, flash = "Die Lektion wurde in einem anderen Fenster bearbeitet.";
+        const reopen = () => { if (state.current !== open) return; openLesson(l.id, { startAt: open.player?.position?.().index ?? open.startAt, flash }); }; // Position und Gesehenes bleiben
+        // Wer zuhört oder tippt, wird nicht unterbrochen (Prüfung 12): die Änderung erscheint an der nächsten ruhigen Stelle.
+        if (open.canRefresh?.() === false && open.tryIdle) {
+          open.freshSwap = open.onIdle = () => { open.onIdle = null; open.freshSwap = null; reopen(); };
+          open.notice?.(`${flash} Die Änderung erscheint, sobald du fertig bist.`); open.tryIdle();
+        } else reopen();
+      }
       else if (state.current?.id === l.id) {
         const checked = validateLesson(l), fresh = { ...checked.lesson, id: l.id }, open = state.current;
         // Was die Prüfung der neuen Fassung meldet, steht in der Meldezeile (Prüfung 10): unbrauchbar ist nie «Recherchierte Fassung ist da».

@@ -7,6 +7,10 @@ import { sceneOf } from "./schema.js";
 export const MAX_NOTES = 40;
 export const MAX_OWN_CARDS = 40;
 const NOTE_TEXT = 2000, CARD_TEXT = 400;
+// Zu langer Kartentext endet an einer Satzgrenze, sonst an einem Wortende mit «…» (Prüfung 12: bisher mitten im Wort).
+const cardText = (s) => { const t = s.trim(); if (t.length <= CARD_TEXT) return t; const head = t.slice(0, CARD_TEXT);
+  const dot = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? ")); if (dot >= CARD_TEXT / 2) return head.slice(0, dot + 1);
+  const sp = head.lastIndexOf(" ", CARD_TEXT - 1); return `${head.slice(0, sp > CARD_TEXT / 2 ? sp : CARD_TEXT - 1).trimEnd()}…`; };
 const str = (v) => (typeof v === "string" ? v : "");
 const arr = (v) => (Array.isArray(v) ? v : []);
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -78,7 +82,7 @@ export function cleanExtras(raw) {
   }));
   const cardKeys = new Set(); // zwei eigene Karten mit gleicher Vorderseite teilten sich Stand und Löschen: nur die erste bleibt
   const cards = arr(r.cards).filter((c) => isObj(c) && str(c.front).trim() && str(c.back).trim())
-    .map((c) => ({ front: c.front.trim().slice(0, CARD_TEXT), back: c.back.trim().slice(0, CARD_TEXT), ...(typeof c.from === "string" && /^c_[0-9a-f]{8}$/.test(c.from) ? { from: c.from } : {}) })) // from: geänderte Fassung dieser Karte der Lektion
+    .map((c) => ({ front: cardText(c.front), back: cardText(c.back), ...(typeof c.from === "string" && /^c_[0-9a-f]{8}$/.test(c.from) ? { from: c.from } : {}) })) // from: geänderte Fassung dieser Karte der Lektion
     .filter((c) => { const k = cardKey(c); if (cardKeys.has(k)) return false; cardKeys.add(k); return true; }).slice(0, MAX_OWN_CARDS);
   const hidden = [...new Set(arr(r.hidden).filter((k) => typeof k === "string" && /^c_[0-9a-f]{8}$/.test(k)))].slice(0, 200);
   const quiz = cleanQuiz(r.quiz);

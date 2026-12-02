@@ -51,7 +51,7 @@ test("Lernhilfen lassen sich in den Einstellungen einzeln abschalten", async () 
   a.$("#set-aidTrouble").checked = false; a.$("#set-aidExplain").checked = false; a.$("#set-aidQuiz").checked = false;
   a.$("#set-aidTrouble").dispatchEvent(new a.win.Event("change", { bubbles: true })); await tick(40);
   assert.equal(db.data.get("settings/main").aidTrouble, false); assert.equal(db.data.get("settings/main").aidExplain, false);
-  assert.equal(db.data.get("settings/main").aidMixed, true);
+  assert.notEqual(db.data.get("settings/main").aidMixed, false); // Prüfung 12: nur das Geänderte wird geschrieben, der Standard bleibt
   a.win.location.hash = "#karte"; await tick(30);
   await openL1(a.$, a.win);
   assert.equal(a.$("#trouble").hidden, true); assert.equal(a.$("#explain").hidden, true);

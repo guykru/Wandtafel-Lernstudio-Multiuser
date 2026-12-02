@@ -6,6 +6,7 @@ import { setQuiz, setIncident, setDrill } from "./extras.js";
 import { canIncident, generateIncident, renderIncident, fitIncident } from "./incident.js";
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { renderExplainBoard } from "./explain-board.js";
+import { stepLabel } from "./branch-view.js";
 
 // goStep(i): öffnet Schritt i der Lektion. Liefert { nodes, sync }: die aufklappbaren Bereiche und sync(), das sie nach Modus und Einstellungen
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
@@ -42,7 +43,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
         if (!onLesson(cur) || !result.isConnected) return;
         msg.textContent = "";
         result.replaceChildren(...[list("Das stimmt", f.right, "ok"), list("Das fehlt noch", f.gaps, "gap"), list("Das stimmt so nicht", f.wrong, "bad"),
-          f.step !== null ? h("p", {}, h("button", { type: "button", "data-act": "explain-step", onclick: () => goStep(f.step) }, h("span", { text: `Schritt ${f.step + 1} nochmals ansehen` }))) : null].filter(Boolean));
+          f.step !== null ? h("p", {}, h("button", { type: "button", "data-act": "explain-step", onclick: () => goStep(f.step) }, h("span", { text: `Schritt ${stepLabel(lesson, f.step)} nochmals ansehen` }))) : null].filter(Boolean));
       } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { send.disabled = false; }
     } });
     const box = h("details", { id: "explain", class: "selftest" }, h("summary", { text: "Erklär es selbst" }),
@@ -118,7 +119,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
     let busy = false;
     const stored = () => fitIncident(extrasOf(cur.id).incident, lesson);
-    const show = () => { const inc = stored(); msg.textContent = ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) changeExtras(cur.id, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())).catch(() => {}); } }); };
+    const show = () => { const inc = stored(); const x = extrasOf(cur.id); msg.textContent = inc && x.incidentSig && signature && x.incidentSig !== signature(lesson) ? "Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz." : ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) changeExtras(cur.id, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())).catch(() => {}); } }); };
     const make = async (replace = false) => {
       if (busy || !aid("aidIncident")) return;
       busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";

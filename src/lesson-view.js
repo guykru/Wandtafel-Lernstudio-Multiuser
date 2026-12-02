@@ -17,7 +17,7 @@ import { renderScene, revealAll } from "./scene.js"; import { settle } from "./a
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
 let offMenu = null;
 
@@ -260,7 +260,7 @@ export function showLesson(ctx) {
   const notes = notesPart(ctx, cur, saved, { onChange: (n) => tabs.dot("ask", n > 0), goStep: (i) => toStep(toDraft(i)) });
   const selfBox = selftestPart(ctx, cur, lesson);
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: (report) => { const t = lesson.next?.[0]?.topic; return t ? branch(t, report) : false; } });
-  const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, player.state().index), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
+  const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => tabs.pick("ask"), branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, branchAt(lesson, player.state().index).base), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick

@@ -206,7 +206,7 @@ test("P11-UI: neue Texte, Zähler mit «wartet» und Meldungen beim gescheiterte
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
   const { lookup } = await import("../src/i18n.js");
   const tr = (t) => lookup(EN, EN_PATTERNS, t);
-  const texts = ["1 wartet · 0 in Arbeit · 0 mit Fehler", "2 warten · 1 in Arbeit · 0 mit Fehler", "Jetzt starten", "Klick: den Task nochmals starten",
+  const texts = ["1 wartet · 0 in Arbeit · 0 mit Fehler", "2 warten · 1 in Arbeit · 0 mit Fehler", "Jetzt starten", "Klick: den Task nochmals starten (braucht Claude-Kontingent)",
     "Jeder Lauf braucht viel Claude-Kontingent.", "Nächster automatischer Lauf: heute um 13:08", "Nächster automatischer Lauf: morgen um 07:08",
     scheduleText("no_permission"), scheduleText("unclear"),
     "Umgestellt: Der Task läuft automatisch alle 3 Stunden. Die Wahl liess sich aber nicht speichern; beim nächsten Öffnen der Einstellungen zeigt die App vielleicht wieder die alte. Stell sie dann nochmals um.",

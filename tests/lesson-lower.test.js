@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp as startAppRaw } from "../src/app.js";
-import { startStepwise } from "./helpers.js";
+import { startStepwise, waitFor } from "./helpers.js";
 const startApp = (o) => startStepwise(startAppRaw, o);
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait, fakeAssets, withImages } from "./fakes.js";
@@ -18,7 +18,7 @@ async function boot(db, caps = {}) {
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
   return { win, $, $$ };
 }
-const open = async ($, win, id = "l1") => { $(`svg.map [data-id="${id}"]`).dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40); };
+const open = async ($, win, id = "l1") => { $(`svg.map [data-id="${id}"]`).dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $(".frame h2")); await tick(20); }; // Prüfung 12: auf die Lektion warten
 
 test("Begriffe stehen in einem Kasten mit Kopfzeile und Anzahl", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });

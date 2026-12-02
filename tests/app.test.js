@@ -423,7 +423,7 @@ test("Klick auf einen Tipp erzeugt die Lektion und verbindet sie mit ihrer Herku
   const db = seeded({ next: NEXT });
   const w365 = JSON.stringify({ ...sampleLesson(), title: "Irgendwas" });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([w365]) } });
-  $("#tips .tip").click(); await tick(40);
+  $("#tips .tip").click(); await waitFor(() => $(".frame h2")?.textContent === "Windows 365"); // auf das Ergebnis warten, nicht auf eine feste Zeit (Prüfung 12)
   assert.equal(win.location.hash, "#lektion");
   assert.equal($(".frame h2").textContent, "Windows 365");
   const edge = [...db.data.entries()].find(([k]) => k.startsWith("edges/"))[1];
@@ -2198,6 +2198,7 @@ test("Moduswechsel mitten in einer Wiederholung unterbricht sie nicht; der neue 
   assert.match($("#view").textContent, /Noch 1 fällig/);
   assert.equal($(".card").textContent, "Keine neuen Sitzungen");
   assert.match($("#review-note").textContent, /Entdecken.*gilt/);
+  assert.equal($("#due-all"), null, "«Heute fällig» gehört zum Modus «Lernen» (Prüfung 12)");
   press("Gewusst"); await tick(40);
   assert.equal([...win.document.querySelectorAll("button")].some((b) => b.textContent === "Gewusst"), false);
   assert.match($(".count").textContent, /Karte 1 von 2/); // jetzt die Ansicht zum Durchblättern

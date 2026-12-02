@@ -1,6 +1,7 @@
 // Lernhilfe «Tafel aus dem Kopf aufbauen» (Idee 5, Modus «Lernen»): Die Tafel eines Schritts ist leer, die Kästen liegen als Stapel daneben.
 // Man setzt sie in der Reihenfolge, in der die Erklärung sie brachte; danach zeigt die Tafel, wo man abgewichen ist. Keine Note, kein Aufruf von Claude.
 import { sceneOf } from "./schema.js";
+import { stepLabel } from "./branch-view.js";
 import { stepSig } from "./extras.js";
 export { stepSig };
 import { layoutScene } from "./scene.js";
@@ -55,7 +56,7 @@ function shuffled(list, rnd) {
 // Eine Auswahl der Schritte (nur, wenn es mehr als einen gibt). Liefert das Feld oder null.
 export function stepPicker(h, lesson, steps, onPick, id) {
   if (steps.length < 2) return null;
-  const sel = h("select", { id, "aria-label": "Schritt" }, ...steps.map((i) => h("option", { value: String(i), text: `${i + 1}. ${lesson.steps[i].title ?? ""}`, translate: "no" })));
+  const sel = h("select", { id, "aria-label": "Schritt" }, ...steps.map((i) => h("option", { value: String(i), text: `${stepLabel(lesson, i)}. ${lesson.steps[i].title ?? ""}`, translate: "no" })));
   sel.addEventListener("change", () => onPick(Number(sel.value)));
   return h("label", { class: "field" }, h("span", { text: "Schritt" }), sel);
 }

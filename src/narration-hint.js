@@ -17,6 +17,7 @@ export function narrationHint(ctx, onClose = () => {}) {
         const cur = state.current, at = cur?.player?.position?.().index;
         cur?.player?.stop();
         if (cur && Number.isInteger(at)) cur.startAt = at;
+        if (cur) cur.focusPlay = true; // der Neuaufbau gibt den Fokus der Wiedergabe (Prüfung 12: sonst landete er auf <body>)
         again();
       } }),
       h("button", { type: "button", "data-act": "narration-stay", text: "Ruhig bleiben", onclick: () => { keepSetting({ narrationHint: false }); box.remove(); onClose(); } })));

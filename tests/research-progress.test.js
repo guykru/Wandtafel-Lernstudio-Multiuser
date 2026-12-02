@@ -53,7 +53,7 @@ test("Prüfauftrag: «Wird jetzt geprüft»", async () => {
 });
 test("Wartet der Auftrag nur (nicht gestartet), gibt es keinen Ladebalken", async () => {
   const a = await app({ queue: entry({ status: "open", first: false }) });
-  assert.match(a.$('[data-act="research"]').textContent, /^Wartet/);
+  assert.equal(a.$('[data-act="research"]').textContent, "Jetzt starten"); // Prüfung 12: «Nur von Hand», der Klick startet
   assert.equal(a.$("#research-progress").hidden, true);
   const b = await app({});
   assert.equal(b.$('[data-act="research"]').textContent, "Aktualisieren"); assert.equal(b.$("#research-progress").hidden, true);

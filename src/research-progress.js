@@ -65,15 +65,16 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
     const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
     for (const id of kicked.keys()) if (!state.queue.some((q) => q.id === id && ["open", "working"].includes(q.status))) kicked.delete(id); // erledigt, gescheitert oder gelöscht
     button.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
-    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
+    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) || (manual() && canBoost(pending)) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
     progress.update();
     // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
     fail.hidden = !bad;
     if (bad) fail.textContent = `${bad.type === "check" ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${bad.error === "Mehrfach abgebrochen." ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
     if (!running && OURS.includes(said())) say(""); // die einmalige Ansage gilt nicht mehr
     button.setAttribute("aria-disabled", pending && !canBoost(pending) ? "true" : "false");
-    if (pending && restartable(pending)) button.title = "Klick: den Task nochmals starten";
-    else if (pending && canBoost(pending)) button.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe"; else button.removeAttribute("title");
+    // Der Klick startet den Task sofort: das sagen Beschriftung und title (Prüfung 12: «Wartet auf …» klang nach einem blossen Zustand).
+    if (pending && restartable(pending)) button.title = "Klick: den Task nochmals starten (braucht Claude-Kontingent)";
+    else if (pending && canBoost(pending)) button.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe und startet den Task jetzt (braucht Claude-Kontingent)"; else button.removeAttribute("title");
   }
   // Nach dem Start: läuft schon ein Lauf mit einem anderen Auftrag, kommt dieser erst danach an die Reihe.
   const busyElsewhere = (id) => state.queue.some((q) => q.id !== id && effectiveStatus(q, now()) === "working");

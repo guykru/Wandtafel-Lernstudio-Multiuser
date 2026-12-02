@@ -5,7 +5,7 @@ import { buildPractice } from "./practice-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
 import { FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 import { pickCards, renderSelftest } from "./selftest.js";
-import { cardKey } from "./review.js";
+import { cardKey, rate } from "./review.js";
 
 // Hinweis zum Stand; ohne Datum ohne «unbekannt».
 const standNote = (lesson, quick, formatDate, hint) => {
@@ -99,6 +99,13 @@ export function backlinksPart(ctx, cur) {
   return backBox;
 }
 
+// Zählt eine Antwort im Selbsttest für das Wiederholen? «Gewusst» nur bei einer fälligen Karte (Prüfung 12: sonst stiege eine Karte an einem Tag bis Fach 5), «Nochmals» immer.
+export function selftestRating(st, known, now) {
+  if (!known) return true;
+  const t = Date.parse(st?.due ?? "");
+  return !Number.isFinite(t) || t < new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+}
+
 // Selbsttest: drei Fragen aus den Karteikarten. Im Modus «Lernen» zählt die Antwort für das Wiederholen nach Abstand.
 export function selftestPart(ctx, cur, lesson) {
   const { h, cardsOf, learnMode, state, store } = ctx;
@@ -108,7 +115,7 @@ export function selftestPart(ctx, cur, lesson) {
   let states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
   let asLearn = null; // mit welchem Modus der laufende Test begonnen hat
   const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again,
-    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); states[key] = { box: known ? (states[key]?.box ?? 0) + 1 : 0 }; store.rateCard(cur.id, key, known).catch(() => {}); } });
+    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Wandtafel kann ihn vor längerer Zeit geladen haben.
   const first = async () => {
     // höchstens 1.5 Sekunden warten: antwortet der Speicher nicht, beginnt der Test mit dem bekannten Stand
