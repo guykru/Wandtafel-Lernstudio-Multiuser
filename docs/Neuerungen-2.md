@@ -159,3 +159,9 @@ Drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lekti
 **Tests:** 1726 grün, zwei volle Läufe hintereinander.
 
 **Nicht gemessen:** echtes Browser-Vollbild, Systemstimme, Ablauf am Schrittende («Ablauf abspielen»), echte Touch-Geräte.
+
+## Arbeitsteilung: Prüfungen in Claude Code (2.12.2026, PR 88)
+
+- **Entscheid Guy:** Die Weiterentwicklung bleibt vorerst in Chats im Projekt «Learning Tool». Prüfungen übernimmt Claude Code: prüfen, alle Befunde mit Tests beheben, nachprüfen, per PR zusammenführen. Veröffentlicht wird weiterhin nur aus einem Chat («Veröffentliche PR N»), weil Claude Code diese App nicht veröffentlichen kann.
+- Die Übergabe liegt neu auch im Repository (`docs/Uebergabe.md`), weil Claude Code die Projekt-Dokumente nicht erreicht. Der veröffentlichende Chat gleicht das Projekt-Dokument «Übergabe» daran an.
+- Ersetzt die Regel «Prüfungen immer in einem neuen Chat» (PR 86).

@@ -2,12 +2,15 @@
 
 Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Datenbank, Claude-Aufrufe, Vorlesen, Diktat, Connector «Claude Code Remote»). Vanilla-JS, keine Build-Stufe. Diese Datei gilt für jede Arbeit an diesem Repository.
 
-## Wo die Arbeit stattfindet
+## Wo die Arbeit stattfindet (Entscheid Guy, 2.12.2026)
 
-- Entwickelt, veröffentlicht und dokumentiert wird in Chats im claude.ai-Projekt **«Learning Tool»**. Claude Code kann die App nicht veröffentlichen (mehrere Dateien, Datenbank, Claude-Aufrufe, Vorlesen); geprüft am 2.12.2026.
-- **Prüfungen immer in einem neuen Chat** (Entscheid Guy, 2.12.2026): Verlangt Guy in einem laufenden Chat eine Prüfung der App, nicht dort prüfen, sondern den Auftrag in die Übergabe schreiben und den Einstiegstext geben. Ausnahme: Guy sagt ausdrücklich, es solle im laufenden Chat geschehen.
-- **Ein Chat pro grösserem Vorhaben.** Wird ein Verlauf lang oder beginnt ein neues Vorhaben: Übergabe in «Wandtafel Lernstudio – Übergabe» schreiben (Stand, offene Punkte, nächster Schritt) und Guy einen fertigen Einstiegstext für den neuen Chat geben. Claude kann keine Chats selbst anlegen.
-- Neuer Chat: Repository über `add_repo` (guykru/Wandtafel-Lernstudio, Zugriff «push») holen, klonen, diese Datei und die Übergabe lesen.
+- **Weiterentwicklung:** in Chats im claude.ai-Projekt **«Learning Tool»**, ein Chat pro grösserem Vorhaben. Wird ein Verlauf lang oder beginnt ein neues Vorhaben: Übergabe schreiben und Guy einen Einstiegstext für den neuen Chat geben (Claude kann keine Chats selbst anlegen).
+- **Prüfungen:** in **Claude Code** (Cloud-Sitzung oder Desktop-App). Claude Code prüft unabhängig (Subagenten), behebt alle Befunde mit Tests, lässt nachprüfen und führt per PR auf `main` zusammen. Verlangt Guy in einem Chat eine Prüfung, dort nicht prüfen: den Auftrag in die Übergabe schreiben und Guy den Einstiegstext für Claude Code geben.
+- **Veröffentlichen:** nur aus einem Chat im Projekt. Claude Code kann die App nicht veröffentlichen (mehrere Dateien, Datenbank, Claude-Aufrufe, Vorlesen; geprüft am 2.12.2026). Claude Code meldet nach dem Merge: «Veröffentlichen: PR N» und trägt das in `docs/Uebergabe.md` ein; Guy gibt den Auftrag in einem Chat («Veröffentliche PR N»).
+- **Übergabe an zwei Orten, gleicher Inhalt:** `docs/Uebergabe.md` im Repository (liest Claude Code) und das Projekt-Dokument «Wandtafel Lernstudio – Übergabe» (liest ein Chat). Wer arbeitet, führt die Fassung nach, die er erreicht; der veröffentlichende Chat gleicht das Projekt-Dokument an `docs/Uebergabe.md` an.
+- Nie zwei Orte gleichzeitig an der App arbeiten lassen (Chat und Claude Code); zuerst fertig zusammenführen.
+- **Einstieg Chat:** Repository über `add_repo` (guykru/Wandtafel-Lernstudio, Zugriff «push») holen, klonen, `npm install`, diese Datei und die Übergabe lesen.
+- **Einstieg Claude Code:** Repository ist schon da; `npm install`, diese Datei und `docs/Uebergabe.md` lesen. Projekt-Dokumente im claude.ai-Projekt sind dort nicht erreichbar: nur `docs/` im Repository nachführen.
 
 ## Arbeitsweise (Superpowers)
 
@@ -53,9 +56,10 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 ## Dokumentation
 
 - Nach jeder Änderung `docs/Neuerungen-2.md` nachführen (neuer Abschnitt mit PR-Nummer), bei geänderter Bedienung auch `docs/Stand-und-Bedienung.md`.
-- Danach die Projekt-Dokumente im claude.ai-Projekt mit `project_write` aus der Datei aktualisieren (Datei vorher ganz lesen):
+- In einem Chat (nicht in Claude Code) danach die Projekt-Dokumente im claude.ai-Projekt mit `project_write` aus der Datei aktualisieren (Datei vorher ganz lesen), spätestens beim Veröffentlichen:
   - `claude/Wandtafel Lernstudio – Neuerungen 2.md` ← `docs/Neuerungen-2.md`
   - `claude/Wandtafel Lernstudio – Stand und Bedienung.md` ← `docs/Stand-und-Bedienung.md`
+  - `claude/Wandtafel Lernstudio – Übergabe.md` ← `docs/Uebergabe.md`
 - Technik im Überblick: `docs/Technik-und-Verlauf.md`. Ältere Neuerungen (bis PR 77): `docs/Neuerungen.md`.
 
 ## Mit Guy
