@@ -389,9 +389,9 @@ export function validateLesson(raw) {
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     // «nicht belegt» trägt keine Quellen. Gesperrte Adressen bleiben sichtbar, zählen aber nicht als Beleg (bei einer Website-Lektion ist die Seite selbst die Quelle).
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
-      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) && hostOf(s.url) ? s.url : "", blocked = r.sourceType !== "website" && !!url && blockedSource(url);
+      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) && hostOf(s.url) ? s.url : "", blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 13)
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
-      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, r.asOf), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}) };
+      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, r.asOf), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
     }),
     usedProfile: r.usedProfile === true,
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus Claude-Wissen, in der Lektion als «nicht belegt» gekennzeichnet

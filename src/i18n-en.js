@@ -1161,7 +1161,7 @@ export const EN = new Map([
 ["Trotzdem neu erzeugen", "Create a new one anyway"],
 ["Der Text ist zu gross (mehr als rund 120 Seiten). Teile ihn auf und lies die Teile einzeln ein.", "The text is too large (more than about 120 pages). Split it and import the parts one by one."],
 ["1 davon gibt es schon: Inhalt und Fortschritt werden durch den Stand aus der Datei ersetzt.", "1 of them already exists: content and progress will be replaced by the state from the file."],
-["Die Lektion wurde in einem anderen Fenster bearbeitet.", "The lesson was edited in another window."],
+["Die Lektion wurde in einem anderen Fenster bearbeitet.", "The lesson was edited in another window."], ["Die Änderung erscheint, sobald du fertig bist.", "The change appears as soon as you are done."], ["Unbekannter Fehler.", "Unknown error."],
 ["Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da.", "The lessons could not be loaded. Reload the page. Until then the app looks empty, but your lessons are still there."],
 ["von dir beendet (Stopp oder Escape)", "ended by you (Stop or Escape)"],
 ["Fenster oder Tab war verborgen", "window or tab was hidden"],
@@ -1621,11 +1621,13 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 ["^(.+) – Fehler:$", "$1 – error:"],
 [
 "^(.+) – Fehler: (.*)$",
-"$1 – error: $2"
+"$1 – error: $2",
+[2]
 ],
 [
 "^Fehler: (.*)$",
-"Error: $1"
+"Error: $1",
+[1]
 ],
 [
 "^nächster Lauf kurz nach (.+)$",
@@ -1656,6 +1658,7 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^Sofort in diesem Fenster \\(1 Schnellversion\\)$", "Right away in this window (1 quick version)"],
   ["^Über die Warteschlange \\((\\d+) Lektionen\\)$", "Via the queue ($1 lessons)"],
   ["^Über die Warteschlange \\(1 Lektion\\)$", "Via the queue (1 lesson)"],
+  ["^Lektion (\\d+) von (\\d+) wird neu erzeugt: (.+?) … ((?:Teil|Schritt) \\d.*)$", "Creating lesson $1 of $2 again: $3 … $4", [4]], ["^Teil (\\d+) von (\\d+), Schritt (\\d+) wird geschrieben$", "part $1 of $2, writing step $3"], ["^Teil (\\d+), Schritt (\\d+) wird geschrieben$", "part $1, writing step $2"], ["^Schritt (\\d+) wird geschrieben$", "writing step $1"], ["^Teil (\\d+) von (\\d+)$", "part $1 of $2"],
   ["^Lektion (\\d+) von (\\d+) wird neu erzeugt: (.+)$", "Creating lesson $1 of $2 again: $3"],
   ["^Schritt (\\d+[a-z]?) fertig\\. Weiter mit → oder «Weiter»\\.$", "Step $1 done. Continue with → or “Next”."],
   ["^Heute fällig: 1 Karte · ca\\. (\\d+) Min\\.$", "Due today: 1 card · approx. $1 min."],
@@ -1668,10 +1671,10 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^Die (\\d+) Karten dieser Lektion kommen ab morgen wieder\\.$", "This lesson's $1 cards come back from tomorrow."],
   ["^Das waren die (\\d+) Schritte:$", "Those were the $1 steps:"],
   ["^Schritt (\\d+[a-z]?) fertig\\. Weiter mit → oder «Weiter»\\. (.*)$", "Step $1 done. Continue with → or “Next”. $2"], ["^1 Auftrag aus der Sicherung wartet in der Warteschlange auf deine Freigabe \\(«Nochmals versuchen»\\)\\.$", "1 job from the backup is waiting in the queue for your approval (“Try again”)."], ["^(\\d+) Aufträge aus der Sicherung warten in der Warteschlange auf deine Freigabe \\(«Nochmals versuchen»\\)\\.$", "$1 jobs from the backup are waiting in the queue for your approval (“Try again”)."], ["^Im Inhalt gefunden: 1 Lektion$", "Found in the content: 1 lesson"], ["^Im Inhalt gefunden: (\\d+) Lektionen$", "Found in the content: $1 lessons"], ["^Animationen einzeln \\((\\d+) von (\\d+) ein\\)$", "Individual animations ($1 of $2 on)"], ["^Lernhilfen im Modus «Lernen» \\((\\d+) von (\\d+) ein\\)$", "Learning aids in “Learning” mode ($1 of $2 on)"], ["^Dieses Fenster: (\\d+) von (\\d+) Funktionen verfügbar$", "This window: $1 of $2 features available"], ["^(\\d+) aktuelle Probleme$", "$1 current issues"], ["^1 Schritt · ~(\\d+) Min\\.$", "1 step · ~$1 min"], ["^(\\d+) Schritte · ~(\\d+) Min\\.$", "$1 steps · ~$2 min"], ["^Öffnen: (.+)$", "Open: $1"],
-  ["^Recherche fehlgeschlagen: Mehrfach abgebrochen\\. Möglicherweise war das Nutzungslimit erreicht\\.$", "Research failed: Aborted several times. The usage limit may have been reached."], ["^Prüfung fehlgeschlagen: Mehrfach abgebrochen\\. Möglicherweise war das Nutzungslimit erreicht\\.$", "Check failed: Aborted several times. The usage limit may have been reached."], ["^Recherche fehlgeschlagen: (.*)$", "Research failed: $1"], ["^Prüfung fehlgeschlagen: (.*)$", "Check failed: $1"], ["^(.+) – aus Website – Schnellversion(.*)$", "$1 – from website – quick version$2"],
+  ["^Recherche fehlgeschlagen: Mehrfach abgebrochen\\. Möglicherweise war das Nutzungslimit erreicht\\.$", "Research failed: Aborted several times. The usage limit may have been reached."], ["^Prüfung fehlgeschlagen: Mehrfach abgebrochen\\. Möglicherweise war das Nutzungslimit erreicht\\.$", "Check failed: Aborted several times. The usage limit may have been reached."], ["^Recherche fehlgeschlagen: (.*)$", "Research failed: $1", [1]], ["^Prüfung fehlgeschlagen: (.*)$", "Check failed: $1", [1]], ["^(.+) – aus Website – Schnellversion(.*)$", "$1 – from website – quick version$2"],
   ["^Platz (\\d+) von (\\d+): Welcher Kasten kam als Nächstes\\?$", "Place $1 of $2: which box came next?"], ["^Alle (\\d+) gesetzt\\. Vergleiche mit der Erklärung\\.$", "All $1 placed. Compare with the explanation."], ["^(\\d+) von (\\d+) stehen an der richtigen Stelle\\. Gelb markiert ist, was die Erklärung anders hatte\\.$", "$1 of $2 are in the right place. Yellow marks what the explanation had differently."], ["^(\\d+) von (\\d+) stehen an der richtigen Stelle\\. Alles richtig\\.$", "$1 of $2 are in the right place. All correct."], ["^Genannt: (\\d+) von (\\d+)\\. Ausgelassen: (.+)\\.$", "Named: $1 of $2. Left out: $3."],
   ["^Erklärt: (\\d+) von (\\d+) Beziehungen\\.$", "Explained: $1 of $2 relations."], ["^Erklärt: (\\d+) von (\\d+) Beziehungen · noch offen: (.+)$", "Explained: $1 of $2 relations · still open: $3"],
   ["^(\\d+) von (\\d+) erkannt$", "$1 of $2 spotted"], ["^Betroffen: (\\d+) Kästen$", "Affected: $1 boxes"], ["^Betroffen: 1 Kasten$", "Affected: 1 box"],
   ["^Antwort auf deine Frage: Schritte (\\S+) und (\\S+)\\. Noch nicht gespeichert\\.$", "Answer to your question: steps $1 and $2. Not saved yet."], ["^Antwort auf deine Frage: Schritt (\\S+)\\. Noch nicht gespeichert\\.$", "Answer to your question: step $1. Not saved yet."], ["^Die Antwort ist jetzt fester Teil der Lektion: Schritt (\\S+) «(.+)», gleich nach Schritt (\\S+)\\. Du findest ihn unter «Inhalt»\\.$", "The answer is now a permanent part of the lesson: step $1 “$2”, right after step $3. You will find it under “Contents”."], ["^Die Antwort ist jetzt fester Teil der Lektion: Schritte (\\S+) und (\\S+), gleich nach Schritt (\\S+)\\. Du findest sie unter «Inhalt»\\.$", "The answer is now a permanent part of the lesson: steps $1 and $2, right after step $3. You will find them under “Contents”."], ["^Was wäre, wenn «(.+)» ausfällt\\?$", "What if “$1” fails?"],
   ["^Fehlende Lektion erzeugen: (.+)$", "Create the missing lesson: $1"], ["^Gespeichert unter «Lernpfade» auf der Wandtafel: (.+)\\.$", "Saved under “Learning paths” on the map: $1."], ["^Fertig nach (\\d+:\\d\\d)$", "Done after $1"], ["^(\\d+) Karten$", "$1 cards"], ["^1 Karte$", "1 card"], ["^Karte (\\d+) von (\\d+)$", "Card $1 of $2"],
-]).map(([re, to]) => [new RegExp(re, "u"), to]);
+]).map(([re, to, inner]) => [new RegExp(re, "u"), to, inner]);

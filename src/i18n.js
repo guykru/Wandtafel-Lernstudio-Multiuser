@@ -9,9 +9,10 @@ const ATTRS = ["placeholder", "aria-label", "title", "aria-valuetext"];
 export function lookup(dict, patterns, k, whole = false, depth = 0) {
   const hit = dict.get(k);
   if (hit !== undefined) return hit;
-  for (const [re, to] of patterns) {
+  for (const [re, to, inner] of patterns) {
     const m = k.match(re);
-    if (m) return to.replace(/\$(\d)/g, (_, d) => m[Number(d)] ?? "");
+    // inner: Nummern der Gruppen, die selbst Texte der App sein können (z. B. ein Fehlertext); sie werden übersetzt, wenn möglich (Prüfung 13)
+    if (m) return to.replace(/\$(\d)/g, (_, d) => { const g = m[Number(d)] ?? ""; return inner?.includes(Number(d)) && g ? lookup(dict, patterns, g, false, depth + 1) ?? g : g; });
   }
   if (whole || k.length > 400) return null;
   for (let i = k.indexOf(". "); i > 0; i = k.indexOf(". ", i + 1)) {

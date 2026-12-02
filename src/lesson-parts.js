@@ -148,7 +148,7 @@ export function checkPart(ctx, cur, lesson, say) {
       say(`Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben. ${started}`);
     } catch (e) { say(messageOf(e)); } finally { b.disabled = false; }
   } });
-  b.hidden = !store.ready || lesson.sourceType === "document";
+  b.hidden = !store.ready || lesson.sourceType === "document" || lesson.unverified === true; // «nicht belegt»: das Ergebnis würde verworfen; hier hilft «Gründlich recherchieren» (Prüfung 13)
   return b;
 }
 

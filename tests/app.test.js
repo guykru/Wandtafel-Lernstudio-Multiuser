@@ -1488,6 +1488,17 @@ test("Recherche-Task: die Zähler folgen der Warteschlange, ohne die Einstellung
   await db.doc("queue/q1").set({ id: "q1", type: "research", topic: "AVD", status: "error", error: "x", createdAt: "2026-11-28T10:00:00.000Z" }); await tick(30);
   assert.equal($("#task-counts").textContent, "1 wartet · 0 in Arbeit · 1 mit Fehler");
 });
+test("P13-A7: stellt ein anderes Fenster um, zeigt dieses Fenster die neue Wahl, sobald man in den Block kommt oder die Warteschlange sich ändert", async () => {
+  const { $, db, win } = await taskSettings(async () => ({ payload: {} }));
+  assert.equal($("#set-task-manual").checked, true);
+  db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: true }); // anderes Fenster: «Automatisch»
+  $("#set-task-manual").dispatchEvent(new win.FocusEvent("focusin", { bubbles: true }));
+  await waitFor(() => $("#set-task-auto").checked);
+  assert.equal($("#task-next-auto").hidden, false);
+  db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: false });
+  await db.doc("queue/q2").set({ id: "q2", type: "research", topic: "FSLogix", status: "open", createdAt: "2026-11-28T10:05:00.000Z" });
+  await waitFor(() => $("#set-task-manual").checked);
+});
 test("Recherche-Task: die Zeile zum nächsten Lauf geht jede Minute mit der Uhr", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   let clock = new Date("2026-11-28T11:59:00Z"); // 12:59 Zürich
