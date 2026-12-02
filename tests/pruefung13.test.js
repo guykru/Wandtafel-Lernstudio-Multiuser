@@ -517,14 +517,20 @@ test("Oberfläche 3: Schmale Fenster – der Rahmen folgt der Kreide und rollt n
   b.n.line(1); b.n.line(2); b.n.line(3); b.n.word(3, 1, 900);
   await waitFor(() => body.scrollLeft > 300); // der Rahmen ist der Kreide zu c gefolgt
   const start = body.scrollLeft;
-  b.n.line(4); b.n.word(4, 1, 900); // Erwähnung: weite Fahrt von c zurück zu a; die Kreide steht noch bei c
-  assert.equal(b.ptr().style.transform, b.at("a"));
-  const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? b.win.requestAnimationFrame(f) : r()); f(); });
-  await frames(4); // der Folger hat mehrmals nachgesehen
-  assert.equal(body.scrollLeft, start, "solange die Kreide noch im Bild ist, rollt nichts");
-  chalkAt = 300; await waitFor(() => body.scrollLeft < start && body.scrollLeft > 0); // unterwegs: der Rahmen geht mit
-  assert.ok(chalkAt - body.scrollLeft >= 40, "die Kreide bleibt mit Rand im Bild");
-  chalkAt = 20; await waitFor(() => body.scrollLeft === 0);
+  // Die Uhr steht, solange die Kreide «unterwegs» ist (Uebergabe, «Wackliger Test»): Das Folgen endet nach der Dauer der Fahrt und zeigt dann
+  // das Ziel – im Browser ist die Kreide dann angekommen. Hier hält der Test sie künstlich fest; unter Last verstrich die Fahrzeit schon
+  // während der paar Bilder (gemessen: 483 ms bei 400 ms Fahrt), und der Rahmen rollte zu Recht zum Ziel.
+  const realNow = Date.now, frozen = realNow(); Date.now = () => frozen;
+  try {
+    b.n.line(4); b.n.word(4, 1, 900); // Erwähnung: weite Fahrt von c zurück zu a; die Kreide steht noch bei c
+    assert.equal(b.ptr().style.transform, b.at("a"));
+    const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? b.win.requestAnimationFrame(f) : r()); f(); });
+    await frames(4); // der Folger hat mehrmals nachgesehen
+    assert.equal(body.scrollLeft, start, "solange die Kreide noch im Bild ist, rollt nichts");
+    chalkAt = 300; await waitFor(() => body.scrollLeft < start && body.scrollLeft > 0); // unterwegs: der Rahmen geht mit
+    assert.ok(chalkAt - body.scrollLeft >= 40, "die Kreide bleibt mit Rand im Bild");
+  } finally { Date.now = realNow; }
+  chalkAt = 20; await waitFor(() => body.scrollLeft === 0); // angekommen: das Ziel steht im Bild
   b.n.stop();
 });
 test("Oberfläche 3: hineingezoomt rollt die Tafel nicht", () => {
