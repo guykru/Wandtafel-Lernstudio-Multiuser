@@ -1081,3 +1081,7 @@ svg.board.mini .el.what-wrong text { text-decoration: line-through; }
 .explain-list li { margin: 3px 0; }
 .explain-list li.good { color: var(--tint-4); }
 .explain-list li.miss { color: var(--warn); }
+
+/* Einstellungen → Recherche-Task: Zeile zum nächsten automatischen Lauf unter der Wahl */
+.task-next { display: block; margin-top: 4px; }
+.task-next[hidden] { display: none; }

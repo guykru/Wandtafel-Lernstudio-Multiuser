@@ -6,7 +6,7 @@ import { normalizeTitle, cleanTips, validateLesson, isProof, publicHttps, BAD_UR
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { LENGTHS } from "./generate.js";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], mapHeader: ["compact", "full"],
   purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
@@ -290,7 +290,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const mine = (await one("settings/main")) ?? {};
         const next = { ...DEFAULT_SETTINGS, ...mine };
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
-          if (["queueTask", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
+          if (["queueTask", "taskAuto", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
           if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
           // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)

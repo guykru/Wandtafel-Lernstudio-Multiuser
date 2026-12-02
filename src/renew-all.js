@@ -87,7 +87,7 @@ export function renewBox(ctx) {
     const p = plan();
     msg.textContent = "";
     confirm([`${n(p.queued.length, "Lektion", "Lektionen")} in die Warteschlange stellen?`,
-      "Der geplante Task recherchiert alle wartenden Lektionen in einem Lauf, eine nach der anderen. Das braucht viel Claude-Kontingent; ist es aufgebraucht, macht der nächste Lauf weiter.",
+      "Der geplante Task recherchiert alle wartenden Lektionen in einem Lauf, eine nach der anderen. Das braucht viel Claude-Kontingent; ist es aufgebraucht, arbeitet ein weiterer Lauf den Rest ab (Einstellungen → «Recherche-Task» → «Jetzt abarbeiten»).",
       "Gesehene Schritte beginnen danach neu, der Kartenstand bleibt.",
       p.skippedImages.length ? (p.skippedImages.length === 1 ? "1 Lektion mit eigenen Bildern bleibt, wie sie ist." : `${p.skippedImages.length} Lektionen mit eigenen Bildern bleiben, wie sie sind.`) : "",
       p.skippedOwn.length ? (p.skippedOwn.length === 1 ? "1 Lektion aus einer eigenen Unterlage oder Website bleibt, wie sie ist." : `${p.skippedOwn.length} Lektionen aus eigenen Unterlagen oder Websites bleiben, wie sie sind.`) : ""], async () => {
