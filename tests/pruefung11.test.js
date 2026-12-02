@@ -216,8 +216,8 @@ test("P11-UI: neue Texte, Zähler mit «wartet» und Meldungen beim gescheiterte
   const hint = " Der Auftrag wartet, bis du «Jetzt starten» drückst.";
   for (const wait of ["Der Auftrag steht in der Warteschlange.", "Der Auftrag hat jetzt Vorrang."])
     for (const st of ["no_mcp", "not_connected", "needs_approval", "unclear", "failed", "no_task", "task_changed"]) { const t = `${wait} ${runText(st, "")}${hint}`; assert.ok(tr(t), t); }
-  assert.match(EN.get(scheduleText("no_task")), /Data and system/);
-  assert.match(EN.get(scheduleText("task_changed")), /Data and system/);
+  assert.match(EN.get(scheduleText("no_task")), /Research task/);
+  assert.match(EN.get(scheduleText("task_changed")), /Research task/);
   for (const k of ["Die Wiedergabe hält nach jedem Schritt an. «Wiedergabe» spielt den nächsten."]) assert.doesNotMatch(EN.get(k), /[«»]/, k);
 });
 

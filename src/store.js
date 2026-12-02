@@ -126,6 +126,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   // danach wird acquire 30 s lang nicht mehr gefragt (sonst wartete jedes weitere Schreiben wieder so lange).
   const TTL_LOCK = 1000, SURE = 0.7 * TTL_LOCK;
   let lockHungAt = -Infinity;
+  let taskUnsaved = false; // switchTask: das letzte Speichern der Wahl ist hier gescheitert
   const timed = (p, ms = 2500) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej({ code: "timeout" }), ms); })]).finally(() => clearTimeout(t)); };
   const askLock = (ref) => timed(Promise.resolve().then(() => ref.acquire({ holder, ttlMs: TTL_LOCK })));
   // fn(lease): lease.valid() sagt, ob die Sperre jetzt sicher noch gilt. Solange fn läuft, wird sie alle 300 ms verlängert;
@@ -482,23 +483,29 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Zeitplan des Recherche-Tasks umstellen, ohne dass zwei Fenster es gleichzeitig tun (2.12.2026): kurze Sperre der db auf settings/main,
     // solange change() läuft (alle 300 ms verlängert). Belegt → { state: "busy" }. Steht die Wahl schon so (anderes Fenster) → { state: "same" }.
     // change(): stellt um und liefert { state: "ok", … } oder einen Fehlerstand. Danach wird die Wahl gespeichert (saved: false, wenn das scheitert).
-    async switchTask(want, change) {
+    async switchTask(want, change, { from = null } = {}) {
       if (!ready) NO_DB();
       const ref = db.doc("settings/main");
-      const same = async () => ((await one("settings/main"))?.taskAuto === true) === want;
+      // «same» nur, wenn ein anderes Fenster wirklich umgestellt hat: die db weicht vom hier geglaubten Stand (from) ab und steht schon auf want.
+      // Scheiterte hier vorher das Speichern, steht die db noch auf dem alten Wert; dann wäre «same» falsch (Review 2.12.2026).
+      // Lesen höchstens 3 s; scheitert es, geht es ohne Abkürzung weiter.
+      // Scheiterte hier zuletzt das Speichern (taskUnsaved), lässt sich das nicht von einem anderen Fenster unterscheiden: keine Abkürzung.
+      let unread = false;
+      const same = async () => { if (taskUnsaved || unread) return false; try { const v = (await timed(one("settings/main"), 3000))?.taskAuto === true; return v === want && from !== null && v !== from; } catch { unread = true; return false; } };
       if (await same()) return { state: "same" };
       let beat = null;
-      if (typeof ref.acquire === "function") {
+      if (typeof ref.acquire === "function" && Date.now() - lockHungAt >= 30000) {
         let lease = null;
-        try { lease = await askLock(ref); } catch { /* Sperre nicht erreichbar: ohne sie weiter */ }
+        // Längere Sperre als beim Fortschritt: ein Fenster im Hintergrund verlängert seltener (gedrosselte Zeitgeber)
+        try { lease = await timed(Promise.resolve().then(() => ref.acquire({ holder, ttlMs: 5000 }))); } catch (e) { if (e?.code === "timeout") lockHungAt = Date.now(); }
         if (lease && lease.acquired === false) return { state: "busy" };
-        if (lease?.acquired) { beat = globalThis.setInterval(() => { askLock(ref).catch(() => {}); }, 300); beat.unref?.(); }
+        if (lease?.acquired) { beat = globalThis.setInterval(() => { Promise.resolve().then(() => ref.acquire({ holder, ttlMs: 5000 })).catch(() => {}); }, 1000); beat.unref?.(); }
       }
       try {
         if (await same()) return { state: "same" }; // inzwischen vom anderen Fenster umgestellt
         const r = await change();
         if (r?.state !== "ok") return r;
-        try { await this.patchSettings({ taskAuto: want }); return { ...r, saved: true }; } catch { return { ...r, saved: false }; }
+        try { await timed(this.patchSettings({ taskAuto: want }), 5000); taskUnsaved = false; return { ...r, saved: true }; } catch { taskUnsaved = true; return { ...r, saved: false }; }
       } finally { if (beat) globalThis.clearInterval(beat); }
     },
     patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => { const next = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}), ...patch }; await db.doc("settings/main").set(clone(next)); return next; }); },

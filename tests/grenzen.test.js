@@ -73,3 +73,39 @@ test("Zwei Fenster: hat das andere schon umgestellt, schickt dieses nichts mehr 
   assert.equal(b.$("#set-task-auto").checked, true);
   assert.match(b.$("#task-msg").textContent, /schon/);
 });
+
+// ---------- Einstellungen aufgeräumt (2.12.2026, Bild Guy: Lücke unter «Neue Lektionen») ----------
+test("Einstellungen: zwei Spalten ohne Lücke – links Aussehen, Neue Lektionen, Recherche-Task; rechts Lernen, Stimme; leere Zeilen ohne Platz", async () => {
+  const db = shared();
+  const { win } = await windowOn(db, async () => ({ payload: {} }));
+  const cols = [...win.document.querySelectorAll("#settings-form > .set-col")];
+  assert.equal(cols.length, 2);
+  assert.deepEqual([...cols[0].children].map((g) => g.id), ["set-look", "set-new", "set-task"]);
+  assert.deepEqual([...cols[1].children].map((g) => g.id), ["set-learn", "set-voice-group"]);
+  const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /#task-msg:empty[^{]*\{[^}]*min-height:\s*0/); // Statuszeile bleibt im DOM (Vorleseprogramme)
+  assert.match(css, /#play-note:empty[^{]*\{[^}]*display:\s*none/);
+});
+
+test("Review 1: scheiterte das Speichern, stellt der Rückweg den Task trotzdem wirklich um (keine falsche Abkürzung «schon so»)", async () => {
+  const { createStore } = await import("../src/store.js");
+  const db = shared(); const s = createStore(db);
+  let calls = 0; const change = async () => { calls++; return { state: "ok" }; };
+  // Manuell → Auto: Umstellen klappt, Speichern scheitert (db bleibt bei false)
+  const orig = s.patchSettings; s.patchSettings = async () => { throw { code: "unavailable" }; };
+  assert.equal((await s.switchTask(true, change, { from: false })).saved, false);
+  s.patchSettings = orig;
+  // Zurück auf manuell: die db sagt false = gewünscht, aber das Fenster glaubte true → trotzdem umstellen
+  const r = await s.switchTask(false, change, { from: true });
+  assert.equal(r.state, "ok"); assert.equal(calls, 2);
+});
+
+test("Review 2: hängt das Lesen der Einstellungen, stellt das Umstellen trotzdem um und das Fenster bleibt bedienbar", async () => {
+  const { createStore } = await import("../src/store.js");
+  const db = shared(); const s = createStore(db);
+  const get0 = db.doc.bind(db);
+  db.doc = (p) => { const d = get0(p); if (p === "settings/main") d.get = () => new Promise(() => {}); return d; };
+  let calls = 0;
+  const r = await Promise.race([s.switchTask(true, async () => { calls++; return { state: "ok" }; }, { from: false }), new Promise((r) => setTimeout(() => r("hängt"), 15000))]);
+  assert.notEqual(r, "hängt"); assert.equal(calls, 1);
+});
