@@ -16,13 +16,13 @@ Stand: 2.12.2026, nach der Wahl der Claude-Stimme (PR 94). Dieses Dokument sagt 
 
 ## Stand
 
-- `main` nach PR 94 (Wahl der Claude-Stimme). Veröffentlicht ist Version `1796223287-65bc` (PR 92); PR 94 ist noch nicht veröffentlicht.
+- `main` nach PR 95 (wackliger Test nachgeprüft). Veröffentlicht ist Version `1796225644-51a7` (PR 94 und 95). Tests beim Veröffentlichen: 1797 grün, zwei volle Läufe.
 - Tests: 1797 grün (drei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 
 ## Zu veröffentlichen
 
-- **PR 94** (Wahl der Claude-Stimme): alle geänderten Dateien in `src/` und `styles.css` seit dem Merge von PR 92 (`git diff --name-only 99b8f49..<Merge von PR 94> -- src styles.css`). Danach im Projekt die Dokumente «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen. Keine neuen Berechtigungen.
+- Nichts offen (PR 94 und 95 am 2.12.2026 aus einem Chat veröffentlicht, Version `1796225644-51a7`; Projekt-Dokumente angeglichen).
 
 ## Wackliger Test (beim Veröffentlichen von PR 92 gefunden) – behoben mit PR 94, nachgeprüft mit PR 95
 
@@ -52,4 +52,4 @@ Stand: 2.12.2026, nach der Wahl der Claude-Stimme (PR 94). Dieses Dokument sagt 
 
 ## Nächstes Vorhaben
 
-Keines festgelegt. Der wacklige Test und der Auftrag «Stimme ohne englischen Akzent» sind mit PR 94 erledigt (noch zu veröffentlichen).
+Keines festgelegt. Der wacklige Test und der Auftrag «Stimme ohne englischen Akzent» sind mit PR 94 erledigt und veröffentlicht.
