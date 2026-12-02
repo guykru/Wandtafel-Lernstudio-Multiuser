@@ -13,7 +13,7 @@ import { createMapView } from "./map-view.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
-import { createJumpLog } from "./jump-log.js"; import { createFullscreen } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
+import { createJumpLog } from "./jump-log.js"; import { createFullscreen, FOCUS_HIDDEN } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
@@ -238,7 +238,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Vollbild: nur Tafel, Text und Bedienung; ein Ansichtswechsel oder Escape beendet es.
   let focusBtn = null;
   const setFocusMode = (on) => {
-    doc.documentElement.classList.toggle("focus-mode", !!on); if (on && doc.activeElement?.closest?.(".frame > .steps")) doc.querySelector('[data-act="play"]')?.focus?.(); // die Schrittliste ist im Vollbild verborgen (Prüfung 14)
+    doc.documentElement.classList.toggle("focus-mode", !!on); if (on && doc.activeElement?.closest?.(FOCUS_HIDDEN)) (focusBtn?.isConnected ? focusBtn : doc.querySelector('[data-act="play"]'))?.focus?.(); // verborgen im Vollbild: Fokus auf «Vollbild beenden» (Prüfung 14, 15)
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
   const fullscreen = createFullscreen(doc, { onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: () => { jumps.event("Browser-Vollbild von aussen beendet (Escape, Browser oder Neuladen)"); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); } }); nav.appendChild(fullscreen.button(h));

@@ -157,3 +157,67 @@ test("P15-B6: der Karteneditor behält Zeilenumbrüche; nur die Rückseite geän
   assert.equal(got.f, "Befehl für\nHost Pool?"); assert.equal(got.b, "Get-AzWvdHostPool\n-ResourceGroupName -Name X");
   assert.equal(cardKey({ front: got.f }), cardKey(card));
 });
+
+// ---------- Lektion, Tafel und Oberfläche ----------
+test("P15-C2: Taste F auf einem Bedienelement, das der Vollbildmodus verbirgt, lässt den Fokus nicht fallen", async () => {
+  const { FOCUS_HIDDEN } = await import("../src/fullscreen.js");
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  for (const sel of FOCUS_HIDDEN.split(",").map((x) => x.trim())) assert.ok(css.includes(`:root.focus-mode ${sel}`), `im CSS verborgen: ${sel}`);
+  for (const target of ['[data-act="toc"]', '.topbar a', '[data-act="research"]']) {
+    const a = await boot();
+    await a.open();
+    const el = a.$(target); assert.ok(el, target); el.focus();
+    el.dispatchEvent(new a.win.KeyboardEvent("keydown", { key: "f", bubbles: true }));
+    await waitFor(() => a.doc.documentElement.classList.contains("focus-mode"));
+    assert.ok(a.doc.activeElement && a.doc.activeElement !== a.doc.body && !a.doc.activeElement.closest(FOCUS_HIDDEN), `${target}: Fokus auf ${a.doc.activeElement?.tagName}`);
+  }
+});
+
+test("P15-C1: ragt das Menü «Mehr» links aus dem Fenster, öffnet es nach rechts", async () => {
+  const a = await boot();
+  await a.open();
+  const more = a.$("#lesson-more"), items = more.querySelector(".moremenu-items");
+  Object.defineProperty(a.win, "innerWidth", { value: 768, configurable: true });
+  let left = -211; items.getBoundingClientRect = () => ({ left, right: left + 320, top: 0, bottom: 300, width: 320, height: 300 });
+  more.open = true; more.dispatchEvent(new a.win.Event("toggle"));
+  assert.ok(items.classList.contains("open-right"), "nach rechts geöffnet");
+  more.open = false; more.dispatchEvent(new a.win.Event("toggle"));
+  left = 400; items.classList.remove("open-right"); more.open = true; more.dispatchEvent(new a.win.Event("toggle"));
+  assert.equal(items.classList.contains("open-right"), false, "genug Platz: wie bisher");
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../styles.css", import.meta.url), "utf8"), /\.moremenu-items\.open-right \{[^}]*left: 0; right: auto;/);
+});
+
+test("P15-C7: in der Pause hält auch die Drehung der Kreide an (CSS)", async () => {
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../styles.css", import.meta.url), "utf8"), /svg\.board\.narr-paused \.pointer rect\.chalk \{ transition: none !important; \}/);
+});
+
+test("P15-C3: auf schmalen Fenstern rückt der Ablauf jede Station ins Bild", async () => {
+  const { renderScene, playFlow } = await import("../src/scene.js");
+  const win = makeDom(); const doc = win.document;
+  const wrap = doc.createElement("div"); wrap.className = "boardwrap"; doc.body.appendChild(wrap);
+  const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "board"); wrap.appendChild(svg);
+  renderScene(svg, { elements: [{ type: "box", id: "a", col: 0, row: 0, label: "A" }, { type: "box", id: "d", col: 5, row: 0, label: "D" }] });
+  // Rahmen 300 px breit, Tafel 900 px; Kasten a links, d rechts
+  Object.defineProperty(wrap, "scrollWidth", { value: 900 }); Object.defineProperty(wrap, "clientWidth", { value: 300 });
+  let scroll = 0; Object.defineProperty(wrap, "scrollLeft", { get: () => scroll, set: (v) => { scroll = v; } });
+  const lefts = [];
+  wrap.scrollTo = (o) => { scroll = o.left; lefts.push(o.left); };
+  wrap.getBoundingClientRect = () => ({ left: 0, width: 300, right: 300, top: 0, bottom: 200, height: 200 });
+  // Lage des Punkts: seine Verschiebung auf der 900 px breiten Tafel (Massstab 900/960), abzüglich des Rollens
+  const proto = Object.getPrototypeOf(svg);
+  const orig = proto.getBoundingClientRect;
+  win.SVGElement.prototype.getBoundingClientRect = function () {
+    if (this.getAttribute?.("class") !== "flowdot") return orig ? orig.call(this) : { left: 0, width: 0, right: 0, top: 0, bottom: 0, height: 0 };
+    const x = Number(/translate\(([-\d.]+)px/.exec(this.style.transform)?.[1] ?? 0) * 900 / 960 - scroll;
+    return { left: x - 10, width: 20, right: x + 10, top: 0, bottom: 20, height: 20 };
+  };
+  const frames = []; win.requestAnimationFrame = (f) => { frames.push(f); return frames.length; };
+  const flush = () => { for (let i = 0; i < 40 && frames.length; i++) frames.shift()(); };
+  const seen = [];
+  await playFlow(svg, ["a", "d"], { wait: async () => { flush(); seen.push(scroll); } });
+  assert.ok(seen[1] > 400, `bei Station d ist der Rahmen nach rechts gerollt (${seen.join(", ")})`);
+  void lefts;
+});

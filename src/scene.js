@@ -232,6 +232,22 @@ export function keepVisible(svg, target) {
   wrap.scrollLeft = Math.max(0, wrap.scrollLeft + (r.left + r.width / 2) - (w.left + w.width / 2));
 }
 
+// Folgt dem wandernden Punkt Bild für Bild (rund 0,7 s, so lange wie seine Fahrt): liegt er nahe am Rand oder ausserhalb, rollt der Rahmen nach,
+// höchstens 40 px je Bild (kein Sprung, kein «smooth»-Rollen des Browsers, Prüfung 10).
+function followDot(svg, dot, my) {
+  const wrap = svg?.parentNode, win = svg.ownerDocument.defaultView;
+  if (!wrap || !win?.requestAnimationFrame || svg.classList?.contains("zoomed") || !(wrap.scrollWidth > wrap.clientWidth + 1)) return;
+  const until = Date.now() + 700;
+  const step = () => {
+    if (flowRuns.get(svg) !== my || !dot.isConnected || Date.now() > until) return;
+    const d = dot.getBoundingClientRect(), w = wrap.getBoundingClientRect(), x = d.left + d.width / 2, pad = Math.min(60, w.width / 5);
+    const by = x < w.left + pad ? x - (w.left + pad) : x > w.right - pad ? x - (w.right - pad) : 0;
+    if (by) wrap.scrollLeft += Math.max(-40, Math.min(40, by)); // höchstens 40 px je Bild: kein Sprung, auch wenn der Punkt weit weg erscheint
+    win.requestAnimationFrame(step);
+  };
+  win.requestAnimationFrame(step);
+}
+
 // Zeigt mit dem Kreide-Zeiger auf ein Element und hebt es hervor. null oder unbekannt: aufräumen.
 // scroll false: der Aufrufer rückt das Ziel selbst ins Bild (keepVisible), nachdem er die Dauer der Fahrt gesetzt hat.
 // keepVisible liest das Layout; der Browser berechnet dabei den Stil und startete die Fahrt sonst mit der alten Dauer (Prüfung 13).
@@ -272,6 +288,7 @@ export async function playFlow(svg, ids, { wait = () => pause(750) } = {}) {
     if (!target) continue;
     if (!placed) { svg.appendChild(dot); placed = true; }
     clear(); target.classList.add("station");
+    followDot(svg, dot, my); // schmale Fenster: der Rahmen folgt dem Punkt wie der Kreide (Prüfung 15; bisher lief er ausserhalb)
     dot.style.transform = `translate(${target.getAttribute("data-cx")}px, ${target.getAttribute("data-cy")}px)`;
     await wait();
     if (flowRuns.get(svg) !== my) { dot.remove(); return "stopped"; }

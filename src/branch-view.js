@@ -23,9 +23,11 @@ export const originalIndex = (cur, i) => { const d = cur?.draft; if (!d) return 
 export function previewBranch(ctx, cur, { at, base = at - 1, steps, question }) {
   const { state, again } = ctx;
   cur.player?.stop?.();
+  // Das Frage-Feld verschwindet mit dem Neuaufbau: der Fokus geht auf die Wiedergabe, wenn er in der Lektion lag (Prüfung 15)
+  const doc = ctx.doc ?? ctx.view?.ownerDocument, inView = !!doc && (!doc.activeElement || doc.activeElement === doc.body || !!ctx.view?.contains(doc.activeElement));
   const shift = (i) => (i >= at ? i + steps.length : i);
   state.current = { ...cur, lesson: insertBranch(cur.lesson, at, steps), player: null, play: true, startAt: at, seen: new Set([...(cur.seen ?? [])].map(shift)),
-    draft: { at, base, n: steps.length, question, original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "" };
+    draft: { at, base, n: steps.length, question, original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "", focusPlay: inView };
   again();
 }
 

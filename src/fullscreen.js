@@ -4,6 +4,9 @@
 // Gesteuert wird über einen Soll-Zustand (goal), nicht über einzelne Ein/Aus-Aufrufe: Klicks kurz hintereinander ändern nur das Soll,
 // und die Schritte laufen nacheinander ab, bis Ist und Soll übereinstimmen. So bleibt nach «aus, gleich wieder ein» nichts hängen.
 // onChange(an): jeder Wechsel, für das Protokoll.
+// Was der Vollbildmodus der Lektion verbirgt (styles.css, «:root.focus-mode …»): liegt der Fokus darin, geht er beim Einschalten weiter (Prüfung 15).
+export const FOCUS_HIDDEN = ".topbar, #bands, #view > :not(.frame), .frame > .head, .frame > .meta, .frame > .steps, .frame > .ask, [data-act=\"research\"], [data-act=\"cards\"], #narration-hint, .frame > .voice-hint, .frame > .issues, .frame > .lesson-info, #intro, .research-progress, .research-fail";
+
 export function createFullscreen(doc, { onExit = () => {}, onChange = () => {} } = {}) {
   const root = doc.documentElement;
   const request = root.requestFullscreen ?? root.webkitRequestFullscreen, leave = doc.exitFullscreen ?? doc.webkitExitFullscreen;

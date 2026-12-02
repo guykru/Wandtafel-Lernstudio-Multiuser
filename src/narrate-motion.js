@@ -121,6 +121,9 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     // sonst war die Markierung nach einer längeren Pause weg, bevor die Kreide ankam).
     for (const t of taps) { if (t.timer) { win?.clearTimeout(t.timer); t.timer = null; t.left = Math.max(0, t.until - Date.now()); } }
     const ptr = svg.querySelector("g.pointer");
+    // Die Drehung der Kreide ist ein Übergang und hielte mit narr-paused nicht an: sie bleibt beim gemessenen Winkel stehen (Prüfung 15)
+    const chalkRect = ptr?.querySelector("rect.chalk"), turned = chalkRect && win?.getComputedStyle ? win.getComputedStyle(chalkRect).transform : "";
+    if (chalkRect && turned && turned !== "none") chalkRect.style.transform = turned;
     land(); // fliegende Wörter landen sofort (Prüfung 11: ein Übergang lässt sich nicht anhalten)
     // Fahrt zu einem Kasten: Die Kreide bleibt dort stehen, wo sie gerade ist (Prüfung 11; bisher fuhr sie in der Pause zu Ende).
     // Gemessen, nicht geschätzt (Prüfung 13): die Lage kommt aus dem laufenden Übergang. Bogen und Antippen sind Animationen und halten
@@ -151,6 +154,9 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   }
   function thaw() {
     svg.classList.remove("narr-paused");
+    // Nach der Pause dreht die Kreide vom angehaltenen Winkel zum Ziel weiter
+    const turn = svg.querySelector("g.pointer rect.chalk"), deg = Number.parseFloat(turn?.getAttribute("data-deg") ?? "");
+    if (turn && Number.isFinite(deg)) turn.style.transform = `rotate(${deg}deg)`;
     for (const t of taps) { if (!t.timer && win) { t.until = Date.now() + t.left; t.timer = win.setTimeout(t.done, t.left); } }
     const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
     // Angehaltene Fahrt zu einem Kasten: Die Kreide fährt den Rest des Wegs in der restlichen Zeit (Prüfung 13; bisher sprang sie ans Ziel).

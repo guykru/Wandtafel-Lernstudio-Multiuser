@@ -219,6 +219,17 @@ test("P14-C2: «Für später merken» und «Als Lektion vertiefen» in «Mehr zu
     assert.ok(doc.activeElement?.isConnected, act);
   }
 });
+test("P15-C4: erscheint die Antwort als Entwurf an der Tafel, bleibt der Fokus in der Lektion", async () => {
+  const sample = fakeSample([answer], { board: true });
+  const a = await boot(sample);
+  const doc = a.win.document;
+  a.$("#steps button").click();
+  const input = a.$("#ask-input"); input.focus(); input.value = "Warum dauert die Anmeldung?";
+  a.$('[data-act="ask-send"]').click(); // der Fokus bleibt dabei im Feld (wie bei Enter)
+  await waitFor(() => a.$("#draft-bar"));
+  await waitFor(() => doc.activeElement && doc.activeElement !== doc.body);
+  assert.equal(doc.activeElement.getAttribute("data-act"), "play");
+});
 test("Englisch: die neuen Texte sind übersetzt", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
   for (const t of ["Als Abzweigung anhängen", "Verwerfen", "Antwort auf deine Frage: Schritte 1a und 1b. Noch nicht gespeichert.", "Antwort auf deine Frage: Schritt 2a. Noch nicht gespeichert.", "Die Antwort ist jetzt fester Teil der Lektion: Schritt 1a «Warum es dauert», gleich nach Schritt 1. Du findest ihn unter «Inhalt».", "Die Antwort ist jetzt fester Teil der Lektion: Schritte 2a und 2b, gleich nach Schritt 2. Du findest sie unter «Inhalt».",

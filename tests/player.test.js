@@ -336,6 +336,16 @@ test("Pause während des Ablaufs, der Ablauf endet in der Pause: «Wiedergabe» 
   assert.deepEqual(steps.slice(0, 2), [0, 1]);
 });
 
+test("P15-C5: «Ablauf abspielen» während des Ablaufs am Schrittende: «Wiedergabe» geht danach zum nächsten Schritt", async () => {
+  const { player, steps, release } = flowSetup();
+  player.go(0); await tick(); await tick();
+  const manual = player.replayFlow(); // von Hand neu gestartet: der laufende Ablauf endet mit «stopped»
+  await release(); await manual;
+  assert.deepEqual(steps, [0]); assert.equal(player.state().playing, false);
+  player.play(); await tick();
+  assert.deepEqual(steps.slice(0, 2), [0, 1], "nicht nochmals Satz 1 desselben Schritts");
+});
+
 // ---------- Animationen ----------
 const animScene = { elements: [{ type: "box", id: "a", col: 0, row: 1, label: "A" }, { type: "box", id: "b", col: 2, row: 1, label: "B" }, { type: "arrow", id: "p", from: "a", to: "b" }] };
 function animSetup(steps) {

@@ -453,6 +453,8 @@ export function showLesson(ctx) {
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {
     moreMenu.addEventListener("click", (ev) => { if (!ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) return; moreMenu.open = false; const a = doc.activeElement; if (!a || a === doc.body || (moreMenu.contains(a) && a.tagName !== "SUMMARY")) moreMenu.querySelector("summary")?.focus(); }); // der Knopf ist nun verborgen: Fokus aufs Menü, sofern die Aktion ihn nicht selbst gesetzt hat (Prüfung 14)
+    // Steht «Mehr» nach dem Umbruch der Bedienleiste links (z. B. iPad hochkant), ragte das rechtsbündige Menü aus dem Fenster: dann öffnet es nach rechts (Prüfung 15)
+    moreMenu.addEventListener("toggle", () => { const items = moreMenu.querySelector(".moremenu-items"); if (!items || !moreMenu.open) return; items.classList.remove("open-right"); if ((items.getBoundingClientRect?.().left ?? 0) < 8) items.classList.add("open-right"); });
     moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.preventDefault(); ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
     // Nur ein Lauscher am Dokument, auch wenn die Ansicht mehrmals aufgebaut wird
     if (offMenu) doc.removeEventListener("click", offMenu);
