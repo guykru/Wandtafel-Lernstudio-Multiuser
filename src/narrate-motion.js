@@ -10,6 +10,13 @@ const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.g
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // chalk(): Einstellung «Bewegung der Kreide»: "soft" (gerader Weg, Dauer nach Weglänge) oder "arc" (hebt im Bogen ab).
+// Winkel, der «deg» entspricht und am nächsten bei «prev» liegt (beide in Grad; prev null: deg selbst).
+export function nearestAngle(prev, deg) {
+  if (prev === null || prev === undefined) return deg;
+  const diff = ((((deg - prev) % 360) + 540) % 360) - 180;
+  return prev + diff;
+}
+
 export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, on = false, boxes = new Map(), flies = [];
@@ -78,7 +85,8 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   // Lage der Kreide: Sie liegt hinter ihrer Spitze. Beim Antippen eines Kastens zeigt sie nach rechts unten aus ihm heraus;
   // beim Pfeil liegt sie zurück auf seiner Seite, schräg nach unten wie eine schreibende Hand – sonst verdeckte sie am
   // Pfeilende die Beschriftung des Zielkastens (Rückmeldung Guy, 1.12.2026).
-  const aim = (ptr, deg) => { const r = ptr.querySelector("rect.chalk"); if (!r) return; r.setAttribute("transform", `rotate(${Math.round(deg)})`); r.style.transform = `rotate(${Math.round(deg)}deg)`; }; // CSS-Variante: dreht weich (styles.css)
+  // Der Winkel folgt dem kürzesten Weg vom bisherigen aus (CSS dreht sonst z. B. von 40° auf 305° um 265°, Prüfung 11).
+  const aim = (ptr, deg) => { const r = ptr.querySelector("rect.chalk"); if (!r) return; const prev = Number.parseFloat(r.dataset?.deg ?? r.getAttribute("data-deg") ?? ""); const d = Math.round(nearestAngle(Number.isFinite(prev) ? prev : null, deg)); r.setAttribute("data-deg", String(d)); r.setAttribute("transform", `rotate(${((d % 360) + 360) % 360})`); r.style.transform = `rotate(${d}deg)`; }; // CSS-Variante: dreht weich (styles.css)
   function trailing(seg) {
     const [x1, y1, x2, y2] = ends(seg);
     const back = Math.atan2(y1 - y2, x1 - x2) * 180 / Math.PI;

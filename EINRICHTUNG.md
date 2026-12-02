@@ -44,7 +44,7 @@ Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
   "assets": {},
   "desktop": {},
   "downloads": true,
-  "mcp": { "servers": [ { "server": "Claude Code Remote", "tools": ["fire_trigger"] } ] }
+  "mcp": { "servers": [ { "server": "Claude Code Remote", "tools": ["fire_trigger", "update_trigger"] } ] }
 }
 ```
 
@@ -57,7 +57,7 @@ Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
 | `assets` | eigene Screenshots speichern |
 | `desktop` | als Mac-App installieren |
 | `downloads` | Sicherung als Datei herunterladen |
-| `mcp` | Knopf «Jetzt abarbeiten» startet den geplanten Task |
+| `mcp` | Knopf «Jetzt abarbeiten» startet den geplanten Task (`fire_trigger`); Einstellungen → «Recherche-Task» stellt seinen Zeitplan um (`update_trigger`, nur Zeitplan und Modell) |
 
 Ohne `mcp` und den geplanten Task funktioniert die App trotzdem; es fehlen dann nur die recherchierten Fassungen.
 

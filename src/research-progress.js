@@ -52,27 +52,31 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
   const since = (q) => runningSince(q, kicked.get(q.id) ?? null, now());
   const failed = () => (pendingFor(cur.id) ? null : state.queue.find((q) => q.lessonId === cur.id && q.status === "error" && ["research", "refresh", "check"].includes(q.type)) ?? null);
   // Wartet die Lektion schon ohne Vorrang (z. B. aus «Alle Lektionen erneuern»), gibt ihr der Klick den Vorrang.
-  const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && !q.first && ["research", "refresh", "check"].includes(q.type);
+  const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && (!q.first || restartable(q)) && ["research", "refresh", "check"].includes(q.type);
+  // «Nur von Hand» (Standard): Scheitert der Sofortstart, holt kein regulärer Lauf den Auftrag ab. Der Knopf startet ihn dann nochmals (Prüfung 11).
+  const manual = () => state.settings?.taskAuto !== true;
+  const restartable = (q) => manual() && !!q.first && effectiveStatus(q, now()) === "open" && since(q) === null && !state.queue.some((x) => effectiveStatus(x, now()) === "working"); // ein laufender Lauf nimmt ihn ohnehin mit
   const progress = researchProgress({ h, now, job: () => pendingFor(cur.id), since, alive: () => onLesson(cur), refresh: () => update() });
   function update() {
     const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
     for (const id of kicked.keys()) if (!state.queue.some((q) => q.id === id && ["open", "working"].includes(q.status))) kicked.delete(id); // erledigt, gescheitert oder gelöscht
     button.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
-    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? queueLabel(pending, now(), state.settings?.taskAuto === true) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
+    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
     progress.update();
     // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
     fail.hidden = !bad;
     if (bad) fail.textContent = `${bad.type === "check" ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${bad.error === "Mehrfach abgebrochen." ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
     if (!running && OURS.includes(said())) say(""); // die einmalige Ansage gilt nicht mehr
     button.setAttribute("aria-disabled", pending && !canBoost(pending) ? "true" : "false");
-    if (pending && canBoost(pending)) button.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe"; else button.removeAttribute("title");
+    if (pending && restartable(pending)) button.title = "Klick: den Task nochmals starten";
+    else if (pending && canBoost(pending)) button.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe"; else button.removeAttribute("title");
   }
   // Nach dem Start: läuft schon ein Lauf mit einem anderen Auftrag, kommt dieser erst danach an die Reihe.
   const busyElsewhere = (id) => state.queue.some((q) => q.id !== id && effectiveStatus(q, now()) === "working");
   async function start(id, check, waitText) {
     const text = await startQueue();
     if (state.lastStart === "started" && !busyElsewhere(id)) { kicked.set(id, now().getTime()); update(); if (onLesson(cur)) say(check ? "Wird jetzt geprüft." : "Wird jetzt recherchiert."); } // Knopf und Ladebalken zeigen es, die Meldung sagt es einmal an
-    else if (onLesson(cur)) say(state.lastStart === "started" ? "Als Nächstes an der Reihe: Der Task bearbeitet gerade einen anderen Auftrag." : `${waitText} ${text}`);
+    else if (onLesson(cur)) say(state.lastStart === "started" ? "Als Nächstes an der Reihe: Der Task bearbeitet gerade einen anderen Auftrag." : `${waitText} ${text}${manual() ? " Der Auftrag wartet, bis du «Jetzt starten» drückst." : ""}`);
   }
   let queuing = false;
   button.addEventListener("click", async () => {

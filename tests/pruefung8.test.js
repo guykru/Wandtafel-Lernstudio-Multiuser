@@ -215,9 +215,9 @@ test("Vorrang für eine Lektion, die schon wartet: der Klick setzt first am best
   assert.match(b.textContent, /Wartet/); assert.equal(b.getAttribute("aria-disabled"), "false", "klickbar: Vorrang geben");
   b.click();
   await waitFor(() => a.db.data.get("queue/q1").first === true);
-  await waitFor(() => /Als Nächstes an der Reihe/.test(b.textContent));
+  await waitFor(() => /Jetzt starten/.test(b.textContent)); // Start ohne Task scheitert; «Nur von Hand»: nochmals startbar (Prüfung 11)
   assert.equal([...a.db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "kein zweiter Eintrag");
-  assert.equal(b.getAttribute("aria-disabled"), "true");
+  assert.equal(b.getAttribute("aria-disabled"), "false");
 });
 test("Englisch: jede Meldung nach «Gründlich recherchieren» und «Nur prüfen» ist übersetzt (K7)", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]);

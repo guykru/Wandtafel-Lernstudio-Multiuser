@@ -113,7 +113,7 @@ test("Gründlich recherchieren legt einen Eintrag an und zeigt den Status", asyn
   btn.click(); await tick(30);
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.type, "research"); assert.equal(item.lessonId, "l1"); assert.equal(item.profile, "Citrix-/FSLogix-Admin");
-  assert.match($('[data-act="research"]').textContent, /Als Nächstes an der Reihe/);
+  assert.match($('[data-act="research"]').textContent, /Jetzt starten/); // ohne Task kein Start; «Nur von Hand»: nochmals startbar (Prüfung 11)
   $('[data-act="research"]').click(); await tick(30);
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "kein zweiter Eintrag");
 });
@@ -1461,7 +1461,7 @@ test("Recherche-Task: «Automatisch» stellt den Zeitplan um, merkt es und zeigt
   assert.deepEqual(upd[0][2], { trigger_id: "trig_01SsHqvTyHF6WwJgvdBoimss", cron_expression: "CRON_TZ=Europe/Zurich 0 7-22/3 * * *", model: "claude-opus-5-5" });
   assert.equal(db.data.get("settings/main").taskAuto, true);
   assert.equal($("#task-next-auto").hidden, false);
-  assert.equal($("#task-next-auto").textContent, "Nächster automatischer Lauf: heute kurz nach 13:00");
+  assert.equal($("#task-next-auto").textContent, "Nächster automatischer Lauf: heute um 13:00"); // Zeit vom Task (Prüfung 11)
   $("#set-task-manual").checked = true; $("#set-task-manual").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
   assert.equal(calls.filter((c) => c[1] === "update_trigger")[1][2].cron_expression, "CRON_TZ=Europe/Zurich 0 0 29 2 *");
   assert.equal(db.data.get("settings/main").taskAuto, false);
@@ -1471,13 +1471,13 @@ test("Recherche-Task: scheitert das Umstellen, bleibt die bisherige Wahl und ein
   $("#set-task-auto").checked = true; $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
   assert.equal($("#set-task-manual").checked, true);
   assert.notEqual(db.data.get("settings/main").taskAuto, true);
-  assert.match($("#task-msg").textContent, /Freigabe/);
+  assert.match($("#task-msg").textContent, /Berechtigung/); // Prüfung 11: fehlt im Manifest, Freigeben hilft nicht
 });
 test("Recherche-Task: «Jetzt abarbeiten» in den Einstellungen startet den Task", async () => {
   const { $, calls } = await taskSettings(async () => ({ payload: {} }));
   $('[data-act="task-run"]').click(); await tick(40);
   assert.equal(calls.filter((c) => c[1] === "fire_trigger").length, 1);
-  assert.match($("#task-msg").textContent, /Abarbeiten läuft/); // wie auf der Wandtafel: ganze Warteschlange (Review)
+  assert.match($("#task-msg").textContent, /Arbeitet alles ab: Lauf 1/); // wie auf der Wandtafel: ganze Warteschlange, mit echtem Stand (Prüfung 11)
 });
 
 test("Recherche-Task: die Zähler folgen der Warteschlange, ohne die Einstellungen neu zu öffnen", async () => {

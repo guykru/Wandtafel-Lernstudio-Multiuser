@@ -12,6 +12,7 @@ import { attachSuggest } from "./suggest.js";
 import { findLessons } from "./quick-open.js";
 import { renderDue } from "./due-box.js";
 import { runText } from "./queue-run.js";
+import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
 import { createBulkDelete } from "./bulk-delete.js";
 import { sourceChips } from "./source-chips.js";
@@ -91,19 +92,7 @@ export function createMapView(ctx) {
 
   // Tipps: aus den Lektionen (neueste zuerst) und aus der letzten Abfrage, ohne vorhandene Themen.
   const { refreshTips } = createMapTips(ctx, () => mapParts);
-  // Text zum Stand von «Alles abarbeiten»
-  function drainText(st) {
-    if (!st) return "";
-    const left = (st.open ?? 0) + (st.working ?? 0);
-    return {
-      running: st.runs ? `Arbeitet alles ab: Lauf ${st.runs}, noch ${left} offen. Lass dieses Fenster offen, bis alles erledigt ist.`
-        : `Arbeitet alles ab: Ein Lauf ist schon unterwegs und arbeitet alles ab. Noch ${left} offen; lass dieses Fenster offen.`,
-      done: st.failed ? `Die Warteschlange ist abgearbeitet, ${st.failed} mit Fehler.` : "Die Warteschlange ist abgearbeitet.",
-      stalled: `Ein Lauf hat nichts abgearbeitet; das Abarbeiten hört hier auf. Noch ${st.open ?? 0} offen.`,
-      stopped: "Abarbeiten angehalten. Ein Lauf, der schon arbeitet, bearbeitet trotzdem noch alle wartenden Einträge.",
-      limit: `Nach mehreren Starts hört das Abarbeiten hier auf. Noch ${st.open ?? 0} offen; «Jetzt abarbeiten» startet es erneut.`,
-    }[st.kind] ?? runText(st.result, nextRunText());
-  }
+  const drainText = (st) => drainMessage(st, nextRunText()); // Text zum Stand von «Alles abarbeiten» (queue-drain.js)
   function refreshQueue() {
     if (!mapParts) return;
     // Stand von «Alles abarbeiten»: solange es läuft und 10 Minuten nach dem Ende; danach gilt er nicht mehr.
