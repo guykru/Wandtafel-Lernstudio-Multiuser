@@ -2,7 +2,7 @@
 // story: mit Bewegung (Strich, aktive Kreide, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
 // classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Kreide, Flug …), steht in narrate-board.js.
 import { wordsOf, findWordBy } from "./word-sync.js";
-import { reveal, revealQuiet, pointAt } from "./scene.js";
+import { reveal, revealQuiet, pointAt, keepVisible } from "./scene.js";
 import { playAnim } from "./anim.js";
 import { createBoard } from "./narrate-board.js";
 
@@ -138,6 +138,15 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     appear(k, Infinity, 0, false, quiet);
     if (waiting?.k === k) tryAnim(0, true); // der Satz endete vor dem Wort: die Animation läuft trotzdem (kurz)
   }
+  // Kreide setzen: erst Ziel und Dauer der Fahrt (board.pointer), dann das Layout lesen (keepVisible). Umgekehrt berechnete der
+  // Browser den Stil mit der neuen Position und der alten Dauer, und die Kreide sprang (Prüfung 13).
+  // Schmale Fenster: beim Nachziehen bleibt der Pfeil im Bild, sonst das Element, auf das die Kreide zeigt.
+  function show(target, how) {
+    pointAt(svg, target, { scroll: false });
+    board.pointer(target, how);
+    const seen = byId(svg, (now === "story" && how?.arrow) || target);
+    if (visible(seen)) keepVisible(svg, seen);
+  }
   // Zeiger: zum zuletzt erschienenen Element des Satzes, mit focus dorthin, sobald es dasteht.
   function point(k, fresh = [], rest) {
     const L = plan.lines[k];
@@ -146,7 +155,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     const target = f ?? last ?? (now === "story" && visible(byId(svg, aim)) ? aim : null); // die Kreide ruht nur auf etwas, das noch dasteht
     // story: einen eben erschienenen Pfeil zieht die Kreide nach (sein Strich läuft bis zum Satzende).
     const arrow = now === "story" ? fresh.find((id) => plan.byId.get(id)?.type === "arrow") ?? null : null;
-    if (target !== aim || arrow || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; pointAt(svg, target); board.pointer(target, { arrow, rest }); }
+    if (target !== aim || arrow || (target && !svg.querySelector("g.pointer:not(.hidden)"))) { aim = target; show(target, { arrow, rest }); }
   }
   // story: Das Wort nennt ein Element, das schon dasteht – die Kreide fliegt hin und tippt es an.
   function mention(k, w) {
@@ -155,7 +164,7 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     for (const x of open) mentioned.add(`${k}:${x.at}`);
     const m = open.filter((x) => visible(byId(svg, x.id))).at(-1);
     if (!m) return;
-    aim = m.id; pointAt(svg, m.id); board.pointer(m.id);
+    aim = m.id; show(m.id);
   }
   // Die Animation eines Satzes läuft, sobald ihr Ziel dasteht: Zustand, Zähler, Vorher/Nachher an ihrem Element,
   // «flow» sobald die Pfeile dieses Satzes erschienen sind (andere müssen nur sichtbar sein, wie bisher) – dann über den Rest des Satzes.

@@ -233,7 +233,9 @@ export function keepVisible(svg, target) {
 }
 
 // Zeigt mit dem Kreide-Zeiger auf ein Element und hebt es hervor. null oder unbekannt: aufräumen.
-export function pointAt(svg, id) {
+// scroll false: der Aufrufer rückt das Ziel selbst ins Bild (keepVisible), nachdem er die Dauer der Fahrt gesetzt hat.
+// keepVisible liest das Layout; der Browser berechnet dabei den Stil und startete die Fahrt sonst mit der alten Dauer (Prüfung 13).
+export function pointAt(svg, id, { scroll = true } = {}) {
   const doc = svg.ownerDocument;
   for (const n of svg.querySelectorAll(".focus")) n.classList.remove("focus");
   let ptr = svg.querySelector("g.pointer");
@@ -249,7 +251,7 @@ export function pointAt(svg, id) {
   ptr.setAttribute("transform", `translate(${target.getAttribute("data-tx")} ${target.getAttribute("data-ty")})`);
   ptr.style.transform = `translate(${target.getAttribute("data-tx")}px, ${target.getAttribute("data-ty")}px)`; // CSS-Variante, damit die Bewegung weich läuft
   ptr.classList.remove("hidden");
-  keepVisible(svg, target);
+  if (scroll) keepVisible(svg, target);
 }
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
