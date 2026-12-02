@@ -106,3 +106,9 @@ Drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lekti
 - Ein Lesefehler beim Prüfen, ob eine entstehende Lektion noch existiert, verhindert das Speichern nicht.
 - Wandtafel auf schmalen Fenstern: zentriert wird nach dem Zoom.
 - Prüfung «Aktuelle Probleme»: schreibt in «In der Praxis» nur Voraussetzungen und häufige Fehler; die Anleitung bleibt unberührt.
+
+## Arbeitsweise: CLAUDE.md und ein Chat pro Vorhaben (2.12.2026, PR 85)
+
+- **Entscheid Guy:** Die App wird weiter in Chats im Projekt «Learning Tool» entwickelt, nicht in Claude Code. Grund: Claude Code kann diese App laut Dokumentation nicht veröffentlichen (mehrere Dateien, Datenbank, Claude-Aufrufe, Vorlesen); Programmieren ginge dort, Veröffentlichen und Projekt-Dokumente blieben hier.
+- **CLAUDE.md** im Repository: Arbeitsweise (Superpowers), Befehle, Veröffentlichen, feste Regeln der App, Dokumentation. Jeder Chat liest sie zu Beginn.
+- **Ein Chat pro grösserem Vorhaben:** Claude schreibt am Ende eine Übergabe ins Projekt-Dokument «Wandtafel Lernstudio – Übergabe» und gibt Guy einen Einstiegstext für den neuen Chat (Claude kann Chats nicht selbst anlegen).
