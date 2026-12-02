@@ -56,5 +56,13 @@ export function taskBox(ctx) {
     h("div", { class: "controls" }, run), msg,
     h("p", { class: "meta", text: "Wartende Aufträge stammen z. B. aus «Alle Lektionen erneuern → Über die Warteschlange». Ohne automatischen Lauf bleiben sie liegen, bis du hier startest." }));
   show();
+  // Bleibt die Seite offen, geht der Block mit: jede Minute die Uhrzeit, bei jeder Änderung der Warteschlange die Zähler (app.js ruft state.taskBox.refresh).
+  // Endet von selbst, sobald der Block nicht mehr angezeigt wird (anderer Abschnitt, neue Ansicht).
+  const refresh = () => { if (!box.isConnected) { stop(); return; } if (!busy) show(); };
+  const timer = setInterval(refresh, 60000); timer?.unref?.();
+  const own = { refresh };
+  const stop = () => { clearInterval(timer); if (state.taskBox === own) state.taskBox = null; };
+  if (state.taskBox) state.taskBox.stop?.();
+  own.stop = stop; state.taskBox = own;
   return box;
 }

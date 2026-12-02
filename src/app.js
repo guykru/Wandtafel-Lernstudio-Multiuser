@@ -440,7 +440,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (list.some((q) => q.type === "check" && q.status === "done")) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
     drain.update();
-    state.current?.updateResearch?.();
+    state.current?.updateResearch?.(); state.taskBox?.refresh(); // Einstellungen → Recherche-Task: Zähler
     if (!staleTick && list.some((q) => q.status === "working")) { staleTick = setTimeout(stalePoll, 60000); staleTick?.unref?.(); }
   }, watchFailed);
 
