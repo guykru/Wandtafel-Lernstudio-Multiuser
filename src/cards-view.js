@@ -15,7 +15,7 @@ export function showCards(ctx) {
   const cur = state.current;
   // Zuoberst (Modus Lernen): was heute über alle Lektionen fällig ist – der feste Ort für die tägliche Wiederholung.
   const dueAll = h("section", { id: "due-all", class: "note", "aria-label": "Heute fällig" }); dueAll.hidden = true;
-  // Nach jeder Bewertung neu gezeichnet (Prüfung 13): sonst stand nach dem Wiederholen noch die alte Zahl da.
+  // Nach jeder Bewertung neu gezeichnet (Prüfung 14): sonst stand nach dem Wiederholen noch die alte Zahl da.
   const drawDue = (fresh = false) => (learnMode() && store.ready ? safe(() => store.listProgress({ fresh }), {}) : Promise.resolve(null)).then((progress) => {
     if (!progress || !dueAll.isConnected) return;
     const due = dueSummary(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
@@ -38,7 +38,7 @@ export function showCards(ctx) {
   const change = async (fn) => { await changeExtras(cur.id, fn); redraw(); };
   renderCardEditor(editBox, { cards, hiddenCount: hiddenCount(extrasOf(cur.id), baseCardsOf(lesson)), messageOf,
     onAdd: (f, b) => change((x) => addCard(x, baseCardsOf(lesson), f, b)), onEdit: async (key, f, b) => {
-      const to = cardKey({ front: cardText(String(f)) }); // wie gespeichert (Prüfung 13)
+      const to = cardKey({ front: cardText(String(f)) }); // wie gespeichert (Prüfung 14)
       await changeExtras(cur.id, (x) => editCard(x, baseCardsOf(lesson), key, f, b));
       if (to !== key) await store.moveCardState(cur.id, key, to).catch(() => {}); // neue Vorderseite: der Wiederholungsstand kommt mit
       redraw();

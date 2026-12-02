@@ -8,7 +8,7 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
   box.hidden = true;
   const offerOn = () => state.settings?.learnOffer !== false;
   let cards = [];
-  // Die Zeile mit dem Angebot verschwindet samt Knopf: der Fokus geht auf den ersten Knopf der Karte, sonst auf die Überschrift (Prüfung 13)
+  // Die Zeile mit dem Angebot verschwindet samt Knopf: der Fokus geht auf den ersten Knopf der Karte, sonst auf die Überschrift (Prüfung 14)
   const gone = (line) => { const had = line.contains(doc.activeElement); line.remove(); if (!had) return; const head = box.querySelector("#lesson-end-head"); (box.querySelector(".controls button") ?? head)?.focus?.(); };
   const cardsLine = () => {
     const n = cards.length;
@@ -29,13 +29,13 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
   const nextBtn = (next) => {
     const b = h("button", { type: "button", "data-act": "end-next", onclick: async () => {
       if (b.getAttribute("aria-disabled") === "true") return;
-      b.setAttribute("aria-disabled", "true"); b.setAttribute("aria-busy", "true"); // aria-disabled: der Fokus bleibt (Prüfung 13)
+      b.setAttribute("aria-disabled", "true"); b.setAttribute("aria-busy", "true"); // aria-disabled: der Fokus bleibt (Prüfung 14)
       try { await onNext((t) => { status.textContent = t; }); }
       finally { b.setAttribute("aria-disabled", "false"); b.removeAttribute("aria-busy"); }
     } }, h("span", { text: "Nächstes Thema: " }), h("span", { translate: "no", text: next }));
     return b;
   };
-  // Abzweigungen («2a») stehen beim Schritt davor, die Nummern stimmen so mit dem Inhalt überein (Prüfung 13)
+  // Abzweigungen («2a») stehen beim Schritt davor, die Nummern stimmen so mit dem Inhalt überein (Prüfung 14)
   const endSteps = () => {
     const ol = h("ol", { class: "end-steps", translate: "no" });
     (lesson.steps ?? []).forEach((st, i) => {

@@ -81,7 +81,7 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     const ok = arrows.length ? arrows.filter((a) => said.has(a.id)).length : [...mentioned(input.value, elements)].length;
     onDone?.({ step: index, sig: stepSig(lesson, index), hits: ok, total: all.length });
     update();
-    focusFirst(); // «Fertig» verschwindet: der Fokus geht gleich auf die neuen Knöpfe, nicht erst nach der Antwort von Claude (Prüfung 13)
+    focusFirst(); // «Fertig» verschwindet: der Fokus geht gleich auf die neuen Knöpfe, nicht erst nach der Antwort von Claude (Prüfung 14)
     if (!sample || !arrows.length) return;
     const mine = ++asking; msg.textContent = "Claude prüft deine Erklärung …";
     try {

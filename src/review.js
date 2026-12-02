@@ -1,4 +1,4 @@
-// Liegt der Termin der Karte nach heute? Dann zählt ein «Gewusst» nicht nochmals (Prüfung 12 im Selbsttest, Prüfung 13 überall:
+// Liegt der Termin der Karte nach heute? Dann zählt ein «Gewusst» nicht nochmals (Prüfung 12 im Selbsttest, Prüfung 14 überall:
 // sonst stiege eine Karte an einem Tag mehrere Fächer, z. B. aus einem zweiten Fenster mit altem Stand).
 export function notDueYet(state, now) {
   const t = Date.parse(state?.due ?? "");

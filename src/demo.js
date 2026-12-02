@@ -196,7 +196,7 @@ export function renderWatch(el, { watch = [], query = "", quick = false, id = ""
     links.appendChild(a);
   };
   for (const w of watch) {
-    // Links zum Ansehen sind keine Belege; stammen sie von Wikipedia, Reddit & Co., sagt die App das (Prüfung 13, Entscheid Guy)
+    // Links zum Ansehen sind keine Belege; stammen sie von Wikipedia, Reddit & Co., sagt die App das (Prüfung 14, Entscheid Guy)
     const blocked = blockedSource(w.url), note = node(doc, "span", "real-note");
     const mark = node(doc, "span", blocked ? "real-blocked" : "", blocked ? "kein Beleg · nur zum Anschauen" : "✓ aus der Recherche");
     if (blocked) mark.title = "Wikipedia, Reddit, Stack Overflow und Quora zählen nicht als Quelle.";

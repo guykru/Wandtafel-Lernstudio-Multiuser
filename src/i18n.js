@@ -11,7 +11,7 @@ export function lookup(dict, patterns, k, whole = false, depth = 0) {
   if (hit !== undefined) return hit;
   for (const [re, to, inner] of patterns) {
     const m = k.match(re);
-    // inner: Nummern der Gruppen, die selbst Texte der App sein können (z. B. ein Fehlertext); sie werden übersetzt, wenn möglich (Prüfung 13)
+    // inner: Nummern der Gruppen, die selbst Texte der App sein können (z. B. ein Fehlertext); sie werden übersetzt, wenn möglich (Prüfung 14)
     if (m) return to.replace(/\$(\d)/g, (_, d) => { const g = m[Number(d)] ?? ""; return inner?.includes(Number(d)) && g ? lookup(dict, patterns, g, false, depth + 1) ?? g : g; });
   }
   if (whole || k.length > 400) return null;

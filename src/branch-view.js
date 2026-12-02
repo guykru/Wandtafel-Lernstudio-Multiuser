@@ -3,12 +3,12 @@
 
 // Nummer eines Schritts im Inhalt: Abzweigungen heissen nach dem Schritt davor «3a», «3b».
 export function stepLabel(lesson, i) {
-  const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; // auch ein kaputtes Dokument (Prüfung 13)
+  const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; // auch ein kaputtes Dokument (Prüfung 14)
   let n = 0, letter = 0;
   for (let k = 0; k <= i && k < steps.length; k++) { if (steps[k]?.branch) letter++; else { n++; letter = 0; } }
   return steps[i]?.branch ? `${Math.max(1, n)}${String.fromCharCode(96 + Math.min(26, letter))}` : String(n);
 }
-// Index des n-ten gewöhnlichen Schritts (n ab 1; Abzweigungen zählen nicht) oder -1; Anzahl der gewöhnlichen Schritte (Prüfung 13).
+// Index des n-ten gewöhnlichen Schritts (n ab 1; Abzweigungen zählen nicht) oder -1; Anzahl der gewöhnlichen Schritte (Prüfung 14).
 export function mainIndex(lesson, n) { const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; let k = 0; for (let i = 0; i < steps.length; i++) if (!steps[i]?.branch && ++k === n) return i; return -1; }
 export const mainCount = (lesson) => (Array.isArray(lesson?.steps) ? lesson.steps : []).filter((s) => !s?.branch).length;
 // Fügt die Antwort bei «at» ein. Der folgende Schritt zeichnet weiter auf der Tafel davor: sceneOf überspringt Abzweigungen,
@@ -69,7 +69,7 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
 // Wohin eine neue Frage bei Schritt index kommt (Prüfung 12): sie gehört zum gewöhnlichen Schritt (base, auch wenn man gerade eine Abzweigung ansieht)
 // und steht nach dessen bisherigen Abzweigungen (2a bleibt 2a, die neue wird 2b).
 export function branchAt(lesson, index) {
-  const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; // auch ein kaputtes Dokument (Prüfung 13)
+  const steps = Array.isArray(lesson?.steps) ? lesson.steps : []; // auch ein kaputtes Dokument (Prüfung 14)
   let base = index;
   while (base > 0 && steps[base]?.branch) base--;
   let at = base + 1;

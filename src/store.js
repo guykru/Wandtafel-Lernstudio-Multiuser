@@ -444,7 +444,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       let next = null;
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
       await writeProgress(lessonId, (p) => { const st = cleanCards(p?.cards)[key], t = now();
-        if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 13)
+        if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
         next = rate(st, known, t); return { cards: { [key]: { misses: 0, ...next } } }; });
       return next;
     },
@@ -586,7 +586,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           }
           const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
           // Neue Quellen zuerst: sie belegen die neuen Angaben (check: aus einer Prüfung). Die ursprünglichen belegen die Schritte und fallen nie weg;
-          // die neuen nehmen nur freie Plätze (Grenze 30), Belege zuerst. Quellen einer früheren Prüfung füllen auf, was dann noch frei ist (Prüfung 13).
+          // die neuen nehmen nur freie Plätze (Grenze 30), Belege zuerst. Quellen einer früheren Prüfung füllen auf, was dann noch frei ist (Prüfung 14).
           // Einzige Ausnahme: Sind schon 30 ursprüngliche da, weicht die letzte für einen neuen Beleg (sonst stünde die Prüfung ohne Beleg da).
           const today = now().toISOString().slice(0, 10), known = new Map();
           const olds = (Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && typeof x === "object");

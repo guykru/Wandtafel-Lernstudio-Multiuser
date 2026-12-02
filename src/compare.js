@@ -39,7 +39,7 @@ export function compareScene(c, tr = (t) => t) {
 }
 
 // Bereich in der Lektion; open() zeigt die Auswahl (Menü «Mehr» → «Vergleichen mit …»).
-// Satz «wann was» in der Sprache der Lektion; Englisch mit “” (Prüfung 13)
+// Satz «wann was» in der Sprache der Lektion; Englisch mit “” (Prüfung 14)
 export const whenText = (n, w, en) => (en ? `Use “${n}” when ${w}.` : `Nimm «${n}», wenn ${w}.`);
 export function comparePart(ctx, cur, lesson) {
   const { h, doc, sample, allLessons, languageOf, clearMode, messageOf, onLesson, state } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
@@ -85,7 +85,7 @@ export function comparePart(ctx, cur, lesson) {
     const front = en ? `${c.left} or ${c.right}: which when?` : `${c.left} oder ${c.right}: wann was?`, back = [c.takeaway, ...when.map(take2)].join(" ");
     const keepCard = ctx.changeExtras && ctx.cardsOf ? h("button", { type: "button", "data-act": "compare-card", text: "Als Karteikarte merken", onclick: async () => {
       if (keepCard.getAttribute("aria-disabled") === "true") return;
-      keepCard.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 13)
+      keepCard.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 14)
       try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], front, back)); keepCard.textContent = "Karte gespeichert"; } catch (e) { keepCard.setAttribute("aria-disabled", "false"); msgOut.textContent = messageOf(e); }
     } }) : null;
     const msgOut = h("p", { class: "msg", role: "status" });

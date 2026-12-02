@@ -6,7 +6,7 @@ import { sceneOf } from "./schema.js";
 
 export const MAX_NOTES = 40;
 export const MAX_OWN_CARDS = 40;
-const NOTE_TEXT = 2000, CARD_TEXT = 1000; // wie die Karten der Lektion (schema.js): sonst kürzte schon das Bearbeiten (Prüfung 13)
+const NOTE_TEXT = 2000, CARD_TEXT = 1000; // wie die Karten der Lektion (schema.js): sonst kürzte schon das Bearbeiten (Prüfung 14)
 // Zu langer Kartentext endet an einer Satzgrenze, sonst an einem Wortende mit «…» (Prüfung 12: bisher mitten im Wort).
 export const cardText = (s) => { const t = s.trim(); if (t.length <= CARD_TEXT) return t; const head = t.slice(0, CARD_TEXT);
   const dot = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? ")); if (dot >= CARD_TEXT / 2) return head.slice(0, dot + 1);

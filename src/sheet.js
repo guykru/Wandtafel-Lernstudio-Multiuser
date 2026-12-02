@@ -10,7 +10,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // Was auf den Zettel kommt, einmal gesammelt (für die Ansicht und für die Datei).
 export function sheetData(lesson, extras = null) {
   const notes = (extras?.notes ?? []).map((n) => ({ step: Number.isInteger(n.step) ? n.step + 1 : 0, question: String(n.question ?? ""), answer: String(n.answer ?? "") })).filter((n) => n.question && n.answer);
-  const steps = (lesson.steps ?? []).map((s, i) => ({ n: stepLabel(lesson, i), title: String(s.title ?? ""), branch: !!s.branch })); // Abzweigungen stehen beim Schritt davor (Prüfung 13)
+  const steps = (lesson.steps ?? []).map((s, i) => ({ n: stepLabel(lesson, i), title: String(s.title ?? ""), branch: !!s.branch })); // Abzweigungen stehen beim Schritt davor (Prüfung 14)
   const commands = (lesson.steps ?? []).flatMap((s, i) => (s.commands ?? []).map((c) => ({ step: stepLabel(lesson, i), shell: String(c.shell ?? ""), code: String(c.code ?? ""), note: String(c.note ?? "") })));
   const terms = (lesson.terms ?? []).map((t) => ({ term: String(t.term ?? ""), hint: String(t.hint ?? "") }));
   const issues = (lesson.issues ?? []).map((x) => ({ title: String(x.title ?? ""), text: String(x.text ?? "") }));

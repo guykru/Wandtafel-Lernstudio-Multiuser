@@ -237,7 +237,7 @@ export function createMapView(ctx) {
           h("button", { type: "button", class: "primary", "data-act": "arrange-confirm", text: "Neu anordnen", onclick: async () => {
             if (arranging) return;
             arranging = true; arrangeBtn.disabled = true;
-            const had = arrangeBox.contains(doc.activeElement); // der Knopf verschwindet: Fokus auf die Meldung, danach auf «Tafel aufräumen» (Prüfung 13)
+            const had = arrangeBox.contains(doc.activeElement); // der Knopf verschwindet: Fokus auf die Meldung, danach auf «Tafel aufräumen» (Prüfung 14)
             arrangeBox.replaceChildren(h("p", { class: "msg", role: "status", tabindex: "-1", text: "Die Tafel wird aufgeräumt …" })); if (had) arrangeBox.firstChild.focus?.();
             try {
               // Ohne die Verbindungen gäbe es keine Bäume: dann lieber gar nicht anordnen.
@@ -361,7 +361,7 @@ export function createMapView(ctx) {
       resumeBox.hidden = !r;
       if (r) {
         const rSteps = Array.isArray(r.steps) ? r.steps : []; // ein kaputtes Dokument darf die Wandtafel nicht stören
-        const total = mainCount(r); // ohne Abzweigungen, wie im Inhalt (Prüfung 13)
+        const total = mainCount(r); // ohne Abzweigungen, wie im Inhalt (Prüfung 14)
         const firstOpen = rSteps.findIndex((_, i) => !(state.progress[r.id]?.seen ?? []).includes(i));
         resumeBox.replaceChildren(h("span", { class: "meta", text: "Zuletzt:" }), h("span", { class: "resume-title", translate: "no", text: r.title }),
           h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${stepLabel(r, firstOpen)} von ${total}` }),

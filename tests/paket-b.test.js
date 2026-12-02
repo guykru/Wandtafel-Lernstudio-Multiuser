@@ -99,7 +99,7 @@ test("Karteikarten im Modus Lernen: zuoberst «Heute fällig» über alle Lektio
   $('#due-all [data-act="due-all-review"]').click(); await tick(30);
   assert.ok($("#mixed-from"), "gemischte Wiederholung über alle Lektionen");
 });
-test("P13-B6: «Heute fällig» geht nach dem Wiederholen mit (vorher blieb die alte Zahl stehen)", async () => {
+test("P14-B6: «Heute fällig» geht nach dem Wiederholen mit (vorher blieb die alte Zahl stehen)", async () => {
   const db = fakeDb(); twoLessons(db); db.data.set("settings/main", { voice: "off", purpose: "learn" });
   const { $, win } = await boot(db);
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30);
@@ -234,7 +234,7 @@ test("Nächstes Thema: der Knopf meldet sich sofort bei sich selbst, ist gesperr
   const { $ } = await finish({ purpose: "explore" });
   const btn = $('[data-act="end-next"]');
   btn.click();
-  assert.equal(btn.getAttribute("aria-disabled"), "true", "gesperrt, solange sie entsteht (aria-disabled: der Fokus bleibt, Prüfung 13)");
+  assert.equal(btn.getAttribute("aria-disabled"), "true", "gesperrt, solange sie entsteht (aria-disabled: der Fokus bleibt, Prüfung 14)");
   assert.equal(btn.getAttribute("aria-busy"), "true");
   assert.match($("#lesson-end .end-status").textContent, /«Machine Catalogs» wird vorbereitet/);
   await waitFor(() => $('[data-act="end-next"]').getAttribute("aria-disabled") === "false");

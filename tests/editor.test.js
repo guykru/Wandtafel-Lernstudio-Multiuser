@@ -28,7 +28,7 @@ test("Editor zeigt Markierungen mit Feldern; Änderungen landen im Ergebnis", ()
   assert.equal(out.spots[0].label, "Pools"); assert.equal(out.spots[1].text, "Neu");
   assert.equal(out.assetId, "abc123");
 });
-test("P13-C2: wird die letzte Markierung gelöscht, liegt der Fokus auf «Neue Markierung»", () => {
+test("P14-C2: wird die letzte Markierung gelöscht, liegt der Fokus auf «Neue Markierung»", () => {
   const w = makeDom(); const el = w.document.createElement("div"); w.document.body.appendChild(el);
   renderSpotEditor(el, { ...image(), spots: [image().spots[0]] }, { url: "/_blob/abc123" });
   const del = el.querySelector("button.spot-delete"); del.focus(); del.click();

@@ -188,7 +188,7 @@ test("Störfall üben: im Modus «Lernen», einmal geschrieben, danach aus dem S
   const b = await boot(fakeSample([]), { purpose: "explore" });
   assert.ok(!b.$("#incident") || b.$("#incident").hidden, "nicht im Modus «Entdecken»");
 });
-test("P13-B3: «Neuen Störfall erzeugen» und «Lage neu beginnen» lassen den Fokus nicht fallen", async () => {
+test("P14-B3: «Neuen Störfall erzeugen» und «Lage neu beginnen» lassen den Fokus nicht fallen", async () => {
   const sample = fakeSample([JSON.stringify(inc), JSON.stringify(inc)]);
   const a = await boot(sample, { purpose: "learn" });
   const doc = a.win.document;
@@ -205,7 +205,7 @@ test("P13-B3: «Neuen Störfall erzeugen» und «Lage neu beginnen» lassen den 
   await waitFor(() => sample.calls.length === 2 && a.$('[data-act="incident-new"]'));
   await waitFor(() => doc.activeElement?.tagName === "BUTTON" && a.$("#incident").contains(doc.activeElement));
 });
-test("P13-C2: «Für später merken» und «Als Lektion vertiefen» in «Mehr zu …» geben den Fokus zurück", async () => {
+test("P14-C2: «Für später merken» und «Als Lektion vertiefen» in «Mehr zu …» geben den Fokus zurück", async () => {
   for (const act of ["later", "deepen-term"]) {
     const a = await boot(fakeSample([]));
     const doc = a.win.document;

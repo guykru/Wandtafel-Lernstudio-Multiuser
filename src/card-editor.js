@@ -25,7 +25,7 @@ export function renderCardEditor(el, { cards = [], hiddenCount = 0, onAdd, onEdi
     const edit = () => {
       const front = field("Vorderseite", c.front.text), back = field("Rückseite", c.back.text);
       box.replaceChildren(front, back, mk("div", { class: "controls" },
-        btn("Speichern", "card-save", () => run(() => onEdit(key, front.value, back.value)), "primary"), btn("Abbrechen", "card-cancel", () => { view(); box.querySelector('[data-act="card-edit"]')?.focus?.(); }) /* Fokus zurück (Prüfung 13) */));
+        btn("Speichern", "card-save", () => run(() => onEdit(key, front.value, back.value)), "primary"), btn("Abbrechen", "card-cancel", () => { view(); box.querySelector('[data-act="card-edit"]')?.focus?.(); }) /* Fokus zurück (Prüfung 14) */));
       front.focus?.();
     };
     view();

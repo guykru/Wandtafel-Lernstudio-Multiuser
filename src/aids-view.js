@@ -36,7 +36,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const result = h("div", { id: "explain-result", "aria-live": "polite" });
     const list = (title, items, cls) => (items.length ? h("div", { class: `explain-list ${cls}` }, h("p", { class: "meta", text: title }), h("ul", { translate: "no" }, ...items.map((t) => h("li", { text: t })))) : null);
     const send = h("button", { type: "button", class: "primary", "data-act": "explain-send", text: "Rückmeldung holen", onclick: async () => {
-      if (send.getAttribute("aria-disabled") === "true" || !aid("aidExplain")) return; // aria-disabled: der Fokus bleibt (Prüfung 13) // nur im Modus «Lernen»
+      if (send.getAttribute("aria-disabled") === "true" || !aid("aidExplain")) return; // aria-disabled: der Fokus bleibt (Prüfung 14) // nur im Modus «Lernen»
       send.setAttribute("aria-disabled", "true"); msg.textContent = "Claude liest deine Erklärung …"; result.replaceChildren();
       try {
         const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode(), question });
@@ -122,7 +122,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const show = () => { const inc = stored(); const x = extrasOf(cur.id); msg.textContent = inc && x.incidentSig && signature && x.incidentSig !== signature(lesson) ? "Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz." : ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) changeExtras(cur.id, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())).catch(() => {}); } }); };
     const make = async (replace = false) => {
       if (busy || !aid("aidIncident")) return;
-      // Der gedrückte Knopf verschwindet: der Fokus geht auf die Meldung und danach auf die erste Möglichkeit (Prüfung 13)
+      // Der gedrückte Knopf verschwindet: der Fokus geht auf die Meldung und danach auf die erste Möglichkeit (Prüfung 14)
       const doc = box.ownerDocument, had = replace && box.contains(doc.activeElement);
       busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";
       if (had) { msg.tabIndex = -1; msg.focus?.(); }

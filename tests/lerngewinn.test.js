@@ -230,7 +230,7 @@ test("Tafel erklären: mit Claude eine Rückmeldung je Beziehung", async () => {
   assert.match(t.root.textContent, /! Session Host → Profil-Container: fehlt: Was macht der Host beim Anmelden mit dem Profil\?/);
   assert.match(t.root.textContent, /Tipp: Sag, was über einen Pfeil läuft\./);
 });
-test("P13-B4b: «Fertig» bei «Tafel erklären»: der Fokus bleibt bei den Knöpfen, während Claude prüft", async () => {
+test("P14-B4b: «Fertig» bei «Tafel erklären»: der Fokus bleibt bei den Knöpfen, während Claude prüft", async () => {
   const t = setup(); let answer;
   const sample = () => new Promise((r) => { answer = r; });
   renderExplainBoard(t.root, { h: t.h, doc: t.doc, sample, languageOf: () => "de", clearMode: () => false, dictation: { available: false } }, ex(), {});

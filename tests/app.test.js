@@ -534,7 +534,7 @@ test("Markierungen bearbeiten und speichern: Lektion aktualisiert, Fortschritt b
   assert.equal($(".shot button.spot").getAttribute("aria-label"), "Erstellen");
   assert.equal($("input.spot-label"), null);
 });
-test("P13-C2: «Abbrechen» im Markierungseditor und in der Rückfrage zum Löschen lassen den Fokus nicht fallen", async () => {
+test("P14-C2: «Abbrechen» im Markierungseditor und in der Rückfrage zum Löschen lassen den Fokus nicht fallen", async () => {
   const { $, win } = await boot({ caps: { db: seededImage(), assets: fakeAssets() } });
   const doc = win.document;
   await openL1($, win);
@@ -1119,7 +1119,7 @@ test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Tafel aufräumen» 
   assert.equal(w(), 100, "nach dem Aufräumen ganze Karte");
   $('[data-act="zoom-in"]').click(); assert.ok(w() > 100);
 });
-test("P13-C2: «Neu anordnen» lässt den Fokus nicht fallen", async () => {
+test("P14-C2: «Neu anordnen» lässt den Fokus nicht fallen", async () => {
   const db = fakeDb();
   for (let i = 0; i < 3; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
@@ -1513,7 +1513,7 @@ test("Recherche-Task: die Zähler folgen der Warteschlange, ohne die Einstellung
   await db.doc("queue/q1").set({ id: "q1", type: "research", topic: "AVD", status: "error", error: "x", createdAt: "2026-11-28T10:00:00.000Z" }); await tick(30);
   assert.equal($("#task-counts").textContent, "1 wartet · 0 in Arbeit · 1 mit Fehler");
 });
-test("P13-A7: stellt ein anderes Fenster um, zeigt dieses Fenster die neue Wahl, sobald man in den Block kommt oder die Warteschlange sich ändert", async () => {
+test("P14-A7: stellt ein anderes Fenster um, zeigt dieses Fenster die neue Wahl, sobald man in den Block kommt oder die Warteschlange sich ändert", async () => {
   const { $, db, win } = await taskSettings(async () => ({ payload: {} }));
   assert.equal($("#set-task-manual").checked, true);
   db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: true }); // anderes Fenster: «Automatisch»

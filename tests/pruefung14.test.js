@@ -1,4 +1,4 @@
-// Prüfung 13 (2.12.2026): Befunde der unabhängigen Prüfer, je ein Test, der den Fehler zeigt.
+// Prüfung 14 (2.12.2026): Befunde der unabhängigen Prüfer, je ein Test, der den Fehler zeigt.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStore } from "../src/store.js";
@@ -16,7 +16,7 @@ async function checkWith(lesson, result) {
   return { db, done, l: db.data.get("lessons/l1") };
 }
 
-test("P13-A1: eine Prüfung verdrängt die ursprünglichen Quellen nicht, auch nicht nach mehreren Prüfungen", async () => {
+test("P14-A1: eine Prüfung verdrängt die ursprünglichen Quellen nicht, auch nicht nach mehreren Prüfungen", async () => {
   const orig = [1, 2, 3, 4, 5].map((n) => src(`alt${n}`));
   const { db, l } = await checkWith({ sources: orig }, { sources: Array.from({ length: 28 }, (_, i) => src(`neu${i}`, "example.org")) });
   const urls = l.sources.map((x) => x.url);
@@ -31,7 +31,7 @@ test("P13-A1: eine Prüfung verdrängt die ursprünglichen Quellen nicht, auch n
   assert.ok(after.some((u) => u.includes("example.net")));
 });
 
-test("P13-A2: bei einer Website-Lektion zählen Wikipedia, Reddit & Co. aus einer Prüfung nicht als Beleg; die Seite selbst bleibt Quelle", async () => {
+test("P14-A2: bei einer Website-Lektion zählen Wikipedia, Reddit & Co. aus einer Prüfung nicht als Beleg; die Seite selbst bleibt Quelle", async () => {
   const { l } = await checkWith({ status: "quick", sourceType: "website", sources: [{ title: "Seite", url: "https://www.reddit.com/r/x" }] },
     { sources: [src("v"), { title: "Thread", url: "https://www.reddit.com/r/y", kind: "expert" }, { title: "Wiki", url: "https://de.wikipedia.org/wiki/X", kind: "science" }] });
   const by = (u) => l.sources.find((x) => x.url === u);
@@ -45,7 +45,7 @@ test("P13-A2: bei einer Website-Lektion zählen Wikipedia, Reddit & Co. aus eine
   assert.equal(again.find((x) => x.url === "https://www.reddit.com/r/x").blocked, undefined);
 });
 
-test("P13-A1b: sind schon 30 ursprüngliche Quellen da, bekommt die Prüfung trotzdem einen Beleg", async () => {
+test("P14-A1b: sind schon 30 ursprüngliche Quellen da, bekommt die Prüfung trotzdem einen Beleg", async () => {
   const orig = Array.from({ length: 30 }, (_, i) => src(`alt${i}`));
   const { l } = await checkWith({ sources: orig }, { sources: [src("neu", "example.org")] });
   assert.equal(l.sources.length, 30);
@@ -53,7 +53,7 @@ test("P13-A1b: sind schon 30 ursprüngliche Quellen da, bekommt die Prüfung tro
   assert.equal(l.sources.filter((x) => x.url.includes("/alt")).length, 29);
 });
 
-test("P13-A3: «Nur Probleme und Praxis prüfen» fehlt bei einer «nicht belegten» Lektion (ihr Ergebnis würde verworfen)", async () => {
+test("P14-A3: «Nur Probleme und Praxis prüfen» fehlt bei einer «nicht belegten» Lektion (ihr Ergebnis würde verworfen)", async () => {
   const { checkPart } = await import("../src/lesson-parts.js");
   const { makeDom } = await import("./dom.js");
   const doc = makeDom().window.document;
@@ -63,7 +63,7 @@ test("P13-A3: «Nur Probleme und Praxis prüfen» fehlt bei einer «nicht belegt
   assert.equal(checkPart(ctx, { id: "l1" }, { sourceType: "research" }, () => {}).hidden, false);
 });
 
-test("P13-A4–A6: Meldungen der App erscheinen auf Englisch ganz englisch", async () => {
+test("P14-A4–A6: Meldungen der App erscheinen auf Englisch ganz englisch", async () => {
   const { lookup } = await import("../src/i18n.js");
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
   const en = (s) => lookup(EN, EN_PATTERNS, s);
@@ -77,7 +77,7 @@ test("P13-A4–A6: Meldungen der App erscheinen auf Englisch ganz englisch", asy
   assert.equal(en("Netzwerk – Fehler: Unbekannter Fehler."), "Netzwerk – error: Unknown error.");
 });
 
-test("P13-W: «Echt ansehen» kennzeichnet Links von Wikipedia, Reddit & Co. als «kein Beleg · nur zum Anschauen»", async () => {
+test("P14-W: «Echt ansehen» kennzeichnet Links von Wikipedia, Reddit & Co. als «kein Beleg · nur zum Anschauen»", async () => {
   const { renderWatch } = await import("../src/demo.js");
   const { makeDom } = await import("./dom.js");
   const { lookup } = await import("../src/i18n.js");
@@ -94,7 +94,7 @@ test("P13-W: «Echt ansehen» kennzeichnet Links von Wikipedia, Reddit & Co. als
   assert.ok(lookup(EN, EN_PATTERNS, "Wikipedia, Reddit, Stack Overflow und Quora zählen nicht als Quelle."));
 });
 
-test("P13-B1: eine lange Karte der Lektion bleibt beim Bearbeiten ganz; der Kartenstand bleibt beim Schlüssel", async () => {
+test("P14-B1: eine lange Karte der Lektion bleibt beim Bearbeiten ganz; der Kartenstand bleibt beim Schlüssel", async () => {
   const { editCard, mergeCards, cardText } = await import("../src/extras.js");
   const { cardKey } = await import("../src/review.js");
   const longFront = "Welche Voraussetzung gilt? " + "Das ist ein langer Fragetext mit vielen Worten. ".repeat(10);
@@ -115,13 +115,13 @@ test("P13-B1: eine lange Karte der Lektion bleibt beim Bearbeiten ganz; der Kart
   for (const i of el.querySelectorAll("input")) assert.equal(i.getAttribute("maxlength"), "1000");
 });
 
-test("P13-B7: die englische Vergleichskarte setzt “” statt «»", async () => {
+test("P14-B7: die englische Vergleichskarte setzt “” statt «»", async () => {
   const { whenText } = await import("../src/compare.js");
   assert.equal(whenText("RDP", "you need a desktop", true), "Use “RDP” when you need a desktop.");
   assert.equal(whenText("RDP", "du einen Desktop brauchst", false), "Nimm «RDP», wenn du einen Desktop brauchst.");
 });
 
-test("P13-B5:«Gewusst» zählt am selben Tag nur einmal, auch aus einem zweiten Fenster mit altem Stand", async () => {
+test("P14-B5:«Gewusst» zählt am selben Tag nur einmal, auch aus einem zweiten Fenster mit altem Stand", async () => {
   const db = fakeDb(), a = createStore(db, { now: () => NOW }), b = createStore(db, { now: () => NOW });
   await a.rateCard("l1", "c_0000000a", true);
   const r = await b.rateCard("l1", "c_0000000a", true); // Fenster B hatte die Karte noch in der Liste
@@ -133,7 +133,7 @@ test("P13-B5:«Gewusst» zählt am selben Tag nur einmal, auch aus einem zweiten
   assert.equal(db.data.get("progress/l1").cards.c_0000000a.box, 1);
 });
 
-test("P13-B2: «Abbrechen» im Karteneditor gibt den Fokus an «Bearbeiten» derselben Karte zurück", async () => {
+test("P14-B2: «Abbrechen» im Karteneditor gibt den Fokus an «Bearbeiten» derselben Karte zurück", async () => {
   const { renderCardEditor } = await import("../src/card-editor.js");
   const { makeDom } = await import("./dom.js");
   const doc = makeDom().window.document; const el = doc.createElement("div"); doc.body.appendChild(el);
@@ -144,7 +144,7 @@ test("P13-B2: «Abbrechen» im Karteneditor gibt den Fokus an «Bearbeiten» der
   assert.equal(doc.activeElement, row.querySelector('[data-act="card-edit"]'));
 });
 
-test("P13-B4: Knöpfe, die während der Arbeit gesperrt sind, behalten den Fokus (aria-disabled statt disabled)", async () => {
+test("P14-B4: Knöpfe, die während der Arbeit gesperrt sind, behalten den Fokus (aria-disabled statt disabled)", async () => {
   const { buildPractice } = await import("../src/practice-view.js");
   const { makeDom } = await import("./dom.js");
   const doc = makeDom().window.document;

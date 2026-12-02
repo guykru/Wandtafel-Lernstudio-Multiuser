@@ -30,7 +30,7 @@ export function notesPart(ctx, cur, lesson, { goStep = () => {}, onChange = () =
   const keepButton = (question, answer, stepIndex) => {
     const b = h("button", { type: "button", "data-act": "note-keep", text: "Als Notiz speichern", onclick: async () => {
       if (b.getAttribute("aria-disabled") === "true") return;
-      b.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 13)
+      b.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 14)
       try {
         await changeExtras(cur.id, (x) => addNote(x, { step: stepIndex, stepTitle: lesson.steps[stepIndex]?.title ?? "", question, answer }, now()));
         b.textContent = "Notiz gespeichert";

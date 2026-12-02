@@ -137,7 +137,7 @@ export function showLesson(ctx) {
     applyWhatIf(svg, null); // eine offene «Was wäre, wenn»-Färbung gehört zum vorigen Kasten
     if (!player.replaying()) player.pause(); updatePlay(); // ruhiger Modus: der Klick spricht eben den Satz nochmals (narrate-board.js)
     const from = moreBox.contains(doc.activeElement) || doc.activeElement === doc.body ? moreFrom : doc.activeElement; moreFrom = from; // «Schliessen» gibt den Fokus dorthin zurück
-    const back = () => { if (!moreBox.contains(doc.activeElement) && doc.activeElement !== doc.body && doc.activeElement) return; (from?.isConnected ? from : playBtn)?.focus?.({ preventScroll: true }); }; // die Box leert sich: Fokus zurück, woher er kam (Prüfung 13)
+    const back = () => { if (!moreBox.contains(doc.activeElement) && doc.activeElement !== doc.body && doc.activeElement) return; (from?.isConnected ? from : playBtn)?.focus?.({ preventScroll: true }); }; // die Box leert sich: Fokus zurück, woher er kam (Prüfung 14)
     moreBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", text: `Mehr zu «${t}»` }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "explain", text: "Kurz erklären", onclick: () => sendQuestion(explainQuestion(t), () => { moreBox.replaceChildren(); back(); }) }), /* leeren erst, wenn die Frage gestellt wird */
@@ -251,7 +251,7 @@ export function showLesson(ctx) {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
-    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (n) => { const i = mainIndex(lesson, n); if (i >= 0) toStep(i); }, // Taste «3» = Schritt 3, Abzweigungen zählen nicht (Prüfung 13)
+    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (n) => { const i = mainIndex(lesson, n); if (i >= 0) toStep(i); }, // Taste «3» = Schritt 3, Abzweigungen zählen nicht (Prüfung 14)
   };
   onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no", tabindex: "-1" }); // Ziel für den Fokus, wenn ein Schrittwechsel den fokussierten Knopf ersetzt
@@ -321,7 +321,7 @@ export function showLesson(ctx) {
     const save = h("button", { type: "button", class: "primary", "data-act": "spots-save", text: "Speichern", onclick: async () => {
       try { await saveEdited(lesson.steps.map((st, k) => (k === i ? { ...st, image: ed.getImage() } : st)), i); } catch (e) { say(messageOf(e)); }
     } });
-    const cancel = h("button", { type: "button", text: "Abbrechen", onclick: () => { player.show(i); (view.querySelector('[data-act="edit-spots"]') ?? playBtn)?.focus?.(); } }); // Fokus zurück auf «Markierungen bearbeiten» (Prüfung 13)
+    const cancel = h("button", { type: "button", text: "Abbrechen", onclick: () => { player.show(i); (view.querySelector('[data-act="edit-spots"]') ?? playBtn)?.focus?.(); } }); // Fokus zurück auf «Markierungen bearbeiten» (Prüfung 14)
     const del = h("button", { type: "button", "data-act": "step-delete", text: "Bildschritt löschen", onclick: () => {
       if (lesson.steps.length <= 1) { say("Der letzte Schritt lässt sich nicht löschen. Lösch stattdessen die Lektion."); return; }
       const yes = h("button", { type: "button", "data-act": "step-delete-confirm", text: "Endgültig löschen", onclick: async () => {
@@ -449,7 +449,7 @@ export function showLesson(ctx) {
   // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {
-    moreMenu.addEventListener("click", (ev) => { if (!ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) return; moreMenu.open = false; const a = doc.activeElement; if (!a || a === doc.body || (moreMenu.contains(a) && a.tagName !== "SUMMARY")) moreMenu.querySelector("summary")?.focus(); }); // der Knopf ist nun verborgen: Fokus aufs Menü, sofern die Aktion ihn nicht selbst gesetzt hat (Prüfung 13)
+    moreMenu.addEventListener("click", (ev) => { if (!ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) return; moreMenu.open = false; const a = doc.activeElement; if (!a || a === doc.body || (moreMenu.contains(a) && a.tagName !== "SUMMARY")) moreMenu.querySelector("summary")?.focus(); }); // der Knopf ist nun verborgen: Fokus aufs Menü, sofern die Aktion ihn nicht selbst gesetzt hat (Prüfung 14)
     moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.preventDefault(); ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
     // Nur ein Lauscher am Dokument, auch wenn die Ansicht mehrmals aufgebaut wird
     if (offMenu) doc.removeEventListener("click", offMenu);

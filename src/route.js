@@ -110,7 +110,7 @@ export function routePart(ctx, { parts }) {
     const gaps = route.items.filter((x) => x.missing), note = h("p", { class: "msg", role: "status" });
     const save = h("button", { type: "button", class: "primary", "data-act": "route-save", text: "Als Lernpfad speichern", onclick: async () => {
       if (save.disabled || save.getAttribute("aria-disabled") === "true") return;
-      save.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 13)
+      save.setAttribute("aria-disabled", "true"); // aria-disabled: der Fokus bleibt (Prüfung 14)
       try {
         const ids = route.items.map((x) => x.id), byId = new Map(list.map((l) => [l.id, l]));
         const t = `${title(byId.get(ids[0]))} → ${title(byId.get(ids.at(-1)))}`;

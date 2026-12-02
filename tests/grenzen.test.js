@@ -67,7 +67,7 @@ test("Zwei Fenster: hat das andere schon umgestellt, schickt dieses nichts mehr 
   const db = shared();
   const b = await windowOn(db, async () => ({ payload: {} }));
   // Das andere Fenster hat umgestellt, b hat es noch nicht bemerkt (direkt geschrieben, ohne Meldung an die Beobachter;
-  // seit Prüfung 13 liest b die Wahl sonst bei jeder Änderung der Warteschlange und beim Hineinkommen in den Block frisch).
+  // seit Prüfung 14 liest b die Wahl sonst bei jeder Änderung der Warteschlange und beim Hineinkommen in den Block frisch).
   db.data.set("settings/main", { ...db.data.get("settings/main"), taskAuto: true });
   assert.equal(b.$("#set-task-manual").checked, true);
   b.choose("#set-task-auto"); await tick(80); // b zeigte noch «Nur von Hand»

@@ -57,7 +57,7 @@ export function buildPractice(doc, { practice, fromSource = false, note = "", ca
     slot.appendChild(ol);
   };
   btn.addEventListener("click", async () => {
-    if (btn.getAttribute("aria-disabled") === "true") return; // aria-disabled statt disabled: der Fokus bleibt (Prüfung 13)
+    if (btn.getAttribute("aria-disabled") === "true") return; // aria-disabled statt disabled: der Fokus bleibt (Prüfung 14)
     if (!canGenerate) { msg.textContent = "Erzeugen ist in diesem Fenster nicht möglich."; return; }
     btn.setAttribute("aria-disabled", "true"); msg.textContent = "Die Anleitung wird erzeugt …";
     try { show(await onGenerate(via.value)); msg.textContent = "Die Anleitung beruht auf Claude-Wissen. Prüf Namen und Befehle, bevor du sie in einer produktiven Umgebung ausführst."; }

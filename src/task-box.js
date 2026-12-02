@@ -74,7 +74,7 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
   show();
   // Bleibt die Seite offen, geht der Block mit: jede Minute die Uhrzeit, bei jeder Änderung der Warteschlange die Zähler (app.js ruft state.taskBox.refresh).
   // Endet von selbst, sobald der Block nicht mehr angezeigt wird (anderer Abschnitt, neue Ansicht).
-  // Die Wahl frisch lesen (Prüfung 13): sonst zeigt ein Fenster, dessen Einstellungen schon offen waren, weiter die alte Wahl,
+  // Die Wahl frisch lesen (Prüfung 14): sonst zeigt ein Fenster, dessen Einstellungen schon offen waren, weiter die alte Wahl,
   // und ein Klick auf das schon gewählte Radio stellt nichts um.
   let reading = false; // höchstens ein Lesen gleichzeitig
   const reread = () => { if (!freshTask || busy || reading) return; reading = true; freshTask().catch(() => {}).finally(() => { reading = false; if (!busy && box.isConnected) show(); }); };
