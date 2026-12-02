@@ -410,22 +410,27 @@ export function validateLesson(raw) {
   else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
-  let board = null;
+  // Wie in sceneOf: Eine Abzweigung (3a) baut auf dem Schritt direkt davor auf, ein gewöhnlicher Schritt auf dem letzten gewöhnlichen
+  // (Abzweigungen dazwischen zählen nicht; Nachprüfung 11: sonst fielen beim Neueinlesen Pfeile und Elemente des Folgeschritts weg).
+  let board = null, mainBoard = null;
   // Vor dem Prüfen begrenzt (Prüfung 9): sonst kostet eine Datei mit tausenden weiterzeichnenden Schritten Minuten.
   const rawSteps = arr(r.steps);
   if (rawSteps.length > MAX_STEPS) problems.push(`Zu viele Schritte, auf ${MAX_STEPS} gekürzt`);
   let steps = rawSteps.slice(0, MAX.raw).map((s, i) => {
     // Weiterzeichnen hat eine Grenze: steht schon zu viel an der Tafel, beginnt der Schritt mit leerer Tafel.
-    const full = isObj(s) && s.builds === true && !!board && board.ids.size >= MAX.board;
+    const isBranch = isObj(s) && isObj(s.branch) && !!plain(s.branch.question).trim(); // gleiche Regel wie in cleanStep
+    const under = isBranch ? board : mainBoard;
+    const full = isObj(s) && s.builds === true && !!under && under.ids.size >= MAX.board;
     if (full) problems.push(`Schritt ${i + 1}: Tafel voll, beginnt neu`);
-    const st = cleanStep(s, i, problems, isObj(s) && s.builds === true && !full ? board : null, lang);
+    const st = cleanStep(s, i, problems, isObj(s) && s.builds === true && !full ? under : null, lang);
     if (st && !st.image) {
       const own = st.scene.elements;
       board = {
-        ids: new Set([...(st.builds ? board.ids : []), ...own.map((e) => e.id)]),
-        stations: new Set([...(st.builds ? board.stations : []), ...own.filter((e) => e.type !== "arrow").map((e) => e.id)]),
-        boxes: new Set([...(st.builds ? board.boxes : []), ...own.filter((e) => e.type === "box").map((e) => e.id)]),
+        ids: new Set([...(st.builds ? under.ids : []), ...own.map((e) => e.id)]),
+        stations: new Set([...(st.builds ? under.stations : []), ...own.filter((e) => e.type !== "arrow").map((e) => e.id)]),
+        boxes: new Set([...(st.builds ? under.boxes : []), ...own.filter((e) => e.type === "box").map((e) => e.id)]),
       };
+      if (!st.branch) mainBoard = board;
     }
     return st;
   }).filter(Boolean);

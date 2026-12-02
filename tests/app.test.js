@@ -113,7 +113,7 @@ test("Gründlich recherchieren legt einen Eintrag an und zeigt den Status", asyn
   btn.click(); await tick(30);
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.type, "research"); assert.equal(item.lessonId, "l1"); assert.equal(item.profile, "Citrix-/FSLogix-Admin");
-  assert.match($('[data-act="research"]').textContent, /Jetzt starten/); // ohne Task kein Start; «Nur von Hand»: nochmals startbar (Prüfung 11)
+  assert.match($('[data-act="research"]').textContent, /Als Nächstes an der Reihe/); // ohne Task hilft ein neuer Start nicht (Nachprüfung 11)
   $('[data-act="research"]').click(); await tick(30);
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "kein zweiter Eintrag");
 });

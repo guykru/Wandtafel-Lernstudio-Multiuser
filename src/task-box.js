@@ -29,7 +29,7 @@ export function taskBox(ctx) {
     ev.stopPropagation(); // keine gewöhnliche Einstellung: das Formular speichert hier nichts
     const want = autoRadio.checked;
     if (busy || want === auto()) { show(); return; }
-    busy = true; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11)
+    busy = true; since = Infinity; state.taskSwitching = true; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
     msg.textContent = "Der Zeitplan wird umgestellt …";
     try {
       const r = await scheduler.set(want);
@@ -39,9 +39,9 @@ export function taskBox(ctx) {
         msg.textContent = want ? "Umgestellt: Der Task läuft automatisch alle 3 Stunden." : "Umgestellt: Der Task läuft nur noch, wenn du ihn startest.";
         // Gespeichert wird direkt: scheitert es, stimmt die Anzeige nach dem Neuladen nicht mehr mit dem Task überein (Prüfung 11)
         try { if (!store?.ready) throw new Error("no store"); await store.patchSettings({ taskAuto: want }); }
-        catch { msg.textContent += " Die Wahl liess sich aber nicht speichern; nach dem Neuladen zeigt die App vielleicht die alte. Stell sie dann nochmals um."; }
+        catch { msg.textContent += " Die Wahl liess sich aber nicht speichern; beim nächsten Öffnen der Einstellungen zeigt die App vielleicht wieder die alte. Stell sie dann nochmals um."; }
       } else msg.textContent = scheduleText(r.state); // die bisherige Wahl bleibt
-    } finally { busy = false; show(); }
+    } finally { busy = false; state.taskSwitching = false; show(); }
   };
   manualRadio.addEventListener("change", choose); autoRadio.addEventListener("change", choose);
   let running = false, since = Infinity;

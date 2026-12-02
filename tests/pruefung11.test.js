@@ -196,7 +196,7 @@ test("P11-B5: Pause mitten in der Fahrt zu einem Kasten: die Kreide steht, flieg
   player.pause();
   assert.equal(ptr.style.transition, "none", "die Fahrt steht in der Pause");
   assert.equal(svg.ownerDocument.querySelectorAll(".narr-fly").length, 0, "kein Wort fliegt in der Pause weiter");
-  player.play();
+  player.play(); await ntick();
   assert.notEqual(ptr.style.transition, "none", "nach der Pause darf sie wieder fahren");
 });
 
@@ -209,7 +209,7 @@ test("P11-UI: neue Texte, Zähler mit «wartet» und Meldungen beim gescheiterte
   const texts = ["1 wartet · 0 in Arbeit · 0 mit Fehler", "2 warten · 1 in Arbeit · 0 mit Fehler", "Jetzt starten", "Klick: den Task nochmals starten",
     "Jeder Lauf braucht viel Claude-Kontingent.", "Nächster automatischer Lauf: heute um 13:08", "Nächster automatischer Lauf: morgen um 07:08",
     scheduleText("no_permission"), scheduleText("unclear"),
-    "Umgestellt: Der Task läuft automatisch alle 3 Stunden. Die Wahl liess sich aber nicht speichern; nach dem Neuladen zeigt die App vielleicht die alte. Stell sie dann nochmals um.",
+    "Umgestellt: Der Task läuft automatisch alle 3 Stunden. Die Wahl liess sich aber nicht speichern; beim nächsten Öffnen der Einstellungen zeigt die App vielleicht wieder die alte. Stell sie dann nochmals um.",
     "Er läuft nur, wenn du ihn in der App anstösst: «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», eine Website einlesen, «Alle Lektionen erneuern» oder «Jetzt abarbeiten». Nie nach Zeitplan.",
     "Wartende Aufträge stammen z. B. aus «Alle Lektionen erneuern → Über die Warteschlange». Scheitert der Sofortstart (z. B. fehlende Freigabe), bleiben sie ohne automatischen Lauf liegen, bis du «Jetzt abarbeiten» drückst (hier oder auf der Wandtafel)."];
   for (const t of texts) assert.ok(tr(t), t);
@@ -219,4 +219,59 @@ test("P11-UI: neue Texte, Zähler mit «wartet» und Meldungen beim gescheiterte
   assert.match(EN.get(scheduleText("no_task")), /Data and system/);
   assert.match(EN.get(scheduleText("task_changed")), /Data and system/);
   for (const k of ["Die Wiedergabe hält nach jedem Schritt an. «Wiedergabe» spielt den nächsten."]) assert.doesNotMatch(EN.get(k), /[«»]/, k);
+});
+
+test("N-1: eine Lektion mit Abzweigung übersteht das Neueinlesen ohne Verlust im Schritt danach (Pfeil auf geerbtes Element, gleiche id)", () => {
+  const box = (id, col, row) => ({ type: "box", id, col, row, label: id });
+  const base = validateLesson({ title: "T", topic: "T", steps: [
+    { title: "S1", scene: { elements: [box("a", 0, 0), box("b", 1, 0)] }, lines: [{ text: "eins", reveal: ["a", "b"] }] },
+    { title: "S2", builds: true, scene: { elements: [box("c", 2, 0), { type: "arrow", id: "p", from: "a", to: "c", label: "zu" }] }, lines: [{ text: "zwei", reveal: ["c", "p"] }] },
+    { title: "S3", scene: { elements: [box("x", 0, 0), box("y", 1, 1)] }, lines: [{ text: "drei", reveal: ["x", "y"] }] },
+  ] }).lesson;
+  for (const build of [false, true]) {
+    const ans = { title: "A", ...(build ? { builds: true } : {}), branch: { question: "q?" }, scene: { elements: [box(build ? "c" : "n1", 3, 3), box("n2", 4, 3)] }, lines: [{ text: "ant", reveal: [build ? "c" : "n1", "n2"] }] };
+    const v = validateLesson(insertBranch(base, 1, [ans]));
+    assert.deepEqual(v.problems.filter((p) => /entfernt/.test(p)), [], `builds=${build}: ${v.problems.join("; ")}`);
+    assert.deepEqual(v.lesson.steps[2].scene.elements.map((e) => e.id), ["c", "p"], `builds=${build}`);
+    assert.deepEqual(sceneOf(v.lesson, 2).inherited, ["a", "b"]);
+  }
+});
+
+test("N-2: nach «Jetzt abarbeiten» bleibt eine spätere Meldung beim Umstellen lesbar", async () => {
+  const { $, win } = await taskSettings(async (s, tool) => { if (tool === "update_trigger") throw { code: "not_in_manifest" }; return { payload: {} }; });
+  $('[data-act="task-run"]').click(); await tick(60);
+  $("#set-task-auto").checked = true; $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  assert.match($("#task-msg").textContent, /Berechtigung/);
+});
+
+test("N-3/N-4: «Jetzt starten» nur nach einem hier gescheiterten Start; der Hinweis nur, wo ein neuer Start hilft", async () => {
+  // ein anderes Fenster hat eben gestartet: hier kein «Jetzt starten»
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "off", autoPlay: false, queueTask: ID });
+  db.data.set("queue/q1", { id: "q1", type: "refresh", lessonId: "l1", topic: "AVD", status: "open", first: true, createdAt: NOW.toISOString() });
+  const { win, $ } = await boot({ caps: { db, sample: fakeSample([]), mcp: { callTool: async () => ({ payload: {} }) } } });
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="research"]'));
+  assert.notEqual($('[data-act="research"]').textContent, "Jetzt starten");
+  // kein Task eingetragen: ein neuer Start hilft nicht, also kein Hinweis darauf
+  const db2 = fakeDb(); db2.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db2.data.set("settings/main", { voice: "off", autoPlay: false });
+  const b = await boot({ caps: { db: db2, sample: fakeSample([]), mcp: { callTool: async () => ({ payload: {} }) } } });
+  b.$('svg.map [data-id="l1"]').dispatchEvent(new b.win.MouseEvent("click", { bubbles: true })); await waitFor(() => b.$('[data-act="research"]'));
+  b.$('[data-act="research"]').click(); await tick(80);
+  assert.doesNotMatch(b.win.document.body.textContent, /wartet, bis du «Jetzt starten»/);
+});
+
+test("N-6: ein mit aria-disabled gesperrter Knopf sieht gesperrt aus", async () => {
+  const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /button\[aria-disabled="true"\]\s*\{[^}]*opacity/);
+});
+
+test("N-7: nach der Pause fährt die Kreide ans Ziel und tippt nicht in der Luft", async () => {
+  const third = (raw) => { raw.steps[0].lines.push({ text: "Der Benutzer sieht nichts davon.", language: "de", reveal: [] }); };
+  const { svg, player, timer, next } = setupNarr({ mutate: third });
+  player.go(0); await ntick(); timer.advance(1700); await next(); timer.advance(1500); await next(); timer.advance(400);
+  const ptr = svg.querySelector("g.pointer");
+  const target = ptr.style.transform;
+  player.pause(); assert.notEqual(ptr.style.transform, target);
+  player.play();
+  assert.equal(ptr.style.transform, target, "am Ziel");
+  assert.equal(ptr.classList.contains("tap"), false, "kein Antippen neben dem Kasten");
 });

@@ -188,7 +188,7 @@ test("«Gründlich recherchieren» in der Lektion legt den Auftrag mit Vorrang a
   await waitFor(() => [...db.data.keys()].some((k) => k.startsWith("queue/")));
   const q = db.data.get([...db.data.keys()].find((k) => k.startsWith("queue/")));
   assert.equal(q.first, true); assert.equal(q.type, "research");
-  await waitFor(() => /Jetzt starten/.test($('[data-act="research"]').textContent)); // ohne Task kein Start; «Nur von Hand»: der Knopf startet nochmals (Prüfung 11)
+  await waitFor(() => /Als Nächstes an der Reihe/.test($('[data-act="research"]').textContent)); // ohne Task hilft ein neuer Start nicht (Nachprüfung 11)
 });
 
 // ---------- Stumm gilt sofort ----------

@@ -55,7 +55,11 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
   const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && (!q.first || restartable(q)) && ["research", "refresh", "check"].includes(q.type);
   // «Nur von Hand» (Standard): Scheitert der Sofortstart, holt kein regulärer Lauf den Auftrag ab. Der Knopf startet ihn dann nochmals (Prüfung 11).
   const manual = () => state.settings?.taskAuto !== true;
-  const restartable = (q) => manual() && !!q.first && effectiveStatus(q, now()) === "open" && since(q) === null && !state.queue.some((x) => effectiveStatus(x, now()) === "working"); // ein laufender Lauf nimmt ihn ohnehin mit
+  // Nur nach einem hier gescheiterten Start oder wenn der Auftrag schon länger als 5 Minuten wartet: sonst könnte ein eben
+  // anderswo gestarteter Lauf ein zweites Mal angestossen werden (Nachprüfung 11).
+  const failedHere = (state.failedStart ??= new Set());
+  const stale = (q) => now().getTime() - (Date.parse(q.createdAt ?? "") || now().getTime()) > 5 * 60000;
+  const restartable = (q) => manual() && !!q.first && effectiveStatus(q, now()) === "open" && since(q) === null && (failedHere.has(q.id) || stale(q)) && !state.queue.some((x) => effectiveStatus(x, now()) === "working"); // ein laufender Lauf nimmt ihn ohnehin mit
   const progress = researchProgress({ h, now, job: () => pendingFor(cur.id), since, alive: () => onLesson(cur), refresh: () => update() });
   function update() {
     const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
@@ -75,8 +79,12 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
   const busyElsewhere = (id) => state.queue.some((q) => q.id !== id && effectiveStatus(q, now()) === "working");
   async function start(id, check, waitText) {
     const text = await startQueue();
+    // Ein neuer Start hilft nur, wenn er am Fenster, am Connector oder an der Freigabe scheiterte (nicht bei «queued», «unclear», fehlender Task-ID).
+    const retry = ["failed", "not_connected", "no_mcp", "needs_approval"].includes(state.lastStart);
+    if (retry) failedHere.add(id); else failedHere.delete(id);
+    update(); // der Knopf zeigt jetzt, ob ein neuer Start hilft
     if (state.lastStart === "started" && !busyElsewhere(id)) { kicked.set(id, now().getTime()); update(); if (onLesson(cur)) say(check ? "Wird jetzt geprüft." : "Wird jetzt recherchiert."); } // Knopf und Ladebalken zeigen es, die Meldung sagt es einmal an
-    else if (onLesson(cur)) say(state.lastStart === "started" ? "Als Nächstes an der Reihe: Der Task bearbeitet gerade einen anderen Auftrag." : `${waitText} ${text}${manual() ? " Der Auftrag wartet, bis du «Jetzt starten» drückst." : ""}`);
+    else if (onLesson(cur)) say(state.lastStart === "started" ? "Als Nächstes an der Reihe: Der Task bearbeitet gerade einen anderen Auftrag." : `${waitText} ${text}${manual() && retry ? " Der Auftrag wartet, bis du «Jetzt starten» drückst." : ""}`);
   }
   let queuing = false;
   button.addEventListener("click", async () => {
@@ -92,7 +100,8 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
       if (waiting) {
         if (!(await store.prioritize(waiting.id))) { state.queue = await store.listQueue().catch(() => state.queue); update(); say("Der Auftrag wird schon bearbeitet oder ist erledigt."); return; }
         state.queue = state.queue.map((q) => (q.id === waiting.id ? { ...q, first: true } : q));
-        update(); await start(waiting.id, waiting.type === "check", "Der Auftrag hat jetzt Vorrang."); return;
+        const again = !!waiting.first; // «Jetzt starten»: er hatte den Vorrang schon
+        update(); await start(waiting.id, waiting.type === "check", again ? "Neuer Startversuch." : "Der Auftrag hat jetzt Vorrang."); return;
       }
       const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal" };
       const id = await store.enqueue(item);

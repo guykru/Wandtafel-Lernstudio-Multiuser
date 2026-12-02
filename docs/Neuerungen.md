@@ -298,6 +298,15 @@ Drei unabhängige Prüfer (Funktion und Daten; Stimme, Wiedergabe und Tafel; Obe
 - «Karte aufräumen», «Ganze Karte», «Als Karte», «Karte verkleinern/vergrössern» heissen jetzt «Tafel …» (Verwechslung mit Karteikarten).
 - Englisch: Zähler «1 wartet …», neue Meldungen, «Data and system» als Verweis, “” statt «» in drei Texten. Zusammengesetzte Meldungen werden an bis zu drei Satzgrenzen übersetzt.
 
-**Tests:** Feste Wartezeiten in fünf Testdateien durch Warten auf das Ergebnis ersetzt (unter Last scheiterten sie gelegentlich); Zeitgrenze eines Laufzeit-Tests auf 1,2 s. Zwei volle Läufe hintereinander grün (1655).
+**Tests:** Feste Wartezeiten in fünf Testdateien durch Warten auf das Ergebnis ersetzt (unter Last scheiterten sie gelegentlich); Zeitgrenze eines Laufzeit-Tests auf 1,2 s. Zwei volle Läufe hintereinander grün (1660).
+
+**Nachprüfung (unabhängig):** behoben:
+- **Kritisch, durch die Korrektur der Abzweigung entstanden:** Beim Neueinlesen (jedes Öffnen) nahm die Prüfung der Lektion für den Schritt nach einer Abzweigung noch die Tafel der Abzweigung. Pfeile auf geerbte Elemente oder Elemente mit gleicher id fielen weg. Jetzt führt `validateLesson` wie `sceneOf` eine eigene Tafel für gewöhnliche Schritte.
+- Nach «Jetzt abarbeiten» überschrieb dessen Stand jede spätere Meldung im Block.
+- «Jetzt starten» erscheint nur nach einem hier gescheiterten Start (Freigabe, Connector, Fenster) oder wenn der Auftrag schon über 5 Minuten wartet; sonst könnte ein eben anderswo gestarteter Lauf doppelt angestossen werden. Der Hinweis «… wartet, bis du «Jetzt starten» drückst» steht nur, wo ein neuer Start hilft. Ein zweiter Versuch heisst «Neuer Startversuch.».
+- Während des Umstellens übernimmt das Nachlesen der Einstellungen die alte Wahl nicht.
+- Mit `aria-disabled` gesperrte Knöpfe sehen gesperrt aus.
+- Nach einer Pause mitten in der Fahrt setzt sich die Kreide am Ziel ab und tippt nicht in der Luft.
+- «Stand und Bedienung» nennt die neuen Namen «Tafel …».
 
 **Bekannte Grenze:** Positionsmeldungen der Claude-Stimme tragen keine Kennung der Lesung. Kommt eine verspätete Meldung der alten Lesung erst an, nachdem die neue schon zu hören ist, kann sie die Schätzung weiterhin verschieben.
