@@ -140,7 +140,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if (my !== token) return;
         tail = false;
         // Der Ablauf wurde von Hand neu gestartet: nicht mitten hinein weiterblättern.
-        if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } gap = index < lastOf(); setPlaying(false); return; } // gap: «Wiedergabe» geht danach zum nächsten Schritt (Prüfung 15)
+        if (flowed === "stopped") { if (!seen.has(index)) { seen.add(index); onSeen(index); } gap = (stepwise || through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); setPlaying(false); return; } // gap: «Wiedergabe» geht danach zum nächsten Schritt, wenn es ohnehin weiterginge (wie replayLine; Prüfung 15)
       }
       if (!seen.has(index)) { seen.add(index); onSeen(index); }
       const going = through || listenThrough() || (auto && !waitsForUser(step));

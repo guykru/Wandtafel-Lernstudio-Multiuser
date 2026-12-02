@@ -19,7 +19,7 @@ import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
-let offMenu = null;
+let offMenu = null, onResize = null;
 
 export function showLesson(ctx) {
   const { autoOn, markJump, setVoiceNotice, INCOMPLETE, RATES, VOICE_LABEL, SVG_NS, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
@@ -454,12 +454,17 @@ export function showLesson(ctx) {
   if (moreMenu) {
     moreMenu.addEventListener("click", (ev) => { if (!ev.target?.closest?.(".moremenu-items button, .moremenu-items a")) return; moreMenu.open = false; const a = doc.activeElement; if (!a || a === doc.body || (moreMenu.contains(a) && a.tagName !== "SUMMARY")) moreMenu.querySelector("summary")?.focus(); }); // der Knopf ist nun verborgen: Fokus aufs Menü, sofern die Aktion ihn nicht selbst gesetzt hat (Prüfung 14)
     // Steht «Mehr» nach dem Umbruch der Bedienleiste links (z. B. iPad hochkant), ragte das rechtsbündige Menü aus dem Fenster: dann öffnet es nach rechts (Prüfung 15)
-    moreMenu.addEventListener("toggle", () => { const items = moreMenu.querySelector(".moremenu-items"); if (!items || !moreMenu.open) return; items.classList.remove("open-right"); if ((items.getBoundingClientRect?.().left ?? 0) < 8) items.classList.add("open-right"); });
+    const placeMenu = () => { const items = moreMenu.querySelector(".moremenu-items"); if (!items || !moreMenu.open || !moreMenu.isConnected) return; items.classList.remove("open-right"); if ((items.getBoundingClientRect?.().left ?? 0) < 8) items.classList.add("open-right"); };
+    moreMenu.addEventListener("toggle", placeMenu);
     moreMenu.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && moreMenu.open) { ev.preventDefault(); ev.stopPropagation(); moreMenu.open = false; moreMenu.querySelector("summary")?.focus(); } });
     // Nur ein Lauscher am Dokument, auch wenn die Ansicht mehrmals aufgebaut wird
     if (offMenu) doc.removeEventListener("click", offMenu);
     offMenu = (ev) => { if (moreMenu.isConnected && moreMenu.open && !moreMenu.contains(ev.target)) moreMenu.open = false; };
     doc.addEventListener("click", offMenu);
+    // auch beim Drehen oder Ändern der Fenstergrösse bei offenem Menü (Nachprüfung 15); nur ein Lauscher
+    const win0 = doc.defaultView;
+    if (onResize) win0?.removeEventListener("resize", onResize);
+    onResize = placeMenu; win0?.addEventListener("resize", onResize);
   }
   updateResearch();
   if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);

@@ -27,8 +27,9 @@ export const blockedSource = (url) => {
   if (blockedHost(host)) return true;
   if (host === "web.archive.org" || host === "archive.org") { const m = /\/web\/[^/]*\/(?:https?:\/\/)?([^/?#]+)/i.exec(String(url).replace(/^https?:\/\/[^/]+/i, "")); if (m && blockedHost(m[1].toLowerCase().replace(/:\d+$/, "").replace(/\.+$/, ""))) return true; }
   // Kopien bei archive.today (archive.ph/is/…) und im Google-Cache, die die gesperrte Adresse im Pfad oder in q=cache: tragen (Prüfung 15)
-  const inner = /^archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]*\/)?(https?:\/\/[^\s]+)/i.exec(String(url))?.[1]
-    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(String(url))?.[1] : null;
+  let raw = String(url); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ } // auch kodierte Adressen (Nachprüfung 15)
+  const inner = /^(www\.)?archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]+\/)*?(https?:\/\/\S+)/i.exec(raw)?.[1]
+    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] : null;
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
   return false;
 };

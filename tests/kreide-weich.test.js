@@ -132,6 +132,17 @@ test("Der Zeiger wird nicht bei jedem Zeigen neu eingehängt (sonst startet der 
 });
 // Prüfung 13: Die Kreide hält seit Prüfung 11 mitten in der Fahrt an; der Bogen hält mit ihr an (statt in einem Bild abzufallen)
 // und läuft nach der Pause mit dem Rest der Fahrt weiter. Ist die Fahrt schon zu Ende, bleibt kein Bogen stehen.
+test("P15-N1: Pause mitten in der Drehung: die Kreide bleibt beim Winkel von vor dem Anhalten stehen und dreht danach weiter", () => {
+  const b = board("soft"); tour(b);
+  const rect = b.svg.querySelector("g.pointer rect.chalk"), win = b.svg.ownerDocument.defaultView;
+  const real = win.getComputedStyle;
+  // wie Chrome: läuft die Drehung, liefert der Stil den Zwischenwinkel; ist sie (durch narr-paused) aufgehoben, schon den Zielwinkel
+  win.getComputedStyle = (el, ...r) => (el === rect ? { transform: b.svg.classList.contains("narr-paused") ? "matrix(0, 1, -1, 0, 0, 0)" : "matrix(0.809, 0.588, -0.588, 0.809, 0, 0)" } : real.call(win, el, ...r));
+  try { b.n.rest(); } finally { win.getComputedStyle = real; }
+  assert.equal(rect.style.transform, "matrix(0.809, 0.588, -0.588, 0.809, 0, 0)", "der gemessene Zwischenwinkel, nicht der Zielwinkel");
+  b.n.resume();
+  assert.match(rect.style.transform, /^rotate\(-?\d+deg\)$/, "nach der Pause zum Zielwinkel");
+});
 test("Pause mitten im Bogen: der Bogen hält mit der Kreide an; nach einer beendeten Fahrt bleibt keiner stehen", () => {
   const b = board("arc"); tour(b);
   const lift = b.svg.querySelector("g.pointer .lift");

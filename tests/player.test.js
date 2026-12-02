@@ -346,6 +346,20 @@ test("P15-C5: «Ablauf abspielen» während des Ablaufs am Schrittende: «Wieder
   assert.deepEqual(steps.slice(0, 2), [0, 1], "nicht nochmals Satz 1 desselben Schritts");
 });
 
+test("P15-N3: ohne Weiterlaufen (Autoplay und «am Stück» aus) wiederholt «Wiedergabe» auch nach «Ablauf abspielen» den Schritt", async () => {
+  const waits = [];
+  const raw = sampleLesson(); raw.steps[0].flow = ["a", "b"]; const { lesson } = validateLesson(raw);
+  const win = makeDom(); const svg = makeSvg(win); const steps = [];
+  const player = createPlayer({ lesson, svg, textEl: win.document.createElement("div"), demoEl: win.document.createElement("div"), voice: createVoice({ mode: "off", wait: noWait }), autoPlay: false, listenThrough: () => false,
+    pauseAtDemo: () => false, wait: () => new Promise((r) => { waits.push(r); }), onStep: (i) => steps.push(i) });
+  const release = async () => { for (let i = 0; i < 12; i++) { waits.splice(0).forEach((r) => r()); await tick(); } };
+  player.go(0); await tick(); await tick();
+  const manual = player.replayFlow();
+  await release(); await manual;
+  player.play(); await tick();
+  assert.deepEqual(steps.slice(0, 2), [0, 0], "wie bei einem gewöhnlichen Schrittende ohne Weiterlaufen");
+});
+
 // ---------- Animationen ----------
 const animScene = { elements: [{ type: "box", id: "a", col: 0, row: 1, label: "A" }, { type: "box", id: "b", col: 2, row: 1, label: "B" }, { type: "arrow", id: "p", from: "a", to: "b" }] };
 function animSetup(steps) {

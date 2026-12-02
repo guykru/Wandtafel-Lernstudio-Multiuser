@@ -97,7 +97,9 @@ test("P15-A6/A7: englische Texte: Anleitung aus einem anderen Fenster, Hinweis �
 
 test("P15-A8: Sperrliste: weitere Seiten von Wikipedia & Co. und Kopien davon zählen nie als Beleg", () => {
   for (const u of ["https://stackapps.com/q/1", "https://www.wikipedia.de/x", "https://www.wikidata.org/wiki/Q1", "https://commons.wikimedia.org/wiki/F", "https://de.wikiversity.org/wiki/X",
-    "https://archive.ph/https://de.wikipedia.org/wiki/X", "https://webcache.googleusercontent.com/search?q=cache:https://de.wikipedia.org/wiki/X"]) assert.equal(blockedSource(u), true, u);
+    "https://archive.ph/https://de.wikipedia.org/wiki/X", "https://webcache.googleusercontent.com/search?q=cache:https://de.wikipedia.org/wiki/X",
+    "https://archive.ph/o/AbCd1/https://en.wikipedia.org/wiki/X", "https://www.archive.ph/AbCd1/https://en.wikipedia.org/wiki/X", // Nachprüfung 15
+    "https://webcache.googleusercontent.com/search?q=cache:https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FX"]) assert.equal(blockedSource(u), true, u);
   for (const u of ["https://learn.microsoft.com/x", "https://archive.ph/https://learn.microsoft.com/x", "https://webcache.googleusercontent.com/search?q=cache:https://learn.microsoft.com/x"]) assert.equal(blockedSource(u), false, u);
 });
 
@@ -220,4 +222,43 @@ test("P15-C3: auf schmalen Fenstern rückt der Ablauf jede Station ins Bild", as
   await playFlow(svg, ["a", "d"], { wait: async () => { flush(); seen.push(scroll); } });
   assert.ok(seen[1] > 400, `bei Station d ist der Rahmen nach rechts gerollt (${seen.join(", ")})`);
   void lefts;
+});
+
+test("P15-N2: rollt man die Tafel während des Ablaufs von Hand, rollt der Ablauf nicht zurück", async () => {
+  const { renderScene, playFlow } = await import("../src/scene.js");
+  for (const how of ["hand"]) {
+    const win = makeDom(); const doc = win.document;
+    const wrap = doc.createElement("div"); doc.body.appendChild(wrap);
+    const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "board"); wrap.appendChild(svg);
+    renderScene(svg, { elements: [{ type: "box", id: "a", col: 0, row: 0, label: "A" }, { type: "box", id: "d", col: 5, row: 0, label: "D" }] });
+    Object.defineProperty(wrap, "scrollWidth", { value: 900 }); Object.defineProperty(wrap, "clientWidth", { value: 300 });
+    let scroll = 0; Object.defineProperty(wrap, "scrollLeft", { get: () => scroll, set: (v) => { scroll = Math.max(0, Math.min(600, v)); } });
+    wrap.getBoundingClientRect = () => ({ left: 0, width: 300, right: 300, top: 0, bottom: 200, height: 200 });
+    win.SVGElement.prototype.getBoundingClientRect = function () {
+      const x = Number(/translate\(([-\d.]+)px/.exec(this.style?.transform ?? "")?.[1] ?? 0) * 900 / 960 - scroll;
+      return { left: x - 10, width: 20, right: x + 10, top: 0, bottom: 20, height: 20 };
+    };
+    const frames = []; win.requestAnimationFrame = (f) => { frames.push(f); return frames.length; };
+    const flush = (n) => { for (let i = 0; i < n && frames.length; i++) frames.shift()(); };
+    const at = [];
+    await playFlow(svg, ["a", "d"], { wait: async () => {
+      if (!at.length) { flush(40); at.push(scroll); return; }
+      flush(3); // der Rahmen beginnt zu folgen
+      scroll = 50; // von Hand zurückgerollt
+      const then = scroll; flush(40); at.push([then, scroll]);
+    } });
+    const [then, after] = at[1];
+    assert.equal(after, then, `${how}: der Rahmen bleibt, wo er ist (${then} → ${after})`);
+  }
+});
+
+test("P15-N5: wird das Fenster bei offenem Menü «Mehr» grösser oder kleiner, wird die Richtung neu bestimmt", async () => {
+  const a = await boot();
+  await a.open();
+  const more = a.$("#lesson-more"), items = more.querySelector(".moremenu-items");
+  let left = -211; items.getBoundingClientRect = () => ({ left, right: left + 320, top: 0, bottom: 300, width: 320, height: 300 });
+  more.open = true; more.dispatchEvent(new a.win.Event("toggle"));
+  assert.ok(items.classList.contains("open-right"));
+  left = 400; a.win.dispatchEvent(new a.win.Event("resize")); // gedreht: jetzt wieder genug Platz
+  assert.equal(items.classList.contains("open-right"), false);
 });

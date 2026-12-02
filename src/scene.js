@@ -234,15 +234,19 @@ export function keepVisible(svg, target) {
 
 // Folgt dem wandernden Punkt Bild für Bild (rund 0,7 s, so lange wie seine Fahrt): liegt er nahe am Rand oder ausserhalb, rollt der Rahmen nach,
 // höchstens 40 px je Bild (kein Sprung, kein «smooth»-Rollen des Browsers, Prüfung 10).
-function followDot(svg, dot, my) {
+// Wie beim Folgen der Kreide (narrate.js, Nachprüfung 13): wer von Hand rollt, behält den Rahmen (Nachprüfung 15). Anders als dort auch in der Pause:
+// «Ablauf abspielen» läuft oft gerade in der Pause, und der Punkt soll zu sehen sein.
+function followDot(svg, dot, my, follow = { mine: null, off: false }) {
   const wrap = svg?.parentNode, win = svg.ownerDocument.defaultView;
-  if (!wrap || !win?.requestAnimationFrame || svg.classList?.contains("zoomed") || !(wrap.scrollWidth > wrap.clientWidth + 1)) return;
+  if (follow.off || !wrap || !win?.requestAnimationFrame || svg.classList?.contains("zoomed") || !(wrap.scrollWidth > wrap.clientWidth + 1)) return;
   const until = Date.now() + 700;
   const step = () => {
-    if (flowRuns.get(svg) !== my || !dot.isConnected || Date.now() > until) return;
+    if (flowRuns.get(svg) !== my || !dot.isConnected || Date.now() > until || follow.off) return;
+    if (follow.mine !== null && Math.abs(wrap.scrollLeft - follow.mine) > 1) { follow.off = true; return; } // von Hand gerollt
     const d = dot.getBoundingClientRect(), w = wrap.getBoundingClientRect(), x = d.left + d.width / 2, pad = Math.min(60, w.width / 5);
     const by = x < w.left + pad ? x - (w.left + pad) : x > w.right - pad ? x - (w.right - pad) : 0;
     if (by) wrap.scrollLeft += Math.max(-40, Math.min(40, by)); // höchstens 40 px je Bild: kein Sprung, auch wenn der Punkt weit weg erscheint
+    follow.mine = wrap.scrollLeft;
     win.requestAnimationFrame(step);
   };
   win.requestAnimationFrame(step);
@@ -283,12 +287,13 @@ export async function playFlow(svg, ids, { wait = () => pause(750) } = {}) {
   const clear = () => { for (const n of svg.querySelectorAll(".station")) n.classList.remove("station"); };
   const dot = el(doc, "circle", { class: "flowdot", r: 10, cx: 0, cy: 0, "aria-hidden": "true" });
   let placed = false;
+  const follow = { mine: null, off: false }; // off: von Hand gerollt – für den Rest dieses Ablaufs folgt der Rahmen nicht mehr
   for (const id of Array.isArray(ids) ? ids : []) {
     const target = byId(svg, id);
     if (!target) continue;
     if (!placed) { svg.appendChild(dot); placed = true; }
     clear(); target.classList.add("station");
-    followDot(svg, dot, my); // schmale Fenster: der Rahmen folgt dem Punkt wie der Kreide (Prüfung 15; bisher lief er ausserhalb)
+    followDot(svg, dot, my, follow); // schmale Fenster: der Rahmen folgt dem Punkt wie der Kreide (Prüfung 15; bisher lief er ausserhalb)
     dot.style.transform = `translate(${target.getAttribute("data-cx")}px, ${target.getAttribute("data-cy")}px)`;
     await wait();
     if (flowRuns.get(svg) !== my) { dot.remove(); return "stopped"; }

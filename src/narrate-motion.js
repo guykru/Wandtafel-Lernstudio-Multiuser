@@ -116,14 +116,15 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   }
   // Pause: Strich, Paket und Kreide halten an (die Kreide dort, wo sie auf dem Pfeil gerade ist).
   function freeze() {
+    // Die Drehung der Kreide ist ein Übergang und hielte mit narr-paused nicht an: ihren Winkel VOR dem Anhalten messen (mit der Klasse
+    // ist der Übergang schon aufgehoben und der Stil zeigt den Zielwinkel, Nachprüfung 15) und dort stehen lassen
+    const chalkRect = svg.querySelector("g.pointer rect.chalk"), turned = chalkRect && win?.getComputedStyle ? win.getComputedStyle(chalkRect).transform : "";
     svg.classList.add("narr-paused");
+    if (chalkRect && turned && turned !== "none") chalkRect.style.transform = turned;
     // Das Aufleuchten des angetippten Kastens ist eine Animation und hält an; sein Zeitgeber hält darum mit an (Nachprüfung 13:
     // sonst war die Markierung nach einer längeren Pause weg, bevor die Kreide ankam).
     for (const t of taps) { if (t.timer) { win?.clearTimeout(t.timer); t.timer = null; t.left = Math.max(0, t.until - Date.now()); } }
     const ptr = svg.querySelector("g.pointer");
-    // Die Drehung der Kreide ist ein Übergang und hielte mit narr-paused nicht an: sie bleibt beim gemessenen Winkel stehen (Prüfung 15)
-    const chalkRect = ptr?.querySelector("rect.chalk"), turned = chalkRect && win?.getComputedStyle ? win.getComputedStyle(chalkRect).transform : "";
-    if (chalkRect && turned && turned !== "none") chalkRect.style.transform = turned;
     land(); // fliegende Wörter landen sofort (Prüfung 11: ein Übergang lässt sich nicht anhalten)
     // Fahrt zu einem Kasten: Die Kreide bleibt dort stehen, wo sie gerade ist (Prüfung 11; bisher fuhr sie in der Pause zu Ende).
     // Gemessen, nicht geschätzt (Prüfung 13): die Lage kommt aus dem laufenden Übergang. Bogen und Antippen sind Animationen und halten
