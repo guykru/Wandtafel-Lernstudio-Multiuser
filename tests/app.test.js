@@ -65,6 +65,12 @@ test("URL eingeben → Warteschlange mit nächster Laufzeit, kein sample-Aufruf"
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.type, "url"); assert.equal(item.url, "https://learn.microsoft.com/azure/virtual-desktop/");
   assert.equal(sample.calls.length, 0);
+  assert.match($(".queue").textContent, /Wartet auf «Jetzt abarbeiten»/); // Standard: der Task läuft nur von Hand
+});
+test("automatische Läufe eingeschaltet: die Warteschlange nennt den nächsten Lauf", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { taskAuto: true });
+  db.data.set("queue/q1", { id: "q1", type: "url", url: "https://learn.microsoft.com/", topic: "AVD", status: "open", createdAt: "2026-11-28T10:00:00.000Z" });
+  const { $ } = await boot({ caps: { db, sample: fakeSample([]) } });
   assert.match($(".queue").textContent, /nächster Lauf kurz nach 13:00/);
 });
 test("ungültige URL zeigt eine Meldung und legt nichts an", async () => {
@@ -1161,7 +1167,8 @@ test("«Jetzt abarbeiten» arbeitet alles ab: der Knopf zum Anhalten bleibt im l
 test("«Jetzt abarbeiten»: ohne Verbindung oder bei Fehler steht da, was zu tun ist; ohne offene Einträge gibt es den Knopf nicht", async () => {
   const a = await queued(null);
   a.$('[data-act="run-queue"]').click(); await tick(20);
-  assert.match(a.$("#queue-msg").textContent, /nicht möglich.*nächste/i);
+  assert.match(a.$("#queue-msg").textContent, /nicht möglich/i);
+  assert.doesNotMatch(a.$("#queue-msg").textContent, /nächste/i); // Standard «nur von Hand»: kein nächster Lauf, der nicht kommt
   const b = await queued({ callTool: async () => { throw { code: "server_not_connected" }; } });
   b.$('[data-act="run-queue"]').click(); await tick(20);
   assert.match(b.$("#queue-msg").textContent, /Connector|verbunden/);
@@ -1426,6 +1433,52 @@ test("die Task-ID lässt sich in den Einstellungen eintragen; Unsinn wird abgewi
   assert.equal(db.data.get("settings/main").queueTask, "trig_abc123XYZ");
 });
 
+// ---------- Recherche-Task: nur von Hand oder automatisch ----------
+async function taskSettings(callTool, settings = {}) {
+  const db = fakeDb(); const calls = [];
+  db.data.set("settings/main", { queueTask: "trig_01SsHqvTyHF6WwJgvdBoimss", ...settings });
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "open", createdAt: "2026-11-28T10:00:00.000Z" });
+  const mcp = { callTool: async (...a) => { calls.push(a); return callTool(...a); } };
+  const ctx = await boot({ caps: { db, sample: fakeSample([]), mcp }, hash: "#profil" });
+  return { ...ctx, db, calls };
+}
+test("Recherche-Task: «Nur von Hand» ist Standard, ohne nächsten automatischen Lauf; die Warteschlange ist gezählt", async () => {
+  const { $ } = await taskSettings(async () => ({ payload: {} }));
+  assert.ok($("#set-task"));
+  assert.equal($("#set-task-manual").checked, true);
+  assert.equal($("#set-task-auto").checked, false);
+  assert.equal($("#task-next-manual").textContent, "Nächster automatischer Lauf: keiner");
+  assert.equal($("#task-next-auto").hidden, true);
+  assert.match($("#task-counts").textContent, /1 wartet/);
+  assert.ok($('[data-act="task-run"]'));
+});
+test("Recherche-Task: «Automatisch» stellt den Zeitplan um, merkt es und zeigt den nächsten Lauf", async () => {
+  const { $, db, calls, win } = await taskSettings(async (server, tool) => (tool === "update_trigger" ? { payload: { next_run_at: "2026-11-28T12:00:05Z" } } : { payload: {} }));
+  $("#set-task-auto").checked = true; $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
+  const upd = calls.filter((c) => c[1] === "update_trigger");
+  assert.equal(upd.length, 1);
+  assert.deepEqual(upd[0][2], { trigger_id: "trig_01SsHqvTyHF6WwJgvdBoimss", cron_expression: "CRON_TZ=Europe/Zurich 0 7-22/3 * * *", model: "claude-opus-5-5" });
+  assert.equal(db.data.get("settings/main").taskAuto, true);
+  assert.equal($("#task-next-auto").hidden, false);
+  assert.equal($("#task-next-auto").textContent, "Nächster automatischer Lauf: heute kurz nach 13:00");
+  $("#set-task-manual").checked = true; $("#set-task-manual").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
+  assert.equal(calls.filter((c) => c[1] === "update_trigger")[1][2].cron_expression, "CRON_TZ=Europe/Zurich 0 0 29 2 *");
+  assert.equal(db.data.get("settings/main").taskAuto, false);
+});
+test("Recherche-Task: scheitert das Umstellen, bleibt die bisherige Wahl und eine Meldung sagt warum", async () => {
+  const { $, db, win } = await taskSettings(async () => { throw { code: "not_in_manifest" }; });
+  $("#set-task-auto").checked = true; $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(40);
+  assert.equal($("#set-task-manual").checked, true);
+  assert.notEqual(db.data.get("settings/main").taskAuto, true);
+  assert.match($("#task-msg").textContent, /Freigabe/);
+});
+test("Recherche-Task: «Jetzt abarbeiten» in den Einstellungen startet den Task", async () => {
+  const { $, calls } = await taskSettings(async () => ({ payload: {} }));
+  $('[data-act="task-run"]').click(); await tick(40);
+  assert.equal(calls.filter((c) => c[1] === "fire_trigger").length, 1);
+  assert.match($("#task-msg").textContent, /gestartet|Lauf/);
+});
+
 // ---------- Englische Bedienoberfläche ----------
 test("Sprache der Bedienoberfläche: Englisch übersetzt Leiste und Ansichten, Deutsch stellt sie wieder her; die Wahl wird gespeichert", async () => {
   const db = fakeDb();
@@ -1463,13 +1516,13 @@ test("die Wandtafel erklärt mit einer Legende, woran man recherchierte Lektione
 // ---------- Paket 4: Einstellungen gegliedert, Probleme einklappbar, Version greift sofort ----------
 test("Einstellungen sind in Abschnitte gegliedert; das Design steht im Abschnitt «Aussehen»", async () => {
   const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
-  assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme und Wiedergabe", "Daten und Technik"]);
+  assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme und Wiedergabe", "Recherche-Task", "Daten und Technik"]);
   assert.ok($('#settings-form fieldset.group [data-act="theme"]'));
 });
 test("Einstellungen aufgeräumt (Mockup 30.11.2026): Sprungmarken, Themen zusammen, Einzelheiten zugeklappt", async () => {
   const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
   const group = (name) => $$("#settings-form fieldset.group").find((f) => f.querySelector(":scope > legend").textContent === name);
-  assert.deepEqual($$(".settings-nav button").map((b) => b.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme", "Daten und Technik"]);
+  assert.deepEqual($$(".settings-nav button").map((b) => b.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme", "Recherche-Task", "Daten und Technik"]);
   assert.ok(group("Aussehen").contains($("#set-ui-language")) && group("Aussehen").contains($("#set-calm")) && group("Aussehen").contains($("#set-textSize")));
   assert.ok(group("Lernen").contains($("#mode-clear")) && group("Lernen").contains($("#purpose-learn")));
   for (const id of ["#set-profile", "#set-interests", "#set-length", "#set-language"]) assert.ok(group("Neue Lektionen").contains($(id)), id);

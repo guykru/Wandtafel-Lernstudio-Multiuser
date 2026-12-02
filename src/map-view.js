@@ -127,7 +127,7 @@ export function createMapView(ctx) {
       const site = q.type === "url" && typeof q.url === "string" ? q.url.replace(/^https:\/\//, "").slice(0, 80) : "";
       const name = (q.topic ? (site ? `${q.topic} (${site})` : q.topic) : q.url) || "Eintrag";
       // Der Fehlertext steht in einem eigenen Element: so übersetzt ihn das Wörterbuch (Prüfung 7)
-      const label = failed ? [h("span", { text: `${name} – Fehler:` }), " ", h("span", { class: "queue-error", text: q.error ? String(q.error) : "unbekannt" }), " "] : [h("span", { text: `${name} – ${queueLabel(q, now())} ` })];
+      const label = failed ? [h("span", { text: `${name} – Fehler:` }), " ", h("span", { class: "queue-error", text: q.error ? String(q.error) : "unbekannt" }), " "] : [h("span", { text: `${name} – ${queueLabel(q, now(), state.settings?.taskAuto === true)} ` })];
       return h("li", { "data-q": String(q.id ?? "") }, q.type === "check" ? h("span", { text: "Probleme und Praxis prüfen: " }) : null, ...label,
         failed ? act("Nochmals versuchen", "queue-retry", () => store.retryQueue(q.id)) : null,
         failed ? act("Entfernen", "queue-remove", () => store.removeQueue(q.id)) : null);

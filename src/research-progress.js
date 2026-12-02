@@ -58,7 +58,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
     const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
     for (const id of kicked.keys()) if (!state.queue.some((q) => q.id === id && ["open", "working"].includes(q.status))) kicked.delete(id); // erledigt, gescheitert oder gelöscht
     button.hidden = hasImages(lesson) || ["document", "website"].includes(lesson.sourceType); // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
-    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? queueLabel(pending, now()) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
+    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? queueLabel(pending, now(), state.settings?.taskAuto === true) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
     progress.update();
     // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
     fail.hidden = !bad;

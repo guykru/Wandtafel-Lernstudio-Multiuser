@@ -16,8 +16,8 @@ test("done, error, open bleiben; Unbekanntes gilt als open", () => {
   assert.equal(effectiveStatus({ status: "open" }, now), "open");
   assert.equal(effectiveStatus({ status: "???" }, now), "open");
 });
-test("queueLabel für open nennt die nächste Laufzeit", () => {
-  assert.equal(queueLabel({ status: "open", type: "url" }, now), "Wartet – nächster Lauf kurz nach 13:00");
+test("queueLabel für open nennt bei automatischen Läufen die nächste Laufzeit", () => {
+  assert.equal(queueLabel({ status: "open", type: "url" }, now, true), "Wartet – nächster Lauf kurz nach 13:00");
 });
 test("queueLabel für working, done und error", () => {
   assert.equal(queueLabel({ status: "working", startedAt: ago(0.1) }, now), "In Arbeit");
