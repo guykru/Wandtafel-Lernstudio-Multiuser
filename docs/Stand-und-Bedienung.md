@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 2.12.2026 (zuletzt: Prüfung 15). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 2.12.2026 (zuletzt: Wahl der Claude-Stimme, PR 94). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -247,6 +247,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 ## Stimme
 
 - Claude-Stimme im Hauptfenster der Claude-Desktop-App und in Chrome; sonst die eingebaute Stimme des Systems. In der installierten Mac-App gibt es die Claude-Stimme nicht; eine hochwertigere macOS-Stimme lässt sich in den Systemeinstellungen laden und in der App wählen.
+- **Wahl der Claude-Stimme** (Einstellungen → «Stimme und Wiedergabe», seit PR 94): Weich (Standard), Luftig, Klar oder Rund. «Probehören» liest «Der Host Pool verteilt die Sitzungen auf die Session Hosts.» mit der eben gewählten Stimme, immer auf Deutsch. Alles, was die App vorliest, nimmt die gewählte Stimme. Ist die Claude-Stimme beim Probehören am Limit oder nicht erreichbar, spricht keine Ersatzstimme; ein Hinweis sagt warum.
 - Die Claude-Stimme hat ein Kontingent pro Stunde. Ein Tempowechsel während des Vorlesens startet die Lesung nicht neu.
 - **Bei Limit oder Ausfall** springt standardmässig die eingebaute Stimme ein. Oben in der Lektion steht der Grund und, wenn bekannt, die Uhrzeit, ab der die Claude-Stimme wieder frei ist. Nur eine neu gewählte Stimme hebt die Sperre vorzeitig auf.
 - Schalter: «Bei Limit oder Ausfall … springt die eingebaute Stimme ein» (Standard: ein) und «Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich» (Standard: ein).
@@ -273,7 +274,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 ## Versionen und Sprache
 
 - Version «Klar strukturiert» (Standard, für Lernende im Autismus-Spektrum) oder «Standard».
-- Bedienoberfläche Deutsch oder Englisch; Sprache neuer Lektionen getrennt davon.
+- Bedienoberfläche Deutsch oder Englisch. Wer sie umstellt, stellt damit auch die Sprache neuer Lektionen um (seit PR 94); danach lässt sich diese getrennt wählen.
 - Designs: Automatisch (folgt dem System: Hell oder Kreidetafel), Kreidetafel, Schiefertafel, fleXunite (ohne Logo von fleXunite), Dunkel, Hell (Papier, dunkle Schrift, grüner Akzent).
 - Textgrösse (Einstellungen → Darstellung): Normal, Gross, Sehr gross. Wächst: Erklärtext, Reiter, Begriffe, Karteikarten, Info-Kasten. Tafel und Knöpfe bleiben.
 - «Ruhige Darstellung» schaltet alle Animationen ab.

@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 2.12.2026, nach Prüfung 15 (PR 92). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 2.12.2026, nach der Wahl der Claude-Stimme (PR 94). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,13 +16,13 @@ Stand: 2.12.2026, nach Prüfung 15 (PR 92). Dieses Dokument sagt der nächsten S
 
 ## Stand
 
-- `main` nach PR 92 (Prüfung 15). Veröffentlicht ist Version `1796219312-d0dd` (PR 89); PR 92 ist noch nicht veröffentlicht.
-- Tests: 1781 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 94 (Wahl der Claude-Stimme). Veröffentlicht ist Version `1796219312-d0dd` (PR 89); PR 92 und PR 94 sind noch nicht veröffentlicht.
+- Tests: 1797 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 
 ## Zu veröffentlichen
 
-- **PR 92** (Prüfung 15): alle geänderten Dateien in `src/` und `styles.css` seit `d1ff789` (`git diff --name-only d1ff789..<Merge von PR 92> -- src styles.css`). Danach im Projekt die Dokumente «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen.
+- **PR 92** (Prüfung 15) und **PR 94** (Wahl der Claude-Stimme), gemeinsam: alle geänderten Dateien in `src/` und `styles.css` seit `d1ff789` (`git diff --name-only d1ff789..<Merge von PR 94> -- src styles.css`). Danach im Projekt die Dokumente «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen. Keine neuen Berechtigungen.
 
 ## Hinweise für Prüfungen
 
@@ -36,9 +36,11 @@ Stand: 2.12.2026, nach Prüfung 15 (PR 92). Dieses Dokument sagt der nächsten S
 
 - **Abschlusskarte:** Der Text heisst jetzt «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder», weil neue Karten im Modus «Lernen» sofort fällig sind. Sollen neue Karten wirklich erst ab morgen kommen, wäre das eine Änderung des Verhaltens: Entscheid offen.
 - **Schmale Fenster:** Der Rahmen der Tafel folgt neu der Kreide (statt sofort zum Ziel zu rollen). Im Browser gemessen, auf einem echten iPad oder Handy noch nicht angesehen.
+- **Claude-Stimme probehören:** Welche der vier Stimmen (Weich, Luftig, Klar, Rund) Deutsch ohne englischen Akzent liest, entscheidet Guy nach dem Veröffentlichen in Einstellungen → «Stimme und Wiedergabe». Liest keine akzentfrei, wäre der verworfene Schalter «Deutsche Lektionen mit der eingebauten Stimme» der nächste Weg (Mockup: https://claude.ai/artifact/HKoRPNkbEDXpLoVvsZxe6K, Fassung 1).
+- Branch `claude/stimme-wahl` auf GitHub ist ein versehentlicher Doppel des Branchs von PR 94 (gleiche Commits); Claude Code durfte ihn nicht löschen. Kann auf GitHub gelöscht werden.
 - Weg 2: Entscheide noch offen.
 - Mockup-Artefakte «Mockup Erklärtext» und «Mockup Recherche-Task in den Einstellungen» (https://claude.ai/artifact/Xfd4JSBP94dJMK63oYKrBz) bestehen noch.
 
 ## Nächstes Vorhaben
 
-Keines festgelegt. Prüfung 15 ist erledigt (PR 92).
+Keines festgelegt. Prüfung 15 (PR 92) und die Wahl der Claude-Stimme (PR 94) sind erledigt, beide noch zu veröffentlichen.

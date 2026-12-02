@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: Prüfung 15). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 2.12.2026 (zuletzt: Wahl der Claude-Stimme, PR 94). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -240,3 +240,18 @@ In Claude Code: drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen 
 **Offen (Entscheid Guy):** Die Pause hält den Ablauf am Schrittende nicht an (so seit Prüfung 8 gewollt und getestet; die Kreide dagegen hält an). Soll auch der Ablauf anhalten?
 
 **Tests:** 1781 grün, zwei volle Läufe hintereinander.
+
+## Wahl der Claude-Stimme (2.12.2026, PR 94)
+
+Auftrag Guy: Die Claude-Stimme liest deutsche Lektionen mit englischem Akzent. Nach Mockup und Entscheiden im Gespräch gebaut wurde nur die Wahl der Claude-Stimme. Guy will immer die Claude-Stimme hören; die eingebaute Stimme springt nur ein, wenn die Claude-Stimme nicht verfügbar ist (wie bisher).
+
+- **Einstellungen → «Stimme und Wiedergabe»:** neue Auswahl «Claude-Stimme» mit Weich (Standard), Luftig, Klar und Rund (Plattform: `buttery`, `airy`, `glassy`, `rounded`) und Knopf «Probehören». Er liest immer Deutsch: «Der Host Pool verteilt die Sitzungen auf die Session Hosts.», auch mit englischer Oberfläche und auch, wenn sonst die eingebaute Stimme spricht. Was beim Probehören gewählt ist, gilt nur dafür; gespeichert wird beim Wechsel der Auswahl.
+- **Jede Lesung** der Claude-Stimme nennt die gewählte Stimme: Lektion, «Am Stück anhören», Karteikarten, Wiederholung, Antworten, zweiter Versuch nach einem Aussetzer. Welche Stimme Deutsch ohne Akzent liest, entscheidet Guy beim Probehören (laut Plattform klingen sie in anderen Sprachen oft gleich).
+- **Probehören bei Limit oder Ausfall:** keine Ersatzstimme (man soll die Claude-Stimme hören) und keine Sperre, die danach Lektionen trifft. Ein Hinweis oben sagt «Die Claude-Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.»
+- **Englische Oberfläche:** Wer die Oberfläche auf Englisch stellt, stellt damit auch «Sprache» für neue Lektionen auf Englisch; die Claude-Stimme liest sie englisch. Zurück auf Deutsch ebenso. Danach lässt sich die Sprache neuer Lektionen weiter einzeln wählen. Bestehende Lektionen bleiben in ihrer Sprache.
+- **Nicht gebaut (Entscheid Guy):** kein Schalter «Deutsche Lektionen mit der eingebauten deutschen Stimme lesen», keine Anzeige in der Lektion, welche Stimme liest.
+- **Technik:** Einstellung `claudeVoice` (Standard `"buttery"`, in der Sicherung nur erlaubte Werte), `CLAUDE_VOICES` und `claudeVoiceOf` in `src/voice.js`, Option `claudeVoice` und `probe` bei `voice.speak`. Namen in `src/messages.js` (`CLAUDE_VOICE_LABEL`), englische Texte in `src/i18n-en.js`.
+- **Schwankender Test behoben:** «Schmale Fenster – der Rahmen folgt der Kreide» (`tests/pruefung13.test.js`) zählte Bilder, der Folger rechnet die Fahrt der Kreide in Uhrzeit. Unter Last dauerten vier Bilder länger als die Fahrt, und der Test wurde rot. Die Uhr steht jetzt, solange er Bilder zählt.
+- **Prüfung:** Tests zuerst (`tests/stimme-deutsch.test.js`, dazu `tests/store.test.js`), im Browser nachgesehen (Namen Deutsch und Englisch, Probehören, Fokus, Lektion, «Ruhige Darstellung» ohne Bewegung), unabhängiger Nachprüfer (zwei niedrige Befunde, beide mit Test behoben).
+
+**Tests:** 1797 grün, zwei volle Läufe hintereinander.
