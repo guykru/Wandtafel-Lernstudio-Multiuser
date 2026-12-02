@@ -72,12 +72,12 @@ function rowsOf(words, max) {
   return rows;
 }
 
-export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, lineOf = () => -1, chalk }) {
+export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, lineOf = () => -1, chalk, now }) {
   const doc = svg.ownerDocument;
   const make = (name, attrs = {}) => { const n = doc.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
   let plan = null, mode = "classic", boxes = new Map(), arrows = new Map();
   let note = null, noteFor = null, noteLine = -1, noteWords = [], said = [], last = null, latest = null; // last: laufender Satz; latest: sein zuletzt erschienenes Element
-  const motion = createMotion({ svg, textEl, ...(chalk ? { chalk } : {}) });
+  const motion = createMotion({ svg, textEl, ...(chalk ? { chalk } : {}), ...(now ? { now } : {}) });
 
   const clickable = (id) => mode === "calm" && !!plan && plan.byId.get(id)?.type !== "arrow" && lineOf(id) >= 0 && visible(byId(svg, id));
   const idOf = (ev) => ev.target?.closest?.("[data-el]")?.getAttribute("data-el") ?? null;

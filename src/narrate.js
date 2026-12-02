@@ -93,10 +93,11 @@ const visible = (g) => !!g && !g.classList.contains("hidden") && !g.classList.co
 // mode(): gewählte Einstellung; tr: Übersetzung für Texte an der Tafel; onReplay(k): Satz k nochmals sprechen (calm).
 const boardsOf = new WeakMap(); // Dokument → Tafeln mit Fokus-Lauschern
 
-export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) => t, onReplay = () => {}, chalk }) {
+// now: Uhr in ms (für Tests; die Fahrt der Kreide läuft wie ihr CSS-Übergang nach der Uhrzeit, nicht nach Bildern).
+export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) => t, onReplay = () => {}, chalk, now: clock = () => Date.now() }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, now = "classic", cur = -1, spans = [], said = [], shown = new Set(), mentioned = new Set(), aim = null, replaying = false, waiting = null; // waiting: Animation des Satzes, die auf ihr Ziel wartet
-  const board = createBoard({ svg, textEl, tr, onReplay: (k) => onReplay(k), lineOf: (id) => lineOf(id), chalk });
+  const board = createBoard({ svg, textEl, tr, onReplay: (k) => onReplay(k), lineOf: (id) => lineOf(id), chalk, now: clock });
   // Hauptschalter «Animationen in Lektionen» aus (app.js setzt dann alle no-anim-Klassen): keine Bewegung, also calm.
   const root = () => doc.documentElement?.classList;
   const resolve = () => effectiveNarration(mode(), { calm: !!root()?.contains("calm"), reduced: !!win?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
@@ -159,11 +160,11 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
       if (r.left < w.left + p) wrap.scrollLeft = Math.max(0, wrap.scrollLeft - (w.left + p - r.left));
       else if (r.right > w.right - p) wrap.scrollLeft += r.right - (w.right - p);
     };
-    const end = Date.now() + ms + 80;
+    const end = clock() + ms + 80;
     let mine = wrap.scrollLeft; // wohin der Rahmen zuletzt von hier gerollt wurde
     const step = () => {
       if (my !== following || !svg.isConnected) return;
-      const t = Date.now();
+      const t = clock();
       // Pause: Die Kreide steht, also folgt auch nichts (Nachprüfung 13: sonst liess sich die Tafel in der Pause nicht von Hand rollen).
       // «Wiedergabe» nimmt das Folgen mit der restlichen Zeit wieder auf.
       if (svg.classList.contains("narr-paused")) { held = { seen, rest: Math.max(1, end - t) }; return; }
