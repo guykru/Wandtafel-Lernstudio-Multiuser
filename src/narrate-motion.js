@@ -21,6 +21,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   const doc = svg.ownerDocument, win = doc.defaultView;
   let plan = null, on = false, boxes = new Map(), flies = [];
   let at = null; // wo die Kreide zuletzt stand (für Dauer und Bogen der nächsten Fahrt)
+  let hopFrozen = false; // in der Pause angehaltene Fahrt zu einem Kasten
   let trip = null; // laufende Fahrt { from, to, t0, ms }: bei einer Umkehr unterwegs zählt der wirkliche Standort
   const inOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const whereNow = () => { if (!trip || !at) return at; const t = (Date.now() - trip.t0) / trip.ms; if (!(t < 1)) return at; const k = inOut(Math.max(0, t)); return [trip.from[0] + (trip.to[0] - trip.from[0]) * k, trip.from[1] + (trip.to[1] - trip.from[1]) * k]; };
@@ -109,6 +110,9 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
     svg.classList.add("narr-paused");
     const ptr = svg.querySelector("g.pointer");
     ptr?.querySelector(".lift")?.classList.remove("lifting"); // die Fahrt läuft zu Ende, der Bogen bliebe sonst angehalten in der Luft
+    land(); // fliegende Wörter landen sofort (Prüfung 11: ein Übergang lässt sich nicht anhalten)
+    // Fahrt zu einem Kasten: Die Kreide bleibt dort stehen, wo sie gerade ist (Prüfung 11; bisher fuhr sie in der Pause zu Ende).
+    if (!going && ptr && trip) { const p = whereNow(); trip = null; if (p) { ptr.style.transition = "none"; put(ptr, p[0], p[1]); at = p; hopFrozen = true; } return; }
     if (!going || !ptr) return;
     if (trace) { win?.clearTimeout(trace); trace = null; }
     const g = going; going = null;
@@ -120,6 +124,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft" }) {
   function thaw() {
     svg.classList.remove("narr-paused");
     const ptr = svg.querySelector("g.pointer"), f = frozen; frozen = null;
+    if (hopFrozen && ptr) { hopFrozen = false; ptr.style.transition = ""; } // die nächste Fahrt gleitet wieder (styles.css)
     if (f && ptr && on) run(ptr, f.seg, f.from, f.ms);
   }
 

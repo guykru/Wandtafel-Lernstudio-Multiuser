@@ -169,3 +169,33 @@ test("P11-B1: nach einer Abzweigung zeigt der folgende Schritt die geerbte Tafel
     p.stop?.();
   }
 });
+
+// ---------- Fokus-Lauscher am Dokument räumen sich auch ohne Fokus weg ----------
+import { createNarrator } from "../src/narrate.js";
+test("P11-B7: eine neue Tafel räumt die Dokument-Lauscher einer alten weg, auch wenn dort nie etwas den Fokus hatte", () => {
+  const win = makeDom('<!DOCTYPE html><body></body>'); const doc = win.document;
+  let live = 0; const add = doc.addEventListener.bind(doc), rem = doc.removeEventListener.bind(doc);
+  doc.addEventListener = (t, fn, o) => { if (t.startsWith("focus")) live++; return add(t, fn, o); };
+  doc.removeEventListener = (t, fn, o) => { if (t.startsWith("focus")) live--; return rem(t, fn, o); };
+  const make = () => { const svg = makeSvg(win); doc.body.appendChild(svg); const text = doc.createElement("div"); doc.body.appendChild(text); createNarrator({ svg, textEl: text }); return { svg, text }; };
+  const a = make();
+  assert.equal(live, 2);
+  a.svg.remove(); a.text.remove(); // neue Ansicht: die alte Tafel ist weg
+  make();
+  assert.equal(live, 2, "nur noch die Lauscher der neuen Tafel");
+});
+
+// ---------- Pause hält auch die Fahrt zum angetippten Element an ----------
+import { setupNarr, tick as ntick } from "./narr-helpers.js";
+test("P11-B5: Pause mitten in der Fahrt zu einem Kasten: die Kreide steht, fliegende Wörter landen; danach fährt sie wieder", async () => {
+  const third = (raw) => { raw.steps[0].lines.push({ text: "Der Benutzer sieht nichts davon.", language: "de", reveal: [] }); };
+  const { svg, player, timer, next } = setupNarr({ mutate: third });
+  player.go(0); await ntick(); timer.advance(1700); await next(); timer.advance(1500); await next(); timer.advance(400);
+  const ptr = svg.querySelector("g.pointer");
+  assert.ok(ptr.classList.contains("tap"), "unterwegs zum Benutzer");
+  player.pause();
+  assert.equal(ptr.style.transition, "none", "die Fahrt steht in der Pause");
+  assert.equal(svg.ownerDocument.querySelectorAll(".narr-fly").length, 0, "kein Wort fliegt in der Pause weiter");
+  player.play();
+  assert.notEqual(ptr.style.transition, "none", "nach der Pause darf sie wieder fahren");
+});
