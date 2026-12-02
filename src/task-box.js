@@ -32,14 +32,16 @@ export function taskBox(ctx) {
     busy = true; since = Infinity; state.taskSwitching = true; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
     msg.textContent = "Der Zeitplan wird umgestellt …";
     try {
-      const r = await scheduler.set(want);
-      if (r.state === "ok") {
+      // Über den Speicher: zwei Fenster stellen nie gleichzeitig um, und eine schon umgestellte Wahl wird nur übernommen (2.12.2026)
+      const r = store?.ready && store.switchTask ? await store.switchTask(want, () => scheduler.set(want)) : await scheduler.set(want);
+      if (r.state === "same") { state.settings = { ...state.settings, taskAuto: want }; msg.textContent = "Das ist schon so eingestellt (in einem anderen Fenster umgestellt)."; }
+      else if (r.state === "busy") msg.textContent = "Ein anderes Fenster stellt gerade um. Versuch es in ein paar Sekunden nochmals.";
+      else if (r.state === "ok") {
         state.settings = { ...state.settings, taskAuto: want };
         serverNext = state.taskNext = want ? r.nextRunAt : "";
         msg.textContent = want ? "Umgestellt: Der Task läuft automatisch alle 3 Stunden." : "Umgestellt: Der Task läuft nur noch, wenn du ihn startest.";
         // Gespeichert wird direkt: scheitert es, stimmt die Anzeige nach dem Neuladen nicht mehr mit dem Task überein (Prüfung 11)
-        try { if (!store?.ready) throw new Error("no store"); await store.patchSettings({ taskAuto: want }); }
-        catch { msg.textContent += " Die Wahl liess sich aber nicht speichern; beim nächsten Öffnen der Einstellungen zeigt die App vielleicht wieder die alte. Stell sie dann nochmals um."; }
+        if (r.saved !== true) msg.textContent += " Die Wahl liess sich aber nicht speichern; beim nächsten Öffnen der Einstellungen zeigt die App vielleicht wieder die alte. Stell sie dann nochmals um.";
       } else msg.textContent = scheduleText(r.state); // die bisherige Wahl bleibt
     } finally { busy = false; state.taskSwitching = false; show(); }
   };

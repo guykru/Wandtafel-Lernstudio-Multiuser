@@ -35,6 +35,8 @@ function setupPlay(opts) {
   const player = createPlayer({ lesson, svg, textEl: mk(), demoEl: mk(), voice: createVoice({ mode: "off", wait: noWait }), wait: noWait, onStep: (i) => steps.push(i), listenThrough: () => true, ...opts });
   return { player, steps, last: lesson.steps.length - 1 };
 }
+// Uhr, die bei jedem Ablesen 100 s weiterläuft: Diese Tests schicken grosse Positionen sofort; die Prüfung auf Plausibilität (2.12.2026) soll hier nicht greifen.
+const runningClock = () => { let t = 0; return () => (t += 100000); };
 const settle = () => new Promise((r) => setTimeout(r, 40));
 
 test("Schritt für Schritt: hält trotz «am Stück» am Ende jedes Schritts, «Wiedergabe» spielt den nächsten", async () => {
@@ -93,7 +95,7 @@ function posTts() {
 }
 const THREE = [{ text: "Eine Training campaign weist Training ohne Simulation zu." }, { text: "Die Microsoft Graph API liefert die Daten an ein eigenes Tool." }, { text: "Für Attack simulation training gibt es keine PowerShell-Cmdlets." }];
 test("Claude-Stimme: der ganze Schritt geht als ein zusammenhängender Text hinaus; die Sätze werden trotzdem der Reihe nach gemeldet", async () => {
-  const tts = posTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
+  const tts = posTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait, clock: runningClock() });
   const seen = [];
   assert.equal(await v.speak(THREE, { onLine: (i) => seen.push(i) }), "done");
   assert.equal(tts.calls.length, 1);
@@ -103,7 +105,7 @@ test("Claude-Stimme: der ganze Schritt geht als ein zusammenhängender Text hina
   assert.deepEqual(seen, [0, 1, 2]);
 });
 test("Claude-Stimme als Block: eine andere Sprache und die Längengrenze beginnen einen neuen Text", async () => {
-  const tts = posTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
+  const tts = posTts(); const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait, clock: runningClock() });
   const seen = [];
   await v.speak([{ text: "Das ist deutsch.", language: "de" }, { text: "This is English.", language: "en" }, { text: "a".repeat(1500) + ".", language: "de" }, { text: "b".repeat(1500) + ".", language: "de" }], { onLine: (i) => seen.push(i) });
   assert.deepEqual(tts.calls.map((c) => c[0].language), ["de", "en", "de", "de"]);
@@ -115,7 +117,7 @@ test("Claude-Stimme als Block: bricht der Text ab, geht es beim zuletzt begonnen
   const tts = { onLine(cb) { onLine = cb; }, onPosition(cb) { onPos = cb; }, onState() {}, stop() {}, pause() {}, resume() {},
     async speak(lines) { calls.push(lines[0].text); onLine({ line: 0, id: lines[0].id });
       if (calls.length === 1) { onPos({ ms: 60000, line: 0 }); throw { code: "upstream_error" }; } } };
-  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
+  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait, clock: runningClock() });
   assert.equal(await v.speak(THREE, {}), "done");
   assert.equal(calls[1], THREE[2].text, "zweiter Versuch ab dem letzten begonnenen Satz");
 });
@@ -123,7 +125,7 @@ test("Claude-Stimme als Block: eine abgelöste Lesung nimmt der neuen die Satz-S
   let onLine = () => {}, onPos = () => {}; const pending = [];
   const tts = { onLine(cb) { onLine = cb; }, onPosition(cb) { onPos = cb; }, onState() {}, stop() { const x = pending.shift(); if (x) setTimeout(() => x[1]({ code: "stopped", reason: "replaced" }), 1); }, pause() {}, resume() {},
     speak(lines) { onLine({ line: 0, id: lines[0].id }); return new Promise((res, rej) => pending.push([res, rej])); } };
-  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
+  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait, clock: runningClock() });
   v.speak(THREE, {}); await new Promise((r) => setTimeout(r, 2));
   const seen = []; const p = v.speak(THREE, { onLine: (i) => seen.push(i) });
   await new Promise((r) => setTimeout(r, 5));
@@ -135,7 +137,7 @@ test("Claude-Stimme als Block: ein Tempowechsel mitten im Text lässt keinen Sat
   let onLine = () => {}, onPos = () => {}; let done;
   const tts = { onLine(cb) { onLine = cb; }, onPosition(cb) { onPos = cb; }, onState() {}, stop() {}, pause() {}, resume() {}, setRate() {},
     speak(lines) { onLine({ line: 0, id: lines[0].id }); return new Promise((r) => { done = r; }); } };
-  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
+  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait, clock: runningClock() });
   const seen = []; const p = v.speak(THREE, { onLine: (i) => seen.push(i), rate: 1 });
   await new Promise((r) => setTimeout(r, 2));
   onPos({ ms: 2300, line: 0 }); // rund 37 von 58 Zeichen des ersten Satzes
@@ -150,7 +152,7 @@ test("Claude-Stimme als Block: gemessenes Tempo (57 ms pro Zeichen, Messung Guy 
   let onLine = () => {}, onPos = () => {}; let done;
   const tts = { onLine(cb) { onLine = cb; }, onPosition(cb) { onPos = cb; }, onState() {}, stop() {}, pause() {}, resume() {},
     speak(lines) { onLine({ line: 0, id: lines[0].id }); return new Promise((r) => { done = r; }); } };
-  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait });
+  const v = createVoice({ tts, synth: null, mode: "claude", Utterance: FakeUtterance, wait: noWait, clock: runningClock() });
   const seen = []; const p = v.speak(THREE, { onLine: (i) => seen.push(i) });
   await new Promise((r) => setTimeout(r, 2));
   onPos({ ms: 3000, line: 0 }); assert.deepEqual(seen, [0], "noch im ersten Satz (58 Zeichen ≈ 3,3 s)");

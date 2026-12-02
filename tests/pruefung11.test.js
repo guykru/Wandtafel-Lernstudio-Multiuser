@@ -133,7 +133,7 @@ test("P11-B4: die Ersatzstimme übernimmt ein während der Claude-Lesung geände
 });
 
 test("P11-B8: nach einem Abbruch kurz nach einem geschätzten Satzanfang beginnt die Wiederholung beim Satz davor", async () => {
-  const tts = ctts(); const v = createVoice({ tts, mode: "claude", timer: fakeTimer() });
+  const tts = ctts(); const v = createVoice({ tts, mode: "claude", timer: fakeTimer(), clock: (() => { let t = 0; return () => (t += 100000); })() }); // Uhr läuft mit (Plausibilität der Position)
   const on = []; v.speak(L("S"), { onLine: (i) => on.push(i) }); await t0(); await t0();
   tts.pos(3500); // Satz 1 gilt (geschätzt) als eben begonnen
   assert.deepEqual(on, [0, 1]);

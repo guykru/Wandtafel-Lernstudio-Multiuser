@@ -479,6 +479,28 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); },
     // Einzelne Felder ändern, auf dem frisch gelesenen Stand: so überschreiben sich zwei Fenster nicht gegenseitig.
     // Nacheinander (inTurn): zwei Änderungen kurz hintereinander lesen sonst denselben alten Stand und die zweite verschluckt die erste.
+    // Zeitplan des Recherche-Tasks umstellen, ohne dass zwei Fenster es gleichzeitig tun (2.12.2026): kurze Sperre der db auf settings/main,
+    // solange change() läuft (alle 300 ms verlängert). Belegt → { state: "busy" }. Steht die Wahl schon so (anderes Fenster) → { state: "same" }.
+    // change(): stellt um und liefert { state: "ok", … } oder einen Fehlerstand. Danach wird die Wahl gespeichert (saved: false, wenn das scheitert).
+    async switchTask(want, change) {
+      if (!ready) NO_DB();
+      const ref = db.doc("settings/main");
+      const same = async () => ((await one("settings/main"))?.taskAuto === true) === want;
+      if (await same()) return { state: "same" };
+      let beat = null;
+      if (typeof ref.acquire === "function") {
+        let lease = null;
+        try { lease = await askLock(ref); } catch { /* Sperre nicht erreichbar: ohne sie weiter */ }
+        if (lease && lease.acquired === false) return { state: "busy" };
+        if (lease?.acquired) { beat = globalThis.setInterval(() => { askLock(ref).catch(() => {}); }, 300); beat.unref?.(); }
+      }
+      try {
+        if (await same()) return { state: "same" }; // inzwischen vom anderen Fenster umgestellt
+        const r = await change();
+        if (r?.state !== "ok") return r;
+        try { await this.patchSettings({ taskAuto: want }); return { ...r, saved: true }; } catch { return { ...r, saved: false }; }
+      } finally { if (beat) globalThis.clearInterval(beat); }
+    },
     patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => { const next = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}), ...patch }; await db.doc("settings/main").set(clone(next)); return next; }); },
     async enqueue(item, text) {
       if (!ready) NO_DB();

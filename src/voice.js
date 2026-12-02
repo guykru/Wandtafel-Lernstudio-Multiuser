@@ -106,6 +106,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   // Tempo der Claude-Stimme bei zusammenhängendem Text: gemessen 57 ms pro Zeichen (395 Zeichen in 22,55 s, 1.12.2026).
   // Die Kästen kommen lieber einen Hauch zu früh als zu spät (BLOCK_LEAD).
   let blockPace = 57; const BLOCK_LEAD = 150;
+  const MAX_SPEED = 1.6, POS_SLACK = 1000; // Plausibilität einer Position: höchstes Tempo der Stimme (1,5) und Spiel für Verzögerungen
   if (tts?.onPosition) tts.onPosition(({ ms }) => { if (posCb) posCb(Number(ms) || 0); });
   const blockMode = () => typeof tts?.onPosition === "function";
 
@@ -155,10 +156,16 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       let heardMs = 0, weighted = 0, mine = null, begun = false, markAt = null;
       // Positionen zählen erst, wenn dieser Text zu hören ist: eine verspätete Meldung der abgelösten Lesung
       // (Schritt-, Stimm- oder Tempowechsel) schöbe sonst die Sätze der neuen vor (Prüfung 11).
-      if (b.marks) lineSeen = (id) => { if (String(id) === b.id) begun = true; };
+      // Die Plattform nennt bei einer Position keine Lesung. Darum zählt eine Position nur, wenn sie plausibel ist: Gehörte Zeit wächst
+      // höchstens so schnell wie die Uhr (Tempo bis 1,5) plus etwas Spiel. Eine Meldung der abgelösten Lesung springt weiter, als seit
+      // der letzten Position Zeit vergangen ist, und fällt weg – auch wenn die neue Lesung schon zu hören ist (2.12.2026).
+      let lastAt = 0;
+      if (b.marks) lineSeen = (id) => { if (String(id) === b.id && !begun) { begun = true; lastAt = clock(); } };
       if (b.marks) posCb = mine = (ms) => {
         if (!alive() || !begun) return;
-        if (ms > heardMs) { weighted += (ms - heardMs) * speed(); heardMs = ms; }
+        const t = clock();
+        if (ms - heardMs > (t - lastAt) * MAX_SPEED + POS_SLACK) return; // zu weit gesprungen: nicht von dieser Lesung
+        if (ms > heardMs) { weighted += (ms - heardMs) * speed(); heardMs = ms; lastAt = t; }
         for (const m of b.marks) if (Number(m.id) > last && weighted + BLOCK_LEAD * speed() >= m.at * blockPace) { lineCb?.(m.id); markAt = m.at; }
       };
       try {
