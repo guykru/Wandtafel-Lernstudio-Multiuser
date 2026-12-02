@@ -285,3 +285,58 @@ test("P12-O4: nach «Erzählmodus einschalten» bleibt der Fokus in der Lektion 
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(win.document.activeElement?.getAttribute("data-act"), "play");
 });
+
+const Ldl = () => validateLesson({ id: "l1", title: "AVD", topic: "AVD", steps: [
+  { title: "Weg", scene: { elements: [{ type: "box", id: "u", col: 0, row: 0, label: "Benutzer" }, { type: "box", id: "s", col: 2, row: 0, label: "Host" }] }, lines: [{ text: "Der Benutzer kommt auf den Host.", reveal: ["u", "s"] }] },
+  { title: "Weiter", builds: true, scene: { elements: [{ type: "box", id: "x", col: 4, row: 0, label: "Speicher" }] }, lines: [{ text: "Speicher.", reveal: ["x"] }] },
+  { title: "Drei", scene: { elements: [{ type: "box", id: "k", col: 0, row: 0, label: "K" }] }, lines: [{ text: "K." }] },
+] }).lesson;
+const answerDl = JSON.stringify({ steps: [{ title: "Antwort", scene: { elements: [{ type: "box", id: "n1", col: 2, row: 2, label: "Neu" }] }, lines: [{ text: "Darum.", reveal: ["n1"] }] }] });
+test("P12-N1: fremde Änderung bleibt nach «Anhängen» eines Entwurfs aus der Wartezeit", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...Ldl(), id: "l1", cards: sampleLesson().cards });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  const sample = fakeSample([answerDl], { board: true });
+  await rawApp({ claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => new Date("2026-12-01T12:00:00Z"), wait: noWait, shrink: async (f) => f });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => $("#ask-input"));
+  $("#steps button").click();
+  $("#ask-input").value = "Warum?"; // tippt: keine ruhige Stelle
+  // anderes Fenster: neuer Schritt «Fremd» mit eigenem editedAt
+  const other = structuredClone(db.data.get("lessons/l1")); other.steps.push({ title: "Fremd", scene: { elements: [] }, lines: [{ text: "Fremd." }] }); other.editedAt = "2026-12-01T12:00:05Z~other";
+  await db.doc("lessons/l1").set(other);
+  await waitFor(() => /anderen Fenster/.test($("#lesson-msg")?.textContent ?? "") || true);
+  await new Promise((r) => setTimeout(r, 50));
+  $('[data-act="ask-send"]').click();
+  await waitFor(() => $("#draft-bar"));
+  $('[data-act="branch-keep"]').click();
+  await new Promise((r) => setTimeout(r, 200));
+  const titles = db.data.get("lessons/l1").steps.map((s) => s.title);
+  assert.ok(titles.includes("Fremd"), "die Änderung des anderen Fensters ist verloren");
+});
+
+test("P12-N2: zweimal dieselbe Frage beim selben Schritt ergibt zwei eigene Abzweigungen", () => {
+  let lesson = validateLesson({ title: "T", steps: [st("1", [box("a", 0, 0)]), st("2", [box("b", 2, 0)], { builds: true }), st("3", [box("c", 4, 0)], { builds: true })] }).lesson;
+  for (const lbl of ["X", "Y"]) {
+    const { at, base } = branchAt(lesson, 1);
+    const v = validateLesson(insertBranch(lesson, at, parseBoardAnswer(ans(lbl), lesson, base, "Warum?")));
+    assert.deepEqual(v.problems.filter((p) => !p.startsWith("Nur ")), []); lesson = v.lesson;
+  }
+  assert.deepEqual(sceneOf(lesson, 3).elements.map((e) => e.label), ["a", "b", "Y"]);
+});
+
+test("P12-N3: Fünf-Minuten-Runde: Doppelklick auf «Umdrehen» bewertet nicht", async () => {
+  const { showRound } = await import("../src/round.js");
+  const win = makeDom('<!DOCTYPE html><body><div id="v"></div></body>'); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter((x) => x != null && x !== "")); return n; };
+  const calls = []; const store = { rateCard: async (...a) => { calls.push(a); } };
+  const card = (t) => ({ kind: "card", lessonId: "l1", title: "L", key: "c_0000000" + t, card: { front: { text: "F" + t }, back: { text: "B" + t } } });
+  showRound({ h, view: doc.getElementById("v"), store, now: () => new Date(), doc }, [card(1), card(2)], { onExit() {} });
+  doc.querySelector('[data-act="round-start"]').click();
+  doc.querySelector('[data-act="round-flip"]').click();
+  dbl(win, doc.querySelector('[data-act="round-known"]'));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(calls.length, 0);
+});

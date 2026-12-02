@@ -18,12 +18,12 @@ export function insertBranch(lesson, at, answer) {
 // Schritt i des Entwurfs in der gespeicherten Lektion (null: ein Schritt der Antwort).
 export const originalIndex = (cur, i) => { const d = cur?.draft; if (!d) return i; return i < d.at ? i : i >= d.at + d.n ? i - d.n : null; };
 
-export function previewBranch(ctx, cur, { at, steps, question }) {
+export function previewBranch(ctx, cur, { at, base = at - 1, steps, question }) {
   const { state, again } = ctx;
   cur.player?.stop?.();
   const shift = (i) => (i >= at ? i + steps.length : i);
   state.current = { ...cur, lesson: insertBranch(cur.lesson, at, steps), player: null, play: true, startAt: at, seen: new Set([...(cur.seen ?? [])].map(shift)),
-    draft: { at, n: steps.length, question, original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "" };
+    draft: { at, base, n: steps.length, question, original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "" };
   again();
 }
 
@@ -55,7 +55,7 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
     cur.player?.stop?.();
     // Im Entwurf gesehene Schritte der Lektion bleiben gesehen (Prüfung 12: sonst löschte das nächste «Anhängen» sie auch im Speicher).
     const seen = new Set([...(d.originalSeen ?? []), ...[...(cur.seen ?? [])].map((i) => originalIndex(cur, i)).filter((i) => i !== null)]);
-    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: Math.max(0, d.at - 1), seen, flash: "Die Antwort ist verworfen.", focusPlay: true };
+    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: d.base ?? Math.max(0, d.at - 1), seen, flash: "Die Antwort ist verworfen.", focusPlay: true };
     again();
   } });
   return h("div", { id: "draft-bar", class: "note draft-bar" },

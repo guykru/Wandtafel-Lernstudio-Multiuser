@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: Grenzen behoben, Einstellungen aufgeräumt). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 2.12.2026 (zuletzt: Prüfung 12). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -10,7 +10,7 @@ Stand: 2.12.2026 (zuletzt: Grenzen behoben, Einstellungen aufgeräumt). Fortsetz
   - Unter der Wahl: «Nächster automatischer Lauf: keiner» bzw. «heute/morgen kurz nach HH:MM».
   - Zähler der Warteschlange (wartet, in Arbeit, mit Fehler) und «Jetzt abarbeiten» (arbeitet wie auf der Wandtafel die ganze Warteschlange ab; gesperrt, wenn nichts wartet).
   - Scheitert das Umstellen (Freigabe, Connector), bleibt die bisherige Wahl und eine Meldung sagt warum. Nach einem Zeitlimit heisst es «Unklar, ob der Zeitplan umgestellt wurde»: dann die gewünschte Wahl später nochmals treffen.
-- **Anderswo:** Ein wartender Auftrag zeigt bei «Nur von Hand» «Wartet auf «Jetzt abarbeiten»» statt «nächster Lauf kurz nach …». Meldungen nennen dann keinen nächsten Lauf. «Gründlich recherchieren» startet den Task wie bisher sofort.
+- **Anderswo:** Ein wartender Auftrag zeigt bei «Nur von Hand» «Wartet auf «Jetzt abarbeiten»» statt «nächster Lauf kurz nach …» (in der Lektion seit Prüfung 12 «Jetzt starten», siehe unten). Meldungen nennen dann keinen nächsten Lauf. «Gründlich recherchieren» startet den Task wie bisher sofort.
 - **Technik:** Die App hat zusätzlich die Berechtigung `update_trigger` (Connector «Claude Code Remote»). Sie schickt nur Task-ID, Zeitplan und Modell, nie den Auftragstext, und nur für eine auf dem Gerät bestätigte Task-ID. Die Wahl steht in `settings.taskAuto` (Standard `false`; die Sicherung enthält sie, beim Einlesen wird sie aber nicht übernommen). Der Task wird zum Anzeigen nicht abgefragt (die Abfrage liefert jedes Mal den ganzen Auftragstext); die Zeit rechnet die App aus den festen Zeiten. Dateien: `src/task-schedule.js`, `src/task-box.js`. Tests: `tests/task-schedule.test.js`, Recherche-Task-Tests in `tests/app.test.js`.
 - «Alle Lektionen erneuern → Über die Warteschlange» verweist für den Rest nach einem Limit auf «Jetzt abarbeiten».
 - EINRICHTUNG.md: neue Tasks werden «nur von Hand» angelegt.
@@ -59,3 +59,50 @@ Drei unabhängige Prüfer (Funktion und Daten; Stimme, Wiedergabe und Tafel; Obe
 - **Einstellungen aufgeräumt (Bild Guy: Lücke unter «Neue Lektionen»):** zwei Spalten, jede für sich gestapelt. Links Aussehen, Neue Lektionen, Recherche-Task; rechts Lernen, Stimme und Wiedergabe; darunter Daten und Technik. Sprungmarken in dieser Reihenfolge. Die Task-ID steht oben im Block «Recherche-Task» (vorher unter «Daten und Technik»); Meldungen und EINRICHTUNG.md verweisen dorthin. Leere Zeilen nehmen keinen Platz mehr ein, «Warteschlange» ist ein kleiner Zwischentitel.
 - Unabhängig geprüft; behoben: falsche Abkürzung «schon so» nach gescheitertem Speichern, hängendes Lesen, Sperre zu kurz für Fenster im Hintergrund, Statuszeile bleibt für Vorleseprogramme im Dokument, Task-ID weiter oben, einheitliche Verweise.
 - Technik: `voice.js` (`MAX_SPEED`, `POS_SLACK`, `lastAt`), `store.js` (`switchTask`, `taskUnsaved`), `task-box.js` (`idField`), `settings-view.js` (`.set-col`). Tests: `tests/grenzen.test.js`.
+
+## Prüfung 12 (2.12.2026, PR 84)
+
+Drei unabhängige Prüfer (Daten, Speicher und Erzeugen; Lernen und Üben; Lektion und Oberfläche). Alle wichtigen und kleinen Befunde sind behoben, jeder mit einem Test (`tests/pruefung12.test.js`, dazu angepasste ältere Tests). Wo dieser Abschnitt älteren widerspricht, gilt dieser.
+
+**Abzweigungen («Die Frage wird zur Tafel»)**
+- Eine zweite Frage beim selben Schritt kam vor die erste Abzweigung (Nummern vertauscht, Elemente fielen weg). Jetzt steht sie danach (2a, dann 2b) und baut auf dem Schritt selbst auf, nicht auf der ersten Antwort. Das gilt auch, wenn man gerade die Abzweigung ansieht.
+- Tafel-Regel je Glied: Eine Abzweigung zeichnet auf der Abzweigung derselben Frage direkt davor weiter, sonst auf dem gewöhnlichen Schritt; ein gewöhnlicher Schritt überspringt alle Abzweigungen davor. `sceneOf` und `validateLesson` rechnen gleich (vorher doppelte Elemente, wenn später eine weitere Abzweigung folgte).
+- «Verwerfen» behält die im Entwurf gesehenen Schritte der Lektion (vorher löschte das nächste «Anhängen» sie auch im Speicher).
+- Notizen springen nach einer Abzweigung oder einem gelöschten Bildschritt zum richtigen Schritt (über den Titel gesucht). Notizen, «Zu Schritt …», «Schritt … nochmals ansehen» und die Schrittwahl beim Aufbauen nennen die Nummer wie im Inhalt (z. B. «2a»).
+
+**Daten und mehrere Fenster**
+- Eine Bearbeitung aus einem anderen Fenster unterbricht nicht mehr, wer zuhört oder tippt: «Die Lektion wurde in einem anderen Fenster bearbeitet. Die Änderung erscheint, sobald du fertig bist.»
+- Wartet eine neue Fassung (Task, «Neu erzeugen»), beginnt der Fortschritt sofort neu (und beim Erscheinen nochmals); vorher blieb der alte, wenn man zuerst eine andere Lektion öffnete.
+- Einstellungen und die Prüfung «Aktuelle Probleme» schreiben nur die geänderten Felder (`update`); eine gleichzeitige Änderung in einem anderen Fenster geht nicht mehr verloren.
+- Einlesen einer Sicherung: Ein Fortschritt ohne Kartenstand löscht den eigenen Kartenstand nicht mehr. Eine unbrauchbare Lektion in der Datei ersetzt die eigene nicht durch den Platzhalter, sie zählt als übersprungen.
+- Eine entstehende Lektion, die ein anderes Fenster löscht, entsteht hier nicht wieder.
+- «Alle Lektionen erneuern» übergeht hängengebliebene Entwürfe (älter als 15 Minuten) nicht mehr still, sondern erneuert sie.
+- Sicherung: Bilder zusammen höchstens 80 MiB (als Text rund 107 MiB, Platz für die Lektionen bis zur Einlese-Grenze 150 MiB). Was darüber liegt, heisst «zu gross für die Sicherung», nicht «liess sich nicht lesen».
+
+**Lernen und Üben**
+- Selbsttest im Modus «Lernen»: «Gewusst» zählt nur bei einer fälligen Karte, «Nochmals» immer (vorher stieg eine Karte an einem Tag bis Fach 5).
+- Doppelklick: Der zweite Klick auf «Antwort zeigen» bzw. «Auflösen» bewertet nicht und überspringt keine Lösung (Wiederholen, Selbsttest, Fehlersuche). In der Fünf-Minuten-Runde zählt «Gewusst» nur einmal und keine Karte wird übersprungen.
+- Fälligkeit in Kalendertagen zur selben Uhrzeit (die Sommerzeitumstellung verschob sie um einen Tag).
+- Ein Störfall zu einer älteren Fassung kommt nicht in die Runde; in der Lektion steht «Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz.».
+- «Roter Faden»: Eine unbrauchbare Antwort von Claude ergibt keine Route mehr.
+- «Als Karteikarte merken»: zu lange Rückseiten enden an einer Satzgrenze (sonst mit «…»), nicht mitten im Wort.
+- Im Modus «Entdecken» verschwindet «Heute fällig» auch während einer laufenden Wiederholung.
+
+**Lektion und Oberfläche**
+- Ein wartender Auftrag, den ein Klick sofort startet («Nur von Hand»), heisst in der Lektion «Jetzt starten»; der Tooltip nennt «braucht Claude-Kontingent». Vorher klang «Wartet auf «Jetzt abarbeiten»» nach einem blossen Zustand.
+- Wandtafel auf schmalen Fenstern: Beim ersten Zeichnen steht die zuletzt besuchte Lektion in der Mitte (vorher am rechten Rand abgeschnitten).
+- Vollbild: Die Hinweise zu Erzählmodus und Stimme sind ausgeblendet; die Bedienleiste verdeckt die Tafel nicht mehr.
+- Nach «Erzählmodus einschalten» liegt der Fokus auf der Wiedergabe (vorher auf der Seite).
+- «Stumm» ist gedrückt nur farbig, nicht mehr durchgestrichen.
+- Englisch: durchgehend “” statt «», «Practise» tab, «Learning» mode, «Recreate»; fehlende Texte ergänzt.
+
+**Tests:** Weitere feste Wartezeiten durch Warten auf das Ergebnis ersetzt; Zeitgrenze des Laufzeit-Tests auf 2,5 s (der alte Fehler brauchte rund 3,4 s). Nach der Nachprüfung zwei volle Läufe hintereinander grün (1688).
+
+**Nachprüfung (unabhängig):** behoben:
+- **Kritisch, durch den neuen Wartepfad und schon vorher bei wartenden neuen Fassungen:** Wartete eine Änderung aus einem anderen Fenster (oder eine neue Fassung), konnte «Als Abzweigung anhängen» (oder eine Bildmarkierung) die alte Fassung speichern und die fremde Änderung überschreiben. Jetzt merkt sich die Ansicht die gezeigte Fassung beim ersten Aufbau; ist die gespeicherte inzwischen eine andere, wird nichts überschrieben («Die Lektion wurde inzwischen geändert …»). Ein offener Entwurf zählt als «nicht stören»; die wartende Änderung erscheint danach. Solange eine neue Fassung wartet, schreibt die alte keinen Fortschritt mehr.
+- Zweimal dieselbe Frage beim selben Schritt: Jede Antwort trägt eine eigene Kennung (`branch.id`), die zweite verliert ihre Elemente nicht mehr. Ältere Abzweigungen ohne Kennung gelten wie bisher über den Fragetext als zusammengehörig.
+- «Verwerfen» und «Als Notiz speichern» beziehen sich auf den Schritt, bei dem gefragt wurde (nicht auf die letzte Abzweigung davor). Notizen an verschobenen Abzweigungen werden ebenfalls über den Titel gefunden.
+- Fünf-Minuten-Runde: Ein Doppelklick auf «Umdrehen» bewertet nicht.
+- Ein Lesefehler beim Prüfen, ob eine entstehende Lektion noch existiert, verhindert das Speichern nicht.
+- Wandtafel auf schmalen Fenstern: zentriert wird nach dem Zoom.
+- Prüfung «Aktuelle Probleme»: schreibt in «In der Praxis» nur Voraussetzungen und häufige Fehler; die Anleitung bleibt unberührt.

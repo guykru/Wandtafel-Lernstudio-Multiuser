@@ -312,11 +312,13 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   lines = lines.map((l, i) => { if (l.anim?.type !== "zoom" || (i === lines.length - 1 && flow.length < 2 && !demo)) return l; kinds.dropped = (kinds.dropped ?? 0) + 1; const { anim: _zoom, ...rest } = l; return rest; });
   if (kinds.dropped) problems.push(`${where}: ${kinds.dropped === 1 ? "eine Animation" : `${kinds.dropped} Animationen`} ohne gültige Angaben entfernt`);
   // branch: als Abzweigung angehängte Antwort auf eine Frage (Idee 1, «Die Frage wird zur Tafel»); im Inhalt als «3a» numeriert.
-  const branch = isObj(raw.branch) && plain(raw.branch.question).trim() ? { branch: { question: cut(plain(raw.branch.question).trim(), 300) } } : {};
+  const branch = isObj(raw.branch) && plain(raw.branch.question).trim() ? { branch: { question: cut(plain(raw.branch.question).trim(), 300), ...(typeof raw.branch.id === "string" && /^[a-z0-9]{1,12}$/.test(raw.branch.id) ? { id: raw.branch.id } : {}) } } : {};
   return { title, scene: { elements }, lines, demo, ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands), ...branch };
 }
 
 // Das ganze Tafelbild eines Schritts: bei "builds" samt allem, was davor schon stand.
+// Welche Antwort eine Abzweigung ist: ihre Kennung, bei älteren Lektionen der Fragetext.
+const branchKey = (st) => (st?.branch ? (st.branch.id ? `#${st.branch.id}` : `?${st.branch.question}`) : null);
 export function sceneOf(lesson, index) {
   const steps = arr(lesson?.steps);
   const step = steps[index];
@@ -328,10 +330,10 @@ export function sceneOf(lesson, index) {
   // Prüfung 12: je Glied neu entschieden. Eine Abzweigung baut auf der Abzweigung derselben Frage direkt davor auf, sonst auf dem gewöhnlichen Schritt;
   // Abzweigungen anderer Fragen (2a vor einer zweiten Frage zu Schritt 2) zählen nicht.
   while (steps[j]?.builds) {
-    const q = steps[j].branch ? steps[j].branch.question : null;
+    const q = branchKey(steps[j]);
     let k = j - 1;
     while (k >= 0 && steps[k].image) k--;
-    if (k >= 0 && steps[k].branch && (q === null || steps[k].branch.question !== q)) while (k >= 0 && (steps[k].image || steps[k].branch)) k--;
+    if (k >= 0 && steps[k].branch && (q === null || branchKey(steps[k]) !== q)) while (k >= 0 && (steps[k].image || steps[k].branch)) k--;
     if (k < 0) break;
     chain.unshift(steps[k]); j = k;
   }
@@ -422,7 +424,7 @@ export function validateLesson(raw) {
   let steps = rawSteps.slice(0, MAX.raw).map((s, i) => {
     // Weiterzeichnen hat eine Grenze: steht schon zu viel an der Tafel, beginnt der Schritt mit leerer Tafel.
     const isBranch = isObj(s) && isObj(s.branch) && !!plain(s.branch.question).trim(); // gleiche Regel wie in cleanStep
-    const q = isBranch ? cut(plain(s.branch.question).trim(), 300) : null;
+    const q = isBranch ? branchKey({ branch: { question: cut(plain(s.branch.question).trim(), 300), id: typeof s.branch.id === "string" && /^[a-z0-9]{1,12}$/.test(s.branch.id) ? s.branch.id : "" } }) : null;
     const under = isBranch && prevQ === q ? board : mainBoard; // wie in sceneOf
     const full = isObj(s) && s.builds === true && !!under && under.ids.size >= MAX.board;
     if (full) problems.push(`Schritt ${i + 1}: Tafel voll, beginnt neu`);
@@ -435,7 +437,7 @@ export function validateLesson(raw) {
         boxes: new Set([...(st.builds ? under.boxes : []), ...own.filter((e) => e.type === "box").map((e) => e.id)]),
       };
       if (!st.branch) mainBoard = board;
-      prevQ = st.branch ? st.branch.question : null;
+      prevQ = branchKey(st);
     }
     return st;
   }).filter(Boolean);

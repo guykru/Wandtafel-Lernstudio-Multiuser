@@ -596,7 +596,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const practice = { ...old, requirements: req.length ? req : (old.requirements ?? []), pitfalls: pit.length ? pit : (old.pitfalls ?? []) };
           const local = now(), two = (n) => String(n).padStart(2, "0");
           // Nur die geprüften Felder schreiben (Prüfung 12): eine gleichzeitige Änderung aus einem anderen Fenster (Bild, Markierung) bleibt.
-          const patch = { issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}`, ...(fresh.building ? { building: false } : {}) };
+          // practice nur mit den geprüften Feldern: update führt es mit dem Rest (z. B. der Anleitung) zusammen.
+          const patch = { issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}`, ...(fresh.building ? { building: false } : {}) };
           try { await db.doc(`lessons/${q.lessonId}`).update(clone(patch)); } catch (e) { if (!gone(e)) throw e; } // inzwischen gelöscht: nichts anlegen
           done.push(q.lessonId);
           await db.doc(`queue/${q.id}`).delete();

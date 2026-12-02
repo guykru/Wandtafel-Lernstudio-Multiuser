@@ -160,7 +160,7 @@ test("Ruhig: ein sehr langes Wort wird in der Notiz geteilt statt über das Papi
 });
 test("Bild als neuer Schritt bei sichtbarer Abschlusskarte: die Karte gilt nicht für die neue Fassung (Lektion, Vermutung)", () => {
   const src = readFileSync(new URL("../src/lesson-view.js", import.meta.url), "utf8");
-  assert.match(src, /state\.current = \{ \.\.\.cur, lesson: full, player: null, play: false, startAt, seen: new Set\(seen\), endShown: false \}/);
+  assert.match(src, /state\.current = \{ \.\.\.cur, lesson: full, player: null, play: false, startAt, seen: new Set\(seen\), endShown: false, shownSig: undefined \}/); // Nachprüfung 12: shownSig der gespeicherten Fassung
 });
 
 // ---------- Sicherheit: Eingangsprüfung ----------

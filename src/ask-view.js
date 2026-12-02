@@ -28,7 +28,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
           const steps = await boardAnswer(sample, { lesson, stepIndex: base, question, profile: profile(), language: languageOf(lesson), clear: clearMode() });
           if (!onLesson(cur) || !noteBox.isConnected) return;
           if (askInput.value === question) askInput.value = "";
-          showBranch({ at, steps, question: question.trim() });
+          showBranch({ at, base, steps, question: question.trim() });
           return;
         } catch (e) { if (["rate_limited", "not_granted"].includes(e?.code)) throw e; } // sonst wie bisher als Text mit Skizze
       }

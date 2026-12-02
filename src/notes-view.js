@@ -11,7 +11,7 @@ export function notesPart(ctx, cur, lesson, { goStep = () => {}, onChange = () =
     box.hidden = notes.length === 0;
     onChange(notes.length);
     // Der Schritt der Notiz: über den Titel gesucht, wenn er inzwischen verschoben ist (Prüfung 12: Abzweigung angehängt, Bildschritt gelöscht).
-    const stepOf = (n) => { if (!n.stepTitle || lesson.steps[n.step]?.title === n.stepTitle) return n.step; const k = lesson.steps.findIndex((s) => s.title === n.stepTitle && !s.branch); return k >= 0 ? k : n.step; };
+    const stepOf = (n) => { if (!n.stepTitle || lesson.steps[n.step]?.title === n.stepTitle) return n.step; const k = lesson.steps.findIndex((s) => s.title === n.stepTitle && !s.branch), b = lesson.steps.findIndex((s) => s.title === n.stepTitle); return k >= 0 ? k : b >= 0 ? b : n.step; };
     box.replaceChildren(h("h3", { class: "hand", tabindex: "-1", text: "Meine Notizen" }), ...notes.map((n0) => {
       const n = { ...n0, step: stepOf(n0) };
       const inRange = n.step < lesson.steps.length;

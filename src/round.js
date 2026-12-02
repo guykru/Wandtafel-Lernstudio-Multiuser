@@ -75,7 +75,7 @@ export function showRound(ctx, tasks, { onExit }) {
       const back = h("p", { class: "answer", translate: "no", text: side(t.card.back) }); back.hidden = true;
       let rating = false; // nur einmal bewerten, auch bei Doppelklick (Prüfung 12)
       const rate = async (known) => { if (rating) return; rating = true; doneCount++; try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } next(); };
-      const flip = btn("Umdrehen", "round-flip", () => { back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", () => rate(true), true), btn("Nochmals", "round-again", () => rate(false))); foot.querySelector("button")?.focus?.(); }, true);
+      const flip = btn("Umdrehen", "round-flip", () => { back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", (ev) => { if (!(ev?.detail > 1)) rate(true); }, true), btn("Nochmals", "round-again", (ev) => { if (!(ev?.detail > 1)) rate(false); })); /* Doppelklick auf «Umdrehen» bewertet nicht */ foot.querySelector("button")?.focus?.(); }, true);
       stage.replaceChildren(h("p", { class: "hand round-big", translate: "no", text: side(t.card.front) }), back);
       foot.replaceChildren(flip, skip);
     } else if (t.kind === "rebuild") {

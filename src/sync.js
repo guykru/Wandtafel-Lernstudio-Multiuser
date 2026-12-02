@@ -51,7 +51,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       if (!edited) reset();
       if (edited && state.current?.id === l.id && where() === "#lektion") {
         const open = state.current, flash = "Die Lektion wurde in einem anderen Fenster bearbeitet.";
-        const reopen = () => { if (state.current !== open) return; openLesson(l.id, { startAt: open.player?.position?.().index ?? open.startAt, flash }); }; // Position und Gesehenes bleiben
+        const reopen = () => { if (state.current?.id !== l.id) return; /* auch ein Entwurf ({...cur}) dieser Ansicht */ openLesson(l.id, { startAt: open.player?.position?.().index ?? open.startAt, flash }); }; // Position und Gesehenes bleiben
         // Wer zuhört oder tippt, wird nicht unterbrochen (Prüfung 12): die Änderung erscheint an der nächsten ruhigen Stelle.
         if (open.canRefresh?.() === false && open.tryIdle) {
           open.freshSwap = open.onIdle = () => { open.onIdle = null; open.freshSwap = null; reopen(); };
@@ -64,7 +64,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
         const flash = checked.problems.includes("Keine Schritte") || checked.problems.includes("Lektion unbrauchbar") ? "Die neue Fassung war unbrauchbar. Starte die Recherche nochmals."
           : `${fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert."}${checked.problems.some((p) => p.startsWith("Zu viele Schritte")) ? " Sie war zu lang und wurde auf 16 Schritte gekürzt." : ""}`;
         const swap = () => {
-          if (state.current !== open) return;
+          if (state.current?.id !== l.id) return; // auch ein Entwurf ({...cur}) dieser Ansicht (Nachprüfung 12)
           if (waits) reset();
           stopCurrent();
           state.current = { id: l.id, lesson: fresh, play: false, player: null, flash };
@@ -72,7 +72,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           else if (win.location.hash === "#karten") showCards();
         };
         // Wer gerade tippt oder zuhört, verliert nichts: die neue Fassung wartet, bis es niemanden stört (wie die Teil-Aktualisierung).
-        if (waits) { open.freshSwap = open.onIdle = () => { open.onIdle = null; open.freshSwap = null; swap(); }; open.notice?.("Die neue Fassung ist da. Sie erscheint, sobald du fertig bist."); }
+        if (waits) { open.newVersion = true; /* die alte Fassung schreibt keinen Fortschritt mehr */ open.freshSwap = open.onIdle = () => { open.onIdle = null; open.freshSwap = null; swap(); }; open.notice?.("Die neue Fassung ist da. Sie erscheint, sobald du fertig bist."); }
         else swap();
       }
     }

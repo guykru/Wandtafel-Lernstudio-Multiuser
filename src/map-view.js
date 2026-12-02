@@ -85,10 +85,10 @@ export function createMapView(ctx) {
       },
     });
     if (held) [...mapParts.svg.querySelectorAll(".node")].find((n) => n.getAttribute("data-id") === held)?.focus?.({ preventScroll: true });
-    // Schmale Fenster (Prüfung 12): beim ersten Zeichnen die zuletzt besuchte Lektion in die Mitte, sonst die erste; die Tafel ist dort breiter als ihr Rahmen.
+    parts.applyZoom(); parts.applySearch(); parts.suggest.refresh(); parts.bulk.mark(parts.svg, parts.tidy); parts.route?.mark();
+    // Schmale Fenster (Prüfung 12; nach dem Zoom gemessen): beim ersten Zeichnen die zuletzt besuchte Lektion in die Mitte, sonst die erste; die Tafel ist dort breiter als ihr Rahmen.
     if (!parts.centered && lessons.length) { parts.centered = true; const last = [...lessons].sort((a, b) => String(progress?.[b.id]?.lastVisit ?? "").localeCompare(String(progress?.[a.id]?.lastVisit ?? "")))[0];
       const nodes = [...parts.svg.querySelectorAll(".node")]; keepVisible(parts.svg, nodes.find((n) => n.getAttribute("data-id") === last?.id) ?? nodes[0]); }
-    parts.applyZoom(); parts.applySearch(); parts.suggest.refresh(); parts.bulk.mark(parts.svg, parts.tidy); parts.route?.mark();
     parts.refreshExtras();
     refreshQueue();
     refreshTips();
