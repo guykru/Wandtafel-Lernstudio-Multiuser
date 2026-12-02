@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp as startAppRaw } from "../src/app.js";
-import { startStepwise } from "./helpers.js";
+import { startStepwise, waitFor } from "./helpers.js";
 const startApp = (o) => startStepwise(startAppRaw, o);
 import { makeDom } from "./dom.js";
 import { fakeDb, noWait } from "./fakes.js";
@@ -40,7 +40,7 @@ async function boot({ db = fakeDb(), sample, settings = { autoPlay: false, voice
   await startApp({ claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
   await tick();
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
-  const create = async (topic = "Azure Virtual Desktop") => { $("#new-topic").value = topic; $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40); };
+  const create = async (topic = "Azure Virtual Desktop") => { await waitFor(() => $("#new-topic")); $("#new-topic").value = topic; $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40); };
   return { win, db, $, $$, create };
 }
 const stepBtns = ($$) => $$("#steps li button");

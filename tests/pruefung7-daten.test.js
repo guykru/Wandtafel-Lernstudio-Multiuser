@@ -244,8 +244,8 @@ test("Prüfung 7/V2: beim Bestätigen stehen bisher gemerkte und neue ID nebenei
   assert.match(t, /Bisher auf diesem Gerät: trig_eigen123/); assert.match(t, /Neu in den Einstellungen: trig_fremd123/);
 });
 
-// ---------- V3: «Karte aufräumen» nur einmal gleichzeitig ----------
-test("Prüfung 7/V3: während «Karte aufräumen» speichert, ist der Knopf gesperrt und zeigt einen Hinweis; kein zweiter Lauf", async () => {
+// ---------- V3: «Tafel aufräumen» nur einmal gleichzeitig ----------
+test("Prüfung 7/V3: während «Tafel aufräumen» speichert, ist der Knopf gesperrt und zeigt einen Hinweis; kein zweiter Lauf", async () => {
   const db = fakeDb(); let slowMap = false, sets = 0;
   db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zwei" });
   const wrapped = { collection: db.collection.bind(db), doc(p) { const d = db.doc(p); return { ...d, async set(v) { if (slowMap && p.startsWith("map/")) { sets++; await tick(40); } return d.set(v); } }; } };
@@ -255,7 +255,7 @@ test("Prüfung 7/V3: während «Karte aufräumen» speichert, ist der Knopf gesp
   $('[data-act="arrange"]').click(); $('[data-act="arrange-confirm"]').click();
   await waitFor(() => sets === 1);
   assert.equal($('[data-act="arrange"]').disabled, true);
-  assert.match($("#map-arrange-box").textContent, /Die Karte wird aufgeräumt/);
+  assert.match($("#map-arrange-box").textContent, /Die Tafel wird aufgeräumt/);
   $('[data-act="arrange"]').click();
   assert.equal($('[data-act="arrange-confirm"]'), null, "keine zweite Rückfrage");
   await waitFor(() => !$('[data-act="arrange"]').disabled, { timeout: 3000 });

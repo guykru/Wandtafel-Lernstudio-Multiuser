@@ -1076,7 +1076,7 @@ test("Suche auf der Wandtafel hebt Treffer hervor und nennt die Anzahl; Enter ö
   s.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); await tick(30);
   assert.equal(win.location.hash, "#lektion");
 });
-test("Zoom-Knöpfe vergrössern und verkleinern die Karte; «Ganze Karte» passt sie ein", async () => {
+test("Zoom-Knöpfe vergrössern und verkleinern die Karte; «Ganze Tafel» passt sie ein", async () => {
   const { $ } = await bigMap();
   const w = () => parseFloat($("svg.map").style.width);
   const start = w();
@@ -1087,7 +1087,7 @@ test("Zoom-Knöpfe vergrössern und verkleinern die Karte; «Ganze Karte» passt
   $('[data-act="zoom-fit"]').click();
   assert.equal(w(), 100);
 });
-test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Karte aufräumen» dabei (Wunsch 1.12.2026)", async () => {
+test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Tafel aufräumen» dabei (Wunsch 1.12.2026)", async () => {
   const db = fakeDb();
   for (let i = 0; i < 12; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
   db.data.set("map/m0", { x: 4200, y: 300 }); // weit rechts: die Karte ist viel breiter als die Grundgrösse
@@ -1105,7 +1105,7 @@ test("Karte: zeigt anfangs die ganze Karte und bleibt nach «Karte aufräumen» 
   assert.equal(w(), 100, "nach dem Aufräumen ganze Karte");
   $('[data-act="zoom-in"]').click(); assert.ok(w() > 100);
 });
-test("Karte: nach «Karte aufräumen» gilt wieder «ganze Karte», auch wenn sie danach breiter wird", async () => {
+test("Karte: nach «Tafel aufräumen» gilt wieder «ganze Karte», auch wenn sie danach breiter wird", async () => {
   const db = fakeDb();
   for (let i = 0; i < 6; i++) db.data.set("lessons/m" + i, { ...sampleLesson(), id: "m" + i, title: "Thema " + i });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
@@ -1116,7 +1116,7 @@ test("Karte: nach «Karte aufräumen» gilt wieder «ganze Karte», auch wenn si
   win.location.hash = "#profil"; await tick(40); win.location.hash = "#karte"; await tick(60);
   assert.equal(w(), 100);
 });
-test("«Karte aufräumen» fragt nach und speichert dann für alle Punkte neue Plätze", async () => {
+test("«Tafel aufräumen» fragt nach und speichert dann für alle Punkte neue Plätze", async () => {
   const { $, db } = await bigMap();
   $('[data-act="arrange"]').click();
   assert.equal(db.data.get("map/m0").x, 500, "ohne Bestätigung passiert nichts");
@@ -1272,7 +1272,7 @@ test("eine unvollständige Vertiefung wird gemeldet", async () => {
   $(".chips .chip").click(); await tick(60);
   assert.match($("#lesson-msg").textContent, /unvollständig/);
 });
-test("«Karte aufräumen»: scheitert das Speichern mittendrin, stehen danach wieder die alten Plätze", async () => {
+test("«Tafel aufräumen»: scheitert das Speichern mittendrin, stehen danach wieder die alten Plätze", async () => {
   const { $, db } = await bigMap(6);
   for (let i = 0; i < 6; i++) db.data.set("map/m" + i, { x: 100 + i, y: 300 });
   const real = db.doc.bind(db); let writes = 0, broken = true;
@@ -1801,7 +1801,7 @@ test("Einstellungen speichern behält den Zeitpunkt der letzten Sicherung", asyn
   submit($("#settings-form")); await tick(40);
   assert.equal(db.data.get("settings/main").lastBackup, "2026-11-20T10:00:00.000Z");
 });
-test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Karte aufräumen»; das Datum ist lesbar", async () => {
+test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Tafel aufräumen»; das Datum ist lesbar", async () => {
   const { $, win } = await threeLessons();
   $('[data-act="arrange"]').click(); await tick();
   assert.ok($("#map-arrange-box").firstChild);
@@ -2302,7 +2302,7 @@ test("Zwei schnelle Klicks auf der Karte öffnen die zuletzt angeklickte Lektion
   click("l1"); click("hp"); await tick(200);
   assert.match($(".frame h2").textContent, /Host Pool/);
 });
-test("Ohne Speicher wird «Karte aufräumen» nicht angeboten", async () => {
+test("Ohne Speicher wird «Tafel aufräumen» nicht angeboten", async () => {
   const { $ } = await boot({ caps: { sample: fakeSample([JSON.stringify(sampleLesson())]) } });
   const b = $('[data-act="arrange"]');
   assert.ok(!b || b.hidden);

@@ -11,7 +11,7 @@ function setup(html) {
   return { w, root, tr: createTranslator(root, EN, EN_PATTERNS) };
 }
 test("feste Texte, Muster und Attribute werden übersetzt; Fremdes bleibt", () => {
-  const { root, tr } = setup('<button aria-label="Karte vergrössern">Speichern</button><p> Schritt 2 / 5 · 1 gesehen </p><input placeholder="Lektion suchen"><p class="x">Host Pool anlegen</p>');
+  const { root, tr } = setup('<button aria-label="Tafel vergrössern">Speichern</button><p> Schritt 2 / 5 · 1 gesehen </p><input placeholder="Lektion suchen"><p class="x">Host Pool anlegen</p>');
   tr.enable();
   assert.equal(root.querySelector("button").textContent, "Save");
   assert.equal(root.querySelector("button").getAttribute("aria-label"), "Zoom in");

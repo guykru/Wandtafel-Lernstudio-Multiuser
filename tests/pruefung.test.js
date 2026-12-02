@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp as startAppRaw } from "../src/app.js";
-import { startStepwise } from "./helpers.js";
+import { startStepwise, waitFor } from "./helpers.js";
 const startApp = (o) => startStepwise(startAppRaw, o);
 import { createStore } from "../src/store.js";
 import { makeDom } from "./dom.js";
@@ -74,7 +74,8 @@ test("Sicherung einlesen scheitert mittendrin: Bilder schon geschriebener Lektio
   assert.equal(assets.deleted.length, 1);
 });
 
-const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
+// Wartet auf Karte und Lektion statt fester Zeiten: unter Last dauert der Aufbau länger (Prüfung 11)
+const openL1 = async ($, win) => { await waitFor(() => $('svg.map [data-id="l1"]')); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => win.location.hash === "#lektion" && $('[data-act="next"]')); await tick(10); };
 // ---------- 3: «Neu erzeugen» und währenddessen weggehen ----------
 test("«Neu erzeugen»: wer währenddessen zur Wandtafel wechselt, sieht beim Zurückkehren die neue Fassung", async () => {
   const db = seeded();
@@ -287,7 +288,7 @@ test("K8: Die Claude-Stimme beginnt den nächsten Teil eines langen Schritts nic
   v.resume(); await tick(40); await done;
   assert.ok(calls.length >= 2);
 });
-test("K7: «Abbrechen» bei «Neu erzeugen» und bei «Karte aufräumen» gibt den Fokus an den auslösenden Knopf zurück", async () => {
+test("K7: «Abbrechen» bei «Neu erzeugen» und bei «Tafel aufräumen» gibt den Fokus an den auslösenden Knopf zurück", async () => {
   const { $, win } = await boot({ db: seeded() });
   $('[data-act="arrange"]').click(); await tick();
   [...$("#map-arrange-box").querySelectorAll("button")].find((b) => b.textContent === "Abbrechen").click();

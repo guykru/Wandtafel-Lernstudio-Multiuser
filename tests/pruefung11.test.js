@@ -199,3 +199,24 @@ test("P11-B5: Pause mitten in der Fahrt zu einem Kasten: die Kreide steht, flieg
   player.play();
   assert.notEqual(ptr.style.transition, "none", "nach der Pause darf sie wieder fahren");
 });
+
+// ---------- Englisch: neue und geänderte Texte (Prüfer «Oberfläche») ----------
+import { runText } from "../src/queue-run.js";
+test("P11-UI: neue Texte, Zähler mit «wartet» und Meldungen beim gescheiterten Start sind übersetzt; Verweise stimmen", async () => {
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  const { lookup } = await import("../src/i18n.js");
+  const tr = (t) => lookup(EN, EN_PATTERNS, t);
+  const texts = ["1 wartet · 0 in Arbeit · 0 mit Fehler", "2 warten · 1 in Arbeit · 0 mit Fehler", "Jetzt starten", "Klick: den Task nochmals starten",
+    "Jeder Lauf braucht viel Claude-Kontingent.", "Nächster automatischer Lauf: heute um 13:08", "Nächster automatischer Lauf: morgen um 07:08",
+    scheduleText("no_permission"), scheduleText("unclear"),
+    "Umgestellt: Der Task läuft automatisch alle 3 Stunden. Die Wahl liess sich aber nicht speichern; nach dem Neuladen zeigt die App vielleicht die alte. Stell sie dann nochmals um.",
+    "Er läuft nur, wenn du ihn in der App anstösst: «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», eine Website einlesen, «Alle Lektionen erneuern» oder «Jetzt abarbeiten». Nie nach Zeitplan.",
+    "Wartende Aufträge stammen z. B. aus «Alle Lektionen erneuern → Über die Warteschlange». Scheitert der Sofortstart (z. B. fehlende Freigabe), bleiben sie ohne automatischen Lauf liegen, bis du «Jetzt abarbeiten» drückst (hier oder auf der Wandtafel)."];
+  for (const t of texts) assert.ok(tr(t), t);
+  const hint = " Der Auftrag wartet, bis du «Jetzt starten» drückst.";
+  for (const wait of ["Der Auftrag steht in der Warteschlange.", "Der Auftrag hat jetzt Vorrang."])
+    for (const st of ["no_mcp", "not_connected", "needs_approval", "unclear", "failed", "no_task", "task_changed"]) { const t = `${wait} ${runText(st, "")}${hint}`; assert.ok(tr(t), t); }
+  assert.match(EN.get(scheduleText("no_task")), /Data and system/);
+  assert.match(EN.get(scheduleText("task_changed")), /Data and system/);
+  for (const k of ["Die Wiedergabe hält nach jedem Schritt an. «Wiedergabe» spielt den nächsten."]) assert.doesNotMatch(EN.get(k), /[«»]/, k);
+});

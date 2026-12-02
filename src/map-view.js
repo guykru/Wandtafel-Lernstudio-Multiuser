@@ -27,7 +27,7 @@ import { planRound, showRound } from "./round.js";
 export function createMapView(ctx) {
   const { drain, deleteLesson, downloads, fetchBlob, removeLesson, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, today, view, win, cardsOf, aid, reviewAll, queueRun, nextRunText } = ctx;
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
-  let arranging = false; // «Karte aufräumen» speichert gerade (auch über ein Neuzeichnen der Ansicht hinweg)
+  let arranging = false; // «Tafel aufräumen» speichert gerade (auch über ein Neuzeichnen der Ansicht hinweg)
   let mapZoom = null; // null = ganze Karte (Standard, auch nach dem Aufräumen); Zahl = von Hand gezoomt (1 = Grundgrösse der Punkte), bleibt beim Wechsel der Ansicht erhalten
   let mapParts = null;
   // Direkt löschen (Karte oder Liste). War der Tastaturfokus dort, geht er danach zum Nachbarn statt verloren.
@@ -225,14 +225,14 @@ export function createMapView(ctx) {
     const zoomBy = (f) => { mapZoom = Math.max(Math.min(0.3, fitZoom() * 0.5), Math.min(3, (mapZoom ?? fitZoom()) * f)); /* sehr breite Karte: die Untergrenze liegt unter «ganze Karte» */ applyZoom(); };
     const zoomFit = () => { mapZoom = null; applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });
-    const arrangeBtn = h("button", { type: "button", "data-act": "arrange", text: "Karte aufräumen", onclick: () => {
+    const arrangeBtn = h("button", { type: "button", "data-act": "arrange", text: "Tafel aufräumen", onclick: () => {
       if (arranging) return; // läuft schon: kein zweiter, paralleler Lauf (Prüfung 7)
       arrangeBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Alle Punkte neu anordnen? Deine eigene Anordnung geht dabei verloren." }),
         h("div", { class: "controls" },
           h("button", { type: "button", class: "primary", "data-act": "arrange-confirm", text: "Neu anordnen", onclick: async () => {
             if (arranging) return;
             arranging = true; arrangeBtn.disabled = true;
-            arrangeBox.replaceChildren(h("p", { class: "msg", role: "status", text: "Die Karte wird aufgeräumt …" }));
+            arrangeBox.replaceChildren(h("p", { class: "msg", role: "status", text: "Die Tafel wird aufgeräumt …" }));
             try {
               // Ohne die Verbindungen gäbe es keine Bäume: dann lieber gar nicht anordnen.
               const [edges, before] = await Promise.all([store.listEdges({ fresh: true }), store.listPositions({ fresh: true })]);
@@ -255,9 +255,9 @@ export function createMapView(ctx) {
     } });
     arrangeBtn.disabled = arranging; // die Ansicht wurde während des Aufräumens neu gezeichnet
     const mapOnly = [searchWrap, searchMsg,
-      h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Karte verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
-      h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Karte vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
-      h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Karte", text: "Ganze Karte", onclick: zoomFit }), arrangeBtn];
+      h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Tafel verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
+      h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Tafel vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
+      h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Tafel", text: "Ganze Tafel", onclick: zoomFit }), arrangeBtn];
     const mapTools = h("div", { class: "controls maptools" }, mapOnly[0], mapOnly[1], h("span", { class: "grow" }), mapOnly[2], mapOnly[3], mapOnly[4], mapOnly[5]);
     const mapWrap = h("div", { class: "mapwrap" }, svg);
     tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
@@ -361,7 +361,7 @@ export function createMapView(ctx) {
           h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${firstOpen + 1} von ${total}` }),
           h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button.primary") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
       }
-      listBtn.textContent = listOn ? "Als Karte" : "Als Liste";
+      listBtn.textContent = listOn ? "Als Tafel" : "Als Liste";
       mapParts?.mapTools.classList.toggle("list-on", listOn);
       listSel.hidden = !listOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
       listBox.hidden = !listOn || lessons.length === 0;

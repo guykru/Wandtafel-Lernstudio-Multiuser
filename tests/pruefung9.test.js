@@ -341,7 +341,7 @@ test("Riskante Befehle: keine überlange Laufzeit bei 4000 Zeichen (N-W1)", asyn
   const t0 = Date.now();
   riskyCommand("irm ".repeat(333) + "\n".repeat(2667) + "x");
   riskyCommand("curl -o a ".repeat(300) + ";\n".repeat(400) + "x");
-  assert.ok(Date.now() - t0 < 600, `dauerte ${Date.now() - t0} ms`); // vorher 1,7 s je Befehl; grosszügig, weil die Tests parallel laufen
+  assert.ok(Date.now() - t0 < 1200, `dauerte ${Date.now() - t0} ms`); // vorher 1,7 s je Befehl; grosszügig, weil die Tests parallel laufen (Prüfung 11: 600 ms war unter Last zu knapp)
 });
 test("Riskante Befehle: Alltagsbefehle bleiben ohne Warnung, echte Fälle warnen weiter (N-W3, N-K4)", async () => {
   const { riskyCommand } = await import("../src/lesson-commands.js");

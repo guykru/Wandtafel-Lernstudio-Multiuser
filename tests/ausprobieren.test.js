@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { renderDemo, renderWatch } from "../src/demo.js";
 import { validateLesson } from "../src/schema.js";
-import { sampleLesson } from "./helpers.js";
+import { sampleLesson, waitFor } from "./helpers.js";
 import { makeDom } from "./dom.js";
 
 const one = () => ({ type: "toggle", prompt: "Was passiert, wenn das Drittprodukt die Exclusions erhält?", switches: [{ id: "s", label: "Exclusions im Drittprodukt", on: false }],
@@ -61,9 +61,9 @@ test("Lektion: unter der Demo steht «Echt ansehen» mit der Suche zu Lektion un
   const db = fakeDb(); db.data.set("lessons/l1", raw); db.data.set("settings/main", { autoPlay: false, voice: "off", listenThrough: false });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date("2026-11-30T09:00:00Z"), wait: noWait, shrink: async (f) => f, undoMs: 25 });
-  await new Promise((r) => setTimeout(r, 20));
+  await waitFor(() => win.document.querySelector('svg.map [data-id="l1"]')); // unter Last dauert der Aufbau länger (Prüfung 11)
   win.document.querySelector('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 40));
+  await waitFor(() => win.document.querySelector(".demo .demo-real"));
   const real = win.document.querySelector(".demo .demo-real");
   assert.ok(real, "«Echt ansehen» ist da");
   const links = [...real.querySelectorAll("a")];

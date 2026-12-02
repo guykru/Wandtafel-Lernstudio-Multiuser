@@ -176,7 +176,7 @@ test("Kreis mit Zugang von aussen an einer anderen Stelle: geschnitten wird dort
   assert.deepEqual(chain, ["x", "c", "a", "b"]);
 });
 
-// «Karte aufräumen» ordnet verwandte Hauptthemen nebeneinander an (30.11.2026).
+// «Tafel aufräumen» ordnet verwandte Hauptthemen nebeneinander an (30.11.2026).
 const rootOrder = (pos, ids) => ids.slice().sort((a, b) => pos[a].y - pos[b].y || pos[a].x - pos[b].x);
 test("tidyPositions: verwandte Hauptthemen stehen nebeneinander, nicht alphabetisch", () => {
   const L = (id, title, terms = []) => ({ id, title, topic: title, terms: terms.map((t) => ({ term: t, hint: "" })), next: [] });

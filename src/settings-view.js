@@ -61,7 +61,7 @@ export async function showSettings(ctx) {
   const lockPlay = () => { playNote.textContent = through.checked && voiceSel.value !== "off" ? "Die nächsten beiden Schalter gelten ohne Ton oder ohne «am Stück»." : ""; };
   through.addEventListener("change", lockPlay); voiceSel.addEventListener("change", lockPlay); lockPlay();
   const msg = h("p", { id: "settings-msg", class: "msg", role: "status" });
-  const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Karte" }), h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }));
+  const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Wandtafel" }), h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }));
   headSel.value = s.mapHeader === "full" ? "full" : "compact"; // Standard: kompakt
   const lenSel = h("select", { id: "set-length" },
     h("option", { value: "normal", text: "Normal (5–8 Schritte)" }), h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }), h("option", { value: "long", text: "Lang (10–16 Schritte)" }));

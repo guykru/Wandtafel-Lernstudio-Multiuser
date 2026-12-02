@@ -14,7 +14,7 @@ Stand: 1.12.2026 (zuletzt: Prüfung 9). Dieses Dokument beschreibt, was die App 
 - Mockups Kopf der Lektion (A, B, C; gebaut ist B mit Abzeichen): https://claude.ai/artifact/GtxZqPnPcHi2hco8fFUPgN
 - Mockup Einstellungen aufgeräumt (gebaut): https://claude.ai/artifact/WnEZrGeW8eC6e9ZVcf1sR1
 - Mockups Ausprobieren (A, B; gebaut ist A): https://claude.ai/artifact/E4UoeNFTh7FwkbuiieKZnx
-- Geplanter Task «Wandtafel Warteschlange»: alle 3 Stunden von 7 bis 22 Uhr, recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen und hat seit Prüfung 5 strengere Sicherheitsregeln (nur lessons, queue, queueText, progress schreiben; keine anderen Werkzeuge; keine Daten an fremde Adressen). Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
+- Geplanter Task «Wandtafel Warteschlange»: seit 2.12.2026 standardmässig nur von Hand (umschaltbar auf alle 3 Stunden von 7 bis 22 Uhr unter Einstellungen → «Recherche-Task», siehe «Neuerungen»), recherchiert Einträge der Warteschlange. Seine ID steht in den Einstellungen unter «Daten und Technik». Sein Text kennt seit 29.11.2026 die Animationen und hat seit Prüfung 5 strengere Sicherheitsregeln (nur lessons, queue, queueText, progress schreiben; keine anderen Werkzeuge; keine Daten an fremde Adressen). Seit 30.11.2026 kennt er auch die Regel zu umbenannten Produktnamen, die Merksätze der Demos und sucht pro recherchierter Lektion ein passendes YouTube-Video (Feld «watch»).
 
 ## Zwei Modi
 
@@ -314,7 +314,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - Der geplante Task bearbeitet alle offenen Einträge in einem Lauf. Bricht ein Lauf vorher ab (Limit, Länge), startet die App ihn erneut, solange das Fenster offen ist und noch etwas offen ist.
 - Während des Abarbeitens heisst der Knopf «Abarbeiten anhalten». Ein Lauf ohne Fortschritt beendet das Abarbeiten mit einer Meldung; am Schluss steht «abgearbeitet», bei Fehlern mit deren Anzahl.
 - Scheitert der Task am Nutzungslimit des Kontos, bleibt alles in der Warteschlange stehen, bis das Limit wieder frei ist.
-- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag (seit 1.12.2026 zuerst Aufträge mit Vorrang aus einer Lektion) und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (regulär alle 3 Stunden und von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
+- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag (seit 1.12.2026 zuerst Aufträge mit Vorrang aus einer Lektion) und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (z. B. zwei Starts von Hand oder ein automatischer und einer von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
 - Arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab. Ein Eintrag, der gut 45 Minuten ohne jede Änderung auf «in Arbeit» hängt, blockiert nicht (siehe «Änderungen vom 1.12.2026»). Höchstens 10 Startversuche je Klick. Ein hängender Start gilt nach 20 Sekunden als unklar.
 - Ist das Fenster geschlossen, macht erst der nächste reguläre Lauf weiter.
 

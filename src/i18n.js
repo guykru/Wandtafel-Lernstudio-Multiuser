@@ -5,7 +5,8 @@ const ATTRS = ["placeholder", "aria-label", "title", "aria-valuetext"];
 
 // Ein Text: zuerst das Wörterbuch, dann die Muster. Zusammengesetzte Meldungen («Der Auftrag steht in der Warteschlange. Der Lauf ist gestartet. …»)
 // gelten als übersetzt, wenn sich beide Hälften an einer Satzgrenze einzeln übersetzen lassen (Prüfung 8).
-export function lookup(dict, patterns, k, whole = false) {
+// Die rechte Hälfte darf ihrerseits geteilt werden (bis zu drei Satzgrenzen): so gilt auch «Wartetext. Meldung. Hinweis.» (Prüfung 11).
+export function lookup(dict, patterns, k, whole = false, depth = 0) {
   const hit = dict.get(k);
   if (hit !== undefined) return hit;
   for (const [re, to] of patterns) {
@@ -15,7 +16,7 @@ export function lookup(dict, patterns, k, whole = false) {
   if (whole || k.length > 400) return null;
   for (let i = k.indexOf(". "); i > 0; i = k.indexOf(". ", i + 1)) {
     const a = lookup(dict, patterns, k.slice(0, i + 1), true); if (a === null) continue;
-    const b = lookup(dict, patterns, k.slice(i + 2), true); if (b !== null) return `${a} ${b}`;
+    const b = lookup(dict, patterns, k.slice(i + 2), depth >= 2, depth + 1); if (b !== null) return `${a} ${b}`;
   }
   return null;
 }
