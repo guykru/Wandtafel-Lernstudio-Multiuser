@@ -59,7 +59,7 @@ Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle
 - Bricht das Schreiben einer Lektion mittendrin ab, bleiben die fertigen Schritte und der schon laufende Anhang (Begriffe, Karten) erhalten; die Lektion gilt als unvollständig.
 - Nach «Rückgängig» steht der Fokus wieder auf der Lektion. «?» öffnet die Anleitung direkt bei «Tastenkürzel». Escape beendet im Vollbild das Vollbild.
 - «Gespeichert» und Fehler stehen in der klebenden Abschnittsleiste der Einstellungen.
-- Sicherheit: Aufträge aus einer Sicherung laufen erst nach Freigabe. Eingelesene Einstellungen werden geprüft und gekürzt. Der pdf.js-Worker läuft nur mit passender Prüfsumme und ohne eval. Der Task-Text grenzt fremde Inhalte ab und verbietet andere Werkzeuge.
+- Sicherheit: Aufträge aus einer Sicherung laufen erst nach Freigabe. Eingelesene Einstellungen werden geprüft und gekürzt. Der pdf.js-Worker läuft nur mit passender Prüfsumme und ohne eval; pdf.js liegt seit PR 98 in `vendor/pdfjs/` (die CSP der Artefakt-Seite erlaubt fetch nur zur eigenen Herkunft). Der Task-Text grenzt fremde Inhalte ab und verbietet andere Werkzeuge.
 - Bewusst offen: Wer eine geteilte Kopie sieht, kann Einstellungen und Warteschlange lesen (siehe EINRICHTUNG.md, «Grenzen»). Wer nur ansieht, kann «Jetzt abarbeiten» drücken (geringes Risiko). Google Fonts werden von Google geladen.
 - «?» schaltet die Anleitung weiterhin um: bei offener Anleitung schliesst es sie (so festgelegt).
 - Empfehlung an Guy: Dem geplanten Task die Connectors «Claude_Docs» und «Claude_Code_Remote» entfernen; er braucht sie nicht.

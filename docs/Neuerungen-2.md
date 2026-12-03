@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 2.12.2026 (zuletzt: wackliger Test nachgeprüft, PR 95). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 3.12.2026 (zuletzt: PDF-Import repariert, PR 98). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -261,3 +261,13 @@ Auftrag Guy: Die Claude-Stimme liest deutsche Lektionen mit englischem Akzent. N
 - In Claude Code parallel zu PR 94 untersucht (Auftrag Übergabe, «Wackliger Test»); PR 94 wurde zuerst zusammengeführt (Entscheid Guy), seine Lösung (steuerbare Uhr `now`) gilt.
 - Bestätigt: Die App springt nicht. Im echten Chrome bleibt die Kreide bei 390 px in allen Bildern im Rahmen, auch mit 6-fach gedrosselter CPU (grösster Rollschritt 45 px wie ungedrosselt). Die Fassung aus PR 94 ist unter Last 20 von 20 und ohne Last 20 von 20 grün.
 - Last-Werkzeug `tests/tools/last.mjs` misst neu mit `performance.now()` statt `Date.now()`: Hält ein Test die Uhr über ein `await` hinweg an, endete die Last-Schleife sonst nie (der Lauf hing). Heute tut das kein Test; vorbeugend. Keine Änderung in `src/`, nichts zu veröffentlichen.
+
+## PDF-Import repariert (3.12.2026, PR 98)
+
+- **Fehler:** Jedes PDF scheiterte mit «Die PDF-Bibliothek konnte nicht geladen werden».
+- **Ursache** (im echten Chrome mit derselben CSP bestätigt): Die Artefakt-Seite erlaubt fetch nur zur eigenen Herkunft (`connect-src 'self' blob: data:`). Die App holte den pdf.js-Worker per fetch von cdnjs; das blockierte die Seite.
+- **Behebung:** `vendor/pdfjs/pdf.min.js` und `vendor/pdfjs/pdf.worker.min.js` (pdfjs-dist@3.11.174, Apache-2.0, Prüfsummen wie bisher) liegen im Repository und werden relativ zu `src/sources.js` geladen. Der Worker läuft weiter als blob:-Adresse aus der eigenen Datei, mit Prüfsumme; kein eval, kein fremder Host. Herkunft und Prüfsummen: `vendor/pdfjs/README.md`.
+- **Meldung:** «Die PDF-Bibliothek konnte nicht geladen werden. Lade die Seite neu und versuch es nochmals.» (statt «Prüf die Verbindung»), auch englisch.
+- **Belege:** `tests/pdf-csp.test.js` bildet die CSP nach (vorher rot, jetzt grün). Im Chrome mit der CSP: ein echtes zweiseitiges PDF eingelesen, der Text erreicht den Auftrag an Claude, keine CSP-Meldung. Suite 1803 grün (zwei Läufe), Lint sauber.
+- **Weitere Netzzugriffe geprüft:** Keine anderen fetch-, XHR-, Worker- oder import-Zugriffe auf fremde Hosts. Eigene Herkunft: Module, `/_blob/`-Bilder und -Abrufe. Links zu YouTube und Quellen sind nur Navigation. Website- und Recherche-Aufträge laufen im Task. Nicht im Browser geprüft: das Google-Fonts-Stylesheet in `index.html` (die CSP nennt keine style- oder font-Regel).
+- **Veröffentlichen:** Die Dateien in `vendor/` müssen mit hochgeladen werden, sonst kommt der Fehler zurück (CLAUDE.md, Abschnitt «Veröffentlichen», ergänzt).
