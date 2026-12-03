@@ -220,18 +220,21 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       return result;
     },
     // Löscht die Lektion mit allem, was nur zu ihr gehört. Andere Lektionen bleiben unberührt.
+    // Zuerst die Lektion selbst (Prüfung 16): scheitert das, ist nichts weg – vorher waren Notizen, eigene Karten und Fortschritt schon gelöscht.
+    // Das Aufräumen danach ist bestmöglich; was liegen bleibt, gehört zu keiner Lektion mehr und wird übergangen.
     async deleteLesson(id) {
       if (!ready) NO_DB();
       const [edges, queue] = await Promise.all([all("edges"), all("queue")]);
-      for (const q of queue.filter((x) => x.lessonId === id)) {
-        for (let i = 0; i < (Number.isInteger(q.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0); i++) await db.doc(`queueText/${q.id}_${i}`).delete(); // begrenzt wie in removeQueue
-        await db.doc(`queue/${q.id}`).delete();
-      }
-      for (const e of edges.filter((x) => x.from === id || x.to === id)) await db.doc(`edges/${e.id}`).delete();
-      await db.doc(`map/${id}`).delete();
-      await db.doc(`progress/${id}`).delete();
-      await db.doc(`extras/${id}`).delete();
       await db.doc(`lessons/${id}`).delete();
+      const tidy = async (path) => { try { await db.doc(path).delete(); } catch { /* bleibt liegen, gehört zu keiner Lektion */ } };
+      for (const q of queue.filter((x) => x.lessonId === id)) {
+        for (let i = 0; i < (Number.isInteger(q.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0); i++) await tidy(`queueText/${q.id}_${i}`); // begrenzt wie in removeQueue
+        await tidy(`queue/${q.id}`);
+      }
+      for (const e of edges.filter((x) => x.from === id || x.to === id)) await tidy(`edges/${e.id}`);
+      await tidy(`map/${id}`);
+      await tidy(`progress/${id}`);
+      await tidy(`extras/${id}`);
     },
     // fresh: true liest sicher neu (vor Schritten, die auf dem Stand aufbauen und ihn überschreiben)
     listEdges: ({ fresh = false } = {}) => { if (fresh) memo.delete("edges"); return remembered("edges", () => all("edges")); },
@@ -539,7 +542,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     },
     // Nur die geänderten Felder schreiben (Prüfung 12): ein anderes Fenster, das gleichzeitig etwas anderes umstellt, behält seine Änderung.
     // Verschachtelte Werte und ein noch fehlendes Dokument schreiben das ganze Dokument (update führte Objekte zusammen bzw. verlangt das Dokument).
-    patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", async () => {
+    // Höchstens 5 s je Speichern in der Reihe (Prüfung 16): ein hängendes Schreiben hielt sonst jedes spätere Speichern und Lesen der Einstellungen auf.
+    patchSettings(patch) { if (!ready) NO_DB(); return inTurn("settings", () => timed(this.patchSettingsNow(patch), 5000)); },
+    async patchSettingsNow(patch) { // ohne Reihe und Zeitlimit: nur über patchSettings aufrufen
       const ref = db.doc("settings/main"), cur = await one("settings/main");
       const flat = Object.values(patch).every((v) => !v || typeof v !== "object" || Array.isArray(v));
       if (cur && flat) { try { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? cur), ...patch }; } catch (e) { if (!gone(e)) throw e; } }
@@ -550,7 +555,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (again) { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...again, ...patch }; }
         const made = { ...DEFAULT_SETTINGS, ...patch }; await ref.set(clone(made)); return made;
       });
-      const next = { ...DEFAULT_SETTINGS, ...(cur ?? {}), ...patch }; await ref.set(clone(next)); return next; }); },
+      const next = { ...DEFAULT_SETTINGS, ...(cur ?? {}), ...patch }; await ref.set(clone(next)); return next;
+    },
     async enqueue(item, text) {
       if (!ready) NO_DB();
       if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };

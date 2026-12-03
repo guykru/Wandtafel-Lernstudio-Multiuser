@@ -52,3 +52,78 @@ test("P16-C1b: ein Störfall zur aktuellen Fassung kommt in die Runde, auch wenn
   const tasks = planRound({ lessons: [raw], progress: { l1: { seen: [0], lastVisit: "x" } }, extras, now: NOW, rnd: () => 0, signature: sig });
   assert.ok(tasks.some((t) => t.kind === "incident"), JSON.stringify(tasks.map((t) => t.kind)));
 });
+
+// ---------- Daten, Speicher und Sprache ----------
+test("P16-A1: «Neu erzeugen» und «Gründlich recherchieren» behalten die Sprache der Lektion (nicht die für neue Lektionen)", async () => {
+  for (const [lessonLang, setLang] of [["de", "en"], ["en", "de"]]) {
+    const prompts = [];
+    const sample = async (p) => { prompts.push(typeof p === "string" ? p : JSON.stringify(p)); return { text: JSON.stringify({ ...sampleLesson(), language: lessonLang }) }; };
+    const a = await boot({ lessons: { l1: { ...sampleLesson(), id: "l1", language: lessonLang } }, sample, settings: { language: setLang, uiLanguage: setLang } });
+    await a.open();
+    a.$('[data-act="regenerate"]').click(); a.$('[data-act="regenerate-confirm"]').click();
+    await waitFor(() => prompts.length);
+    assert.ok(prompts[0].includes(`"language": "${lessonLang}",\n  "steps"`), `Neu erzeugen, Lektion ${lessonLang}`); // die Vorlage im Auftrag nennt die Sprache (generate.js)
+    const b = await boot({ lessons: { l1: { ...sampleLesson(), id: "l1", language: lessonLang } }, settings: { language: setLang, uiLanguage: setLang } });
+    await b.open();
+    b.$('[data-act="research"]').click();
+    await waitFor(() => [...b.db.data.keys()].some((k) => k.startsWith("queue/")));
+    const q = [...b.db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
+    assert.equal(q.language, lessonLang, `Recherche, Lektion ${lessonLang}`);
+  }
+});
+
+test("P16-A2: eigene Abzweigungen gehen nicht durch «Gründlich recherchieren» verloren", async () => {
+  // a) Lektion mit eigener Abzweigung: wie bei eigenen Bildern kein «Gründlich recherchieren» (der Task ersetzt die ganze Lektion)
+  const withBranch = validateLesson({ ...rawLesson(), steps: [...rawLesson().steps.slice(0, 1), { title: "Antwort", builds: true, branch: { question: "Warum?", id: "k1" }, scene: { elements: [{ type: "box", id: "n1", col: 2, row: 2, label: "N" }] }, lines: [{ text: "Darum.", reveal: ["n1"] }] }, rawLesson().steps[1]] }).lesson;
+  const a = await boot({ lessons: { l1: { ...withBranch, id: "l1" } } });
+  await a.open();
+  assert.equal(a.$('[data-act="research"]').hidden, true);
+  // b) wartet eine Recherche, lässt sich keine Abzweigung anhängen (wie «Bild hinzufügen»)
+  const db = fakeDb(); db.data.set("queue/q1", { id: "q1", type: "research", lessonId: "l1", topic: "AVD", status: "open", createdAt: NOW.toISOString() });
+  const b = await boot({ db, lessons: { l1: rawLesson() }, sample: fakeSample([answer], { board: true }) });
+  await b.open();
+  b.$("#steps button").click();
+  b.$("#ask-input").value = "Warum?"; b.$('[data-act="ask-send"]').click();
+  await waitFor(() => b.$("#draft-bar"));
+  b.$('[data-act="branch-keep"]').click();
+  await waitFor(() => /läuft eine Recherche/.test(b.doc.body.textContent));
+  assert.equal(b.db.data.get("lessons/l1").steps.length, 2, "nichts angehängt");
+});
+
+test("P16-A3: ein hängendes Speichern der Einstellungen blockiert spätere Speicherungen und das Lesen nicht", async (t) => {
+  const db = fakeDb(); db.data.set("settings/main", { theme: "chalk" });
+  const orig = db.doc.bind(db); let armed = true;
+  db.doc = (path) => { const ref = orig(path); if (path !== "settings/main") return ref;
+    return { ...ref, update: (v) => { if (armed) { armed = false; return new Promise(() => {}); } return ref.update(v); } }; };
+  const s = createStore(db, { now: () => NOW });
+  const first = s.patchSettings({ theme: "light" }); first.catch(() => {}); // hängt für immer
+  const second = s.patchSettings({ rate: 1.15 });
+  const r = await Promise.race([second.then(() => "ok", () => "fehler"), new Promise((res) => { const x = setTimeout(() => res("hängt"), 9000); t.after(() => clearTimeout(x)); })]);
+  assert.equal(r, "ok", "das zweite Speichern kommt durch");
+  assert.equal(db.data.get("settings/main").rate, 1.15);
+  await assert.rejects(first, (e) => e.code === "timeout", "das hängende meldet ein Zeitlimit");
+  assert.equal((await s.readSettings()).rate, 1.15);
+});
+
+test("P16-A4: scheitert das Löschen der Lektion, bleiben Notizen, eigene Karten und Fortschritt", async () => {
+  const db = fakeDb(); const s = createStore(db, { now: () => NOW });
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("extras/l1", { notes: [{ id: "n1", step: 0, question: "Q?", answer: "A.", at: NOW.toISOString() }] });
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1], cards: { c_0000000a: { box: 3, due: NOW.toISOString() } } });
+  const orig = db.doc.bind(db);
+  db.doc = (path) => { const ref = orig(path); return path === "lessons/l1" ? { ...ref, delete: async () => { throw { code: "unavailable" }; } } : ref; };
+  await assert.rejects(s.deleteLesson("l1"));
+  assert.ok(db.data.has("lessons/l1"));
+  assert.ok(db.data.has("extras/l1"), "Notizen und eigene Karten bleiben");
+  assert.ok(db.data.has("progress/l1"), "Kartenstand und gesehene Schritte bleiben");
+  db.doc = orig;
+  await s.deleteLesson("l1"); // klappt es, ist alles weg
+  for (const k of ["lessons/l1", "extras/l1", "progress/l1"]) assert.equal(db.data.has(k), false, k);
+});
+
+test("P16-A5: Sperrliste: wikipedia.com, AMP-Cache, Google Übersetzer und Reddit-Nebenadressen zählen nie als Beleg", () => {
+  for (const u of ["https://en.wikipedia.com/wiki/X", "https://wikipedia.com/wiki/X", "https://en-m-wikipedia-org.cdn.ampproject.org/c/s/en.m.wikipedia.org/wiki/X",
+    "https://www-reddit-com.cdn.ampproject.org/c/s/www.reddit.com/r/x", "https://translate.google.com/translate?u=https://en.wikipedia.org/wiki/X&hl=de",
+    "https://translate.google.com/translate?u=https%3A%2F%2Fwww.reddit.com%2Fr%2Fx", "https://www.redditmedia.com/x", "https://reddit.app.link/abc"]) assert.equal(blockedSource(u), true, u);
+  for (const u of ["https://learn.microsoft.com-de.cdn.ampproject.org/c/s/learn.microsoft.com/x", "https://translate.google.com/translate?u=https://learn.microsoft.com/x", "https://learn.microsoft.com/x"]) assert.equal(blockedSource(u), false, u);
+});
