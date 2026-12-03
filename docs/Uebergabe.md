@@ -16,25 +16,44 @@ Stand: 3.12.2026, PR 98 (PDF-Import) veröffentlicht; Prüfung 16 läuft in eine
 
 ## Stand
 
-- `main` nach PR 98 (PDF-Import repariert). Veröffentlicht ist Version `1796297492-3499` (PR 98). Tests beim Veröffentlichen: 1803 grün, zwei volle Läufe.
-- Tests: 1803 grün (zwei volle Läufe, PR 98), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 102 (Prüfung 16). Veröffentlicht ist Version `1796297492-3499` (PR 98); PR 102 ist noch nicht veröffentlicht.
+- Tests: 1826 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
+- **PR 102** (Prüfung 16): alle geänderten Dateien in `src/` und `styles.css` seit dem Merge von PR 101 (`git diff --name-only 6d8263c..<Merge von PR 102> -- src styles.css`; neu ist `src/content-lang.js`). Danach im Projekt «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen. Keine neuen Berechtigungen.
 - Nichts offen. PR 98 am 3.12.2026 aus einem Chat veröffentlicht (Version `1796297492-3499`): `src/sources.js`, `src/i18n-en.js` sowie neu `vendor/pdfjs/pdf.min.js` und `vendor/pdfjs/pdf.worker.min.js` (vor dem Hochladen mit pdfjs-dist@3.11.174 aus npm verglichen: identisch). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein; der Text muss ankommen. Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Nächstes Vorhaben: Prüfung 16 (Auftrag Guy, 3.12.2026)
+## Hinweise für Prüfungen
 
-Die App nochmals unabhängig und vollständig testen, in Claude Code.
+- Browser-Harness für Messungen (nicht im Repository): Python-Playwright mit `channel="chrome"`, lokaler Server aus dem Repository, `index.html` ausliefern, `window.claude` per Init-Script durch Attrappen für Datenbank, Claude und Stimme ersetzen, je Bild z. B. `getComputedStyle(ptr).transform` und `scrollLeft` aufzeichnen.
+- Prüfung 15 hat Browser-Vollbild und «Ablauf abspielen» gemessen, Prüfung 16 dazu 390 px mit 6-fach gedrosselter CPU und den Baum der Barrierefreiheit (CDP). Weiterhin nicht gemessen: Systemstimme, echte Touch-Geräte, echte Vorleseprogramme.
+- Lehre aus Prüfung 16: Fokus-Korrekturen im echten Chrome nachmessen; jsdom setzt den Fokus auch in verborgenen Bereichen und übersetzt nicht.
+- Messskripte von Prüfung 15 (nicht im Repository): Menü «Mehr» über 600–1300 px, Ablauf-Punkt im Rahmen bei 390 px, keine Bewegung in der Pause bzw. in den ruhigen Modi.
 
-- **Umfang:** ganze App (`src/`, `styles.css`, `index.html`), nicht nur die letzten Änderungen. Schwerpunkte: die neue Wahl der Claude-Stimme samt Probehören und Ausweichen auf die eingebaute Stimme (PR 94), Sprache neuer Lektionen bei englischer Oberfläche, Lektionen mit Abzweigungen und Entwürfen (Prüfung 12), Abgleich zwischen Fenstern, Sicherung und Import, Karteikarten und Wiederholung, Recherche-Task-Einstellungen, Barrierefreiheit (Tastatur, Fokus, Vorleseprogramme), ruhige Modi ohne jede Bewegung.
-- **Vorgehen:** unabhängige Prüfer (Subagenten, Opus) mit frischem Blick; Darstellung und Bewegung zusätzlich im echten Chrome messen (Harness siehe «Hinweise für Prüfungen»), auch bei 390 px und mit gedrosselter CPU.
-- **Befunde:** jeden mit Test beheben (rot → grün), danach nachprüfen lassen. Offene Entscheide unter «Offene Punkte für Guy» nicht ändern, nur melden, falls neue Befunde sie betreffen. Sichtbare Neuerungen nicht bauen, sondern als Vorschlag melden.
-- **Abschluss:** volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen; Merge per PR; `docs/Neuerungen-2.md` (Abschnitt Prüfung 16) und diese Übergabe nachführen; unter «Zu veröffentlichen» die PR-Nummer eintragen und Guy «Veröffentlichen: PR N» melden.
-- **Hinweis:** In Cloud-Sitzungen kann der Klon verkürzt sein (`--depth`). Vor Aussagen der Art «Commits nicht auf main» mit `git fetch --unshallow` die volle Geschichte holen.
+## Offene Punkte für Guy
+
+- Diese Abschnitte («Hinweise für Prüfungen», «Offene Punkte für Guy») fielen am 3.12.2026 mit «Übergabe: PR 98 veröffentlicht» weg, wohl versehentlich; mit Prüfung 16 (PR 102) unverändert wiederhergestellt.
+
+- **Pause und Ablauf am Schrittende (Prüfung 15):** Die Pause hält den wandernden Punkt am Schrittende nicht an (so seit Prüfung 8 gewollt), die Kreide schon. Soll auch der Ablauf anhalten?
+
+- **Abschlusskarte:** Der Text heisst jetzt «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder», weil neue Karten im Modus «Lernen» sofort fällig sind. Sollen neue Karten wirklich erst ab morgen kommen, wäre das eine Änderung des Verhaltens: Entscheid offen.
+- **Schmale Fenster:** Der Rahmen der Tafel folgt neu der Kreide (statt sofort zum Ziel zu rollen). Im Browser gemessen, auf einem echten iPad oder Handy noch nicht angesehen.
+- **Claude-Stimme probehören:** Welche der vier Stimmen (Weich, Luftig, Klar, Rund) Deutsch ohne englischen Akzent liest, entscheidet Guy nach dem Veröffentlichen in Einstellungen → «Stimme und Wiedergabe». Liest keine akzentfrei, wäre der verworfene Schalter «Deutsche Lektionen mit der eingebauten Stimme» der nächste Weg (Mockup: https://claude.ai/artifact/HKoRPNkbEDXpLoVvsZxe6K, Fassung 1).
+- Weg 2: Entscheide noch offen.
+- Mockup-Artefakte «Mockup Erklärtext» und «Mockup Recherche-Task in den Einstellungen» (https://claude.ai/artifact/Xfd4JSBP94dJMK63oYKrBz) bestehen noch.
+
+## Erledigt: Prüfung 16 (PR 102, 3.12.2026)
+
+Siehe «Neuerungen 2», Abschnitt «Prüfung 16». Vorschläge für sichtbare Neuerungen (nicht gebaut, Entscheid Guy):
+- Karteikarten durchblättern: «Zurück»/«Weiter» an den Enden gedimmt und gesperrt.
+- Wiederholen: nach «Gewusst» kurz zeigen und ansagen, wann die Karte wiederkommt.
+- Fünf-Minuten-Runde: «Nochmals» wie beim Wiederholen (Karte kommt in derselben Runde wieder).
+- «Neu erzeugen» / «Gründlich recherchieren»: in der Rückfrage die Sprache der Lektion wählbar machen (heute bleibt sie immer).
+- Probehören: ein «Stopp» bzw. «spielt …»-Zustand; bei einer abgelehnten Stimme ihren Namen im Hinweis nennen.
 
 ## Danach: Recherche für Lektionen aus eigenen Unterlagen (Auftrag Guy an Claude Code, 3.12.2026)
 

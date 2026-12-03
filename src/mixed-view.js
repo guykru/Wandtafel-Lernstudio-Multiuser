@@ -20,7 +20,7 @@ export function showMixed(ctx) {
     const items = mixedDue(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
     const states = new Map(items.map((x) => [x, progress[x.lessonId]?.cards?.[x.key]]));
     renderReview(box, items.map((x) => x.card), { due: items.map((_, i) => i), speak: (line) => voice.speak([line], { rate: speechRate() }), /* im gewählten Sprechtempo */
-      onShow: (i) => { from.replaceChildren(h("span", { text: "Aus der Lektion: " }), h("span", { translate: "no", text: items[i].title })); },
+      onShow: (i) => { from.replaceChildren(h("span", { text: "Aus der Lektion: " }), h("span", { translate: "no", lang: items[i].card?.front?.language === "en" ? "en" : "de", text: items[i].title })); },
       onDone: () => { from.replaceChildren(); },
       onRate: (i, known) => { const x = items[i]; states.set(x, rate(states.get(x), known, now())); store.rateCard(x.lessonId, x.key, known).catch(() => {}); } });
     if (!items.length) from.replaceChildren();

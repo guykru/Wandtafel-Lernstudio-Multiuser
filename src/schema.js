@@ -19,9 +19,12 @@ const int = (v) => (Number.isInteger(v) ? v : null);
 const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "stackapps.com", "quora.com", "wikipedia.de", "wikidata.org", "wikimedia.org", "wikiversity.org", "wikiquote.org", "wikisource.org", "wikivoyage.org", "wikinews.org"]; // Wikimedia-Projekte und stackapps.com seit Prüfung 15
 const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } }; // ohne Punkt am Ende: «wikipedia.org.» ist dieselbe Seite
 // Auch Kurzadressen, die Übersetzungs-Umleitung von Google (en-m-wikipedia-org.translate.goog) und archivierte Kopien (web.archive.org/web/…/https://…) der gesperrten Seiten (Prüfung 13).
-const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co"];
-const blockedHost = (host) => [...BLOCKED, ...BLOCKED_SHORT].some((b) => host === b || host.endsWith(`.${b}`))
-  || (host.endsWith(".translate.goog") && BLOCKED.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -".translate.goog".length); return h === t || h.endsWith(`-${t}`); }));
+// Seit Prüfung 16 auch wikipedia.com, Nebenadressen von Reddit und Kopien im AMP-Cache von Google (www-reddit-com.cdn.ampproject.org).
+const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co", "wikipedia.com", "redditmedia.com", "reddit.app.link"];
+const BLOCKED_ALL = [...BLOCKED, ...BLOCKED_SHORT];
+// Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
+const dashed = (host, tail) => host.endsWith(tail) && BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
+const blockedHost = (host) => BLOCKED_ALL.some((b) => host === b || host.endsWith(`.${b}`)) || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
 export const blockedSource = (url) => {
   const host = hostOf(url);
   if (blockedHost(host)) return true;
@@ -29,7 +32,9 @@ export const blockedSource = (url) => {
   // Kopien bei archive.today (archive.ph/is/…) und im Google-Cache, die die gesperrte Adresse im Pfad oder in q=cache: tragen (Prüfung 15)
   let raw = String(url); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ } // auch kodierte Adressen (Nachprüfung 15)
   const inner = /^(www\.)?archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]+\/)*?(https?:\/\/\S+)/i.exec(raw)?.[1]
-    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] : null;
+    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1]
+      : /^translate\.google\.[a-z.]+$/.test(host) ? /[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] // Google Übersetzer mit der Adresse in u= (Prüfung 16), jede Länder-Domain
+        : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] : null; // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
   return false;
 };

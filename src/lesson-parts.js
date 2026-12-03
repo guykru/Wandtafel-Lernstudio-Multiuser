@@ -6,6 +6,7 @@ import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
 import { FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 import { pickCards, renderSelftest } from "./selftest.js";
 import { cardKey, rate } from "./review.js";
+import { lessonLang } from "./content-lang.js";
 
 // Hinweis zum Stand; ohne Datum ohne «unbekannt».
 const standNote = (lesson, quick, formatDate, hint) => {
@@ -99,7 +100,7 @@ export function backlinksPart(ctx, cur) {
     if (!onLesson(cur)) return;
     const from = backlinks(allLessons(), edges, cur.id);
     backBox.hidden = from.length === 0;
-    backBox.replaceChildren(h("span", { class: "meta low-label", text: "Wird erwähnt in:" }), ...from.map((l) => h("button", { type: "button", class: "chip", translate: "no", text: l.title, onclick: () => openLesson(l.id, { play: false }) })));
+    backBox.replaceChildren(h("span", { class: "meta low-label", text: "Wird erwähnt in:" }), ...from.map((l) => h("button", { type: "button", class: "chip", translate: "no", lang: lessonLang(l) /* Sprache der anderen Lektion (Nachprüfung 16) */, text: l.title, onclick: () => openLesson(l.id, { play: false }) })));
   });
   return backBox;
 }

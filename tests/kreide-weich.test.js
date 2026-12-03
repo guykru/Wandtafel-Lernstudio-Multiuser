@@ -198,6 +198,6 @@ test("Der Strich wartet den Anflug der Kreide ab und endet mit ihr (sonst läuft
   const total = Math.round(Math.max(300, Math.min(900, 220 + len * 1.1)));
   assert.equal(arrow.style.getPropertyValue("--draw-wait"), "220ms");
   assert.equal(ms(arrow.style.getPropertyValue("--draw-ms")), Math.max(200, total - 220));
-  assert.match(css, /svg\.board\[data-narr="story"\] \.el-arrow\.draw \.stroke \{ animation: draw var\(--draw-ms, \.6s\) linear var\(--draw-wait, 0s\) backwards; \}/);
+  assert.match(css, /svg\.board\[data-narr="story"\] \.el-arrow\.draw \.stroke \{ animation: draw var\(--draw-ms, \.6s\) linear var\(--draw-wait, 0s\) backwards(, draw-head var\(--draw-ms, \.6s\) linear var\(--draw-wait, 0s\) backwards)?; \}/); // seit Prüfung 16 mit der Pfeilspitze (draw-head)
   b.n.stop();
 });

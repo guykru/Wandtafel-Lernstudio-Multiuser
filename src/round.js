@@ -1,6 +1,8 @@
 // Idee 8 «Fünf-Minuten-Runde» (Modus «Lernen»): fällige Karten, eine Tafel zum Wiederaufbauen und ein Störfall, gemischt, nach rund fünf Minuten fertig.
 // Kein Punktestand, kein Zeitdruck: die Zeit steht erst am Schluss da.
 import { mixedDue } from "./mixed.js";
+import { validateLesson } from "./schema.js";
+import { keepLang, lessonLang } from "./content-lang.js";
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { fitIncident, renderIncident } from "./incident.js";
 import { cleanExtras, setDrill, drillFor } from "./extras.js";
@@ -22,7 +24,8 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   const board = weak.length ? pick(weak) : fresh.length ? pick(fresh) : slots.length ? pick(slots) : null;
   if (board) tasks.push({ kind: "rebuild", lesson: board.lesson, step: board.step });
   // Ein Störfall zu einer älteren Fassung kommt nicht in die Runde (Prüfung 12: Lage und Ursache passen vielleicht nicht mehr zur Tafel).
-  const current = (l) => { const sig = cleanExtras(extras[l.id]).incidentSig; return !signature || !sig || sig === signature(l); };
+  // Die gespeicherte Kennung stammt von der gezeigten (geprüften) Fassung; ein Dokument des Recherche-Tasks ist nicht in dieser Form (Prüfung 16)
+  const current = (l) => { const sig = cleanExtras(extras[l.id]).incidentSig; return !signature || !sig || sig === signature(l) || sig === signature(validateLesson(l).lesson); };
   const all = started.filter(current).map((l) => ({ lesson: l, inc: fitIncident(cleanExtras(extras[l.id]).incident, l), wrong: drill(l)?.incident?.wrong ?? null })).filter((x) => x.inc);
   const missed = all.filter((x) => x.wrong > 0), untried = all.filter((x) => x.wrong === null);
   const incidents = missed.length ? missed : untried.length ? untried : all;
@@ -57,6 +60,7 @@ export function showRound(ctx, tasks, { onExit }) {
       stage.replaceChildren(h("p", { class: "hand round-big" }, h("span", { text: "Heute:" }), " ", ...summary(tasks).flatMap((s, k) => [k ? " · " : "", h("span", { text: s })]).filter(Boolean)), h("p", { class: "meta", text: "rund 5 Minuten" }),
         h("p", { text: "Kurze Aufgaben aus verschiedenen Lektionen, bunt gemischt. Kein Punktestand, kein Druck." }));
       foot.replaceChildren(btn("Runde starten", "round-start", () => { started = now().getTime(); next(); }, true), btn("Zur Wandtafel", "round-exit", onExit));
+      foot.querySelector("button")?.focus?.(); // der Knopf «5-Minuten-Runde» ist weg: Fokus auf «Runde starten» (Prüfung 16)
       return;
     }
     if (at >= tasks.length) {
@@ -96,6 +100,8 @@ export function showRound(ctx, tasks, { onExit }) {
     (stage.querySelector("button") ?? foot.querySelector("button"))?.focus?.();
   }
   view.replaceChildren(root);
+  // Inhalte der Aufgabe mit der Sprache ihrer Lektion (Prüfung 16); bei einer Karte die Sprache der Karte
+  keepLang(stage, () => { const t = tasks[at]; return !t ? "" : t.kind === "card" ? (t.card?.front?.language === "en" ? "en" : "de") : lessonLang(t.lesson); });
   draw();
   return root;
 }

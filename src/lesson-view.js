@@ -7,7 +7,7 @@ import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from ".
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
-import { regenPart, takeFlash } from "./lesson-regen.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
+import { regenPart, takeFlash } from "./lesson-regen.js"; import { keepLang } from "./content-lang.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
@@ -89,7 +89,9 @@ export function showLesson(ctx) {
   // Die Fassung, die diese Ansicht zeigt: beim ersten Aufbau festgehalten und für Neuaufbau und Entwurf ({...cur}) behalten (Nachprüfung 12:
   // wartet eine fremde Änderung, stünde sonst schon ihre Kennung hier, und «Anhängen» überschriebe sie).
   cur.shownSig ??= state.signatures.get(cur.id) ?? null; const shownSig = cur.shownSig;
-  const sameStored = (f) => { if (shownSig === null) return true; const s = signature(validateLesson(f).lesson); return s === shownSig || s === signature(lesson); }; // gespeicherter Stand = gezeigte Fassung? (Prüfung 15)
+  // Gespeicherter Stand = gezeigte Fassung? (Prüfung 15) Die Kennungen in state.signatures stammen vom gespeicherten Dokument, wie es ist;
+  // ein Dokument des Recherche-Tasks ist nicht in der Form von validateLesson. Darum beide Formen vergleichen (Prüfung 16: sonst scheiterte jedes «Anhängen»).
+  const sameStored = (f) => { if (shownSig === null) return true; const mine = [shownSig, signature(lesson)]; return mine.includes(signature(f)) || mine.includes(signature(validateLesson(f).lesson)); };
   const stale = () => { const at = state.signatures.get(cur.id) ?? null; return shownSig !== null && at !== shownSig && at !== signature(lesson); }; // zweiter Vergleich: eine hier gewachsene Lektion
   const seenSet = cur.seen ?? (cur.seen = new Set());
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
@@ -449,6 +451,7 @@ export function showLesson(ctx) {
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
     ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, watchBox })].filter(Boolean));
+  for (const el of view.children) keepLang(el, lang); // Inhalte in Üben, Notizen, Antworten … mit der Sprache der Lektion (Prüfung 16)
   // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {

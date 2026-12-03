@@ -34,8 +34,10 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   // Reiter sperren oder freigeben. Wird der gewählte gesperrt, gilt wieder der erste wählbare.
   const enable = (id, on) => {
     const b = buttons.get(id); if (!b) return;
+    const had = !on && b.ownerDocument?.activeElement === b; // ein gesperrter Knopf verliert im Browser den Fokus (Prüfung 16)
     b.disabled = !on;
     if (!on && now === id) { now = usable()[0] ?? now; draw(); }
+    if (had && now !== id) buttons.get(now)?.focus?.();
   };
   // Punkt am Reiter: dieser Bereich hat gerade Inhalt.
   const dot = (id, on) => {

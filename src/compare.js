@@ -4,6 +4,7 @@ import { parseLessonText } from "./schema.js";
 import { flat } from "./explain.js";
 import { miniBoard } from "./board-mini.js";
 import { addCard } from "./extras.js";
+import { lessonLang } from "./content-lang.js";
 
 const point = (v) => (typeof v === "string" ? flat(v).trim().slice(0, 48) : "");
 const list = (v) => (Array.isArray(v) ? v.map(point).filter(Boolean).slice(0, 3) : []);
@@ -49,7 +50,7 @@ export function comparePart(ctx, cur, lesson) {
   const close = () => { box.replaceChildren(); doc.querySelector?.("#lesson-more summary")?.focus?.({ preventScroll: true }); };
   function open() {
     const others = allLessons().filter((l) => l.id !== cur.id).sort((x, y) => String(x.title).localeCompare(String(y.title)));
-    const sel = h("select", { id: "compare-with" }, h("option", { value: "", text: "Lektion wählen …" }), ...others.map((l) => h("option", { value: l.id, text: String(l.title ?? ""), translate: "no" })));
+    const sel = h("select", { id: "compare-with" }, h("option", { value: "", text: "Lektion wählen …" }), ...others.map((l) => h("option", { value: l.id, text: String(l.title ?? ""), translate: "no", lang: lessonLang(l) })));
     const term = h("input", { id: "compare-term", type: "text", maxlength: "80", placeholder: "z. B. NTLM" });
     const msg = h("p", { class: "msg", role: "status" }), result = h("div", {});
     const go = h("button", { type: "button", class: "primary", "data-act": "compare-go", text: "Vergleichen", onclick: async () => {
