@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Veraltetes markieren, Variante A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#F1EFE8;font-size:16px;line-height:1.5}
+.hand{font-family:"Caveat","Bradley Hand",cursive}
+.pill{border:1px solid #D3D1C7;border-radius:999px;padding:6px 14px;font-size:14px;color:#F1EFE8;background:none;min-height:36px;font-family:inherit}
+.badge{font-size:12px;background:#F1EFE8;color:#173404;padding:2px 10px;border-radius:6px;white-space:nowrap}
+.meta{color:#D3D1C7;font-size:14px;margin:0}
+.box{border:2px solid #F1EFE8;border-radius:10px;padding:10px 16px;font-family:"Caveat",cursive;font-size:26px;text-align:center;min-width:150px}
+.sub{display:block;font-size:18px;color:#D3D1C7}
+.st{display:flex;align-items:center;gap:8px;border:1px solid #888780;border-radius:8px;padding:5px 12px;font-size:14px;background:none;color:#F1EFE8;font-family:inherit;min-height:36px}
+.old{color:#F2A594;border:1px dashed #F2A594;border-radius:6px;padding:0 6px;font-size:12px}
+.src{border:1px solid #888780;border-radius:999px;padding:4px 14px;font-size:13px;color:#F1EFE8}
+a{color:#FAC775}a:hover{color:#F1EFE8}
+</style>
+</helmet>
+<div style="width: 1100px; box-sizing: border-box; background: #1d2a21; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+  <p class="meta">Nach der Recherche. Variante A: Tafel und gesprochener Text bleiben unberührt. Veraltetes steht in der Kopfzeile, an der Schrittliste und als Hinweis unter der Tafel.</p>
+  <div style="background: #2f4636; border: 10px solid #6b4a2b; border-radius: 6px; padding: 18px 22px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+      <h2 class="hand" style="margin: 0; font-size: 34px; font-weight: 700">AVD-Betriebshandbuch</h2>
+      <span class="badge">Eigene Unterlage · geprüft am 3.12.2026</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+      <button type="button" class="pill">Inhalt</button>
+      <button type="button" class="pill" style="color: #F2A594; border-color: #F2A594; border-style: dashed">2 Stellen veraltet</button>
+      <button type="button" class="pill" style="color: #F2B85C; border-color: #F2B85C">1 aktuelles Problem</button>
+      <button type="button" class="pill">In der Praxis</button>
+      <button type="button" class="pill">4 Quellen</button>
+      <span style="flex: 1"></span>
+      <button type="button" class="pill">Aktualisieren</button>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <button type="button" class="st">1 Überblick</button>
+      <button type="button" class="st" style="border-color: #FAC775">2 Anmeldung <span class="old">veraltet</span></button>
+      <button type="button" class="st">3 Hostpool</button>
+      <button type="button" class="st">4 FSLogix-Profile</button>
+      <button type="button" class="st">5 Benutzer zuweisen <span class="old">veraltet</span></button>
+      <button type="button" class="st">6 Überwachung</button>
+    </div>
+    <h3 class="hand" style="margin: 0; font-size: 28px; font-weight: 500">Schritt 2: Anmeldung</h3>
+    <div style="background: #273b2d; border-radius: 6px; padding: 44px 30px; display: flex; align-items: center; justify-content: center; gap: 22px">
+      <div class="box">Benutzer</div>
+      <span class="hand" style="font-size: 30px" aria-hidden="true">→</span>
+      <div class="box">Azure AD<span class="sub">prüft die Anmeldung</span></div>
+      <span class="hand" style="font-size: 30px" aria-hidden="true">→</span>
+      <div class="box" style="border-color: #FAC775">Session Host<span class="sub">im Hostpool</span></div>
+    </div>
+    <p style="margin: 0; font-size: 17px">«Meldet sich ein Benutzer an, prüft zuerst Azure Active Directory seine Identität. Erst danach verbindet ihn der Dienst mit einem Session Host.»</p>
+
+    <div style="border: 1px dashed #F2A594; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap">
+        <strong style="color: #F2A594">Seit deiner Unterlage geändert</strong>
+        <span class="meta">aus der Recherche vom 3.12.2026</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 14px">
+        <span class="meta">In der Unterlage</span><span>Azure Active Directory (Azure AD)</span>
+        <span class="meta">Heute</span><span><strong>Microsoft Entra ID</strong>. Der Dienst wurde 2023 umbenannt, die Funktion ist dieselbe.</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <span class="src">learn.microsoft.com · Hersteller</span>
+        <button type="button" class="pill">Hinweis ausblenden</button>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+      <button type="button" class="pill">Zurück</button>
+      <button type="button" class="pill" style="background: #FAC775; color: #412402; border-color: #FAC775; font-weight: 600">Wiedergabe</button>
+      <button type="button" class="pill">Weiter</button>
+      <span class="meta">2 / 6</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":980}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

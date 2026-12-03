@@ -36,10 +36,14 @@ Die App nochmals unabhängig und vollständig testen, in Claude Code.
 - **Abschluss:** volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen; Merge per PR; `docs/Neuerungen-2.md` (Abschnitt Prüfung 16) und diese Übergabe nachführen; unter «Zu veröffentlichen» die PR-Nummer eintragen und Guy «Veröffentlichen: PR N» melden.
 - **Hinweis:** In Cloud-Sitzungen kann der Klon verkürzt sein (`--depth`). Vor Aussagen der Art «Commits nicht auf main» mit `git fetch --unshallow` die volle Geschichte holen.
 
-## Danach: Recherche für Lektionen aus eigenen Unterlagen (Entscheid Guy, 3.12.2026)
+## Danach: Recherche für Lektionen aus eigenen Unterlagen (Auftrag Guy an Claude Code, 3.12.2026)
 
-- **Ort:** in einem Chat im Projekt, erst nachdem Prüfung 16 zusammengeführt ist. Nicht in Claude Code.
-- **Ziel:** Lektionen aus eigenen Unterlagen (PDF, Text, Bilder) sollen bei Bedarf «Gründlich recherchieren» bekommen. Heute fehlt der Knopf dort bewusst, weil die Recherche die Schritte durch Webquellen ersetzen würde.
-- **Gewählter Umfang:** Die Unterlage bleibt der Kern. Die Schritte aus der Unterlage bleiben; die Recherche prüft sie gegen Hersteller-Quellen, markiert Veraltetes und ergänzt aktuelle Probleme, «In der Praxis» und Quellen.
-- **Vorgehen:** zuerst ein Mockup (Knopf, Hinweis, wie Veraltetes markiert wird), Zustimmung von Guy abwarten, dann Tests zuerst, Prüfer, PR, veröffentlichen.
-- **Zu klären im Mockup:** Eigene Unterlagen können vertraulich sein; der Recherche-Task darf Inhalte der Unterlage nicht an fremde Adressen geben (nur Suchbegriffe). «Alle Lektionen erneuern» lässt Unterlagen weiterhin aus.
+Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben.
+
+- **Beginn:** erst nachdem Prüfung 16 auf `main` zusammengeführt ist (nie zwei Arbeiten gleichzeitig an der App).
+- **Grundlage:** `docs/superpowers/specs/2026-12-03-recherche-unterlagen-design.md` (Design, verbindlich) und `docs/mockups/recherche-unterlagen/` (Mockup; gewählt ist **Variante B**, Datei `VarianteB.dc.html`; `Main.dc.html` zeigt Knopf und Dialog, `Wandtafel.dc.html` die Wandtafel). Die Festlegungen 1 bis 6 im Design gelten als übernommen.
+- **Kurz:** Lektionen mit `sourceType: "document"` (ohne eigene Bilder) bekommen «Gründlich recherchieren». Ein Dialog zeigt die Suchbegriffe zur Bestätigung; ein neuer Auftragstyp `verify` nach dem Muster von `check` liefert ein Ergebnis im Warteschlangen-Eintrag, die App prüft es und legt es an die Lektion. Der Task ändert `lessons/{id}` nie. Kein Wort der Unterlage geht ins Web, nur die bestätigten Begriffe.
+- **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan schreiben (`docs/superpowers/plans/`), Worktree, Tests zuerst, Darstellung im echten Chrome nachmessen (alle fünf Designs, 390 px, ruhige Modi ohne Bewegung), unabhängiger Prüfer (Subagent, Opus), Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
+- **Doku:** `docs/Neuerungen-2.md` (neuer Abschnitt mit PR-Nummer), `docs/Stand-und-Bedienung.md` (Bedienung und die Grenze der Vertraulichkeit: Anweisung im Task-Text plus Begriffsprüfung in der App, keine technische Sperre), `EINRICHTUNG.md` (neuer Task-Text), englische Texte in `src/i18n-en.js`.
+- **Nicht in Claude Code:** veröffentlichen und den geplanten Task ändern. Nach dem Merge hier unter «Zu veröffentlichen» eintragen: PR-Nummer, geänderte Dateien, und dass der Task `trig_01SsHqvTyHF6WwJgvdBoimss` den neuen Text aus `task/queue-prompt.md` braucht (Modell Opus 5.5 mitgeben). Guy melden: «Veröffentlichen: PR N».
+- **Offene Fragen:** nicht selbst entscheiden, was das Design nicht regelt und sichtbar ist; hier unter «Offene Punkte für Guy» melden.
