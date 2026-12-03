@@ -41,7 +41,7 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 
 - Nach dem Merge auf `main`, nur aus einem claude.ai-Chat mit den Artefakt-Werkzeugen.
 - App: Slug `3f8ccbf5-6b8b-4b33-9ed9-f66226036b07` (https://claude.ai/artifact/8r9jTsWE4CfuoVmUGti6tE).
-- Ablauf: `get_artifact` → `version` als `base_version`; `publish_files` (Modus patch) mit allen geänderten Dateien aus `src/` und `styles.css` (`as` = Pfad im Repository).
+- Ablauf: `get_artifact` → `version` als `base_version`; `publish_files` (Modus patch) mit allen geänderten Dateien aus `src/`, `vendor/` und `styles.css` (`as` = Pfad im Repository).
 - Neue Berechtigungen (Connector-Werkzeuge usw.) nur nach Rückfrage; EINRICHTUNG.md nachführen.
 
 ## Feste Regeln der App

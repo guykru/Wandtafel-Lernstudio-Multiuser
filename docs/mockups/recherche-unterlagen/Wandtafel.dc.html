@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wandtafel und Alle Lektionen erneuern</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#F1EFE8;font-size:16px;line-height:1.5}
+.hand{font-family:"Caveat","Bradley Hand",cursive}
+.meta{color:#D3D1C7;font-size:14px;margin:0}
+.node{border-radius:10px;padding:12px 16px 30px;font-family:"Caveat",cursive;font-size:24px;position:relative;min-width:210px}
+.doc{position:absolute;left:10px;bottom:6px;display:flex;align-items:center;gap:6px;font-family:system-ui,sans-serif;font-size:12px;color:#D3D1C7}
+h3{margin:0;font-size:15px;font-weight:600;color:#FAC775}
+</style>
+</helmet>
+<div style="width: 1100px; box-sizing: border-box; background: #1d2a21; padding: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+  <div style="background: #2f4636; border-radius: 8px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+    <h3>Auf der Wandtafel</h3>
+    <div style="display: flex; gap: 18px; flex-wrap: wrap">
+      <div class="node" style="border: 2px dashed #D3D1C7">AVD-Betriebshandbuch
+        <span class="doc"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="#D3D1C7" stroke-width="1.5" aria-hidden="true"><path d="M2 1h7l3 3v11H2z"/><path d="M9 1v3h3"/></svg>Schnellversion</span>
+      </div>
+      <div class="node" style="border: 2px solid #FAC775">AVD-Betriebshandbuch
+        <span class="doc"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="#D3D1C7" stroke-width="1.5" aria-hidden="true"><path d="M2 1h7l3 3v11H2z"/><path d="M9 1v3h3"/></svg>geprüft · 2 veraltet</span>
+      </div>
+    </div>
+    <p class="meta">Links vorher, rechts nachher: gelber Rahmen wie bei recherchierten Lektionen, das Blatt-Symbol bleibt. Beides gibt es in der App schon; neu ist nur der Zusatz «2 veraltet».</p>
+  </div>
+  <div style="background: #2f4636; border-radius: 8px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px">
+    <h3>«Alle Lektionen erneuern» (Einstellungen)</h3>
+    <p style="margin: 0">Bleibt wie heute: «Recherchierte Lektionen, eigene Unterlagen und Lektionen mit eigenen Bildern oder Abzweigungen bleiben, wie sie sind.»</p>
+    <p class="meta">Eine Unterlage wird nur geprüft, wenn du in der Lektion selbst «Gründlich recherchieren» drückst und die Suchbegriffe bestätigst. Nie im Stapel.</p>
+    <h3 style="margin-top: 6px">Lektionen aus eigenen Bildern</h3>
+    <p class="meta">Bekommen den Knopf vorerst nicht: Ohne Text gibt es keine Stellen, die sich prüfen lassen. Vorschlag, bitte bestätigen.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
