@@ -35,3 +35,11 @@ Die App nochmals unabhängig und vollständig testen, in Claude Code.
 - **Befunde:** jeden mit Test beheben (rot → grün), danach nachprüfen lassen. Offene Entscheide unter «Offene Punkte für Guy» nicht ändern, nur melden, falls neue Befunde sie betreffen. Sichtbare Neuerungen nicht bauen, sondern als Vorschlag melden.
 - **Abschluss:** volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen; Merge per PR; `docs/Neuerungen-2.md` (Abschnitt Prüfung 16) und diese Übergabe nachführen; unter «Zu veröffentlichen» die PR-Nummer eintragen und Guy «Veröffentlichen: PR N» melden.
 - **Hinweis:** In Cloud-Sitzungen kann der Klon verkürzt sein (`--depth`). Vor Aussagen der Art «Commits nicht auf main» mit `git fetch --unshallow` die volle Geschichte holen.
+
+## Danach: Recherche für Lektionen aus eigenen Unterlagen (Entscheid Guy, 3.12.2026)
+
+- **Ort:** in einem Chat im Projekt, erst nachdem Prüfung 16 zusammengeführt ist. Nicht in Claude Code.
+- **Ziel:** Lektionen aus eigenen Unterlagen (PDF, Text, Bilder) sollen bei Bedarf «Gründlich recherchieren» bekommen. Heute fehlt der Knopf dort bewusst, weil die Recherche die Schritte durch Webquellen ersetzen würde.
+- **Gewählter Umfang:** Die Unterlage bleibt der Kern. Die Schritte aus der Unterlage bleiben; die Recherche prüft sie gegen Hersteller-Quellen, markiert Veraltetes und ergänzt aktuelle Probleme, «In der Praxis» und Quellen.
+- **Vorgehen:** zuerst ein Mockup (Knopf, Hinweis, wie Veraltetes markiert wird), Zustimmung von Guy abwarten, dann Tests zuerst, Prüfer, PR, veröffentlichen.
+- **Zu klären im Mockup:** Eigene Unterlagen können vertraulich sein; der Recherche-Task darf Inhalte der Unterlage nicht an fremde Adressen geben (nur Suchbegriffe). «Alle Lektionen erneuern» lässt Unterlagen weiterhin aus.
