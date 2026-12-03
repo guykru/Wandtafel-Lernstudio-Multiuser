@@ -37,12 +37,12 @@ test("1B: ohne Lücke rückt der innere Rahmen samt Inhalt 26 px nach unten; sei
   assert.ok(titleBox(o).y + titleBox(o).h <= i.y + 1, "äussere Beschriftung über der Linie des inneren Rahmens");
 });
 
-test("1B doppelt: auch der innere Rahmen braucht B – oben links in seinem Rahmen, Kästen mit gleichem Abstand wie aussen (Chrome)", () => {
+test("1B doppelt: der innere Rahmen ohne Lücke – Teil 3: Reiter oben links in seinem Rahmen statt zweitem B", () => {
   const l = layoutScene({ elements: [grp("o", 0, 0, 3, 3, "Azure Landing Zone"), grp("i", 0, 0, 2, 2, "Hub-Netz"), bx("r", 0, 0), bx("s", 1, 0), bx("q", 2, 0), bx("u", 0, 1)] });
   const o = byId(l, "o"), i = byId(l, "i");
-  assert.equal(i.title.variant, "B");
+  assert.equal(i.title.variant, "T");
   assert.equal(i.title.x, i.x + 16, "äussere Beschriftung über der inneren Linie ist kein Hindernis");
-  for (const id of ["r", "s"]) assert.equal(byId(l, id).y, i.title.y + 10, `${id}: 10 px unter der Grundlinie wie bei o (28 → 38)`);
+  for (const id of ["r", "s"]) assert.equal(byId(l, id).y, i.title.y + 8, `${id}: 2 px unter dem Reiter`);
   assert.equal(byId(l, "q").y, o.title.y + 10);
   for (const b of l.boxes) if (b.type !== "group") assert.ok(!hit(titleBox(i), b), `innen überlappt ${b.id}`);
 });
