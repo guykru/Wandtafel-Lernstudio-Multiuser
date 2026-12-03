@@ -114,6 +114,40 @@ test("10: ein offener Dialog wird vom Abgleich nicht weggeräumt, auch wenn der 
   assert.match($("#lesson-msg").textContent, /Du siehst sie, sobald du die Lektion neu öffnest/);
 });
 
+async function withDraft(lesson) {
+  const answer = JSON.stringify({ steps: [{ title: "Antwort", scene: { elements: [{ type: "box", id: "n1", col: 2, row: 2, label: "Neu" }] }, lines: [{ text: "Darum.", reveal: ["n1"] }] }] });
+  const db = fakeDb(); db.data.set("lessons/l1", lesson);
+  db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([answer], { board: true }) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  const $ = (q) => win.document.querySelector(q), $$ = (q) => [...win.document.querySelectorAll(q)];
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $("#ask-input"));
+  $$("#steps button")[0].click(); await tick(30);
+  $("#ask-input").value = "Warum?"; $('[data-act="ask-send"]').click();
+  await waitFor(() => $("#draft-bar")); await waitFor(() => $$("#steps li").length === 6);
+  return { db, win, $, $$ };
+}
+test("N1 (Nachprüfung): im Entwurf ausgeblendet, dann «Verwerfen»: der Hinweis bleibt ausgeblendet", async () => {
+  const { db, win, $, $$ } = await withDraft(checked({ outdated: [OUT[0]] }));
+  win.document.querySelectorAll("#steps button")[2].click(); await waitFor(() => $("#outdated-box"));
+  $('#outdated-box [data-act="outdated-hide"]').click();
+  await waitFor(() => db.data.get("lessons/l1").outdated[0].hidden === true);
+  $('[data-act="branch-drop"]').click(); await waitFor(() => !$("#draft-bar")); await tick(80);
+  assert.deepEqual($$("#steps li").map((li) => !!li.querySelector(".old")), [false, false, false, false, false]);
+  assert.match($("#outdated").textContent, /ausgeblendet/);
+});
+test("N2 (Nachprüfung): «Schritt N:» im Kopf nennt die Nummer im Inhalt, nicht die Stelle in der Liste", async () => {
+  const l = checked({ outdated: [{ ...OUT[0], step: 3 }] });
+  l.steps.splice(1, 0, { ...l.steps[0], title: "Abzweigung", branch: { question: "Warum?" }, lines: [{ text: "Nebenbei.", language: "de", reveal: ["a"] }] });
+  l.steps[2].lines[1].text = "Er landet im Host Pool.";
+  const { $ } = await bootDoc(l);
+  assert.match($('#outdated [data-act="outdated-go"]').textContent, /^Schritt 2: Host Pool/);
+});
+test("N3 (Nachprüfung): .NET-Namensräume bleiben erlaubt, weitere verschleierte Domänen nicht", () => {
+  for (const t of ["System.IO", "System.Net", "Socket.IO"]) assert.equal(termProblem(t), "", t);
+  for (const t of ["firma.gmbh", "firma。ch", "firma[.]ch"]) assert.ok(termProblem(t), `durchgelassen: ${t}`);
+});
 test("B–E (Nachprüfung): Grossschreibung, weitere Endungen, Satzzeichen, Pfade mit Schrägstrich, Versionsnummern, unsichtbare Zeichen, ™", () => {
   for (const t of ["SRV-CTX01.firma.local", "Firma.ch", "FIRMA.CH", "intranet.Firma.ch", "firma.swiss", "firma.ch.", "firma.ch;", "//fs01/share", "/home/guy",
     "Host Pool", "AVD firmaㅤ.ch"]) assert.ok(termProblem(t), `durchgelassen: ${JSON.stringify(t)}`);

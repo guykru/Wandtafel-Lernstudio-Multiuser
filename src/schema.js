@@ -271,8 +271,8 @@ export function cleanImage(raw) {
 // Vollbreite und andere Varianten werden zu gewöhnlichen Zeichen, unsichtbare und Richtungszeichen fallen weg:
 // geprüft und gesendet wird genau, was der Dialog zeigt (Prüfer 3.12.2026).
 // Unsichtbar: alle Formatzeichen (auch Tag-Zeichen U+E0000\u2026), dazu F\u00FCllzeichen und der Grapheme Joiner. \u2122 \u00AE \u00A9 fallen vorher weg (NFKC machte aus \u2122 \u00ABTM\u00BB).
-export const normTerm = (t) => (typeof t === "string" ? t.replace(/[\u2122\u00AE\u00A9\u2120]/gu, "").normalize("NFKC").replace(/[\p{Cf}\u034F\u115F\u1160\u3164\uFFA0]/gu, "").replace(/[ \t]+/g, " ").trim() : "");
-const HOST_END = "local|lan|intern|internal|corp|home|ch|swiss|zuerich|de|at|li|fr|it|eu|uk|nl|be|es|se|dk|no|fi|pl|cz|us|co|com|net|org|gov|edu|int|io|cloud|online|site|biz|info";
+export const normTerm = (t) => (typeof t === "string" ? t.replace(/[\u2122\u00AE\u00A9\u2120]/gu, "").normalize("NFKC").replace(/[\u3002\uFF61]/gu, ".").replace(/[\p{Cf}\u034F\u115F\u1160\u3164\uFFA0]/gu, "").replace(/[ \t]+/g, " ").trim() : "");
+const HOST_END = "gmbh|ag|local|lan|intern|internal|corp|home|ch|swiss|zuerich|de|at|li|fr|it|eu|uk|nl|be|es|se|dk|no|fi|pl|cz|us|co|com|net|org|gov|edu|int|io|cloud|online|site|biz|info";
 export function termProblem(t) {
   const s = normTerm(t);
   if (!s) return "Der Begriff ist leer.";
@@ -283,7 +283,7 @@ export function termProblem(t) {
   if (/\\|\/\/|(^|\s)~?\/|^[a-z]:\//i.test(s)) return "Pfade gehen nicht ins Web."; // «TCP/IP» oder «CI/CD» bleiben erlaubt
   // Rechner- und Domänennamen: bekannte Endung (gross oder klein) oder klein geschrieben mit zwei Punkten. Erlaubt bleiben «Node.js»,
   // «ASP.NET», «.NET 8», «System.Net.Http» und Versionsnummern wie «7.4.1».
-  const host = s.replace(/\b(ASP|ADO|VB)\.NET\b/gi, "$1 NET");
+  const host = s.replace(/\b(ASP|ADO|VB)\.NET\b/gi, "$1 NET").replace(/\bSystem\.(IO|Net)\b/g, "System $1").replace(/\bSocket\.IO\b/g, "Socket IO").replace(/\s*[[(]\.[\])]\s*/g, "."); // «firma[.]ch» zählt als Punkt
   if (new RegExp(`(^|[\\s("'])[\\p{L}\\d-]+(\\.[\\p{L}\\d-]+)*\\.(${HOST_END})(?=$|[\\s/:),;!?"']|\\.(?:$|\\s))`, "iu").test(host)
     || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]*\p{Ll}[\p{Ll}\d-]*){2,}(?=$|[\s/.,;:)])/u.test(host)) return "Rechner- und Domänennamen gehen nicht ins Web.";
   if (/^[\d\s.,'’:/()+-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";

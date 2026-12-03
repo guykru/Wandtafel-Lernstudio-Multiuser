@@ -1,5 +1,6 @@
 // Recherche für Lektionen aus eigenen Unterlagen (Design 3.12.2026, Mockup Variante B): Dialog mit Suchbegriffen und Anzeige der veralteten Stellen.
 import { termProblem, cleanTerms, suggestTerms, normTerm } from "./verify.js";
+import { stepLabel } from "./branch-view.js";
 
 // Dialog «Unterlage mit Recherche prüfen»: Nur die bestätigten Begriffe gehen ins Web. Ohne Begriff startet nichts.
 // button: Knopf in der Kopfzeile (Fokus kommt dorthin zurück). start(terms): legt den Auftrag an und startet den Task.
@@ -87,10 +88,12 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
   // Aus- oder einblenden: zuerst hier (so gilt die eigene Änderung im Abgleich nicht als neue Prüfung), dann speichern.
   async function setHidden(i, hidden, focus) {
     const before = list();
+    const orig = cur.draft?.original, origBefore = orig?.outdated; // ein offener Entwurf: «Verwerfen» stellt diese Fassung wieder her
     lesson.outdated = before.map((x, k) => { if (k !== i) return x; const { hidden: _, ...rest } = x; return hidden ? { ...rest, hidden: true } : rest; });
+    if (orig && orig !== lesson) orig.outdated = lesson.outdated;
     show(at()); focus();
     try { if (!(await store.setOutdatedHidden(cur.id, i, hidden))) throw new Error("gone"); }
-    catch (e) { lesson.outdated = before; show(at()); say(messageOf(e) || "Der Hinweis wurde nicht gespeichert. Versuch es nochmals."); }
+    catch (e) { lesson.outdated = before; if (orig && orig !== lesson) orig.outdated = origBefore; show(at()); say(messageOf(e) || "Der Hinweis wurde nicht gespeichert. Versuch es nochmals."); }
   }
   function drawHead() {
     const all = list(), wasOpen = !!head.querySelector("#outdated")?.open; // neu gezeichnet bleibt die Liste offen: im Browser ist ein Knopf in geschlossenem details nicht fokussierbar
@@ -98,7 +101,7 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
     head.replaceChildren(h("details", { id: "outdated", class: "outdated-list", ...(wasOpen ? { open: "" } : {}) },
       h("summary", { text: all.length === 1 ? "1 Stelle veraltet" : `${all.length} Stellen veraltet` }),
       h("ul", {}, ...all.map((x, i) => h("li", {},
-        h("button", { type: "button", "data-act": "outdated-go", onclick: () => go(viewStep(x) - 1) }, h("span", { text: `Schritt ${x.step}:` }), " ", h("span", { translate: "no", text: `${x.find || "…"} → ${x.now || "…"}` })),
+        h("button", { type: "button", "data-act": "outdated-go", onclick: () => go(viewStep(x) - 1) }, h("span", { text: `Schritt ${stepLabel(lesson, viewStep(x) - 1)}:` }), " ", h("span", { translate: "no", text: `${x.find || "…"} → ${x.now || "…"}` })),
         x.hidden ? h("span", { class: "meta", text: " (ausgeblendet) " }) : null,
         x.hidden ? h("button", { type: "button", "data-act": "outdated-show", text: "Wieder einblenden", onclick: () => setHidden(i, false, () => head.querySelector(`li:nth-child(${i + 1}) [data-act="outdated-go"]`)?.focus()) }) : null)))));
   }
