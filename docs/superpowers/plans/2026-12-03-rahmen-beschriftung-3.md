@@ -15,7 +15,7 @@
 - **Symbol niedriger Kästen:** 30 px; passt es nicht (Kasten nach dem Rücken niedrig), kleiner, unter 16 px weggelassen. Die Unterzeile aus Animationen rechnet mit der wirklichen Grösse.
 - **Notiz im ruhigen Modus** weicht der Pfeilbeschriftung an ihrer wirklichen Stelle aus.
 - **Halo des Reiters:** 8 px (Mockup), damit die gestrichelte Linie auch zwischen den Buchstaben unterbrochen ist.
-- **Pfeilbeschriftung (Festlegung 2):** in `layoutScene` (Felder `lx`, `ly`, `anchor` am Pfeil). Fläche geschätzt mit `estWidth × 0,75` (Unterzeile 18 px zu 24 px), Höhe Grundlinie − 18 bis + 6 (gemessen im Chrome, Kreide 18 px). Hindernisse: Kästen, Symbole, Texte, Rahmenbeschriftungen, schon gesetzte Pfeilbeschriftungen. Reihenfolge: Mitte (wie heute) → waagrecht: über den Kästen (Unterkante 8 px über dem höheren), sonst darunter → senkrecht: rechts der Linie (8 px), wenn das die Kästen berührt rechts der Kästen; sonst links (spiegelbildlich) → sonst wie heute (Grenze, gemeldet). Nie über den Rand der Tafel.
+- **Pfeilbeschriftung (Festlegung 2):** in `layoutScene` (Felder `lx`, `ly`, `anchor` am Pfeil). Fläche geschätzt mit `estWidth × 0,75` (Unterzeile 18 px zu 24 px), Höhe Grundlinie − 18 bis + 6 (gemessen im Chrome, Kreide 18 px). Hindernisse: Kästen, Symbole, Texte, Rahmenbeschriftungen, schon gesetzte Pfeilbeschriftungen. Reihenfolge: Mitte (wie heute) → waagrecht: über den Kästen (Unterkante 8 px über dem höheren), sonst darunter → senkrecht: rechts der Linie und der beiden Kästen (8 px, Wortlaut des Designs); sonst links davon → sonst wie heute (Grenze, gemeldet). Nie über den Rand der Tafel.
 
 ## Aufgaben (je Test zuerst, rot → grün)
 
