@@ -23,7 +23,7 @@ Stand: 3.12.2026, Recherche für eigene Unterlagen (PR 104) veröffentlicht, Tas
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 104 (Recherche für eigene Unterlagen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796303900-64f9`): 20 Dateien (neu `src/verify.js`, `src/verify-view.js`; dazu 16 geänderte aus `src/` und `styles.css`), ermittelt mit `git diff --name-only da1c9d4..b387f7b -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Tests vorher: 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
+- Nichts offen. PR 104 (Recherche für eigene Unterlagen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796303900-64f9`): 20 Dateien (neu `src/verify.js`, `src/verify-view.js`; dazu 18 geänderte: 17 aus `src/` und `styles.css`), ermittelt mit `git diff --name-only da1c9d4..b387f7b -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Tests vorher: 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
 - Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
