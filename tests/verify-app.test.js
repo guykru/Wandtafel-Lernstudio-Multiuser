@@ -110,7 +110,7 @@ test("Kopf: Abzeichen mit Datum, «2 Stellen veraltet» mit Sprung zum Schritt; 
   go[1].click(); await waitFor(() => $(".step-title").textContent === "Schritt 4");
   ({ $ } = await bootDoc(checked({ outdated: [OUT[0]] }))); assert.equal($("#outdated summary").textContent, "1 Stelle veraltet");
   ({ $ } = await bootDoc(checked({ outdated: [] })));
-  assert.equal($("#outdated"), null); assert.equal($("#outdated-none").textContent, "Keine veraltete Stelle gefunden");
+  assert.equal($("#outdated"), null); assert.equal($("#outdated-none").textContent.replace("✓", ""), "Keine veraltete Stelle gefunden");
   ({ $ } = await bootDoc(docLesson())); assert.equal($("#outdated"), null); assert.equal($("#outdated-none"), null);
   assert.equal($(".frame .head .badge").textContent, "Eigene Unterlage");
 });

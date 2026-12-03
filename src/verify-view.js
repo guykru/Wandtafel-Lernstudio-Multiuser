@@ -97,7 +97,7 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
   }
   function drawHead() {
     const all = list(), wasOpen = !!head.querySelector("#outdated")?.open; // neu gezeichnet bleibt die Liste offen: im Browser ist ein Knopf in geschlossenem details nicht fokussierbar
-    if (!all.length) { head.replaceChildren(lesson.verifiedAt ? h("span", { id: "outdated-none", class: "pill", text: "Keine veraltete Stelle gefunden" }) : ""); return; }
+    if (!all.length) { head.replaceChildren(lesson.verifiedAt ? h("span", { id: "outdated-none", class: "pill" }, h("span", { class: "ok", "aria-hidden": "true", text: "✓" }), "Keine veraltete Stelle gefunden") : ""); return; }
     head.replaceChildren(h("details", { id: "outdated", class: "outdated-list", ...(wasOpen ? { open: "" } : {}) },
       h("summary", { text: all.length === 1 ? "1 Stelle veraltet" : `${all.length} Stellen veraltet` }),
       h("ul", {}, ...all.map((x, i) => h("li", {},
