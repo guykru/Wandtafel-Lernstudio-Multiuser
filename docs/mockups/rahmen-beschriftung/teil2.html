@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Rahmen-Beschriftung 2</title>
+<style>
+  :root { --board:#2f4636; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --page:#1d2a21; --wood:#6b4a2b; --warn:#E07A6A; }
+  body { margin:0; background:var(--page); color:var(--chalk); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:34px 0 4px; }
+  p { margin:4px 0 10px; color:var(--chalk-dim); max-width:75ch; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:760px) { .pair { grid-template-columns:1fr; } }
+  .cap { font-size:14px; margin:0 0 4px; color:var(--chalk-dim); }
+  .cap b { color:var(--chalk); } .cap .now { color:var(--warn); } .cap .new { color:var(--accent); }
+  .frame { background:var(--board); border:8px solid var(--wood); border-radius:6px; padding:6px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:"Caveat", "Bradley Hand", cursive; fill:var(--chalk); }
+  .box { fill:none; stroke:var(--chalk); stroke-width:2.5; }
+  .g { fill:none; stroke:var(--chalk-dim); stroke-width:1.5; stroke-dasharray:10 8; }
+  .g2 { fill:none; stroke:var(--accent); stroke-width:1.5; stroke-dasharray:10 8; }
+  .gl { fill:var(--chalk-dim); } .gl2 { fill:var(--accent); }
+  .lbl { font-size:24px; }
+  .mark { fill:none; stroke:var(--warn); stroke-width:2; }
+</style>
+</head>
+<body>
+<main>
+<h1>Beschriftung von Rahmen – die vier offenen Punkte</h1>
+<p>Links heute (seit PR 114), rechts der Vorschlag. Rot umkreist: die Stelle, um die es geht.</p>
+
+<h2>1. Schmaler Rahmen: lieber kürzer als winzig</h2>
+<p>Heute wird so lange verkleinert, bis der Text bei der Mindestgrösse passt (rund 12 px). Neu bleibt die Beschriftung mindestens 16 px gross (Kreide; übrige Designs entsprechend) und wird stattdessen früher mit «…» gekürzt. Der ganze Name steht weiterhin im Tooltip.</p>
+<div class="pair">
+<div><p class="cap"><b class="now">Heute</b></p><div class="frame"><svg viewBox="0 0 480 240" role="img" aria-label="Heute: winzige Beschriftung">
+  <rect class="g" x="4" y="4" width="152" height="232" rx="12"/>
+  <text class="gl" x="16" y="30" style="font-size:12px">Ein sehr langer Name für e…</text>
+  <ellipse class="mark" cx="78" cy="26" rx="74" ry="14"/>
+  <rect class="box" x="12" y="38" width="136" height="80" rx="10"/><text class="lbl" x="80" y="86" text-anchor="middle">Server</text>
+  <rect class="box" x="12" y="142" width="136" height="80" rx="10"/><text class="lbl" x="80" y="190" text-anchor="middle">Speicher</text>
+</svg></div></div>
+<div><p class="cap"><b class="new">Vorschlag</b></p><div class="frame"><svg viewBox="0 0 480 240" role="img" aria-label="Vorschlag: grössere, stärker gekürzte Beschriftung">
+  <rect class="g" x="4" y="4" width="152" height="232" rx="12"/>
+  <text class="gl" x="16" y="30" style="font-size:17px">Ein sehr lange…</text>
+  <rect class="box" x="12" y="38" width="136" height="80" rx="10"/><text class="lbl" x="80" y="86" text-anchor="middle">Server</text>
+  <rect class="box" x="12" y="142" width="136" height="80" rx="10"/><text class="lbl" x="80" y="190" text-anchor="middle">Speicher</text>
+</svg></div></div>
+</div>
+
+<h2>2. Verschachtelte Rahmen: jede Beschriftung in ihrem eigenen Rahmen</h2>
+<p>Heute kann die Beschriftung des äusseren Rahmens in einer Lücke des inneren Rahmens stehen. Neu zählt ein innerer Rahmen als Hindernis für die äussere Beschriftung: Sie steht nur in einer Lücke ausserhalb aller inneren Rahmen. Gibt es keine, gilt B: Die äussere Beschriftung steht oben links, und der innere Rahmen rückt samt Inhalt nach unten.</p>
+<div class="pair">
+<div><p class="cap"><b class="now">Heute</b></p><div class="frame"><svg viewBox="0 0 960 300" role="img" aria-label="Heute: äussere Beschriftung im inneren Rahmen">
+  <rect class="g2" x="4" y="4" width="952" height="292" rx="12"/>
+  <rect class="g" x="10" y="10" width="460" height="280" rx="12"/>
+  <text class="gl" x="24" y="34" style="font-size:20px">Netzwerk-Zone DMZ</text>
+  <text class="gl2" x="190" y="34" style="font-size:20px">Rechenzentrum Zürich</text>
+  <ellipse class="mark" cx="270" cy="28" rx="100" ry="18"/>
+  <rect class="box" x="20" y="56" width="140" height="90" rx="10"/><text class="lbl" x="90" y="108" text-anchor="middle">Proxy</text>
+  <rect class="box" x="580" y="160" width="300" height="100" rx="10"/><text class="lbl" x="730" y="216" text-anchor="middle">Datenbank</text>
+</svg></div></div>
+<div><p class="cap"><b class="new">Vorschlag</b></p><div class="frame"><svg viewBox="0 0 960 300" role="img" aria-label="Vorschlag: äussere Beschriftung ausserhalb des inneren Rahmens">
+  <rect class="g2" x="4" y="4" width="952" height="292" rx="12"/>
+  <rect class="g" x="10" y="10" width="460" height="280" rx="12"/>
+  <text class="gl" x="24" y="34" style="font-size:20px">Netzwerk-Zone DMZ</text>
+  <text class="gl2" x="496" y="34" style="font-size:20px">Rechenzentrum Zürich</text>
+  <rect class="box" x="20" y="56" width="140" height="90" rx="10"/><text class="lbl" x="90" y="108" text-anchor="middle">Proxy</text>
+  <rect class="box" x="580" y="160" width="300" height="100" rx="10"/><text class="lbl" x="730" y="216" text-anchor="middle">Datenbank</text>
+</svg></div></div>
+</div>
+
+<h2>3. Rahmen in derselben Zelle: Linien getrennt</h2>
+<p>Heute liegen beide Rahmen 8 px ausserhalb derselben Zelle, ihre Linien fallen zusammen. Neu liegt ein innerer Rahmen 6 px weiter innen als der Rahmen, der ihn enthält (äusserer 8 px ausserhalb der Zelle, innerer 2 px). Die Linie eines Rahmens berührt nie einen Kasten.</p>
+<div class="pair">
+<div><p class="cap"><b class="now">Heute</b></p><div class="frame"><svg viewBox="0 0 960 300" role="img" aria-label="Heute: zusammenfallende Linien">
+  <rect class="g2" x="4" y="4" width="952" height="292" rx="12"/>
+  <rect class="g" x="4" y="4" width="472" height="292" rx="12"/>
+  <ellipse class="mark" cx="40" cy="20" rx="40" ry="22"/>
+  <text class="gl" x="20" y="34" style="font-size:20px">Netzwerk-Zone DMZ</text>
+  <text class="gl2" x="500" y="34" style="font-size:20px">Rechenzentrum Zürich</text>
+  <rect class="box" x="20" y="56" width="140" height="90" rx="10"/><text class="lbl" x="90" y="108" text-anchor="middle">Proxy</text>
+</svg></div></div>
+<div><p class="cap"><b class="new">Vorschlag</b></p><div class="frame"><svg viewBox="0 0 960 300" role="img" aria-label="Vorschlag: innerer Rahmen 6 px weiter innen">
+  <rect class="g2" x="4" y="4" width="952" height="292" rx="12"/>
+  <rect class="g" x="10" y="10" width="460" height="280" rx="10"/>
+  <text class="gl" x="24" y="34" style="font-size:20px">Netzwerk-Zone DMZ</text>
+  <text class="gl2" x="496" y="34" style="font-size:20px">Rechenzentrum Zürich</text>
+  <rect class="box" x="20" y="56" width="140" height="90" rx="10"/><text class="lbl" x="90" y="108" text-anchor="middle">Proxy</text>
+</svg></div></div>
+</div>
+
+<h2>4. Kasten nur teilweise im Rahmen: bleibt stehen</h2>
+<p>Heute rückt im Rückfall B auch ein Kasten mit, der nur zum Teil im Rahmen liegt. Neu rücken nur Elemente, die waagrecht ganz im Rahmen liegen. Ein Kasten, der hinausragt, bleibt stehen und ist ein Hindernis; die Beschriftung nimmt die erste freie Stelle von links.</p>
+<div class="pair">
+<div><p class="cap"><b class="now">Heute</b></p><div class="frame"><svg viewBox="0 0 960 260" role="img" aria-label="Heute: hinausragender Kasten rückt mit">
+  <rect class="g2" x="164" y="4" width="632" height="252" rx="12"/>
+  <text class="gl2" x="182" y="27" style="font-size:20px">Header</text>
+  <rect class="box" x="92" y="38" width="296" height="80" rx="10"/><text class="lbl" x="240" y="86" text-anchor="middle">Gateway</text>
+  <ellipse class="mark" cx="120" cy="78" rx="44" ry="48"/>
+  <rect class="box" x="412" y="38" width="296" height="80" rx="10"/><text class="lbl" x="560" y="86" text-anchor="middle">x-api-key</text>
+  <rect class="box" x="172" y="142" width="296" height="100" rx="10"/><text class="lbl" x="320" y="198" text-anchor="middle">content-type</text>
+</svg></div></div>
+<div><p class="cap"><b class="new">Vorschlag</b></p><div class="frame"><svg viewBox="0 0 960 260" role="img" aria-label="Vorschlag: hinausragender Kasten bleibt stehen">
+  <rect class="g2" x="164" y="4" width="632" height="252" rx="12"/>
+  <rect class="box" x="92" y="12" width="296" height="106" rx="10"/><text class="lbl" x="240" y="72" text-anchor="middle">Gateway</text>
+  <text class="gl2" x="420" y="27" style="font-size:20px">Header</text>
+  <rect class="box" x="412" y="38" width="296" height="80" rx="10"/><text class="lbl" x="560" y="86" text-anchor="middle">x-api-key</text>
+  <rect class="box" x="172" y="142" width="296" height="100" rx="10"/><text class="lbl" x="320" y="198" text-anchor="middle">content-type</text>
+</svg></div></div>
+</div>
+<p>Hinweis zu 4: Hier ist die obere Reihe sonst voll, deshalb rückt «x-api-key» (ganz im Rahmen) weiterhin nach unten; nur «Gateway» bleibt stehen.</p>
+</main>
+</body>
+</html>
