@@ -16,7 +16,7 @@ Stand: 3.12.2026, Abzeichen im Kopf (PR 107) veröffentlicht. Dieses Dokument sa
 
 ## Stand
 
-- `main` nach PR 107 (Abzeichen im Kopf). Veröffentlicht ist Version `1796303900-64f9` (PR 104).
+- `main` nach PR 107 (Abzeichen im Kopf). Veröffentlicht ist Version `1796305036-f2f0` (PR 107).
 - Tests: 1883 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
