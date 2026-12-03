@@ -268,18 +268,24 @@ export function cleanImage(raw) {
 }
 
 // Suchbegriffe für die Prüfung einer eigenen Unterlage (3.12.2026): nur sie gehen ins Web. Leer = gültig, sonst der Grund.
+// Vollbreite und andere Varianten werden zu gewöhnlichen Zeichen, unsichtbare und Richtungszeichen fallen weg:
+// geprüft und gesendet wird genau, was der Dialog zeigt (Prüfer 3.12.2026).
+export const normTerm = (t) => (typeof t === "string" ? t.normalize("NFKC").replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "").replace(/[ \t]+/g, " ").trim() : "");
 export function termProblem(t) {
-  const s = typeof t === "string" ? t.trim() : "";
+  const s = normTerm(t);
   if (!s) return "Der Begriff ist leer.";
   if (/[\r\n]/.test(t)) return "Ein Begriff steht auf einer Zeile.";
   if (s.length > 60) return "Ein Begriff hat höchstens 60 Zeichen.";
   if (/:\/\/|(^|\s)www\.|@/i.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web.";
   if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)) return "IP-Adressen gehen nicht ins Web.";
-  if (/^[\d\s.,'’:/-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";
+  if (/\\/.test(s)) return "Pfade gehen nicht ins Web.";
+  // Rechner- und Domänennamen (klein geschrieben, mit bekannter Endung oder zwei Punkten); Produktnamen wie «Node.js» oder «ASP.NET» bleiben erlaubt
+  if (/(^|[\s(])[\p{Ll}\d-]+(\.[\p{Ll}\d-]+)*\.(local|lan|intern|internal|corp|home|ch|de|at|li|fr|it|eu|uk|com|net|org|io|cloud|biz|info)(?=$|[\s/:),])/u.test(s) || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]+){2,}(?=$|[\s/])/u.test(s)) return "Rechner- und Domänennamen gehen nicht ins Web.";
+  if (/^[\d\s.,'’:/()+-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";
   return "";
 }
 export const cleanTerms = (list) => { const seen = new Set(), out = [];
-  for (const t of arr(list)) { if (termProblem(t)) continue; const s = t.trim(), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
+  for (const t of arr(list)) { if (termProblem(t)) continue; const s = normTerm(t), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
   return out; };
 // Form der veralteten Stellen an der Lektion (die Prüfung gegen Schritte und Quellen macht verify.js beim Übernehmen).
 const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && str(x.note).trim() && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000).slice(0, 12)

@@ -389,12 +389,14 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // inzwischen daneben geschrieben hat (Anleitung, «Aktuelle Probleme», Quellen), kommt aus dem frisch gelesenen Stand (Prüfung 13).
     // same(fresh): stammt der gespeicherte Stand noch von der Fassung, auf der die Änderung beruht? Sonst nichts schreiben (Prüfung 15:
     // eine Änderung aus einem anderen Fenster ginge verloren, eine dort gelöschte Lektion entstünde wieder).
-    async saveEdit(lesson, { same = null } = {}) {
+    // outdated(list): rechnet die Schrittnummern der veralteten Stellen auf die neue Schrittfolge um (Abzweigung, Bildschritt).
+    async saveEdit(lesson, { same = null, outdated = (list) => list } = {}) {
       if (!ready) NO_DB();
       const fresh = await one(`lessons/${lesson.id}`), side = {};
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
       if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
-      for (const k of ["issues", "practice", "sources", "checkedAt"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k];
+      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k];
+      if (Array.isArray(fresh.outdated)) side.outdated = outdated(fresh.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
       const full = { ...lesson, ...side };
       await saveLesson(full);
       return full;

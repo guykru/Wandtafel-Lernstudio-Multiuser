@@ -1,5 +1,5 @@
 // Recherche für Lektionen aus eigenen Unterlagen (Design 3.12.2026, Mockup Variante B): Dialog mit Suchbegriffen und Anzeige der veralteten Stellen.
-import { termProblem, cleanTerms, suggestTerms } from "./verify.js";
+import { termProblem, cleanTerms, suggestTerms, normTerm } from "./verify.js";
 
 // Dialog «Unterlage mit Recherche prüfen»: Nur die bestätigten Begriffe gehen ins Web. Ohne Begriff startet nichts.
 // button: Knopf in der Kopfzeile (Fokus kommt dorthin zurück). start(terms): legt den Auftrag an und startet den Task.
@@ -8,9 +8,9 @@ export function verifyDialog(ctx, lesson, { button, start, say }) {
   const box = h("div", { id: "verify-box" });
   let terms = [], alive = 0;
   const close = (focus = true) => { alive++; box.replaceChildren(); if (focus) button().focus?.({ preventScroll: true }); };
-  function open() {
+  function open(prefill) {
     const my = ++alive;
-    terms = cleanTerms(lesson.verifyTerms);
+    terms = cleanTerms(prefill ?? lesson.verifyTerms); // nach einer gescheiterten Prüfung ihre Begriffe
     const msg = h("p", { id: "verify-msg", class: "msg", role: "status" });
     const list = h("ul", { class: "verify-terms", "aria-label": "Suchbegriffe" });
     const input = h("input", { id: "verify-term", type: "text", maxlength: "60", autocomplete: "off", "aria-label": "Suchbegriff", placeholder: "Begriff ergänzen" });
@@ -26,8 +26,8 @@ export function verifyDialog(ctx, lesson, { button, start, say }) {
       const t = input.value, why = termProblem(t);
       if (why) { msg.textContent = why; input.focus(); return; }
       if (terms.length >= 8) { msg.textContent = "Höchstens 8 Suchbegriffe."; return; }
-      if (terms.some((x) => x.toLowerCase() === t.trim().toLowerCase())) { msg.textContent = "Den Begriff gibt es schon."; input.value = ""; return; }
-      terms.push(t.trim()); input.value = ""; msg.textContent = ""; draw(); input.focus();
+      if (terms.some((x) => x.toLowerCase() === normTerm(t).toLowerCase())) { msg.textContent = "Den Begriff gibt es schon."; input.value = ""; return; }
+      terms.push(normTerm(t)); input.value = ""; msg.textContent = ""; draw(); input.focus();
     };
     input.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); add(); } });
     let busy = false;
@@ -66,7 +66,7 @@ export function verifyDialog(ctx, lesson, { button, start, say }) {
       });
     }
   }
-  return { el: box, open, close };
+  return { el: box, open, close, isOpen: () => !!box.firstChild };
 }
 
 const KIND = { vendor: "Hersteller", science: "Wissenschaft", expert: "Fachblog", press: "Redaktion" };
@@ -91,9 +91,9 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
     catch (e) { lesson.outdated = before; show(at()); say(messageOf(e) || "Der Hinweis wurde nicht gespeichert. Versuch es nochmals."); }
   }
   function drawHead() {
-    const all = list();
+    const all = list(), wasOpen = !!head.querySelector("#outdated")?.open; // neu gezeichnet bleibt die Liste offen: im Browser ist ein Knopf in geschlossenem details nicht fokussierbar
     if (!all.length) { head.replaceChildren(lesson.verifiedAt ? h("span", { id: "outdated-none", class: "pill", text: "Keine veraltete Stelle gefunden" }) : ""); return; }
-    head.replaceChildren(h("details", { id: "outdated", class: "outdated-list" },
+    head.replaceChildren(h("details", { id: "outdated", class: "outdated-list", ...(wasOpen ? { open: "" } : {}) },
       h("summary", { text: all.length === 1 ? "1 Stelle veraltet" : `${all.length} Stellen veraltet` }),
       h("ul", {}, ...all.map((x, i) => h("li", {},
         h("button", { type: "button", "data-act": "outdated-go", onclick: () => go(x.step - 1) }, h("span", { text: `Schritt ${x.step}:` }), " ", h("span", { translate: "no", text: `${x.find || "…"} → ${x.now || "…"}` })),

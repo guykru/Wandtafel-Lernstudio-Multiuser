@@ -78,14 +78,14 @@ test("Recherche starten: Auftrag verify mit genau den bestätigten Begriffen, oh
   assert.equal(win.document.activeElement, $('[data-act="research"]'));
   assert.notEqual($('[data-act="research"]').textContent, "Gründlich recherchieren", "wartet oder läuft");
 });
-test("gescheiterte Prüfung: der Grund steht in der Lektion, «Nochmals versuchen» nimmt denselben Auftrag", async () => {
+test("gescheiterte Prüfung: der Grund steht in der Lektion, «Nochmals versuchen» öffnet den Dialog mit denselben Begriffen (Prüfer 3.12.2026)", async () => {
   const fail = { id: "q9", type: "verify", lessonId: "l1", terms: ["AVD"], status: "error", error: "Keine vertrauenswürdige Quelle gefunden.", createdAt: NOW.toISOString() };
   const { db, $ } = await bootDoc(docLesson(), { queue: [fail] });
   assert.equal($('[data-act="research"]').textContent, "Nochmals versuchen");
   assert.match($("#research-fail").textContent, /^Prüfung fehlgeschlagen: Keine vertrauenswürdige Quelle gefunden\./);
-  $('[data-act="research"]').click(); await waitFor(() => db.data.get("queue/q9").status === "open");
-  assert.equal(queued(db).length, 1);
-  assert.equal($("#verify-dialog"), null);
+  $('[data-act="research"]').click(); await waitFor(() => $("#verify-dialog [data-term]"));
+  assert.deepEqual([...$("#verify-dialog").querySelectorAll("[data-term]")].map((b) => b.getAttribute("data-term")), ["AVD"]);
+  assert.equal(db.data.get("queue/q9").status, "error", "noch nichts gestartet");
 });
 test("Warteschlange auf der Wandtafel: der Auftrag heisst «Unterlage prüfen» mit dem Titel der Lektion", async () => {
   const q = { id: "q9", type: "verify", lessonId: "l1", terms: ["AVD"], status: "open", createdAt: NOW.toISOString() };

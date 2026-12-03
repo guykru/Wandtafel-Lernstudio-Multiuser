@@ -12,7 +12,7 @@ const NEW = ["Unterlage mit Recherche prüfen", "Das bleibt", "Die Schritte, Tex
   "Nie vorgeschlagen: Namen von Personen, Firmen und Kunden, Servernamen, Adressen, IP-Adressen, Kennwörter.", "Recherche starten", "Abbrechen",
   "Startet den Recherche-Task und braucht Claude-Kontingent.", "Gib mindestens einen Suchbegriff an.", "Höchstens 8 Suchbegriffe.", "Den Begriff gibt es schon.",
   "Claude schlägt Suchbegriffe vor …", "Kein Vorschlag. Gib die Suchbegriffe selbst ein.", "Der Begriff ist leer.", "Ein Begriff steht auf einer Zeile.", "Ein Begriff hat höchstens 60 Zeichen.",
-  "Adressen und E-Mail-Adressen gehen nicht ins Web.", "IP-Adressen gehen nicht ins Web.", "Reine Zahlen gehen nicht ins Web.", "Keine veraltete Stelle gefunden", "1 Stelle veraltet",
+  "Adressen und E-Mail-Adressen gehen nicht ins Web.", "IP-Adressen gehen nicht ins Web.", "Reine Zahlen gehen nicht ins Web.", "Pfade gehen nicht ins Web.", "Rechner- und Domänennamen gehen nicht ins Web.", "Keine veraltete Stelle gefunden", "1 Stelle veraltet",
   "3 Stellen veraltet", "Seit deiner Unterlage geändert", "aus der Recherche vom 03.12.2026", "In der Unterlage", "Heute", "Hinweis ausblenden", "Wieder einblenden", "(ausgeblendet)",
   "veraltet", "heute:", "Seit der Unterlage geändert", "Unterlage prüfen:", "Die Unterlage wurde mit der Recherche geprüft.",
   "Die Unterlage wurde mit der Recherche geprüft. Du siehst sie, sobald du die Lektion neu öffnest.", "Der Hinweis wurde nicht gespeichert. Versuch es nochmals.",

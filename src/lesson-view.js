@@ -11,7 +11,7 @@ import { regenPart, takeFlash } from "./lesson-regen.js"; import { keepLang } fr
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
-import { researchButton } from "./research-progress.js"; import { verifyDialog, outdatedPart } from "./verify-view.js";
+import { researchButton } from "./research-progress.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
@@ -51,11 +51,11 @@ export function showLesson(ctx) {
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
   const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
-  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: () => verifyDlg.open() }), research = rb.button, updateResearch = rb.update;
+  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update;
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
-  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
 
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
@@ -294,12 +294,12 @@ export function showLesson(ctx) {
   async function saveEdited(steps, startAt, remap = (i) => i, stored = remap) {
     if (cur.draft) throw { code: "draft", message: DRAFT_OPEN }; // «Anhängen» räumt den Entwurf vorher weg
     if (stale()) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." }; // andere Fassung als die hier gezeigte: nichts speichern (Markierungen, Schritt löschen, Bild)
-    const next = validateLesson({ ...lesson, steps }).lesson;
+    const moveOld = (list) => moveOutdated(list, stored), next = validateLesson({ ...lesson, steps, outdated: moveOld(lesson.outdated) }).lesson; // veraltete Stellen wandern mit ihrem Schritt
     let full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
     const before = state.signatures.get(cur.id);
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
     // saveEdit behält, was andere inzwischen daneben geschrieben haben (Anleitung, Prüfergebnis); die Ansicht zeigt danach genau das Gespeicherte.
-    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
+    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored, outdated: moveOld })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
     catch (e) { state.signatures.set(cur.id, before); throw e; }
     state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.

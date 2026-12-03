@@ -24,9 +24,10 @@ test("Ergebnis: nur Einträge mit Schritt, Hinweis und belegter Quelle; Länge u
     entry({ url: "http://learn.microsoft.com/entra" }), entry({ url: "https://www.reddit.com/r/x" }), "kaputt"], l, SRC);
   assert.equal(out.length, 1);
   assert.deepEqual(out[0], { step: 2, find: "Host Pool", now: "Hostpool", note: "Heisst heute anders.", element: "b", url: "https://learn.microsoft.com/entra" });
-  const many = cleanOutdated(Array.from({ length: 13 }, () => entry({ now: "n".repeat(300), note: "h".repeat(700), find: "f".repeat(300) })), l, SRC);
+  const many = cleanOutdated(Array.from({ length: 13 }, () => entry({ now: "n".repeat(300), note: "h".repeat(700) })), l, SRC);
   assert.equal(many.length, 12);
-  assert.equal(many[0].now.length, 200); assert.equal(many[0].note.length, 500); assert.ok(many[0].find.length <= 200);
+  assert.equal(many[0].now.length, 200); assert.equal(many[0].note.length, 500);
+  assert.equal(cleanOutdated([entry({ find: "f".repeat(300) })], l, SRC).length, 0, "Fundstelle nicht im Schritt");
 });
 test("Ergebnis: ein unbekanntes Tafel-Element fällt weg, der Eintrag bleibt", () => {
   const [e] = cleanOutdated([entry({ element: "zz" })], doc(), SRC);

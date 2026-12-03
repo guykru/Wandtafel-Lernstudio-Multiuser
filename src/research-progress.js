@@ -102,6 +102,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     if ((waiting && !canBoost(waiting)) || queuing) return;
     queuing = true;
     try {
+      if (bad?.type === "verify" && onVerify) { onVerify(bad.terms); return; } // gescheiterte Prüfung: Begriffe nochmals bestätigen oder ändern (z. B. leer nach dem Einlesen)
       if (bad) { // derselbe Auftrag nochmals, mit Vorrang: kein zweiter Eintrag neben dem gescheiterten
         await store.retryQueue(bad.id); await store.prioritize(bad.id).catch(() => false);
         state.queue = await store.listQueue().catch(() => state.queue.map((q) => (q.id === bad.id ? { ...q, status: "open", error: undefined, first: true } : q)));
@@ -123,6 +124,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   // Prüfung einer eigenen Unterlage mit den bestätigten Begriffen: Auftrag anlegen und sofort starten wie bei «check».
   // Nur diese Felder: kein Titel und kein Text der Unterlage im Auftrag.
   async function enqueueVerify(terms) {
+    for (const q of state.queue.filter((x) => x.lessonId === cur.id && x.type === "verify" && effectiveStatus(x, now()) === "error")) { await store.removeQueue(q.id); state.queue = state.queue.filter((x) => x.id !== q.id); } // der neue Auftrag ersetzt den gescheiterten
     const item = { type: "verify", first: true, lessonId: cur.id, terms, language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
     const id = await store.enqueue(item);
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];

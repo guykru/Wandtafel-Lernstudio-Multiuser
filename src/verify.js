@@ -1,8 +1,8 @@
 // Recherche für Lektionen aus eigenen Unterlagen (Design 3.12.2026): reine Logik ohne Darstellung.
 // Die Unterlage bleibt der Kern. Ins Web gehen nur Suchbegriffe, die Guy bestätigt hat; das Ergebnis des Tasks prüft die App hier.
-import { sceneOf, isProof, hasImages, termProblem, cleanTerms, parseLessonText } from "./schema.js";
+import { sceneOf, isProof, hasImages, termProblem, cleanTerms, normTerm, parseLessonText } from "./schema.js";
 
-export { termProblem, cleanTerms };
+export { termProblem, cleanTerms, normTerm };
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const text = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001F\u007F​-‏‪-‮⁦-⁩]/g, "").trim().slice(0, n) : "");
@@ -18,15 +18,18 @@ export function cleanOutdated(raw, lesson, sources) {
   for (const x of arr(raw)) {
     if (out.length === 12) break;
     if (!x || typeof x !== "object" || !Number.isInteger(x.step) || x.step < 1 || x.step > steps.length) continue;
-    const note = text(x.note, 500);
+    const note = text(x.note, 500), find = text(x.find, 200);
     if (!note || typeof x.url !== "string" || !ok.has(x.url)) continue;
+    if (!find || !arr(steps[x.step - 1]?.lines).some((l) => findIn(l?.text, find) >= 0)) continue; // «In der Unterlage» zeigt nur, was wirklich dort steht
     let element;
     if (typeof x.element === "string" && x.element) { try { element = sceneOf(lesson, x.step - 1).elements.some((e) => e.id === x.element) ? x.element : undefined; } catch { element = undefined; } }
-    out.push({ step: x.step, find: text(x.find, 200), now: text(x.now, 200), note, ...(element ? { element } : {}), url: x.url });
+    out.push({ step: x.step, find, now: text(x.now, 200), note, ...(element ? { element } : {}), url: x.url });
   }
   return out;
 }
 
+// Schrittnummern der Stellen auf eine neue Schrittfolge umrechnen (map: alter Index → neuer, ab 0); weggefallene Schritte verlieren ihre Stellen.
+export const moveOutdated = (list, map) => arr(list).map((x) => ({ ...x, step: (map(x.step - 1) ?? -2) + 1 })).filter((x) => Number.isInteger(x.step) && x.step >= 1);
 // Stellen des Schritts i (ab 0), die nicht ausgeblendet sind.
 export const visibleOutdated = (lesson, i) => arr(lesson?.outdated).filter((x) => x?.step === i + 1 && x.hidden !== true);
 // Wörtliche Fundstelle (keine Gross/Klein-Toleranz: die Markierung zeigt genau den Wortlaut der Unterlage).
