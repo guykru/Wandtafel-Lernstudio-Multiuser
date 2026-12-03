@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, Abzeichen im Kopf (PR 107) veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, eigene Unterlagen mit Bildern und Abzweigungen prüfen (PR 110) auf `main` zusammengeführt, noch nicht veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,17 @@ Stand: 3.12.2026, Abzeichen im Kopf (PR 107) veröffentlicht. Dieses Dokument sa
 
 ## Stand
 
-- `main` nach PR 107 (Abzeichen im Kopf). Veröffentlicht ist Version `1796305036-f2f0` (PR 107).
-- Tests: 1883 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 110 (eigene Unterlagen mit Bildern und Abzweigungen prüfen). Veröffentlicht ist Version `1796305036-f2f0` (PR 107).
+- Tests: 1895 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 107 (Abzeichen im Kopf einer geprüften Unterlage) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796305036-f2f0`): `src/verify-view.js` und `styles.css`. Tests vorher: 1883 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
+- **Veröffentlichen: PR 110** (eigene Unterlagen mit Bildern und Abzweigungen prüfen, 3.12.2026): 2 Dateien, `src/verify.js` und `src/sync.js` (ermittelt mit `git diff --name-only e018eef..<Merge von PR 110> -- src styles.css index.html vendor`). Keine neuen Berechtigungen.
+  - **Geplanter Task:** `trig_01SsHqvTyHF6WwJgvdBoimss` braucht den neuen Text aus `task/queue-prompt.md` (Absatz `"verify"`: nur Schritte ohne `"image"` und ohne `"branch"`; `"step"` = Index in `"steps"` ab 1). Erzeugen mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`; bei `update_trigger` das Modell `claude-opus-5-5` mitgeben. Ohne neuen Text kann der Task Einträge auf Bildschritte melden (die App verwirft sie) oder die Nummer anders zählen.
+  - Danach die Projekt-Dokumente aus `docs/Neuerungen-2.md`, `docs/Stand-und-Bedienung.md` und dieser Datei angleichen.
+- Vorher: PR 107 (Abzeichen im Kopf einer geprüften Unterlage) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796305036-f2f0`): `src/verify-view.js` und `styles.css`. Tests vorher: 1883 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
 - Vorher: PR 104 (Recherche für eigene Unterlagen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796303900-64f9`): 20 Dateien (neu `src/verify.js`, `src/verify-view.js`; dazu 18 geänderte: 17 aus `src/` und `styles.css`), ermittelt mit `git diff --name-only da1c9d4..b387f7b -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Tests vorher: 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
 - Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
