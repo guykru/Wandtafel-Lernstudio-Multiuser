@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 3.12.2026 (zuletzt: eigene Unterlagen mit der Recherche prüfen, PR 104). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 3.12.2026 (zuletzt: Abzeichen im Kopf einer geprüften Unterlage, PR 107). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -317,3 +317,11 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
 - **Gemessen im Chrome:** alle fünf Designs bei 1200 px und 390 px (ruhig, «Bewegung reduzieren»): alle neuen Texte mit Kontrast ≥ 4.5:1, keine Animation und kein Übergang, kein waagrechtes Rollen, Kreide-Notiz innerhalb der Tafel, Fokus nach Ausblenden (Schritttitel), Einblenden (Knopf im Kopf), Dialog (Titel) und Escape (Knopf). Behoben nach der Messung: «veraltet» auf dem aktiven Schritt (1.2:1), «N veraltet» überlappte den Titel auf der Karte, Satz-Notiz verdeckte «heute: …».
 - **Prüfung:** unabhängiger Prüfer (10 Befunde, alle mit Test behoben, `tests/verify-pruefung.test.js`), zwei Nachprüfungen (5 und 3 weitere Befunde, behoben). Tests: `tests/verify*.test.js`.
 - **Tests:** 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
+
+## Abzeichen im Kopf einer geprüften Unterlage (3.12.2026, PR 107)
+
+- **Fehlerbild (Guy):** «Keine veraltete Stelle gefunden» stand in einem dicken, eckigen, weiss gestrichelten Kasten und passte nicht zu den übrigen Abzeichen.
+- **Ursache:** Die Elemente stehen in `.outdated-wrap` (`display: contents`); die Abzeichen-Regeln galten nur für direkte Kinder von `.lesson-info`. Übrig blieb `#outdated-none { border-style: dashed }` mit dem Standardrand des Browsers. Dieselbe Ursache traf «N Stellen veraltet» (eckiger Kasten um die ganze Liste) und bei schmalen Fenstern `.lesson-info > * { flex: none }`: Das Abzeichen brach Wort für Wort um, der Kopf war bei 390 px 449 px hoch.
+- **Jetzt:** «✓ Keine veraltete Stelle gefunden» wie die übrigen Abzeichen (13 px, `var(--chalk-dim)`, 1 px durchgezogen, rund); das Häkchen ist für Vorleseprogramme verborgen. «N Stellen veraltet» ist ein gestricheltes Abzeichen in Warnfarbe (Mockup Variante B), offen wie die anderen Aufklapper im Kopf. Texte und Englisch unverändert.
+- **Gemessen im Chrome:** alle fünf Designs, 1200 und 390 px: Höhe 27 px wie «Stand», gleiche Mitte, Kontrast ≥ 5.48:1, keine Bewegung, kein waagrechtes Rollen; Screenshots vorher/nachher verglichen.
+- **Tests:** `tests/kopf-abzeichen.test.js` (berechnet die Kaskade aus `styles.css` in der Test-DOM); 1883 grün, zwei volle Läufe; Lint sauber.
