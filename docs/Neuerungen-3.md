@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 3.12.2026 (zuletzt: Beschriftung von Rahmen auf der Tafel, PR NNN). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 3.12.2026 (zuletzt: Beschriftung von Rahmen auf der Tafel, PR 114). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -68,7 +68,7 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
 - **Befund des Prüfers (behoben, mit Test):** Kam das Ergebnis während eines offenen Entwurfs (Frage noch nicht angehängt), stellte «Verwerfen» die Fassung ohne Ergebnis wieder her; der Knopf hiess wieder «Gründlich recherchieren». `src/sync.js` übernimmt das Ergebnis jetzt auch in die ursprüngliche Fassung. Nachprüfung ohne Befund.
 - **Tests:** `tests/verify-bilder.test.js` und «P108» in `tests/verify-pruefung.test.js`; angepasst `tests/verify.test.js`, `tests/verify-app.test.js`, `tests/app.test.js` (Screenshot-Lektion zeigt den Knopf). 1895 grün, zwei volle Läufe; Lint sauber.
 
-## Beschriftung von Rahmen auf der Tafel (3.12.2026, PR NNN)
+## Beschriftung von Rahmen auf der Tafel (3.12.2026, PR 114)
 
 - **Anlass (Guy):** Die Beschriftung eines gestrichelten Rahmens («Header») stand oben in der Mitte und wurde vom Kasten «x-api-key» verdeckt; die Rahmenlinie lag genau auf dem Kasten. Design: `docs/superpowers/specs/2026-12-03-rahmen-beschriftung-design.md` (Variante A mit Rückfall B), Plan: `docs/superpowers/plans/2026-12-03-rahmen-beschriftung.md`.
 - **Jetzt** (in `layoutScene`, `src/scene.js`, für alle bestehenden Lektionen):
@@ -80,4 +80,4 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
 - **Gemessen im Chrome:** alle fünf Designs, 1200 und 390 px, ruhige Modi; vier Tafeln (Mockup-Beispiel, oberste Reihe voll, verschachtelt, schmaler Rahmen mit Kürzung). Neu: keine Beschriftung überlappt ein Element oder eine andere Beschriftung, keine Rahmenlinie liegt auf einem Kasten, kein waagrechtes Rollen (vorher 50 Verstösse). Keine neue Bewegung.
 - **Unabhängiger Prüfer (Opus):** 3 Befunde, behoben mit Test (Rahmen ohne Beschriftung schob Kästen; verschachtelt landete die äussere Beschriftung in B am rechten Rand mit «G…»; ein von oben hereinragender Kasten verdeckte die Beschriftung trotz B).
 - **Grenze (Nachprüfung):** Überdeckt ein Kasten, der von oben hereinragt, die ganze Breite des Rahmens, gibt es oben im Rahmen keine freie Stelle; die Beschriftung steht dann oben links auf dem Kasten. Solche Tafeln verbietet schon die Regel «Kästen überlappen sich nicht» im Prompt.
-- **Tests:** `tests/scene-rahmen.test.js`; TTTT grün, zwei volle Läufe; Lint sauber.
+- **Tests:** `tests/scene-rahmen.test.js`; 1909 grün, zwei volle Läufe; Lint sauber.

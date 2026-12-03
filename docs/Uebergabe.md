@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) veröffentlicht, Task-Text nachgeführt. Offen: Auftrag an Claude Code «Beschriftung von Rahmen auf der Tafel» (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, Beschriftung von Rahmen auf der Tafel (PR 114) auf `main` zusammengeführt, noch nicht veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,15 @@ Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) verö
 
 ## Stand
 
-- `main` nach PR 110. Veröffentlicht ist Version `1796306647-9c03` (PR 110).
-- Tests: 1895 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 114 (Beschriftung von Rahmen). Veröffentlicht ist Version `1796306647-9c03` (PR 110).
+- Tests: 1909 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 110 (eigene Unterlagen mit Bildern und Abzweigungen prüfen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796306647-9c03`): `src/verify.js` und `src/sync.js`. Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` vorher auf den neuen Text umgestellt (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug; gegenüber PR 104 nur der Absatz `"verify"` geändert), Modell Opus 5.5, Zeitplan unverändert. Tests vorher: 1895 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
+- **Veröffentlichen: PR 114** (Beschriftung von Rahmen auf der Tafel, 3.12.2026): 3 Dateien, `src/scene.js`, `src/narrate-board.js` und `src/narrate-motion.js` (ermittelt mit `git diff --name-only 9ee7a66..<Merge von PR 114> -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Danach die Projekt-Dokumente aus `docs/Neuerungen-3.md` und dieser Datei angleichen.
+- Vorher: PR 110 (eigene Unterlagen mit Bildern und Abzweigungen prüfen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796306647-9c03`): `src/verify.js` und `src/sync.js`. Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` vorher auf den neuen Text umgestellt (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug; gegenüber PR 104 nur der Absatz `"verify"` geändert), Modell Opus 5.5, Zeitplan unverändert. Tests vorher: 1895 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
 - Doku am 3.12.2026 aufgeteilt: «Neuerungen 2» endet mit PR 98, ab Prüfung 16 (PR 102) steht alles in «Neuerungen 3» (`docs/Neuerungen-3.md`, Projekt-Dokument «Wandtafel Lernstudio – Neuerungen 3»). Neue Abschnitte kommen nach «Neuerungen 3» (CLAUDE.md angepasst).
 - Vorher: PR 107 (Abzeichen im Kopf einer geprüften Unterlage) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796305036-f2f0`): `src/verify-view.js` und `styles.css`. Tests vorher: 1883 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
 - Vorher: PR 104 (Recherche für eigene Unterlagen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796303900-64f9`): 20 Dateien (neu `src/verify.js`, `src/verify-view.js`; dazu 18 geänderte: 17 aus `src/` und `styles.css`), ermittelt mit `git diff --name-only da1c9d4..b387f7b -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Tests vorher: 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
@@ -31,7 +32,7 @@ Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) verö
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Erledigt: Beschriftung von Rahmen auf der Tafel (PR NNN, 3.12.2026; Auftrag Guy an Claude Code)
+## Erledigt: Beschriftung von Rahmen auf der Tafel (PR 114, 3.12.2026; Auftrag Guy an Claude Code)
 
 Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Beschriftung von Rahmen auf der Tafel». Der Auftrag lautete:
 
@@ -53,7 +54,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 ## Offene Punkte für Guy
 
-- **Beschriftung von Rahmen (PR NNN), sichtbar und vom Design nicht geregelt – so umgesetzt, bitte bestätigen oder ändern:**
+- **Beschriftung von Rahmen (PR 114), sichtbar und vom Design nicht geregelt – so umgesetzt, bitte bestätigen oder ändern:**
   - **Gekürzte Beschriftung in B sehr klein:** Gekürzt wird so weit, dass der Text bei der Mindestgrösse passt (wie die Schwelle für A). In einem Rahmen über eine Spalte steht dann z. B. «Ein sehr langer Name für e…» in rund 12 px (Kreide) bzw. 9 px (übrige Designs). Alternative: stärker kürzen, damit die Schrift grösser bleibt.
   - **Äussere Beschriftung im inneren Rahmen:** Beginnen innerer und äusserer Rahmen in derselben Reihe, kann die äussere Beschriftung in einer Lücke innerhalb des inneren Rahmens stehen und über dessen senkrechte Linie laufen (Rahmen sind laut Design keine Hindernisse). Beispiel: «Netzwerk-Zone DMZ  Rechenzentrum Zürich» nebeneinander; bei drei Rahmen ineinander stehen alle drei Beschriftungen im innersten Rahmen. Sie überlappen nicht, aber die Zuordnung ist schwer zu erkennen.
   - **Linien gleich beginnender Rahmen fallen zusammen** (beide 8 px ausserhalb derselben Zelle).
