@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 2.12.2026, nach der Wahl der Claude-Stimme (PR 94). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, Auftrag Prüfung 16 erteilt. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -19,6 +19,7 @@ Stand: 2.12.2026, nach der Wahl der Claude-Stimme (PR 94). Dieses Dokument sagt 
 - `main` nach PR 95 (wackliger Test nachgeprüft). Veröffentlicht ist Version `1796225644-51a7` (PR 94 und 95). Tests beim Veröffentlichen: 1797 grün, zwei volle Läufe.
 - Tests: 1797 grün (drei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
+- GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
@@ -46,10 +47,15 @@ Stand: 2.12.2026, nach der Wahl der Claude-Stimme (PR 94). Dieses Dokument sagt 
 - **Abschlusskarte:** Der Text heisst jetzt «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder», weil neue Karten im Modus «Lernen» sofort fällig sind. Sollen neue Karten wirklich erst ab morgen kommen, wäre das eine Änderung des Verhaltens: Entscheid offen.
 - **Schmale Fenster:** Der Rahmen der Tafel folgt neu der Kreide (statt sofort zum Ziel zu rollen). Im Browser gemessen, auf einem echten iPad oder Handy noch nicht angesehen.
 - **Claude-Stimme probehören:** Welche der vier Stimmen (Weich, Luftig, Klar, Rund) Deutsch ohne englischen Akzent liest, entscheidet Guy nach dem Veröffentlichen in Einstellungen → «Stimme und Wiedergabe». Liest keine akzentfrei, wäre der verworfene Schalter «Deutsche Lektionen mit der eingebauten Stimme» der nächste Weg (Mockup: https://claude.ai/artifact/HKoRPNkbEDXpLoVvsZxe6K, Fassung 1).
-- Branch `claude/stimme-wahl` auf GitHub ist ein versehentlicher Doppel des Branchs von PR 94 (gleiche Commits); Claude Code durfte ihn nicht löschen. Kann auf GitHub gelöscht werden.
 - Weg 2: Entscheide noch offen.
 - Mockup-Artefakte «Mockup Erklärtext» und «Mockup Recherche-Task in den Einstellungen» (https://claude.ai/artifact/Xfd4JSBP94dJMK63oYKrBz) bestehen noch.
 
-## Nächstes Vorhaben
+## Nächstes Vorhaben: Prüfung 16 (Auftrag Guy, 3.12.2026)
 
-Keines festgelegt. Der wacklige Test und der Auftrag «Stimme ohne englischen Akzent» sind mit PR 94 erledigt und veröffentlicht.
+Die App nochmals unabhängig und vollständig testen, in Claude Code.
+
+- **Umfang:** ganze App (`src/`, `styles.css`, `index.html`), nicht nur die letzten Änderungen. Schwerpunkte: die neue Wahl der Claude-Stimme samt Probehören und Ausweichen auf die eingebaute Stimme (PR 94), Sprache neuer Lektionen bei englischer Oberfläche, Lektionen mit Abzweigungen und Entwürfen (Prüfung 12), Abgleich zwischen Fenstern, Sicherung und Import, Karteikarten und Wiederholung, Recherche-Task-Einstellungen, Barrierefreiheit (Tastatur, Fokus, Vorleseprogramme), ruhige Modi ohne jede Bewegung.
+- **Vorgehen:** unabhängige Prüfer (Subagenten, Opus) mit frischem Blick; Darstellung und Bewegung zusätzlich im echten Chrome messen (Harness siehe «Hinweise für Prüfungen»), auch bei 390 px und mit gedrosselter CPU.
+- **Befunde:** jeden mit Test beheben (rot → grün), danach nachprüfen lassen. Offene Entscheide unter «Offene Punkte für Guy» nicht ändern, nur melden, falls neue Befunde sie betreffen. Sichtbare Neuerungen nicht bauen, sondern als Vorschlag melden.
+- **Abschluss:** volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen; Merge per PR; `docs/Neuerungen-2.md` (Abschnitt Prüfung 16) und diese Übergabe nachführen; unter «Zu veröffentlichen» die PR-Nummer eintragen und Guy «Veröffentlichen: PR N» melden.
+- **Hinweis:** In Cloud-Sitzungen kann der Klon verkürzt sein (`--depth`). Vor Aussagen der Art «Commits nicht auf main» mit `git fetch --unshallow` die volle Geschichte holen.
