@@ -21,7 +21,7 @@ export function boxesOf(elements) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
     if (b.type === "icon") return [b.id, { x: cx - Math.min(b.w, 72) / 2, y: cy - Math.min(b.h, 84) / 2 - 6, w: Math.min(b.w, 72), h: Math.min(b.h, 84), type: b.type }];
     if (b.type === "label") { const w = Math.min(b.w, String(b.text ?? "").length * 11 + 16), h = Math.min(b.h, 40); return [b.id, { x: cx - w / 2, y: cy - h / 2, w, h, type: b.type }]; }
-    return [b.id, { x: b.x, y: b.y, w: b.w, h: b.h, type: b.type }];
+    return [b.id, { x: b.x, y: b.y, w: b.w, h: b.h, type: b.type, ...(b.title ? { title: b.title } : {}) }]; // Rahmen: wo seine Beschriftung steht (scene.js)
   }));
 }
 

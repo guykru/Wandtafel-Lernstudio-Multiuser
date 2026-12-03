@@ -36,7 +36,8 @@ export function createMotion({ svg, textEl, chalk = () => "soft", now = () => Da
   function landing(id) {
     const b = boxes.get(id), r = svg.getBoundingClientRect?.();
     if (!b || !r || !r.width) return null;
-    const cx = (b.x + b.w / 2) / BOARD.w, cy = (b.type === "group" ? b.y + 24 : b.y + b.h / 2) / BOARD.h;
+    const T = b.type === "group" ? b.title : null; // Rahmen: das Wort landet bei seiner Beschriftung (linksbündig, scene.js)
+    const cx = (T ? T.x + Math.min(T.room, T.text.length * 9) / 2 : b.x + b.w / 2) / BOARD.w, cy = (T ? T.y : b.type === "group" ? b.y + 24 : b.y + b.h / 2) / BOARD.h;
     return { x: r.left + r.width * cx, y: r.top + r.height * cy, size: 24 * (r.width / BOARD.w) };
   }
   function land() { for (const f of flies.splice(0)) { win?.clearTimeout(f.timer); f.node.remove(); for (const s of f.spans) s.classList.remove("flying"); } }
