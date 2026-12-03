@@ -129,7 +129,7 @@ function edgePoints(a, b) {
 // Pfeilbeschriftung (Design Teil 3): mittig auf dem Pfeil, wenn sie dort nichts berührt. Sonst bei waagrechten Pfeilen über den Kästen
 // (Unterkante 8 px über dem höheren), sonst darunter; bei senkrechten rechts der Linie und der beiden Kästen, sonst links davon. Nie über ein Element, eine Rahmen- oder Pfeilbeschriftung, nie über den Rand. Findet sich nichts: wie bisher (Grenze).
 const ARROW_SCALE = 18 / 24, LABEL_GAP = 8;
-const labelRect = (c, w) => ({ x: c.anchor === "start" ? c.lx : c.anchor === "end" ? c.lx - w : c.lx - w / 2, y: c.ly - 15, w, h: 20 });
+const labelRect = (c, w) => ({ x: c.anchor === "start" ? c.lx : c.anchor === "end" ? c.lx - w : c.lx - w / 2, y: c.ly - 18, w, h: 24 }); // gemessen im Chrome (Kreide 18 px)
 const touches = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 function placeArrowLabels(boxes, arrows) {
   const taken = [...boxes.filter((b) => b.type !== "group"),
@@ -141,9 +141,9 @@ function placeArrowLabels(boxes, arrows) {
     const ok = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)); };
     const cands = [mid];
     if (Math.abs(a.x2 - a.x1) >= Math.abs(a.y2 - a.y1)) {
-      cands.push({ lx: mx, ly: Math.min(A.y, B.y) - LABEL_GAP - 5, anchor: "middle" }, { lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + LABEL_GAP + 15, anchor: "middle" });
+      cands.push({ lx: mx, ly: Math.min(A.y, B.y) - LABEL_GAP - 6, anchor: "middle" }, { lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + LABEL_GAP + 18, anchor: "middle" });
     } else {
-      const ly = my + 5;
+      const ly = my + 6;
       cands.push({ lx: Math.max(mx, A.x + A.w, B.x + B.w) + LABEL_GAP, ly, anchor: "start" }, { lx: Math.min(mx, A.x, B.x) - LABEL_GAP, ly, anchor: "end" });
     }
     const c = cands.find(ok) ?? mid;
@@ -329,9 +329,11 @@ export function renderScene(svg, scene) {
           if (T.variant === "T") t.classList.add("tab"); // Reiter auf der Linie: breiterer Halo unterbricht die Linie
         }
       } else {
-        const ICON = 30;
-        const shift = b.icon ? (ICON + 4) / 2 : 0;
-        const roomFor = (n) => b.h - (b.icon ? ICON + 4 : 0) - n * 24 - 12;
+        // Symbol: 30 px; ist der Kasten dafür zu niedrig (z. B. nach dem Rücken unter eine Beschriftung), kleiner, unter 16 px weggelassen (Teil 3, Chrome).
+        const fitIcon = b.icon ? Math.min(30, b.h - wrapText(b.label, maxChars).length * 24 - (b.sub ? 18 : 0) - 8) : 0;
+        const ICON = fitIcon >= 16 ? fitIcon : 0, icon = ICON ? b.icon : null;
+        const shift = icon ? (ICON + 4) / 2 : 0;
+        const roomFor = (n) => b.h - (icon ? ICON + 4 : 0) - n * 24 - 12;
         let lines = wrapText(b.label, maxChars);
         let sub = b.sub ? subLines(b.sub, b.w, roomFor(lines.length), maxChars + 4) : null;
         // Kürzt der Platz die Unterzeile, rückt eine zweizeilige Beschriftung auf eine (kleiner gesetzte) Zeile, wenn sie dort noch gut lesbar ist.
@@ -352,7 +354,7 @@ export function renderScene(svg, scene) {
         const cutSub = sub && /…$/.test(sub.lines[sub.lines.length - 1]), cutLabel = /…$/.test(lines[lines.length - 1]);
         if (cutSub || cutLabel) { const tip = el(doc, "title", {}); tip.textContent = b.sub && cutSub ? `${b.label} – ${b.sub}` : String(b.label); g.appendChild(tip); } // was gekürzt bleibt, steht ganz im Tooltip
         const top = cy + 6 - (lines.length - 1) * 12 - (sub ? 10 * sub.lines.length : 0) + shift;
-        if (b.icon) addIcon(doc, g, b.icon, cx, top - 22 - ICON / 2, ICON);
+        if (icon) addIcon(doc, g, icon, cx, top - 22 - ICON / 2, ICON);
         addText(doc, g, lines, cx, top, "lbl", 24, { room: b.w - 16 });
         if (sub) addText(doc, g, sub.lines, cx, top + lines.length * 24 - (sub.lines.length > 1 ? 2 : 0), sub.cls, 18, { room: b.w - 16, scale: (sub.cls.includes("tight") ? 15 : 18) / 24 }); // zwei Zeilen etwas enger: Abstand zum Rand
       }

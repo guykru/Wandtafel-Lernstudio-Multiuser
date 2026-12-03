@@ -11,7 +11,7 @@ const arr = (id, from, to, label) => ({ type: "arrow", id, from, to, label });
 const byId = (l, id) => l.boxes.find((b) => b.id === id) ?? l.arrows.find((a) => a.id === id);
 // Geschätzte Fläche einer Rahmenbeschriftung (wie Teil 2) und einer Pfeilbeschriftung (Unterzeile, 18 zu 24 px).
 const titleBox = (b) => ({ x: b.title.x, y: b.title.y - 18, w: Math.min(b.title.room, estWidth(b.title.text) * 20 / 24), h: 24 });
-const labelBox = (a) => { const w = estWidth(a.label) * 0.75; return { x: a.anchor === "start" ? a.lx : a.anchor === "end" ? a.lx - w : a.lx - w / 2, y: a.ly - 15, w, h: 20 }; };
+const labelBox = (a) => { const w = estWidth(a.label) * 0.75; return { x: a.anchor === "start" ? a.lx : a.anchor === "end" ? a.lx - w : a.lx - w / 2, y: a.ly - 18, w, h: 24 }; }; // gemessen im Chrome (Kreide 18 px: 18 über, 6 unter der Grundlinie)
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const solids = (l) => l.boxes.filter((b) => b.type !== "group");
 const titled = (l) => l.boxes.filter((b) => b.type === "group" && b.title.text);
@@ -84,19 +84,19 @@ test("2: waagrecht zwischen nahen Kästen – über der Lücke, 8 px über dem h
   const l = layoutScene({ elements: [bx("a", 1, 1), bx("b", 2, 1), arr("ab", "a", "b", "HTTPS, Port 443")] }), a = byId(l, "ab");
   assert.equal(a.anchor, "middle");
   assert.equal(a.lx, (a.x1 + a.x2) / 2, "mittig über der Lücke");
-  assert.equal(a.ly + 5, 142 - 8, "Unterkante 8 px über den Kästen");
+  assert.equal(a.ly + 6, 142 - 8, "Unterkante 8 px über den Kästen");
   free(l, a); inBoard(a);
 });
 test("2: waagrecht, oben kein Platz (Tafelrand) – unter den Kästen", () => {
   const l = layoutScene({ elements: [bx("a", 1, 0), bx("b", 2, 0), arr("ab", "a", "b", "HTTPS, Port 443")] }), a = byId(l, "ab");
-  assert.equal(a.ly - 15, 118 + 8);
+  assert.equal(a.ly - 18, 118 + 8);
   free(l, a); inBoard(a);
 });
 test("2: senkrecht zwischen nahen Kästen – rechts daneben, auf Höhe der Lücke", () => {
   const l = layoutScene({ elements: [bx("a", 1, 1), bx("b", 1, 2), arr("ab", "a", "b", "TCP 5432")] }), a = byId(l, "ab");
   assert.equal(a.anchor, "start");
   assert.equal(a.lx, 308 + 8, "rechts der Kästen");
-  assert.equal(a.ly - 5, (a.y1 + a.y2) / 2, "Mitte der Lücke");
+  assert.equal(a.ly - 6, (a.y1 + a.y2) / 2, "Mitte der Lücke");
   free(l, a); inBoard(a);
 });
 test("2: senkrecht, rechts belegt – links daneben", () => {
@@ -117,3 +117,19 @@ test("2: Rendern nutzt die berechnete Stelle", () => {
   const t = svg.querySelector('[data-of="ab"] text'), a = byId(layoutScene(s), "ab");
   assert.deepEqual([Number(t.getAttribute("x")), Number(t.getAttribute("y")), t.getAttribute("text-anchor")], [a.lx, a.ly, "start"]);
 });
+
+// ---------- Chrome: Inhalt niedriger Kästen ----------
+const iconBox = (svg, id) => { const ico = svg.querySelector(`[data-el="${id}"] .icon`); if (!ico) return null;
+  const [, x, y, k] = /translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+)\)/.exec(ico.getAttribute("transform")).map(Number); return { y, h: 24 * k }; };
+test("Chrome: das Symbol eines niedrigen Kastens bleibt im Kasten (kleiner oder weggelassen); Name und Unterzeile ebenso", () => {
+  const win = makeDom(), svg = makeSvg(win); renderScene(svg, doppelt());
+  const r = byId(layoutScene(doppelt()), "r"), ico = iconBox(svg, "r");
+  if (ico) assert.ok(ico.y >= r.y + 2 && ico.y + ico.h <= r.y + r.h - 2, `Symbol ${ico.y}–${ico.y + ico.h} im Kasten ${r.y}–${r.y + r.h}`);
+  const ys = [...svg.querySelectorAll('[data-el="r"] text')].map((t) => Number(t.getAttribute("y")));
+  assert.ok(ys.every((y) => y - 18 >= r.y && y + 5 <= r.y + r.h), `Texte ${ys} im Kasten ${r.y}–${r.y + r.h}`);
+});
+test("Symbol bleibt 30 px, wo Platz ist (normaler Kasten mit Unterzeile)", () => {
+  const win = makeDom(), svg = makeSvg(win); renderScene(svg, { elements: [bx("v", 0, 0, { label: "VPN", sub: "IPsec", icon: "server" })] });
+  assert.equal(iconBox(svg, "v").h, 30);
+});
+
