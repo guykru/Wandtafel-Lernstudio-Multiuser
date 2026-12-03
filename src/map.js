@@ -1,5 +1,5 @@
 // Wissenslandkarte: Lektionen als Netz. Gespeicherte Positionen haben Vorrang.
-import { isResearched } from "./schema.js";
+import { isResearched, isVerifiedDoc } from "./schema.js";
 export const MAP = { w: 960, h: 560, minH: 320, nodeW: 180, nodeH: 56, gapX: 24, gapY: 18, margin: 120 };
 const NS = "http://www.w3.org/2000/svg";
 // Die Karte wächst nach rechts und unten mit; nur der linke und obere Rand ist fest.
@@ -154,7 +154,7 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   for (const l of pendingNodes) place(l.id, 20, 20);
   // Fortschritt: Anteil der gesehenen Schritte (nur Schritte, die es noch gibt)
   const seenOf = (l) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return { steps: n, seen: new Set((progress[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size }; };
-  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) || (l.sourceType === "document" && /^\d{4}-\d{2}-\d{2}$/.test(l.verifiedAt ?? "")) ? "researched" : "quick", own: l.sourceType === "document", verified: l.sourceType === "document" && /^\d{4}-\d{2}-\d{2}$/.test(l.verifiedAt ?? ""), old: Array.isArray(l.outdated) ? Math.min(12, l.outdated.length) : 0, /* geprüfte Unterlage: gelber Rahmen, «N veraltet» (3.12.2026) */ web: l.sourceType === "website", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
+  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) || isVerifiedDoc(l) ? "researched" : "quick", own: l.sourceType === "document", verified: isVerifiedDoc(l), old: Array.isArray(l.outdated) ? Math.min(12, l.outdated.length) : 0, /* geprüfte Unterlage: gelber Rahmen, «N veraltet» (3.12.2026) */ web: l.sourceType === "website", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
   const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
@@ -214,7 +214,10 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
       om.appendChild(mk("circle", { r: 10 }));
       om.appendChild(mk("path", { d: "M-3.6 -5.2h4.4l2.8 2.8v7.6h-7.2z M0.8 -5.2v2.8h2.8" }));
       g.appendChild(om);
-      if (node.verified && node.old) { const t = mk("g", { class: "old-mark", "aria-hidden": "true" }), tx = mk("text", { x: 16, y: MAP.nodeH - 13 }); tx.textContent = `${node.old} veraltet`; t.appendChild(tx); g.appendChild(t); } // neben dem Blatt-Symbol
+      if (node.verified && node.old) { // unter dem Punkt neben dem Blatt-Symbol: berührt weder zweizeilige Titel noch den Fortschrittsbalken (Messung in Chrome, 3.12.2026)
+        const t = mk("g", { class: "old-mark", transform: `translate(14 ${MAP.nodeH + 1})`, "aria-hidden": "true" }), label = `${node.old} veraltet`;
+        t.appendChild(mk("rect", { width: 10 + label.length * 6.2, height: 15, rx: 7 })); const tx = mk("text", { x: 5, y: 11, style: "font-size: 11px" }); /* fest: die Design-Regel für Kartentitel gilt hier nicht */ tx.textContent = label; t.appendChild(tx); g.appendChild(t);
+      }
     }
     let drag = null, moved = false, hold = null, held = false;
     if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «fertig»)

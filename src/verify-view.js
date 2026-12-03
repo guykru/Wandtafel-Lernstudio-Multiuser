@@ -138,6 +138,7 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
         const note = doc.createElementNS(SVG, "text");
         for (const [k, v] of Object.entries({ x: bx + bw / 2, y: by + bh + 28, "text-anchor": "middle", class: "outdated-mark outdated-note" })) note.setAttribute(k, String(v));
         note.textContent = `${tr("heute:")} ${x.now}`.slice(0, 60);
+        const nw = note.textContent.length * 10 + 16; note.setAttribute("data-avoid", `${bx + bw / 2 - nw / 2} ${by + bh + 8} ${nw} 28`); // die Satz-Notiz (ruhiger Modus) legt sich nicht darüber
         g.append(frame, note);
       }
       if (x.find) markText(x.find);

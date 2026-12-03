@@ -133,6 +133,7 @@ test("Unter der Tafel, an der Tafel und im Text: nur beim betroffenen Schritt", 
   const g = $('svg.board [data-el="b"]');
   assert.ok(g.classList.contains("outdated"));
   assert.equal(g.querySelector("text.outdated-note").textContent, "heute: Hostpool");
+  assert.match(g.querySelector("text.outdated-note").getAttribute("data-avoid"), /^[\d.-]+ [\d.-]+ [\d.]+ 28$/, "meldet ihre Fläche, damit die Satz-Notiz ausweicht");
   assert.ok(g.querySelector("rect.outdated-frame"));
   const mark = $(".spoken span.outdated");
   assert.equal(mark.textContent, "Host Pool");
@@ -200,4 +201,21 @@ test("Ruhige Darstellung: an den Markierungen ist keine Animation und kein Über
   const rules = css.split("}").filter((r) => /outdated|\.old\b|old-mark/.test(r));
   assert.ok(rules.length > 0);
   for (const r of rules) assert.doesNotMatch(r, /animation|transition/, r);
+});
+test("«veraltet» auf dem aktiven Schritt: Farbe des Knopfs statt Akzent (Kontrast im echten Chrome 1.2:1)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.steps button\[aria-current="step"\] \.old\s*\{[^}]*color:\s*inherit;[^}]*border-color:\s*currentColor/);
+});
+test("Wandtafel: «2 veraltet» unter dem Punkt (berührt Titel und Balken nicht); Legende und Liste zählen die geprüfte Unterlage als recherchiert", async () => {
+  const { MAP } = await import("../src/map.js");
+  const { win, $ } = await bootDoc(checked());
+  win.location.hash = "#karte"; await waitFor(() => $('svg.map [data-id="l1"]'));
+  const g = $('svg.map [data-id="l1"]');
+  const tx = g.querySelector(".old-mark text");
+  const y = Number(tx.getAttribute("y")) + Number((g.querySelector(".old-mark").getAttribute("transform") || "").match(/translate\([\d.]+ ([\d.]+)\)/)?.[1] ?? 0);
+  assert.match(tx.getAttribute("style") ?? "", /font-size:\s*11px/, "fest 11px: die Design-Regel für Kartentitel (15px) würde die Plakette sprengen");
+  assert.ok(y - 9 >= MAP.nodeH, `Oberkante ${y - 9} liegt unter dem Punkt (${MAP.nodeH})`);
+  assert.equal($("#map-legend .researched").textContent, "Recherchiert (1)");
+  assert.equal($("#map-legend .quick").textContent, "Schnellversion (0)");
 });
