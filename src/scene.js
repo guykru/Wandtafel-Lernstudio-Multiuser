@@ -30,13 +30,19 @@ function nestGroups(boxes) {
     x.parent = outer.sort((p, q) => (p.b.colSpan ?? 1) * (p.b.rowSpan ?? 1) - (q.b.colSpan ?? 1) * (q.b.rowSpan ?? 1) || q.i - p.i)[0] ?? null;
     x.depth = outer.length;
   }
-  // Je Seite: Wie viele Ebenen teilen hier die Kante mit ihrem Eltern-Rahmen? Die Linie liegt je Ebene einen Schritt weiter innen.
-  const sorted = [...groups].sort((p, q) => p.depth - q.depth || p.i - q.i);
-  let K = 0;
-  for (const x of sorted) { x.k = {}; for (const k of SIDES) { x.k[k] = x.parent && edgeOf(x.b, k) === edgeOf(x.parent.b, k) ? x.parent.k[k] + 1 : 0; K = Math.max(K, x.k[k]); } }
-  const step = K > 1 ? NEST / K : NEST; // Platz bis zum Kasten: 6 px; ab der dritten Ebene unter 3 px (offener Punkt, Übergabe)
-  for (const { b, k } of sorted) {
-    const o = (side) => PAD - OUT + k[side] * step;
+  // Je Seite: Wie viele Ebenen teilen hier die Kante mit ihrem Eltern-Rahmen (eine Kette)? Die Linie liegt je Ebene einen Schritt weiter innen.
+  // Der Schritt gilt je Kette, nicht für die ganze Tafel (Prüfer): 6 px, bei K Ebenen 6/K (K = 2: 3 px; ab K = 3 unter 3 px, offener Punkt).
+  const sorted = [...groups].sort((p, q) => p.depth - q.depth || p.i - q.i), chain = new Map();
+  for (const x of sorted) {
+    x.k = {}; x.chain = {};
+    for (const k of SIDES) {
+      const share = x.parent && edgeOf(x.b, k) === edgeOf(x.parent.b, k);
+      x.k[k] = share ? x.parent.k[k] + 1 : 0; x.chain[k] = share ? x.parent.chain[k] : `${x.i}${k}`;
+      chain.set(x.chain[k], Math.max(chain.get(x.chain[k]) ?? 0, x.k[k]));
+    }
+  }
+  for (const { b, k, chain: c } of sorted) {
+    const o = (side) => { const K = chain.get(c[side]); return PAD - OUT + k[side] * (K > 1 ? NEST / K : NEST); };
     const x0 = b.col * CELL.w + o("l"), y0 = b.row * CELL.h + o("t");
     Object.assign(b, { x: x0, y: y0, w: (b.col + (b.colSpan ?? 1)) * CELL.w - o("r") - x0, h: (b.row + (b.rowSpan ?? 1)) * CELL.h - o("b") - y0 });
   }
@@ -76,7 +82,8 @@ function placeTitles(boxes) {
       // Was hinausragt oder von oben hereinragt, bleibt und bleibt Hindernis.
       const movable = obstacles.filter((o) => o.y >= top && within(o, r)), fixed = obstacles.filter((o) => !movable.includes(o));
       // Um 26 px; liegen die Kästen näher an der Linie (innerer Rahmen), so weit, dass sie wie aussen 10 px unter der Grundlinie stehen.
-      const lead = movable.filter((o) => o.type !== "group").map((o) => o.y), d = lead.length ? Math.max(DROP, top + DROP + PAD - Math.min(...lead)) : DROP;
+      // Ein innerer Rahmen rückt so weit, dass seine Linie mindestens 8 px unter der Grundlinie liegt (bei 3 px Abstand sonst zu nah, Prüfer).
+      const need = movable.map((o) => (o.type === "group" ? top + BASE + 8 : top + DROP + PAD) - o.y), d = Math.max(DROP, ...need);
       for (const o of movable) { o.y += d; o.h -= d; } // ein innerer Rahmen nimmt sein Band mit (top hängt an seiner Linie)
       const parts = free([...fixed, ...labels]); // oben links: der erste Abschnitt, in den die Beschriftung passt, sonst der breiteste
       const s = parts.find(fits) ?? parts.reduce((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null) ?? [r.x, r.x + r.w];
@@ -247,7 +254,7 @@ export function renderScene(svg, scene) {
       "data-cx": (a.x1 + a.x2) / 2, "data-cy": (a.y1 + a.y2) / 2, "data-tx": (a.x1 + a.x2) / 2, "data-ty": (a.y1 + a.y2) / 2 });
     g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` }));
     if (a.label) { // eigene Ebene über Kästen und Texten (sonst verdeckt die Füllung eines Kastens die Beschriftung); Klassen folgen dem Pfeil
-      const lg = el(doc, "g", { class: "el-arrow-label" });
+      const lg = el(doc, "g", { class: "el-arrow-label", "data-of": a.id }); // data-of: Fahren und Klicken finden den Pfeil (elIdOf)
       addText(doc, lg, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
       arrowLabels.push([g, lg]);
     }
@@ -317,6 +324,8 @@ export function renderScene(svg, scene) {
 }
 
 const byId = (svg, id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) ?? null;
+// Element zu einem Ziel auf der Tafel, auch für die Ebene der Pfeilbeschriftungen (data-of).
+export const elIdOf = (target) => { const n = target?.closest?.("[data-el], [data-of]"); return n ? n.getAttribute("data-el") ?? n.getAttribute("data-of") : null; };
 
 // Schmale Fenster (Prüfung 10): Die Tafel ist dort breiter als ihr Rahmen. Das besprochene Element kommt in die Mitte, ohne Gleiten.
 export function keepVisible(svg, target) {

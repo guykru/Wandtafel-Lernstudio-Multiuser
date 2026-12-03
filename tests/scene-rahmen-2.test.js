@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { layoutScene, renderScene, estWidth } from "../src/scene.js";
+import { layoutScene, renderScene, estWidth, elIdOf } from "../src/scene.js";
 import { makeDom, makeSvg } from "./dom.js";
 
 const grp = (id, col, row, colSpan, rowSpan, label) => ({ type: "group", id, col, row, colSpan, rowSpan, label });
@@ -127,8 +127,40 @@ test("4: jeder Text der Tafel trägt die Klasse halo (auch Rahmen, Unterzeile, P
 test("4: Halo im CSS – Tafelfarbe, unter der Schrift; im Druck weiss", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const rule = /svg\.board text\.halo\s*{([^}]*)}/.exec(css)?.[1] ?? "";
-  assert.match(rule, /stroke:\s*var\(--halo, var\(--board\)\)/);
+  assert.match(rule, /stroke:\s*var\(--halo, var\(--surface\)\)/);
   assert.match(rule, /paint-order:\s*stroke/);
   assert.match(rule, /stroke-width:\s*4px/);
   assert.match(css, /#print-root svg\.board text[^{]*{[^}]*stroke:\s*#fff !important/);
+});
+
+// ---------- Befunde des Prüfers ----------
+test("Prüfer A2: eine tiefe Verschachtelung anderswo ändert den Abstand hier nicht (Abstand je Kette)", () => {
+  const base = [grp("a", 0, 0, 3, 3, "Azure Landing Zone"), grp("b", 0, 0, 2, 2, "Hub-Netz"), bx("r", 0, 0), bx("s", 1, 0), bx("q", 2, 0), bx("u", 0, 1)];
+  const alone = layoutScene({ elements: base }), more = layoutScene({ elements: [...base, grp("c", 3, 1, 3, 3, "Spoke"), grp("d", 4, 2, 2, 2, "AKS"), grp("e", 5, 3, 1, 1, "Pod")] });
+  for (const id of ["a", "b", "r", "s", "q", "u"]) assert.deepEqual([byId(more, id).x, byId(more, id).y, byId(more, id).w, byId(more, id).h, byId(more, id).title], [byId(alone, id).x, byId(alone, id).y, byId(alone, id).w, byId(alone, id).h, byId(alone, id).title], id);
+  assert.deepEqual(["c", "d", "e"].map((id) => byId(more, id).x + byId(more, id).w), [956, 953, 950], "dort zwei Ebenen an der rechten Kante: 3 px");
+});
+test("Prüfer A2: bei 3 px Abstand liegt die innere Linie nach B mindestens 8 px unter der äusseren Grundlinie", () => {
+  const l = layoutScene({ elements: [grp("a", 0, 0, 3, 3, "Azure Landing Zone"), grp("b", 0, 0, 3, 2, "Hub-Netz"), grp("c", 0, 0, 2, 2, "Spoke"), bx("r", 0, 0), bx("s", 1, 0), bx("q", 2, 0)] });
+  const a = byId(l, "a"), b = byId(l, "b"), c = byId(l, "c");
+  assert.equal(a.title.variant, "B");
+  assert.ok(b.y >= a.title.y + 8, `Linie b ${b.y} vs. Grundlinie ${a.title.y}`);
+  assert.ok(c.y - b.y >= 3, "Linien bleiben getrennt");
+  for (const g of [b, c]) assert.equal(g.title.x, g.x + 16, `${g.id} oben links in seinem Rahmen`);
+});
+test("Prüfer A3/A4: Halo in der Farbe der Fläche – Vollbild auf der Seite, Tönung nur bei Kasten und Rahmen", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(/svg\.board text\.halo\s*{([^}]*)}/.exec(css)[1], /stroke:\s*var\(--halo, var\(--surface\)\)/);
+  assert.match(css, /svg\.board\s*{\s*--surface:\s*var\(--board\)/);
+  assert.match(css, /:root\.focus-mode:not\(\[data-theme="flexunite"\]\) \.boardwrap > svg\.board\s*{\s*--surface:\s*var\(--page\)/);
+  assert.doesNotMatch(css, /svg\.board \.el\.(what-down|chk-bad|chk-ok)[^{]*{\s*--halo/, "nicht bei Symbolen, Texten, Pfeilen");
+  assert.match(css, /svg\.board \.el-box\.what-down, svg\.board \.el-box\.chk-bad, svg\.board \.el-group\.chk-bad[^{]*{\s*--halo/);
+});
+test("Prüfer C2: Fahren über eine Pfeilbeschriftung findet den Pfeil (data-of)", () => {
+  const win = makeDom(), svg = makeSvg(win);
+  renderScene(svg, scene());
+  const lbl = [...svg.querySelectorAll("text")].find((t) => t.textContent === "meldet");
+  assert.equal(lbl.closest("[data-of]")?.getAttribute("data-of"), "ab");
+  assert.equal(elIdOf(lbl), "ab");
+  assert.equal(elIdOf(svg.querySelector('[data-el="a"] text')), "a");
 });

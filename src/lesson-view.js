@@ -13,7 +13,7 @@ import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
 import { researchButton } from "./research-progress.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
-import { renderScene, revealAll } from "./scene.js"; import { settle } from "./anim.js";
+import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
@@ -159,12 +159,12 @@ export function showLesson(ctx) {
     return e && (e.type === "box" || e.type === "icon") ? String(e.label ?? "").trim() : "";
   };
   svg.addEventListener("click", (ev) => {
-    const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el");
+    const id = elIdOf(ev.target);
     if (id && topicOf(id)) offerMore(topicOf(id), id);
   });
   svg.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter" && ev.key !== " ") return;
-    const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el");
+    const id = elIdOf(ev.target);
     if (!id || !topicOf(id)) return;
     ev.preventDefault(); ev.stopPropagation(); offerMore(topicOf(id), id);
   });

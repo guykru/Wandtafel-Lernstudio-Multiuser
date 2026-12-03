@@ -42,11 +42,13 @@ svg.board .el-group .stroke { stroke-dasharray: 10 8; stroke-width: 1.5; stroke:
 svg.board .arrowhead { fill: none; stroke: var(--chalk); stroke-width: 1.5; }
 svg.board text { fill: var(--chalk); font-family: var(--hand-font); }
 /* Halo (Design Teil 2, 3.12.2026): Texte der Tafel liegen über den Pfeillinien und haben einen Rand in der Farbe der Fläche dahinter; eine Linie ist so sichtbar unterbrochen. */
-svg.board text.halo { stroke: var(--halo, var(--board)); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
-svg.board .el-box { --halo: var(--box-halo, var(--board)); }
-svg.board .el.state-on { --halo: color-mix(in srgb, var(--accent) 14%, var(--board)); }
-svg.board .el.what-down, svg.board .el.chk-bad { --halo: color-mix(in srgb, var(--warn) 18%, var(--board)); }
-svg.board .el.chk-ok { --halo: color-mix(in srgb, var(--chalk) 8%, var(--board)); }
+svg.board { --surface: var(--board); }
+:root.focus-mode:not([data-theme="flexunite"]) .boardwrap > svg.board { --surface: var(--page); } /* Vollbild: die Tafel liegt auf der Seite (Prüfer) */
+svg.board text.halo { stroke: var(--halo, var(--surface)); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+svg.board .el-box { --halo: var(--box-halo, var(--surface)); }
+svg.board .el-box.state-on, svg.board .el-group.state-on { --halo: color-mix(in srgb, var(--accent) 14%, var(--box-halo, var(--surface))); }
+svg.board .el-box.what-down, svg.board .el-box.chk-bad, svg.board .el-group.chk-bad { --halo: color-mix(in srgb, var(--warn) 18%, var(--box-halo, var(--surface))); } /* nur wo eine getönte Fläche liegt (Prüfer) */
+svg.board .el-box.chk-ok, svg.board .el-group.chk-ok { --halo: color-mix(in srgb, var(--chalk) 8%, var(--box-halo, var(--surface))); }
 svg.board .el-box .stroke { fill: var(--box-fill); }
 svg.board text.lbl { font-size: calc(24px * var(--fit, 1)); } /* --fit: zu lange Beschriftungen werden kleiner gesetzt (scene.js) */
 svg.board text.lbl.small { font-size: calc(20px * var(--fit, 1)); fill: var(--chalk-dim); }
