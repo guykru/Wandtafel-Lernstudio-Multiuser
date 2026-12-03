@@ -75,9 +75,11 @@ const hostOf = (u) => { try { return new URL(String(u)).hostname; } catch { retu
 
 // Veraltete Stellen nach Variante B: Kopf, Schrittliste, Kasten unter der Tafel, Tafel und Text. Keine Bewegung.
 // stepBtns(), at(): Knöpfe der Schrittliste und der gezeigte Schritt; go(i): zu Schritt i; focusTitle(): Fokus auf den Schritttitel.
-export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, focusTitle, say }) {
+// toView(i): gespeicherter Schritt i → Schritt der Ansicht (bei einem offenen Entwurf liegen die Antwort-Schritte dazwischen).
+export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, focusTitle, say, toView = (i) => i }) {
   const { h, doc, store, formatDate, messageOf, translator } = ctx;
   const list = () => (Array.isArray(lesson.outdated) ? lesson.outdated : []);
+  const viewStep = (x) => toView(x.step - 1) + 1; // gespeicherte Nummern bleiben in den Daten und in «Schritt N:»
   const head = h("span", { class: "outdated-wrap" });
   const box = h("div", { id: "outdated-slot" });
   const tr = (t) => translator?.text?.(t) ?? t;
@@ -96,18 +98,18 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
     head.replaceChildren(h("details", { id: "outdated", class: "outdated-list", ...(wasOpen ? { open: "" } : {}) },
       h("summary", { text: all.length === 1 ? "1 Stelle veraltet" : `${all.length} Stellen veraltet` }),
       h("ul", {}, ...all.map((x, i) => h("li", {},
-        h("button", { type: "button", "data-act": "outdated-go", onclick: () => go(x.step - 1) }, h("span", { text: `Schritt ${x.step}:` }), " ", h("span", { translate: "no", text: `${x.find || "…"} → ${x.now || "…"}` })),
+        h("button", { type: "button", "data-act": "outdated-go", onclick: () => go(viewStep(x) - 1) }, h("span", { text: `Schritt ${x.step}:` }), " ", h("span", { translate: "no", text: `${x.find || "…"} → ${x.now || "…"}` })),
         x.hidden ? h("span", { class: "meta", text: " (ausgeblendet) " }) : null,
         x.hidden ? h("button", { type: "button", "data-act": "outdated-show", text: "Wieder einblenden", onclick: () => setHidden(i, false, () => head.querySelector(`li:nth-child(${i + 1}) [data-act="outdated-go"]`)?.focus()) }) : null)))));
   }
   function drawSteps() {
     (stepBtns() ?? []).forEach((b, i) => {
       b.querySelector(".old")?.remove();
-      if (lesson.outdated?.some?.((x) => x.step === i + 1 && x.hidden !== true)) b.appendChild(h("span", { class: "old", lang: ctx.state?.settings?.uiLanguage === "en" ? "en" : "de", text: tr("veraltet") }));
+      if (list().some((x) => viewStep(x) === i + 1 && x.hidden !== true)) b.appendChild(h("span", { class: "old", lang: ctx.state?.settings?.uiLanguage === "en" ? "en" : "de", text: tr("veraltet") }));
     });
   }
   function drawBox(i) {
-    const here = list().map((x, k) => [x, k]).filter(([x]) => x.step === i + 1 && x.hidden !== true);
+    const here = list().map((x, k) => [x, k]).filter(([x]) => viewStep(x) === i + 1 && x.hidden !== true);
     if (!here.length) { box.replaceChildren(); return; }
     box.replaceChildren(h("section", { id: "outdated-box", class: "outdated-box", "aria-label": "Seit deiner Unterlage geändert" },
       h("p", { class: "outdated-head" }, h("strong", { text: "Seit deiner Unterlage geändert" }), " ", h("span", { class: "meta", text: `aus der Recherche vom ${formatDate(lesson.verifiedAt)}` })),
@@ -127,7 +129,7 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
     for (const n of spoken.querySelectorAll("[data-extra]")) n.remove();
     for (const s of spoken.querySelectorAll("span.outdated")) s.replaceWith(...s.childNodes);
     for (const x of list()) {
-      if (x.step !== i + 1 || x.hidden === true) continue;
+      if (viewStep(x) !== i + 1 || x.hidden === true) continue;
       const g = x.element ? [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === x.element) : null;
       if (g) {
         g.classList.add("outdated");

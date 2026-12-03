@@ -29,6 +29,8 @@ test("1: nach «Als Abzweigung anhängen» wandern die veralteten Stellen mit ih
   $$("#steps button")[0].click(); await tick(30);
   $("#ask-input").value = "Warum?"; $('[data-act="ask-send"]').click();
   await waitFor(() => $("#draft-bar"));
+  await waitFor(() => $$("#steps li").length === 6);
+  assert.deepEqual($$("#steps li").map((li) => !!li.querySelector(".old")), [false, false, true, false, false, false], "A (Nachprüfung): auch während des offenen Entwurfs am richtigen Schritt");
   $('[data-act="branch-keep"]').click();
   await waitFor(() => db.data.get("lessons/l1").steps.length === 6);
   await waitFor(() => db.data.get("lessons/l1").outdated[0].step === 3);
@@ -110,4 +112,12 @@ test("10: ein offener Dialog wird vom Abgleich nicht weggeräumt, auch wenn der 
   await db.doc("lessons/l1").set({ ...db.data.get("lessons/l1"), verifiedAt: "2026-12-03", verifyTerms: ["AVD"], outdated: [], sources: SRC }); await tick(80);
   assert.ok($("#verify-dialog"), "Dialog bleibt");
   assert.match($("#lesson-msg").textContent, /Du siehst sie, sobald du die Lektion neu öffnest/);
+});
+
+test("B–E (Nachprüfung): Grossschreibung, weitere Endungen, Satzzeichen, Pfade mit Schrägstrich, Versionsnummern, unsichtbare Zeichen, ™", () => {
+  for (const t of ["SRV-CTX01.firma.local", "Firma.ch", "FIRMA.CH", "intranet.Firma.ch", "firma.swiss", "firma.ch.", "firma.ch;", "//fs01/share", "/home/guy",
+    "Host Pool", "AVD firmaㅤ.ch"]) assert.ok(termProblem(t), `durchgelassen: ${JSON.stringify(t)}`);
+  for (const t of ["PowerShell 7.4.1", "Citrix Workspace 2.9.1", "VDA 7.15.8000", "FSLogix 2.9.8884", "ASP.NET Core", "VB.NET", ".NET 8", "Node.js", "Microsoft.Graph.Authentication",
+    "Az.Accounts", "System.Net.Http", "TCP/IP", "CI/CD", "TLS 1.3", "802.1X", "Windows 11 24H2"]) assert.equal(termProblem(t), "", t);
+  assert.deepEqual(cleanTerms(["Windows™ 11", "AVD\u{E0066}\u{E0069}\u{E0072}\u{E006D}\u{E0061}", "Citrix®"]), ["Windows 11", "AVD", "Citrix"], "unsichtbare Tag-Zeichen gehen nicht mit");
 });

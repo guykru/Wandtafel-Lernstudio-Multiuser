@@ -270,17 +270,22 @@ export function cleanImage(raw) {
 // Suchbegriffe für die Prüfung einer eigenen Unterlage (3.12.2026): nur sie gehen ins Web. Leer = gültig, sonst der Grund.
 // Vollbreite und andere Varianten werden zu gewöhnlichen Zeichen, unsichtbare und Richtungszeichen fallen weg:
 // geprüft und gesendet wird genau, was der Dialog zeigt (Prüfer 3.12.2026).
-export const normTerm = (t) => (typeof t === "string" ? t.normalize("NFKC").replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, "").replace(/[ \t]+/g, " ").trim() : "");
+// Unsichtbar: alle Formatzeichen (auch Tag-Zeichen U+E0000\u2026), dazu F\u00FCllzeichen und der Grapheme Joiner. \u2122 \u00AE \u00A9 fallen vorher weg (NFKC machte aus \u2122 \u00ABTM\u00BB).
+export const normTerm = (t) => (typeof t === "string" ? t.replace(/[\u2122\u00AE\u00A9\u2120]/gu, "").normalize("NFKC").replace(/[\p{Cf}\u034F\u115F\u1160\u3164\uFFA0]/gu, "").replace(/[ \t]+/g, " ").trim() : "");
+const HOST_END = "local|lan|intern|internal|corp|home|ch|swiss|zuerich|de|at|li|fr|it|eu|uk|nl|be|es|se|dk|no|fi|pl|cz|us|co|com|net|org|gov|edu|int|io|cloud|online|site|biz|info";
 export function termProblem(t) {
   const s = normTerm(t);
   if (!s) return "Der Begriff ist leer.";
-  if (/[\r\n]/.test(t)) return "Ein Begriff steht auf einer Zeile.";
+  if (/[\r\n\u0085\u2028\u2029]/.test(t)) return "Ein Begriff steht auf einer Zeile.";
   if (s.length > 60) return "Ein Begriff hat höchstens 60 Zeichen.";
   if (/:\/\/|(^|\s)www\.|@/i.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web.";
   if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)) return "IP-Adressen gehen nicht ins Web.";
-  if (/\\/.test(s)) return "Pfade gehen nicht ins Web.";
-  // Rechner- und Domänennamen (klein geschrieben, mit bekannter Endung oder zwei Punkten); Produktnamen wie «Node.js» oder «ASP.NET» bleiben erlaubt
-  if (/(^|[\s(])[\p{Ll}\d-]+(\.[\p{Ll}\d-]+)*\.(local|lan|intern|internal|corp|home|ch|de|at|li|fr|it|eu|uk|com|net|org|io|cloud|biz|info)(?=$|[\s/:),])/u.test(s) || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]+){2,}(?=$|[\s/])/u.test(s)) return "Rechner- und Domänennamen gehen nicht ins Web.";
+  if (/\\|\/\/|(^|\s)~?\/|^[a-z]:\//i.test(s)) return "Pfade gehen nicht ins Web."; // «TCP/IP» oder «CI/CD» bleiben erlaubt
+  // Rechner- und Domänennamen: bekannte Endung (gross oder klein) oder klein geschrieben mit zwei Punkten. Erlaubt bleiben «Node.js»,
+  // «ASP.NET», «.NET 8», «System.Net.Http» und Versionsnummern wie «7.4.1».
+  const host = s.replace(/\b(ASP|ADO|VB)\.NET\b/gi, "$1 NET");
+  if (new RegExp(`(^|[\\s("'])[\\p{L}\\d-]+(\\.[\\p{L}\\d-]+)*\\.(${HOST_END})(?=$|[\\s/:),;!?"']|\\.(?:$|\\s))`, "iu").test(host)
+    || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]*\p{Ll}[\p{Ll}\d-]*){2,}(?=$|[\s/.,;:)])/u.test(host)) return "Rechner- und Domänennamen gehen nicht ins Web.";
   if (/^[\d\s.,'’:/()+-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";
   return "";
 }
