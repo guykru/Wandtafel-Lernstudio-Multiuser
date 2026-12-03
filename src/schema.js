@@ -60,6 +60,7 @@ export function realDay(v, { future = false } = {}) {
 
 // «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» und Website-Lektionen zählen nie dazu;
 // sonst braucht es eine eigene Unterlage oder mindestens eine Quelle, die als Beleg zählt (wie validateLesson).
+export const isVerifiedDoc = (l) => l?.sourceType === "document" && /^\d{4}-\d{2}-\d{2}$/.test(l?.verifiedAt ?? ""); // eigene Unterlage, mit der Recherche geprüft: zählt als recherchiert
 export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true && l.sourceType !== "website"
   && Array.isArray(l.steps) && l.steps.length > 0 && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.slice(0, 30).some((x) => isProof(x) && x?.check !== true))); // Quellen einer Prüfung belegen nur Probleme und Praxis, nicht die Schritte (Prüfung 15)
 
@@ -266,6 +267,34 @@ export function cleanImage(raw) {
   return { assetId: raw.assetId, alt: str(raw.alt), spots };
 }
 
+// Suchbegriffe für die Prüfung einer eigenen Unterlage (3.12.2026): nur sie gehen ins Web. Leer = gültig, sonst der Grund.
+// Vollbreite und andere Varianten werden zu gewöhnlichen Zeichen, unsichtbare und Richtungszeichen fallen weg:
+// geprüft und gesendet wird genau, was der Dialog zeigt (Prüfer 3.12.2026).
+// Unsichtbar: alle Formatzeichen (auch Tag-Zeichen U+E0000\u2026), dazu F\u00FCllzeichen und der Grapheme Joiner. \u2122 \u00AE \u00A9 fallen vorher weg (NFKC machte aus \u2122 \u00ABTM\u00BB).
+export const normTerm = (t) => (typeof t === "string" ? t.replace(/[\u2122\u00AE\u00A9\u2120]/gu, "").normalize("NFKC").replace(/[\u3002\uFF61]/gu, ".").replace(/[\p{Cf}\u034F\u115F\u1160\u3164\uFFA0]/gu, "").replace(/[ \t]+/g, " ").trim() : "");
+const HOST_END = "gmbh|ag|local|lan|intern|internal|corp|home|ch|swiss|zuerich|de|at|li|fr|it|eu|uk|nl|be|es|se|dk|no|fi|pl|cz|us|co|com|net|org|gov|edu|int|io|cloud|online|site|biz|info";
+export function termProblem(t) {
+  const s = normTerm(t);
+  if (!s) return "Der Begriff ist leer.";
+  if (/[\r\n\u0085\u2028\u2029]/.test(t)) return "Ein Begriff steht auf einer Zeile.";
+  if (s.length > 60) return "Ein Begriff hat höchstens 60 Zeichen.";
+  if (/:\/\/|(^|\s)www\.|@/i.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web.";
+  if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)) return "IP-Adressen gehen nicht ins Web.";
+  if (/\\|\/\/|(^|\s)~?\/|^[a-z]:\//i.test(s)) return "Pfade gehen nicht ins Web."; // «TCP/IP» oder «CI/CD» bleiben erlaubt
+  // Rechner- und Domänennamen: bekannte Endung (gross oder klein) oder klein geschrieben mit zwei Punkten. Erlaubt bleiben «Node.js»,
+  // «ASP.NET», «.NET 8», «System.Net.Http» und Versionsnummern wie «7.4.1».
+  const host = s.replace(/\b(ASP|ADO|VB)\.NET\b/gi, "$1 NET").replace(/\bSystem\.(IO|Net)\b/g, "System $1").replace(/\bSocket\.IO\b/g, "Socket IO").replace(/\s*[[(]\.[\])]\s*/g, "."); // «firma[.]ch» zählt als Punkt
+  if (new RegExp(`(^|[\\s("'])[\\p{L}\\d-]+(\\.[\\p{L}\\d-]+)*\\.(${HOST_END})(?=$|[\\s/:),;!?"']|\\.(?:$|\\s))`, "iu").test(host)
+    || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]*\p{Ll}[\p{Ll}\d-]*){2,}(?=$|[\s/.,;:)])/u.test(host)) return "Rechner- und Domänennamen gehen nicht ins Web.";
+  if (/^[\d\s.,'’:/()+-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";
+  return "";
+}
+export const cleanTerms = (list) => { const seen = new Set(), out = [];
+  for (const t of arr(list)) { if (termProblem(t)) continue; const s = normTerm(t), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
+  return out; };
+// Form der veralteten Stellen an der Lektion (die Prüfung gegen Schritte und Quellen macht verify.js beim Übernehmen).
+const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && str(x.note).trim() && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000).slice(0, 12)
+  .map((x) => ({ step: x.step, find: plain(str(x.find)).trim().slice(0, 200), now: plain(str(x.now)).trim().slice(0, 200), note: plain(str(x.note)).trim().slice(0, 500), ...(typeof x.element === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.element) ? { element: x.element } : {}), url: x.url, ...(x.hidden === true ? { hidden: true } : {}) }));
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 // Auch auf ungeprüften Lektionen (Sicherung, Löschen): nur Kennungen, die cleanImage erlaubt (Sicherheit, Prüfung 7: kein "../../x?a=1")
 export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).map((st) => st?.image?.assetId).filter((id) => typeof id === "string" && ASSET_ID.test(id)))];
@@ -405,6 +434,8 @@ export function validateLesson(raw) {
     asOf: realDay(r.asOf) ? r.asOf : "",
     // Wann «Aktuelle Probleme» und «In der Praxis» zuletzt für sich geprüft wurden (Teil-Aktualisierung)
     checkedAt: realDay(r.checkedAt) ? r.checkedAt : "",
+    // Prüfung einer eigenen Unterlage (3.12.2026): veraltete Stellen, Datum und die bestätigten Suchbegriffe
+    outdated: cleanOutdatedShape(r.outdated), verifiedAt: realDay(r.verifiedAt) ? r.verifiedAt : "", verifyTerms: cleanTerms(r.verifyTerms),
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     // «nicht belegt» trägt keine Quellen. Gesperrte Adressen bleiben sichtbar, zählen aber nicht als Beleg (bei einer Website-Lektion ist die Seite selbst die Quelle).
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {

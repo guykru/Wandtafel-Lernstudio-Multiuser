@@ -80,7 +80,7 @@ export function sheetPart(ctx, lesson, id) {
       } }),
       h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
         if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
-        const L = Object.fromEntries(Object.entries({ steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE }).map(([k, v]) => [k, translator.text(v)]));
+        const L = Object.fromEntries(Object.entries({ outdated: "Seit der Unterlage geändert", steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE }).map(([k, v]) => [k, translator.text(v)]));
         try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage, extrasOf(id)) }); sheetMsg.textContent = "Spickzettel übergeben."; }
         catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
       } }),

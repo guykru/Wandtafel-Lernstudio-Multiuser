@@ -63,7 +63,7 @@ Ohne `mcp` und den geplanten Task funktioniert die App trotzdem; es fehlen dann 
 
 ## Schritt 2: Geplanten Task anlegen (für recherchierte Lektionen)
 
-Der Task arbeitet die Warteschlange ab: «Gründlich recherchieren», Websites und PDFs. Schreib Claude:
+Der Task arbeitet die Warteschlange ab: «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», die Prüfung eigener Unterlagen (Auftrag «verify», seit 3.12.2026), Websites und PDFs. Schreib Claude:
 
 > Führe im Repository `node task/build-prompt.js <slug>` aus, mit dem slug meiner App, und lege mit dem ausgegebenen Text einen geplanten Task «Wandtafel Warteschlange» an. Er soll nur von Hand laufen (Zeitplan `CRON_TZ=Europe/Zurich 0 0 29 2 *`, Modell Opus 5.5) und ohne Rückfragen arbeiten.
 
@@ -108,6 +108,7 @@ Deine Lektionen bleiben dabei erhalten. In der App lädt «Einstellungen» → �
 - Die App läuft nur innerhalb von Claude. Wer sie nutzt, braucht ein eigenes Claude-Konto; die Nutzung zählt gegen das eigene Kontingent.
 - Teilst du deine Kopie über «Share», sehen andere deine Lektionen, können aber keine eigenen speichern. Sie können dabei auch deine Einstellungen (inklusive Profil und Interessen), die Warteschlange und die ID des geplanten Tasks lesen. Teile die Kopie deshalb nur mit Personen, denen du das zeigen willst. Für eigenes Lernen braucht jede Person ihre eigene Kopie.
 - Bilder aus Hersteller-Dokumentationen lassen sich nicht automatisch holen. Eigene Screenshots funktionieren.
+- Prüfung eigener Unterlagen: Ins Web gehen nur die Suchbegriffe, die du im Dialog bestätigst. Das regelt der Task-Text (Anweisung an den Task) zusammen mit der Prüfung der Begriffe in der App; eine technische Sperre des Webzugriffs gibt es nicht. Ein Task mit älterem Text kennt den Auftrag «verify» nicht: Nach einem Update den Task-Text neu erzeugen (Schritt 2) und den Task aktualisieren.
 
 ## Für Entwickler
 

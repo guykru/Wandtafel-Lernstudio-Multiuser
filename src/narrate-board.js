@@ -103,7 +103,9 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
     for (const { id: x, at, len } of L.links) for (let j = at; j < at + len; j++) tint.set(j, plan.tints.get(x));
     const target = boxes.get(id);
     const seen = (x) => visible(byId(svg, x));
-    const others = [...[...boxes].filter(([x, b]) => x !== id && b.type !== "group" && seen(x)).map(([, b]) => b), ...[...arrows].filter(([x]) => seen(x)).flatMap(([, parts]) => parts)];
+    // dazu Flächen, die ein Zusatz an der Tafel meldet (data-avoid="x y w h", z. B. «heute: …» einer veralteten Stelle), solange ihr Element sichtbar ist
+    const extra = [...svg.querySelectorAll("[data-avoid]")].filter((n) => visible(n.closest("[data-el]"))).map((n) => { const [x, y, w, h] = n.getAttribute("data-avoid").split(" ").map(Number); return { x, y, w, h }; }).filter((r) => [r.x, r.y, r.w, r.h].every(Number.isFinite));
+    const others = [...[...boxes].filter(([x, b]) => x !== id && b.type !== "group" && seen(x)).map(([, b]) => b), ...[...arrows].filter(([x]) => seen(x)).flatMap(([, parts]) => parts), ...extra];
     // Grösse wählen: die erste, die frei Platz findet; sonst die mit der kleinsten Überdeckung. Zu viele Zeilen werden mit «…» gekürzt.
     let pick = null;
     for (const [i, S] of SIZES.entries()) {

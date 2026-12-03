@@ -10,7 +10,7 @@ const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false, stepwise: stepwiseAtStart = false, busy = () => false, onHold = () => {},
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
-  narration = () => "classic", chalk, tr = (t) => t }) { // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
+  narration = () => "classic", chalk, tr = (t) => t, decorate = () => {} }) { // decorate(i): Markierungen an Tafel und Text, bevor der Erzählmodus den Text in Wörter zerlegt (verify-view.js) // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
   let ended = false, heard = false, stepwise = !!stepwiseAtStart; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
@@ -106,6 +106,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     const isImage = draw(step);
     if (start > 0 && !isImage) for (const l of step.lines.slice(0, start)) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // Zeile für Zeile, damit die Reihenfolge von Zeigen und Verblassen stimmt
     const lost = showLines(step);
+    decorate(index);
     narr.prepare(step, drawn.elements, isImage);
     if (start > 0) narr.quiet(start);
     if (start === 0) onLine(index, -1, step.lines.length);
@@ -173,6 +174,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     for (const l of step.lines) { revealQuiet(svg, l.reveal); playAnim(svg, l.anim, { quiet: true }); } // geerbte Zustände hat draw() schon gesetzt
     pointAt(svg, null);
     const lost = showLines(step);
+    decorate(index);
     narr.prepare(step, drawn.elements, !!step.image && !!imageEl); narr.quiet(step.lines.length);
     renderDemo(demoEl, step.demo, { onHighlight: (ids) => highlight(svg, ids) }); if (step.demo) demoExtra(demoEl, step); demoShown = index;
     speaking = false; finished = true;

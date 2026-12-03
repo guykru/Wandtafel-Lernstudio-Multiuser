@@ -7,6 +7,7 @@ export function stepMap(oldSteps, newSteps) {
   const used = new Set(), to = Array.isArray(newSteps) ? newSteps : [];
   return (Array.isArray(oldSteps) ? oldSteps : []).map((s) => { const k = stepKey(s), j = to.findIndex((n, x) => !used.has(x) && stepKey(n) === k); if (j < 0) return null; used.add(j); return j; });
 }
+const canonOf = (v) => JSON.stringify(v ?? null);
 export function createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
   // Was die Wandtafel von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
@@ -42,11 +43,14 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           // In die offene Lektion schreiben statt sie zu ersetzen: andere Ansichten und spätere eigene Änderungen arbeiten mit demselben Stand weiter.
           // Nur die Anleitung «In der Praxis» ist neu (in einem anderen Fenster erzeugt): das ist keine Prüfung.
           const onlyGuide = sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideOf(open.lesson);
-          Object.assign(open.lesson, { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt });
-          const done = onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
+          const plain = (list) => JSON.stringify((list ?? []).map(({ hidden, ...x }) => x)); // Stellen ohne das Ausblenden
+          const verified = fresh.verifiedAt !== (open.lesson.verifiedAt ?? "") || canonOf(fresh.verifyTerms) !== canonOf(open.lesson.verifyTerms ?? []) || plain(fresh.outdated) !== plain(open.lesson.outdated); // auch eine Neuprüfung am selben Tag mit denselben Begriffen // eine neue Prüfung der Unterlage, kein blosses Ausblenden
+          const onlyHidden = !verified && sideOf({ ...fresh, outdated: open.lesson.outdated }) === sideOf(open.lesson); // ein Hinweis wurde in einem anderen Fenster aus- oder eingeblendet
+          Object.assign(open.lesson, { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms });
+          const done = onlyHidden ? "" : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
           if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
-            if (open.canRefresh?.() === false) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`);
+            if (open.canRefresh?.() === false) { if (done) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`); }
             else { const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
           }
         }

@@ -268,7 +268,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
-  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? ""]); // was eine Teil-Aktualisierung ändert
+  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? []]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
   const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
@@ -437,7 +437,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove() }), watchFailed);
   store.watchQueue((list) => {
     state.queue = list;
-    if (list.some((q) => q.type === "check" && q.status === "done")) store.applyChecks().catch(() => {});
+    if (list.some((q) => ["check", "verify"].includes(q.type) && q.status === "done")) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
     drain.update();
     state.current?.updateResearch?.(); state.taskBox?.refresh(); // Einstellungen → Recherche-Task: Zähler

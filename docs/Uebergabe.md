@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, Prüfung 16 (PR 102) veröffentlicht; als Nächstes setzt Claude Code die Recherche für eigene Unterlagen um. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, Recherche für eigene Unterlagen (PR 104) auf `main` zusammengeführt, noch nicht veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,18 @@ Stand: 3.12.2026, Prüfung 16 (PR 102) veröffentlicht; als Nächstes setzt Clau
 
 ## Stand
 
-- `main` nach PR 102 (Prüfung 16). Veröffentlicht ist Version `1796300080-4042` (PR 102). Tests beim Veröffentlichen: 1826 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
-- Tests: 1826 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 104 (Recherche für eigene Unterlagen). Veröffentlicht ist noch Version `1796300080-4042` (PR 102).
+- Tests: 1879 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 102 (Prüfung 16) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796300080-4042`): 22 Dateien aus `src/` (neu `src/content-lang.js`) und `styles.css`, ermittelt mit `git diff --name-only b93e895..0ef23f2 -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Projekt-Dokumente angeglichen.
+- **Veröffentlichen: PR 104** (Recherche für Lektionen aus eigenen Unterlagen, 3.12.2026).
+  - Geänderte Dateien (20, ermittelt mit `git diff --name-only da1c9d4..<Merge von PR 104> -- src styles.css index.html vendor`): neu `src/verify.js` und `src/verify-view.js`; geändert `src/app.js`, `src/branch-view.js`, `src/i18n-en.js`, `src/lesson-parts.js`, `src/lesson-regen.js`, `src/lesson-view.js`, `src/listview.js`, `src/map-view.js`, `src/map.js`, `src/narrate-board.js`, `src/narrate.js`, `src/player.js`, `src/research-progress.js`, `src/schema.js`, `src/sheet.js`, `src/store.js`, `src/sync.js`, `styles.css`. Keine neuen Berechtigungen.
+  - **Geplanter Task:** `trig_01SsHqvTyHF6WwJgvdBoimss` braucht den neuen Text aus `task/queue-prompt.md` (Absatz `"verify"`; beim Erzeugen mit `node task/build-prompt.js <slug>` den Slug der App einsetzen). Bei `update_trigger` das Modell `claude-opus-5-5` mitgeben. Ohne neuen Text endet jede Prüfung einer Unterlage mit einem Fehler oder wird falsch bearbeitet.
+  - Danach die Projekt-Dokumente aus `docs/Neuerungen-2.md`, `docs/Stand-und-Bedienung.md` und dieser Datei angleichen.
+- Vorher: PR 102 (Prüfung 16) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796300080-4042`): 22 Dateien aus `src/` (neu `src/content-lang.js`) und `styles.css`, ermittelt mit `git diff --name-only b93e895..0ef23f2 -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Projekt-Dokumente angeglichen.
 - Vorher veröffentlicht: PR 98 (PDF-Import, Version `1796297492-3499`).
 - Noch offen: Guy liest in der echten Seite ein PDF ein; der Text muss ankommen. Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
@@ -35,6 +39,14 @@ Stand: 3.12.2026, Prüfung 16 (PR 102) veröffentlicht; als Nächstes setzt Clau
 - Messskripte von Prüfung 15 (nicht im Repository): Menü «Mehr» über 600–1300 px, Ablauf-Punkt im Rahmen bei 390 px, keine Bewegung in der Pause bzw. in den ruhigen Modi.
 
 ## Offene Punkte für Guy
+
+- **Eigene Unterlagen prüfen (PR 104), nicht im Design geregelt, so umgesetzt – bitte bestätigen oder ändern:**
+  - Ausgeblendete Stellen bleiben im Kopf sichtbar («(ausgeblendet)», «Wieder einblenden») und zählen in «N Stellen veraltet» mit; Schrittliste, Kasten, Spickzettel und Wandtafel («N veraltet») lassen sie weg.
+  - Datum im Abzeichen im Format der App («geprüft am 03.12.2026»).
+  - Der Auftrag trägt kein `topic`; die Warteschlange zeigt «Unterlage prüfen: <Titel>» aus der Lektion auf dem Gerät.
+  - Begriffsprüfung sperrt auch öffentliche Domänen als Begriff («Office.com», «nuget.org», «k8s.io»); stattdessen «Office 365» o. ä. eingeben. Nicht erkannt: Leerzeichen vor dem Punkt («firma .ch»).
+  - Nach dem Anhängen einer Abzweigung bleibt «Aktualisieren» verborgen (Design: nur ohne Abzweigungen); die bisherigen Stellen bleiben und wandern mit.
+  - In der echten App ungeprüft: der Lauf des Tasks mit `verify` (erst nach dem neuen Task-Text möglich).
 
 - Diese Abschnitte («Hinweise für Prüfungen», «Offene Punkte für Guy») fielen am 3.12.2026 mit «Übergabe: PR 98 veröffentlicht» weg, wohl versehentlich; mit Prüfung 16 (PR 102) unverändert wiederhergestellt.
 
@@ -55,7 +67,9 @@ Siehe «Neuerungen 2», Abschnitt «Prüfung 16». Vorschläge für sichtbare Ne
 - «Neu erzeugen» / «Gründlich recherchieren»: in der Rückfrage die Sprache der Lektion wählbar machen (heute bleibt sie immer).
 - Probehören: ein «Stopp» bzw. «spielt …»-Zustand; bei einer abgelehnten Stimme ihren Namen im Hinweis nennen.
 
-## Danach: Recherche für Lektionen aus eigenen Unterlagen (Auftrag Guy an Claude Code, 3.12.2026)
+## Erledigt: Recherche für Lektionen aus eigenen Unterlagen (PR 104, 3.12.2026; Auftrag Guy an Claude Code)
+
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 2», Abschnitt «Eigene Unterlagen mit der Recherche prüfen». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben.
 

@@ -50,7 +50,7 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
   const keep = h("button", { type: "button", class: "primary", "data-act": "branch-keep", text: "Als Abzweigung anhängen", onclick: async () => {
     if (keep.disabled) return;
     // Wartet eine Recherche, ersetzt der Task die ganze Lektion: die Abzweigung ginge verloren (wie beim Bild; Prüfung 16)
-    const wait = ctx.pendingFor?.(cur.id); if (wait && wait.type !== "check") { say("Für diese Lektion läuft eine Recherche, sie ersetzt die Lektion. Speichere die Antwort stattdessen als Notiz."); return; }
+    const wait = ctx.pendingFor?.(cur.id); if (wait && wait.type !== "check" && wait.type !== "verify") { say("Für diese Lektion läuft eine Recherche, sie ersetzt die Lektion. Speichere die Antwort stattdessen als Notiz."); return; }
     keep.disabled = true; cur.draft = null;
     // Solange gespeichert wird, gilt die Antwort als angehängt: «Verwerfen» und «Als Notiz speichern» sind gesperrt (Prüfung 13: sonst hiess es «verworfen», gespeichert war sie trotzdem).
     const others = [...keep.parentNode.querySelectorAll("button")].filter((b) => b !== keep && !b.disabled); for (const b of others) b.disabled = true;

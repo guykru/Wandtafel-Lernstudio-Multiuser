@@ -59,7 +59,7 @@ export function planStep(step, elements) {
 function wrapWords(p, words) {
   const doc = p.ownerDocument;
   const walker = doc.createTreeWalker(p, 4); // nur Textknoten
-  const nodes = []; for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+  const nodes = []; for (let n = walker.nextNode(); n; n = walker.nextNode()) if (!n.parentElement?.closest?.("[data-extra]")) nodes.push(n); // eingefügte Zusätze wie «veraltet» sind keine gesprochenen Wörter
   const spans = words.map(() => []);
   // Nur der Kern eines Worts kommt in den span: Satzzeichen, Anführungszeichen und Klammern davor und danach bleiben
   // gewöhnlicher Text (sonst trug «Wahrnehmung.» den Unterstrich bis über den Punkt). Ein Wort nur aus Zeichen bleibt ganz.

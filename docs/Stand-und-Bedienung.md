@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 3.12.2026 (zuletzt: Prüfung 16, PR 102). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 3.12.2026 (zuletzt: eigene Unterlagen mit der Recherche prüfen, PR 104). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -243,6 +243,15 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 - Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Recherche-Task», und das Fenster kann den Connector «Claude Code Remote» erreichen.
 - Teil-Aktualisierung: Der Task recherchiert nur «Aktuelle Probleme» und «In der Praxis». Schritte, Bilder und Fortschritt bleiben. Das Ergebnis bleibt in der Warteschlange, bis es in der Lektion steht.
 - Die Anzeige «nächster Lauf» stimmt auch in den Nächten der Zeitumstellung.
+
+### Eigene Unterlage mit der Recherche prüfen (seit 3.12.2026, PR 104, Variante B)
+
+- **Wo:** Eine Lektion aus einer eigenen Unterlage (Text oder PDF, ohne eigene Bilder und ohne Abzweigungen) zeigt «Gründlich recherchieren», nach einer Prüfung «Aktualisieren».
+- **Dialog «Unterlage mit Recherche prüfen»:** «Das bleibt» (Schritte, Texte, Tafelbilder), «Das kommt dazu» (Abgleich mit Hersteller-Quellen, veraltete Stellen, aktuelle Probleme, «In der Praxis», Quellen) und «Das geht ins Web: nur diese Suchbegriffe». Claude schlägt die Begriffe vor (bei einer erneuten Prüfung stehen die letzten da). Begriffe lassen sich entfernen und ergänzen (höchstens 8, je höchstens 60 Zeichen, eine Zeile). Abgelehnt werden Adressen, E-Mail-Adressen, IP-Adressen und reine Zahlen. «Recherche starten» legt den Auftrag an und startet den Task (braucht Claude-Kontingent); Escape oder «Abbrechen» schliesst, der Fokus geht zurück auf den Knopf.
+- **Ergebnis:** Abzeichen «Eigene Unterlage · geprüft am …». Im Kopf «N Stellen veraltet» (aufklappbar; je Stelle ein Sprung «Schritt N: alt → neu») oder «Keine veraltete Stelle gefunden». In der Schrittliste «veraltet» am betroffenen Schritt. Beim Schritt unter der Tafel der Kasten «Seit deiner Unterlage geändert» (In der Unterlage / Heute / Begründung / Quelle) mit «Hinweis ausblenden»; an der Tafel ein gestrichelter Rahmen mit «heute: …»; im Text die Stelle gestrichelt unterstrichen, dahinter «veraltet» (wird nicht vorgelesen). Die Lektion selbst ändert sich nicht, der Fortschritt bleibt.
+- **Ausblenden:** «Hinweis ausblenden» entfernt die Markierungen dieses Schritts; im Kopf bleibt die Stelle mit «(ausgeblendet)» und «Wieder einblenden». Der Spickzettel zeigt am Schluss «Seit der Unterlage geändert» ohne ausgeblendete Stellen.
+- **Wandtafel:** Eine geprüfte Unterlage hat den gelben Rahmen (zählt in der Legende und in der Liste als «Recherchiert») und unter dem Blatt-Symbol «N veraltet».
+- **Grenze der Vertraulichkeit:** Kein Satz der Unterlage geht in den Auftrag, nur die bestätigten Suchbegriffe. Dass der Task die Unterlage nicht ins Web trägt, sichern zwei Dinge: die Anweisung im Task-Text («verify»: nur mit den Begriffen suchen, nichts aus der Lektion zitieren) und die Begriffsprüfung in der App. Eine technische Sperre gibt es nicht: Der Task kann die Lektion in der Datenbank lesen, um die Stellen zu vergleichen. Wer eine Unterlage gar nicht mit Claude teilen will, prüft sie nicht.
 
 ## Stimme
 

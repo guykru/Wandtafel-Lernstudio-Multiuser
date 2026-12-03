@@ -88,3 +88,16 @@ test("calm und «Bewegung reduzieren»: im CSS keine Übergänge und Animationen
   assert.match(css, /svg\.board\[data-narr="calm"\][^{]*\*[^{]*\{[^}]*animation:\s*none !important;[^}]*transition:\s*none !important/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{[^\n]*svg\.board \*[^\n]*animation: none !important; transition: none !important/);
 });
+test("calm: die Notiz weicht Flächen mit data-avoid aus (Kreide-Notiz «heute: …» einer veralteten Stelle, Messung in Chrome 3.12.2026)", async () => {
+  const { svg, player, timer, next } = setupNarr({ mode: "calm" });
+  player.go(0); await tick();
+  const b = rectOf(el(svg, "b").querySelector("rect.stroke"));
+  const avoid = { x: b.x - 20, y: b.y + b.h + 6, w: b.w + 40, h: 30 };
+  const t = svg.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "text");
+  t.setAttribute("data-avoid", `${avoid.x} ${avoid.y} ${avoid.w} ${avoid.h}`); el(svg, "b").appendChild(t);
+  timer.advance(250); await next(); timer.advance(900);
+  assert.match(note(svg).querySelector("text").textContent, /Host Pool/);
+  const paper = rectOf(note(svg).querySelector("rect.narr-paper"));
+  assert.equal(overlap(paper, avoid), false, JSON.stringify({ paper, avoid }));
+  assert.equal(overlap(paper, b), false);
+});

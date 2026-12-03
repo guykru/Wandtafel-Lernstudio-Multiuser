@@ -15,9 +15,12 @@ export function sheetData(lesson, extras = null) {
   const terms = (lesson.terms ?? []).map((t) => ({ term: String(t.term ?? ""), hint: String(t.hint ?? "") }));
   const issues = (lesson.issues ?? []).map((x) => ({ title: String(x.title ?? ""), text: String(x.text ?? "") }));
   const pr = lesson.practice ?? {};
+  // Prüfung einer eigenen Unterlage: veraltete Stellen ohne ausgeblendete (3.12.2026)
+  const outdated = (Array.isArray(lesson.outdated) ? lesson.outdated : []).filter((x) => x && x.hidden !== true && Number.isInteger(x.step) && lesson.steps?.[x.step - 1])
+    .map((x) => ({ step: stepLabel(lesson, x.step - 1), find: String(x.find ?? ""), now: String(x.now ?? ""), note: String(x.note ?? "") }));
   const practice = { requirements: (pr.requirements ?? []).map(String), pitfalls: (pr.pitfalls ?? []).map((x) => ({ symptom: String(x.symptom ?? ""), cause: String(x.cause ?? ""), fix: String(x.fix ?? "") })),
     guide: (pr.guide ?? []).map((g) => ({ title: String(g.title ?? ""), action: String(g.action ?? ""), check: String(g.check ?? ""), commands: (g.commands ?? []).map((c) => String(c.code ?? "")) })) };
-  return { fromSource: ["website", "document"].includes(lesson.sourceType), title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, notes, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
+  return { outdated, fromSource: ["website", "document"].includes(lesson.sourceType), title: String(lesson.title ?? ""), asOf: String(lesson.asOf ?? ""), steps, commands, terms, issues, practice, notes, hasPractice: !!(practice.requirements.length || practice.pitfalls.length || practice.guide.length) };
 }
 
 export function buildSheet(doc, lesson, extras = null) {
@@ -98,6 +101,13 @@ export function buildSheet(doc, lesson, extras = null) {
       row.appendChild(el("p", "meta", n.question)); row.appendChild(el("p", "", n.answer)); box.appendChild(row);
     }
   }
+  if (d.outdated.length) {
+    const box = part("sheet-outdated", "Seit der Unterlage geändert");
+    for (const x of d.outdated) {
+      const p = el("p"); p.appendChild(doc.createTextNode(`Schritt ${x.step}: `));
+      const t = el("span", "", `${x.find} → ${x.now}${x.note ? ". " + x.note : ""}`); t.setAttribute("translate", "no"); p.appendChild(t); box.appendChild(p);
+    }
+  }
   return root;
 }
 
@@ -117,7 +127,7 @@ function stepsHtml(steps) {
   return steps.length ? `${out}${open ? "</ul>" : ""}</li>` : "";
 }
 export function sheetHtml(lesson, labels = {}, lang = "de", extras = null) {
-  const L = { steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE, ...labels };
+  const L = { outdated: "Seit der Unterlage geändert", steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE, ...labels };
   const d = sheetData(lesson, extras);
   const warn = (code) => (riskyCommand(code) ? `<p><strong>${esc(L.risk)}</strong></p>` : ""), source = d.fromSource ? `<p class="m">${esc(L.fromSource)}</p>` : ""; // Prüfhinweis und Warnung wie in der App
   const out = [`<!DOCTYPE html><html lang="${lang === "en" ? "en" : "de"}"><head><meta charset="utf-8"><title>${esc(d.title)}</title>`,
@@ -134,6 +144,7 @@ export function sheetHtml(lesson, labels = {}, lang = "de", extras = null) {
     if (d.practice.guide.length) out.push(`<p class="m">${esc(L.guide)}</p>${d.practice.guide.some((g) => g.commands.length) ? source : ""}<ol>${d.practice.guide.map((g) => `<li><strong>${esc(g.title)}</strong><p>${esc(g.action)}</p>${g.commands.map((c) => `${warn(c)}<pre>${esc(c)}</pre>`).join("")}${g.check ? `<p>✓ ${esc(g.check)}</p>` : ""}</li>`).join("")}</ol>`);
   }
   if (d.notes.length) out.push(`<h2>${esc(L.notes)}</h2>${d.notes.map((n) => `<p class="m">${esc(n.question)}</p><p>${esc(n.answer)}</p>`).join("")}`);
+  if (d.outdated.length) out.push(`<h2>${esc(L.outdated)}</h2>${d.outdated.map((x) => `<p>${esc(L.step)} ${esc(x.step)}: ${esc(x.find)} → ${esc(x.now)}${x.note ? ". " + esc(x.note) : ""}</p>`).join("")}`);
   out.push("</body></html>");
   return out.join("");
 }
