@@ -46,6 +46,7 @@ svg.board { --surface: var(--board); }
 :root.focus-mode svg.board { --surface: var(--page); } /* Vollbild: Tafeln und Mini-Tafeln liegen auf der Seite (Prüfer) */
 :root.focus-mode[data-theme="flexunite"] svg.board:not(.mini) { --surface: var(--board); } /* eigener Verlauf */
 svg.board text.halo { stroke: var(--halo, var(--surface)); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+svg.board text.halo.tab { stroke-width: 8px; } /* Reiter (Teil 3): unterbricht die gestrichelte Linie auch zwischen den Buchstaben */
 svg.board .el-box { --halo: var(--box-halo, var(--surface)); }
 svg.board .el-box.state-on, svg.board .el-group.state-on { --halo: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
 svg.board .el-box.what-down, svg.board .el-box.chk-bad, svg.board .el-group.chk-bad { --halo: color-mix(in srgb, var(--warn) 18%, var(--surface)); } /* nur wo eine getönte Fläche liegt (Prüfer) */

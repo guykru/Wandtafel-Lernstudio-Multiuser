@@ -30,7 +30,7 @@ export function arrowBoxes(elements) {
   const { arrows } = layoutScene({ elements });
   return new Map(arrows.map((a) => {
     const parts = [{ x: Math.min(a.x1, a.x2) - 4, y: Math.min(a.y1, a.y2) - 4, w: Math.abs(a.x2 - a.x1) + 8, h: Math.abs(a.y2 - a.y1) + 8 }];
-    if (a.label) { const w = String(a.label).length * 9 + 12; parts.push({ x: (a.x1 + a.x2) / 2 - w / 2, y: (a.y1 + a.y2) / 2 - 30, w, h: 28 }); }
+    if (a.label) { const w = String(a.label).length * 9 + 12, x = a.anchor === "start" ? a.lx - 6 : a.anchor === "end" ? a.lx - w + 6 : a.lx - w / 2; parts.push({ x, y: a.ly - 22, w, h: 28 }); } // wo die Beschriftung wirklich steht (scene.js, Teil 3)
     return [a.id, parts];
   }));
 }

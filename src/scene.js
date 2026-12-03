@@ -51,6 +51,7 @@ function nestGroups(boxes) {
 
 // Beschriftung der Rahmen (Design «Beschriftung von Rahmen», Teil 1 und 2, 3.12.2026). Rein rechnerisch, gleiche Szene → gleiches Ergebnis.
 // A: linksbündig in der breitesten freien Lücke des Bands oben im Rahmen. B: oben links, was ganz im Rahmen oben beginnt, rückt 26 px tiefer.
+const TAB = 12, GAP = 2; // Reiter: geschätzte halbe Höhe, Abstand zu Nachbarn
 const NEST = 6, BAND = 30, INSET = 16, DROP = 26, BASE = 28, TITLE_SCALE = 20 / 24;
 const minWidth = (text) => estWidth(text) * TITLE_SCALE * MIN_FIT; // Mindestgrösse, wie fitFactor sie zulässt
 const across = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w;
@@ -75,9 +76,26 @@ function placeTitles(boxes) {
     const fits = ([a, b]) => b - a - 2 * INSET >= minWidth(text);
     let best = null;
     for (const s of free([...obstacles, ...labels])) if (!best || s[1] - s[0] > best[1] - best[0]) best = s; // breiteste, bei Gleichstand die linke
-    let title;
+    let title, base = top + BASE;
     if (best && fits(best)) title = { variant: "A", x: best[0] + INSET, room: best[1] - best[0] - 2 * INSET };
-    else {
+    else if (g.parent) {
+      // Reiter (Design Teil 3): Ein innerer Rahmen ohne Lücke trägt seine Beschriftung auf der eigenen oberen Linie (Linie hinter dem Text
+      // durch den Halo unterbrochen). Er überlappt nichts: Liegt darüber eine Beschriftung oder die Linie des Eltern-Rahmens zu nah, rückt
+      // die Linie; was im Rahmen oben beginnt, rückt unter den Reiter (wie im Mockup). Keine zweite Titelzeile.
+      const old = r.y, band = (o) => o.y < old + TAB + GAP && old - TAB < o.y + o.h && across(o, r);
+      const movable = [...boxes.filter((o) => ["box", "icon", "label"].includes(o.type)), ...inner].filter((o) => across(o, r) && o.y >= old && within(o, r) && o.y < old + TAB + GAP + DROP);
+      const parts = free([...boxes.filter((o) => ["box", "icon", "label"].includes(o.type) && !movable.includes(o)).filter(band)]);
+      const s = parts.find(fits) ?? parts.reduce((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null) ?? [r.x, r.x + r.w];
+      title = { variant: "T", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };
+      const w = Math.min(title.room, estWidth(text) * TITLE_SCALE);
+      let L = Math.max(old, g.parent.b.y + GAP + TAB);
+      // Beschriftungen darüber oder auf gleicher Höhe (kreuzende Rahmen, Prüfer): die Linie rückt darunter, bis nichts mehr überlappt.
+      for (let again = true; again;) { again = false; for (const p of placed) if (p.x < title.x + w && title.x < p.x + p.w && p.base - 18 < L + TAB + GAP && L - TAB - GAP < p.base + 6) { L = p.base + 6 + GAP + TAB; again = true; } }
+      r.y = L; r.h -= L - old;
+      const d = Math.max(0, ...movable.map((o) => L + TAB + GAP - o.y));
+      for (const o of movable) { o.y += d; o.h -= d; }
+      base = L + 6;
+    } else {
       // B: Was waagrecht ganz im Rahmen liegt und im Band beginnt, rückt 26 px tiefer (ein innerer Rahmen samt Inhalt der obersten Reihe).
       // Was hinausragt oder von oben hereinragt, bleibt und bleibt Hindernis.
       const movable = obstacles.filter((o) => o.y >= top && within(o, r)), fixed = obstacles.filter((o) => !movable.includes(o));
@@ -90,9 +108,9 @@ function placeTitles(boxes) {
       title = { variant: "B", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };
     }
     let shown = text;
-    if (title.variant === "B" && minWidth(shown) > title.room) { while (shown.length > 1 && minWidth(shown + "…") > title.room) shown = shown.slice(0, -1).trimEnd(); shown += "…"; }
-    r.title = { ...title, y: top + BASE, text: shown, full: text };
-    placed.push({ x: title.x, y: top + BASE - 22, w: Math.min(title.room, estWidth(shown) * TITLE_SCALE), h: 30 });
+    if (title.variant !== "A" && minWidth(shown) > title.room) { while (shown.length > 1 && minWidth(shown + "…") > title.room) shown = shown.slice(0, -1).trimEnd(); shown += "…"; }
+    r.title = { ...title, y: base, text: shown, full: text };
+    placed.push({ x: title.x, y: base - 22, w: Math.min(title.room, estWidth(shown) * TITLE_SCALE), h: 30, base });
   }
 }
 
@@ -109,13 +127,41 @@ function edgePoints(a, b) {
     : { x1: ca.x, y1: a.y, x2: cb.x, y2: b.y + b.h };
 }
 
+// Pfeilbeschriftung (Design Teil 3): mittig auf dem Pfeil, wenn sie dort nichts berührt. Sonst bei waagrechten Pfeilen über den Kästen
+// (Unterkante 8 px über dem höheren), sonst darunter; bei senkrechten rechts der Linie und der beiden Kästen, sonst links davon. Nie über ein Element, eine Rahmen- oder Pfeilbeschriftung, nie über den Rand. Findet sich nichts: wie bisher (Grenze).
+const ARROW_SCALE = 18 / 24, LABEL_GAP = 8;
+const labelRect = (c, w) => ({ x: c.anchor === "start" ? c.lx : c.anchor === "end" ? c.lx - w : c.lx - w / 2, y: c.ly - 18, w, h: 24 }); // gemessen im Chrome (Kreide 18 px)
+const touches = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+function placeArrowLabels(boxes, arrows) {
+  const taken = [...boxes.filter((b) => b.type !== "group"),
+    ...boxes.filter((b) => b.type === "group" && b.title?.text).map((b) => ({ x: b.title.x, y: b.title.y - 18, w: Math.min(b.title.room, estWidth(b.title.text) * TITLE_SCALE), h: 24 }))];
+  for (const a of arrows) {
+    const mx = (a.x1 + a.x2) / 2, my = (a.y1 + a.y2) / 2, mid = { lx: mx, ly: my - 8, anchor: "middle" };
+    if (!a.label) { Object.assign(a, mid); continue; }
+    const w = estWidth(String(a.label).slice(0, 24)) * ARROW_SCALE, A = a.from, B = a.to;
+    const ok = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)); };
+    const cands = [mid];
+    if (Math.abs(B.x + B.w / 2 - A.x - A.w / 2) >= Math.abs(B.y + B.h / 2 - A.y - A.h / 2)) { // Richtung wie edgePoints (Mittelpunkte)
+      cands.push({ lx: mx, ly: Math.min(A.y, B.y) - LABEL_GAP - 6, anchor: "middle" }, { lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + LABEL_GAP + 18, anchor: "middle" });
+    } else {
+      const ly = my + 6;
+      cands.push({ lx: Math.max(mx, A.x + A.w, B.x + B.w) + LABEL_GAP, ly, anchor: "start" }, { lx: Math.min(mx, A.x, B.x) - LABEL_GAP, ly, anchor: "end" });
+    }
+    const c = cands.find(ok) ?? mid;
+    Object.assign(a, c);
+    taken.push(labelRect(c, w));
+  }
+}
+
 export function layoutScene(scene) {
   const elements = Array.isArray(scene?.elements) ? scene.elements : [];
   const boxes = elements.filter((e) => e.type !== "arrow").map((e) => ({ ...e, ...rectOf(e) }));
   placeTitles(boxes); // vor den Pfeilen: sie folgen verschobenen Kästen
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const arrows = elements.filter((e) => e.type === "arrow" && byId.has(e.from) && byId.has(e.to))
-    .map((e) => ({ id: e.id, label: e.label ?? "", ...edgePoints(byId.get(e.from), byId.get(e.to)) }));
+    .map((e) => ({ id: e.id, label: e.label ?? "", ...edgePoints(byId.get(e.from), byId.get(e.to)), from: byId.get(e.from), to: byId.get(e.to) }));
+  placeArrowLabels(boxes, arrows);
+  for (const a of arrows) { delete a.from; delete a.to; }
   return { boxes, arrows };
 }
 
@@ -255,7 +301,7 @@ export function renderScene(svg, scene) {
     g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` }));
     if (a.label) { // eigene Ebene über Kästen und Texten (sonst verdeckt die Füllung eines Kastens die Beschriftung); Klassen folgen dem Pfeil
       const lg = el(doc, "g", { class: "el-arrow-label", "data-of": a.id }); // data-of: Fahren und Klicken finden den Pfeil (elIdOf)
-      addText(doc, lg, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
+      addText(doc, lg, [String(a.label).slice(0, 24)], a.lx, a.ly, "sub", 20).setAttribute("text-anchor", a.anchor);
       arrowLabels.push([g, lg]);
     }
     svg.appendChild(g);
@@ -279,13 +325,16 @@ export function renderScene(svg, scene) {
       if (b.type === "group") {
         const T = b.title;
         if (T.text) {
-          if (T.text !== T.full) { const tip = el(doc, "title", {}); tip.textContent = T.full; g.appendChild(tip); } // gekürzt (nur Variante B): ganz im Tooltip
-          addText(doc, g, [T.text], T.x, T.y, "lbl small", 22, { room: T.room, scale: TITLE_SCALE }).setAttribute("text-anchor", "start");
+          if (T.text !== T.full) { const tip = el(doc, "title", {}); tip.textContent = T.full; g.appendChild(tip); } // gekürzt (B oder Reiter): ganz im Tooltip
+          const t = addText(doc, g, [T.text], T.x, T.y, "lbl small", 22, { room: T.room, scale: TITLE_SCALE }); t.setAttribute("text-anchor", "start");
+          if (T.variant === "T") t.classList.add("tab"); // Reiter auf der Linie: breiterer Halo unterbricht die Linie
         }
       } else {
-        const ICON = 30;
-        const shift = b.icon ? (ICON + 4) / 2 : 0;
-        const roomFor = (n) => b.h - (b.icon ? ICON + 4 : 0) - n * 24 - 12;
+        // Symbol: 30 px; ist der Kasten dafür zu niedrig (z. B. nach dem Rücken unter eine Beschriftung), kleiner, unter 16 px weggelassen (Teil 3, Chrome).
+        const fitIcon = b.icon ? Math.min(30, b.h - wrapText(b.label, maxChars).length * 24 - (b.sub ? 18 : 0) - 8) : 0;
+        const ICON = fitIcon >= 16 ? fitIcon : 0, icon = ICON ? b.icon : null;
+        const shift = icon ? (ICON + 4) / 2 : 0;
+        const roomFor = (n) => b.h - (icon ? ICON + 4 : 0) - n * 24 - 12;
         let lines = wrapText(b.label, maxChars);
         let sub = b.sub ? subLines(b.sub, b.w, roomFor(lines.length), maxChars + 4) : null;
         // Kürzt der Platz die Unterzeile, rückt eine zweizeilige Beschriftung auf eine (kleiner gesetzte) Zeile, wenn sie dort noch gut lesbar ist.
@@ -306,7 +355,7 @@ export function renderScene(svg, scene) {
         const cutSub = sub && /…$/.test(sub.lines[sub.lines.length - 1]), cutLabel = /…$/.test(lines[lines.length - 1]);
         if (cutSub || cutLabel) { const tip = el(doc, "title", {}); tip.textContent = b.sub && cutSub ? `${b.label} – ${b.sub}` : String(b.label); g.appendChild(tip); } // was gekürzt bleibt, steht ganz im Tooltip
         const top = cy + 6 - (lines.length - 1) * 12 - (sub ? 10 * sub.lines.length : 0) + shift;
-        if (b.icon) addIcon(doc, g, b.icon, cx, top - 22 - ICON / 2, ICON);
+        if (icon) addIcon(doc, g, icon, cx, top - 22 - ICON / 2, ICON);
         addText(doc, g, lines, cx, top, "lbl", 24, { room: b.w - 16 });
         if (sub) addText(doc, g, sub.lines, cx, top + lines.length * 24 - (sub.lines.length > 1 ? 2 : 0), sub.cls, 18, { room: b.w - 16, scale: (sub.cls.includes("tight") ? 15 : 18) / 24 }); // zwei Zeilen etwas enger: Abstand zum Rand
       }

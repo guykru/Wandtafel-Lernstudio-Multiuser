@@ -28,7 +28,8 @@ function setSub(svg, g, text, tight = false) {
     let icon = g.querySelector(".icon");
     const roomy = Number(rect?.getAttribute("height")) >= 130; // hoher Kasten: Platz für Symbol, Beschriftung, Unterzeile und Balken
     if (icon && !roomy && (rows > 1 || tight)) { icon.remove(); icon = null; }
-    const top = cy + 6 - (rows - 1) * 12 - 10 + (icon ? 17 : 0); // wie scene.js mit Unterzeile
+    const isz = icon ? 24 * Number(/scale\(([\d.]+)\)/.exec(icon.getAttribute("transform") ?? "")?.[1] ?? 1.25) : 0; // Symbol kann kleiner sein (niedriger Kasten, scene.js)
+    const top = cy + 6 - (rows - 1) * 12 - 10 + (icon ? (isz + 4) / 2 : 0); // wie scene.js mit Unterzeile
     if (lbl) {
       const delta = top - Number(lbl.getAttribute("y"));
       lbl.setAttribute("y", String(top));
