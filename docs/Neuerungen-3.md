@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 3.12.2026 (zuletzt: Beschriftung von Rahmen auf der Tafel, PR 114). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 3.12.2026 (zuletzt: Rahmen, Teil 2, und Pfeile unter Text, PR 117). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -81,3 +81,40 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
 - **Unabhängiger Prüfer (Opus):** 3 Befunde, behoben mit Test (Rahmen ohne Beschriftung schob Kästen; verschachtelt landete die äussere Beschriftung in B am rechten Rand mit «G…»; ein von oben hereinragender Kasten verdeckte die Beschriftung trotz B).
 - **Grenze (Nachprüfung):** Überdeckt ein Kasten, der von oben hereinragt, die ganze Breite des Rahmens, gibt es oben im Rahmen keine freie Stelle; die Beschriftung steht dann oben links auf dem Kasten. Solche Tafeln verbietet schon die Regel «Kästen überlappen sich nicht» im Prompt.
 - **Tests:** `tests/scene-rahmen.test.js`; 1909 grün, zwei volle Läufe; Lint sauber.
+
+## Rahmen, Teil 2, und Pfeile unter Text (3.12.2026, PR 117)
+
+- **Anlass (Guy):** offene Punkte aus PR 114 und das Fehlerbild `docs/mockups/rahmen-beschriftung/fehler-pfeil-ueber-text.png` (Pfeillinie durch die Beschriftung «Incidents»). Design: `docs/superpowers/specs/2026-12-03-rahmen-beschriftung-2-design.md`, Plan: `docs/superpowers/plans/2026-12-03-rahmen-beschriftung-2.md`. Die kleine gekürzte Beschriftung in B bleibt (Entscheid Guy).
+- **Verschachtelte Rahmen** (`layoutScene`, `src/scene.js`):
+  - Ein innerer Rahmen ist für die äussere Beschriftung ein Hindernis über seine ganze Breite. Die äussere Beschriftung steht nie mehr in einem inneren Rahmen.
+  - Ohne Lücke gilt B: Der innere Rahmen rückt samt Inhalt nach unten und wird niedriger. Danach setzt er seine eigene Beschriftung in seinem verschobenen Band (A oder selbst B).
+  - Linien: Teilt ein innerer Rahmen eine Kante mit seinem äusseren, liegt seine Linie dort 6 px weiter innen (äusserer 8 px, innerer 2 px ausserhalb der Kästen). Bei zwei inneren Ebenen an derselben Kante sind es je 3 px. Der Abstand gilt je Kette gemeinsamer Kanten, nicht für die ganze Tafel.
+  - Die Beschriftung eines Rahmens steht immer 24 px unter seiner eigenen Linie.
+- **Teilweise im Rahmen:** In B rücken nur Elemente, die waagrecht ganz im Rahmen liegen. Was hinausragt, bleibt stehen und ist Hindernis; die Beschriftung nimmt dann den ersten freien Abschnitt von links.
+- **Pfeile unter Text:**
+  - Im SVG liegen zuerst alle Pfeillinien, dann Rahmen, Kästen und Symbole mit ihren Texten, zuoberst die Pfeilbeschriftungen. Pfeile liegen, wo sie waren.
+  - Jeder Text der Tafel hat einen Halo (`text.halo`: Rand von 4 px unter der Schrift, `paint-order: stroke`) in der Farbe der Fläche dahinter: Tafel, Füllung des Kastens, getönte Zustände; im Vollbild die Seite. Das gilt auch für die Unterzeile aus Animationen und die Notizen des Störfalls.
+  - Im Druck ist der Halo weiss.
+  - Die Pfeilbeschriftung bildet eine eigene Ebene (`g.el-arrow-label`, `data-of`). Sie übernimmt die Klassen des Pfeils, darum bleiben Aufdecken, Zeichnen, Hervorheben und Ausblenden unverändert. Fahren und Klicken über sie finden den Pfeil (`elIdOf`).
+  - Erzählmodus und Reihenfolge des Aufdeckens sind unverändert. Keine neue Bewegung.
+- **Beim Bau festgelegt:**
+  - Verschachtelt heisst: Die Zellen liegen ganz in denen des äusseren Rahmens. Bei gleichen Zellen ist der spätere in der Szene innen.
+  - Rahmen werden von aussen nach innen gesetzt.
+  - Ein innerer Rahmen rückt in B so weit, dass seine Linie mindestens 8 px unter der äusseren Grundlinie liegt. Kästen stehen 10 px unter der Grundlinie, auch im inneren B; dort rücken sie darum 32 statt 26 px.
+  - Eine Beschriftung über der Linie eines inneren Rahmens ist für ihn kein Hindernis.
+- **Gemessen im Chrome** (fünf Designs, 1200 und 390 px, ruhig; Erzählmodus mit Bewegung; Spickzettel-Druck; Vollbild):
+  - Tafeln: Fehlerbild, verschachtelt A, verschachtelt B, teilweise im Rahmen, drei Ebenen.
+  - Keine Beschriftung überlappt ein Element. Keine Pfeillinie läuft durch Text ohne Halo darüber. Keine Rahmenlinie liegt auf einem Kasten im Rahmen oder auf einer anderen Rahmenlinie. Keine Animation in ruhigen Modi.
+  - Vorher (main) 41 Verstösse, jetzt 0. Halo = Fläche in allen Designs, auch im Vollbild.
+  - Ausnahme: Ein Kasten, der den Rahmen bewusst quert, wird von dessen Linie geschnitten (wie bisher).
+- **Unabhängiger Prüfer (Opus):** Befunde behoben, je mit Test:
+  - Abstand der Linien galt für die ganze Tafel.
+  - Innere Linie lag bei 3 px Abstand zu nah an der äusseren Beschriftung.
+  - Halo im Vollbild falsch.
+  - Getönter Halo bei Symbolen, Texten und Pfeilen.
+  - Unterzeile aus Animationen und Notizen des Störfalls ohne Halo.
+  - Fahren über eine Pfeilbeschriftung hob nichts mehr hervor.
+  - Vorher selbst gefunden (Chrome): Beschriftung innerer Rahmen ragte über die Linie; Pfeilbeschriftung unter gefüllten Kästen.
+  - Offene Punkte für Guy: siehe Übergabe.
+- **Tests:** `tests/scene-rahmen-2.test.js`, dazu `tests/scene-rahmen.test.js`, `tests/anim.test.js`, `tests/entdecken-tafel.test.js`.
+
