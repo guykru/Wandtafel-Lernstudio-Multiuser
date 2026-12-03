@@ -897,7 +897,9 @@ svg.board[data-narr="story"] .pointer path { display: none; }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .pointer.writing .hand { animation: chalk-write .24s linear infinite; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .el.tapped { animation: chalk-mark .9s ease-out .4s; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .draw:not(.el-group) .stroke { animation: draw .9s ease-out; } }
-@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .el-arrow.draw .stroke { animation: draw var(--draw-ms, .6s) linear var(--draw-wait, 0s) backwards; } }
+@media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .el-arrow.draw .stroke { animation: draw var(--draw-ms, .6s) linear var(--draw-wait, 0s) backwards, draw-head var(--draw-ms, .6s) linear var(--draw-wait, 0s) backwards; } }
+/* Prüfung 16: die Pfeilspitze erscheint mit dem fertigen Strich, nicht schon während die Kreide anfährt (vorher stand sie allein da) */
+@keyframes draw-head { from, 95% { marker-end: none; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) svg.board[data-narr="story"] .draw text { animation: fade .5s ease-out .35s both; } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) .narr-fly { transform-origin: center; transition: transform .6s cubic-bezier(.3, .7, .3, 1); } }
 @media (prefers-reduced-motion: no-preference) { :root:not(.calm) .spoken .w.flying { opacity: .3; transition: opacity .2s; } }

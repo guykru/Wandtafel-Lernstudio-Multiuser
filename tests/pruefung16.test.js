@@ -276,3 +276,13 @@ test("P16-C2/C3: ein Hinweisband schliessen lässt den Fokus in der Seite; das S
   await waitFor(() => a.$("svg.map"));
   assert.equal(a.$("#voice-band"), null, "der Hinweis gehörte zu den Einstellungen");
 });
+
+test("P16-K1: Erzählmodus: die Pfeilspitze erscheint mit dem fertigen Strich (im Browser gemessen: vorher 32 Bilder mit Spitze ohne Strich)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.el-arrow\.draw \.stroke \{ animation: draw var\(--draw-ms, \.6s\) linear var\(--draw-wait, 0s\) backwards, draw-head var\(--draw-ms, \.6s\) linear var\(--draw-wait, 0s\) backwards; \}/);
+  assert.match(css, /@keyframes draw-head \{ from, 95% \{ marker-end: none; \} \}/);
+  // nur im Erzählmodus mit Bewegung: in den ruhigen Modi gibt es keine Animation, die Spitze steht sofort
+  const rule = css.split("\n").find((l) => l.includes("draw-head var("));
+  assert.match(rule, /prefers-reduced-motion: no-preference\) \{ :root:not\(\.calm\)/);
+});
