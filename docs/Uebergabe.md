@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) veröffentlicht, Task-Text nachgeführt. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) veröffentlicht, Task-Text nachgeführt. Offen: Auftrag an Claude Code «Beschriftung von Rahmen auf der Tafel» (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -30,6 +30,17 @@ Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) verö
 - Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
+
+## Auftrag an Claude Code: Beschriftung von Rahmen auf der Tafel (3.12.2026)
+
+Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben (Variante A, Rückfall B).
+
+- **Grundlage:** `docs/superpowers/specs/2026-12-03-rahmen-beschriftung-design.md` (verbindlich) und `docs/mockups/rahmen-beschriftung/index.html` (Mockup).
+- **Kurz:** Die Beschriftung eines gestrichelten Rahmens (`group`) wird heute oben mittig gesetzt und von Kästen darin verdeckt; die Rahmenlinie liegt auf den Kästen. Neu: Rahmen 8 px ausserhalb seiner Zellen; Beschriftung linksbündig in der breitesten freien Lücke oben im Rahmen (A); passt sie nirgends, oben links und die Elemente der obersten Reihe rücken 26 px nach unten (B, in `layoutScene`).
+- **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan (`docs/superpowers/plans/`), Worktree, Tests zuerst (`tests/scene.test.js`: Lücke gefunden, Rückfall B, Rahmen 8 px grösser, Pfeile folgen den verschobenen Kästen, gleiche Szene gleiches Ergebnis), Darstellung im echten Chrome nachmessen (alle fünf Designs, 390 px, ruhige Modi ohne Bewegung; Beschriftung überlappt kein Element), unabhängiger Prüfer (Subagent, Opus), Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
+- **Doku:** `docs/Neuerungen-3.md` (neuer Abschnitt mit PR-Nummer). Bedienung ändert sich nicht.
+- **Nicht in Claude Code:** veröffentlichen. Nach dem Merge hier unter «Zu veröffentlichen» PR-Nummer und geänderte Dateien eintragen und Guy melden: «Veröffentlichen: PR N». Der Task-Text ändert sich nicht.
+- **Offene Fragen:** nicht selbst entscheiden, was das Design nicht regelt und sichtbar ist; hier unter «Offene Punkte für Guy» melden.
 
 ## Hinweise für Prüfungen
 
