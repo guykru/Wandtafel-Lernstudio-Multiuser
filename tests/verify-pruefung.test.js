@@ -128,6 +128,14 @@ async function withDraft(lesson) {
   await waitFor(() => $("#draft-bar")); await waitFor(() => $$("#steps li").length === 6);
   return { db, win, $, $$ };
 }
+test("P108 (Prüfer): Ergebnis kommt während eines offenen Entwurfs; nach «Verwerfen» bleibt es sichtbar, der Knopf heisst «Aktualisieren»", async () => {
+  const { db, $, $$ } = await withDraft(docLesson());
+  await db.doc("lessons/l1").update({ verifiedAt: "2026-12-03", verifyTerms: ["AVD"], checkedAt: "2026-12-03", sources: SRC, outdated: [OUT[0]] });
+  await tick(60);
+  $('[data-act="branch-drop"]').click(); await waitFor(() => !$("#draft-bar")); await tick(80);
+  assert.deepEqual($$("#steps li").map((li) => !!li.querySelector(".old")), [false, true, false, false, false]);
+  assert.equal($('[data-act="research"]').textContent, "Aktualisieren");
+});
 test("N1 (Nachprüfung): im Entwurf ausgeblendet, dann «Verwerfen»: der Hinweis bleibt ausgeblendet", async () => {
   const { db, win, $, $$ } = await withDraft(checked({ outdated: [OUT[0]] }));
   win.document.querySelectorAll("#steps button")[2].click(); await waitFor(() => $("#outdated-box"));
