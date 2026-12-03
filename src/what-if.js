@@ -116,7 +116,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
     if (phase === "predict") {
       const names = elements.filter((e) => picked.has(e.id)).map((e) => e.label);
       side.replaceChildren(h("p", {}, h("span", { text: "Tippe die Kästen an, die dann nicht mehr oder nur eingeschränkt funktionieren." })),
-        h("p", { class: "meta", translate: "no", text: names.length ? `${tr("Gewählt:")} ${names.join(", ")}` : tr("Noch nichts gewählt.") }),
+        h("p", { class: "meta" }, ...(names.length ? [h("span", { text: tr("Gewählt:") }), " ", h("span", { translate: "no", text: names.join(", ") })] : [h("span", { text: tr("Noch nichts gewählt.") })])), // Bedienungstext und Namen getrennt (Nachprüfung 16)
         h("div", { class: "controls" }, h("button", { type: "button", class: "primary", "data-act": "what-if-solve", text: "Auflösen", onclick: () => solve() }),
           h("button", { type: "button", "data-act": "what-if-skip", text: "Ohne Tipp auflösen", onclick: () => { picked.clear(); solve(true); } })));
       return;

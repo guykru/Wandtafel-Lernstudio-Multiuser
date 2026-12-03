@@ -32,7 +32,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     face.textContent = side().text; card.lang = face.lang = side().language || "de";
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
     count.textContent = `Noch ${queue.length} fällig`;
-    live.say(back, side());
+    if (doc.activeElement === card) live.say(back, side()); // nur wenn der Fokus schon auf der Karte liegt: sonst liest das Vorleseprogramm die Karte beim Fokuswechsel ohnehin (Nachprüfung 16)
     onShow(queue[0]);
     known.hidden = again.hidden = !back;
     reveal.hidden = back;

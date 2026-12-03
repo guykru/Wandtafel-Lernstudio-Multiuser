@@ -336,12 +336,20 @@ export function createMapView(ctx) {
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
       const at = doc.activeElement, home = at?.closest?.("#resume, #due, #paths, #week, #lesson-list, #backup-hint");
-      // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten)
-      const same = (el) => (at.getAttribute("data-id") !== null ? el.getAttribute("data-id") === at.getAttribute("data-id") : at.getAttribute("data-act") !== null && el.getAttribute("data-act") === at.getAttribute("data-act") && el.textContent === at.textContent);
-      const mark = home ? { id: home.id } : null;
+      // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten).
+      // Ohne data-id: gleiche data-act an gleicher Stelle unter ihresgleichen – nicht über den Text, der ist auf Englisch schon übersetzt,
+      // der neu gezeichnete noch nicht (Nachprüfung 16).
+      const act = at?.getAttribute?.("data-act") ?? null, id = at?.getAttribute?.("data-id") ?? null;
+      const peers = (root) => [...(root?.querySelectorAll("button, a, summary") ?? [])].filter((el) => el.getAttribute("data-act") === act);
+      const mark = home ? { id: home.id, nth: act !== null ? peers(home).indexOf(at) : -1 } : null;
       drawExtras();
       todayBox.hidden = [...todayBox.children].filter((c) => c.tagName !== "H3").every((c) => c.hidden);
-      if (mark && !view.contains(doc.activeElement)) [...(doc.getElementById(mark.id)?.querySelectorAll("button, a, summary") ?? [])].find(same)?.focus?.({ preventScroll: true });
+      // Fokus erst jetzt: «Heute» ist sichtbar (im Browser wirkt focus() in einem verborgenen Bereich nicht, Nachprüfung 16)
+      if (backToRound) { backToRound = false; (dueBox.querySelector('[data-act="round"]') ?? view).focus?.({ preventScroll: true }); return; }
+      if (!mark || view.contains(doc.activeElement)) return;
+      const box = doc.getElementById(mark.id);
+      const to = id !== null ? [...(box?.querySelectorAll("button, a, summary") ?? [])].find((el) => el.getAttribute("data-id") === id) : act !== null ? peers(box)[mark.nth] : null;
+      to?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
@@ -351,8 +359,7 @@ export function createMapView(ctx) {
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
       const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
       if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => { backToRound = true; showMap(); } }); } })));
-      // Zurück aus der Runde: Fokus wieder auf «5-Minuten-Runde», sonst auf die Wandtafel (Prüfung 16: vorher lag er auf der Seite)
-      if (backToRound) { backToRound = false; (dueBox.querySelector('[data-act="round"]') ?? view).focus?.({ preventScroll: true }); }
+      // Zurück aus der Runde: der Fokus kommt in refreshExtras wieder auf «5-Minuten-Runde» (Prüfung 16)
       // Lernpfade: die zuletzt benutzten zuerst, höchstens drei offen
       const used = (p) => p.lessons.map((l) => String(state.progress[l.id]?.lastVisit ?? "")).sort().pop() ?? "";
       const paths = [...buildPaths(lessons, state.edges, state.progress), ...routePaths(state.routes ?? [], lessons, state.progress)].map((p) => ({ p, at: used(p) })).sort((a, b) => b.at.localeCompare(a.at)).map((x) => ({ ...x.p, started: x.at !== "" }));

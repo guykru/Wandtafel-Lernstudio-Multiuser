@@ -87,6 +87,7 @@ test("P16-A2: eigene Abzweigungen gehen nicht durch «Gründlich recherchieren»
   await waitFor(() => b.$("#draft-bar"));
   b.$('[data-act="branch-keep"]').click();
   await waitFor(() => /läuft eine Recherche/.test(b.doc.body.textContent));
+  assert.match(b.doc.body.textContent, /Speichere die Antwort stattdessen als Notiz/, "ein Rat, der danach auch klappt (Nachprüfung 16: «danach anhängen» scheitert, wenn die Recherche die Lektion ersetzt hat)");
   assert.equal(b.db.data.get("lessons/l1").steps.length, 2, "nichts angehängt");
 });
 
@@ -221,11 +222,17 @@ test("P16-B5: Karteikarten: Umdrehen, nächste Karte und Weiterblättern werden 
   renderReview(el, cards, { due: [0, 1] });
   const live = () => el.querySelector("[role='status'].sr-only");
   assert.ok(live(), "Statuszeile da");
-  el.querySelector('[data-act="review-reveal"]').click();
-  assert.match(live().textContent, /Rückseite: A is a\./);
+  assert.equal(live().textContent, "", "beim ersten Zeigen keine Ansage (Nachprüfung 16)");
+  const card = el.querySelector("button.card");
+  // über «Antwort zeigen»: der Fokus springt auf die Karte, das Vorleseprogramm liest sie – keine zweite Ansage
+  const rv = el.querySelector('[data-act="review-reveal"]'); rv.focus(); rv.click();
+  assert.equal(doc.activeElement, card); assert.equal(live().textContent, "", "keine doppelte Ansage");
+  // Fokus schon auf der Karte (Tastatur: G): nur ihr Name änderte sich – jetzt ansagen
   el.querySelector('[data-act="review-known"]').click();
   assert.match(live().textContent, /Vorderseite: What is B\?/);
   assert.equal(live().querySelector("[translate='no']").getAttribute("lang"), "en");
+  card.click(); // umdrehen auf der Karte selbst
+  assert.match(live().textContent, /Rückseite: B is b\./);
   const box = doc.createElement("div"); doc.body.appendChild(box);
   renderCards(box, cards);
   [...box.querySelectorAll("button")].find((b) => b.textContent === "Weiter").click();
@@ -285,4 +292,72 @@ test("P16-K1: Erzählmodus: die Pfeilspitze erscheint mit dem fertigen Strich (i
   // nur im Erzählmodus mit Bewegung: in den ruhigen Modi gibt es keine Animation, die Spitze steht sofort
   const rule = css.split("\n").find((l) => l.includes("draw-head var("));
   assert.match(rule, /prefers-reduced-motion: no-preference\) \{ :root:not\(\.calm\)/);
+});
+
+// ---------- Nachprüfung ----------
+test("P16-N-I1: nach der Runde wird der Fokus erst gesetzt, wenn «Heute» sichtbar ist (im Browser wirkt focus() in einem verborgenen Bereich nicht)", async () => {
+  const a = await learnBoot();
+  await waitFor(() => a.$('[data-act="round"]'));
+  const proto = a.win.HTMLElement.prototype, real = proto.focus, inHidden = [];
+  proto.focus = function (...x) { if (this.closest?.("[hidden]")) { inHidden.push(this.getAttribute("data-act")); return; } return real.apply(this, x); }; // wie Chrome
+  try {
+    a.$('[data-act="round"]').focus(); a.$('[data-act="round"]').click();
+    await waitFor(() => a.$('[data-act="round-exit"]'));
+    a.$('[data-act="round-exit"]').click();
+    await waitFor(() => a.$('[data-act="round"]'));
+    await waitFor(() => a.doc.activeElement === a.$('[data-act="round"]'));
+  } finally { proto.focus = real; }
+  assert.deepEqual(inHidden, [], "kein Fokus in einem verborgenen Bereich");
+});
+
+test("P16-N-I2: auch mit englischer Oberfläche bleibt der Fokus auf «Show 2 lessons», wenn die Wandtafel neu zeichnet", async () => {
+  const a = await learnBoot({ settings: { purpose: "learn", uiLanguage: "en" } });
+  await waitFor(() => a.$("#due summary") && a.$("#due summary").textContent === "Show 2 lessons");
+  a.$("#due summary").focus();
+  await a.db.doc("lessons/hp").set({ ...a.db.data.get("lessons/hp"), title: "Host Pool (new)" });
+  await waitFor(() => /Host Pool \(new\)/.test(a.doc.body.textContent));
+  await waitFor(() => a.doc.activeElement === a.$("#due summary"));
+});
+
+test("P16-N-M1: kommt ein abgelaufenes Speichern der Einstellungen spät doch an, gilt danach wieder der neuere Wert", async () => {
+  const db = fakeDb(); db.data.set("settings/main", { rate: 1 });
+  const orig = db.doc.bind(db); let armed = true, landed = false;
+  db.doc = (path) => { const ref = orig(path); if (path !== "settings/main") return ref;
+    return { ...ref, update: (v) => { if (armed) { armed = false; return new Promise((res) => setTimeout(() => { landed = true; res(ref.update(v)); }, 6000)); } return ref.update(v); } }; };
+  const s = createStore(db, { now: () => NOW });
+  const first = s.patchSettings({ rate: 1.2 }); first.catch(() => {});
+  await s.patchSettings({ rate: 1.4 });
+  assert.equal(db.data.get("settings/main").rate, 1.4);
+  await waitFor(() => landed, { timeout: 8000 }); // das alte Schreiben (1.2) landet spät doch
+  await waitFor(() => db.data.get("settings/main").rate === 1.4, { timeout: 3000 }); // der neuere Wunsch gilt wieder
+});
+
+test("P16-N-M2: Inhalte anderer Lektionen in der Lektionsansicht tragen deren Sprache (Rückverweis-Chip, Auswahl im Vergleich)", async () => {
+  const en = { ...sampleLesson(), id: "l1", title: "Host Pools", topic: "Host Pools", language: "en" };
+  const de = { ...sampleLesson(), id: "l2", title: "Anmeldung am Server", topic: "Anmeldung", language: "de", next: [{ topic: "Host Pools", why: "weil" }] };
+  const a = await boot({ lessons: { l1: en, l2: de }, sample: fakeSample([]) });
+  await a.open("l1");
+  await waitFor(() => a.$("#backlinks .chip"));
+  assert.equal(a.$("#backlinks .chip").getAttribute("lang"), "de", "Chip der deutschen Lektion");
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/compare.js", import.meta.url), "utf8");
+  assert.match(src, /h\("option", \{ value: l\.id, text: String\(l\.title \?\? ""\), translate: "no", lang: lessonLang\(l\) \}\)/, "Auswahl im Vergleich");
+  const wi = readFileSync(new URL("../src/what-if.js", import.meta.url), "utf8");
+  assert.doesNotMatch(wi, /translate: "no", text: names\.length \? `\$\{tr\("Gewählt:"\)\}/, "«Gewählt:» ist Bedienungstext, nicht Lektionsinhalt");
+});
+
+test("P16-N-M5: nie eine gelöschte Lektion mit einem wartenden Auftrag (der Task verbrauchte dafür einen ganzen Lauf)", async () => {
+  const db = fakeDb(); const s = createStore(db, { now: () => NOW });
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("queue/q1", { id: "q1", type: "refresh", lessonId: "l1", topic: "AVD", status: "open", createdAt: NOW.toISOString() });
+  const orig = db.doc.bind(db);
+  db.doc = (path) => { const ref = orig(path); return path === "queue/q1" ? { ...ref, delete: async () => { throw { code: "unavailable" }; } } : ref; };
+  await s.deleteLesson("l1").catch(() => {});
+  assert.ok(db.data.has("lessons/l1") || !db.data.has("queue/q1"), "Lektion weg, Auftrag noch da");
+});
+
+test("P16-N-M6: Sperrliste: Google Übersetzer mit Länder-Domain und Google-AMP-Adressen", () => {
+  for (const u of ["https://translate.google.de/translate?u=https://en.wikipedia.org/wiki/X", "https://translate.google.ch/translate?sl=en&u=https%3A%2F%2Fwww.reddit.com%2Fr%2Fx",
+    "https://www.google.com/amp/s/www.reddit.com/r/x", "https://www.google.de/amp/s/en.m.wikipedia.org/wiki/X"]) assert.equal(blockedSource(u), true, u);
+  for (const u of ["https://translate.google.de/translate?u=https://learn.microsoft.com/x", "https://www.google.com/amp/s/learn.microsoft.com/x", "https://www.google.com/search?q=reddit"]) assert.equal(blockedSource(u), false, u);
 });
