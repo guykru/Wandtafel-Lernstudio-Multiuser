@@ -38,7 +38,7 @@ function nestGroups(boxes) {
   for (const { b, k } of sorted) {
     const o = (side) => PAD - OUT + k[side] * step;
     const x0 = b.col * CELL.w + o("l"), y0 = b.row * CELL.h + o("t");
-    Object.assign(b, { x: x0, y: y0, w: (b.col + (b.colSpan ?? 1)) * CELL.w - o("r") - x0, h: (b.row + (b.rowSpan ?? 1)) * CELL.h - o("b") - y0, drop: 0 });
+    Object.assign(b, { x: x0, y: y0, w: (b.col + (b.colSpan ?? 1)) * CELL.w - o("r") - x0, h: (b.row + (b.rowSpan ?? 1)) * CELL.h - o("b") - y0 });
   }
   return sorted; // von aussen nach innen
 }
@@ -53,7 +53,7 @@ function placeTitles(boxes) {
   const order = nestGroups(boxes), placed = [];
   const below = (x, y) => { for (let p = x.parent; p; p = p.parent) if (p === y) return true; return false; }; // x liegt (mittelbar) in y
   for (const g of order) {
-    const r = g.b, top = r.row * CELL.h + r.drop, text = String(r.label ?? "").replace(/\s+/g, " ").trim();
+    const r = g.b, top = r.y - (PAD - OUT), text = String(r.label ?? "").replace(/\s+/g, " ").trim();
     if (!text) { r.title = { variant: "", x: r.x + INSET, y: top + BASE, room: Math.max(0, r.w - 2 * INSET), text: "", full: "" }; continue; } // ohne Beschriftung: nichts verschieben
     const inBand = (o) => o.y < top + BAND && top < o.y + o.h && across(o, r);
     // Freie Abschnitte des Bands (waagrecht im Rahmen) zwischen den Hindernissen.
@@ -65,7 +65,7 @@ function placeTitles(boxes) {
     };
     // Hindernisse: Kästen, Symbole, Texte und innere Rahmen (über ihre ganze Breite); dazu schon gesetzte Beschriftungen anderer Rahmen.
     const inner = order.filter((x) => below(x, g)).map((x) => x.b);
-    const obstacles = [...boxes.filter((o) => ["box", "icon", "label"].includes(o.type)), ...inner].filter(inBand), labels = placed.filter(inBand);
+    const obstacles = [...boxes.filter((o) => ["box", "icon", "label"].includes(o.type)), ...inner].filter(inBand), labels = placed.filter((o) => inBand(o) && o.y + o.h > r.y); // über der eigenen Linie: ausserhalb dieses Rahmens
     const fits = ([a, b]) => b - a - 2 * INSET >= minWidth(text);
     let best = null;
     for (const s of free([...obstacles, ...labels])) if (!best || s[1] - s[0] > best[1] - best[0]) best = s; // breiteste, bei Gleichstand die linke
@@ -75,7 +75,9 @@ function placeTitles(boxes) {
       // B: Was waagrecht ganz im Rahmen liegt und im Band beginnt, rückt 26 px tiefer (ein innerer Rahmen samt Inhalt der obersten Reihe).
       // Was hinausragt oder von oben hereinragt, bleibt und bleibt Hindernis.
       const movable = obstacles.filter((o) => o.y >= top && within(o, r)), fixed = obstacles.filter((o) => !movable.includes(o));
-      for (const o of movable) { o.y += DROP; o.h -= DROP; if (o.type === "group") o.drop += DROP; }
+      // Um 26 px; liegen die Kästen näher an der Linie (innerer Rahmen), so weit, dass sie wie aussen 10 px unter der Grundlinie stehen.
+      const lead = movable.filter((o) => o.type !== "group").map((o) => o.y), d = lead.length ? Math.max(DROP, top + DROP + PAD - Math.min(...lead)) : DROP;
+      for (const o of movable) { o.y += d; o.h -= d; } // ein innerer Rahmen nimmt sein Band mit (top hängt an seiner Linie)
       const parts = free([...fixed, ...labels]); // oben links: der erste Abschnitt, in den die Beschriftung passt, sonst der breiteste
       const s = parts.find(fits) ?? parts.reduce((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null) ?? [r.x, r.x + r.w];
       title = { variant: "B", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };
@@ -85,7 +87,6 @@ function placeTitles(boxes) {
     r.title = { ...title, y: top + BASE, text: shown, full: text };
     placed.push({ x: title.x, y: top + BASE - 22, w: Math.min(title.room, estWidth(shown) * TITLE_SCALE), h: 30 });
   }
-  for (const g of order) delete g.b.drop;
 }
 
 function edgePoints(a, b) {
@@ -240,11 +241,16 @@ export function renderScene(svg, scene) {
   defs.appendChild(marker); svg.appendChild(defs);
   const { boxes, arrows } = layoutScene(scene);
   // Pfeile zuerst (Design Teil 2, 3.12.2026): Ihre Linien liegen unter allen Texten der Tafel, nichts wird durchgestrichen.
+  const arrowLabels = [];
   for (const a of arrows) {
     const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden",
       "data-cx": (a.x1 + a.x2) / 2, "data-cy": (a.y1 + a.y2) / 2, "data-tx": (a.x1 + a.x2) / 2, "data-ty": (a.y1 + a.y2) / 2 });
     g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` }));
-    if (a.label) addText(doc, g, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
+    if (a.label) { // eigene Ebene über Kästen und Texten (sonst verdeckt die Füllung eines Kastens die Beschriftung); Klassen folgen dem Pfeil
+      const lg = el(doc, "g", { class: "el-arrow-label" });
+      addText(doc, lg, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
+      arrowLabels.push([g, lg]);
+    }
     svg.appendChild(g);
   }
   const order = { group: 0, box: 1, icon: 1, label: 2 };
@@ -299,6 +305,12 @@ export function renderScene(svg, scene) {
       }
     }
     svg.appendChild(g);
+  }
+  for (const [g, lg] of arrowLabels) {
+    const sync = () => { lg.setAttribute("class", `${g.getAttribute("class") ?? ""} el-arrow-label`); const st = g.getAttribute("style"); if (st) lg.setAttribute("style", st); else lg.removeAttribute("style"); };
+    sync(); svg.appendChild(lg);
+    const MO = doc.defaultView?.MutationObserver;
+    if (MO) new MO(sync).observe(g, { attributes: true, attributeFilter: ["class", "style"] });
   }
   // Nur im Browser (document.fonts gibt es dort): gleich messen und nochmals, sobald die Schrift geladen ist.
   if (doc.fonts?.ready) { fitLabels(svg); doc.fonts.ready.then(() => { if (svg.isConnected) fitLabels(svg); }).catch(() => {}); }

@@ -30,11 +30,21 @@ test("1B: ohne Lücke rückt der innere Rahmen samt Inhalt 26 px nach unten; sei
   assert.deepEqual([r.y, r.h, q.y, q.h], [38, 80, 38, 80]);
   assert.equal(i.title.variant, "A");
   assert.equal(i.title.x, 148 + 16);
-  assert.equal(i.title.y, 26 + 28, "Band des inneren Rahmens mitgerückt");
+  assert.equal(i.title.y, 36 + 24, "Band des inneren Rahmens mitgerückt, 24 px unter seiner Linie");
   assert.ok(r.x >= i.x && r.y >= i.y && r.x + r.w <= i.x + i.w && r.y + r.h <= i.y + i.h, "Inhalt bleibt innen");
   for (const b of l.boxes) if (b.type !== "group") { assert.ok(!hit(titleBox(o), b), `aussen überlappt ${b.id}`); assert.ok(!hit(titleBox(i), b), `innen überlappt ${b.id}`); }
   assert.ok(!hit(titleBox(o), titleBox(i)));
   assert.ok(titleBox(o).y + titleBox(o).h <= i.y + 1, "äussere Beschriftung über der Linie des inneren Rahmens");
+});
+
+test("1B doppelt: auch der innere Rahmen braucht B – oben links in seinem Rahmen, Kästen mit gleichem Abstand wie aussen (Chrome)", () => {
+  const l = layoutScene({ elements: [grp("o", 0, 0, 3, 3, "Azure Landing Zone"), grp("i", 0, 0, 2, 2, "Hub-Netz"), bx("r", 0, 0), bx("s", 1, 0), bx("q", 2, 0), bx("u", 0, 1)] });
+  const o = byId(l, "o"), i = byId(l, "i");
+  assert.equal(i.title.variant, "B");
+  assert.equal(i.title.x, i.x + 16, "äussere Beschriftung über der inneren Linie ist kein Hindernis");
+  for (const id of ["r", "s"]) assert.equal(byId(l, id).y, i.title.y + 10, `${id}: 10 px unter der Grundlinie wie bei o (28 → 38)`);
+  assert.equal(byId(l, "q").y, o.title.y + 10);
+  for (const b of l.boxes) if (b.type !== "group") assert.ok(!hit(titleBox(i), b), `innen überlappt ${b.id}`);
 });
 
 // ---------- 2. Linien verschachtelter Rahmen ----------
@@ -57,6 +67,13 @@ test("2: gleiche Zellen – der spätere Rahmen ist innen, die Linien fallen nic
   const a = byId(l, "g1"), b = byId(l, "g2");
   assert.deepEqual([a.x, a.w], [164, 312]);
   assert.deepEqual([b.x, b.w], [170, 300]);
+});
+
+test("2: die Beschriftung eines inneren Rahmens steht gleich weit unter seiner eigenen Linie wie aussen (Chrome: ragte über die Linie)", () => {
+  const l = layoutScene({ elements: [grp("a", 0, 0, 4, 4, "Tenant"), grp("b", 0, 0, 3, 3, "Abonnement"), grp("c", 0, 0, 2, 2, "Ressourcengruppe"), bx("v", 0, 1)] });
+  for (const id of ["a", "b", "c"]) { const g = byId(l, id); assert.equal(g.title.y - g.y, 24, id); }
+  const n = layoutScene({ elements: [grp("o", 0, 0, 3, 3, "Aussen"), grp("i", 0, 0, 2, 2, "Innen"), bx("r", 0, 0), bx("q", 2, 0)] });
+  assert.equal(byId(n, "i").title.y - byId(n, "i").y, 24, "auch nach dem Rücken in B");
 });
 
 // ---------- 3. Teilweise im Rahmen ----------
@@ -85,6 +102,20 @@ test("4: im SVG liegen alle Pfeile vor (unter) Rahmen, Kästen, Symbolen und Tex
   const lastArrow = Math.max(order.indexOf("ab"), order.indexOf("it"));
   for (const id of ["g", "a", "b", "i", "t"]) assert.ok(order.indexOf(id) > lastArrow, `${id} nach den Pfeilen`);
   assert.deepEqual(order.filter((id) => ["g", "a", "b", "i", "t"].includes(id)), ["g", "a", "b", "i", "t"], "übrige Reihenfolge wie bisher");
+});
+test("4: Pfeilbeschriftungen liegen über Kästen (Chrome, modern: «eskaliert» unter einem gefüllten Kasten); ihre Klassen folgen dem Pfeil", async () => {
+  const win = makeDom(), svg = makeSvg(win);
+  renderScene(svg, scene());
+  const lbl = [...svg.querySelectorAll("text")].find((t) => t.textContent === "meldet");
+  const all = [...svg.querySelectorAll("text")], boxTexts = ["Unterzeile", "Incidents", "Benutzer", "Notiz"].map((s) => all.findIndex((t) => t.textContent === s));
+  for (const k of boxTexts) assert.ok(k >= 0 && all.indexOf(lbl) > k, "Pfeilbeschriftung nach den Texten der Kästen");
+  const arrow = svg.querySelector('[data-el="ab"]'), host = lbl.closest("g.el-arrow-label");
+  assert.ok(host && !arrow.contains(lbl), "eigene Ebene");
+  assert.ok(host.classList.contains("hidden"));
+  arrow.classList.remove("hidden"); arrow.classList.add("draw", "said");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.ok(!host.classList.contains("hidden") && host.classList.contains("draw") && host.classList.contains("said"));
+  assert.ok(lbl.classList.contains("halo"));
 });
 test("4: jeder Text der Tafel trägt die Klasse halo (auch Rahmen, Unterzeile, Pfeilbeschriftung)", () => {
   const win = makeDom(), svg = makeSvg(win);

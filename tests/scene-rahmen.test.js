@@ -53,7 +53,7 @@ test("B: oberste Reihe ganz belegt – Beschriftung oben links, Kästen der ober
 // Teil 2 (3.12.2026): «Innen» liegt in «Aussen»; dessen B rückt den inneren Rahmen samt Inhalt, danach braucht «Innen» selbst Platz (B).
 test("B: ein Kasten in zwei verschachtelten Rahmen rückt je Rahmen einmal", () => {
   const l = layoutScene({ elements: [g({ id: "o", colSpan: 2, rowSpan: 2, label: "Aussen" }), g({ id: "i", colSpan: 2, rowSpan: 1, label: "Innen" }), bx("a", 1, 0), bx("b", 2, 0)] });
-  assert.equal(byId(l, "a").y, 64);
+  assert.equal(byId(l, "a").y, 70, "Teil 2: aussen 26 px, innen bis 10 px unter die innere Grundlinie (36 + 24 + 10)");
 });
 test("Gleiche Szene, gleiches Ergebnis", () => {
   assert.deepEqual(layoutScene(header()), layoutScene(header()));
