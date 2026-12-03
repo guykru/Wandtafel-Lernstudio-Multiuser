@@ -2,10 +2,13 @@ import { publicHttps, BAD_URL } from "./schema.js";
 // Eingang für Thema, Text, PDF und URL; Laufzeiten des geplanten Tasks.
 export const LARGE_TEXT = 60000;
 export const RUN_HOURS = [7, 10, 13, 16, 19, 22];
-const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
-// SHA-512 von pdf.min.js aus dem npm-Paket pdfjs-dist@3.11.174 (cdnjs liefert dieselbe Datei aus). Bei einem Versionswechsel neu berechnen.
-const WORKER_SRI = "sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw=="; // pdf.worker.min.js, gleiche Quelle
-const PDFJS_SRI = "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==";
+// pdf.js liegt als eigene Datei bei der App (vendor/pdfjs/, pdfjs-dist@3.11.174, unverändert). Die Artefakt-Seite erlaubt fetch nur zur
+// eigenen Herkunft (CSP connect-src 'self'): Von cdnjs liess sich der Worker nicht holen, jedes PDF scheiterte (3.12.2026).
+// Pfad relativ zu dieser Datei, nicht zur Seite: so stimmt er, wo immer die Seite liegt.
+export const PDFJS_BASE = new URL("../vendor/pdfjs/", import.meta.url).href;
+// SHA-512 der beiden Dateien aus pdfjs-dist@3.11.174. Bei einem Versionswechsel neu berechnen (tests/pdf-csp.test.js prüft sie gegen die Dateien).
+export const WORKER_SRI = "sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw=="; // pdf.worker.min.js
+export const PDFJS_SRI = "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ=="; // pdf.min.js
 
 export function classifyInput({ topic, text, url, pdfText } = {}) {
   // Nur eine Quelle auf einmal: sonst würde eine still verworfen.
@@ -50,9 +53,10 @@ export function formatRun(date) {
   return new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
 }
 
-// Den Worker selbst laden: fetch prüft die Prüfsumme, erst dann wird er als Blob-Adresse an pdf.js gegeben (eine veränderte Datei läuft nie).
+// Den Worker selbst laden (eigene Datei, connect-src 'self'): fetch prüft die Prüfsumme, erst dann geht er als blob:-Adresse an pdf.js
+// (worker-src blob:). Eine veränderte Datei läuft nie.
 export async function workerBlobUrl({ fetch = globalThis.fetch, URL = globalThis.URL } = {}) {
-  const r = await fetch(PDFJS + "pdf.worker.min.js", { integrity: WORKER_SRI, mode: "cors", credentials: "omit" });
+  const r = await fetch(PDFJS_BASE + "pdf.worker.min.js", { integrity: WORKER_SRI, credentials: "same-origin" });
   if (!r?.ok) throw new Error("pdfjs-worker");
   return URL.createObjectURL(await r.blob());
 }
@@ -67,8 +71,8 @@ function loadPdfjs(doc = globalThis.document) {
   if (globalThis.pdfjsLib) return loadPdfjsFor(globalThis.pdfjsLib);
   return new Promise((resolve, reject) => {
     const s = doc.createElement("script");
-    s.src = PDFJS + "pdf.min.js";
-    s.integrity = PDFJS_SRI; s.crossOrigin = "anonymous"; // Prüfsumme für pdf.min.js: eine veränderte Datei wird nicht ausgeführt
+    s.src = PDFJS_BASE + "pdf.min.js";
+    s.integrity = PDFJS_SRI; s.crossOrigin = "anonymous"; // Prüfsumme für pdf.min.js (eigene Datei): eine veränderte Datei wird nicht ausgeführt
     s.onload = async () => {
       const lib = globalThis.pdfjsLib;
       if (!lib) return reject(new Error("pdfjs"));
