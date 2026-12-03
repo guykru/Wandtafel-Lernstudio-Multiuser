@@ -127,7 +127,7 @@ test("Einstellungen: ein laufendes «Sofort» übersteht einen Wechsel der Ansic
   $('[data-act="renew-stop"]').click(); release();
   await waitFor(() => /Angehalten: 1 Lektion neu erzeugt\./.test($("#renew-msg").textContent), { timeout: 4000 });
 });
-test("eine Lektion aus einer Website oder eigenen Unterlage hat kein «Gründlich recherchieren» (der Task würde ihr Thema im Web recherchieren)", async () => {
+test("eine Lektion aus einer Website hat kein «Gründlich recherchieren»; bei einer eigenen Unterlage öffnet es nur den Dialog mit den Suchbegriffen (3.12.2026) – der Task recherchiert nie ihr Thema", async () => {
   for (const sourceType of ["website", "document"]) {
     const db = fakeDb(); db.data.set("lessons/a", L("a", { sourceType })); db.data.set("settings/main", { voice: "off", autoPlay: false });
     const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/" });
@@ -136,6 +136,8 @@ test("eine Lektion aus einer Website oder eigenen Unterlage hat kein «Gründlic
     await waitFor(() => $('svg.map [data-id="a"]'));
     $('svg.map [data-id="a"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
     await waitFor(() => $('[data-act="research"]'));
-    assert.equal($('[data-act="research"]').hidden, true, sourceType);
+    if (sourceType === "website") { assert.equal($('[data-act="research"]').hidden, true, sourceType); continue; }
+    $('[data-act="research"]').click(); await waitFor(() => $("#verify-dialog"));
+    assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 0, "kein Auftrag ohne bestätigte Begriffe");
   }
 });

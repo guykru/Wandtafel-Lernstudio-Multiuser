@@ -1,5 +1,10 @@
 import { queueLabel, effectiveStatus } from "./queue.js";
 import { hasImages } from "./schema.js";
+import { canVerify } from "./verify.js";
+
+// Aufträge, die eine Lektion nur prüfen (nicht ersetzen): Teil-Aktualisierung und Prüfung einer eigenen Unterlage
+const isCheck = (q) => q?.type === "check" || q?.type === "verify";
+const OWN = ["research", "refresh", "check", "verify"];
 
 // Ladebalken unter dem Kopf der Lektion, solange ihre Recherche (oder Prüfung) läuft.
 // Der Task meldet keinen Fortschritt: der Balken ist eine Schätzung aus der Laufzeit (wächst stetig, erreicht nie 100 %).
@@ -12,7 +17,7 @@ export const sinceText = (ms) => (ms < 60000 ? "seit weniger als 1 Min." : `seit
 // job(): der Auftrag dieser Lektion oder nichts. since(q): Startzeit in ms, wenn er läuft, sonst null. alive(): ist die Lektion noch offen?
 // refresh(): frischt Knopf und Balken gemeinsam auf (ruft update); ohne sie nur den Balken.
 // Grund eines gescheiterten Auftrags; der Hinweis aufs Nutzungslimit auch bei englischen Lektionen (der Task schreibt dort «Aborted several times.», Prüfung 15).
-export const failText = (bad) => `${bad.type === "check" ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${["Mehrfach abgebrochen.", "Aborted several times."].includes(bad.error) ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
+export const failText = (bad) => `${isCheck(bad) ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${["Mehrfach abgebrochen.", "Aborted several times."].includes(bad.error) ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
 
 export function researchProgress({ h, now, job, since, alive, tick = 10000, refresh = null }) {
   const bar = h("progress", { max: "100", value: "0", "aria-label": "Geschätzter Fortschritt" });
@@ -25,7 +30,7 @@ export function researchProgress({ h, now, job, since, alive, tick = 10000, refr
     if (t0 === null || t0 === undefined) { el.hidden = true; return; }
     const ms = Math.max(0, now().getTime() - t0);
     bar.setAttribute("value", String(Math.round(estimate(ms) * 100)));
-    const check = q.type === "check";
+    const check = isCheck(q);
     const line = `${check ? "Wird jetzt geprüft" : "Wird jetzt recherchiert"} – dauert einige Minuten (${sinceText(ms)}). ${check ? "Das Ergebnis" : "Die neue Fassung"} erscheint von selbst.`;
     if (text.textContent !== line) text.textContent = line;
     el.hidden = false;
@@ -47,15 +52,15 @@ const OURS = ["Wird jetzt recherchiert.", "Wird jetzt geprüft."];
 
 // Knopf «Gründlich recherchieren / Aktualisieren» in der Kopfzeile samt Ladebalken und Fehlerzeile.
 // say(t)/said(): Meldezeile der Lektion schreiben und lesen. Liefert { button, el, update }.
-export function researchButton(ctx, cur, lesson, { quick, say, said }) {
+export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = null }) {
   const { h, now, state, store, pendingFor, startQueue, profile, lessonLength, languageOf, clearMode, messageOf, onLesson } = ctx;
   const kicked = (state.kicked ??= new Map()); // Auftrag → Zeit des Sofortstarts aus diesem Fenster
   const button = h("button", { type: "button", "data-act": "research", class: "pill research-top" }); // sichtbar in der Kopfzeile statt im Menü «Mehr»
   const fail = h("p", { id: "research-fail", class: "msg research-fail", role: "status", hidden: true });
   const since = (q) => runningSince(q, kicked.get(q.id) ?? null, now());
-  const failed = () => (pendingFor(cur.id) ? null : state.queue.find((q) => q.lessonId === cur.id && q.status === "error" && ["research", "refresh", "check"].includes(q.type)) ?? null);
+  const failed = () => (pendingFor(cur.id) ? null : state.queue.find((q) => q.lessonId === cur.id && q.status === "error" && OWN.includes(q.type)) ?? null);
   // Wartet die Lektion schon ohne Vorrang (z. B. aus «Alle Lektionen erneuern»), gibt ihr der Klick den Vorrang.
-  const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && (!q.first || restartable(q)) && ["research", "refresh", "check"].includes(q.type);
+  const canBoost = (q) => effectiveStatus(q, now()) === "open" && q.status !== "done" && q.status !== "error" && (!q.first || restartable(q)) && OWN.includes(q.type);
   // «Nur von Hand» (Standard): Scheitert der Sofortstart, holt kein regulärer Lauf den Auftrag ab. Der Knopf startet ihn dann nochmals (Prüfung 11).
   const manual = () => state.settings?.taskAuto !== true;
   // Nur nach einem hier gescheiterten Start oder wenn der Auftrag schon länger als 5 Minuten wartet: sonst könnte ein eben
@@ -67,8 +72,9 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
   function update() {
     const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
     for (const id of kicked.keys()) if (!state.queue.some((q) => q.id === id && ["open", "working"].includes(q.status))) kicked.delete(id); // erledigt, gescheitert oder gelöscht
-    button.hidden = hasImages(lesson) || (lesson.steps ?? []).some((s) => s?.branch) || ["document", "website"].includes(lesson.sourceType); // eigene Abzweigungen wie eigene Bilder (Prüfung 16, wie «Alle Lektionen erneuern»). Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
-    button.textContent = bad ? "Nochmals versuchen" : !pending ? (quick ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) || (manual() && canBoost(pending)) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : pending.type === "check" ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
+    const own = lesson.sourceType === "document"; // eigene Unterlage: prüfen statt ersetzen (3.12.2026)
+    button.hidden = own ? !canVerify(lesson) || !onVerify : hasImages(lesson) || (lesson.steps ?? []).some((s) => s?.branch) || lesson.sourceType === "website"; // eigene Abzweigungen wie eigene Bilder (Prüfung 16, wie «Alle Lektionen erneuern»). Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
+    button.textContent = bad ? "Nochmals versuchen" : !pending ? ((own ? !lesson.verifiedAt : quick) ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) || (manual() && canBoost(pending)) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : isCheck(pending) ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
     progress.update();
     // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
     fail.hidden = !bad;
@@ -99,19 +105,28 @@ export function researchButton(ctx, cur, lesson, { quick, say, said }) {
       if (bad) { // derselbe Auftrag nochmals, mit Vorrang: kein zweiter Eintrag neben dem gescheiterten
         await store.retryQueue(bad.id); await store.prioritize(bad.id).catch(() => false);
         state.queue = await store.listQueue().catch(() => state.queue.map((q) => (q.id === bad.id ? { ...q, status: "open", error: undefined, first: true } : q)));
-        update(); await start(bad.id, bad.type === "check", "Der Auftrag steht in der Warteschlange."); return;
+        update(); await start(bad.id, isCheck(bad), "Der Auftrag steht in der Warteschlange."); return;
       }
       if (waiting) {
         if (!(await store.prioritize(waiting.id))) { state.queue = await store.listQueue().catch(() => state.queue); update(); say("Der Auftrag wird schon bearbeitet oder ist erledigt."); return; }
         state.queue = state.queue.map((q) => (q.id === waiting.id ? { ...q, first: true } : q));
         const again = !!waiting.first; // «Jetzt starten»: er hatte den Vorrang schon
-        update(); await start(waiting.id, waiting.type === "check", again ? "Neuer Startversuch." : "Der Auftrag hat jetzt Vorrang."); return;
+        update(); await start(waiting.id, isCheck(waiting), again ? "Neuer Startversuch." : "Der Auftrag hat jetzt Vorrang."); return;
       }
+      if (lesson.sourceType === "document") { onVerify?.(); return; } // erst die Suchbegriffe bestätigen (verify-view.js)
       const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal" };
       const id = await store.enqueue(item);
       state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
       update(); await start(id, false, "Der Auftrag steht in der Warteschlange."); // sofort ausführen statt auf den nächsten Lauf zu warten
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
-  return { button, el: h("div", { class: "research-state" }, progress.el, fail), update };
+  // Prüfung einer eigenen Unterlage mit den bestätigten Begriffen: Auftrag anlegen und sofort starten wie bei «check».
+  // Nur diese Felder: kein Titel und kein Text der Unterlage im Auftrag.
+  async function enqueueVerify(terms) {
+    const item = { type: "verify", first: true, lessonId: cur.id, terms, language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
+    const id = await store.enqueue(item);
+    state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
+    update(); await start(id, true, "Der Auftrag steht in der Warteschlange.");
+  }
+  return { button, el: h("div", { class: "research-state" }, progress.el, fail), update, enqueueVerify };
 }

@@ -7,7 +7,7 @@ export const REGEN_CHECK = "Für diese Lektion wartet eine Prüfung. Erzeuge sie
 export const REGEN_GONE = "Die Lektion wurde inzwischen gelöscht. Die neu erzeugte Fassung wird nicht gespeichert.";
 export const REGEN_DROPPED = "Die neu erzeugte Fassung wurde nicht gespeichert, weil die Lektion zum Löschen vorgemerkt war.";
 // Wartender Auftrag beim Namen: «check» prüft nur Probleme und Praxis, alle anderen recherchieren.
-const waitingText = (q) => (q?.type === "check" ? REGEN_CHECK : REGEN_RESEARCH);
+const waitingText = (q) => (q?.type === "check" || q?.type === "verify" ? REGEN_CHECK : REGEN_RESEARCH);
 // Eine Meldung für das nächste Öffnen der Lektion (die Ansicht war nicht offen); lesson-view.js zeigt sie einmal.
 export function takeFlash(state, id) { const t = state.regenFlash?.get(id) ?? ""; state.regenFlash?.delete(id); return t; }
 
