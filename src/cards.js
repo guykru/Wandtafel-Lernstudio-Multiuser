@@ -24,6 +24,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   const card = mk("button", "card"); card.type = "button";
   const face = mk("span"); face.setAttribute("translate", "no"); card.appendChild(face); // nur der Kartentext bleibt unübersetzt, der Vorsatz im aria-label nicht
   const count = mk("span", "count");
+  const live = announcer(doc); // sagt Vorleseprogrammen die gezeigte Seite an (Prüfung 16: der Fokus bleibt auf der Karte, nur ihr Name änderte sich)
   const bar = mk("div", "controls");
   const btn = (label, fn) => { const b = mk("button", "", label); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; };
   const side = () => (back ? list[queue[0]].back : list[queue[0]].front);
@@ -31,6 +32,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     face.textContent = side().text; card.lang = face.lang = side().language || "de";
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
     count.textContent = `Noch ${queue.length} fällig`;
+    live.say(back, side());
     onShow(queue[0]);
     known.hidden = again.hidden = !back;
     reveal.hidden = back;
@@ -80,7 +82,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     else if (k === "g" && back) { ev.preventDefault(); known.click(); }
     else if (k === "n" && back) { ev.preventDefault(); again.click(); }
   });
-  el.append(card, typed, compareBox, hint, bar, keys);
+  el.append(card, typed, compareBox, hint, bar, keys, live.el);
   show();
 }
 
@@ -109,12 +111,25 @@ export function renderCards(el, cards, { speak } = {}) {
     card.lang = face.lang = side().language || "de";
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
     count.textContent = `Karte ${i + 1} von ${list.length}`;
+    if (shown) live.say(back, side(), count.textContent); shown = true; // beim ersten Zeigen nichts ansagen
   };
+  const live = announcer(doc); let shown = false;
   card.addEventListener("click", () => { back = !back; show(); });
   mk("Zurück", () => { if (i > 0) { i--; back = false; show(); } });
   mk("Weiter", () => { if (i < list.length - 1) { i++; back = false; show(); } });
   if (speak) mk("Vorlesen", () => speak({ text: side().text, language: side().language || "de" }));
   bar.appendChild(count);
-  el.appendChild(card); el.appendChild(bar);
+  el.appendChild(card); el.appendChild(bar); el.appendChild(live.el);
   show();
+}
+
+// Unsichtbare Statuszeile für Vorleseprogramme: «[Karte 2 von 5] Vorderseite: …» – jedes Stück für sich übersetzbar, der Kartentext in seiner Sprache.
+function announcer(doc) {
+  const el = doc.createElement("p"); el.className = "sr-only"; el.setAttribute("role", "status");
+  const span = (t) => { const s = doc.createElement("span"); s.textContent = t; return s; };
+  const say = (back, side, where = "") => {
+    const text = span(side.text); text.setAttribute("translate", "no"); text.lang = side.language || "de";
+    el.replaceChildren(...(where ? [span(where), doc.createTextNode(" ")] : []), span(back ? "Rückseite:" : "Vorderseite:"), doc.createTextNode(" "), text);
+  };
+  return { el, say };
 }

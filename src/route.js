@@ -75,7 +75,7 @@ export function routePaths(routes, lessons, progress = {}) {
 export function routePart(ctx, { parts }) {
   const { h, doc, sample, store, state, allLessons, messageOf, clearMode, contentLanguage } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
   const box = h("section", { id: "route-box", "aria-label": "Roter Faden" });
-  const button = h("button", { type: "button", "data-act": "route", text: "Weg zeigen", onclick: () => (box.firstChild ? close() : open()) });
+  const button = h("button", { type: "button", "data-act": "route", "aria-expanded": "false", "aria-controls": "route-box", text: "Weg zeigen", onclick: () => (box.firstChild ? close() : open()) }); // von Anfang an: der Knopf klappt etwas auf (Prüfung 16)
   button.hidden = !sample;
   let busy = false;
   const mark = () => {

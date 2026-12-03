@@ -210,3 +210,42 @@ test("P16-B4b: Fünf-Minuten-Runde: jede Aufgabe trägt die Sprache ihrer Lektio
   const de = [...view.querySelectorAll("#round [translate='no']")].filter((n) => /Anmeldung/.test(n.textContent));
   assert.ok(de.length && de.every((n) => n.closest("[lang]")?.getAttribute("lang") === "de"));
 });
+
+test("P16-B5: Karteikarten: Umdrehen, nächste Karte und Weiterblättern werden in einer Statuszeile angesagt (englisch übersetzbar)", async () => {
+  const { renderReview, renderCards } = await import("../src/cards.js");
+  const { lookup } = await import("../src/i18n.js");
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  const doc = makeDom().window.document;
+  const cards = [{ front: { text: "What is A?", language: "en" }, back: { text: "A is a.", language: "en" } }, { front: { text: "What is B?", language: "en" }, back: { text: "B is b.", language: "en" } }];
+  const el = doc.createElement("div"); doc.body.appendChild(el);
+  renderReview(el, cards, { due: [0, 1] });
+  const live = () => el.querySelector("[role='status'].sr-only");
+  assert.ok(live(), "Statuszeile da");
+  el.querySelector('[data-act="review-reveal"]').click();
+  assert.match(live().textContent, /Rückseite: A is a\./);
+  el.querySelector('[data-act="review-known"]').click();
+  assert.match(live().textContent, /Vorderseite: What is B\?/);
+  assert.equal(live().querySelector("[translate='no']").getAttribute("lang"), "en");
+  const box = doc.createElement("div"); doc.body.appendChild(box);
+  renderCards(box, cards);
+  [...box.querySelectorAll("button")].find((b) => b.textContent === "Weiter").click();
+  const st = box.querySelector("[role='status'].sr-only");
+  assert.match(st.textContent, /Karte 2 von 2/); assert.match(st.textContent, /What is B\?/);
+  for (const t of ["Vorderseite:", "Rückseite:"]) assert.ok(lookup(EN, EN_PATTERNS, t), t);
+});
+
+test("P16-B7/B8: «Weg zeigen» meldet von Anfang an, dass es aufklappt; zwei kleine Tafeln haben keine gleiche id", async () => {
+  const { routePart } = await import("../src/route.js");
+  const { miniBoard } = await import("../src/board-mini.js");
+  const doc = makeDom().window.document;
+  const h = (tag, props = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(props)) { if (v === null || v === undefined || v === false) continue; if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, String(v)); } for (const c of kids) if (c) n.append(c); return n; };
+  const part = routePart({ h, doc, sample: async () => ({ text: "{}" }), store: {}, state: {}, allLessons: () => [], messageOf: String, clearMode: () => false, contentLanguage: () => "de" }, { parts: () => null });
+  const btn = [part.button, part.el, part.box].filter(Boolean).flatMap((x) => (x.matches?.('[data-act="route"]') ? [x] : [...(x.querySelectorAll?.('[data-act="route"]') ?? [])]))[0];
+  assert.ok(btn, "Knopf «Weg zeigen»");
+  assert.equal(btn.getAttribute("aria-expanded"), "false");
+  const scene = { elements: [{ type: "box", id: "a", col: 0, row: 0, label: "A" }, { type: "box", id: "b", col: 2, row: 0, label: "B" }, { type: "arrow", id: "p", from: "a", to: "b" }] };
+  doc.body.append(miniBoard(doc, scene, "Tafel 1"), miniBoard(doc, scene, "Tafel 2"));
+  const ids = [...doc.querySelectorAll("[id]")].map((n) => n.id);
+  assert.equal(new Set(ids).size, ids.length, `doppelte ids: ${ids.join(", ")}`);
+  for (const line of doc.querySelectorAll("line[marker-end]")) { const id = /url\(#(.+)\)/.exec(line.getAttribute("marker-end"))[1]; assert.ok(line.ownerSVGElement.querySelector(`#${id}`), "die Pfeilspitze gehört zur eigenen Tafel"); }
+});

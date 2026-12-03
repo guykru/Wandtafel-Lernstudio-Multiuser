@@ -148,6 +148,7 @@ function addIcon(doc, g, name, cx, cy, size) {
   return ico;
 }
 
+let arrowIds = 0; // fortlaufend je Seite: Kennung der Pfeilspitze je Tafel
 const flowRuns = new WeakMap(); // svg -> Laufnummer; jede neue Zeichnung und jeder neue Ablauf macht alte ungültig
 const bump = (svg) => { const n = (flowRuns.get(svg) ?? 0) + 1; flowRuns.set(svg, n); return n; };
 
@@ -157,7 +158,9 @@ export function renderScene(svg, scene) {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   svg.setAttribute("viewBox", `0 0 ${BOARD.w} ${BOARD.h}`);
   const defs = el(doc, "defs");
-  const marker = el(doc, "marker", { id: "chalk-arrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: "auto" });
+  // Eigene Kennung je Tafel (Prüfung 16): mehrere kleine Tafeln auf einer Seite hatten sonst dieselbe id
+  const arrowId = svg.getAttribute("data-arrow-id") || `chalk-arrow-${++arrowIds}`; svg.setAttribute("data-arrow-id", arrowId);
+  const marker = el(doc, "marker", { id: arrowId, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: "auto" });
   marker.appendChild(el(doc, "path", { d: "M0 0L10 5L0 10", class: "arrowhead" }));
   defs.appendChild(marker); svg.appendChild(defs);
   const { boxes, arrows } = layoutScene(scene);
@@ -213,7 +216,7 @@ export function renderScene(svg, scene) {
   for (const a of arrows) {
     const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden",
       "data-cx": (a.x1 + a.x2) / 2, "data-cy": (a.y1 + a.y2) / 2, "data-tx": (a.x1 + a.x2) / 2, "data-ty": (a.y1 + a.y2) / 2 });
-    g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": "url(#chalk-arrow)" }));
+    g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` }));
     if (a.label) addText(doc, g, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
     svg.appendChild(g);
   }
