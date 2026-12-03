@@ -7,11 +7,54 @@ const PAD = 12;
 const NS = "http://www.w3.org/2000/svg";
 const CELL = { w: BOARD.w / GRID.cols, h: BOARD.h / GRID.rows };
 
+// Ein Rahmen (group) liegt 8 px ausserhalb seiner Zellen, damit seine gestrichelte Linie nie auf einem Kasten liegt (Design 3.12.2026).
+const OUT = 8;
 function rectOf(e) {
+  const p = e.type === "group" ? PAD - OUT : PAD;
   return {
-    x: e.col * CELL.w + PAD, y: e.row * CELL.h + PAD,
-    w: (e.colSpan ?? 1) * CELL.w - 2 * PAD, h: (e.rowSpan ?? 1) * CELL.h - 2 * PAD,
+    x: e.col * CELL.w + p, y: e.row * CELL.h + p,
+    w: (e.colSpan ?? 1) * CELL.w - 2 * p, h: (e.rowSpan ?? 1) * CELL.h - 2 * p,
   };
+}
+
+// Beschriftung der Rahmen (Design «Beschriftung von Rahmen», 3.12.2026). Rein rechnerisch, gleiche Szene → gleiches Ergebnis.
+// A: linksbündig in der breitesten freien Lücke des Bands oben im Rahmen. B: oben links, die Hindernisse der obersten Reihe rücken 26 px tiefer.
+const BAND = 30, INSET = 16, DROP = 26, BASE = 28, TITLE_SCALE = 20 / 24;
+const minWidth = (text) => estWidth(text) * TITLE_SCALE * MIN_FIT; // Mindestgrösse, wie fitFactor sie zulässt
+const across = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w;
+function placeTitles(boxes) {
+  const groups = boxes.map((b, i) => [b, i]).filter(([b]) => b.type === "group").sort(([p, i], [q, j]) => p.w * p.h - q.w * q.h || i - j).map(([b]) => b); // innere zuerst
+  const placed = [], dropped = new Set();
+  for (const r of groups) {
+    const top = r.row * CELL.h, text = String(r.label ?? "").replace(/\s+/g, " ").trim();
+    if (!text) { r.title = { variant: "", x: r.x + INSET, y: top + BASE, room: Math.max(0, r.w - 2 * INSET), text: "", full: "" }; continue; } // ohne Beschriftung: nichts verschieben
+    const inBand = (o) => o.y < top + BAND && top < o.y + o.h && across(o, r);
+    // Freie Abschnitte des Bands (waagrecht im Rahmen) zwischen den Hindernissen; schon gesetzte Beschriftungen (verschachtelte Rahmen) zählen mit.
+    const free = (list) => {
+      const blocks = list.map((o) => [Math.max(r.x, o.x), Math.min(r.x + r.w, o.x + o.w)]).sort((p, q) => p[0] - q[0]), out = [];
+      let from = r.x;
+      for (const [a, b] of [...blocks, [r.x + r.w, r.x + r.w]]) { if (a > from) out.push([from, a]); from = Math.max(from, b); }
+      return out;
+    };
+    const obstacles = boxes.filter((o) => ["box", "icon", "label"].includes(o.type) && inBand(o)), labels = placed.filter(inBand);
+    const fits = ([a, b]) => b - a - 2 * INSET >= minWidth(text);
+    let best = null;
+    for (const s of free([...obstacles, ...labels])) if (!best || s[1] - s[0] > best[1] - best[0]) best = s; // breiteste, bei Gleichstand die linke
+    let title;
+    if (best && fits(best)) title = { variant: "A", x: best[0] + INSET, room: best[1] - best[0] - 2 * INSET };
+    else {
+      // B: Was oben im Rahmen beginnt, rückt 26 px tiefer. Was von oberhalb des Rahmens hereinragt, bleibt und bleibt Hindernis.
+      const movable = obstacles.filter((o) => o.y >= top), fixed = obstacles.filter((o) => o.y < top);
+      for (const o of movable) if (!dropped.has(o)) { dropped.add(o); o.y += DROP; o.h -= DROP; }
+      const parts = free([...fixed, ...labels]); // oben links: der erste Abschnitt, in den die Beschriftung passt, sonst der breiteste
+      const s = parts.find(fits) ?? parts.reduce((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null) ?? [r.x, r.x + r.w];
+      title = { variant: "B", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };
+    }
+    let shown = text;
+    if (title.variant === "B" && minWidth(shown) > title.room) { while (shown.length > 1 && minWidth(shown + "…") > title.room) shown = shown.slice(0, -1).trimEnd(); shown += "…"; }
+    r.title = { ...title, y: top + BASE, text: shown, full: text };
+    placed.push({ x: title.x, y: top + BASE - 22, w: Math.min(title.room, estWidth(shown) * TITLE_SCALE), h: 30 });
+  }
 }
 
 function edgePoints(a, b) {
@@ -30,6 +73,7 @@ function edgePoints(a, b) {
 export function layoutScene(scene) {
   const elements = Array.isArray(scene?.elements) ? scene.elements : [];
   const boxes = elements.filter((e) => e.type !== "arrow").map((e) => ({ ...e, ...rectOf(e) }));
+  placeTitles(boxes); // vor den Pfeilen: sie folgen verschobenen Kästen
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const arrows = elements.filter((e) => e.type === "arrow" && byId.has(e.from) && byId.has(e.to))
     .map((e) => ({ id: e.id, label: e.label ?? "", ...edgePoints(byId.get(e.from), byId.get(e.to)) }));
@@ -181,7 +225,11 @@ export function renderScene(svg, scene) {
       const rect = el(doc, "rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10, class: "stroke", ...(b.type === "group" ? {} : { pathLength: 100 }) });
       g.appendChild(rect);
       if (b.type === "group") {
-        addText(doc, g, wrapText(b.label, maxChars).slice(0, 1), cx, b.y + 24, "lbl small", 22, { room: b.w - 20, scale: 20 / 24 });
+        const T = b.title;
+        if (T.text) {
+          if (T.text !== T.full) { const tip = el(doc, "title", {}); tip.textContent = T.full; g.appendChild(tip); } // gekürzt (nur Variante B): ganz im Tooltip
+          addText(doc, g, [T.text], T.x, T.y, "lbl small", 22, { room: T.room, scale: TITLE_SCALE }).setAttribute("text-anchor", "start");
+        }
       } else {
         const ICON = 30;
         const shift = b.icon ? (ICON + 4) / 2 : 0;
