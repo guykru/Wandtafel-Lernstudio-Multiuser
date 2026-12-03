@@ -2,16 +2,16 @@
   --page:#1d2a21; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(250, 199, 117, 0.14); --accent-mid:rgba(250, 199, 117, 0.32); }
 /* Dunkles, modernes Design: ruhige Flächen, klare Schrift, Türkis als Akzent */
 :root[data-theme="modern"] { --board:#1b1e24; --board-dark:#262a31; --wood:#3a3f48; --chalk:#E9E7E0; --chalk-dim:#AFADA5; --accent:#5DCAA5; --accent-ink:#04342C; --line:#85837d;
-  --page:#111317; --hand-font:system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#262a31; --accent-soft:rgba(93, 202, 165, 0.14); --accent-mid:rgba(93, 202, 165, 0.32); }
+  --page:#111317; --hand-font:system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#262a31; --box-halo:#262a31; --accent-soft:rgba(93, 202, 165, 0.14); --accent-mid:rgba(93, 202, 165, 0.32); }
 /* Schiefertafel: Schiefergrau, Kreideweiss, ein warmes Gelb */
 :root[data-theme="slate"] { --board:#232B33; --board-dark:#1E242B; --wood:#3A444F; --chalk:#EEF1F4; --chalk-dim:#B4BDC7; --accent:#F2C14E; --accent-ink:#1A1403; --line:#7C8894;
-  --page:#14181D; --hand-font:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#2B343E; --accent-soft:rgba(242, 193, 78, 0.14); --accent-mid:rgba(242, 193, 78, 0.32); }
+  --page:#14181D; --hand-font:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#2B343E; --box-halo:#2B343E; --accent-soft:rgba(242, 193, 78, 0.14); --accent-mid:rgba(242, 193, 78, 0.32); }
 /* fleXunite im Kreidetafel-Stil: fast schwarz mit grünem Schein, Kreideschrift, das Grün der Marke als Akzent */
 :root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#2A3620; --chalk:#F4F7EF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
   --page:#050704; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
 /* Hell: Papier statt Tafel, dunkle Schrift, ein tiefes Grün als Akzent */
 :root[data-theme="paper"] { --board:#FBFAF6; --board-dark:#F1EEE6; --wood:#CFC8B8; --chalk:#23262B; --chalk-dim:#555B63; --accent:#0F6E56; --accent-ink:#FFFFFF; --line:#868B93; --warn:#B3412F;
-  --page:#EDEAE2; --hand-font:system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#F1EEE6; --accent-soft:rgba(15, 110, 86, 0.10); --accent-mid:rgba(15, 110, 86, 0.26); color-scheme: light; }
+  --page:#EDEAE2; --hand-font:system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#F1EEE6; --box-halo:#F1EEE6; --accent-soft:rgba(15, 110, 86, 0.10); --accent-mid:rgba(15, 110, 86, 0.26); color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--page); color: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; }
@@ -41,6 +41,15 @@ svg.board .stroke { fill: none; stroke: var(--chalk); stroke-width: 2.5; stroke-
 svg.board .el-group .stroke { stroke-dasharray: 10 8; stroke-width: 1.5; stroke: var(--chalk-dim); }
 svg.board .arrowhead { fill: none; stroke: var(--chalk); stroke-width: 1.5; }
 svg.board text { fill: var(--chalk); font-family: var(--hand-font); }
+/* Halo (Design Teil 2, 3.12.2026): Texte der Tafel liegen über den Pfeillinien und haben einen Rand in der Farbe der Fläche dahinter; eine Linie ist so sichtbar unterbrochen. */
+svg.board { --surface: var(--board); }
+:root.focus-mode svg.board { --surface: var(--page); } /* Vollbild: Tafeln und Mini-Tafeln liegen auf der Seite (Prüfer) */
+:root.focus-mode[data-theme="flexunite"] svg.board:not(.mini) { --surface: var(--board); } /* eigener Verlauf */
+svg.board text.halo { stroke: var(--halo, var(--surface)); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+svg.board .el-box { --halo: var(--box-halo, var(--surface)); }
+svg.board .el-box.state-on, svg.board .el-group.state-on { --halo: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+svg.board .el-box.what-down, svg.board .el-box.chk-bad, svg.board .el-group.chk-bad { --halo: color-mix(in srgb, var(--warn) 18%, var(--surface)); } /* nur wo eine getönte Fläche liegt (Prüfer) */
+svg.board .el-box.chk-ok, svg.board .el-group.chk-ok { --halo: color-mix(in srgb, var(--chalk) 8%, var(--surface)); }
 svg.board .el-box .stroke { fill: var(--box-fill); }
 svg.board text.lbl { font-size: calc(24px * var(--fit, 1)); } /* --fit: zu lange Beschriftungen werden kleiner gesetzt (scene.js) */
 svg.board text.lbl.small { font-size: calc(20px * var(--fit, 1)); fill: var(--chalk-dim); }
@@ -332,7 +341,7 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
   #print-root svg.board { background: #fff !important; }
   #print-root svg.board rect { fill: none !important; }
   #print-root svg.board rect, #print-root svg.board path, #print-root svg.board line, #print-root svg.board circle, #print-root svg.board ellipse, #print-root svg.board polyline { stroke: #000 !important; }
-  #print-root svg.board text { fill: #000 !important; stroke: none !important; }
+  #print-root svg.board text { fill: #000 !important; stroke: #fff !important; } /* Halo im Druck weiss: Linien laufen nicht durch Text */
 }
 
 /* In der Praxis, Regler, Modus, Wiederholen, Lernpfade */

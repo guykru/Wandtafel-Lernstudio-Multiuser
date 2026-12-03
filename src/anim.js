@@ -34,7 +34,7 @@ function setSub(svg, g, text, tight = false) {
       lbl.setAttribute("y", String(top));
       if (icon && delta) icon.setAttribute("transform", `translate(0 ${delta}) ${icon.getAttribute("transform") ?? ""}`);
     }
-    if (!sub) { sub = make(svg, "text", { class: "sub", x: g.getAttribute("data-cx"), "text-anchor": "middle" }); g.appendChild(sub); }
+    if (!sub) { sub = make(svg, "text", { class: "sub halo", x: g.getAttribute("data-cx"), "text-anchor": "middle" }); g.appendChild(sub); }
     sub.setAttribute("y", String(lbl ? top + rows * 24 : cy + 28));
   }
   sub.textContent = shown;

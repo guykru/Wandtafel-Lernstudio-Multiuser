@@ -2,7 +2,7 @@
 // story: mit Bewegung (Strich, aktive Kreide, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
 // classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Kreide, Flug …), steht in narrate-board.js.
 import { wordsOf, findWordBy } from "./word-sync.js";
-import { reveal, revealQuiet, pointAt, keepVisible } from "./scene.js";
+import { reveal, revealQuiet, pointAt, keepVisible, elIdOf } from "./scene.js";
 import { playAnim } from "./anim.js";
 import { createBoard } from "./narrate-board.js";
 
@@ -233,18 +233,17 @@ export function createNarrator({ svg, textEl, mode = () => "classic", tr = (t) =
     for (const s of textEl.querySelectorAll("[data-link]")) if (s.getAttribute("data-link") === id) s.classList.toggle("linked", on);
   }
   const fromText = (ev) => ev.target?.closest?.("[data-link]") ?? (ev.target?.matches?.("button") ? ev.target.querySelector("[data-link]") : null);
-  const fromBoard = (ev) => ev.target?.closest?.("[data-el]");
   const mine = []; // eigene Lauscher am Dokument
   for (const [type, on] of [["mouseover", true], ["mouseout", false], ["focusin", true], ["focusout", false]]) {
     textEl.addEventListener(type, (ev) => light(fromText(ev)?.getAttribute("data-link"), on));
-    if (type.startsWith("mouse")) { svg.addEventListener(type, (ev) => light(fromBoard(ev)?.getAttribute("data-el"), on)); continue; }
+    if (type.startsWith("mouse")) { svg.addEventListener(type, (ev) => light(elIdOf(ev.target), on)); continue; }
     // Fokus-Lauscher am Dokument statt am <svg>: Chromium macht ein SVG mit Fokus-Lauschern selbst fokussierbar,
     // und ein Klick auf die Tafel zeigte dann den blauen Systemrahmen. Jede Lektion baut ein neues <svg>;
     // ist das alte nicht mehr im Dokument, räumt der Lauscher sich selbst weg.
     let seen = false;
     const onDoc = (ev) => {
       if (svg.isConnected) seen = true; else { if (seen) doc.removeEventListener(type, onDoc); return; }
-      if (svg.contains(ev.target)) light(fromBoard(ev)?.getAttribute("data-el"), on);
+      if (svg.contains(ev.target)) light(elIdOf(ev.target), on);
     };
     doc.addEventListener(type, onDoc);
     mine.push([type, onDoc]);

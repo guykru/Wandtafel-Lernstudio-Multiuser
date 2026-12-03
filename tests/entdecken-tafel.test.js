@@ -102,6 +102,7 @@ test("renderIncident: Lage, falsche Spur, richtige Spur, Ursache; neu beginnen",
   btn("Speicher prüfen").click();
   assert.match(root.querySelector('[data-el="p"]').getAttribute("class"), /chk-bad/); assert.match(root.textContent, /Wie gehst du weiter\?/);
   assert.ok([...root.querySelectorAll("svg text.chk-note")].some((t) => t.textContent === "Latenz 180 ms"));
+  for (const t of root.querySelectorAll("svg text.chk-note")) assert.ok(t.classList.contains("halo"), "Notiz mit Halo: Pfeile laufen nicht durch (Prüfer, Rahmen Teil 2)");
   btn("Netzwerkweg prüfen").click();
   assert.match(status(), /Gefunden/); assert.match(root.textContent, /Ursache: Der private Zugang zum Speicher fehlt\./);
   btn("Lage neu beginnen").click(); assert.match(root.textContent, /Was prüfst du zuerst\?/); assert.doesNotMatch(root.querySelector('[data-el="p"]').getAttribute("class"), /chk-/);

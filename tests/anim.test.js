@@ -286,3 +286,9 @@ test("swap still angewendet: das Verschwundene ist sofort weg, ohne Ausblenden (
   const live = board(); playAnim(live, { type: "swap", hide: ["b"] });
   assert.ok(g(live, "b").classList.contains("gone") && !g(live, "b").classList.contains("now"));
 });
+test("Unterzeile aus einer Animation trägt den Halo wie alle Texte der Tafel (Prüfer, Rahmen Teil 2)", () => {
+  const svg = board();
+  playAnim(svg, { type: "state", el: "a", sub: "angemeldet" }, { quiet: true });
+  const sub = g(svg, "a").querySelector("text.sub");
+  assert.ok(sub && sub.classList.contains("halo"));
+});

@@ -2,7 +2,7 @@
 // calm: der aktuelle Satz als Notiz beim Element (mit gestrichelter
 // Linie), Klick oder Enter auf ein Element spricht seinen Satz nochmals. Alles ohne Bewegung; was sich in story bewegt,
 // steht in narrate-motion.js.
-import { BOARD, layoutScene, keepVisible } from "./scene.js";
+import { BOARD, layoutScene, keepVisible, elIdOf } from "./scene.js";
 import { createMotion } from "./narrate-motion.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -80,7 +80,7 @@ export function createBoard({ svg, textEl, tr = (t) => t, onReplay = () => {}, l
   const motion = createMotion({ svg, textEl, ...(chalk ? { chalk } : {}), ...(now ? { now } : {}) });
 
   const clickable = (id) => mode === "calm" && !!plan && plan.byId.get(id)?.type !== "arrow" && lineOf(id) >= 0 && visible(byId(svg, id));
-  const idOf = (ev) => ev.target?.closest?.("[data-el]")?.getAttribute("data-el") ?? null;
+  const idOf = (ev) => elIdOf(ev.target);
   // Vor den Lauschern der Ansicht: im ruhigen Modus spricht ein Element seinen Satz nochmals. Das Angebot «Mehr zu …»
   // der Ansicht kommt danach trotzdem (sie hält die Wiedergabe dafür nicht an), sonst wäre es im ruhigen Modus nicht mehr erreichbar.
   svg.addEventListener("click", (ev) => { const id = idOf(ev); if (clickable(id)) onReplay(lineOf(id)); }, true);
