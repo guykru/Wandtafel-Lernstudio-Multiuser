@@ -9,4 +9,4 @@
 | URL → Lektion über Warteschlange | App legt Eintrag an (Test); Task-Weg für `url` nicht einzeln ausgelöst | teilweise |
 | Nach Neuladen alles da | Store-Tests gegen DB-Attrappe; echte DB vom Task beschrieben und gelesen | in echter Umgebung offen |
 
-Nicht in echter Umgebung geprüft: Claude-Stimme und ihr Takt, Mikrofon, Zustimmungsdialog für Claude, PDF-Einlesen (pdf.js vom CDN), Installation als Mac-App, iPad/Safari.
+Nicht in echter Umgebung geprüft: Claude-Stimme und ihr Takt, Mikrofon, Zustimmungsdialog für Claude, PDF-Einlesen (pdf.js aus `vendor/pdfjs/`; im Chrome mit der CSP der Seite geprüft, PR 98), Installation als Mac-App, iPad/Safari.

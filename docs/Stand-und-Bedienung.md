@@ -59,7 +59,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Nur eine Quelle auf einmal: Bilder, Website, Text und PDF lassen sich nicht mischen; die App sagt das, statt eine Quelle still zu übergehen.
 - Gibt es zum Thema schon eine Lektion, fragt die App: «Vorhandene öffnen» oder «Trotzdem neu erzeugen».
 - Text aus einem PDF oder aus dem Textfeld ist auf 600'000 Zeichen begrenzt (rund 300 Seiten).
-- **PDF:** Die PDF-Bibliothek (pdf.js 3.11.174 von cdnjs) wird seit 30.11.2026 mit Prüfsumme geladen. Lädt sie nicht, sagt die Meldung «Die PDF-Bibliothek konnte nicht geladen werden …». Siehe «Offene Punkte».
+- **PDF:** Die PDF-Bibliothek (pdf.js 3.11.174) liegt seit 3.12.2026 als eigene Datei in `vendor/pdfjs/` und wird mit Prüfsumme geladen, ohne fremden Host (PR 98). Lädt sie nicht, sagt die Meldung «Die PDF-Bibliothek konnte nicht geladen werden. Lade die Seite neu und versuch es nochmals.».
 
 ### Landkarte: Suchfeld
 
@@ -284,7 +284,6 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 
 **Braucht eine Rückmeldung von Guy**
 
-- **Prüfsumme der PDF-Bibliothek (30.11.2026):** Der Wert ist aus dem npm-Paket `pdfjs-dist@3.11.174` berechnet; gegen die Datei, die cdnjs ausliefert, liess er sich aus der Claude-Sitzung nicht prüfen. Stimmt er nicht, lässt sich kein PDF einlesen (Meldung «Die PDF-Bibliothek konnte nicht geladen werden …»). Einmal ein PDF hochladen; scheitert es, die Prüfsumme in `src/sources.js` (`PDFJS_SRI`) wieder entfernen. Seit Prüfung 5 lädt die App auch den Worker selbst mit Prüfsumme (fetch, dann Blob-Adresse); das braucht im Artifact-Fenster Zugriff auf cdnjs per fetch und Worker aus blob:. Einmal ein PDF im echten Fenster einlesen.
 - **Pause/Wiedergabe mit der Claude-Stimme:** Die Korrektur beruht auf der Annahme, dass Claude die Lesung nach langer Pause beendet. Startet der Schritt auch nach einer kurzen Pause neu, die Protokollzeile der Stimme auswerten.
 - **Browser-Vollbild:** funktioniert bei Guy im Browser; in der Desktop-App noch nicht bestätigt.
 - **«Am Stück anhören» als eine durchgehende Lesung:** eigener Umbau der Wiedergabe, nur auf Wunsch.

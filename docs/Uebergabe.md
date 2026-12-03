@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, Auftrag Prüfung 16 erteilt. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, PR 98 (PDF-Import) zusammengeführt; Prüfung 16 läuft in einer eigenen Claude-Code-Sitzung. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,18 @@ Stand: 3.12.2026, Auftrag Prüfung 16 erteilt. Dieses Dokument sagt der nächste
 
 ## Stand
 
-- `main` nach PR 95 (wackliger Test nachgeprüft). Veröffentlicht ist Version `1796225644-51a7` (PR 94 und 95). Tests beim Veröffentlichen: 1797 grün, zwei volle Läufe.
-- Tests: 1797 grün (drei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 98 (PDF-Import repariert, noch nicht veröffentlicht). Veröffentlicht ist Version `1796225644-51a7` (PR 94 und 95). Tests beim Veröffentlichen: 1797 grün, zwei volle Läufe.
+- Tests: 1803 grün (zwei volle Läufe, PR 98), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen (PR 94 und 95 am 2.12.2026 aus einem Chat veröffentlicht, Version `1796225644-51a7`; Projekt-Dokumente angeglichen).
+- **PR 98 (PDF-Import):** Hochladen mit `publish_files` (Modus patch), `as` = Pfad im Repository:
+  - **neu:** `vendor/pdfjs/pdf.min.js` und `vendor/pdfjs/pdf.worker.min.js` (ohne sie bleibt der Fehler; `LICENSE` und `README.md` in `vendor/pdfjs/` müssen nicht mit)
+  - geändert: `src/sources.js`, `src/i18n-en.js`
+  - Danach in der echten Seite ein PDF einlesen: der Text muss ankommen (keine Meldung «Die PDF-Bibliothek konnte nicht geladen werden»).
+- Vorher veröffentlicht: PR 94 und 95 (Version `1796225644-51a7`).
 
 ## Wackliger Test (beim Veröffentlichen von PR 92 gefunden) – behoben mit PR 94, nachgeprüft mit PR 95
 
