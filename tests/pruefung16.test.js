@@ -249,3 +249,30 @@ test("P16-B7/B8: «Weg zeigen» meldet von Anfang an, dass es aufklappt; zwei kl
   assert.equal(new Set(ids).size, ids.length, `doppelte ids: ${ids.join(", ")}`);
   for (const line of doc.querySelectorAll("line[marker-end]")) { const id = /url\(#(.+)\)/.exec(line.getAttribute("marker-end"))[1]; assert.ok(line.ownerSVGElement.querySelector(`#${id}`), "die Pfeilspitze gehört zur eigenen Tafel"); }
 });
+
+// ---------- Stimme und Hinweisbänder ----------
+test("P16-C4: Probehören, das die Plattform ablehnt (invalid_argument), endet sofort mit dem Hinweis fürs Probehören", async () => {
+  const { createVoice } = await import("../src/voice.js");
+  const { fakeTts, fakeSynth, FakeUtterance, noWait: nw } = await import("./fakes.js");
+  const notes = [];
+  const v = createVoice({ tts: fakeTts({ fail: "invalid_argument" }), synth: fakeSynth(), Utterance: FakeUtterance, mode: "claude", wait: nw, onNotice: (c) => notes.push(c) });
+  const r = await v.speak([{ text: "So klingt diese Stimme.", language: "de" }], { mode: "claude", probe: true });
+  assert.deepEqual(notes, ["probe"], "kein Hinweis für eine Lektion («Er läuft ohne Ton weiter»)");
+  assert.notEqual(r, "done");
+});
+
+test("P16-C2/C3: ein Hinweisband schliessen lässt den Fokus in der Seite; das Stimmen-Band verschwindet beim Wechsel der Ansicht", async () => {
+  const { fakeTts } = await import("./fakes.js");
+  const a = await boot({ hash: "#profil", caps: { tts: fakeTts({ fail: "rate_limited" }) } });
+  await waitFor(() => a.$('[data-act="preview-claude-voice"]'));
+  a.$('[data-act="preview-claude-voice"]').click();
+  await waitFor(() => a.$("#voice-band"));
+  const close = a.$("#voice-band button"); close.focus(); close.click();
+  assert.equal(a.$("#voice-band"), null);
+  assert.ok(a.doc.activeElement && a.doc.activeElement !== a.doc.body, "Fokus nicht auf der Seite");
+  a.$('[data-act="preview-claude-voice"]').click();
+  await waitFor(() => a.$("#voice-band"));
+  a.win.location.hash = "#karte";
+  await waitFor(() => a.$("svg.map"));
+  assert.equal(a.$("#voice-band"), null, "der Hinweis gehörte zu den Einstellungen");
+});

@@ -162,7 +162,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       if (voiceNotice) { voiceNotice(t); return; }
       // Ausserhalb der Lektion (z. B. Karteikarten): als Zeile oben, damit der Grund nicht verloren geht
       doc.getElementById("voice-band")?.remove();
-      bands.appendChild(h("div", { id: "voice-band", class: "band", role: "status" }, h("span", { text: t + " " }), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() })));
+      bands.appendChild(h("div", { id: "voice-band", class: "band", role: "status" }, h("span", { text: t + " " }), h("button", { type: "button", text: "Schliessen", onclick: (ev) => { ev.currentTarget.parentElement.remove(); view.focus({ preventScroll: true }); } }))); // Fokus bleibt in der Seite (Prüfung 16)
     } });
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
@@ -375,7 +375,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
-  const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => ev.currentTarget.parentElement.remove() }))); };
+  const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => { ev.currentTarget.parentElement.remove(); view.focus({ preventScroll: true }); } }))); };
   const settingsCtx = { freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
   let settingsOpen = 0; // zählt jedes Öffnen und jeden Wechsel der Ansicht
   async function showSettings() {
@@ -394,7 +394,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function route() {
     const name = where().slice(1);
     const id = VIEWS[name] ? name : "karte";
-    for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+    for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } doc.getElementById("voice-band")?.remove(); // der Stimmen-Hinweis gehört zur verlassenen Ansicht (Prüfung 16)
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); doc.getElementById("print-root")?.remove(); } // die Druckkopie des Spickzettels gehört zur Lektion
     if (id !== "karten") state.mixed = false;
     if (id !== "profil") settingsOpen++; // ein noch ladendes «Einstellungen» zeichnet danach nicht mehr

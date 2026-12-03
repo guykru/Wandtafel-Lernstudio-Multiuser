@@ -298,9 +298,10 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               if (code === "not_granted") { note(r, code, "halted"); claudeOk = false; denied = true; onNotice("not_granted", {}); return halt(); }
               if (code === "upstream_error" && !retried) { retried = true; note(r, code, "retried"); continue; } // kurzer Aussetzer: ein zweiter Versuch
               // Unser Text passt nicht: dieser Schritt läuft still weiter, der Text steht auf dem Bildschirm.
+              // Probehören: jeder dieser Fehler endet gleich, mit dem Hinweis fürs Probehören (Prüfung 16: vorher bei invalid_argument der Hinweis einer Lektion)
+              if (probe) { note(r, code, "halted"); onNotice("probe", {}); return halt(); }
               if (code === "invalid_argument") { note(r, code, "silent"); onNotice(code, {}); m = "off"; break; }
               // Limit oder Ausfall: Die gewählte Stimme wird ohne ausdrückliche Einstellung nie durch die eingebaute ersetzt.
-              if (probe) { note(r, code, "halted"); onNotice("probe", {}); return halt(); }
               const waitMs = Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 0;
               // Ausnahme, wenn es in den Einstellungen so gewählt ist: Die eingebaute Stimme springt ein und bleibt, bis die Wartezeit um ist.
               if (fallback() && systemOk) {
