@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 3.12.2026 (zuletzt: Abzeichen im Kopf einer geprüften Unterlage, PR 107). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 3.12.2026 (zuletzt: eigene Unterlagen mit Bildern und Abzweigungen prüfen, PR NNN). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -325,3 +325,14 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
 - **Jetzt:** «✓ Keine veraltete Stelle gefunden» wie die übrigen Abzeichen (13 px, `var(--chalk-dim)`, 1 px durchgezogen, rund); das Häkchen ist für Vorleseprogramme verborgen. «N Stellen veraltet» ist ein gestricheltes Abzeichen in Warnfarbe (Mockup Variante B), offen wie die anderen Aufklapper im Kopf. Texte und Englisch unverändert.
 - **Gemessen im Chrome:** alle fünf Designs, 1200 und 390 px: Höhe 27 px wie «Stand», gleiche Mitte, Kontrast ≥ 5.48:1, keine Bewegung, kein waagrechtes Rollen; Screenshots vorher/nachher verglichen.
 - **Tests:** `tests/kopf-abzeichen.test.js` (berechnet die Kaskade aus `styles.css` in der Test-DOM); 1883 grün, zwei volle Läufe; Lint sauber.
+
+## Eigene Unterlagen mit Bildern und Abzweigungen prüfen (3.12.2026, PR NNN)
+
+- **Anlass (Guy):** «Microsoft Defender XDR im Überblick» (eigene Unterlage mit einem Bildschritt) hatte keinen Knopf «Gründlich recherchieren». `canVerify` schloss jede Unterlage mit eigenem Bild oder Abzweigung aus, obwohl die Prüfung die Lektion nie ersetzt.
+- **Jetzt:** Eine Lektion mit `sourceType: "document"` zeigt «Gründlich recherchieren» bzw. «Aktualisieren», sobald mindestens ein *prüfbarer* Schritt (ohne `image`, ohne `branch`) gesprochenen Text hat. Ohne prüfbaren Schritt bleibt der Knopf weg. Gilt auch für Lektionen aus Screenshots (sie sind ebenfalls eigene Unterlagen).
+- Geprüft werden nur prüfbare Schritte: `cleanOutdated` verwirft Einträge auf Bildschritte und Abzweigungen; die Vorschläge für Suchbegriffe kommen nur aus prüfbaren Schritten.
+- **Schrittnummer:** `"step"` im Ergebnis ist der Index in `steps` ab 1, Bild- und Abzweigungsschritte mitgezählt. Die Anzeige bleibt bei der Nummer wie im Inhalt («Schritt 3», «2a»).
+- **Task-Text** (Absatz `"verify"`): prüft nur Schritte ohne `"image"` und ohne `"branch"` und legt die Schrittnummer so fest. Der geplante Task braucht den neuen Text.
+- Erledigt damit der offene Punkt aus PR 104: Nach dem Anhängen einer Abzweigung bleibt «Aktualisieren» sichtbar.
+- Themen-Lektionen und Websites unverändert (dort ersetzt die Recherche die Lektion).
+- **Tests:** `tests/verify-bilder.test.js`; angepasst `tests/verify.test.js`, `tests/verify-app.test.js`, `tests/app.test.js` (Screenshot-Lektion zeigt den Knopf). TTTT grün, zwei volle Läufe; Lint sauber.

@@ -43,7 +43,6 @@ Stand: 3.12.2026, Abzeichen im Kopf (PR 107) veröffentlicht. Dieses Dokument sa
   - Datum im Abzeichen im Format der App («geprüft am 03.12.2026»).
   - Der Auftrag trägt kein `topic`; die Warteschlange zeigt «Unterlage prüfen: <Titel>» aus der Lektion auf dem Gerät.
   - Begriffsprüfung sperrt auch öffentliche Domänen als Begriff («Office.com», «nuget.org», «k8s.io»); stattdessen «Office 365» o. ä. eingeben. Nicht erkannt: Leerzeichen vor dem Punkt («firma .ch»).
-  - Nach dem Anhängen einer Abzweigung bleibt «Aktualisieren» verborgen (Design: nur ohne Abzweigungen); die bisherigen Stellen bleiben und wandern mit.
   - In der echten App ungeprüft: der Lauf des Tasks mit `verify` (erst nach dem neuen Task-Text möglich).
 
 - Diese Abschnitte («Hinweise für Prüfungen», «Offene Punkte für Guy») fielen am 3.12.2026 mit «Übergabe: PR 98 veröffentlicht» weg, wohl versehentlich; mit Prüfung 16 (PR 102) unverändert wiederhergestellt.
