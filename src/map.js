@@ -154,7 +154,7 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   for (const l of pendingNodes) place(l.id, 20, 20);
   // Fortschritt: Anteil der gesehenen Schritte (nur Schritte, die es noch gibt)
   const seenOf = (l) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return { steps: n, seen: new Set((progress[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size }; };
-  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) ? "researched" : "quick", own: l.sourceType === "document", web: l.sourceType === "website", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
+  const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) || (l.sourceType === "document" && /^\d{4}-\d{2}-\d{2}$/.test(l.verifiedAt ?? "")) ? "researched" : "quick", own: l.sourceType === "document", verified: l.sourceType === "document" && /^\d{4}-\d{2}-\d{2}$/.test(l.verifiedAt ?? ""), old: Array.isArray(l.outdated) ? Math.min(12, l.outdated.length) : 0, /* geprüfte Unterlage: gelber Rahmen, «N veraltet» (3.12.2026) */ web: l.sourceType === "website", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.
   const right = Math.max(0, ...nodes.map((n) => n.x + MAP.nodeW)), bottom = Math.max(0, ...nodes.map((n) => n.y + MAP.nodeH));
@@ -191,7 +191,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
   const lineEls = layout.links.map((l) => { const n = mk("line", l); svg.appendChild(n); return { n, l }; });
   for (const node of layout.nodes) {
     const g = mk("g", { class: `node ${node.status}${node.own ? " own" : ""}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
-    g.setAttribute("aria-label", `${node.title}${node.own ? " – eigene Unterlage" : node.web ? " – aus Website" : ""} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
+    g.setAttribute("aria-label", node.verified ? `${node.title} – eigene Unterlage – geprüft${node.old ? `, ${node.old} veraltet` : ""}` : `${node.title}${node.own ? " – eigene Unterlage" : node.web ? " – aus Website" : ""} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
     if (node.progress > 0) { // schmaler Balken unten im Punkt: so viel ist schon gesehen
       g.setAttribute("aria-label", `${g.getAttribute("aria-label")} – ${node.seen} von ${node.steps} Schritten gesehen`);
@@ -214,6 +214,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
       om.appendChild(mk("circle", { r: 10 }));
       om.appendChild(mk("path", { d: "M-3.6 -5.2h4.4l2.8 2.8v7.6h-7.2z M0.8 -5.2v2.8h2.8" }));
       g.appendChild(om);
+      if (node.verified && node.old) { const t = mk("g", { class: "old-mark", "aria-hidden": "true" }), tx = mk("text", { x: 16, y: MAP.nodeH - 13 }); tx.textContent = `${node.old} veraltet`; t.appendChild(tx); g.appendChild(t); } // neben dem Blatt-Symbol
     }
     let drag = null, moved = false, hold = null, held = false;
     if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «fertig»)

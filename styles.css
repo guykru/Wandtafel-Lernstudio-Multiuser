@@ -1101,3 +1101,37 @@ button[aria-disabled="true"] { opacity: .55; cursor: default; }
 #play-note:empty { display: none; }
 #task-msg:empty { margin: 0; min-height: 0; } /* Statuszeile bleibt im DOM, damit Meldungen angesagt werden (wie #backup-msg) */
 #settings-form h3.set-sub { margin: 4px 0 0; font-size: 14px; font-family: inherit; }
+
+/* Prüfung einer eigenen Unterlage (3.12.2026, Variante B): veraltete Stellen gestrichelt in eigener Farbe (nicht die der «Aktuellen Probleme»). Ohne jede Bewegung. */
+:root { --outdated: #F4AC9C; }
+:root[data-theme="paper"] { --outdated: #A3361F; }
+details.outdated-list { border: 1px dashed var(--outdated); border-radius: 10px; padding: 6px 12px; margin: 6px 0; }
+details.outdated-list > summary { cursor: pointer; font-weight: 600; color: var(--outdated); list-style-position: inside; }
+details.outdated-list ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+details.outdated-list [data-act="outdated-go"] { text-align: left; white-space: normal; }
+#outdated-none { border-style: dashed; }
+.outdated-wrap { display: contents; }
+.steps .old, .spoken .old { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px dashed var(--outdated); border-radius: 6px; color: var(--outdated); font-size: 0.75rem; line-height: 1.4; font-family: system-ui, sans-serif; font-weight: 500; vertical-align: middle; }
+.steps button:has(.old) { opacity: 1; }
+.spoken span.outdated { text-decoration: underline dashed var(--outdated); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.outdated-box { border: 1px dashed var(--outdated); border-left: 4px solid var(--outdated); border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+.outdated-box .outdated-head { margin: 0 0 6px; }
+.outdated-box .outdated-head strong { color: var(--outdated); }
+.outdated-box dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0 0 8px; }
+.outdated-box dt { color: var(--chalk-dim); }
+.outdated-box dd { margin: 0; overflow-wrap: anywhere; }
+.outdated-box .outdated-item + .outdated-item { border-top: 1px solid var(--line); padding-top: 8px; }
+.outdated-box a.src { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .outdated-box dl { grid-template-columns: 1fr; } .outdated-box dt { margin-top: 4px; } }
+svg.board .outdated-frame { fill: none; stroke: var(--outdated); stroke-width: 2; stroke-dasharray: 7 5; }
+svg.board text.outdated-note { fill: var(--outdated); font-size: 22px; }
+svg.map .node .old-mark text { fill: var(--outdated); font-family: system-ui, sans-serif; font-size: 11px; }
+.verify-dialog { border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; margin: 8px 0; }
+.verify-dialog h3 { margin: 0 0 8px; color: var(--accent); }
+.verify-dialog h4 { margin: 10px 0 4px; font-size: 0.95rem; }
+.verify-dialog p { margin: 0 0 6px; }
+.verify-dialog .verify-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.verify-terms { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 6px 0 8px; }
+.verify-term { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--chalk-dim); border-radius: 999px; padding: 2px 4px 2px 12px; }
+.verify-term .x { min-width: 32px; min-height: 32px; border-radius: 50%; padding: 0; }
+#verify-term { min-width: 0; flex: 1 1 12em; }
