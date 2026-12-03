@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 3.12.2026 (zuletzt: PDF-Import repariert, PR 98). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 3.12.2026 (zuletzt: Prüfung 16, PR 102). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -271,3 +271,33 @@ Auftrag Guy: Die Claude-Stimme liest deutsche Lektionen mit englischem Akzent. N
 - **Belege:** `tests/pdf-csp.test.js` bildet die CSP nach (vorher rot, jetzt grün). Im Chrome mit der CSP: ein echtes zweiseitiges PDF eingelesen, der Text erreicht den Auftrag an Claude, keine CSP-Meldung. Suite 1803 grün (zwei Läufe), Lint sauber.
 - **Weitere Netzzugriffe geprüft:** Keine anderen fetch-, XHR-, Worker- oder import-Zugriffe auf fremde Hosts. Eigene Herkunft: Module, `/_blob/`-Bilder und -Abrufe. Links zu YouTube und Quellen sind nur Navigation. Website- und Recherche-Aufträge laufen im Task. Nicht im Browser geprüft: das Google-Fonts-Stylesheet in `index.html` (die CSP nennt keine style- oder font-Regel).
 - **Veröffentlichen:** Die Dateien in `vendor/` müssen mit hochgeladen werden, sonst kommt der Fehler zurück (CLAUDE.md, Abschnitt «Veröffentlichen», ergänzt).
+
+## Prüfung 16 (3.12.2026, PR 102)
+
+In Claude Code: drei unabhängige Prüfer (Daten, Abgleich und Sprache; Lernen, Üben und Barrierefreiheit; Stimme, Abzweigungen, Tafel und Kreide im echten Chrome, auch bei 390 px und mit 6-fach gedrosselter CPU), danach ein unabhängiger Nachprüfer über den ganzen Branch. Kein kritischer Befund. Alle Befunde sind behoben, jeder mit einem Test, der den Fehler zuerst zeigte (`tests/pruefung16.test.js`). Wo dieser Abschnitt älteren widerspricht, gilt dieser.
+
+**Lektionen, Abzweigungen und Recherche**
+- **«Als Abzweigung anhängen» scheiterte bei Lektionen des Recherche-Tasks immer** («inzwischen geändert»; Fehler aus Prüfung 15): Der Vergleich mit dem gespeicherten Stand rechnete mit einer anderen Form der Lektion. Jetzt zählen beide Formen. Gleiche Ursache: Ein gespeicherter Störfall kam bei solchen Lektionen nie in die Fünf-Minuten-Runde.
+- «Neu erzeugen», «Gründlich recherchieren» und «Aktualisieren» behalten die Sprache der Lektion (vorher galt die Sprache für neue Lektionen; mit englischer Oberfläche wurde eine deutsche Lektion englisch).
+- «Gründlich recherchieren» fehlt bei Lektionen mit eigenen Abzweigungen (wie bei eigenen Bildern und bei «Alle Lektionen erneuern»; der Task ersetzt die ganze Lektion). Wartet eine Recherche, lässt sich keine Antwort anhängen: «Für diese Lektion läuft eine Recherche, sie ersetzt die Lektion. Speichere die Antwort stattdessen als Notiz.»
+- Erzählmodus: Die Pfeilspitze erscheint mit dem fertigen Strich (vorher stand sie allein da, während die Kreide anfuhr; im Chrome vorher 32 Bilder, jetzt 0). Ruhige Modi unverändert.
+
+**Daten**
+- Ein hängendes Speichern der Einstellungen blockierte jedes spätere (Zeitlimit 5 s je Speichern). Landet ein abgelaufenes Speichern später doch, gilt danach wieder der neuere Wert.
+- Löschen einer Lektion: zuerst die wartenden Aufträge, dann die Lektion, danach der Rest. Vorher waren bei einem gescheiterten Löschen Notizen, eigene Karten und Fortschritt schon weg.
+- Sperrliste: auch wikipedia.com, Nebenadressen von Reddit, Kopien im AMP-Cache von Google und unter google.…/amp/s/, Google Übersetzer (jede Länder-Domain).
+
+**Barrierefreiheit**
+- Fokus bleibt: Fünf-Minuten-Runde beim Öffnen («Runde starten») und nach «Zur Wandtafel» («5-Minuten-Runde»); «N Lektionen zeigen» in «Heute», wenn die Wandtafel neu zeichnet (auch mit englischer Oberfläche); ein Reiter («Befehle»), der beim Schrittwechsel gesperrt wird; Schliessen eines Hinweisbands.
+- Vorleseprogramme: Lektionsinhalte in Üben, Notizen, Karteikarten, Runde und gemischter Wiederholung tragen die Sprache ihrer Lektion (eine englische Lektion wurde bei deutscher Oberfläche deutsch vorgelesen). Karteikarten sagen Umdrehen und Weiterblättern in einer unsichtbaren Statuszeile an, wenn der Fokus auf der Karte bleibt. «Weg zeigen» meldet von Anfang an, dass es aufklappt. Jede Tafel hat ihre eigene Kennung der Pfeilspitze (vorher doppelte ids).
+
+**Stimme**
+- Probehören, das die Plattform ablehnt, zeigt den Hinweis fürs Probehören (vorher den einer Lektion: «läuft ohne Ton weiter»). Der Stimmen-Hinweis verschwindet beim Wechsel der Ansicht.
+
+**Nachprüfung (unabhängig):** behoben: Fokus nach der Runde und auf «N Lektionen zeigen» wirkte im Browser nicht bzw. nicht auf Englisch (die jsdom-Tests waren grün; im Chrome nachgemessen); spät landendes Speichern; Sprache von Inhalten anderer Lektionen; Rat beim Sperren des Anhängens; doppelte Ansagen; Aufträge beim Löschen; weitere Lücken der Sperrliste.
+
+**Gemessen im Chrome:** ruhige Modi ohne jede laufende Animation (1200 und 390 px); Kreide bei 390 px immer im Rahmen, auch mit 6-fach gedrosselter CPU (grösster Rollschritt 45 px); «Ablauf abspielen» 0 Bilder ausserhalb.
+
+**Nur gemeldet:** Am Schrittende liegt der Ablauf-Punkt bei 390 px während 8–15 Bildern ausserhalb, bis der Rahmen ihn eingeholt hat (Regel «kein Sprung», höchstens 40 px je Bild).
+
+**Tests:** 1826 grün, zwei volle Läufe hintereinander.
