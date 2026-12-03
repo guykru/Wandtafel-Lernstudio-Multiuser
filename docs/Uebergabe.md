@@ -31,7 +31,9 @@ Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) verö
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Auftrag an Claude Code: Beschriftung von Rahmen auf der Tafel (3.12.2026)
+## Erledigt: Beschriftung von Rahmen auf der Tafel (PR NNN, 3.12.2026; Auftrag Guy an Claude Code)
+
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Beschriftung von Rahmen auf der Tafel». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben (Variante A, Rückfall B).
 
@@ -50,6 +52,12 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 - Messskripte von Prüfung 15 (nicht im Repository): Menü «Mehr» über 600–1300 px, Ablauf-Punkt im Rahmen bei 390 px, keine Bewegung in der Pause bzw. in den ruhigen Modi.
 
 ## Offene Punkte für Guy
+
+- **Beschriftung von Rahmen (PR NNN), sichtbar und vom Design nicht geregelt – so umgesetzt, bitte bestätigen oder ändern:**
+  - **Gekürzte Beschriftung in B sehr klein:** Gekürzt wird so weit, dass der Text bei der Mindestgrösse passt (wie die Schwelle für A). In einem Rahmen über eine Spalte steht dann z. B. «Ein sehr langer Name für e…» in rund 12 px (Kreide) bzw. 9 px (übrige Designs). Alternative: stärker kürzen, damit die Schrift grösser bleibt.
+  - **Äussere Beschriftung im inneren Rahmen:** Beginnen innerer und äusserer Rahmen in derselben Reihe, kann die äussere Beschriftung in einer Lücke innerhalb des inneren Rahmens stehen und über dessen senkrechte Linie laufen (Rahmen sind laut Design keine Hindernisse). Beispiel: «Netzwerk-Zone DMZ  Rechenzentrum Zürich» nebeneinander.
+  - **Linien gleich beginnender Rahmen fallen zusammen** (beide 8 px ausserhalb derselben Zelle).
+  - **Teilweise im Rahmen:** Ein Kasten, der nur teilweise waagrecht im Rahmen liegt, gilt als Hindernis und rückt in B mit.
 
 - **Eigene Unterlagen prüfen (PR 104), nicht im Design geregelt, so umgesetzt – bitte bestätigen oder ändern:**
   - Ausgeblendete Stellen bleiben im Kopf sichtbar («(ausgeblendet)», «Wieder einblenden») und zählen in «N Stellen veraltet» mit; Schrittliste, Kasten, Spickzettel und Wandtafel («N veraltet») lassen sie weg.
