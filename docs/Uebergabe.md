@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, «Rahmen, Teil 2, und Pfeile unter Text» (PR 117) veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, «Rahmen, Teil 2, und Pfeile unter Text» (PR 117) veröffentlicht. Offen: Auftrag an Claude Code «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -32,6 +32,17 @@ Stand: 3.12.2026, «Rahmen, Teil 2, und Pfeile unter Text» (PR 117) veröffentl
 - Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
+
+## Auftrag an Claude Code: Rahmen, Teil 3: Reiter und Pfeilbeschriftung (3.12.2026)
+
+Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben.
+
+- **Grundlage:** `docs/superpowers/specs/2026-12-03-rahmen-beschriftung-3-design.md` (verbindlich), Mockup `docs/mockups/rahmen-beschriftung/teil3.html` (Punkte 2 und 3; Punkt 1 nicht übernommen).
+- **Kurz:** (1) Findet ein innerer Rahmen keine Lücke, steht seine Beschriftung als Reiter auf seiner oberen Linie (Linie hinter dem Text unterbrochen); keine zweite Titelzeile, Kästen rücken höchstens einmal. (2) Passt eine Pfeilbeschriftung nicht mittig auf den Pfeil, steht sie bei waagrechten Pfeilen knapp über den Kästen mittig über der Lücke, bei senkrechten rechts daneben; sie berührt nie ein Element. Pfeile hinter gefüllten Kästen bleiben (Entscheid Guy).
+- **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan (`docs/superpowers/plans/`), Worktree, Tests zuerst (je Punkt mindestens ein Test, der vorher rot ist), Darstellung im echten Chrome nachmessen (alle fünf Designs, 1200 und 390 px, ruhige Modi ohne Bewegung, Erzählmodus mit Bewegung, Spickzettel-Druck; Tafeln aus PR 117 und neu: doppeltes B, drei Ebenen, nahe Kästen waagrecht und senkrecht; keine Beschriftung überlappt ein Element, Kästen der obersten Reihe mindestens so hoch wie nach einmaligem Rücken), unabhängiger Prüfer (Subagent, Opus), Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
+- **Doku:** `docs/Neuerungen-3.md` (neuer Abschnitt mit PR-Nummer); die offenen Punkte zu PR 117 unten nachführen.
+- **Nicht in Claude Code:** veröffentlichen. Nach dem Merge hier unter «Zu veröffentlichen» PR-Nummer und geänderte Dateien eintragen und Guy melden: «Veröffentlichen: PR N». Der Task-Text ändert sich nicht.
+- **Offene Fragen:** nicht selbst entscheiden, was das Design nicht regelt und sichtbar ist; hier unter «Offene Punkte für Guy» melden.
 
 ## Erledigt: Rahmen, Teil 2, und Pfeile über Text (PR 117, 3.12.2026; Auftrag Guy an Claude Code)
 
@@ -68,7 +79,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 ## Offene Punkte für Guy
 
-- **Rahmen, Teil 2 (PR 117), vom Design nicht geregelt und sichtbar – bitte entscheiden:**
+- **Rahmen, Teil 2 (PR 117):** Entscheid Guy 3.12.2026 (Mockup Teil 3): «Doppeltes B» und «Pfeilbeschriftung auf Kästen» setzt der Auftrag «Rahmen, Teil 3» um; «Pfeile hinter gefüllten Kästen» bleibt so; die übrigen Punkte bleiben offen. Ursprüngliche Meldung:
   - **Doppeltes B macht Kästen niedrig:** Braucht der äussere Rahmen B und danach auch der innere (beide beginnen oben links, keine Lücke), stehen zwei Beschriftungen übereinander. Die Kästen der obersten Reihe werden dann 48 statt 80 px hoch; Symbol und Unterzeile ragen hinaus und das Symbol kann die innere Beschriftung berühren. Bei drei Ebenen nur noch 16 px. Möglich: Mindesthöhe (dann Beschriftung kürzen oder daneben), oder die Zeile wächst.
   - **Ab drei inneren Ebenen an derselben Kante** wird der Abstand der Linien kleiner als 3 px (6/K; bei vier Ebenen 2 px), der innerste Rahmen kann sehr niedrig werden.
   - **Pfeile hinter gefüllten Kästen:** Pfeile liegen jetzt zuunterst. Läuft ein Pfeil durch einen anderen Kasten (modern, slate, paper), verdeckt dessen Füllung das Stück; a→c sieht dann wie a→b und b→c aus. Vorher lag der Pfeil über dem Kasten.
