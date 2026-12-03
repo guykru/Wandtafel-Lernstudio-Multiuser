@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, PR 98 (PDF-Import) veröffentlicht; Prüfung 16 läuft in einer eigenen Claude-Code-Sitzung. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, Prüfung 16 (PR 102) veröffentlicht; als Nächstes setzt Claude Code die Recherche für eigene Unterlagen um. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,15 +16,15 @@ Stand: 3.12.2026, PR 98 (PDF-Import) veröffentlicht; Prüfung 16 läuft in eine
 
 ## Stand
 
-- `main` nach PR 102 (Prüfung 16). Veröffentlicht ist Version `1796297492-3499` (PR 98); PR 102 ist noch nicht veröffentlicht.
+- `main` nach PR 102 (Prüfung 16). Veröffentlicht ist Version `1796300080-4042` (PR 102). Tests beim Veröffentlichen: 1826 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
 - Tests: 1826 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 102** (Prüfung 16): alle geänderten Dateien in `src/` und `styles.css` seit dem Merge von PR 101 (`git diff --name-only 6d8263c..<Merge von PR 102> -- src styles.css`; neu ist `src/content-lang.js`). Danach im Projekt «Neuerungen 2», «Stand und Bedienung» und «Übergabe» aus `docs/` angleichen. Keine neuen Berechtigungen.
-- Nichts offen. PR 98 am 3.12.2026 aus einem Chat veröffentlicht (Version `1796297492-3499`): `src/sources.js`, `src/i18n-en.js` sowie neu `vendor/pdfjs/pdf.min.js` und `vendor/pdfjs/pdf.worker.min.js` (vor dem Hochladen mit pdfjs-dist@3.11.174 aus npm verglichen: identisch). Projekt-Dokumente angeglichen.
+- Nichts offen. PR 102 (Prüfung 16) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796300080-4042`): 22 Dateien aus `src/` (neu `src/content-lang.js`) und `styles.css`, ermittelt mit `git diff --name-only b93e895..0ef23f2 -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Projekt-Dokumente angeglichen.
+- Vorher veröffentlicht: PR 98 (PDF-Import, Version `1796297492-3499`).
 - Noch offen: Guy liest in der echten Seite ein PDF ein; der Text muss ankommen. Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
 ## Hinweise für Prüfungen
