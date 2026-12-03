@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, Beschriftung von Rahmen auf der Tafel (PR 114) auf `main` zusammengeführt, noch nicht veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, Beschriftung von Rahmen auf der Tafel (PR 114) veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,14 @@ Stand: 3.12.2026, Beschriftung von Rahmen auf der Tafel (PR 114) auf `main` zusa
 
 ## Stand
 
-- `main` nach PR 114 (Beschriftung von Rahmen). Veröffentlicht ist Version `1796306647-9c03` (PR 110).
+- `main` nach PR 114 (Beschriftung von Rahmen). Veröffentlicht ist Version `1796309149-fd8c` (PR 114).
 - Tests: 1909 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **Veröffentlichen: PR 114** (Beschriftung von Rahmen auf der Tafel, 3.12.2026): 3 Dateien, `src/scene.js`, `src/narrate-board.js` und `src/narrate-motion.js` (ermittelt mit `git diff --name-only 9ee7a66..<Merge von PR 114> -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Danach die Projekt-Dokumente aus `docs/Neuerungen-3.md` und dieser Datei angleichen.
+- Nichts offen. PR 114 (Beschriftung von Rahmen auf der Tafel) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796309149-fd8c`): `src/scene.js`, `src/narrate-board.js` und `src/narrate-motion.js` (ermittelt mit `git diff --name-only 9ee7a66..bed58a1 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1909 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 110 (eigene Unterlagen mit Bildern und Abzweigungen prüfen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796306647-9c03`): `src/verify.js` und `src/sync.js`. Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` vorher auf den neuen Text umgestellt (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug; gegenüber PR 104 nur der Absatz `"verify"` geändert), Modell Opus 5.5, Zeitplan unverändert. Tests vorher: 1895 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
 - Doku am 3.12.2026 aufgeteilt: «Neuerungen 2» endet mit PR 98, ab Prüfung 16 (PR 102) steht alles in «Neuerungen 3» (`docs/Neuerungen-3.md`, Projekt-Dokument «Wandtafel Lernstudio – Neuerungen 3»). Neue Abschnitte kommen nach «Neuerungen 3» (CLAUDE.md angepasst).
 - Vorher: PR 107 (Abzeichen im Kopf einer geprüften Unterlage) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796305036-f2f0`): `src/verify-view.js` und `styles.css`. Tests vorher: 1883 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
