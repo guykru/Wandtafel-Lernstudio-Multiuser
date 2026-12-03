@@ -89,7 +89,9 @@ export function showLesson(ctx) {
   // Die Fassung, die diese Ansicht zeigt: beim ersten Aufbau festgehalten und für Neuaufbau und Entwurf ({...cur}) behalten (Nachprüfung 12:
   // wartet eine fremde Änderung, stünde sonst schon ihre Kennung hier, und «Anhängen» überschriebe sie).
   cur.shownSig ??= state.signatures.get(cur.id) ?? null; const shownSig = cur.shownSig;
-  const sameStored = (f) => { if (shownSig === null) return true; const s = signature(validateLesson(f).lesson); return s === shownSig || s === signature(lesson); }; // gespeicherter Stand = gezeigte Fassung? (Prüfung 15)
+  // Gespeicherter Stand = gezeigte Fassung? (Prüfung 15) Die Kennungen in state.signatures stammen vom gespeicherten Dokument, wie es ist;
+  // ein Dokument des Recherche-Tasks ist nicht in der Form von validateLesson. Darum beide Formen vergleichen (Prüfung 16: sonst scheiterte jedes «Anhängen»).
+  const sameStored = (f) => { if (shownSig === null) return true; const mine = [shownSig, signature(lesson)]; return mine.includes(signature(f)) || mine.includes(signature(validateLesson(f).lesson)); };
   const stale = () => { const at = state.signatures.get(cur.id) ?? null; return shownSig !== null && at !== shownSig && at !== signature(lesson); }; // zweiter Vergleich: eine hier gewachsene Lektion
   const seenSet = cur.seen ?? (cur.seen = new Set());
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme

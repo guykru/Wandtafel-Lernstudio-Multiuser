@@ -1,6 +1,7 @@
 // Idee 8 «Fünf-Minuten-Runde» (Modus «Lernen»): fällige Karten, eine Tafel zum Wiederaufbauen und ein Störfall, gemischt, nach rund fünf Minuten fertig.
 // Kein Punktestand, kein Zeitdruck: die Zeit steht erst am Schluss da.
 import { mixedDue } from "./mixed.js";
+import { validateLesson } from "./schema.js";
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { fitIncident, renderIncident } from "./incident.js";
 import { cleanExtras, setDrill, drillFor } from "./extras.js";
@@ -22,7 +23,8 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   const board = weak.length ? pick(weak) : fresh.length ? pick(fresh) : slots.length ? pick(slots) : null;
   if (board) tasks.push({ kind: "rebuild", lesson: board.lesson, step: board.step });
   // Ein Störfall zu einer älteren Fassung kommt nicht in die Runde (Prüfung 12: Lage und Ursache passen vielleicht nicht mehr zur Tafel).
-  const current = (l) => { const sig = cleanExtras(extras[l.id]).incidentSig; return !signature || !sig || sig === signature(l); };
+  // Die gespeicherte Kennung stammt von der gezeigten (geprüften) Fassung; ein Dokument des Recherche-Tasks ist nicht in dieser Form (Prüfung 16)
+  const current = (l) => { const sig = cleanExtras(extras[l.id]).incidentSig; return !signature || !sig || sig === signature(l) || sig === signature(validateLesson(l).lesson); };
   const all = started.filter(current).map((l) => ({ lesson: l, inc: fitIncident(cleanExtras(extras[l.id]).incident, l), wrong: drill(l)?.incident?.wrong ?? null })).filter((x) => x.inc);
   const missed = all.filter((x) => x.wrong > 0), untried = all.filter((x) => x.wrong === null);
   const incidents = missed.length ? missed : untried.length ? untried : all;
