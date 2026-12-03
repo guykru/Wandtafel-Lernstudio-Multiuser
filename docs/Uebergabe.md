@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, Recherche für eigene Unterlagen (PR 104) auf `main` zusammengeführt, noch nicht veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, Recherche für eigene Unterlagen (PR 104) veröffentlicht, Task-Text nachgeführt. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,20 +16,17 @@ Stand: 3.12.2026, Recherche für eigene Unterlagen (PR 104) auf `main` zusammeng
 
 ## Stand
 
-- `main` nach PR 104 (Recherche für eigene Unterlagen). Veröffentlicht ist noch Version `1796300080-4042` (PR 102).
+- `main` nach PR 104 (Recherche für eigene Unterlagen). Veröffentlicht ist Version `1796303900-64f9` (PR 104).
 - Tests: 1879 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **Veröffentlichen: PR 104** (Recherche für Lektionen aus eigenen Unterlagen, 3.12.2026).
-  - Geänderte Dateien (20, ermittelt mit `git diff --name-only da1c9d4..<Merge von PR 104> -- src styles.css index.html vendor`): neu `src/verify.js` und `src/verify-view.js`; geändert `src/app.js`, `src/branch-view.js`, `src/i18n-en.js`, `src/lesson-parts.js`, `src/lesson-regen.js`, `src/lesson-view.js`, `src/listview.js`, `src/map-view.js`, `src/map.js`, `src/narrate-board.js`, `src/narrate.js`, `src/player.js`, `src/research-progress.js`, `src/schema.js`, `src/sheet.js`, `src/store.js`, `src/sync.js`, `styles.css`. Keine neuen Berechtigungen.
-  - **Geplanter Task:** `trig_01SsHqvTyHF6WwJgvdBoimss` braucht den neuen Text aus `task/queue-prompt.md` (Absatz `"verify"`; beim Erzeugen mit `node task/build-prompt.js <slug>` den Slug der App einsetzen). Bei `update_trigger` das Modell `claude-opus-5-5` mitgeben. Ohne neuen Text endet jede Prüfung einer Unterlage mit einem Fehler oder wird falsch bearbeitet.
-  - Danach die Projekt-Dokumente aus `docs/Neuerungen-2.md`, `docs/Stand-und-Bedienung.md` und dieser Datei angleichen.
-- Vorher: PR 102 (Prüfung 16) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796300080-4042`): 22 Dateien aus `src/` (neu `src/content-lang.js`) und `styles.css`, ermittelt mit `git diff --name-only b93e895..0ef23f2 -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Projekt-Dokumente angeglichen.
-- Vorher veröffentlicht: PR 98 (PDF-Import, Version `1796297492-3499`).
-- Noch offen: Guy liest in der echten Seite ein PDF ein; der Text muss ankommen. Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
+- Nichts offen. PR 104 (Recherche für eigene Unterlagen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796303900-64f9`): 20 Dateien (neu `src/verify.js`, `src/verify-view.js`; dazu 16 geänderte aus `src/` und `styles.css`), ermittelt mit `git diff --name-only da1c9d4..b387f7b -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Tests vorher: 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
+- Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
+- Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
+- Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
 ## Hinweise für Prüfungen
 
