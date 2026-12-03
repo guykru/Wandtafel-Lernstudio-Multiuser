@@ -17,35 +17,65 @@ function rectOf(e) {
   };
 }
 
-// Beschriftung der Rahmen (Design «Beschriftung von Rahmen», 3.12.2026). Rein rechnerisch, gleiche Szene → gleiches Ergebnis.
-// A: linksbündig in der breitesten freien Lücke des Bands oben im Rahmen. B: oben links, die Hindernisse der obersten Reihe rücken 26 px tiefer.
-const BAND = 30, INSET = 16, DROP = 26, BASE = 28, TITLE_SCALE = 20 / 24;
+// Verschachtelte Rahmen (Design Teil 2, 3.12.2026): Ein Rahmen liegt in einem anderen, wenn seine Zellen ganz in dessen Zellen liegen
+// (gleiche Zellen: der spätere in der Szene ist innen). Eltern = der kleinste umfassende Rahmen.
+const cellsIn = (a, b) => a.col >= b.col && a.row >= b.row && a.col + (a.colSpan ?? 1) <= b.col + (b.colSpan ?? 1) && a.row + (a.rowSpan ?? 1) <= b.row + (b.rowSpan ?? 1);
+const SIDES = ["l", "t", "r", "b"];
+const edgeOf = (e, k) => (k === "l" ? e.col : k === "t" ? e.row : k === "r" ? e.col + (e.colSpan ?? 1) : e.row + (e.rowSpan ?? 1));
+function nestGroups(boxes) {
+  const groups = boxes.map((b, i) => ({ b, i })).filter(({ b }) => b.type === "group");
+  const inside = (x, y) => x !== y && cellsIn(x.b, y.b) && (!cellsIn(y.b, x.b) || x.i > y.i); // x liegt in y
+  for (const x of groups) {
+    const outer = groups.filter((y) => inside(x, y));
+    x.parent = outer.sort((p, q) => (p.b.colSpan ?? 1) * (p.b.rowSpan ?? 1) - (q.b.colSpan ?? 1) * (q.b.rowSpan ?? 1) || q.i - p.i)[0] ?? null;
+    x.depth = outer.length;
+  }
+  // Je Seite: Wie viele Ebenen teilen hier die Kante mit ihrem Eltern-Rahmen? Die Linie liegt je Ebene einen Schritt weiter innen.
+  const sorted = [...groups].sort((p, q) => p.depth - q.depth || p.i - q.i);
+  let K = 0;
+  for (const x of sorted) { x.k = {}; for (const k of SIDES) { x.k[k] = x.parent && edgeOf(x.b, k) === edgeOf(x.parent.b, k) ? x.parent.k[k] + 1 : 0; K = Math.max(K, x.k[k]); } }
+  const step = K > 1 ? NEST / K : NEST; // Platz bis zum Kasten: 6 px; ab der dritten Ebene unter 3 px (offener Punkt, Übergabe)
+  for (const { b, k } of sorted) {
+    const o = (side) => PAD - OUT + k[side] * step;
+    const x0 = b.col * CELL.w + o("l"), y0 = b.row * CELL.h + o("t");
+    Object.assign(b, { x: x0, y: y0, w: (b.col + (b.colSpan ?? 1)) * CELL.w - o("r") - x0, h: (b.row + (b.rowSpan ?? 1)) * CELL.h - o("b") - y0, drop: 0 });
+  }
+  return sorted; // von aussen nach innen
+}
+
+// Beschriftung der Rahmen (Design «Beschriftung von Rahmen», Teil 1 und 2, 3.12.2026). Rein rechnerisch, gleiche Szene → gleiches Ergebnis.
+// A: linksbündig in der breitesten freien Lücke des Bands oben im Rahmen. B: oben links, was ganz im Rahmen oben beginnt, rückt 26 px tiefer.
+const NEST = 6, BAND = 30, INSET = 16, DROP = 26, BASE = 28, TITLE_SCALE = 20 / 24;
 const minWidth = (text) => estWidth(text) * TITLE_SCALE * MIN_FIT; // Mindestgrösse, wie fitFactor sie zulässt
 const across = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w;
+const within = (o, r) => o.x >= r.x && o.x + o.w <= r.x + r.w; // waagrecht ganz im Rahmen
 function placeTitles(boxes) {
-  const groups = boxes.map((b, i) => [b, i]).filter(([b]) => b.type === "group").sort(([p, i], [q, j]) => p.w * p.h - q.w * q.h || i - j).map(([b]) => b); // innere zuerst
-  const placed = [], dropped = new Set();
-  for (const r of groups) {
-    const top = r.row * CELL.h, text = String(r.label ?? "").replace(/\s+/g, " ").trim();
+  const order = nestGroups(boxes), placed = [];
+  const below = (x, y) => { for (let p = x.parent; p; p = p.parent) if (p === y) return true; return false; }; // x liegt (mittelbar) in y
+  for (const g of order) {
+    const r = g.b, top = r.row * CELL.h + r.drop, text = String(r.label ?? "").replace(/\s+/g, " ").trim();
     if (!text) { r.title = { variant: "", x: r.x + INSET, y: top + BASE, room: Math.max(0, r.w - 2 * INSET), text: "", full: "" }; continue; } // ohne Beschriftung: nichts verschieben
     const inBand = (o) => o.y < top + BAND && top < o.y + o.h && across(o, r);
-    // Freie Abschnitte des Bands (waagrecht im Rahmen) zwischen den Hindernissen; schon gesetzte Beschriftungen (verschachtelte Rahmen) zählen mit.
+    // Freie Abschnitte des Bands (waagrecht im Rahmen) zwischen den Hindernissen.
     const free = (list) => {
       const blocks = list.map((o) => [Math.max(r.x, o.x), Math.min(r.x + r.w, o.x + o.w)]).sort((p, q) => p[0] - q[0]), out = [];
       let from = r.x;
       for (const [a, b] of [...blocks, [r.x + r.w, r.x + r.w]]) { if (a > from) out.push([from, a]); from = Math.max(from, b); }
       return out;
     };
-    const obstacles = boxes.filter((o) => ["box", "icon", "label"].includes(o.type) && inBand(o)), labels = placed.filter(inBand);
+    // Hindernisse: Kästen, Symbole, Texte und innere Rahmen (über ihre ganze Breite); dazu schon gesetzte Beschriftungen anderer Rahmen.
+    const inner = order.filter((x) => below(x, g)).map((x) => x.b);
+    const obstacles = [...boxes.filter((o) => ["box", "icon", "label"].includes(o.type)), ...inner].filter(inBand), labels = placed.filter(inBand);
     const fits = ([a, b]) => b - a - 2 * INSET >= minWidth(text);
     let best = null;
     for (const s of free([...obstacles, ...labels])) if (!best || s[1] - s[0] > best[1] - best[0]) best = s; // breiteste, bei Gleichstand die linke
     let title;
     if (best && fits(best)) title = { variant: "A", x: best[0] + INSET, room: best[1] - best[0] - 2 * INSET };
     else {
-      // B: Was oben im Rahmen beginnt, rückt 26 px tiefer. Was von oberhalb des Rahmens hereinragt, bleibt und bleibt Hindernis.
-      const movable = obstacles.filter((o) => o.y >= top), fixed = obstacles.filter((o) => o.y < top);
-      for (const o of movable) if (!dropped.has(o)) { dropped.add(o); o.y += DROP; o.h -= DROP; }
+      // B: Was waagrecht ganz im Rahmen liegt und im Band beginnt, rückt 26 px tiefer (ein innerer Rahmen samt Inhalt der obersten Reihe).
+      // Was hinausragt oder von oben hereinragt, bleibt und bleibt Hindernis.
+      const movable = obstacles.filter((o) => o.y >= top && within(o, r)), fixed = obstacles.filter((o) => !movable.includes(o));
+      for (const o of movable) { o.y += DROP; o.h -= DROP; if (o.type === "group") o.drop += DROP; }
       const parts = free([...fixed, ...labels]); // oben links: der erste Abschnitt, in den die Beschriftung passt, sonst der breiteste
       const s = parts.find(fits) ?? parts.reduce((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null) ?? [r.x, r.x + r.w];
       title = { variant: "B", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };
@@ -55,6 +85,7 @@ function placeTitles(boxes) {
     r.title = { ...title, y: top + BASE, text: shown, full: text };
     placed.push({ x: title.x, y: top + BASE - 22, w: Math.min(title.room, estWidth(shown) * TITLE_SCALE), h: 30 });
   }
+  for (const g of order) delete g.b.drop;
 }
 
 function edgePoints(a, b) {
@@ -140,7 +171,7 @@ const setFit = (t, f) => { t.classList.toggle("fit", f < 1); if (f < 1) t.style.
 
 // fit: { room: verfügbare Breite, scale: Grösse dieser Textart im Verhältnis zur Beschriftung }. Eine zu breite Zeile wird kleiner gesetzt, nicht abgeschnitten.
 function addText(doc, g, lines, x, y, cls, lineHeight, fit = null) {
-  const t = el(doc, "text", { x, y, class: cls, "text-anchor": "middle" });
+  const t = el(doc, "text", { x, y, class: `${cls} halo`, "text-anchor": "middle" }); // halo: Rand in der Farbe der Fläche dahinter (styles.css)
   lines.forEach((line, i) => {
     const s = el(doc, "tspan", { x, dy: i === 0 ? 0 : lineHeight });
     s.textContent = line;
@@ -208,6 +239,14 @@ export function renderScene(svg, scene) {
   marker.appendChild(el(doc, "path", { d: "M0 0L10 5L0 10", class: "arrowhead" }));
   defs.appendChild(marker); svg.appendChild(defs);
   const { boxes, arrows } = layoutScene(scene);
+  // Pfeile zuerst (Design Teil 2, 3.12.2026): Ihre Linien liegen unter allen Texten der Tafel, nichts wird durchgestrichen.
+  for (const a of arrows) {
+    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden",
+      "data-cx": (a.x1 + a.x2) / 2, "data-cy": (a.y1 + a.y2) / 2, "data-tx": (a.x1 + a.x2) / 2, "data-ty": (a.y1 + a.y2) / 2 });
+    g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` }));
+    if (a.label) addText(doc, g, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
+    svg.appendChild(g);
+  }
   const order = { group: 0, box: 1, icon: 1, label: 2 };
   for (const b of [...boxes].sort((p, q) => order[p.type] - order[q.type])) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -259,13 +298,6 @@ export function renderScene(svg, scene) {
         if (sub) addText(doc, g, sub.lines, cx, top + lines.length * 24 - (sub.lines.length > 1 ? 2 : 0), sub.cls, 18, { room: b.w - 16, scale: (sub.cls.includes("tight") ? 15 : 18) / 24 }); // zwei Zeilen etwas enger: Abstand zum Rand
       }
     }
-    svg.appendChild(g);
-  }
-  for (const a of arrows) {
-    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden",
-      "data-cx": (a.x1 + a.x2) / 2, "data-cy": (a.y1 + a.y2) / 2, "data-tx": (a.x1 + a.x2) / 2, "data-ty": (a.y1 + a.y2) / 2 });
-    g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` }));
-    if (a.label) addText(doc, g, [String(a.label).slice(0, 24)], (a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2 - 8, "sub", 20);
     svg.appendChild(g);
   }
   // Nur im Browser (document.fonts gibt es dort): gleich messen und nochmals, sobald die Schrift geladen ist.

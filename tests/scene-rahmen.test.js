@@ -50,9 +50,10 @@ test("B: oberste Reihe ganz belegt – Beschriftung oben links, Kästen der ober
   assert.equal(ac.y1, a.y + a.h, "Pfeil beginnt an der neuen Unterkante");
   assert.equal(ab.y1, a.y + a.h / 2, "Pfeil beginnt auf der neuen Mitte");
 });
-test("B: ein Kasten, den zwei Rahmen betreffen, rückt nur einmal", () => {
+// Teil 2 (3.12.2026): «Innen» liegt in «Aussen»; dessen B rückt den inneren Rahmen samt Inhalt, danach braucht «Innen» selbst Platz (B).
+test("B: ein Kasten in zwei verschachtelten Rahmen rückt je Rahmen einmal", () => {
   const l = layoutScene({ elements: [g({ id: "o", colSpan: 2, rowSpan: 2, label: "Aussen" }), g({ id: "i", colSpan: 2, rowSpan: 1, label: "Innen" }), bx("a", 1, 0), bx("b", 2, 0)] });
-  assert.equal(byId(l, "a").y, 38);
+  assert.equal(byId(l, "a").y, 64);
 });
 test("Gleiche Szene, gleiches Ergebnis", () => {
   assert.deepEqual(layoutScene(header()), layoutScene(header()));
