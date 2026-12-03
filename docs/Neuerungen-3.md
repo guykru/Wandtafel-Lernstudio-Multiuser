@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 3.12.2026 (zuletzt: Rahmen, Teil 2, und Pfeile unter Text, PR 117). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 3.12.2026 (zuletzt: Rahmen, Teil 3: Reiter und Pfeilbeschriftung, PR 120). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -118,4 +118,35 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
   - Offene Punkte für Guy: siehe Übergabe.
   - Nachprüfung (unabhängig): getönter Halo mischte mit der Kastenfüllung statt mit der Tafel; Mini-Tafeln im Vollbild mit Tafelfarbe statt Seite. Behoben mit Test.
 - **Tests:** `tests/scene-rahmen-2.test.js`, dazu `tests/scene-rahmen.test.js`, `tests/anim.test.js`, `tests/entdecken-tafel.test.js`; 1927 grün, zwei volle Läufe; Lint sauber.
+
+## Rahmen, Teil 3: Reiter und Pfeilbeschriftung (3.12.2026, PR 120)
+
+- **Anlass (Guy):** offene Punkte aus PR 117 («Doppeltes B macht Kästen niedrig», «Pfeilbeschriftung auf Kästen»). Design: `docs/superpowers/specs/2026-12-03-rahmen-beschriftung-3-design.md`, Plan: `docs/superpowers/plans/2026-12-03-rahmen-beschriftung-3.md`. «Pfeile hinter gefüllten Kästen» bleibt (Entscheid Guy).
+- **Reiter** (`placeTitles`, `src/scene.js`):
+  - Findet ein innerer Rahmen keine Lücke, steht seine Beschriftung auf seiner eigenen oberen Linie (Variante «T»). Sie ist linksbündig 16 px vom linken Rand und senkrecht zentriert. Die gestrichelte Linie ist hinter dem Text durch einen Halo von 8 px unterbrochen.
+  - Es gibt keine zweite Titelzeile mehr. Zu lang: gekürzt mit «…», ganzer Text im Tooltip. Der äusserste Rahmen behält A mit Rückfall B.
+- **Pfeilbeschriftung** (`layoutScene`):
+  - Sie steht mittig auf dem Pfeil, wenn sie dort nichts berührt.
+  - Sonst bei waagrechten Pfeilen über den Kästen (Unterkante 8 px über dem höheren), sonst darunter.
+  - Bei senkrechten Pfeilen rechts der Linie und der beiden Kästen, sonst links davon.
+  - Nie auf einem Kasten, Symbol, Text, einer Rahmen- oder Pfeilbeschriftung, nie über den Rand der Tafel.
+  - Die Notiz im ruhigen Erzählmodus weicht ihr an der neuen Stelle aus.
+- **Beim Bau festgelegt:**
+  - **Platz für den Reiter:** Er überlappt nichts. Liegt über ihm eine Beschriftung (oder auf gleicher Höhe, kreuzende Rahmen) oder die Linie des Eltern-Rahmens, rückt seine Linie darunter. Was im Rahmen oben beginnt, rückt unter den Reiter, in einem Zug (wie im Mockup).
+  - **Masse:** Geschätzte Flächen nach Messung im Chrome: Reiter Linie ± 12, Pfeilbeschriftung Grundlinie − 18 bis + 6.
+  - **Richtung eines Pfeils** wie bei den Endpunkten aus den Mittelpunkten der Kästen.
+  - **Symbol niedriger Kästen:** Es ist 30 px gross. Passt es nicht in den Kasten, wird es kleiner, unter 16 px entfällt es; vorher ragte es hinaus. Die Unterzeile aus Animationen rechnet mit der wirklichen Grösse.
+- **Gemessen im Chrome:**
+  - Umfang: fünf Designs, 1200 und 390 px, ruhig; Erzählmodus mit Bewegung; Spickzettel-Druck. Tafeln aus PR 117 und neu: doppeltes B, drei Ebenen, nahe Kästen waagrecht und senkrecht, dazu eine Grenz-Tafel mit dicht gepackten Reihen.
+  - Ergebnis: Keine Beschriftung überlappt ein Element, ausser in der Grenz-Tafel (siehe Übergabe). Vorher (main) 45 Verstösse.
+  - Kästen der obersten Reihe: doppelter Fall 56 px (vorher 48), drei Ebenen 30 px (vorher 16).
+  - Keine Animation in ruhigen Modi.
+- **Unabhängiger Prüfer (Opus):** Befunde behoben, je mit Test:
+  - Der Reiter überlappte die Beschriftung eines kreuzenden Rahmens.
+  - Die Notiz im ruhigen Modus kannte die neue Stelle der Pfeilbeschriftung nicht.
+  - Diagonale Pfeile galten als senkrecht.
+  - Die Zustands-Unterzeile rechnete mit einem 30-px-Symbol.
+  - Vorher selbst gefunden (Chrome): Das Symbol niedriger Kästen ragte über den Kasten; die geschätzte Höhe der Pfeilbeschriftung war zu knapp.
+  - Offene Punkte für Guy: siehe Übergabe.
+- **Tests:** `tests/scene-rahmen-3.test.js`; angepasst `tests/scene-rahmen.test.js` und `tests/scene-rahmen-2.test.js` (doppeltes B wird Reiter).
 
