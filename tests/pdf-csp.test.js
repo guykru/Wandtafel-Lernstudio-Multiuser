@@ -62,3 +62,11 @@ test("sources.js nennt keinen fremden Host mehr", async () => {
   assert.doesNotMatch(code, /https?:\/\/(?!localhost)[a-z0-9.-]+\.[a-z]{2,}\/(?:ajax|npm|libs)/i);
   assert.doesNotMatch(code, /cdnjs|jsdelivr|unpkg/i);
 });
+test("Nachprüfung: die Meldung sagt, was hilft (eigene Dateien: neu laden, nicht «Verbindung prüfen»), auch auf Englisch", async () => {
+  const doc = { createElement: () => ({}), head: { appendChild(s) { queueMicrotask(() => s.onerror()); } } };
+  const e = await extractPdfText({ arrayBuffer: async () => new ArrayBuffer(1) }, { doc }).catch((x) => x);
+  assert.equal(e.code, "no_pdfjs");
+  assert.equal(e.message, "Die PDF-Bibliothek konnte nicht geladen werden. Lade die Seite neu und versuch es nochmals.");
+  const { EN } = await import("../src/i18n-en.js");
+  assert.equal(EN.get(e.message), "The PDF library could not be loaded. Reload the page and try again.");
+});

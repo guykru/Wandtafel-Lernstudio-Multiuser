@@ -91,6 +91,7 @@ export async function extractPdfText(file, { pdfjs, doc } = {}) {
   let text;
   try {
     const lib = pdfjs ?? (await loadPdfjs(doc));
+    // getDocument erst nach loadPdfjsFor: ohne gesetztes workerSrc holte pdf.js den Worker selbst (ohne Prüfsumme).
     const pdf = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
     if (pdf.numPages > MAX_PDF_PAGES) { pdf.destroy?.(); throw { code: "too_many_pages", message: "Das PDF hat zu viele Seiten (mehr als 500). Teile es auf und lies die Teile einzeln ein." }; }
     const pages = [];
@@ -101,7 +102,7 @@ export async function extractPdfText(file, { pdfjs, doc } = {}) {
     text = pages.filter(Boolean).join("\n\n");
   } catch (e) {
     if (e?.code === "too_many_pages") throw e;
-    if (e?.message === "pdfjs") throw { code: "no_pdfjs", message: "Die PDF-Bibliothek konnte nicht geladen werden. Prüf die Verbindung und versuch es nochmals." };
+    if (e?.message === "pdfjs") throw { code: "no_pdfjs", message: "Die PDF-Bibliothek konnte nicht geladen werden. Lade die Seite neu und versuch es nochmals." };
     throw { code: "bad_pdf", message: "Dieses PDF konnte nicht gelesen werden." };
   }
   if (!text.trim()) throw { code: "no_text", message: "Dieses PDF enthält keinen lesbaren Text." };
