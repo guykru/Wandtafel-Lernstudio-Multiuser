@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 2
 
-Stand: 3.12.2026 (zuletzt: Prüfung 16, PR 102). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
+Stand: 3.12.2026 (zuletzt: eigene Unterlagen mit der Recherche prüfen, PR 104). Fortsetzung von «Wandtafel Lernstudio – Neuerungen» (am 2.12.2026 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-2.md`.
 
 ## Recherche-Task nur von Hand (2.12.2026, PR 78)
 
@@ -301,3 +301,19 @@ In Claude Code: drei unabhängige Prüfer (Daten, Abgleich und Sprache; Lernen, 
 **Nur gemeldet:** Am Schrittende liegt der Ablauf-Punkt bei 390 px während 8–15 Bildern ausserhalb, bis der Rahmen ihn eingeholt hat (Regel «kein Sprung», höchstens 40 px je Bild).
 
 **Tests:** 1826 grün, zwei volle Läufe hintereinander.
+
+## Eigene Unterlagen mit der Recherche prüfen (3.12.2026, PR 104)
+
+Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unterlagen-design.md` und dem Mockup Variante B (`docs/mockups/recherche-unterlagen/`). Plan: `docs/superpowers/plans/2026-12-03-recherche-unterlagen.md`. Bedienung: «Stand und Bedienung», Abschnitt «Eigene Unterlage mit der Recherche prüfen».
+
+- **Knopf:** Lektionen aus einer eigenen Unterlage (Text oder PDF, ohne eigene Bilder und Abzweigungen) haben «Gründlich recherchieren», nach einer Prüfung «Aktualisieren». Ein Klick öffnet den Dialog «Unterlage mit Recherche prüfen» (Das bleibt / Das kommt dazu / Das geht ins Web: nur diese Suchbegriffe).
+- **Suchbegriffe:** Claude schlägt sie vor (Modell «quick»), Guy bestätigt, entfernt oder ergänzt (höchstens 8, je 60 Zeichen). Die App lehnt Adressen, E-Mail-Adressen, IP-Adressen, Rechner- und Domänennamen (auch gross geschrieben), Pfade und reine Zahlen ab; Vollbreite wird zu gewöhnlichen Zeichen, unsichtbare Zeichen fallen weg. Versionsnummern und Produktnamen wie «Node.js», «ASP.NET», «.NET 8» bleiben erlaubt.
+- **Auftrag `verify`:** enthält nur `lessonId`, `terms`, `language`, `mode` und `first` (kein Titel, kein Text). Der Task sucht nur mit den Begriffen, liest die Lektion nur zum Vergleich und schreibt `result` in den Warteschlangen-Eintrag; die App prüft es (`cleanOutdated`: Schritt vorhanden, Wortlaut steht im Schritt, Hinweis vorhanden, Quelle aus dem Ergebnis und vertrauenswürdig, höchstens 12) und legt `outdated`, `verifiedAt`, `verifyTerms` sowie Probleme, Praxis und Quellen an die Lektion. Schritte, Stand und Fortschritt bleiben.
+- **Anzeige (Variante B):** Abzeichen «Eigene Unterlage · geprüft am …», im Kopf «N Stellen veraltet» mit Sprung je Stelle bzw. «Keine veraltete Stelle gefunden», «veraltet» in der Schrittliste, Kasten «Seit deiner Unterlage geändert» unter der Tafel mit «Hinweis ausblenden», gestrichelter Rahmen und «heute: …» an der Tafel, Unterstreichung und «veraltet» im Text (nicht vorgelesen, nicht Teil der Wörter im Erzählmodus). Die Satz-Notiz im ruhigen Modus weicht der Kreide-Notiz aus. Spickzettel: «Seit der Unterlage geändert». Wandtafel: gelber Rahmen, «N veraltet» unter dem Blatt-Symbol; Legende und Liste zählen die geprüfte Unterlage als «Recherchiert».
+- **Daten:** Veraltete Stellen wandern beim Anhängen einer Abzweigung oder eines Bildschritts mit ihrem Schritt; auch während eines offenen Entwurfs stehen sie am richtigen Schritt. Eigene Änderungen behalten ein inzwischen übernommenes Prüfergebnis. Ausblenden gilt im Abgleich nicht als neue Prüfung; eine Neuprüfung am selben Tag meldet sich. Sicherung: erledigte `verify`-Aufträge mit Ergebnis gehen mit.
+- **Gescheiterte Prüfung:** «Nochmals versuchen» öffnet den Dialog mit den Begriffen des gescheiterten Auftrags; der neue Auftrag ersetzt ihn.
+- **Task-Text:** neuer Absatz `"verify"` in `task/build-prompt.js` / `task/queue-prompt.md`. Der geplante Task braucht diesen Text (beim Veröffentlichen, siehe Übergabe).
+- **Grenze der Vertraulichkeit:** Anweisung im Task-Text plus Begriffsprüfung in der App; keine technische Sperre (der Task kann die Lektion lesen).
+- **Gemessen im Chrome:** alle fünf Designs bei 1200 px und 390 px (ruhig, «Bewegung reduzieren»): alle neuen Texte mit Kontrast ≥ 4.5:1, keine Animation und kein Übergang, kein waagrechtes Rollen, Kreide-Notiz innerhalb der Tafel, Fokus nach Ausblenden (Schritttitel), Einblenden (Knopf im Kopf), Dialog (Titel) und Escape (Knopf). Behoben nach der Messung: «veraltet» auf dem aktiven Schritt (1.2:1), «N veraltet» überlappte den Titel auf der Karte, Satz-Notiz verdeckte «heute: …».
+- **Prüfung:** unabhängiger Prüfer (10 Befunde, alle mit Test behoben, `tests/verify-pruefung.test.js`), zwei Nachprüfungen (5 und 3 weitere Befunde, behoben). Tests: `tests/verify*.test.js`.
+- **Tests:** 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
