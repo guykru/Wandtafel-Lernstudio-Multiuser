@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, Beschriftung von Rahmen auf der Tafel (PR 114) veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, Beschriftung von Rahmen auf der Tafel (PR 114) veröffentlicht. Offen: Auftrag an Claude Code «Rahmen, Teil 2, und Pfeile über Text» (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -32,6 +32,17 @@ Stand: 3.12.2026, Beschriftung von Rahmen auf der Tafel (PR 114) veröffentlicht
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
+## Auftrag an Claude Code: Rahmen, Teil 2, und Pfeile über Text (3.12.2026)
+
+Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben.
+
+- **Grundlage:** `docs/superpowers/specs/2026-12-03-rahmen-beschriftung-2-design.md` (verbindlich), Mockup `docs/mockups/rahmen-beschriftung/teil2.html` (Punkte 2 bis 4; Punkt 1 nicht übernommen), Fehlerbild `docs/mockups/rahmen-beschriftung/fehler-pfeil-ueber-text.png`.
+- **Kurz:** (1) Innere Rahmen sind Hindernis für die äussere Beschriftung; ohne Lücke rückt der innere Rahmen samt Inhalt nach unten. (2) Verschachtelte Rahmen je Ebene 6 px weiter innen, Linien fallen nie zusammen, nie auf einem Kasten. (3) In B rücken nur Elemente, die ganz im Rahmen liegen. (4) Pfeile laufen nicht mehr durch Text: Texte liegen über den Pfeillinien und haben einen Rand in Tafelfarbe (Halo). Die kleine gekürzte Beschriftung in B bleibt (Entscheid Guy).
+- **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan (`docs/superpowers/plans/`), Worktree, Tests zuerst (je Punkt mindestens ein Test, der vorher rot ist; Punkt 4: Reihenfolge im SVG und Halo-Klasse), Darstellung im echten Chrome nachmessen (alle fünf Designs, 1200 und 390 px, ruhige Modi ohne Bewegung, Erzählmodus mit Bewegung, Spickzettel-Druck; keine Beschriftung überlappt ein Element, keine Pfeillinie läuft sichtbar durch Text, keine Rahmenlinie auf einem Kasten oder auf einer anderen Rahmenlinie), unabhängiger Prüfer (Subagent, Opus), Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
+- **Doku:** `docs/Neuerungen-3.md` (neuer Abschnitt mit PR-Nummer); die offenen Punkte zu PR 114 unten nachführen.
+- **Nicht in Claude Code:** veröffentlichen. Nach dem Merge hier unter «Zu veröffentlichen» PR-Nummer und geänderte Dateien eintragen und Guy melden: «Veröffentlichen: PR N». Der Task-Text ändert sich nicht.
+- **Offene Fragen:** nicht selbst entscheiden, was das Design nicht regelt und sichtbar ist; hier unter «Offene Punkte für Guy» melden.
+
 ## Erledigt: Beschriftung von Rahmen auf der Tafel (PR 114, 3.12.2026; Auftrag Guy an Claude Code)
 
 Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Beschriftung von Rahmen auf der Tafel». Der Auftrag lautete:
@@ -54,7 +65,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 ## Offene Punkte für Guy
 
-- **Beschriftung von Rahmen (PR 114), sichtbar und vom Design nicht geregelt – so umgesetzt, bitte bestätigen oder ändern:**
+- **Beschriftung von Rahmen (PR 114):** Entscheid Guy 3.12.2026: «Gekürzte Beschriftung in B sehr klein» bleibt so; die drei übrigen Punkte setzt der Auftrag «Rahmen, Teil 2» um. Ursprüngliche Meldung:
   - **Gekürzte Beschriftung in B sehr klein:** Gekürzt wird so weit, dass der Text bei der Mindestgrösse passt (wie die Schwelle für A). In einem Rahmen über eine Spalte steht dann z. B. «Ein sehr langer Name für e…» in rund 12 px (Kreide) bzw. 9 px (übrige Designs). Alternative: stärker kürzen, damit die Schrift grösser bleibt.
   - **Äussere Beschriftung im inneren Rahmen:** Beginnen innerer und äusserer Rahmen in derselben Reihe, kann die äussere Beschriftung in einer Lücke innerhalb des inneren Rahmens stehen und über dessen senkrechte Linie laufen (Rahmen sind laut Design keine Hindernisse). Beispiel: «Netzwerk-Zone DMZ  Rechenzentrum Zürich» nebeneinander; bei drei Rahmen ineinander stehen alle drei Beschriftungen im innersten Rahmen. Sie überlappen nicht, aber die Zuordnung ist schwer zu erkennen.
   - **Linien gleich beginnender Rahmen fallen zusammen** (beide 8 px ausserhalb derselben Zelle).
