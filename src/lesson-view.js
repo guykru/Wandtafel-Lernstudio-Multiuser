@@ -7,7 +7,7 @@ import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from ".
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
-import { regenPart, takeFlash } from "./lesson-regen.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
+import { regenPart, takeFlash } from "./lesson-regen.js"; import { keepLang } from "./content-lang.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
@@ -451,6 +451,7 @@ export function showLesson(ctx) {
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
     ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, watchBox })].filter(Boolean));
+  for (const el of view.children) keepLang(el, lang); // Inhalte in Üben, Notizen, Antworten … mit der Sprache der Lektion (Prüfung 16)
   // Menü «Mehr»: nach einer Aktion, mit Escape oder einem Klick daneben schliessen
   const moreMenu = view.querySelector("#lesson-more");
   if (moreMenu) {

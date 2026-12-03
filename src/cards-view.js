@@ -7,6 +7,7 @@ import { addCard, editCard, removeCard, restoreHidden, hiddenCount, cardText } f
 import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
 import { stepLabel } from "./branch-view.js";
+import { keepLang, lessonLang } from "./content-lang.js";
 
 export function showCards(ctx) {
   const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win } = ctx;
@@ -46,6 +47,7 @@ export function showCards(ctx) {
     },
     onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change((x) => restoreHidden(x, baseCardsOf(lesson))) });
   view.replaceChildren(dueAll, quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
+  for (const el of view.children) if (el !== dueAll) keepLang(el, lessonLang(lesson)); // Karten, schwierige Karten, Editor: Sprache der Lektion (Prüfung 16)
   if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
   const speak = (line) => voice.speak([line], { rate: speechRate() }); // im gewählten Sprechtempo
   if (!learnMode() || !store.ready || !cards.length) { renderCards(box, cards, { speak }); return; }

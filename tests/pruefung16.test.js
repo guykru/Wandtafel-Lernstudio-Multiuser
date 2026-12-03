@@ -127,3 +127,86 @@ test("P16-A5: Sperrliste: wikipedia.com, AMP-Cache, Google Übersetzer und Reddi
     "https://translate.google.com/translate?u=https%3A%2F%2Fwww.reddit.com%2Fr%2Fx", "https://www.redditmedia.com/x", "https://reddit.app.link/abc"]) assert.equal(blockedSource(u), true, u);
   for (const u of ["https://learn.microsoft.com-de.cdn.ampproject.org/c/s/learn.microsoft.com/x", "https://translate.google.com/translate?u=https://learn.microsoft.com/x", "https://learn.microsoft.com/x"]) assert.equal(blockedSource(u), false, u);
 });
+
+// ---------- Lernen, Üben und Barrierefreiheit ----------
+async function learnBoot(extra = {}) {
+  const db = fakeDb();
+  for (const id of ["l1", "hp"]) db.data.set("progress/" + id, { lessonId: id, seen: [0], lastVisit: "2026-11-20T10:00:00.000Z" });
+  return boot({ db, lessons: { l1: { ...sampleLesson(), id: "l1" }, hp: { ...sampleLesson(), id: "hp", title: "Host Pool", topic: "Host Pool" } }, settings: { purpose: "learn" }, ...extra });
+}
+test("P16-B1: Fünf-Minuten-Runde: beim Öffnen liegt der Fokus auf «Runde starten», nach «Zur Wandtafel» wieder auf «5-Minuten-Runde»", async () => {
+  const a = await learnBoot();
+  await waitFor(() => a.$('[data-act="round"]'));
+  const go = a.$('[data-act="round"]'); go.focus(); go.click();
+  await waitFor(() => a.$('[data-act="round-start"]'));
+  assert.equal(a.doc.activeElement, a.$('[data-act="round-start"]'));
+  const out = a.$('[data-act="round-exit"]'); out.focus(); out.click();
+  await waitFor(() => a.$('[data-act="round"]') && a.doc.activeElement !== a.doc.body);
+  assert.equal(a.doc.activeElement, a.$('[data-act="round"]'));
+});
+
+test("P16-B2: ein Neuzeichnen der Wandtafel lässt den Fokus auf «N Lektionen zeigen» in «Heute»", async () => {
+  const a = await learnBoot();
+  await waitFor(() => a.$("#due summary"));
+  a.$("#due summary").focus();
+  await a.db.doc("lessons/hp").set({ ...a.db.data.get("lessons/hp"), title: "Host Pool (neu)" }); // ein anderes Fenster oder der Task schreibt
+  await waitFor(() => /Host Pool \(neu\)/.test(a.doc.body.textContent));
+  await waitFor(() => a.doc.activeElement === a.$("#due summary"));
+});
+
+test("P16-B3: wird der fokussierte Reiter gesperrt (Schritt ohne Befehle), geht der Fokus auf den gewählten Reiter", async () => {
+  const { createTabs } = await import("../src/tabs.js");
+  const doc = makeDom().window.document;
+  const h = (tag, props = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(props)) { if (v === null || v === undefined) continue; if (k === "text") n.textContent = v; else if (k === "onclick") n.onclick = v; else n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
+  const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"]]);
+  doc.body.append(tabs.bar, tabs.panel("text", h("p", { text: "x" })), tabs.panel("commands", h("p", { text: "y" })));
+  tabs.pick("commands", { focus: true });
+  assert.equal(doc.activeElement.id, "tab-commands");
+  tabs.enable("commands", false); // nächster Schritt ohne Befehle
+  assert.equal(doc.activeElement.id, "tab-text", "der Fokus geht mit (im Browser fiele er sonst auf die Seite)");
+  tabs.enable("commands", true); tabs.enable("commands", false); // ohne Fokus darauf: niemandem den Fokus wegnehmen
+  assert.equal(doc.activeElement.id, "tab-text");
+});
+
+test("P16-B4: Lektionsinhalte in Üben, Notizen, Karteikarten und Runde tragen die Sprache der Lektion (Vorleseprogramme)", async () => {
+  const { keepLang } = await import("../src/content-lang.js");
+  const doc = makeDom().window.document;
+  const root = doc.createElement("div"); doc.body.appendChild(root);
+  const p = (text, attrs = {}) => { const e = doc.createElement("p"); e.textContent = text; for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  const q = p("What is a host pool?", { translate: "no" }), ui = p("Bedienung"), own = p("Eigene Seite", { translate: "no", lang: "de" });
+  root.append(q, ui, own);
+  keepLang(root, "en");
+  assert.equal(q.getAttribute("lang"), "en");
+  assert.equal(ui.hasAttribute("lang"), false, "Bedienung bleibt in der Sprache der Oberfläche");
+  assert.equal(own.getAttribute("lang"), "de", "eine eigene Angabe bleibt");
+  const later = p("Later", { translate: "no" }); root.appendChild(later); // später gezeichnet (z. B. nächste Frage)
+  await waitFor(() => later.getAttribute("lang") === "en");
+  // in der App: englische Lektion, deutsche Oberfläche; Notiz und Karteikarten
+  const db = fakeDb();
+  db.data.set("extras/l1", { notes: [{ id: "n1", step: 0, stepTitle: "", question: "What is it?", answer: "It is.", at: NOW.toISOString() }] });
+  const en = { ...sampleLesson(), id: "l1", language: "en" };
+  en.cards = en.cards.map((c) => ({ front: typeof c.front === "string" ? c.front : c.front.text, back: typeof c.back === "string" ? c.back : c.back.text })); // ohne eigene Sprache: gilt die der Lektion
+  const a = await boot({ db, lessons: { l1: en } });
+  await a.open();
+  await waitFor(() => a.$$(".note [translate='no']").length);
+  const notes = a.$$(".note [translate='no']");
+  assert.ok(notes.every((n) => n.closest("[lang]")?.getAttribute("lang") === "en"), "Notiz");
+  a.win.location.hash = "#karten"; await waitFor(() => a.$("#card-edit"));
+  const cards = a.$$("#view [translate='no']");
+  const off = cards.filter((n) => n.closest("[lang]")?.getAttribute("lang") !== "en").map((n) => `${n.tagName}.${n.className}:${n.closest("[lang]")?.getAttribute("lang")}:${n.textContent.slice(0, 20)}`);
+  assert.ok(cards.length && !off.length, `Karteikarten: ${off.join(" | ")}`);
+});
+
+test("P16-B4b: Fünf-Minuten-Runde: jede Aufgabe trägt die Sprache ihrer Lektion", async () => {
+  const { showRound } = await import("../src/round.js");
+  const win = makeDom(); const doc = win.document; const view = doc.createElement("main"); doc.body.appendChild(view);
+  const h = (tag, props = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(props)) { if (v === null || v === undefined || v === false) continue; if (k === "text") n.textContent = v; else if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v === true ? "" : String(v)); } for (const c of kids) if (c) n.append(c); return n; };
+  const en = { ...rawLesson(), language: "en" };
+  showRound({ h, doc, view, store: { rateCard: async () => {} }, now: () => NOW }, [{ kind: "trouble", lesson: en, pitfall: { symptom: "Login is slow", cause: "Storage far away", fix: "Use private link" } }, { kind: "trouble", lesson: rawLesson(), pitfall: { symptom: "Anmeldung langsam", cause: "Speicher weit weg", fix: "Privater Zugang" } }], { onExit() {} });
+  view.querySelector('[data-act="round-start"]').click();
+  await waitFor(() => [...view.querySelectorAll("#round [translate='no']")].some((n) => n.getAttribute("lang") === "en"));
+  view.querySelector('[data-act="round-next"], [data-act="round-skip"]').click();
+  await waitFor(() => /Anmeldung langsam/.test(view.textContent));
+  const de = [...view.querySelectorAll("#round [translate='no']")].filter((n) => /Anmeldung/.test(n.textContent));
+  assert.ok(de.length && de.every((n) => n.closest("[lang]")?.getAttribute("lang") === "de"));
+});

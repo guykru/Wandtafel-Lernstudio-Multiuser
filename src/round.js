@@ -2,6 +2,7 @@
 // Kein Punktestand, kein Zeitdruck: die Zeit steht erst am Schluss da.
 import { mixedDue } from "./mixed.js";
 import { validateLesson } from "./schema.js";
+import { keepLang, lessonLang } from "./content-lang.js";
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { fitIncident, renderIncident } from "./incident.js";
 import { cleanExtras, setDrill, drillFor } from "./extras.js";
@@ -59,6 +60,7 @@ export function showRound(ctx, tasks, { onExit }) {
       stage.replaceChildren(h("p", { class: "hand round-big" }, h("span", { text: "Heute:" }), " ", ...summary(tasks).flatMap((s, k) => [k ? " · " : "", h("span", { text: s })]).filter(Boolean)), h("p", { class: "meta", text: "rund 5 Minuten" }),
         h("p", { text: "Kurze Aufgaben aus verschiedenen Lektionen, bunt gemischt. Kein Punktestand, kein Druck." }));
       foot.replaceChildren(btn("Runde starten", "round-start", () => { started = now().getTime(); next(); }, true), btn("Zur Wandtafel", "round-exit", onExit));
+      foot.querySelector("button")?.focus?.(); // der Knopf «5-Minuten-Runde» ist weg: Fokus auf «Runde starten» (Prüfung 16)
       return;
     }
     if (at >= tasks.length) {
@@ -98,6 +100,8 @@ export function showRound(ctx, tasks, { onExit }) {
     (stage.querySelector("button") ?? foot.querySelector("button"))?.focus?.();
   }
   view.replaceChildren(root);
+  // Inhalte der Aufgabe mit der Sprache ihrer Lektion (Prüfung 16); bei einer Karte die Sprache der Karte
+  keepLang(stage, () => { const t = tasks[at]; return !t ? "" : t.kind === "card" ? (t.card?.front?.language === "en" ? "en" : "de") : lessonLang(t.lesson); });
   draw();
   return root;
 }

@@ -133,6 +133,7 @@ export function createMapView(ctx) {
     mapParts.queueBar.querySelector('[data-act="run-queue"]').hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drain?.active();
   }
 
+  let backToRound = false;
   function showMap() {
     const topic = h("input", { id: "new-topic", type: "text", placeholder: "Wie man die Weltherrschaft an sich reisst", "aria-label": "Thema" });
     const url = h("input", { id: "new-url", type: "url", placeholder: "https://learn.microsoft.com/…", "aria-label": "Adresse einer Website" });
@@ -349,7 +350,9 @@ export function createMapView(ctx) {
       if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
       const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
-      if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => showMap() }); } })));
+      if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => { backToRound = true; showMap(); } }); } })));
+      // Zurück aus der Runde: Fokus wieder auf «5-Minuten-Runde», sonst auf die Wandtafel (Prüfung 16: vorher lag er auf der Seite)
+      if (backToRound) { backToRound = false; (dueBox.querySelector('[data-act="round"]') ?? view).focus?.({ preventScroll: true }); }
       // Lernpfade: die zuletzt benutzten zuerst, höchstens drei offen
       const used = (p) => p.lessons.map((l) => String(state.progress[l.id]?.lastVisit ?? "")).sort().pop() ?? "";
       const paths = [...buildPaths(lessons, state.edges, state.progress), ...routePaths(state.routes ?? [], lessons, state.progress)].map((p) => ({ p, at: used(p) })).sort((a, b) => b.at.localeCompare(a.at)).map((x) => ({ ...x.p, started: x.at !== "" }));
