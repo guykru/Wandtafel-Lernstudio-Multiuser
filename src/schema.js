@@ -266,6 +266,23 @@ export function cleanImage(raw) {
   return { assetId: raw.assetId, alt: str(raw.alt), spots };
 }
 
+// Suchbegriffe für die Prüfung einer eigenen Unterlage (3.12.2026): nur sie gehen ins Web. Leer = gültig, sonst der Grund.
+export function termProblem(t) {
+  const s = typeof t === "string" ? t.trim() : "";
+  if (!s) return "Der Begriff ist leer.";
+  if (/[\r\n]/.test(t)) return "Ein Begriff steht auf einer Zeile.";
+  if (s.length > 60) return "Ein Begriff hat höchstens 60 Zeichen.";
+  if (/:\/\/|(^|\s)www\.|@/i.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web.";
+  if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)) return "IP-Adressen gehen nicht ins Web.";
+  if (/^[\d\s.,'’:/-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";
+  return "";
+}
+export const cleanTerms = (list) => { const seen = new Set(), out = [];
+  for (const t of arr(list)) { if (termProblem(t)) continue; const s = t.trim(), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
+  return out; };
+// Form der veralteten Stellen an der Lektion (die Prüfung gegen Schritte und Quellen macht verify.js beim Übernehmen).
+const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && str(x.note).trim() && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000).slice(0, 12)
+  .map((x) => ({ step: x.step, find: plain(str(x.find)).trim().slice(0, 200), now: plain(str(x.now)).trim().slice(0, 200), note: plain(str(x.note)).trim().slice(0, 500), ...(typeof x.element === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.element) ? { element: x.element } : {}), url: x.url, ...(x.hidden === true ? { hidden: true } : {}) }));
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 // Auch auf ungeprüften Lektionen (Sicherung, Löschen): nur Kennungen, die cleanImage erlaubt (Sicherheit, Prüfung 7: kein "../../x?a=1")
 export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).map((st) => st?.image?.assetId).filter((id) => typeof id === "string" && ASSET_ID.test(id)))];
@@ -405,6 +422,8 @@ export function validateLesson(raw) {
     asOf: realDay(r.asOf) ? r.asOf : "",
     // Wann «Aktuelle Probleme» und «In der Praxis» zuletzt für sich geprüft wurden (Teil-Aktualisierung)
     checkedAt: realDay(r.checkedAt) ? r.checkedAt : "",
+    // Prüfung einer eigenen Unterlage (3.12.2026): veraltete Stellen, Datum und die bestätigten Suchbegriffe
+    outdated: cleanOutdatedShape(r.outdated), verifiedAt: realDay(r.verifiedAt) ? r.verifiedAt : "", verifyTerms: cleanTerms(r.verifyTerms),
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     // «nicht belegt» trägt keine Quellen. Gesperrte Adressen bleiben sichtbar, zählen aber nicht als Beleg (bei einer Website-Lektion ist die Seite selbst die Quelle).
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
