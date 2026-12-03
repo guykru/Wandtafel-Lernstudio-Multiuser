@@ -55,7 +55,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 - **Beschriftung von Rahmen (PR NNN), sichtbar und vom Design nicht geregelt – so umgesetzt, bitte bestätigen oder ändern:**
   - **Gekürzte Beschriftung in B sehr klein:** Gekürzt wird so weit, dass der Text bei der Mindestgrösse passt (wie die Schwelle für A). In einem Rahmen über eine Spalte steht dann z. B. «Ein sehr langer Name für e…» in rund 12 px (Kreide) bzw. 9 px (übrige Designs). Alternative: stärker kürzen, damit die Schrift grösser bleibt.
-  - **Äussere Beschriftung im inneren Rahmen:** Beginnen innerer und äusserer Rahmen in derselben Reihe, kann die äussere Beschriftung in einer Lücke innerhalb des inneren Rahmens stehen und über dessen senkrechte Linie laufen (Rahmen sind laut Design keine Hindernisse). Beispiel: «Netzwerk-Zone DMZ  Rechenzentrum Zürich» nebeneinander.
+  - **Äussere Beschriftung im inneren Rahmen:** Beginnen innerer und äusserer Rahmen in derselben Reihe, kann die äussere Beschriftung in einer Lücke innerhalb des inneren Rahmens stehen und über dessen senkrechte Linie laufen (Rahmen sind laut Design keine Hindernisse). Beispiel: «Netzwerk-Zone DMZ  Rechenzentrum Zürich» nebeneinander; bei drei Rahmen ineinander stehen alle drei Beschriftungen im innersten Rahmen. Sie überlappen nicht, aber die Zuordnung ist schwer zu erkennen.
   - **Linien gleich beginnender Rahmen fallen zusammen** (beide 8 px ausserhalb derselben Zelle).
   - **Teilweise im Rahmen:** Ein Kasten, der nur teilweise waagrecht im Rahmen liegt, gilt als Hindernis und rückt in B mit.
 
