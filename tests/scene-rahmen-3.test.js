@@ -4,6 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { layoutScene, renderScene, estWidth, BOARD } from "../src/scene.js";
 import { makeDom, makeSvg } from "./dom.js";
+import { arrowBoxes } from "../src/narrate-board.js";
+import { playAnim } from "../src/anim.js";
+import { revealAll } from "../src/scene.js";
 
 const grp = (id, col, row, colSpan, rowSpan, label) => ({ type: "group", id, col, row, colSpan, rowSpan, label });
 const bx = (id, col, row, o = {}) => ({ type: "box", id, col, row, colSpan: 1, rowSpan: 1, label: id, ...o });
@@ -131,5 +134,31 @@ test("Chrome: das Symbol eines niedrigen Kastens bleibt im Kasten (kleiner oder 
 test("Symbol bleibt 30 px, wo Platz ist (normaler Kasten mit Unterzeile)", () => {
   const win = makeDom(), svg = makeSvg(win); renderScene(svg, { elements: [bx("v", 0, 0, { label: "VPN", sub: "IPsec", icon: "server" })] });
   assert.equal(iconBox(svg, "v").h, 30);
+});
+
+// ---------- Befunde des Prüfers ----------
+test("Prüfer A1: Reiter überlappt die Beschriftung eines kreuzenden Rahmens nicht", () => {
+  const l = layoutScene({ elements: [grp("a", 1, 0, 4, 2, "Identität und Zugriff"), grp("b", 3, 0, 2, 1, "Speicher"), grp("c", 3, 0, 1, 2, "Azure Landing Zone")] });
+  noOverlap(l);
+});
+test("Prüfer A2: die Notiz im ruhigen Modus weicht der Pfeilbeschriftung an ihrer wirklichen Stelle aus", () => {
+  const elements = [bx("a", 0, 0), bx("b", 1, 0), arr("ab", "a", "b", "sendet Daten")];
+  const a = byId(layoutScene({ elements }), "ab"), parts = arrowBoxes(elements).get("ab");
+  assert.notEqual(a.ly, (a.y1 + a.y2) / 2 - 8, "Beschriftung nicht in der Mitte (Voraussetzung)");
+  assert.ok(parts.some((r) => hit(r, labelBox(a))), "Ausweichfläche deckt die Beschriftung");
+});
+test("Prüfer B4: Richtung des Pfeils wie edgePoints (Mittelpunkte) – diagonal zwischen (0,0) und (1,1) gilt als waagrecht", () => {
+  const l = layoutScene({ elements: [bx("a", 0, 0), bx("b", 1, 1), bx("c", 0, 1), arr("ab", "a", "b", "repliziert nach")] }), a = byId(l, "ab");
+  assert.equal(a.anchor, "middle");
+});
+test("Prüfer C3: Zustands-Unterzeile rechnet mit der wirklichen Symbolgrösse", () => {
+  const sc = doppelt(); sc.elements[3] = bx("s", 1, 0, { label: "Firewall", icon: "server" }); // niedriger Kasten (56 px): Symbol 24 px
+  const win = makeDom(), svg = makeSvg(win); renderScene(svg, sc); revealAll(svg);
+  const g = svg.querySelector('[data-el="s"]'), ico = g.querySelector(".icon");
+  const k = Number(/scale\(([\d.]+)\)/.exec(ico.getAttribute("transform"))[1]), cy = Number(g.getAttribute("data-cy"));
+  assert.ok(24 * k < 30, "Voraussetzung: verkleinertes Symbol");
+  playAnim(svg, { type: "state", el: "s", sub: "aktiv" }, { quiet: true });
+  assert.ok(ico.isConnected);
+  assert.equal(Number(g.querySelector("text.lbl").getAttribute("y")), cy + 6 - 10 + (24 * k + 4) / 2);
 });
 

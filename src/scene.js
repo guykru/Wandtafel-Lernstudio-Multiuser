@@ -89,7 +89,8 @@ function placeTitles(boxes) {
       title = { variant: "T", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };
       const w = Math.min(title.room, estWidth(text) * TITLE_SCALE);
       let L = Math.max(old, g.parent.b.y + GAP + TAB);
-      for (const p of placed) if (p.x < title.x + w && title.x < p.x + p.w && p.base < L) L = Math.max(L, p.base + 6 + GAP + TAB); // Beschriftung darüber
+      // Beschriftungen darüber oder auf gleicher Höhe (kreuzende Rahmen, Prüfer): die Linie rückt darunter, bis nichts mehr überlappt.
+      for (let again = true; again;) { again = false; for (const p of placed) if (p.x < title.x + w && title.x < p.x + p.w && p.base - 18 < L + TAB + GAP && L - TAB - GAP < p.base + 6) { L = p.base + 6 + GAP + TAB; again = true; } }
       r.y = L; r.h -= L - old;
       const d = Math.max(0, ...movable.map((o) => L + TAB + GAP - o.y));
       for (const o of movable) { o.y += d; o.h -= d; }
@@ -140,7 +141,7 @@ function placeArrowLabels(boxes, arrows) {
     const w = estWidth(String(a.label).slice(0, 24)) * ARROW_SCALE, A = a.from, B = a.to;
     const ok = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)); };
     const cands = [mid];
-    if (Math.abs(a.x2 - a.x1) >= Math.abs(a.y2 - a.y1)) {
+    if (Math.abs(B.x + B.w / 2 - A.x - A.w / 2) >= Math.abs(B.y + B.h / 2 - A.y - A.h / 2)) { // Richtung wie edgePoints (Mittelpunkte)
       cands.push({ lx: mx, ly: Math.min(A.y, B.y) - LABEL_GAP - 6, anchor: "middle" }, { lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + LABEL_GAP + 18, anchor: "middle" });
     } else {
       const ly = my + 6;
