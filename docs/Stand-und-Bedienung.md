@@ -244,6 +244,15 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 - Teil-Aktualisierung: Der Task recherchiert nur «Aktuelle Probleme» und «In der Praxis». Schritte, Bilder und Fortschritt bleiben. Das Ergebnis bleibt in der Warteschlange, bis es in der Lektion steht.
 - Die Anzeige «nächster Lauf» stimmt auch in den Nächten der Zeitumstellung.
 
+### Eigene Unterlage mit der Recherche prüfen (seit 3.12.2026, Variante B)
+
+- **Wo:** Eine Lektion aus einer eigenen Unterlage (Text oder PDF, ohne eigene Bilder und ohne Abzweigungen) zeigt «Gründlich recherchieren», nach einer Prüfung «Aktualisieren».
+- **Dialog «Unterlage mit Recherche prüfen»:** «Das bleibt» (Schritte, Texte, Tafelbilder), «Das kommt dazu» (Abgleich mit Hersteller-Quellen, veraltete Stellen, aktuelle Probleme, «In der Praxis», Quellen) und «Das geht ins Web: nur diese Suchbegriffe». Claude schlägt die Begriffe vor (bei einer erneuten Prüfung stehen die letzten da). Begriffe lassen sich entfernen und ergänzen (höchstens 8, je höchstens 60 Zeichen, eine Zeile). Abgelehnt werden Adressen, E-Mail-Adressen, IP-Adressen und reine Zahlen. «Recherche starten» legt den Auftrag an und startet den Task (braucht Claude-Kontingent); Escape oder «Abbrechen» schliesst, der Fokus geht zurück auf den Knopf.
+- **Ergebnis:** Abzeichen «Eigene Unterlage · geprüft am …». Im Kopf «N Stellen veraltet» (aufklappbar; je Stelle ein Sprung «Schritt N: alt → neu») oder «Keine veraltete Stelle gefunden». In der Schrittliste «veraltet» am betroffenen Schritt. Beim Schritt unter der Tafel der Kasten «Seit deiner Unterlage geändert» (In der Unterlage / Heute / Begründung / Quelle) mit «Hinweis ausblenden»; an der Tafel ein gestrichelter Rahmen mit «heute: …»; im Text die Stelle gestrichelt unterstrichen, dahinter «veraltet» (wird nicht vorgelesen). Die Lektion selbst ändert sich nicht, der Fortschritt bleibt.
+- **Ausblenden:** «Hinweis ausblenden» entfernt die Markierungen dieses Schritts; im Kopf bleibt die Stelle mit «(ausgeblendet)» und «Wieder einblenden». Der Spickzettel zeigt am Schluss «Seit der Unterlage geändert» ohne ausgeblendete Stellen.
+- **Wandtafel:** Eine geprüfte Unterlage hat den gelben Rahmen (zählt in der Legende und in der Liste als «Recherchiert») und unter dem Blatt-Symbol «N veraltet».
+- **Grenze der Vertraulichkeit:** Kein Satz der Unterlage geht in den Auftrag, nur die bestätigten Suchbegriffe. Dass der Task die Unterlage nicht ins Web trägt, sichern zwei Dinge: die Anweisung im Task-Text («verify»: nur mit den Begriffen suchen, nichts aus der Lektion zitieren) und die Begriffsprüfung in der App. Eine technische Sperre gibt es nicht: Der Task kann die Lektion in der Datenbank lesen, um die Stellen zu vergleichen. Wer eine Unterlage gar nicht mit Claude teilen will, prüft sie nicht.
+
 ## Stimme
 
 - Claude-Stimme im Hauptfenster der Claude-Desktop-App und in Chrome; sonst die eingebaute Stimme des Systems. In der installierten Mac-App gibt es die Claude-Stimme nicht; eine hochwertigere macOS-Stimme lässt sich in den Systemeinstellungen laden und in der App wählen.
