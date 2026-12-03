@@ -87,3 +87,30 @@ test("Erzählmodus: Landeplatz eines Rahmens ist seine Beschriftung (boxesOf tr�
   const m = boxesOf(header().elements);
   assert.equal(m.get("g").title.x, 484);
 });
+// Befunde des unabhängigen Prüfers (3.12.2026)
+test("P1: Rahmen ohne Beschriftung verschiebt nichts", () => {
+  for (const label of ["", undefined, "   "]) {
+    const l = layoutScene({ elements: [g({ colSpan: 3, label }), bx("a", 1, 0), bx("b", 2, 0), bx("c", 3, 0)] });
+    assert.deepEqual(l.boxes.filter((b) => b.type === "box").map((b) => [b.y, b.h]), [[12, 106], [12, 106], [12, 106]]);
+    assert.equal(byId(l, "g").title.text, "");
+  }
+  const win = makeDom(), svg = makeSvg(win);
+  renderScene(svg, { elements: [g({ label: "" }), bx("a", 1, 0)] });
+  assert.equal(svg.querySelector('[data-el="g"] text'), null);
+});
+test("P2: verschachtelt – die äussere Beschriftung in B nimmt die erste freie Stelle links, nicht den rechten Rand", () => {
+  const l = layoutScene({ elements: [g({ id: "o", col: 0, colSpan: 6, rowSpan: 3, label: "Gesamtsystem" }), g({ id: "i", col: 4, colSpan: 2, rowSpan: 2, label: "Speicherschicht mit Replikation" }),
+    bx("a", 0, 0), bx("b", 1, 0), bx("c", 2, 0), bx("d", 3, 0), bx("e", 4, 0)] });
+  const o = byId(l, "o"), i = byId(l, "i");
+  assert.equal(o.title.variant, "B");
+  assert.equal(o.title.x, 4 + 16);
+  assert.equal(o.title.text, "Gesamtsystem");
+  assert.ok(o.title.room > 300);
+  assert.ok(!hit(titleBox(o), titleBox(i)));
+});
+test("P3: Kasten, der von oben in den Rahmen ragt, rückt nicht und bleibt Hindernis", () => {
+  const l = layoutScene({ elements: [g({ col: 0, row: 1, colSpan: 3, rowSpan: 2, label: "Netzwerk" }), bx("a", 0, 0, { rowSpan: 2 }), bx("b", 1, 1), bx("c", 2, 1)] });
+  const r = byId(l, "g"), a = byId(l, "a");
+  assert.deepEqual([a.y, a.h], [12, 236], "ragt von oben herein: unverändert");
+  for (const b of l.boxes) if (b.type !== "group") assert.ok(!hit(titleBox(r), b), `überlappt ${b.id}`);
+});

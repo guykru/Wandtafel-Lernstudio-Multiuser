@@ -27,18 +27,28 @@ function placeTitles(boxes) {
   const placed = [], dropped = new Set();
   for (const r of groups) {
     const top = r.row * CELL.h, text = String(r.label ?? "").replace(/\s+/g, " ").trim();
+    if (!text) { r.title = { variant: "", x: r.x + INSET, y: top + BASE, room: Math.max(0, r.w - 2 * INSET), text: "", full: "" }; continue; } // ohne Beschriftung: nichts verschieben
     const inBand = (o) => o.y < top + BAND && top < o.y + o.h && across(o, r);
-    const obstacles = boxes.filter((o) => ["box", "icon", "label"].includes(o.type) && inBand(o));
-    const blocks = [...obstacles, ...placed.filter(inBand)].map((o) => [Math.max(r.x, o.x), Math.min(r.x + r.w, o.x + o.w)]).sort((p, q) => p[0] - q[0]);
-    let best = null, from = r.x;
-    for (const [a, b] of [...blocks, [r.x + r.w, r.x + r.w]]) { if (a - from > (best ? best[1] - best[0] : -1)) best = [from, a]; from = Math.max(from, b); }
+    // Freie Abschnitte des Bands (waagrecht im Rahmen) zwischen den Hindernissen; schon gesetzte Beschriftungen (verschachtelte Rahmen) zählen mit.
+    const free = (list) => {
+      const blocks = list.map((o) => [Math.max(r.x, o.x), Math.min(r.x + r.w, o.x + o.w)]).sort((p, q) => p[0] - q[0]), out = [];
+      let from = r.x;
+      for (const [a, b] of [...blocks, [r.x + r.w, r.x + r.w]]) { if (a > from) out.push([from, a]); from = Math.max(from, b); }
+      return out;
+    };
+    const obstacles = boxes.filter((o) => ["box", "icon", "label"].includes(o.type) && inBand(o)), labels = placed.filter(inBand);
+    const fits = ([a, b]) => b - a - 2 * INSET >= minWidth(text);
+    let best = null;
+    for (const s of free([...obstacles, ...labels])) if (!best || s[1] - s[0] > best[1] - best[0]) best = s; // breiteste, bei Gleichstand die linke
     let title;
-    if (best && best[1] - best[0] - 2 * INSET >= minWidth(text)) title = { variant: "A", x: best[0] + INSET, room: best[1] - best[0] - 2 * INSET };
+    if (best && fits(best)) title = { variant: "A", x: best[0] + INSET, room: best[1] - best[0] - 2 * INSET };
     else {
-      for (const o of obstacles) if (!dropped.has(o)) { dropped.add(o); o.y += DROP; o.h -= DROP; }
-      // Verschachtelt: eine schon gesetzte Beschriftung derselben Zeile wird nicht überschrieben, die neue rückt rechts daneben.
-      const x = Math.max(r.x + INSET, ...placed.filter(inBand).filter((p) => p.x < r.x + r.w - INSET).map((p) => p.x + p.w + INSET));
-      title = { variant: "B", x, room: Math.max(0, r.x + r.w - INSET - x) };
+      // B: Was oben im Rahmen beginnt, rückt 26 px tiefer. Was von oberhalb des Rahmens hereinragt, bleibt und bleibt Hindernis.
+      const movable = obstacles.filter((o) => o.y >= top), fixed = obstacles.filter((o) => o.y < top);
+      for (const o of movable) if (!dropped.has(o)) { dropped.add(o); o.y += DROP; o.h -= DROP; }
+      const parts = free([...fixed, ...labels]); // oben links: der erste Abschnitt, in den die Beschriftung passt, sonst der breiteste
+      const s = parts.find(fits) ?? parts.reduce((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null) ?? [r.x, r.x + r.w];
+      title = { variant: "B", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };
     }
     let shown = text;
     if (title.variant === "B" && minWidth(shown) > title.room) { while (shown.length > 1 && minWidth(shown + "…") > title.room) shown = shown.slice(0, -1).trimEnd(); shown += "…"; }
