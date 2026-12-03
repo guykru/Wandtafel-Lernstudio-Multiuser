@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Rahmen-Beschriftung</title>
+<style>
+  :root { --board:#2f4636; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --page:#1d2a21; --wood:#6b4a2b; }
+  body { margin:0; background:var(--page); color:var(--chalk); font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2 { font-size:19px; margin:32px 0 4px; }
+  p { margin:4px 0 10px; color:var(--chalk-dim); max-width:70ch; }
+  .tag { display:inline-block; font-size:13px; padding:0 8px; border-radius:999px; border:1px solid var(--chalk-dim); margin-left:8px; vertical-align:middle; }
+  .tag.rec { border-color:var(--accent); color:var(--accent); }
+  .frame { background:var(--board); border:10px solid var(--wood); border-radius:6px; padding:10px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:"Caveat", "Bradley Hand", cursive; fill:var(--chalk); }
+  .box { fill:none; stroke:var(--chalk); stroke-width:2.5; }
+  .group { fill:none; stroke:var(--accent); stroke-width:1.5; stroke-dasharray:10 8; }
+  .glbl { fill:var(--accent); font-size:20px; }
+  .lbl { font-size:24px; } .sub { font-size:18px; fill:var(--chalk-dim); }
+  .ico { fill:none; stroke:var(--chalk); stroke-width:1.6; stroke-linecap:round; }
+  ul { margin:6px 0 0; padding-left:20px; color:var(--chalk-dim); max-width:70ch; }
+</style>
+</head>
+<body>
+<main>
+<h1>Beschriftung von Rahmen auf der Tafel</h1>
+<p>Beispiel: Rahmen «Header» über vier Spalten, darin zwei Kästen. Der Kasten oben links reicht bis zur Mitte des Rahmens.</p>
+
+<h2>Heute <span class="tag">Problem</span></h2>
+<p>Die Beschriftung steht oben in der Mitte und wird vom Kasten überdeckt. Die linke Rahmenlinie liegt genau auf dem Kasten und verschwindet.</p>
+<div class="frame"><svg viewBox="0 0 960 400" role="img" aria-label="Heute: Beschriftung Header vom Kasten überdeckt">
+  <rect class="group" x="172" y="12" width="616" height="236" rx="10"/>
+  <text class="glbl" x="480" y="36" text-anchor="middle">Header</text>
+  <g><rect class="box" x="172" y="12" width="296" height="106" rx="10"/>
+    <g class="ico" transform="translate(305 24) scale(1.25)"><circle cx="6" cy="12" r="4"/><path d="M10 12h12M18 12v4M21 12v3"/></g>
+    <text class="lbl" x="320" y="78" text-anchor="middle">x-api-key</text>
+    <text class="sub" x="320" y="100" text-anchor="middle">oder Authorization: Bearer</text></g>
+  <g><rect class="box" x="492" y="142" width="296" height="106" rx="10"/>
+    <text class="lbl" x="640" y="190" text-anchor="middle">anthropic-version</text>
+    <text class="sub" x="640" y="214" text-anchor="middle">2023-06-01</text></g>
+  <g><rect class="box" x="172" y="272" width="616" height="106" rx="10"/>
+    <text class="lbl" x="480" y="332" text-anchor="middle">Body (JSON)</text></g>
+</svg></div>
+
+<h2>Variante A: Beschriftung in die freie Lücke <span class="tag rec">Empfohlen</span></h2>
+<p>Die App sucht oben im Rahmen die breiteste Stelle ohne Kasten und setzt die Beschriftung dort hin, linksbündig. Der Rahmen liegt 8 px ausserhalb der Kästen, so bleibt seine Linie sichtbar. Kästen behalten ihre Grösse.</p>
+<div class="frame"><svg viewBox="0 0 960 400" role="img" aria-label="Variante A: Beschriftung Header rechts neben dem Kasten">
+  <rect class="group" x="164" y="4" width="632" height="252" rx="12"/>
+  <text class="glbl" x="488" y="36">Header</text>
+  <g><rect class="box" x="172" y="12" width="296" height="106" rx="10"/>
+    <g class="ico" transform="translate(305 24) scale(1.25)"><circle cx="6" cy="12" r="4"/><path d="M10 12h12M18 12v4M21 12v3"/></g>
+    <text class="lbl" x="320" y="78" text-anchor="middle">x-api-key</text>
+    <text class="sub" x="320" y="100" text-anchor="middle">oder Authorization: Bearer</text></g>
+  <g><rect class="box" x="492" y="142" width="296" height="106" rx="10"/>
+    <text class="lbl" x="640" y="190" text-anchor="middle">anthropic-version</text>
+    <text class="sub" x="640" y="214" text-anchor="middle">2023-06-01</text></g>
+  <g><rect class="box" x="172" y="272" width="616" height="106" rx="10"/>
+    <text class="lbl" x="480" y="332" text-anchor="middle">Body (JSON)</text></g>
+</svg></div>
+<ul>
+  <li>Ist die ganze obere Reihe mit Kästen belegt, greift Variante B.</li>
+  <li>Vorteil: Kästen bleiben unverändert. Nachteil: Die Beschriftung steht je nach Tafel an einer anderen Stelle.</li>
+</ul>
+
+<h2>Variante B: Titelzeile im Rahmen</h2>
+<p>Die Beschriftung steht immer oben links im Rahmen. Kästen in der obersten Reihe des Rahmens rücken 26 px nach unten und werden entsprechend niedriger.</p>
+<div class="frame"><svg viewBox="0 0 960 400" role="img" aria-label="Variante B: Titelzeile Header oben links, Kasten darunter">
+  <rect class="group" x="164" y="4" width="632" height="252" rx="12"/>
+  <text class="glbl" x="182" y="27">Header</text>
+  <g><rect class="box" x="172" y="38" width="296" height="80" rx="10"/>
+    <g class="ico" transform="translate(308 42) scale(1.0)"><circle cx="6" cy="12" r="4"/><path d="M10 12h12M18 12v4M21 12v3"/></g>
+    <text class="lbl" x="320" y="88" text-anchor="middle">x-api-key</text>
+    <text class="sub" x="320" y="108" text-anchor="middle">oder Authorization: Bearer</text></g>
+  <g><rect class="box" x="492" y="142" width="296" height="106" rx="10"/>
+    <text class="lbl" x="640" y="190" text-anchor="middle">anthropic-version</text>
+    <text class="sub" x="640" y="214" text-anchor="middle">2023-06-01</text></g>
+  <g><rect class="box" x="172" y="272" width="616" height="106" rx="10"/>
+    <text class="lbl" x="480" y="332" text-anchor="middle">Body (JSON)</text></g>
+</svg></div>
+<ul>
+  <li>Vorteil: Die Beschriftung steht immer an derselben Stelle. Nachteil: Kästen oben im Rahmen werden kleiner, bei Symbol, Beschriftung und Unterzeile wird es eng (die App setzt dann kompakt).</li>
+</ul>
+
+<h2>Für beide gilt</h2>
+<ul>
+  <li>Der Rahmen wird 8 px grösser als die Kästen darin (nutzt den Zwischenraum des Rasters). Die gestrichelte Linie liegt nie mehr auf einem Kasten.</li>
+  <li>Keine Bewegung neu; in den ruhigen Modi ändert sich nichts.</li>
+  <li>Gilt für alle Designs, Spickzettel und Gesamtbild; bestehende Lektionen müssen nicht neu erzeugt werden.</li>
+</ul>
+</main>
+</body>
+</html>
