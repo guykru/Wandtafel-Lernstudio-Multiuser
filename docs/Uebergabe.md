@@ -24,6 +24,7 @@ Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) verö
 ## Zu veröffentlichen
 
 - Nichts offen. PR 110 (eigene Unterlagen mit Bildern und Abzweigungen prüfen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796306647-9c03`): `src/verify.js` und `src/sync.js`. Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` vorher auf den neuen Text umgestellt (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug; gegenüber PR 104 nur der Absatz `"verify"` geändert), Modell Opus 5.5, Zeitplan unverändert. Tests vorher: 1895 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
+- Doku am 3.12.2026 aufgeteilt: «Neuerungen 2» endet mit PR 98, ab Prüfung 16 (PR 102) steht alles in «Neuerungen 3» (`docs/Neuerungen-3.md`, Projekt-Dokument «Wandtafel Lernstudio – Neuerungen 3»). Neue Abschnitte kommen nach «Neuerungen 3» (CLAUDE.md angepasst).
 - Vorher: PR 107 (Abzeichen im Kopf einer geprüften Unterlage) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796305036-f2f0`): `src/verify-view.js` und `styles.css`. Tests vorher: 1883 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
 - Vorher: PR 104 (Recherche für eigene Unterlagen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796303900-64f9`): 20 Dateien (neu `src/verify.js`, `src/verify-view.js`; dazu 18 geänderte: 17 aus `src/` und `styles.css`), ermittelt mit `git diff --name-only da1c9d4..b387f7b -- src styles.css index.html vendor`. Keine neuen Berechtigungen. Tests vorher: 1879 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
 - Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
@@ -58,7 +59,7 @@ Stand: 3.12.2026, PR 110 (Unterlagen mit Bildern und Abzweigungen prüfen) verö
 
 ## Erledigt: Prüfung 16 (PR 102, 3.12.2026)
 
-Siehe «Neuerungen 2», Abschnitt «Prüfung 16». Vorschläge für sichtbare Neuerungen (nicht gebaut, Entscheid Guy):
+Siehe «Neuerungen 3», Abschnitt «Prüfung 16». Vorschläge für sichtbare Neuerungen (nicht gebaut, Entscheid Guy):
 - Karteikarten durchblättern: «Zurück»/«Weiter» an den Enden gedimmt und gesperrt.
 - Wiederholen: nach «Gewusst» kurz zeigen und ansagen, wann die Karte wiederkommt.
 - Fünf-Minuten-Runde: «Nochmals» wie beim Wiederholen (Karte kommt in derselben Runde wieder).
@@ -67,7 +68,7 @@ Siehe «Neuerungen 2», Abschnitt «Prüfung 16». Vorschläge für sichtbare Ne
 
 ## Erledigt: Recherche für Lektionen aus eigenen Unterlagen (PR 104, 3.12.2026; Auftrag Guy an Claude Code)
 
-Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 2», Abschnitt «Eigene Unterlagen mit der Recherche prüfen». Der Auftrag lautete:
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Eigene Unterlagen mit der Recherche prüfen». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben.
 
