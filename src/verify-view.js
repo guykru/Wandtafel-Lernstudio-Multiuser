@@ -96,14 +96,14 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
     head.replaceChildren(h("details", { id: "outdated", class: "outdated-list" },
       h("summary", { text: all.length === 1 ? "1 Stelle veraltet" : `${all.length} Stellen veraltet` }),
       h("ul", {}, ...all.map((x, i) => h("li", {},
-        h("button", { type: "button", "data-act": "outdated-go", translate: "no", text: `Schritt ${x.step}: ${x.find || "…"} → ${x.now || "…"}`, onclick: () => go(x.step - 1) }),
+        h("button", { type: "button", "data-act": "outdated-go", onclick: () => go(x.step - 1) }, h("span", { text: `Schritt ${x.step}:` }), " ", h("span", { translate: "no", text: `${x.find || "…"} → ${x.now || "…"}` })),
         x.hidden ? h("span", { class: "meta", text: " (ausgeblendet) " }) : null,
         x.hidden ? h("button", { type: "button", "data-act": "outdated-show", text: "Wieder einblenden", onclick: () => setHidden(i, false, () => head.querySelector(`li:nth-child(${i + 1}) [data-act="outdated-go"]`)?.focus()) }) : null)))));
   }
   function drawSteps() {
     (stepBtns() ?? []).forEach((b, i) => {
       b.querySelector(".old")?.remove();
-      if (lesson.outdated?.some?.((x) => x.step === i + 1 && x.hidden !== true)) b.appendChild(h("span", { class: "old", text: "veraltet" }));
+      if (lesson.outdated?.some?.((x) => x.step === i + 1 && x.hidden !== true)) b.appendChild(h("span", { class: "old", lang: ctx.state?.settings?.uiLanguage === "en" ? "en" : "de", text: tr("veraltet") }));
     });
   }
   function drawBox(i) {
