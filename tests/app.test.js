@@ -485,7 +485,7 @@ test("ein Screenshot ohne Thema wird gespeichert, an Claude gesendet und als Bil
   assert.equal($(".frame h2").textContent, "Azure Portal: Host pools");
   assert.equal($(".shot img").getAttribute("src"), "/_blob/asset001");
   assert.equal($(".shot button.spot").getAttribute("aria-label"), "Create");
-  assert.equal($('[data-act="research"]').hidden, true);
+  assert.equal($('[data-act="research"]').hidden, false, "eigene Unterlage mit Textschritten: prüfbar, der Bildschritt wird übersprungen (3.12.2026)");
 });
 test("«nicht an Claude senden» mit Thema: kein Bild im Aufruf, leerer Bildschritt", async () => {
   const db = fakeDb(); const assets = fakeAssets(); const sample = withImages(fakeSample([JSON.stringify(sampleLesson())]));

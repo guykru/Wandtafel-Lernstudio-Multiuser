@@ -46,7 +46,9 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           const plain = (list) => JSON.stringify((list ?? []).map(({ hidden, ...x }) => x)); // Stellen ohne das Ausblenden
           const verified = fresh.verifiedAt !== (open.lesson.verifiedAt ?? "") || canonOf(fresh.verifyTerms) !== canonOf(open.lesson.verifyTerms ?? []) || plain(fresh.outdated) !== plain(open.lesson.outdated); // auch eine Neuprüfung am selben Tag mit denselben Begriffen // eine neue Prüfung der Unterlage, kein blosses Ausblenden
           const onlyHidden = !verified && sideOf({ ...fresh, outdated: open.lesson.outdated }) === sideOf(open.lesson); // ein Hinweis wurde in einem anderen Fenster aus- oder eingeblendet
-          Object.assign(open.lesson, { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms });
+          const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms };
+          Object.assign(open.lesson, side);
+          if (open.draft?.original && open.draft.original !== open.lesson) Object.assign(open.draft.original, side); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
           const done = onlyHidden ? "" : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
           if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
