@@ -709,16 +709,16 @@ svg.board .gone.now { transition: none; }
 
 /* Kopf der Lektion, Variante B: Angaben als Abzeichen, Schritte als Inhaltsverzeichnis */
 .lesson-info { gap: 8px; align-items: center; margin: 8px 0 10px; }
-.lesson-info > .pill, .lesson-info > details > summary { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--chalk-dim); border: 1px solid color-mix(in srgb, var(--line) 50%, transparent); border-radius: 999px; padding: 4px 12px; margin: 0; }
+.lesson-info > .pill, .lesson-info > details > summary, .lesson-info > .outdated-wrap > .pill, .lesson-info > .outdated-wrap > details > summary { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--chalk-dim); border: 1px solid color-mix(in srgb, var(--line) 50%, transparent); border-radius: 999px; padding: 4px 12px; margin: 0; }
 .lesson-info > .pill.warn { color: var(--accent); }
-.lesson-info > details { margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
-.lesson-info > details > summary { cursor: pointer; color: var(--chalk); list-style: none; font-weight: 400; }
-.lesson-info > details > summary::-webkit-details-marker { display: none; }
-.lesson-info > details > summary::before { content: "▸"; content: "▸" / ""; font-size: 10px; }
-.lesson-info > details[open] > summary::before { content: "▾"; content: "▾" / ""; }
-.lesson-info > details > summary:hover, .lesson-info > details[open] > summary { border-color: var(--accent); color: var(--accent); }
-.lesson-info > details[open] { flex-basis: 100%; background: var(--board-dark); border-radius: 12px; padding: 10px 14px; }
-.lesson-info > details[open] > summary { margin-bottom: 8px; }
+.lesson-info > details, .lesson-info > .outdated-wrap > details { margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
+.lesson-info > details > summary, .lesson-info > .outdated-wrap > details > summary { cursor: pointer; color: var(--chalk); list-style: none; font-weight: 400; }
+.lesson-info > details > summary::-webkit-details-marker, .lesson-info > .outdated-wrap > details > summary::-webkit-details-marker { display: none; }
+.lesson-info > details > summary::before, .lesson-info > .outdated-wrap > details > summary::before { content: "▸"; content: "▸" / ""; font-size: 10px; }
+.lesson-info > details[open] > summary::before, .lesson-info > .outdated-wrap > details[open] > summary::before { content: "▾"; content: "▾" / ""; }
+.lesson-info > details > summary:hover, .lesson-info > details[open] > summary, .lesson-info > .outdated-wrap > details > summary:hover, .lesson-info > .outdated-wrap > details[open] > summary { border-color: var(--accent); color: var(--accent); }
+.lesson-info > details[open], .lesson-info > .outdated-wrap > details[open] { flex-basis: 100%; background: var(--board-dark); border-radius: 12px; padding: 10px 14px; }
+.lesson-info > details[open] > summary, .lesson-info > .outdated-wrap > details[open] > summary { margin-bottom: 8px; }
 .steps.toc { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 3), auto); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 18px; padding: 8px 10px; border-radius: 10px; background: var(--board-dark); }
 .steps.toc button { display: flex; gap: 8px; width: 100%; max-width: none; white-space: normal; text-align: left; border: 0; border-radius: 6px; padding: 5px 8px; opacity: 1; color: var(--chalk-dim); background: none; font-size: 0.9rem; }
 .steps.toc button b { min-width: 1.4em; text-align: right; }
@@ -756,7 +756,7 @@ svg.board .gone.now { transition: none; }
 @media (max-width: 480px) { #settings-form .set-pair { grid-template-columns: minmax(0, 1fr); } }
 .lesson-info > details.issues > summary { color: #F2B85C; border-color: color-mix(in srgb, #F2B85C 55%, transparent); } /* Warnung bleibt sichtbar */
 :root[data-theme="paper"] .lesson-info > details.issues > summary { color: #8A5300; border-color: color-mix(in srgb, #8A5300 45%, transparent); }
-@media (pointer: coarse) { .lesson-info > .pill, .lesson-info > details > summary, .steps.toc button, .settings-nav button { min-height: 40px; } }
+@media (pointer: coarse) { .lesson-info > .pill, .lesson-info > details > summary, .lesson-info > .outdated-wrap > .pill, .lesson-info > .outdated-wrap > details > summary, .steps.toc button, .settings-nav button { min-height: 40px; } }
 #settings-form #backup-msg:empty { margin: 0; min-height: 0; } /* Statusbereich bleibt im DOM, damit Meldungen angesagt werden */
 #settings-form #set-queue-task-hint:empty { margin: 0; min-height: 0; padding: 0; }
 
@@ -975,12 +975,12 @@ svg.map.tidy .node.picked text { fill: var(--chalk); text-decoration: line-throu
   .topiclist .topic-row > .topic-bar, .topiclist .topic-row > .topic-count, .topiclist .topic-row > .row-delete { order: 2; }
   /* Lektion: Kopf in einer Zeile zum Schieben, damit die Tafel gleich sichtbar ist */
   .lesson-info { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .lesson-info > * { flex: none; }
+  .lesson-info > *, .lesson-info > .outdated-wrap > * { flex: none; }
   .lesson-info:has(details[open]) { flex-wrap: wrap; overflow-x: visible; }
   .research-progress .text { font-size: .85em; }
 }
 @media (pointer: coarse) { button, .pill, nav a, select, summary { min-height: 44px; } .pill, nav a { display: inline-flex; align-items: center; }
-  .lesson-info > .pill, .lesson-info > details > summary, .steps.toc button, .settings-nav button, .maptools button, .maptools #map-search, .icon-btn, .maptools [data-act="zoom-out"], .maptools [data-act="zoom-in"] { min-height: 44px; }
+  .lesson-info > .pill, .lesson-info > details > summary, .lesson-info > .outdated-wrap > .pill, .lesson-info > .outdated-wrap > details > summary, .steps.toc button, .settings-nav button, .maptools button, .maptools #map-search, .icon-btn, .maptools [data-act="zoom-out"], .maptools [data-act="zoom-in"] { min-height: 44px; }
   .topbar button, .icon-btn { min-width: 44px; } }
 /* Üben an der Tafel (1.12.2026): «Tafel aus dem Kopf aufbauen» und «Erklär es mir». Ohne Bewegung: nur Farben und Striche. */
 svg.board.mini .el.slot-empty .stroke { stroke-dasharray: 8 6; }
@@ -1105,11 +1105,10 @@ button[aria-disabled="true"] { opacity: .55; cursor: default; }
 /* Prüfung einer eigenen Unterlage (3.12.2026, Variante B): veraltete Stellen gestrichelt in eigener Farbe (nicht die der «Aktuellen Probleme»). Ohne jede Bewegung. */
 :root { --outdated: #F4AC9C; }
 :root[data-theme="paper"] { --outdated: #A3361F; }
-details.outdated-list { border: 1px dashed var(--outdated); border-radius: 10px; padding: 6px 12px; margin: 6px 0; }
-details.outdated-list > summary { cursor: pointer; font-weight: 600; color: var(--outdated); list-style-position: inside; }
+.lesson-info > .outdated-wrap > details.outdated-list > summary, .lesson-info > .outdated-wrap > details.outdated-list > summary:hover, .lesson-info > .outdated-wrap > details.outdated-list[open] > summary { color: var(--outdated); border: 1px dashed var(--outdated); } /* Warnung bleibt sichtbar, auch offen */
 details.outdated-list ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
 details.outdated-list [data-act="outdated-go"] { text-align: left; white-space: normal; }
-#outdated-none { border-style: dashed; }
+#outdated-none .ok { font-size: 12px; } /* gute Nachricht: Häkchen, durchgezogener Rand wie die übrigen Abzeichen */
 .outdated-wrap { display: contents; }
 .steps .old, .spoken .old { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px dashed var(--outdated); border-radius: 6px; color: var(--outdated); font-size: 0.75rem; line-height: 1.4; font-family: system-ui, sans-serif; font-weight: 500; vertical-align: middle; }
 .steps button:has(.old) { opacity: 1; }
