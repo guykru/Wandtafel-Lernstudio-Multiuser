@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, «Rahmen, Teil 2, und Pfeile unter Text» (PR 117) veröffentlicht. Offen: Auftrag an Claude Code «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 3.12.2026, «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (PR 120) zusammengeführt, noch nicht veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,15 @@ Stand: 3.12.2026, «Rahmen, Teil 2, und Pfeile unter Text» (PR 117) veröffentl
 
 ## Stand
 
-- `main` nach PR 117 (Rahmen, Teil 2, und Pfeile unter Text). Veröffentlicht ist Version `1796312314-22f2` (PR 117).
-- Tests: 1927 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 120 (Rahmen, Teil 3: Reiter und Pfeilbeschriftung). Veröffentlicht ist Version `1796312314-22f2` (PR 117).
+- Tests: 1946 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 117 (Rahmen, Teil 2, und Pfeile unter Text) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796312314-22f2`): `src/scene.js`, `src/anim.js`, `src/incident.js`, `src/lesson-view.js`, `src/narrate.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 80a4ba9..a0b0f49 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1927 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
+- **PR 120** (Rahmen, Teil 3: Reiter und Pfeilbeschriftung), zusammengeführt am 3.12.2026: `src/scene.js`, `src/anim.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 7db7532..<Merge von PR 120> -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests: 1946 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
+- Vorher: PR 117 (Rahmen, Teil 2, und Pfeile unter Text) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796312314-22f2`): `src/scene.js`, `src/anim.js`, `src/incident.js`, `src/lesson-view.js`, `src/narrate.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 80a4ba9..a0b0f49 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1927 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 114 (Beschriftung von Rahmen auf der Tafel) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796309149-fd8c`): `src/scene.js`, `src/narrate-board.js` und `src/narrate-motion.js` (ermittelt mit `git diff --name-only 9ee7a66..bed58a1 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1909 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 110 (eigene Unterlagen mit Bildern und Abzweigungen prüfen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796306647-9c03`): `src/verify.js` und `src/sync.js`. Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` vorher auf den neuen Text umgestellt (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug; gegenüber PR 104 nur der Absatz `"verify"` geändert), Modell Opus 5.5, Zeitplan unverändert. Tests vorher: 1895 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
 - Doku am 3.12.2026 aufgeteilt: «Neuerungen 2» endet mit PR 98, ab Prüfung 16 (PR 102) steht alles in «Neuerungen 3» (`docs/Neuerungen-3.md`, Projekt-Dokument «Wandtafel Lernstudio – Neuerungen 3»). Neue Abschnitte kommen nach «Neuerungen 3» (CLAUDE.md angepasst).
@@ -33,7 +34,9 @@ Stand: 3.12.2026, «Rahmen, Teil 2, und Pfeile unter Text» (PR 117) veröffentl
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Auftrag an Claude Code: Rahmen, Teil 3: Reiter und Pfeilbeschriftung (3.12.2026)
+## Erledigt: Rahmen, Teil 3: Reiter und Pfeilbeschriftung (PR 120, 3.12.2026; Auftrag Guy an Claude Code)
+
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Rahmen, Teil 3: Reiter und Pfeilbeschriftung». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Mockup und Design sind in einem Chat entstanden und freigegeben.
 
@@ -79,7 +82,17 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 ## Offene Punkte für Guy
 
-- **Rahmen, Teil 2 (PR 117):** Entscheid Guy 3.12.2026 (Mockup Teil 3): «Doppeltes B» und «Pfeilbeschriftung auf Kästen» setzt der Auftrag «Rahmen, Teil 3» um; «Pfeile hinter gefüllten Kästen» bleibt so; die übrigen Punkte bleiben offen. Ursprüngliche Meldung:
+- **Rahmen, Teil 3 (PR 120), vom Design nicht geregelt oder im Widerspruch – bitte entscheiden:**
+  - **Kästen rücken doch weiter als 26 px:** Ein zentrierter Reiter braucht rund 12 px über und unter der Linie. Er darf die äussere Beschriftung und die Kästen nicht berühren. Darum rückt die innere Linie unter die äussere Beschriftung, der Inhalt unter den Reiter (wie im Mockup, dort Kasten bei y 58). Das Design sagt «dafür rückt nichts nach unten», der Auftrag verlangt Kästen «mindestens so hoch wie nach einmaligem Rücken» (80 px). Gebaut: doppelter Fall 56 px (vorher 48), drei Ebenen 30 px (vorher 16), vier Ebenen 4 px, fünf Ebenen negativ (vorher −16). Mehr Höhe geht nur, wenn der Reiter neben der äusseren Beschriftung steht oder die Zeile wächst.
+  - **Symbol in niedrigen Kästen:** Passt es nicht, wird es kleiner (unter 16 px entfällt es), statt über den Kasten zu ragen. Betrifft auch bestehende Lektionen mit B (Kästen 80 px): zweizeiliger Name ohne Unterzeile 24 statt 30 px; zweizeiliger Name mit Unterzeile ohne Symbol (vorher stand die Unterzeile unter dem Kasten).
+  - **Geschwister-Rahmen ungleich:** Liegt nur einer von zwei inneren Rahmen unter der äusseren Beschriftung, rückt nur seine Linie; die Kästen derselben Reihe sind dann verschieden hoch (z. B. 56 und 68 px).
+  - **Pfeilbeschriftung in dicht belegtem Raster (Grenze):** Zwischen zwei Reihen sind 24 px frei; über oder unter den Kästen braucht die Beschriftung mit 8 px Abstand 32 px. Sind die Nachbarreihen belegt, bleibt sie wie bisher in der Mitte auf den Kästen (im Chrome gemessen). Mit kleinerem Abstand (0 statt 8 px) wären die meisten Fälle lösbar, aber eng.
+  - **Pfeilbeschriftung weit vom Pfeil:** Bei diagonalen Pfeilen oder Pfeilen von einem hohen Rahmen steht sie über/unter den Kästen bzw. dem ganzen Rahmen, bis 150 px vom Pfeil entfernt.
+  - **Beschriftung «unter den Kästen»** kann auf Notizen unter Kästen fallen (Störfall, Nachbau, veraltete Stelle); diese sind keine Hindernisse.
+  - **Kreuzende Rahmen:** Zwei Reiter können auf derselben Linie stehen (ohne Überlappung); der Halo unterbricht dort auch die fremde Linie.
+  - **Symbole und Texte** zählen für die Pfeilbeschriftung mit der ganzen Zelle; sie weicht darum öfter aus als nötig.
+
+- **Rahmen, Teil 2 (PR 117):** «Doppeltes B» und «Pfeilbeschriftung auf Kästen» mit PR 120 umgesetzt (siehe oben). Entscheid Guy 3.12.2026 (Mockup Teil 3): «Doppeltes B» und «Pfeilbeschriftung auf Kästen» setzt der Auftrag «Rahmen, Teil 3» um; «Pfeile hinter gefüllten Kästen» bleibt so; die übrigen Punkte bleiben offen. Ursprüngliche Meldung:
   - **Doppeltes B macht Kästen niedrig:** Braucht der äussere Rahmen B und danach auch der innere (beide beginnen oben links, keine Lücke), stehen zwei Beschriftungen übereinander. Die Kästen der obersten Reihe werden dann 48 statt 80 px hoch; Symbol und Unterzeile ragen hinaus und das Symbol kann die innere Beschriftung berühren. Bei drei Ebenen nur noch 16 px. Möglich: Mindesthöhe (dann Beschriftung kürzen oder daneben), oder die Zeile wächst.
   - **Ab drei inneren Ebenen an derselben Kante** wird der Abstand der Linien kleiner als 3 px (6/K; bei vier Ebenen 2 px), der innerste Rahmen kann sehr niedrig werden.
   - **Pfeile hinter gefüllten Kästen:** Pfeile liegen jetzt zuunterst. Läuft ein Pfeil durch einen anderen Kasten (modern, slate, paper), verdeckt dessen Füllung das Stück; a→c sieht dann wie a→b und b→c aus. Vorher lag der Pfeil über dem Kasten.
