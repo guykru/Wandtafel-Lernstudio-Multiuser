@@ -93,7 +93,7 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
 - **Teilweise im Rahmen:** In B rücken nur Elemente, die waagrecht ganz im Rahmen liegen. Was hinausragt, bleibt stehen und ist Hindernis; die Beschriftung nimmt dann den ersten freien Abschnitt von links.
 - **Pfeile unter Text:**
   - Im SVG liegen zuerst alle Pfeillinien, dann Rahmen, Kästen und Symbole mit ihren Texten, zuoberst die Pfeilbeschriftungen. Pfeile liegen, wo sie waren.
-  - Jeder Text der Tafel hat einen Halo (`text.halo`: Rand von 4 px unter der Schrift, `paint-order: stroke`) in der Farbe der Fläche dahinter: Tafel, Füllung des Kastens, getönte Zustände; im Vollbild die Seite. Das gilt auch für die Unterzeile aus Animationen und die Notizen des Störfalls.
+  - Jeder Text der Tafel hat einen Halo (`text.halo`: Rand von 4 px unter der Schrift, `paint-order: stroke`) in der Farbe der Fläche dahinter: Tafel, Füllung des Kastens, getönte Zustände; im Vollbild die Seite (auch bei Mini-Tafeln). Das gilt auch für die Unterzeile aus Animationen und die Notizen des Störfalls.
   - Im Druck ist der Halo weiss.
   - Die Pfeilbeschriftung bildet eine eigene Ebene (`g.el-arrow-label`, `data-of`). Sie übernimmt die Klassen des Pfeils, darum bleiben Aufdecken, Zeichnen, Hervorheben und Ausblenden unverändert. Fahren und Klicken über sie finden den Pfeil (`elIdOf`).
   - Erzählmodus und Reihenfolge des Aufdeckens sind unverändert. Keine neue Bewegung.
@@ -116,5 +116,6 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
   - Fahren über eine Pfeilbeschriftung hob nichts mehr hervor.
   - Vorher selbst gefunden (Chrome): Beschriftung innerer Rahmen ragte über die Linie; Pfeilbeschriftung unter gefüllten Kästen.
   - Offene Punkte für Guy: siehe Übergabe.
-- **Tests:** `tests/scene-rahmen-2.test.js`, dazu `tests/scene-rahmen.test.js`, `tests/anim.test.js`, `tests/entdecken-tafel.test.js`.
+  - Nachprüfung (unabhängig): getönter Halo mischte mit der Kastenfüllung statt mit der Tafel; Mini-Tafeln im Vollbild mit Tafelfarbe statt Seite. Behoben mit Test.
+- **Tests:** `tests/scene-rahmen-2.test.js`, dazu `tests/scene-rahmen.test.js`, `tests/anim.test.js`, `tests/entdecken-tafel.test.js`; 1927 grün, zwei volle Läufe; Lint sauber.
 

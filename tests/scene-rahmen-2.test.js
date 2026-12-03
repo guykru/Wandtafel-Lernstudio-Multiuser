@@ -152,7 +152,9 @@ test("Prüfer A3/A4: Halo in der Farbe der Fläche – Vollbild auf der Seite, T
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(/svg\.board text\.halo\s*{([^}]*)}/.exec(css)[1], /stroke:\s*var\(--halo, var\(--surface\)\)/);
   assert.match(css, /svg\.board\s*{\s*--surface:\s*var\(--board\)/);
-  assert.match(css, /:root\.focus-mode:not\(\[data-theme="flexunite"\]\) \.boardwrap > svg\.board\s*{\s*--surface:\s*var\(--page\)/);
+  assert.match(css, /:root\.focus-mode svg\.board\s*{\s*--surface:\s*var\(--page\)/, "Vollbild: auch Mini-Tafeln liegen auf der Seite (Nachprüfung A6)");
+  assert.match(css, /:root\.focus-mode\[data-theme="flexunite"\] svg\.board:not\(\.mini\)\s*{\s*--surface:\s*var\(--board\)/, "nur die grosse fleXunite-Tafel hat einen eigenen Verlauf");
+  for (const m of css.matchAll(/svg\.board \.el-(?:box|group)\.(?:state-on|what-down|chk-bad|chk-ok)[^{]*{\s*--halo:([^}]*)}/g)) assert.doesNotMatch(m[1], /box-halo/, "getönte Füllung ist halbtransparent über der Tafel (Nachprüfung A5)");
   assert.doesNotMatch(css, /svg\.board \.el\.(what-down|chk-bad|chk-ok)[^{]*{\s*--halo/, "nicht bei Symbolen, Texten, Pfeilen");
   assert.match(css, /svg\.board \.el-box\.what-down, svg\.board \.el-box\.chk-bad, svg\.board \.el-group\.chk-bad[^{]*{\s*--halo/);
 });
