@@ -9,12 +9,12 @@ const queued = (db) => [...db.data.entries()].filter(([k]) => k.startsWith("queu
 const key = (win, el, k) => el.dispatchEvent(new win.KeyboardEvent("keydown", { key: k, bubbles: true }));
 
 // ---------- Knopf ----------
-test("Unterlage: «Gründlich recherchieren» steht in der Kopfzeile; mit eigenen Bildern oder als Website nicht", async () => {
+test("Unterlage: «Gründlich recherchieren» steht in der Kopfzeile, auch mit eigenem Bildschritt; als Website nicht", async () => {
   let { $ } = await bootDoc();
   assert.equal($('[data-act="research"]').hidden, false);
   assert.equal($('[data-act="research"]').textContent, "Gründlich recherchieren");
   const img = docLesson(); img.steps[1] = { title: "Portal", image: { assetId: "asset900", alt: "Portal", spots: [{ id: "s1", x: 5, y: 10, w: 20, h: 6, label: "Create", text: "Anlegen", next: false }] }, lines: [{ text: "Schau.", language: "de", reveal: ["s1"] }] };
-  ({ $ } = await bootDoc(img)); assert.equal($('[data-act="research"]').hidden, true);
+  ({ $ } = await bootDoc(img)); assert.equal($('[data-act="research"]').hidden, false);
   ({ $ } = await bootDoc(docLesson({ sourceType: "website" }))); assert.equal($('[data-act="research"]').hidden, true);
 });
 test("Unterlage nach einer Prüfung: Knopf heisst «Aktualisieren», die bestätigten Begriffe sind vorbelegt (ohne neuen Vorschlag)", async () => {

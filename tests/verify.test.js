@@ -34,14 +34,14 @@ test("Ergebnis: ein unbekanntes Tafel-Element fällt weg, der Eintrag bleibt", (
   assert.equal(e.element, undefined); assert.equal(e.note, "Heisst heute anders.");
   assert.equal(cleanOutdated("x", doc(), SRC).length, 0);
 });
-test("Knopf nur bei eigener Unterlage ohne eigene Bilder und ohne Abzweigungen", () => {
+test("Knopf nur bei eigener Unterlage mit prüfbarem Textschritt", () => {
   assert.equal(canVerify(doc()), true);
   assert.equal(canVerify(sampleLesson()), false);
   assert.equal(canVerify({ ...doc(), sourceType: "website" }), false);
   const img = doc(); img.steps[1] = { ...img.steps[1], image: { assetId: "a1", alt: "x" } };
-  assert.equal(canVerify(img), false);
+  assert.equal(canVerify(img), true, "Bildschritt wird übersprungen (Entscheid 3.12.2026)");
   const br = doc(); br.steps[2] = { ...br.steps[2], branch: { question: "Warum?" } };
-  assert.equal(canVerify(br), false);
+  assert.equal(canVerify(br), true, "Abzweigung wird übersprungen");
 });
 test("Sichtbare Stellen eines Schritts: ohne ausgeblendete", () => {
   const l = { ...doc(), outdated: [entry(), entry({ step: 2, find: "Benutzer", hidden: true }), entry({ step: 3 })] };
