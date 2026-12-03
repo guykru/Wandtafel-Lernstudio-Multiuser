@@ -36,10 +36,10 @@ test("Task-Text: Aufträge mit first: true kommen vor allen anderen an die Reihe
   assert.match(text, /"first": true[^.]*zuerst/);
 });
 
-test("Task-Text: first gilt nur bei research, refresh und check; url und pdf bleiben in jedem Fall zuletzt (Prüfer W2)", async () => {
+test("Task-Text: first gilt nur bei research, refresh, check und verify (Unterlagen, 3.12.2026); url und pdf bleiben in jedem Fall zuletzt (Prüfer W2)", async () => {
   const { readFileSync } = await import("node:fs");
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  assert.match(text, /"first" gilt nur bei type "research", "refresh" und "check"/);
+  assert.match(text, /"first" gilt nur bei type "research", "refresh", "check" und "verify"/);
   assert.match(text, /bei "url" und "pdf" ignorierst du das Feld/);
 });
 
