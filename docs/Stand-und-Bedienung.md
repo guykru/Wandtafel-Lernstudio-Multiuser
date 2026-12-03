@@ -343,7 +343,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 
 ## Erzählmodus, Quellen und Änderungen seit 30.11.2026
 
-Siehe «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`) und ab dem 2.12.2026 (Recherche-Task, Prüfung 11) «Wandtafel Lernstudio – Neuerungen 2» (`docs/Neuerungen-2.md`).
+Siehe «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`) und ab dem 2.12.2026 (Recherche-Task, Prüfung 11) «Wandtafel Lernstudio – Neuerungen 2» (`docs/Neuerungen-2.md`), ab Prüfung 16 (3.12.2026) «Wandtafel Lernstudio – Neuerungen 3» (`docs/Neuerungen-3.md`).
 
 ## Nachtrag Prüfung 13 (2.12.2026)
 

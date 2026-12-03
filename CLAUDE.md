@@ -55,12 +55,12 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 
 ## Dokumentation
 
-- Nach jeder Änderung `docs/Neuerungen-2.md` nachführen (neuer Abschnitt mit PR-Nummer), bei geänderter Bedienung auch `docs/Stand-und-Bedienung.md`.
+- Nach jeder Änderung `docs/Neuerungen-3.md` nachführen (neuer Abschnitt mit PR-Nummer), bei geänderter Bedienung auch `docs/Stand-und-Bedienung.md`.
 - In einem Chat (nicht in Claude Code) danach die Projekt-Dokumente im claude.ai-Projekt mit `project_write` aus der Datei aktualisieren (Datei vorher ganz lesen), spätestens beim Veröffentlichen:
-  - `claude/Wandtafel Lernstudio – Neuerungen 2.md` ← `docs/Neuerungen-2.md`
+  - `claude/Wandtafel Lernstudio – Neuerungen 3.md` ← `docs/Neuerungen-3.md`
   - `claude/Wandtafel Lernstudio – Stand und Bedienung.md` ← `docs/Stand-und-Bedienung.md`
   - `claude/Wandtafel Lernstudio – Übergabe.md` ← `docs/Uebergabe.md`
-- Technik im Überblick: `docs/Technik-und-Verlauf.md`. Ältere Neuerungen (bis PR 77): `docs/Neuerungen.md`.
+- Technik im Überblick: `docs/Technik-und-Verlauf.md`. Ältere Neuerungen: `docs/Neuerungen.md` (bis PR 77) und `docs/Neuerungen-2.md` (PR 78 bis PR 98).
 
 ## Mit Guy
 
