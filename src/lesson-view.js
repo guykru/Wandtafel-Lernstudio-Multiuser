@@ -3,7 +3,7 @@ import { lowerPart } from "./lesson-lower.js";
 import { endCard } from "./lesson-end.js";
 import { headPills, tocToggle } from "./lesson-head.js";
 import { renderWatch } from "./demo.js";
-import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf } from "./schema.js";
+import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports } from "./schema.js";
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
@@ -38,7 +38,7 @@ export function showLesson(ctx) {
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
   setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
 
-  const sourcesBox = sourcesPart(h, lesson.sources, { cloud: lesson.cloud, asOf: lesson.checkedAt || lesson.asOf }); // Quellen mit sichtbarem Hostnamen (lesson-links.js)
+  const sourcesBox = sourcesPart(h, lesson.sources, { cloud: lesson.cloud, asOf: lesson.checkedAt || lesson.asOf, steps: (cur.draft?.original ?? lesson).steps, sourceType: lesson.sourceType, label: (i) => stepLabel(lesson, cur.draft && i >= cur.draft.at ? i + cur.draft.n : i) }); // "supports" zählt gespeicherte Schritte; bei einem offenen Entwurf wie die Ansicht nummeriert // Quellen mit sichtbarem Hostnamen (lesson-links.js)
   const own = lesson.sourceType === "document";
   // Kopf als Abzeichen (lesson-head.js); der Umfang ist vorhersehbar vorab genannt, nur in der klaren Version
   const pills = headPills(ctx, lesson, { quick, own: own || lesson.sourceType === "website" }), plan = pills.plan, showPlan = pills.showPlan;
@@ -294,12 +294,12 @@ export function showLesson(ctx) {
   async function saveEdited(steps, startAt, remap = (i) => i, stored = remap) {
     if (cur.draft) throw { code: "draft", message: DRAFT_OPEN }; // «Anhängen» räumt den Entwurf vorher weg
     if (stale()) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." }; // andere Fassung als die hier gezeigte: nichts speichern (Markierungen, Schritt löschen, Bild)
-    const moveOld = (list) => moveOutdated(list, stored), next = validateLesson({ ...lesson, steps, outdated: moveOld(lesson.outdated) }).lesson; // veraltete Stellen wandern mit ihrem Schritt
+    const moveOld = (list) => moveOutdated(list, stored), moveSup = (list) => moveSupports(list, stored), next = validateLesson({ ...lesson, steps, outdated: moveOld(lesson.outdated), sources: moveSup(lesson.sources) }).lesson; // veraltete Stellen wandern mit ihrem Schritt
     let full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
     const before = state.signatures.get(cur.id);
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
     // saveEdit behält, was andere inzwischen daneben geschrieben haben (Anleitung, Prüfergebnis); die Ansicht zeigt danach genau das Gespeicherte.
-    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored, outdated: moveOld })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
+    try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored, outdated: moveOld, supports: moveSup })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
     catch (e) { state.signatures.set(cur.id, before); throw e; }
     state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.

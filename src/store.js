@@ -2,7 +2,7 @@
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
-import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
@@ -32,6 +32,8 @@ export function profileOf(settings) {
 }
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
+// Liest eine Prüfung eine schon bekannte Quelle, kommen ihre Belege dazu (validateLesson prüft und sortiert danach).
+const addSupports = (to, more) => { if (Array.isArray(more) && more.length) to.supports = [...(Array.isArray(to.supports) ? to.supports : []), ...more.slice(0, 40)]; };
 const newId = () => globalThis.crypto.randomUUID();
 
 // Zustand der Karteikarten: { "c_<Schlüssel aus dem Kartentext>": { box, due } }, nur brauchbare Einträge.
@@ -408,12 +410,14 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // same(fresh): stammt der gespeicherte Stand noch von der Fassung, auf der die Änderung beruht? Sonst nichts schreiben (Prüfung 15:
     // eine Änderung aus einem anderen Fenster ginge verloren, eine dort gelöschte Lektion entstünde wieder).
     // outdated(list): rechnet die Schrittnummern der veralteten Stellen auf die neue Schrittfolge um (Abzweigung, Bildschritt).
-    async saveEdit(lesson, { same = null, outdated = (list) => list } = {}) {
+    // supports(list): dasselbe für die Schritte, die eine Quelle belegt ("supports", 4.12.2026).
+    async saveEdit(lesson, { same = null, outdated = (list) => list, supports = (list) => list } = {}) {
       if (!ready) NO_DB();
       const fresh = await one(`lessons/${lesson.id}`), side = {};
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
       if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
       for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k];
+      if (Array.isArray(fresh.sources)) side.sources = supports(fresh.sources); // Belege wandern mit ihrem Schritt
       if (Array.isArray(fresh.outdated)) side.outdated = outdated(fresh.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
       const full = { ...lesson, ...side };
       await saveLesson(full);
@@ -682,20 +686,22 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Einzige Ausnahme: Sind schon 30 ursprüngliche da, weicht die letzte für einen neuen Beleg (sonst stünde die Prüfung ohne Beleg da).
           const today = now().toISOString().slice(0, 10), known = new Map();
           const olds = (Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && typeof x === "object");
-          const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true);
+          // Ein neues verify ersetzt die Schrittbelege früherer Prüfungen: «nicht geprüft» zeigt den letzten Lauf (Nachprüfung N5)
+          const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true).map((x) => (q.type === "verify" && Array.isArray(x.supports) ? { ...x, supports: x.supports.filter((k) => !Number.isInteger(k)) } : x));
           const origUrls = new Set(origs.map((x) => x.url).filter(Boolean));
           const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true }));
           // refresh «unverändert»: der Beleg ist eine eigene Quelle, keine der Schritte weicht (Prüfer, Befund 4)
           const room = Math.max(fresh2.some(isProof) && q.type !== "refresh" ? 1 : 0, 30 - origs.length), news = [...fresh2.filter(isProof), ...fresh2.filter((x) => !isProof(x))].slice(0, room);
+          const nSteps = Array.isArray(fresh.steps) ? fresh.steps.length : 0, tidy = (x) => (Array.isArray(x.supports) ? { ...x, supports: cleanSupports(x.supports, nSteps) } : { ...x }); // vor dem Zusammenlegen bereinigt (Prüfer, Befund 6)
           const merged = [...news, ...origs, ...earlier]
-            .map((x) => ({ ...x })).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
+            .map(tidy).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
           // Datum und Art einer schon bekannten Quelle füllt die Prüfung auf
-          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; } }
+          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, (cleanSupports(x?.supports, nSteps) ?? []).filter((k) => q.type !== "check" || !Number.isInteger(k))); } } // check belegt keine Schritte (Nachprüfung N2)
           const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
             sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf
           const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; const first = seen.get(k);
-            if (first) { first.date ||= x.date; first.kind ||= x.kind; return false; } seen.set(k, x); return true; }); // höchstens 30 (validateLesson): bisherige Quellen belegen die Schritte und fallen nicht still weg
+            if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } seen.set(k, x); return true; }); // höchstens 30 (validateLesson): bisherige Quellen belegen die Schritte und fallen nicht still weg
           const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
           const min = q.type === "refresh" ? 2 : 1; // «unverändert» sucht nur 2-mal: weniger als die Mindestzahl ersetzt die bisherigen Angaben nicht (Prüfer, Befund 3)
           const practice = { ...old, requirements: req.length >= min ? req : (old.requirements ?? []), pitfalls: pit.length >= min ? pit : (old.pitfalls ?? []) };

@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, PR 140 (Mehr Quellen, Belege pro Aussage) auf `main`, noch nicht veröffentlicht. Davor: PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,12 +16,18 @@ Stand: 4.12.2026, PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404
 
 ## Stand
 
-- `main` nach PR 135 (Paket offene Punkte). Veröffentlicht ist Version `1796404621-8a8b` (PR 135).
-- Tests: 2058 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
+- `main` nach PR 140 (Mehr Quellen, Belege pro Aussage). Veröffentlicht ist Version `1796404621-8a8b` (PR 135); PR 140 wartet aufs Veröffentlichen.
+- Tests: 2091 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5, Text von PR 135 (seit 4.12.2026).
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
+
+- **PR 140 (Mehr Quellen, Belege pro Aussage), am 4.12.2026 von Claude Code zusammengeführt, noch nicht veröffentlicht. Geplanter Task braucht den neuen Text.** Tests: 2091 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen. Unabhängiger Prüfer (Opus) und Nachprüfung, alle Befunde mit Tests behoben; im Chrome gemessen (5 Designs, 1200/390 px, ruhige Modi).
+  - **Geänderte App-Dateien:** `src/i18n-en.js`, `src/lesson-links.js`, `src/lesson-view.js`, `src/schema.js`, `src/store.js`, `src/verify-view.js`, `styles.css`.
+  - **Reihenfolge:** (1) Geplanten Task `trig_01SsHqvTyHF6WwJgvdBoimss` auf den neuen Text umstellen: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07` (identisch mit `task/queue-prompt.md` bis auf den Slug), **Modell Opus 5.5 mitgeben** (`claude-opus-5-5`), Zeitplan «Nur von Hand» unverändert. Neu im Text: Belegliste zuerst, Frage je Abruf, Richtwerte 8/10, lang 12/15, check und verify 2 Seiten je Produkt bzw. Suchbegriff (höchstens 12 Seiten und 8 Suchen), "supports" je Quelle, Cloud-Verschärfung. (2) App veröffentlichen (Dateien oben).
+  - **Danach im Chat (Entscheid Guy):** Verbrauch in der Verbrauchsanzeige vergleichen, ob die Budgets bleiben. Ansehen: bei einer neu recherchierten Lektion «N von M Schritten belegt» und «belegt Schritt …»; bei der ops-mcp-Unterlage «Aktualisieren» (verify) und ob jetzt mehr Quellen und «nicht geprüft» je Schritt erscheinen.
+  - Nicht gemacht: die optionale Nachstellung eines «verify» ohne Datenbank (Mehraufwand).
 
 - **PR 135 (Paket offene Punkte), am 4.12.2026 aus einem Chat veröffentlicht (Version `1796404621-8a8b`); geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5, «Nur von Hand»).** Vor dem Veröffentlichen im Chat nachgeprüft: Dateiliste stimmt mit `git diff` überein, Task-Text identisch mit `task/queue-prompt.md` bis auf den Slug, 2058 Tests grün. Tests: 2058 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen.
   - **Geänderte App-Dateien:** `src/app.js`, `src/cards-view.js`, `src/cards.js`, `src/i18n-en.js`, `src/lesson-head.js`, `src/lesson-view.js`, `src/messages.js`, `src/mixed-view.js`, `src/player.js`, `src/queue-drain.js`, `src/renew-policy.js`, `src/research-progress.js`, `src/round.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/sync.js`, `src/voice.js`, `styles.css`.
@@ -60,7 +66,7 @@ Stand: 4.12.2026, PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Auftrag an Claude Code: Mehr Quellen, Belege pro Aussage (4.12.2026)
+## Erledigt: Mehr Quellen, Belege pro Aussage (PR 140, 4.12.2026; Auftrag Guy an Claude Code)
 
 Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Claude Code übernimmt. Idee und Mockup im Chat freigegeben (Guy: «Ist freigegeben»). Bedingung: Qualität mindestens gleich, Opus 5.5 bleibt, Quellenregeln und die Bedingungen für «unverändert» bleiben wörtlich.
 
