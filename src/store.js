@@ -16,7 +16,8 @@ const QUEUE_ALLOWED = { length: LENGTHS, language: ["de", "en"], mode: ["clear",
 // Aufträge, deren Ergebnis im Warteschlangen-Eintrag liegt und die App an die Lektion legt (Teil-Aktualisierung, Prüfung einer eigenen Unterlage)
 const CHECKS = ["check", "verify"];
 // Ergebnis im Auftrag, das noch in die Lektion muss: Prüfaufträge und ein refresh, der nach der Änderungsprüfung «unverändert» endete (4.12.2026).
-const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.type === "refresh" && !!q.result && typeof q.result === "object" && !Array.isArray(q.result)));
+// "unchanged": false ist nur der Grund für «geändert» (die Lektion ist schon neu geschrieben); ein anderes, unbrauchbares Ergebnis endet in applyChecks als Fehler.
+const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.type === "refresh" && !!q.result && typeof q.result === "object" && !Array.isArray(q.result) && q.result.unchanged !== false));
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300 };
 export const TEXT_PART = 20000;
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)

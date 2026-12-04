@@ -21,7 +21,7 @@ test("Task-Text: Änderungsprüfung nur bei refresh mit ifChanged, vor dem Schre
   assert.ok(p.length > 500, "eigener Abschnitt im Material");
   assert.match(p, /gespeicherten Quellen der Lektion mit "kind" "vendor" oder "science" erneut ab, höchstens 5/);
   assert.match(p, /Datum der Seite, und ob die Aussagen der Lektion, die sich auf diese Seite stützen, dort noch so stehen/);
-  assert.match(p, /höchstens 2 Suchen nach Neuem seit "asOf": Release Notes, Known Issues, Abkündigungen, Umbenennungen zum Thema/);
+  assert.match(p, /höchstens 2 Suchen nach Neuem seit "asOf" \(ist "asOf" heute: zum aktuellen Stand\): Release Notes, Known Issues, Abkündigungen, Umbenennungen zum Thema/);
 });
 test("Task-Text: jede Bedingung für «unverändert» wörtlich, im Zweifel «geändert»", () => {
   const p = part();
