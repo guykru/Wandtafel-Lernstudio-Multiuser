@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 4.12.2026 (zuletzt: Änderungsprüfung abgeschaltet, PR 127). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 4.12.2026 (zuletzt: Paket offene Punkte, PR 135). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -235,3 +235,21 @@ Design: `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md`, Plan: 
   - **Befund:** Der Grund (`result.changed`) von Fall (c) war nicht mehr lesbar: Die offene App hatte den erledigten Eintrag schon weggeräumt (auch ohne Neuladen). Das Urteil selbst ist belegt; die Nachvollziehbarkeit des Grundes ist offen (siehe Übergabe).
   - Kein separater Prüfer: (a) und (b) waren wenige Stunden alt, (c) enthielt nachweislich überholte Aussagen; die Urteile sind ohne Quellenabruf eindeutig.
 - **Schalter bleibt an.**
+
+## Paket offene Punkte (4.12.2026, PR 135)
+
+In Claude Code, Entscheid Guy «alle wie empfohlen». Mockups zu den Punkten 1, 4 und 7 freigegeben (`docs/mockups/paket-offene-punkte/`). Jeder Punkt mit einem Test, der vorher rot war (`tests/paket-offene-punkte.test.js`); Darstellung im echten Chrome nachgemessen (fünf Designs, 1200 und 390 px, «Bewegung reduzieren»): nichts ragt über den Rand, Kontrast mindestens 5,4:1, keine Bewegung.
+
+- **Grund bei «geändert» bleibt erhalten:** Schreibt die Änderungsprüfung eine Lektion neu, hängt die App den Grund an die neue Fassung (Feld `changedReason`). Im Kopf steht «Neu geschrieben am TT.MM.JJJJ · N Gründe», aufklappbar wie «Quellen»: je Grund «Lektion bisher: …», «Quelle heute: …» und ein Link mit dem Hostnamen. Höchstens 5 Gründe, je eine Zeile bis 300 Zeichen, Links nur mit https. Nicht vorgelesen, nicht im Erzählmodus; geht mit der Sicherung mit. Eine spätere Fassung (anderer Stand) zeigt und behält ihn nicht mehr.
+- **«What's new» immer geprüft:** Hat eine Lektion mehr als 5 prüfbare Quellen und ist eine Seite «What's new», «Release notes» oder «Known issues» nicht unter den ersten 5, ersetzt sie die fünfte (Task-Text). Die Bedingungen für «unverändert» stehen wörtlich unverändert da.
+- **Gezielter Start während «Jetzt abarbeiten»:** «Gründlich recherchieren», «Aktualisieren», «Nur Probleme und Praxis prüfen», Unterlage prüfen und ein neuer Website- oder PDF-Auftrag starten dann keinen eigenen Lauf; der Auftrag hat Vorrang und kommt als Nächstes dran: «Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon.» Das Abarbeiten bekommt dafür einen Start mehr.
+- **«Trotzdem neu schreiben» bleibt sichtbar,** solange im Kopf «geprüft am …, unverändert» steht, auch an späteren Tagen: «Am TT.MM.JJJJ geprüft: Die Quellen sagten dasselbe wie am … Die Lektion blieb.»
+- **Videos:** Richtwert für «watch» zusätzlich 1 Suche und 3 Seiten (statt 2).
+- **Pause hält den Ablauf an:** Pause während des wandernden Punkts am Schrittende hält ihn an der nächsten Station an, wie die Kreide; «Wiedergabe» setzt ihn fort, danach geht es normal weiter. In den ruhigen Modi gibt es keinen Ablauf.
+- **Karteikarten:** «Zurück» auf der ersten und «Weiter» auf der letzten Karte sind gedimmt und gesperrt; der Fokus bleibt.
+- **Wiederholen:** Nach «Gewusst» steht über der nächsten Karte, wann die Karte wiederkommt («Gewusst. Die Karte kommt am Mo, 07.12. wieder.»); Vorleseprogramme hören es. Ohne Bewegung.
+- **Fünf-Minuten-Runde:** «Nochmals» bringt die Karte in derselben Runde wieder (nach den übrigen Karten); der Zähler wächst um 1.
+- **Probehören:** Während es spielt, heisst der Knopf «Stopp» und daneben steht «spielt …»; «Stopp» hält an. Lehnt die Plattform eine Claude-Stimme ab, nennt der Hinweis ihren Namen.
+- **Entschieden, so lassen (Guy, 4.12.2026):** Task-Text strenger als das Design (PR 126); «Unverändert» behält bisherige Probleme und Praxis; Dialog «Wozu?» ohne eigenes Fenster; Abweichungen der Verbrauchsanzeige; «Sofort» und «Als Nächstes an der Reihe» (PR 123); alle Grenzfälle Rahmen und Pfeilbeschriftung (PR 117, PR 120); Festlegungen Eigene Unterlagen (PR 104); Abschlusskarte «sind jetzt in der Wiederholung». Nicht gebaut: Sprachwahl bei «Neu erzeugen».
+- **Hinweis:** Bei schmalen Fenstern ist die Kopfzeile der Lektion ein seitlich scrollbarer Streifen; ein langes Abzeichen «Stand … · geprüft am …» ist dort durch Scrollen erreichbar (kein Fehler, anders als im Mockup vermerkt).
+
