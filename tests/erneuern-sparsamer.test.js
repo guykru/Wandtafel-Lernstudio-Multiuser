@@ -38,8 +38,8 @@ test("Task-Text: unverändert schreibt nur result in den Eintrag, geändert schr
   assert.match(p, /Geändert: Schreibe die Lektion wie bei "refresh" ganz neu \(alle Regeln von "refresh" unverändert\)/);
   assert.match(p, /schon abgerufenen Seiten zählen zum Budget und werden nicht nochmals abgerufen/);
   // Schritt 5 und «Lektion» kennen den Fall
-  assert.match(flat, /Bei type "check" und "verify" und bei «unverändert» schreibst du "result" und status "done" mit finishedAt in einem Schreiben/);
-  assert.match(flat, /Lektion \(ausser bei type "check" und "verify" und bei «unverändert»\)/);
+  assert.match(flat, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben, ebenso bei «unverändert»\./);
+  assert.match(p, /Unverändert: Schreibe keine Lektion [^.]*; «Lektion» und «Lektion speichern» entfallen\./);
 });
 test("Task-Text: ohne ifChanged bleibt refresh wie bisher; gelöscht und eigene Bilder gelten auch bei der Prüfung", () => {
   const p = part();
@@ -239,4 +239,89 @@ test("Nach der Prüfung «unverändert»: Meldung mit «Trotzdem neu schreiben»
 test("Englisch: die neuen Texte der Lektion sind übersetzt", () => {
   for (const t of ["Stand 12.11.2026 · geprüft am 04.12.2026, unverändert", "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.", "Geprüft: Die Quellen sagen dasselbe. Die Lektion bleibt.", "Trotzdem neu schreiben"])
     assert.ok(lookup(EN, EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]), t), t);
+});
+
+// ---------- «Alle Lektionen erneuern» → Wozu? ----------
+import { standPlan, standSkipText } from "../src/renew-all.js";
+const L2 = (id, o = {}) => ({ ...researched(), id, title: `Lektion ${id}`, topic: `Thema ${id}`, ...o });
+const withImg = (l) => ({ ...l, steps: [{ ...l.steps[0], image: { assetId: "x" } }, ...l.steps.slice(1)] });
+const withBranch = (l) => ({ ...l, steps: [...l.steps, { ...l.steps[0], branch: { id: "b1", question: "?" } }] });
+test("standPlan: prüft nur belegte Lektionen; kürzlich geprüfte, unbelegte, eigene Bilder und wartende werden übersprungen", () => {
+  const today = "2026-12-04";
+  const lessons = [
+    L2("alt", { asOf: "2026-10-01" }),                                    // Cloud, älter als 30 Tage → prüfen
+    L2("jung", { asOf: "2026-11-20" }),                                   // Cloud, jünger als 30 Tage → kürzlich
+    L2("bestaetigt", { asOf: "2026-09-01", confirmedAt: "2026-11-25" }), // kürzlich bestätigt
+    L2("onprem", { cloud: false, asOf: "2026-07-01" }),                   // 180 Tage → kürzlich
+    L2("onprem-alt", { cloud: false, asOf: "2026-05-01" }),               // → prüfen
+    L2("quick", { status: "quick", sources: [] }),                        // ohne Recherche
+    L2("blog", { sources: [{ title: "Blog", url: "https://blog.example.com/a", kind: "expert" }] }), // ohne Hersteller-Quelle
+    L2("doc", { sourceType: "document" }),                                 // eigene Unterlage
+    withImg(L2("bild", { asOf: "2026-10-01" })),                          // eigene Bilder
+    withBranch(L2("ast", { asOf: "2026-10-01" })),                        // eigene Abzweigungen
+    L2("wartet", { asOf: "2026-10-01" }),                                 // schon in der Warteschlange
+  ];
+  const p = standPlan(lessons, { today, pending: (id) => (id === "wartet" ? { id: "q" } : null) });
+  assert.deepEqual(p.check.map((l) => l.id), ["alt", "onprem-alt"]);
+  assert.equal(p.total, 11);
+  assert.deepEqual(p.skipped, { recent: 3, noResearch: 1, noVendor: 1, own: 1, images: 1, branches: 1, pending: 1, building: 0 });
+  const all = standPlan(lessons, { today, pending: (id) => (id === "wartet" ? { id: "q" } : null), all: true });
+  assert.deepEqual(all.check.map((l) => l.id), ["alt", "jung", "bestaetigt", "onprem", "onprem-alt"], "«Auch kürzlich geprüfte prüfen»");
+  assert.equal(all.skipped.recent, 0);
+});
+test("standSkipText: nennt nur, was vorkommt", () => {
+  assert.deepEqual(standSkipText({ recent: 19, noResearch: 6, noVendor: 0, own: 0, images: 3, branches: 0, pending: 0, building: 0 }),
+    ["28 übersprungen:", "19 kürzlich geprüft", "6 ohne Recherche", "3 mit eigenen Bildern"]);
+  assert.deepEqual(standSkipText({ recent: 0, noResearch: 0, noVendor: 0, own: 0, images: 0, branches: 0, pending: 0, building: 0 }), []);
+  assert.deepEqual(standSkipText({ recent: 0, noResearch: 0, noVendor: 1, own: 1, images: 0, branches: 1, pending: 1, building: 1 }),
+    ["5 übersprungen:", "1 ohne Hersteller- oder Wissenschaftsquelle", "1 aus einer eigenen Unterlage oder Website", "1 mit eigenen Abzweigungen", "1 schon in der Warteschlange", "1 entsteht gerade"]);
+});
+
+async function settingsBox(lessons) {
+  const db = fakeDb();
+  for (const l of lessons) db.data.set(`lessons/${l.id}`, l);
+  db.data.set("settings/main", { voice: "off" });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/#profil" });
+  await startApp({ claude: { use: async (n) => ({ db })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $("#renew-all"));
+  return { db, $, win };
+}
+test("Einstellungen: «Wozu?» – «Auf Stand bringen» ist Standard, nennt die Zahlen und legt refresh mit ifChanged an", async () => {
+  const { $, db, win } = await settingsBox([L2("alt", { asOf: "2026-10-01" }), L2("jung", { asOf: "2026-11-20" }), L2("quick", { status: "quick", sources: [] })]);
+  const stand = $('input[name="renew-why"][value="stand"]'), fresh = $('input[name="renew-why"][value="fresh"]');
+  assert.equal(stand.checked, true); assert.equal(fresh.checked, false);
+  assert.equal($("#renew-why legend").textContent, "Wozu?");
+  assert.match(stand.closest("label").textContent, /Auf Stand bringen – prüft die Quellen, schreibt nur neu, was sich geändert hat/);
+  assert.match(fresh.closest("label").textContent, /Neu schreiben – jede Lektion bekommt die neuen Funktionen \(braucht viel Kontingent\)/);
+  assert.equal($("#renew-stand").hidden, false); assert.equal($("#renew-fresh").hidden, true);
+  assert.equal($("#renew-count").textContent, "1 von 3 Lektionen wird geprüft.");
+  assert.equal($("#renew-skip").textContent, "2 übersprungen: 1 kürzlich geprüft, 1 ohne Recherche.");
+  const all = $("#renew-recent");
+  assert.equal(all.closest("label").textContent, "Auch kürzlich geprüfte prüfen");
+  all.checked = true; all.dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal($("#renew-count").textContent, "2 von 3 Lektionen werden geprüft.");
+  all.checked = false; all.dispatchEvent(new win.Event("change", { bubbles: true }));
+  $('[data-act="renew-check"]').click();
+  await waitFor(() => [...db.data.keys()].some((k) => k.startsWith("queue/")));
+  const qs = [...db.data.entries()].filter(([k]) => k.startsWith("queue/")).map(([, v]) => v);
+  assert.equal(qs.length, 1); assert.equal(qs[0].lessonId, "alt"); assert.equal(qs[0].type, "refresh"); assert.equal(qs[0].ifChanged, true);
+  await waitFor(() => /1 Lektion wird geprüft\./.test($("#renew-msg").textContent));
+  // «Neu schreiben» zeigt die bisherigen zwei Wege
+  fresh.checked = true; fresh.dispatchEvent(new win.Event("change", { bubbles: true }));
+  assert.equal($("#renew-stand").hidden, true); assert.equal($("#renew-fresh").hidden, false);
+  assert.ok($('#renew-fresh [data-act="renew-queue"]') && $('#renew-fresh [data-act="renew-now"]'));
+});
+test("Einstellungen: ohne zu prüfende Lektion ist «Prüfen» gesperrt", async () => {
+  const { $ } = await settingsBox([L2("jung", { asOf: "2026-11-20" })]);
+  assert.equal($("#renew-count").textContent, "Keine Lektion muss geprüft werden.");
+  assert.equal($('[data-act="renew-check"]').disabled, true);
+});
+test("Englisch: die Texte des Dialogs sind übersetzt", () => {
+  const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]);
+  for (const t of ["Wozu?", "Auf Stand bringen – prüft die Quellen, schreibt nur neu, was sich geändert hat", "Neu schreiben – jede Lektion bekommt die neuen Funktionen (braucht viel Kontingent)",
+    "Auch kürzlich geprüfte prüfen", "Prüfen", "Keine Lektion muss geprüft werden.", "1 von 3 Lektionen wird geprüft.", "12 von 40 Lektionen werden geprüft.", "28 übersprungen:", "19 kürzlich geprüft", "6 ohne Recherche", "3 mit eigenen Bildern", "1 mit eigenen Abzweigungen",
+    "1 ohne Hersteller- oder Wissenschaftsquelle", "2 ohne Hersteller- oder Wissenschaftsquelle", "1 aus einer eigenen Unterlage oder Website", "2 aus eigenen Unterlagen oder Websites", "1 schon in der Warteschlange", "2 schon in der Warteschlange", "1 entsteht gerade", "2 entstehen gerade",
+    "1 Lektion wird geprüft.", "3 Lektionen werden geprüft."])
+    assert.ok(lookup(EN, pats, t), t);
 });

@@ -3,6 +3,7 @@
 import { hasImages, isResearched } from "./schema.js";
 import { generateQuick, progressNote } from "./generate.js";
 import { drainMessage } from "./queue-drain.js";
+import { canSkipRewrite, isRecent } from "./renew-policy.js";
 
 const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld gelten als Claude-Wissen
 
@@ -25,6 +26,27 @@ export function renewPlan(lessons, { pending = () => null, building = () => fals
     skippedImages, skippedBranches,
     skippedOwn: free.filter((l) => ["document", "website"].includes(kind(l))),
   };
+}
+
+// «Auf Stand bringen» (4.12.2026): nur belegte Lektionen, als refresh mit ifChanged. Kürzlich geprüfte (renew-policy.js) nur mit all.
+// Jede übersprungene Lektion zählt genau einmal, in dieser Reihenfolge der Gründe.
+export function standPlan(lessons, { pending = () => null, building = () => false, now = () => Date.now(), today = "", all = false } = {}) {
+  const list = Array.isArray(lessons) ? lessons : [];
+  const busy = (l) => { if (!l.building) return building(l.id); const t = Date.parse(l.buildingAt ?? ""); return building(l.id) || !Number.isFinite(t) || now() - t < STALE; };
+  const skipped = { recent: 0, noResearch: 0, noVendor: 0, own: 0, images: 0, branches: 0, pending: 0, building: 0 }, check = [];
+  for (const l of list) {
+    const why = busy(l) ? "building" : hasImages(l) ? "images" : hasBranches(l) ? "branches" : ["document", "website"].includes(kind(l)) ? "own"
+      : l.status !== "researched" || l.unverified === true ? "noResearch" : !canSkipRewrite(l) ? "noVendor" : pending(l.id) ? "pending" : !all && isRecent(l, today) ? "recent" : null;
+    if (why) skipped[why]++; else check.push(l);
+  }
+  return { check, total: list.length, skipped };
+}
+// Die übersprungenen als Teile (je eines für sich übersetzbar): «28 übersprungen:», «19 kürzlich geprüft», …
+export function standSkipText(sk) {
+  const parts = [[sk.recent, "kürzlich geprüft"], [sk.noResearch, "ohne Recherche"], [sk.noVendor, "ohne Hersteller- oder Wissenschaftsquelle"], [sk.own, sk.own === 1 ? "aus einer eigenen Unterlage oder Website" : "aus eigenen Unterlagen oder Websites"],
+    [sk.images, "mit eigenen Bildern"], [sk.branches, "mit eigenen Abzweigungen"], [sk.pending, "schon in der Warteschlange"], [sk.building, sk.building === 1 ? "entsteht gerade" : "entstehen gerade"]].filter(([k]) => k > 0);
+  const sum = parts.reduce((a, [k]) => a + k, 0);
+  return sum ? [`${sum} übersprungen:`, ...parts.map(([k, t]) => `${k} ${t}`)] : [];
 }
 
 export async function renewQueued(lessons, { enqueue, start, base = () => ({}) }) {
@@ -74,6 +96,14 @@ export function renewBox(ctx) {
   const ask = h("div", { id: "renew-ask" });
   const progress = h("p", { id: "renew-progress", class: "meta", "aria-live": "off" });
   const plan = () => renewPlan(allLessons(), { pending: pendingFor, building: (id) => !!live?.planOf?.(id), now: () => now().getTime() });
+  // «Wozu?» (4.12.2026): «Auf Stand bringen» (Standard) prüft nur belegte Lektionen; «Neu schreiben» sind die bisherigen zwei Wege.
+  const recent = h("input", { type: "checkbox", id: "renew-recent" });
+  const stand = () => standPlan(allLessons(), { pending: pendingFor, building: (id) => !!live?.planOf?.(id), now: () => now().getTime(), today: today(), all: recent.checked });
+  const radio = (value, checked) => h("input", { type: "radio", name: "renew-why", value, ...(checked ? { checked: true } : {}) });
+  const standRadio = radio("stand", true), freshRadio = radio("fresh", false);
+  const count = h("p", { id: "renew-count" }), skip = h("p", { id: "renew-skip", class: "meta" });
+  const checkBtn = h("button", { type: "button", class: "primary", "data-act": "renew-check", text: "Prüfen" });
+  const standBox = h("div", { id: "renew-stand" }, count, skip, h("label", { class: "check" }, recent, "Auch kürzlich geprüfte prüfen"), h("div", { class: "controls" }, checkBtn));
   const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
   const qBtn = h("button", { type: "button", "data-act": "renew-queue" });
   const nowBtn = h("button", { type: "button", "data-act": "renew-now" });
@@ -81,7 +111,12 @@ export function renewBox(ctx) {
   let queuing = false;
   const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })])); // je Satz ein Element: einzeln übersetzbar
   const label = () => {
-    const p = plan(), busy = !!run || queuing;
+    const p = plan(), busy = !!run || queuing, sp = stand();
+    count.textContent = !sp.check.length ? "Keine Lektion muss geprüft werden." : `${sp.check.length} von ${sp.total} Lektionen ${sp.check.length === 1 ? "wird" : "werden"} geprüft.`;
+    const sk = standSkipText(sp.skipped); // «28 übersprungen: 19 kürzlich geprüft, 6 ohne Recherche.» – jeder Teil für sich übersetzbar
+    skip.replaceChildren(...sk.flatMap((t, i) => [...(i > 1 ? [", "] : i ? [" "] : []), h("span", { text: t })]), ...(sk.length ? ["."] : []));
+    checkBtn.disabled = busy || !sp.check.length || !store.ready;
+    standBox.hidden = !standRadio.checked; freshBox.hidden = standRadio.checked;
     qBtn.textContent = `Über die Warteschlange (${n(p.queued.length, "Lektion", "Lektionen")})`; qBtn.disabled = busy || !p.queued.length || !store.ready;
     nowBtn.textContent = `Sofort in diesem Fenster (${n(p.now.length, "Schnellversion", "Schnellversionen")})`; nowBtn.disabled = busy || !p.now.length || !sample || !store.ready;
     progress.textContent = run ? run.progress : "";
@@ -110,6 +145,16 @@ export function renewBox(ctx) {
       } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); qBtn.focus?.(); }
     }, qBtn);
   });
+  checkBtn.addEventListener("click", async () => {
+    const list = stand().check;
+    if (!list.length || queuing || run) return;
+    queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
+    try {
+      const r = await renewQueued(list, { base: (l) => ({ ...base(l), ifChanged: true }), start: startAll, enqueue: async (item) => { const id = await store.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } });
+      sentences(msg, [r.count === 1 ? "1 Lektion wird geprüft." : `${r.count} Lektionen werden geprüft.`, r.error ? messageOf(r.error) : "", r.message]);
+    } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); (checkBtn.disabled ? standRadio : checkBtn).focus?.(); } // der Fokus bleibt im Kasten
+  });
+  for (const el of [standRadio, freshRadio, recent]) el.addEventListener("change", () => label());
   nowBtn.addEventListener("click", () => {
     const p = plan();
     msg.textContent = "";
@@ -149,11 +194,17 @@ export function renewBox(ctx) {
     if (!mine.show?.(r)) last = r;
   }
   // Ein neuer Kasten hängt sich an einen laufenden Lauf an (nach einem Wechsel der Ansicht) und zeigt dessen Ergebnis.
-  if (run) attach(); else if (last) { fill(last); last = null; } // der Kasten hängt beim Aufbau noch nicht im Dokument: ohne Prüfung füllen
-  label();
-  return h("section", { id: "renew-all", class: "renew-all", "aria-labelledby": "renew-head" },
-    h("h3", { id: "renew-head", text: "Alle Lektionen erneuern" }),
+  const freshBox = h("div", { id: "renew-fresh", hidden: true },
     h("p", { class: "meta", text: "Bestehende Lektionen bekommen neue Funktionen (Merksätze, Animationen, Videos, aktuelle Produktnamen) erst, wenn sie neu entstehen. Gründlich und im Hintergrund über die Warteschlange oder sofort als Schnellversion." }),
-    h("div", { class: "controls" }, qBtn, nowBtn), ask, h("div", { class: "renew-run" }, progress, stopBtn), msg);
+    h("div", { class: "controls" }, qBtn, nowBtn));
+  if (run) { attach(); standRadio.checked = false; freshRadio.checked = true; } else if (last) { fill(last); last = null; } // der Kasten hängt beim Aufbau noch nicht im Dokument: ohne Prüfung füllen // ein laufendes «Sofort» gehört zu «Neu schreiben»
+  label();
+  // Die Wahl hier ist keine Einstellung: Änderungen gehen nicht ans Formular der Einstellungen (das sonst speichert).
+  return h("section", { id: "renew-all", class: "renew-all", "aria-labelledby": "renew-head", onchange: (ev) => ev.stopPropagation() },
+    h("h3", { id: "renew-head", text: "Alle Lektionen erneuern" }),
+    h("fieldset", { id: "renew-why", class: "modes" }, h("legend", { text: "Wozu?" }),
+      h("label", { class: "check" }, standRadio, "Auf Stand bringen – prüft die Quellen, schreibt nur neu, was sich geändert hat"),
+      h("label", { class: "check" }, freshRadio, "Neu schreiben – jede Lektion bekommt die neuen Funktionen (braucht viel Kontingent)")),
+    standBox, freshBox, ask, h("div", { class: "renew-run" }, progress, stopBtn), msg);
 }
 let last = null; // Ergebnis eines Laufs, das noch kein Kasten gezeigt hat

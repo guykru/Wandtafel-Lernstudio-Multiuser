@@ -32,9 +32,8 @@ export function showLesson(ctx) {
   const spoken = h("div", { class: "spoken", translate: "no" });
   const demo = h("div", { class: "demo" });
   const count = h("span", { class: "count" });
-  const confirmed = !!cur.confirmed; cur.confirmed = false; // eben als «unverändert» geprüft: die Meldung steht beim Knopf «Trotzdem neu schreiben», nicht unten
-  const msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: (confirmed ? "" : cur.flash) || takeFlash(state, cur.id) }); // takeFlash: eine verworfene Neufassung, während die Lektion nicht offen war (lesson-regen.js)
-  cur.flash = ""; cur.onIdle = cur.freshSwap ?? null; // ein wartender Neuaufbau der vorigen Ansicht ist mit diesem Aufbau erledigt
+  const confirmed = !!cur.confirmed, msg = h("p", { id: "lesson-msg", class: "msg", role: "status", text: (confirmed ? "" : cur.flash) || takeFlash(state, cur.id) }); // confirmed: eben als «unverändert» geprüft – die Meldung steht beim Knopf «Trotzdem neu schreiben», nicht unten // takeFlash: eine verworfene Neufassung, während die Lektion nicht offen war (lesson-regen.js)
+  cur.flash = ""; cur.confirmed = false; cur.onIdle = cur.freshSwap ?? null; // ein wartender Neuaufbau der vorigen Ansicht ist mit diesem Aufbau erledigt
   const say = (t) => { msg.textContent = t; };
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
   setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
@@ -52,8 +51,7 @@ export function showLesson(ctx) {
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
   const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
-  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update;
-  if (confirmed) rb.offerRewrite(confirmText(lesson));
+  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed) rb.offerRewrite(confirmText(lesson));
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); };
