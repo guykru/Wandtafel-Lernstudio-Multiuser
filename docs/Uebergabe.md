@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Offen: Auftrag an Claude Code «Änderungsprüfung untersuchen» (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129 (zu veröffentlichen, Schalter bleibt aus; danach erneute Abnahme im Chat). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -23,7 +23,11 @@ Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentli
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 127 (Änderungsprüfung abgeschaltet) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796397072-5e25`): nur `src/renew-policy.js` (`IF_CHANGED = false`). Tests vorher: 2008 grün, 10 übersprungen (die Tests des eingeschalteten Zustands laufen nur mit `IF_CHANGED = true`), zwei volle Läufe; Lint sauber. Task-Text unverändert (der Absatz «"refresh" mit "ifChanged": true» bleibt im Task, die App setzt `ifChanged` aber nicht mehr).
+- **PR 129 (Änderungsprüfung untersucht und geschärft), gemergt am 4.12.2026.** Geänderte App-Datei: nur `src/store.js` (`git diff --name-only 74d9bce..<Merge von PR 129> -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: grün (siehe «Neuerungen 3», Abschnitt PR 129), zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. `IF_CHANGED` bleibt `false`.
+  - **Reihenfolge:** (1) Geplanten Task `trig_01SsHqvTyHF6WwJgvdBoimss` auf den neuen Text umstellen: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug, **Modell Opus 5.5 mitgeben** (`claude-opus-5-5`), Zeitplan «Nur von Hand» unverändert. (2) App veröffentlichen (`src/store.js`).
+  - **Danach erneute Abnahme im Chat (kostet Kontingent, Entscheid Guy):** Schalter zuerst für die Abnahme einschalten (eigener kleiner PR `IF_CHANGED = true` aus Claude Code oder dem Chat, veröffentlichen). Fälle: (a) eine eben recherchierte Lektion «Aktualisieren» → «unverändert», Lektion und Fortschritt unberührt; (b) eine zweite frische Lektion ebenso; (c) eine nachweislich veraltete Testlektion → «geändert», neu geschrieben, im Eintrag `result.changed` mit Grund (vor dem Aufräumen mit ArtifactData lesen). Unabhängiger Prüfer gegen die Quellen. Fällt (a), (b) oder (c) anders aus: Schalter wieder aus und Befund hier.
+  - Nachweis in Claude Code (Nachstellung ohne Datenbank, gleicher Task-Text, Opus): Fall A zweimal «unverändert», Fall B «geändert» mit Grund. Ersetzt die echte Abnahme nicht.
+- PR 127 (Änderungsprüfung abgeschaltet) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796397072-5e25`): nur `src/renew-policy.js` (`IF_CHANGED = false`). Tests vorher: 2008 grün, 10 übersprungen (die Tests des eingeschalteten Zustands laufen nur mit `IF_CHANGED = true`), zwei volle Läufe; Lint sauber. Task-Text unverändert (der Absatz «"refresh" mit "ifChanged": true» bleibt im Task, die App setzt `ifChanged` aber nicht mehr).
 - PR 126 (Erneuern sparsamer und Verbrauchsanzeige) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796395764-1468`): 25 Dateien (`git diff --name-only 95a3f54..618f74c -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: 2017 grün, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Geplanter Task vorher auf den neuen Text umgestellt (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug), Modell Opus 5.5, Zeitplan unverändert. Projekt-Dokumente angeglichen.
   - **Abnahme (Design, Abschnitt «Abnahme»), nicht bestanden:**
     - Fall A, frische Lektion «Azure Virtual Desktop Scaling Plan» (`ceb63ebb…`, um 13:44 UTC recherchiert), «Aktualisieren» um 14:54 UTC (Auftrag `564b3931…`, run `K7q2Xm9P`): Der Task hat die Lektion **ganz neu geschrieben** (10 statt 8 Schritte, 6 Quellen), ohne `result`, ohne `error`, ohne Grund. Erwartet war «unverändert». Ein unabhängiger Prüfer (Opus) hat die gespeicherten Quellen abgerufen: 5 von 5 Stichproben belegt, keine Umbenennung, Abkündigung oder Umleitung; richtig wäre «unverändert» gewesen. Die neue Fassung ist inhaltlich korrekt. Achtung: Der Auftrag hatte `length "auto"` (Einstellung), die erste Fassung entstand mit `normal`.
@@ -50,7 +54,9 @@ Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentli
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Auftrag an Claude Code: Änderungsprüfung untersuchen (4.12.2026)
+## Erledigt: Änderungsprüfung untersuchen (PR 129, 4.12.2026; Auftrag Guy an Claude Code)
+
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Änderungsprüfung untersucht und geschärft». Veröffentlichen und Abnahme stehen unter «Zu veröffentlichen». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Claude Code übernimmt.
 
@@ -135,6 +141,12 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 - Messskripte von Prüfung 15 (nicht im Repository): Menü «Mehr» über 600–1300 px, Ablauf-Punkt im Rahmen bei 390 px, keine Bewegung in der Pause bzw. in den ruhigen Modi.
 
 ## Offene Punkte für Guy
+
+- **Änderungsprüfung (PR 129) – bitte entscheiden:**
+  - **Lesart «am selben Ort»:** Der Task zählt eine Seite unter einem neuen Pfad als «am selben Ort», wenn dort derselbe Artikel mit demselben Titel zum selben Produkt steht (Microsoft Learn verschiebt Seiten so, z. B. `autoscale-scaling-plan` → `autoscale-create-assign-scaling-plan`). Das ist eine Lesart von Bedingung (1), keine neue Regel; ob der Inhalt noch stimmt, prüft weiterhin Bedingung (2). Einverstanden, oder soll jeder neue Pfad «geändert» bedeuten (dann endet eine solche Lektion immer neu geschrieben)?
+  - **Hinweis nur im Suchtreffer:** Bis zum Urteil darf der Task keine weitere Seite abrufen. Ein Hinweis auf eine Änderung, der nur im Ausschnitt eines Suchtreffers einer unzulässigen Seite steht (in der Nachstellung: eine Drittseite behauptete «Dynamic autoscaling ist allgemein verfügbar», Microsoft sagt «Preview»), ist kein Anlass. Steht er auf einer Herstellerseite, gilt er als Anlass («geändert»).
+  - **Sechste Quelle:** Bei mehr als 5 Quellen prüft der Task die ersten 5; im Fall A blieb so «What's new» ungelesen. Soll eine Seite «What's new» oder «Release Notes» unter den gespeicherten Quellen immer dabei sein (innerhalb der 5)?
+  - **Zwei Läufe gleichzeitig:** Fall A lief noch, als Fall B startete (beide über «Aktualisieren» mit `first`). Siehe offene Frage zu PR 123 («Gezielte Starts während «Jetzt abarbeiten»»).
 
 - **Erneuern sparsamer (PR 126), vom Design nicht geregelt oder knapp darüber – bitte entscheiden:**
   - **Task-Text strenger als das Design** (Befund des Prüfers; nur Verschärfungen, nichts gelockert): geprüft werden die Quellen der Schritte (ohne Prüf-Quellen), bei mehr als 5 die ersten 5 in `sources` (eindeutig; «die wichtigsten» liesse sich nicht bestimmen); ein gescheiterter Abruf zählt als «nicht erreichbar» (also «geändert»); mindestens 1 Suche (das Design sagt nur «höchstens 2»). Einverstanden?
