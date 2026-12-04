@@ -105,7 +105,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let staleTick = null; const stalePoll = () => { staleTick = null; mapView?.refreshQueue?.(); state.current?.updateResearch?.(); if (state.queue.some((q) => effectiveStatus(q, now()) === "working")) { staleTick = setTimeout(stalePoll, 60000); staleTick?.unref?.(); } }; // endet, sobald nichts mehr als «in Arbeit» gilt
   let drainTick = null; // solange abgearbeitet wird, jede Minute nachsehen: ein Lauf, der ohne Rückmeldung endet, fällt so trotzdem auf
   const drainPoll = () => { drainTick = null; if (!drain.active()) return; drain.update(); drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); };
-  const drain = createDrain({ fire: () => queueRun.fire(), counts: queueCounts, now: () => now().getTime(), onState: (st) => {
+  const drain = createDrain({ fire: (o) => queueRun.fire(o), counts: queueCounts, now: () => now().getTime(), later: (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); }, onState: (st) => {
     drain.last = { ...st, at: now().getTime() }; if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
     mapView?.refreshQueue?.(); state.taskBox?.refresh();
   } });

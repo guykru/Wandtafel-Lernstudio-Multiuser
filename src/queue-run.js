@@ -5,10 +5,12 @@ const GUARD = 120000; // so lange nach einem Start kein zweiter: der laufende Ta
 // trusted(): hat dieses Gerät die ID bestätigt? (Sicherheit, Prüfung 6: die ID steht in der Datenbank, dorthin könnte ein manipulierter Task schreiben)
 // later: Zeitgeber für den Folgestart (unref: unter Node hält er den Prozess nicht offen; im Browser ohne Wirkung)
 export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, before = async () => {}, beforeMs = 3000, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, timeoutMs = 20000 }) {
-  let firedAt = -Infinity, busy = null, follow = false;
+  let firedAt = -Infinity, busy = null, follows = 0, planned = false;
   // before(): liest die Einstellungen frisch (ein anderes Fenster kann die Task-ID geändert haben, Prüfung 7); Fehler dabei halten den Start nicht auf.
-  function fire() {
-    if (busy || now() - firedAt < GUARD) return Promise.resolve("recent");
+  // after: Zeit des eigenen letzten Starts des Abarbeitens (queue-drain.js), das das Ende dieses Laufs selbst gesehen hat. Die Sperrzeit entfällt nur,
+  // wenn seither kein anderer Start kam (z. B. ein Einzelstart: Prüfer W1). Ein Start im Aufruf sperrt immer.
+  function fire({ after = null } = {}) {
+    if (busy || (now() - firedAt < GUARD && !(after !== null && firedAt <= after))) return Promise.resolve("recent");
     busy = start().finally(() => { busy = null; });
     return busy;
   }
@@ -34,21 +36,24 @@ export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true
       return "failed";
     }
   }
-  // Nach einem neuen Auftrag: sofort starten. Läuft schon ein eben gestarteter Lauf, hat er den neuen Auftrag vielleicht nicht mehr gelesen:
-  // dann folgt nach der Sperrzeit genau ein weiterer Start, falls dann noch etwas offen ist.
-  // Ist der erste Start noch unterwegs (callTool), zählt die Sperrzeit erst ab seinem Ende (Prüfung 7: sonst fiel der zweite Lauf aus).
-  const plan = (again) => later(async () => {
-    follow = false;
-    if (!hasOpen()) return;
-    // Wieder «recent» (inzwischen ein anderer Start): genau einmal neu planen
-    if ((await fire()) === "recent" && again && !follow) { follow = true; plan(false); }
-  }, Math.max(1000, GUARD - (now() - firedAt)) + 5000);
+  // Nach einem neuen Auftrag: sofort starten. Läuft schon ein eben gestarteter Lauf, bekommt jeder weitere Auftrag einen eigenen Folgestart
+  // (ein Auftrag pro Lauf, 4.12.2026; Prüfer W3), einer nach dem anderen im Abstand der Sperrzeit, solange noch etwas offen ist.
+  // Ist der erste Start noch unterwegs (callTool), zählt die Sperrzeit erst ab seinem Ende (Prüfung 7). Ist ein Folgestart wieder zu früh, wird er einmal neu geplant.
+  const plan = (again) => { planned = true; later(async () => {
+    planned = false;
+    if (!hasOpen()) { follows = 0; return; }
+    const r = await fire();
+    if (r === "recent") { if (again) plan(false); else follows = 0; return; }
+    follows = Math.max(0, follows - 1);
+    if (follows > 0) plan(true);
+  }, Math.max(1000, GUARD - (now() - firedAt)) + 5000); };
   async function soon() {
     const running = busy;
     const r = await fire();
     if (r !== "recent") return r;
-    if (!follow) {
-      follow = true;
+    follows++;
+    if (!planned) {
+      planned = true;
       const wait = running ?? busy;
       if (wait) wait.then(() => plan(true), () => plan(true)); else plan(true);
     }
@@ -62,7 +67,7 @@ export function runText(state, next = "") {
   const wait = next ? ` Der nächste Lauf: ${next}.` : "";
   return {
     started: "Der Lauf ist gestartet. Recherchierte Lektionen erscheinen in einigen Minuten von selbst.",
-    queued: "Ein Lauf wurde eben gestartet. Dein Auftrag kommt gleich danach in einem zweiten Lauf an die Reihe.",
+    queued: "Ein Lauf wurde eben gestartet. Dein Auftrag kommt danach in einem eigenen Lauf an die Reihe.",
     recent: "Der Lauf wurde eben gestartet. Gib ihm ein paar Minuten.",
     task_changed: "Die Task-ID wurde geändert. Bestätige sie in den Einstellungen unter «Recherche-Task».",
     no_task: "Es ist noch kein geplanter Task eingetragen. Trag seine ID in den Einstellungen unter «Recherche-Task» ein.",

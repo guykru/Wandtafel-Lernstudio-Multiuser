@@ -2,6 +2,7 @@
 // (Merksätze, Animationen, Videos, Produktnamen). Zwei Wege: über die Warteschlange (gründlich, im Hintergrund) oder sofort im Fenster.
 import { hasImages, isResearched } from "./schema.js";
 import { generateQuick, progressNote } from "./generate.js";
+import { drainMessage } from "./queue-drain.js";
 
 const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld gelten als Claude-Wissen
 
@@ -66,7 +67,9 @@ let run = null; // { stop, progress, result, onChange }
 
 // Kasten in den Einstellungen: Zahlen, zwei Wege, Rückfrage vor dem Start, Aufhören während «Sofort».
 export function renewBox(ctx) {
-  const { h, state, store, sample, pendingFor, profile, lessonLength, languageOf, clearMode, today, startQueue, messageOf, signature, allLessons, live, stopCurrent, now } = ctx;
+  const { h, state, store, sample, pendingFor, profile, lessonLength, languageOf, clearMode, today, startQueue, messageOf, signature, allLessons, live, stopCurrent, now, drain, nextRunText = () => "" } = ctx;
+  // Der Task erledigt einen Auftrag pro Lauf (4.12.2026): die App arbeitet Lauf um Lauf ab wie «Jetzt abarbeiten».
+  const startAll = drain ? async () => { await drain.start(); return drainMessage(drain.last, nextRunText()); } : startQueue;
   const msg = h("p", { id: "renew-msg", class: "msg", role: "status" });
   const ask = h("div", { id: "renew-ask" });
   const progress = h("p", { id: "renew-progress", class: "meta", "aria-live": "off" });
@@ -95,14 +98,14 @@ export function renewBox(ctx) {
     const p = plan();
     msg.textContent = "";
     confirm([`${n(p.queued.length, "Lektion", "Lektionen")} in die Warteschlange stellen?`,
-      "Der geplante Task recherchiert alle wartenden Lektionen in einem Lauf, eine nach der anderen. Das braucht viel Claude-Kontingent; ist es aufgebraucht, arbeitet ein weiterer Lauf den Rest ab (Einstellungen → «Recherche-Task» → «Jetzt abarbeiten»).",
+      "Der geplante Task recherchiert sie nacheinander, ein Auftrag pro Lauf; die App startet Lauf um Lauf, solange dieses Fenster offen ist. Das braucht viel Claude-Kontingent; den Rest arbeitet «Jetzt abarbeiten» ab (Einstellungen → «Recherche-Task» oder Wandtafel).",
       "Gesehene Schritte beginnen danach neu, der Kartenstand bleibt.",
       p.skippedImages.length ? (p.skippedImages.length === 1 ? "1 Lektion mit eigenen Bildern bleibt, wie sie ist." : `${p.skippedImages.length} Lektionen mit eigenen Bildern bleiben, wie sie sind.`) : "",
       p.skippedBranches.length ? (p.skippedBranches.length === 1 ? "1 Lektion mit eigenen Abzweigungen bleibt, wie sie ist." : `${p.skippedBranches.length} Lektionen mit eigenen Abzweigungen bleiben, wie sie sind.`) : "",
       p.skippedOwn.length ? (p.skippedOwn.length === 1 ? "1 Lektion aus einer eigenen Unterlage oder Website bleibt, wie sie ist." : `${p.skippedOwn.length} Lektionen aus eigenen Unterlagen oder Websites bleiben, wie sie sind.`) : ""], async () => {
       queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
       try {
-        const r = await renewQueued(plan().queued, { base, start: startQueue, enqueue: async (item) => { const id = await store.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } });
+        const r = await renewQueued(plan().queued, { base, start: startAll, enqueue: async (item) => { const id = await store.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } });
         sentences(msg, [r.count === 1 ? "1 Lektion steht in der Warteschlange." : `${r.count} Lektionen stehen in der Warteschlange.`, r.error ? messageOf(r.error) : "", r.message]);
       } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); qBtn.focus?.(); }
     }, qBtn);

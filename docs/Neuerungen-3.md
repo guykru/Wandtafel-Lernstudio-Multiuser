@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 3.12.2026 (zuletzt: Rahmen, Teil 3: Reiter und Pfeilbeschriftung, PR 120). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR 123). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -150,3 +150,20 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
   - Offene Punkte für Guy: siehe Übergabe.
 - **Tests:** `tests/scene-rahmen-3.test.js`; angepasst `tests/scene-rahmen.test.js` und `tests/scene-rahmen-2.test.js` (doppeltes B wird Reiter).
 
+## Recherche-Task sparsamer (4.12.2026, PR 123)
+
+Design: `docs/superpowers/specs/2026-12-04-task-sparsamer-design.md`, Plan: `docs/superpowers/plans/2026-12-04-task-sparsamer.md`. Ziel: weniger Nutzung pro Auftrag, Lektionen gleich gut oder besser. Opus 5.5, Quellenregeln, Vertraulichkeit und Lektionsformat bleiben.
+
+- **Ein Auftrag pro Lauf** (ersetzt «alles in einem Lauf» vom 30.11.2026): Der Task bearbeitet genau einen Auftrag und beendet sich. Reihenfolge: zuerst ein Auftrag mit Vorrang (`first`, der jüngste), sonst der älteste. Vorrang gilt neu für alle Arten; «Website und PDF zuletzt» entfällt (es gibt keinen zweiten Auftrag im selben Lauf, den fremde Inhalte beeinflussen könnten). Verlorener oder mehrfach abgebrochener Eintrag: nächster, höchstens drei.
+- **Schlankes Protokoll:** Uhrzeit und Warteschlange je einmal lesen, in einem Schreiben reservieren, einmal zurücklesen, vor dem ersten Schreiben des Ergebnisses einmal Eigentum und Lektion prüfen (gelöscht? eigene Bilder?), danach ohne Nachlesen schreiben. `check`/`verify`: Ergebnis und «erledigt» in einem Schreiben. Uhrzeit zu Beginn und vor `finishedAt`.
+- **Recherche mit Budget:** erst planen (Kern, aktuelle Probleme, Voraussetzungen, häufige Fehler, Umbenennungen), zuerst beim Hersteller; gezielte Fragen an das Abruf-Werkzeug, keine Seite zweimal. Richtwerte: normal/auto 6 Suchen und 5 Seiten, lang 10/8, Prüfen 4/3, Videos zusätzlich 1/2. «Qualität geht vor»: fehlt ein Beleg für eine Kernaussage, «Aktuelle Probleme» oder die Mindestzahl in «In der Praxis», bis zum Anderthalbfachen; danach «ohne Beleg keine Aussage». Aufhören, sobald alles belegt ist.
+- **App, «Jetzt abarbeiten»:** startet Lauf um Lauf. Der nächste Lauf startet, wenn 20 Sekunden lang nichts «in Arbeit» ist, sich nichts ändert und der letzte Lauf einen Auftrag erledigt hat (vorher 3 Minuten). Nie zwei gleichzeitig aus einem Fenster. Höchstens so viele Starts wie beim Klick offene Aufträge plus 3, höchstens 40 (vorher 10). Stillstand beendet mit Meldung wie bisher. Folgestarts übergehen die 2-Minuten-Sperre des Sofortstarts (das Abarbeiten hat das Ende des Laufs selbst gesehen).
+- **Gezielte Starts setzen Vorrang:** auch «Nur Probleme und Praxis prüfen» bei Website-Lektionen und neue Aufträge aus Website oder PDF.
+- **«Alle Lektionen erneuern → Über die Warteschlange»** startet das Abarbeiten (Lauf um Lauf) statt eines einzelnen Laufs; die Rückfrage sagt das.
+- **Texte:** «Arbeitet ab: Auftrag 2 von 5. Lass dieses Fenster offen, bis alles erledigt ist.», «Abarbeiten angehalten. Der Auftrag, der gerade läuft, wird noch fertig; die übrigen warten.»; Einstellungen → «Recherche-Task» → «Automatisch»: «Jeder geplante Lauf erledigt einen Auftrag; die übrigen warten auf den nächsten Lauf oder auf «Jetzt abarbeiten».» Alle auch englisch.
+- **Unabhängiger Prüfer (Opus), alle Befunde mit Test behoben:**
+  - Zwei Läufe aus einem Fenster waren möglich: Der Folgestart übergeht die Sperrzeit nur noch, wenn der eigene Lauf sichtbar gearbeitet hat und seither kein anderer Start kam (z. B. «Gründlich recherchieren»); sonst wiederholt das Abarbeiten den Start nach der Sperrzeit. Ohne sichtbares «in Arbeit» wartet es 90 statt 20 Sekunden (Lücke nach «Mehrfach abgebrochen»).
+  - Drei gezielte Starts kurz nacheinander ergaben nur zwei Läufe: Jeder bekommt jetzt seinen eigenen Folgelauf («Dein Auftrag kommt danach in einem eigenen Lauf an die Reihe.»).
+  - Task-Text: vor dem Reservieren den Eintrag nochmals lesen (kein Überschreiben eines eben erledigten oder fremd reservierten Eintrags); bei `verify` enthalten auch Fragen an das Abruf-Werkzeug nur Suchbegriffe; Fragen an das Abruf-Werkzeug fragen immer nach dem Datum; bei `url` die ganze Seite; bei `check`/`verify` vor dem Schreiben nur «gelöscht?» prüfen.
+- **Task-Text:** `task/queue-prompt.md` neu erzeugt (36 817 statt 36 823 Zeichen; trotz der neuen Budget-Regeln nicht länger). Die Einsparung kommt vor allem aus einem Auftrag pro Lauf und weniger Lese-Aufrufen. Der geplante Task braucht den neuen Text (siehe Übergabe, «Zu veröffentlichen»).
+- **Tests:** `tests/task-sparsamer.test.js`; `tests/queue-drain.test.js` neu gefasst; angepasst, wo sie die alte Mehrfach-Lauf-Regel festhielten: `tests/ein-lauf.test.js`, `tests/pruefung5.test.js`, `tests/pruefung7-daten.test.js`, `tests/pruefung8.test.js`, `tests/pruefung10a.test.js`, `tests/verify-store.test.js`, `tests/check.test.js`, `tests/renew-all.test.js`, `tests/app.test.js`, `tests/queue-run.test.js`.

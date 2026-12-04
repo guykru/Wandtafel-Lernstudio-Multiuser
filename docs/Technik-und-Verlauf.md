@@ -81,7 +81,7 @@ Unabhängige Prüfung von Lektion, Landkarte, Einstellungen und Sicherheit; alle
 - Extras: die verzögerte zweite Prüfung verfällt, sobald im selben Fenster eine neuere Änderung derselben Lektion folgte (Zähler je Lektion); sie wendet die Änderung nur erneut an, wenn sie im Stand fehlt.
 - Einlesen: Lektion aus der Datei ohne Fortschritt-Eintrag beginnt bei den gesehenen Schritten neu, der Kartenstand bleibt. Obergrenzen: 2000 Lektionen, 10000 Verbindungen, 2000 Extras. Erledigte Prüfaufträge mit noch nicht übernommenem Ergebnis gehen in die Sicherung und kommen beim Einlesen zurück.
 - Warteschlange: kommt ein Auftrag, während der erste Start noch unterwegs ist, zählt die Sperrzeit ab dessen Ende (der zweite Lauf fällt nicht mehr aus). Vor jedem Start und beim Öffnen der Einstellungen wird die Task-ID frisch gelesen; «Bestätigen» zeigt bisherige und neue ID nebeneinander.
-- Task-Text: Einträge vom type "url" und "pdf" (fremde Inhalte) kommen zuletzt; "guide" und "guideVia" sind im Format als optional genannt.
+- Task-Text: Einträge vom type "url" und "pdf" (fremde Inhalte) kommen zuletzt (seit 4.12.2026 entfallen: ein Auftrag pro Lauf); "guide" und "guideVia" sind im Format als optional genannt.
 - Sicherheit: Bild-Kennungen auch in ungeprüften Lektionen nur mit erlaubten Zeichen; PDF höchstens 50 MB und 500 Seiten.
 
 ## Optimierung (30.11.2026, Pakete A, B und C)
@@ -118,7 +118,7 @@ Passt die Unterzeile eines Kastens nicht auf eine Zeile, steht sie auf zwei Zeil
 ## Geplanter Task: Modell (30.11.2026)
 
 - Der geplante Task «Wandtafel Warteschlange» läuft immer mit **Claude Opus 5.5** (`claude-opus-5-5`), Entscheid von Guy. Bei jeder Änderung am Task (update_trigger) das Modell ausdrücklich mitgeben, sonst kann es umspringen.
-- Seit 30.11.2026 bearbeitet der Task alle offenen Einträge in einem Lauf (siehe «Stand und Bedienung», Abschnitt Warteschlange).
+- Seit 4.12.2026 (PR 123, Design `docs/superpowers/specs/2026-12-04-task-sparsamer-design.md`) bearbeitet der Task **einen Auftrag pro Lauf** (vorher seit 30.11.2026 alle in einem Lauf): Auswahl (zuerst `first`, sonst der älteste), Reservieren in einem Schreiben, einmal Zurücklesen, einmal Eigentum vor dem ersten Schreiben des Ergebnisses, Recherche mit Richtwerten und «Qualität geht vor». Die App startet beim Abarbeiten Lauf um Lauf (`src/queue-drain.js`: 20 s Ruhe, Obergrenze offen + 3, höchstens 40; Folgestart mit `fire({ force: true })` in `src/queue-run.js`).
 
 ## Prüfung 6 (30.11.2026)
 

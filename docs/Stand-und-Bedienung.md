@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 3.12.2026 (zuletzt: eigene Unterlagen mit Bildern und Abzweigungen prüfen, PR 110). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR 123). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -239,7 +239,9 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 
 ## Recherche und Warteschlange
 
-- «Gründlich recherchieren», «Nur Probleme und Praxis prüfen» und ein neuer Auftrag aus Website oder PDF **starten den geplanten Task sofort**.
+- «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», Unterlage prüfen und ein neuer Auftrag aus Website oder PDF **starten den geplanten Task sofort** und geben diesem Auftrag Vorrang («Als Nächstes an der Reihe»). Ebenso «Jetzt starten» und der Klick auf «Wartet – …» in der Lektion.
+- **Ein Auftrag pro Lauf (seit 4.12.2026, PR 123):** Jeder Lauf des Tasks erledigt genau einen Auftrag: zuerst einen mit Vorrang (den jüngsten), sonst den ältesten. Andere wartende Aufträge bleiben liegen, bis du «Jetzt abarbeiten» drückst; bei «Automatisch» erledigt jeder geplante Lauf einen Auftrag.
+- Der Task recherchiert mit Richtwerten (normal 6 Suchen und 5 Seiten, lang 10/8, Prüfen 4/3), sucht aber weiter, bis zum Anderthalbfachen, wenn für eine Kernaussage, «Aktuelle Probleme» oder «In der Praxis» noch ein Beleg fehlt.
 - Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Recherche-Task», und das Fenster kann den Connector «Claude Code Remote» erreichen.
 - Teil-Aktualisierung: Der Task recherchiert nur «Aktuelle Probleme» und «In der Praxis». Schritte, Bilder und Fortschritt bleiben. Das Ergebnis bleibt in der Warteschlange, bis es in der Lektion steht.
 - Die Anzeige «nächster Lauf» stimmt auch in den Nächten der Zeitumstellung.
@@ -313,19 +315,19 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 ## Alle Lektionen erneuern (30.11.2026)
 
 Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit bekommen bestehende Lektionen neue Funktionen (Merksätze, Animationen, Videos, Produktnamen). Beide Wege fragen vor dem Start nach.
-- **Über die Warteschlange:** Claude-Wissen und recherchierte Lektionen als «Gründlich recherchieren» bzw. «Aktualisieren»; der Task startet sofort und recherchiert seit 30.11.2026 **alle wartenden Einträge in einem Lauf**, einen nach dem anderen (vorher höchstens 5 pro Lauf). Das braucht viel Claude-Kontingent; ist es aufgebraucht, scheitert der Lauf und der nächste macht weiter. Sprache je Lektion.
+- **Über die Warteschlange:** Claude-Wissen und recherchierte Lektionen als «Gründlich recherchieren» bzw. «Aktualisieren»; seit 4.12.2026 startet die App das Abarbeiten: **ein Auftrag pro Lauf, Lauf um Lauf**, solange das Fenster offen ist (wie «Jetzt abarbeiten»). Das braucht viel Claude-Kontingent; den Rest arbeitet «Jetzt abarbeiten» ab. Sprache je Lektion.
 - **Sofort in diesem Fenster:** nur Schnellversionen aus Claude-Wissen, nacheinander, solange das Fenster offen ist; braucht das Claude-Kontingent. Vor dem Erzeugen und vor dem Speichern wird jede Lektion frisch geprüft: gelöscht, anderswo geändert, neue Bilder oder inzwischen recherchiert → übersprungen. «Nach dieser Lektion aufhören»; ein Limit beendet den Lauf. Der Lauf übersteht einen Wechsel der Ansicht; ein zweiter ist solange gesperrt.
 - Nie erneuert: Lektionen mit eigenen Bildern oder eigenen Abzweigungen (seit Prüfung 13, 2.12.2026), aus eigenen Unterlagen oder Websites, gerade entstehende und schon wartende. Seit diesem Stand hat auch die einzelne Lektion aus einer Unterlage oder Website kein «Gründlich recherchieren» mehr.
 - Gesehene Schritte beginnen neu, der Kartenstand bleibt.
 
 
-## Warteschlange: «Jetzt abarbeiten» (30.11.2026)
+## Warteschlange: «Jetzt abarbeiten» (30.11.2026, seit 4.12.2026 Lauf um Lauf)
 
-- Der geplante Task bearbeitet alle offenen Einträge in einem Lauf. Bricht ein Lauf vorher ab (Limit, Länge), startet die App ihn erneut, solange das Fenster offen ist und noch etwas offen ist.
-- Während des Abarbeitens heisst der Knopf «Abarbeiten anhalten». Ein Lauf ohne Fortschritt beendet das Abarbeiten mit einer Meldung; am Schluss steht «abgearbeitet», bei Fehlern mit deren Anzahl.
+- Seit 4.12.2026 erledigt jeder Lauf einen Auftrag. «Jetzt abarbeiten» startet Lauf um Lauf: Der nächste startet rund 20 Sekunden, nachdem der letzte seinen Auftrag erledigt hat und nichts mehr «in Arbeit» ist; nie zwei gleichzeitig aus einem Fenster (ohne sichtbares «in Arbeit» wartet es 90 Sekunden; hat inzwischen ein Einzelstart einen Lauf ausgelöst, wartet es dessen Sperrzeit ab). Stand: «Arbeitet ab: Auftrag 2 von 5. Lass dieses Fenster offen, bis alles erledigt ist.»
+- Während des Abarbeitens heisst der Knopf «Abarbeiten anhalten» («Der Auftrag, der gerade läuft, wird noch fertig; die übrigen warten.»). Ein Lauf ohne Fortschritt beendet das Abarbeiten mit einer Meldung; am Schluss steht «abgearbeitet», bei Fehlern mit deren Anzahl.
 - Scheitert der Task am Nutzungslimit des Kontos, bleibt alles in der Warteschlange stehen, bis das Limit wieder frei ist.
-- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt immer den ältesten noch offenen Eintrag (seit 1.12.2026 zuerst Aufträge mit Vorrang aus einer Lektion) und überspringt, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (z. B. zwei Starts von Hand oder ein automatischer und einer von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
-- Arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab. Ein Eintrag, der gut 45 Minuten ohne jede Änderung auf «in Arbeit» hängt, blockiert nicht (siehe «Änderungen vom 1.12.2026»). Höchstens 10 Startversuche je Klick. Ein hängender Start gilt nach 20 Sekunden als unklar.
+- Der Task legt keine neuen Aufträge an und ändert bei Einträgen nur die Felder zum Stand (Sicherheit, Prüfung 6). Er nimmt den Auftrag mit Vorrang (den jüngsten), sonst den ältesten noch offenen, und lässt liegen, was ein anderer Lauf gerade bearbeitet; so stören sich zwei Läufe (z. B. zwei Starts von Hand oder ein automatischer und einer von Hand) nicht. Vor dem Speichern prüft er, ob die Lektion inzwischen gelöscht wurde.
+- Arbeitet schon ein Lauf, startet «Jetzt abarbeiten» keinen zweiten, sondern wartet ihn ab. Ein Eintrag, der gut 45 Minuten ohne jede Änderung auf «in Arbeit» hängt, blockiert nicht (siehe «Änderungen vom 1.12.2026»). Höchstens so viele Startversuche wie beim Klick offene Aufträge plus 3, höchstens 40 (vorher 10). Ein hängender Start gilt nach 20 Sekunden als unklar.
 - Ist das Fenster geschlossen, macht erst der nächste reguläre Lauf weiter.
 
 ## Task-ID je Gerät (Prüfung 6)
@@ -339,7 +341,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Damit b
 - «Neu erzeugen» speichert nicht über eine inzwischen geänderte oder gelöschte Lektion und startet nicht, solange für die Lektion eine Recherche oder Prüfung wartet.
 - Beim Schrittwechsel springt der Tastaturfokus auf den Schritttitel statt an den Seitenanfang. In der Pause geändertes Sprechtempo gilt danach.
 - «Bestätigen» der Task-ID zeigt die bisherige und die neue ID nebeneinander. PDFs höchstens 50 MB und 500 Seiten. Sicherungen höchstens 2000 Lektionen, 10000 Verbindungen, 2000 Extras.
-- Der Task bearbeitet Website- und PDF-Einträge zuletzt.
+- Der Task bearbeitet Website- und PDF-Einträge zuletzt (bis 3.12.2026; seit 4.12.2026 ein Auftrag pro Lauf, die Regel entfällt).
 
 ## Erzählmodus, Quellen und Änderungen seit 30.11.2026
 
