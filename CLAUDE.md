@@ -66,6 +66,6 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 
 - Antworten kurz, Deutsch, Schweizer Schreibweise, strukturiert.
 - **Nur Wichtiges melden (Entscheid Guy, 4.12.2026), gilt für Chat, Cowork und Claude Code:** keine Zwischenberichte, kein Erzählen der Schritte, keine Wiederholung von Bekanntem. Gemeldet werden nur Ergebnisse, Entscheide, die Guy treffen muss, Fragen und Probleme. Ziel: keine Tokens verschwenden.
-- **Einstiegstexte** (für einen neuen Chat oder Claude Code) immer in einem Codeblock, damit Guy sie sofort kopieren kann.
+- **Einstiegstexte und alle Anweisungen an Claude Code** (auch für einen neuen Chat) immer in einem Codeblock, damit Guy sie sofort kopieren kann.
 - Fertige Ergebnisse statt Zwischenberichte; am Schluss sagen, was veröffentlicht und dokumentiert ist.
 - Entscheide, die sich nicht rückgängig machen lassen oder Kontingent kosten, vorher fragen.
