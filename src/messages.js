@@ -2,6 +2,8 @@
 export const SOURCE_LABEL = { claude: "Claude-Wissen", document: "eigene Unterlage", website: "Website", research: "Recherche" };
 export const VOICE_LABEL = { claude: "Claude-Stimme", system: "Eingebaute Stimme", off: "Ohne Stimme" };
 export const CLAUDE_VOICE_LABEL = { buttery: "Weich (Standard)", airy: "Luftig", glassy: "Klar", rounded: "Rund" }; // Stimmen der Claude-Stimme
+// Probehören abgelehnt (Punkt 7d): der Hinweis nennt die Stimme.
+export const probeText = (v) => (CLAUDE_VOICE_LABEL[v] ? `Die Claude-Stimme «${CLAUDE_VOICE_LABEL[v]}» ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.` : "Die Claude-Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.");
 export const MESSAGES = {
   no_sample: "Erzeugen ist hier nicht möglich. Öffne die App in Claude.",
   rate_limited: "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",

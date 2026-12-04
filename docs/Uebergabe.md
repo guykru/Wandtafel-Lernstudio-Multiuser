@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, PR 135 (Paket offene Punkte) zusammengeführt, noch nicht veröffentlicht. Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,12 +16,17 @@ Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentli
 
 ## Stand
 
-- `main` nach PR 132 (Änderungsprüfung eingeschaltet, Abnahme bestanden). Veröffentlicht ist Version `1796399509-b6b2` (PR 132).
-- Tests: 2030 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
+- `main` nach PR 135 (Paket offene Punkte). Veröffentlicht ist Version `1796399509-b6b2` (PR 132); PR 135 wartet auf Veröffentlichung.
+- Tests: 2058 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5, Text von PR 129 (seit 4.12.2026).
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
+
+- **PR 135 (Paket offene Punkte), zusammengeführt am 4.12.2026, noch nicht veröffentlicht.** Tests: 2058 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen.
+  - **Geänderte App-Dateien:** `src/app.js`, `src/cards-view.js`, `src/cards.js`, `src/i18n-en.js`, `src/lesson-head.js`, `src/lesson-view.js`, `src/messages.js`, `src/mixed-view.js`, `src/player.js`, `src/queue-drain.js`, `src/renew-policy.js`, `src/research-progress.js`, `src/round.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/sync.js`, `src/voice.js`, `styles.css`.
+  - **Reihenfolge:** (1) Geplanten Task `trig_01SsHqvTyHF6WwJgvdBoimss` auf den neuen Text umstellen: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07` (identisch mit `task/queue-prompt.md` bis auf den Slug), **Modell Opus 5.5 mitgeben** (`claude-opus-5-5`), Zeitplan «Nur von Hand» unverändert. Neu im Text: «What's new»/Release Notes/Known issues ersetzt bei mehr als 5 Quellen die fünfte (Punkt 2); «watch» 1 Suche und 3 Seiten (Punkt 5). (2) App veröffentlichen (Dateien oben). `IF_CHANGED` bleibt `true`.
+  - **Nach dem Veröffentlichen ansehen (Guy):** Abzeichen «Neu geschrieben am …» nach einem «geändert»; «Trotzdem neu schreiben» an einem späteren Tag; gezielter Start während «Jetzt abarbeiten»; Pause hält den Ablauf; Karten, Wiederholen, Runde, Probehören.
 
 - **PR 132 (Schalter `IF_CHANGED = true`)** am 4.12.2026 aus einem Chat veröffentlicht (Version `1796399509-b6b2`): nur `src/renew-policy.js`. Tests: 2030 grün, 0 übersprungen, zwei volle Läufe; Lint sauber. **Erneute Abnahme bestanden** (Einzelheiten «Neuerungen 3», PR 132); Schalter bleibt an. Testlektion «Azure AD Connect (Testlektion)» bleibt auf der Wandtafel, Guy kann sie löschen.
 - **PR 129 (Änderungsprüfung untersucht und geschärft), am 4.12.2026 aus einem Chat veröffentlicht (Version `1796399137-5a3c`); geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5, «Nur von Hand»). Erneute Abnahme mit PR 132 bestanden.** Geänderte App-Datei: nur `src/store.js` (`git diff --name-only 74d9bce..<Merge von PR 129> -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: 2020 grün, 10 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. `IF_CHANGED` bleibt `false`.
@@ -55,7 +60,9 @@ Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentli
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Auftrag an Claude Code: Paket offene Punkte (4.12.2026)
+## Erledigt: Paket offene Punkte (PR 135, 4.12.2026; Auftrag Guy an Claude Code)
+
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Paket offene Punkte». Mockups: `docs/mockups/paket-offene-punkte/` (von Guy freigegeben). Unabhängiger Prüfer: 7 Befunde und 1 Folgefehler, alle mit Test behoben, Nachprüfung ohne offene Befunde. Veröffentlichen steht unter «Zu veröffentlichen». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Claude Code übernimmt. Entscheid Guy zu allen offenen Punkten: «alle wie empfohlen» (Liste unten).
 
@@ -166,23 +173,23 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 ## Offene Punkte für Guy
 
-- **Entscheid Guy 4.12.2026: alle Punkte unten wie empfohlen** (siehe «Auftrag an Claude Code: Paket offene Punkte»). Noch bei Guy: vier Claude-Stimmen probehören; Testlektionen «Azure AD Connect» und «Windows Virtual Desktop» löschen.
-- **Grund bei «geändert» geht verloren (Abnahme PR 132):** Die offene App räumt erledigte Einträge auch ohne Neuladen weg; `result.changed` war nach Fall (c) nicht mehr lesbar. Vorschlag: den Grund beim Übernehmen an die Lektion hängen (z. B. `changedReason`, im Kopf «neu geschrieben am …, weil …» oder nur in der Sicherung). Entscheid offen.
-- **Änderungsprüfung (PR 129) – Entscheid Guy 4.12.2026 («wie empfohlen»):** Lesart «am selben Ort» bleibt; Hinweis nur im Suchtreffer bleibt so; «What's new» immer unter den 5 Quellen: erst nach der Abnahme (offen); Scaling-Plan-Lektion nicht für die Abnahme verwendet. Ursprüngliche Meldung:
+- **Entscheid Guy 4.12.2026: alle Punkte unten wie empfohlen; umgesetzt mit PR 135** (siehe «Erledigt: Paket offene Punkte»). Die Punkte unten sind damit erledigt oder als «so lassen» entschieden; sie bleiben als Nachweis stehen. Noch bei Guy: vier Claude-Stimmen probehören; Testlektionen «Azure AD Connect» und «Windows Virtual Desktop» löschen.
+- **Erledigt (PR 135): Grund bei «geändert» geht verloren (Abnahme PR 132):** Die offene App räumt erledigte Einträge auch ohne Neuladen weg; `result.changed` war nach Fall (c) nicht mehr lesbar. Vorschlag: den Grund beim Übernehmen an die Lektion hängen (z. B. `changedReason`, im Kopf «neu geschrieben am …, weil …» oder nur in der Sicherung). Entscheid offen.
+- **Änderungsprüfung (PR 129) – Entscheid Guy 4.12.2026 («wie empfohlen»):** Lesart «am selben Ort» bleibt; Hinweis nur im Suchtreffer bleibt so; «What's new» immer unter den 5 Quellen: erledigt mit PR 135; Scaling-Plan-Lektion nicht für die Abnahme verwendet. Ursprüngliche Meldung:
   - **Lesart «am selben Ort»:** Der Task zählt eine Seite unter einem neuen Pfad als «am selben Ort», wenn dort derselbe Artikel mit demselben Titel zum selben Produkt steht (Microsoft Learn verschiebt Seiten so, z. B. `autoscale-scaling-plan` → `autoscale-create-assign-scaling-plan`). Das ist eine Lesart von Bedingung (1), keine neue Regel; ob der Inhalt noch stimmt, prüft weiterhin Bedingung (2). Einverstanden, oder soll jeder neue Pfad «geändert» bedeuten (dann endet eine solche Lektion immer neu geschrieben)?
   - **Hinweis nur im Suchtreffer:** Bis zum Urteil darf der Task keine weitere Seite abrufen. Ein Hinweis auf eine Änderung, der nur im Ausschnitt eines Suchtreffers einer unzulässigen Seite steht (in der Nachstellung: eine Drittseite behauptete «Dynamic autoscaling ist allgemein verfügbar», Microsoft sagt «Preview»), ist kein Anlass. Steht er auf einer Herstellerseite, gilt er als Anlass («geändert»).
   - **Sechste Quelle:** Bei mehr als 5 Quellen prüft der Task die ersten 5; im Fall A blieb so «What's new» ungelesen. Soll eine Seite «What's new» oder «Release Notes» unter den gespeicherten Quellen immer dabei sein (innerhalb der 5)?
   - **Fall A möglicherweise selbst veraltet:** Die Lektion «Azure Virtual Desktop Scaling Plan» nennt Dynamic Autoscale «Preview». Ein Microsoft-Blog (Tech Community, 8.7.2026) meldet «Enhanced host pool management … generally available» mit Dynamic Autoscale; Microsoft Learn (Stand 4.11.2026) sagt weiterhin «preview». Ein Nachstellungslauf fand den Blog und urteilte darum zu Recht «geändert». Für die Abnahme eine andere frische Lektion als Fall (a) nehmen, oder bei Fall A «geändert» mit diesem Grund als richtig werten.
   - **Zwei Läufe gleichzeitig:** Fall A lief noch, als Fall B startete (beide über «Aktualisieren» mit `first`). Siehe offene Frage zu PR 123 («Gezielte Starts während «Jetzt abarbeiten»»).
 
-- **Erneuern sparsamer (PR 126), vom Design nicht geregelt oder knapp darüber – bitte entscheiden:**
+- **Erneuern sparsamer (PR 126) – entschieden 4.12.2026: «Trotzdem neu schreiben» erledigt mit PR 135, alles übrige bleibt so.** Ursprüngliche Meldung:
   - **Task-Text strenger als das Design** (Befund des Prüfers; nur Verschärfungen, nichts gelockert): geprüft werden die Quellen der Schritte (ohne Prüf-Quellen), bei mehr als 5 die ersten 5 in `sources` (eindeutig; «die wichtigsten» liesse sich nicht bestimmen); ein gescheiterter Abruf zählt als «nicht erreichbar» (also «geändert»); mindestens 1 Suche (das Design sagt nur «höchstens 2»). Einverstanden?
   - **«Unverändert» behält mehr als «Nur Probleme und Praxis prüfen»:** Bringt das Ergebnis weniger als 2 Voraussetzungen oder häufige Fehler, bleiben die bisherigen; ohne neue Probleme bleiben die bisherigen «Aktuelle Probleme» (sonst hätten 2 Suchen eine gute Lektion ausgedünnt). Ein inzwischen gelöstes Problem kann so stehen bleiben, bis die Lektion neu geschrieben wird.
   - **«Trotzdem neu schreiben»** erscheint direkt nach der Prüfung und zusätzlich, wenn die Lektion am Tag der Prüfung geöffnet wird (sonst wäre der Knopf nach «Auf Stand bringen» oder bei geschlossener Lektion nie zu sehen). Danach schreibt «Aktualisieren» wieder mit Änderungsprüfung; ganz neu nur über den Knopf oder «Alle Lektionen erneuern → Neu schreiben». Vorschlag des Prüfers: den Knopf zeigen, solange «geprüft am …, unverändert» im Kopf steht (nicht nur am Tag der Prüfung). Gewünscht?
   - **Dialog «Wozu?» knapp über der Skizze:** Er nennt neben «kürzlich geprüft», «ohne Recherche» und «mit eigenen Bildern» auch «ohne Hersteller- oder Wissenschaftsquelle», «aus eigenen Unterlagen oder Websites», «mit eigenen Abzweigungen», «schon in der Warteschlange» und «entsteht gerade» (je nur, wenn es vorkommt). Er ist kein eigenes Fenster, sondern Teil des Kastens in den Einstellungen; darum gibt es kein [Abbrechen], «Prüfen» legt die Aufträge direkt an.
   - **Verbrauchsanzeige:** Die Summe «ca. Tokens» wird aus den Gesamtzeichen gerechnet und kann um 1 k von der Summe der gerundeten Zeilen abweichen. Eine Frage zählt zweimal (erst «Tafel-Antwort», dann «Frage»): so ruft die App Claude tatsächlich auf.
 
-- **Recherche-Task sparsamer (PR 123), vom Design nicht geregelt oder im Widerspruch – bitte entscheiden:**
+- **Recherche-Task sparsamer (PR 123) – entschieden 4.12.2026: Richtwert Videos und gezielte Starts erledigt mit PR 135, alles übrige bleibt so.** Ursprüngliche Meldung:
   - **Richtwert für Videos zu knapp:** «watch» erlaubt bis zu 3 Links, die der Task geöffnet hat; der Richtwert ist 1 Suche und 2 Seiten, und «Qualität geht vor» gilt dafür nicht. So sind meist höchstens 2 Links möglich. Vorschlag des Prüfers: 3 Seiten für «watch». Nicht geändert (andere Richtwerte sind nicht offen).
   - **«Alle Lektionen erneuern → Sofort»:** Das Design nennt diesen Weg für «Lauf um Lauf». «Sofort» erzeugt aber Schnellversionen im Fenster, ohne Task. Umgesetzt ist es darum bei «Über die Warteschlange» (startet das Abarbeiten statt eines einzelnen Laufs; die Rückfrage sagt «ein Auftrag pro Lauf»).
   - **Gezielte Starts während «Jetzt abarbeiten»:** «Gründlich recherchieren» u. ä. starten wie bisher sofort einen eigenen Lauf, auch wenn das Abarbeiten gerade einen Lauf hat. Zwei Läufe gleichzeitig sind dann möglich (aus zwei verschiedenen Auslösern); das Eigentums-Protokoll verhindert doppeltes Schreiben. Das Abarbeiten selbst startet nie einen zweiten. Soll ein gezielter Start während des Abarbeitens nur Vorrang setzen und keinen Lauf starten?
@@ -190,7 +197,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
   - **Task-Text kaum kürzer** (36 819 statt 36 823 Zeichen): Die neuen Budget-Regeln und die Schutzsätze brauchen Platz. Die Einsparung kommt aus einem Auftrag pro Lauf (leerer Verlauf) und weniger Lese-Aufrufen; sie zeigt erst die Abnahme. Dafür liest jeder Lauf den Task-Text neu.
   - **Restrisiko:** Braucht ein Lauf mehr als rund 3,5 Minuten, bis er sichtbar reserviert, und hat inzwischen ein anderer Lauf einen Auftrag erledigt, kann das Abarbeiten einen zweiten Lauf starten (Eigentums-Protokoll schützt).
 
-- **Rahmen, Teil 3 (PR 120), vom Design nicht geregelt oder im Widerspruch – bitte entscheiden:**
+- **Rahmen, Teil 3 (PR 120) – entschieden 4.12.2026: alle Grenzfälle bleiben so.** Ursprüngliche Meldung:
   - **Kästen rücken doch weiter als 26 px:** Ein zentrierter Reiter braucht rund 12 px über und unter der Linie. Er darf die äussere Beschriftung und die Kästen nicht berühren. Darum rückt die innere Linie unter die äussere Beschriftung, der Inhalt unter den Reiter (wie im Mockup, dort Kasten bei y 58). Das Design sagt «dafür rückt nichts nach unten», der Auftrag verlangt Kästen «mindestens so hoch wie nach einmaligem Rücken» (80 px). Gebaut: doppelter Fall 56 px (vorher 48), drei Ebenen 30 px (vorher 16), vier Ebenen 4 px, fünf Ebenen negativ (vorher −16). Mehr Höhe geht nur, wenn der Reiter neben der äusseren Beschriftung steht oder die Zeile wächst.
   - **Symbol in niedrigen Kästen:** Passt es nicht, wird es kleiner (unter 16 px entfällt es), statt über den Kasten zu ragen. Betrifft auch bestehende Lektionen mit B (Kästen 80 px): zweizeiliger Name ohne Unterzeile 24 statt 30 px; zweizeiliger Name mit Unterzeile ohne Symbol (vorher stand die Unterzeile unter dem Kasten).
   - **Geschwister-Rahmen ungleich:** Liegt nur einer von zwei inneren Rahmen unter der äusseren Beschriftung, rückt nur seine Linie; die Kästen derselben Reihe sind dann verschieden hoch (z. B. 56 und 68 px).
@@ -200,7 +207,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
   - **Kreuzende Rahmen:** Zwei Reiter können auf derselben Linie stehen (ohne Überlappung); der Halo unterbricht dort auch die fremde Linie.
   - **Symbole und Texte** zählen für die Pfeilbeschriftung mit der ganzen Zelle; sie weicht darum öfter aus als nötig.
 
-- **Rahmen, Teil 2 (PR 117):** «Doppeltes B» und «Pfeilbeschriftung auf Kästen» mit PR 120 umgesetzt (siehe oben). Entscheid Guy 3.12.2026 (Mockup Teil 3): «Doppeltes B» und «Pfeilbeschriftung auf Kästen» setzt der Auftrag «Rahmen, Teil 3» um; «Pfeile hinter gefüllten Kästen» bleibt so; die übrigen Punkte bleiben offen. Ursprüngliche Meldung:
+- **Rahmen, Teil 2 (PR 117):** «Doppeltes B» und «Pfeilbeschriftung auf Kästen» mit PR 120 umgesetzt (siehe oben). Entscheid Guy 3.12.2026 (Mockup Teil 3): «Doppeltes B» und «Pfeilbeschriftung auf Kästen» setzt der Auftrag «Rahmen, Teil 3» um; «Pfeile hinter gefüllten Kästen» bleibt so; die übrigen Punkte bleiben so (Entscheid 4.12.2026). Ursprüngliche Meldung:
   - **Doppeltes B macht Kästen niedrig:** Braucht der äussere Rahmen B und danach auch der innere (beide beginnen oben links, keine Lücke), stehen zwei Beschriftungen übereinander. Die Kästen der obersten Reihe werden dann 48 statt 80 px hoch; Symbol und Unterzeile ragen hinaus und das Symbol kann die innere Beschriftung berühren. Bei drei Ebenen nur noch 16 px. Möglich: Mindesthöhe (dann Beschriftung kürzen oder daneben), oder die Zeile wächst.
   - **Ab drei inneren Ebenen an derselben Kante** wird der Abstand der Linien kleiner als 3 px (6/K; bei vier Ebenen 2 px), der innerste Rahmen kann sehr niedrig werden.
   - **Pfeile hinter gefüllten Kästen:** Pfeile liegen jetzt zuunterst. Läuft ein Pfeil durch einen anderen Kasten (modern, slate, paper), verdeckt dessen Füllung das Stück; a→c sieht dann wie a→b und b→c aus. Vorher lag der Pfeil über dem Kasten.
@@ -216,7 +223,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
   - **Linien gleich beginnender Rahmen fallen zusammen** (beide 8 px ausserhalb derselben Zelle).
   - **Teilweise im Rahmen:** Ein Kasten, der nur teilweise waagrecht im Rahmen liegt, gilt als Hindernis und rückt in B mit.
 
-- **Eigene Unterlagen prüfen (PR 104), nicht im Design geregelt, so umgesetzt – bitte bestätigen oder ändern:**
+- **Eigene Unterlagen prüfen (PR 104) – bestätigt 4.12.2026, bleibt so:**
   - Ausgeblendete Stellen bleiben im Kopf sichtbar («(ausgeblendet)», «Wieder einblenden») und zählen in «N Stellen veraltet» mit; Schrittliste, Kasten, Spickzettel und Wandtafel («N veraltet») lassen sie weg.
   - Datum im Abzeichen im Format der App («geprüft am 03.12.2026»).
   - Der Auftrag trägt kein `topic`; die Warteschlange zeigt «Unterlage prüfen: <Titel>» aus der Lektion auf dem Gerät.
@@ -225,9 +232,9 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 - Diese Abschnitte («Hinweise für Prüfungen», «Offene Punkte für Guy») fielen am 3.12.2026 mit «Übergabe: PR 98 veröffentlicht» weg, wohl versehentlich; mit Prüfung 16 (PR 102) unverändert wiederhergestellt.
 
-- **Pause und Ablauf am Schrittende (Prüfung 15):** Die Pause hält den wandernden Punkt am Schrittende nicht an (so seit Prüfung 8 gewollt), die Kreide schon. Soll auch der Ablauf anhalten?
+- **Erledigt (PR 135): Pause und Ablauf am Schrittende (Prüfung 15):** Die Pause hält den wandernden Punkt am Schrittende nicht an (so seit Prüfung 8 gewollt), die Kreide schon. Soll auch der Ablauf anhalten?
 
-- **Abschlusskarte:** Der Text heisst jetzt «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder», weil neue Karten im Modus «Lernen» sofort fällig sind. Sollen neue Karten wirklich erst ab morgen kommen, wäre das eine Änderung des Verhaltens: Entscheid offen.
+- **Abschlusskarte:** Der Text heisst jetzt «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder», weil neue Karten im Modus «Lernen» sofort fällig sind. Sollen neue Karten wirklich erst ab morgen kommen, wäre das eine Änderung des Verhaltens: Entschieden 4.12.2026: bleibt so.
 - **Schmale Fenster:** Der Rahmen der Tafel folgt neu der Kreide (statt sofort zum Ziel zu rollen). Im Browser gemessen, auf einem echten iPad oder Handy noch nicht angesehen.
 - **Claude-Stimme probehören:** Welche der vier Stimmen (Weich, Luftig, Klar, Rund) Deutsch ohne englischen Akzent liest, entscheidet Guy nach dem Veröffentlichen in Einstellungen → «Stimme und Wiedergabe». Liest keine akzentfrei, wäre der verworfene Schalter «Deutsche Lektionen mit der eingebauten Stimme» der nächste Weg (Mockup: https://claude.ai/artifact/HKoRPNkbEDXpLoVvsZxe6K, Fassung 1).
 - Mockup-Artefakte «Mockup Erklärtext» und «Mockup Recherche-Task in den Einstellungen» am 4.12.2026 gelöscht (Entscheid Guy).

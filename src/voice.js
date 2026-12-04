@@ -299,7 +299,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
               if (code === "upstream_error" && !retried) { retried = true; note(r, code, "retried"); continue; } // kurzer Aussetzer: ein zweiter Versuch
               // Unser Text passt nicht: dieser Schritt läuft still weiter, der Text steht auf dem Bildschirm.
               // Probehören: jeder dieser Fehler endet gleich, mit dem Hinweis fürs Probehören (Prüfung 16: vorher bei invalid_argument der Hinweis einer Lektion)
-              if (probe) { note(r, code, "halted"); onNotice("probe", {}); return halt(); }
+              if (probe) { note(r, code, "halted"); onNotice("probe", { voice: who }); return halt(); } // der Hinweis nennt die Stimme (Punkt 7d)
               if (code === "invalid_argument") { note(r, code, "silent"); onNotice(code, {}); m = "off"; break; }
               // Limit oder Ausfall: Die gewählte Stimme wird ohne ausdrückliche Einstellung nie durch die eingebaute ersetzt.
               const waitMs = Number.isFinite(r.retryAfterMs) && r.retryAfterMs > 0 ? r.retryAfterMs : 0;

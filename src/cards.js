@@ -24,6 +24,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   const card = mk("button", "card"); card.type = "button";
   const face = mk("span"); face.setAttribute("translate", "no"); card.appendChild(face); // nur der Kartentext bleibt unübersetzt, der Vorsatz im aria-label nicht
   const count = mk("span", "count");
+  const nextMsg = mk("p", "msg review-next"); nextMsg.setAttribute("role", "status");
   const live = announcer(doc); // sagt Vorleseprogrammen die gezeigte Seite an (Prüfung 16: der Fokus bleibt auf der Karte, nur ihr Name änderte sich)
   const bar = mk("div", "controls");
   const btn = (label, fn) => { const b = mk("button", "", label); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; };
@@ -38,11 +39,12 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     reveal.hidden = back;
     hint.hidden = back;
     typed.hidden = back;
-    if (back) compare(); else { compareBox.hidden = true; }
+    if (back) { compare(); if (nextMsg.textContent && reveal.hidden) nextMsg.textContent = ""; } else { compareBox.hidden = true; }
   };
   const answer = (ok) => {
     const i = queue.shift();
-    onRate(i, ok);
+    const due = onRate(i, ok);
+    nextMsg.textContent = ok ? whenBack(due) : ""; // nach «Gewusst»: wann die Karte wiederkommt (Punkt 7b), ohne Bewegung
     if (!ok) queue.push(i); // kommt in dieser Runde nochmals
     back = false; typed.value = "";
     if (!queue.length) { finish(); return; }
@@ -82,7 +84,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     else if (k === "g" && back) { ev.preventDefault(); known.click(); }
     else if (k === "n" && back) { ev.preventDefault(); again.click(); }
   });
-  el.append(card, typed, compareBox, hint, bar, keys, live.el);
+  el.append(nextMsg, card, typed, compareBox, hint, bar, keys, live.el);
   show();
 }
 
@@ -111,12 +113,13 @@ export function renderCards(el, cards, { speak } = {}) {
     card.lang = face.lang = side().language || "de";
     card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
     count.textContent = `Karte ${i + 1} von ${list.length}`;
+    prevBtn.setAttribute("aria-disabled", i === 0 ? "true" : "false"); nextBtn.setAttribute("aria-disabled", i >= list.length - 1 ? "true" : "false"); // an den Enden gesperrt, der Fokus bleibt (Punkt 7a)
     if (shown) live.say(back, side(), count.textContent); shown = true; // beim ersten Zeigen nichts ansagen
   };
   const live = announcer(doc); let shown = false;
   card.addEventListener("click", () => { back = !back; show(); });
-  mk("Zurück", () => { if (i > 0) { i--; back = false; show(); } });
-  mk("Weiter", () => { if (i < list.length - 1) { i++; back = false; show(); } });
+  const prevBtn = mk("Zurück", () => { if (i > 0) { i--; back = false; show(); } });
+  const nextBtn = mk("Weiter", () => { if (i < list.length - 1) { i++; back = false; show(); } });
   if (speak) mk("Vorlesen", () => speak({ text: side().text, language: side().language || "de" }));
   bar.appendChild(count);
   el.appendChild(card); el.appendChild(bar); el.appendChild(live.el);
@@ -132,4 +135,13 @@ function announcer(doc) {
     el.replaceChildren(...(where ? [span(where), doc.createTextNode(" ")] : []), span(back ? "Rückseite:" : "Vorderseite:"), doc.createTextNode(" "), text);
   };
   return { el, say };
+}
+
+// «Gewusst. Die Karte kommt am Mo, 08.12. wieder.» – due: Termin aus onRate (ISO); ohne gültigen Termin nichts.
+const DAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+function whenBack(due) {
+  const t = Date.parse(typeof due === "string" ? due : "");
+  if (!Number.isFinite(t)) return "";
+  const d = new Date(t), two = (n) => String(n).padStart(2, "0");
+  return `Gewusst. Die Karte kommt am ${DAYS[d.getDay()]}, ${two(d.getDate())}.${two(d.getMonth() + 1)}. wieder.`;
 }

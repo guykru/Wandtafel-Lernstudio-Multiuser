@@ -121,6 +121,17 @@ export async function showSettings(ctx) {
     onclick: () => { jumps.event("«App aktualisieren» gedrückt"); if (reload) reload(); else win.location.reload(); } });
   // Eingebaute Stimmen des Systems (nur wenn das Fenster überhaupt eine hat)
   const hasSystem = voice.available().includes("system");
+  // Probehören (Punkt 7d): während es spielt, heisst der Knopf «Stopp» und daneben steht «spielt …»; «Stopp» hält an.
+  const probeButton = (act, id, run) => {
+    const st = h("span", { id, class: "meta", role: "status" });
+    let on = false;
+    const b = h("button", { type: "button", "data-act": act, text: "Probehören", onclick: () => {
+      if (on) { voice.stop(); return; }
+      on = true; b.textContent = "Stopp"; st.textContent = "spielt …";
+      Promise.resolve().then(run).catch(() => {}).finally(() => { on = false; b.textContent = "Probehören"; st.textContent = ""; });
+    } });
+    return [b, st];
+  };
   let sysSel = null, sysRow = null;
   if (hasSystem) {
     sysSel = h("select", { id: "set-system-voice" });
@@ -137,22 +148,18 @@ export async function showSettings(ctx) {
       offVoices = () => { if (sysSel.isConnected) fill(); };
       win.speechSynthesis.addEventListener("voiceschanged", offVoices);
     } catch { /* Liste bleibt, wie sie ist */ }
-    const preview = h("button", { type: "button", "data-act": "preview-voice", text: "Probehören", onclick: () => {
-      voice.setSystemVoice(sysSel.value);
-      voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" })
-        .then(() => voice.setSystemVoice(state.settings.systemVoice));
-    } });
-    sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview));
+    const [preview, sysState] = probeButton("preview-voice", "system-voice-state", () => { voice.setSystemVoice(sysSel.value);
+      return voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" }).then(() => voice.setSystemVoice(state.settings.systemVoice)); });
+    sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview, sysState));
   }
   // Wahl der Claude-Stimme (Guy, 2.12.2026): vier Stimmen der Plattform; «Probehören» liest immer Deutsch, mit Fachbegriffen.
   let claudeSel = null, claudeRow = null;
   if (voice.available().includes("claude")) {
     claudeSel = h("select", { id: "set-claude-voice" }, ...CLAUDE_VOICES.map((v) => h("option", { value: v, text: CLAUDE_VOICE_LABEL[v] })));
     claudeSel.value = claudeVoiceOf(s.claudeVoice);
-    const hear = h("button", { type: "button", "data-act": "preview-claude-voice", text: "Probehören", onclick: () => {
-      voice.speak([{ text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" }], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate(), probe: true });
-    } });
-    claudeRow = h("label", {}, "Claude-Stimme", h("span", { class: "controls" }, claudeSel, hear));
+    const [hear, hearState] = probeButton("preview-claude-voice", "claude-voice-state", () =>
+      voice.speak([{ text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" }], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate(), probe: true }));
+    claudeRow = h("label", {}, "Claude-Stimme", h("span", { class: "controls" }, claudeSel, hear, hearState));
   }
   // Jede Änderung wird sofort gespeichert (kein Knopf): nacheinander, damit die letzte Eingabe gewinnt.
   let saving = Promise.resolve();

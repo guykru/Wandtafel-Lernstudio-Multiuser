@@ -11,7 +11,7 @@ import { regenPart, takeFlash } from "./lesson-regen.js"; import { keepLang } fr
 import { deleteImages, imageUrl } from "./images.js";
 import { renderSpotEditor } from "./editor.js";
 import { askPart } from "./ask-view.js";
-import { researchButton } from "./research-progress.js"; import { confirmText } from "./renew-policy.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
+import { researchButton } from "./research-progress.js"; import { confirmText, confirmLaterText, shownConfirmed } from "./renew-policy.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
@@ -51,7 +51,7 @@ export function showLesson(ctx) {
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
   const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
-  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed || (lesson.confirmedAt === today() && lesson.confirmedAt > (lesson.asOf ?? ""))) rb.offerRewrite(confirmText(lesson)); // auch am Tag der Prüfung, wenn das Ergebnis bei geschlossener Lektion kam (Prüfer, Befund 5)
+  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed || shownConfirmed(lesson)) rb.offerRewrite(confirmed || lesson.confirmedAt === today() ? confirmText(lesson) : confirmLaterText(lesson)); // auch am Tag der Prüfung (Prüfer, Befund 5) und später, solange der Kopf «unverändert» zeigt (Punkt 4)
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); }; cur.offerRewrite = (t) => { if (onLesson(cur)) rb.offerRewrite(t); };
@@ -437,7 +437,7 @@ export function showLesson(ctx) {
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, pills.age, research), rb.el, verifyDlg.el, voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, old.box, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, pills.age, research), rb.el, verifyDlg.el, voiceHint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, old.box, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),

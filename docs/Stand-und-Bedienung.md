@@ -23,6 +23,8 @@ Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR 123). Dieses Dokument be
 | Entdecken (Standard) | Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern. Keine Lernhilfen. |
 | Lernen | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Landkarte zeigt, was fällig ist. Der Lernbegleiter ist bei Fragen eingeschaltet. Dazu die fünf Lernhilfen (siehe unten). |
 
+Karteikarten (seit PR 135): Beim Durchblättern sind «Zurück» auf der ersten und «Weiter» auf der letzten Karte gesperrt. Beim Wiederholen sagt eine Zeile nach «Gewusst», wann die Karte wiederkommt. In der Fünf-Minuten-Runde bringt «Nochmals» die Karte in derselben Runde wieder.
+
 Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstellungen unter «Lernen». Ein Wechsel gilt sofort, auch bei offener Lektion; ein laufender Selbsttest beginnt dabei neu.
 
 ## Kopfzeile
@@ -130,10 +132,12 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
   - **Satzleiste:** Spulen im selben Schritt und «Schritt wiederholen» lassen den offenen Reiter und «Mehr zu …» stehen. Mit den Pfeiltasten startet erst nach kurzer Ruhe eine Lesung (schont das Kontingent der Claude-Stimme). Vorleseprogramme hören «Satz 2 von 4».
   - **Menü «Mehr»:** liegt bis 760 px Breite über die ganze Breite.
 - **Pause und Wiedergabe:** «Wiedergabe» macht dort weiter, wo pausiert wurde. Nach einer Pause von mehreren Minuten beendet Claude die Lesung; dann beginnt der angehaltene Satz von vorn (die Claude-Stimme kann nicht mitten in einen Satz springen), nicht der ganze Schritt. Pause während der Ablauf-Animation am Schrittende startet den Schritt nicht neu.
+- **Pause im Ablauf (seit PR 135):** Pause während des wandernden Punkts am Schrittende hält ihn an der nächsten Station an; «Wiedergabe» setzt ihn fort.
 - **«Vollbild»:** zeigt nur Tafel, Text und Bedienung und schaltet zusätzlich das Browser-Vollbild ein, wenn das Fenster es erlaubt. Escape oder «Vollbild beenden» beendet beides. War das Browser-Vollbild schon über die Kopfzeile an, bleibt es beim Beenden an.
 - **Tastenkürzel** (nur in der Lektion, nicht in Feldern, Reitern, Menüs und auf der Tafel): Leertaste Wiedergabe/Pause, ← → Schritt zurück/weiter, R Schritt wiederholen, 1–9 zu diesem Schritt (Nummer wie im Inhalt; Abzweigungen wie «2a» zählen nicht mit), F Vollbild, ? Info-Kasten mit dieser Liste. Eine gehaltene Taste zählt bei R, F, ? und Ziffern nur einmal.
 - **Wischen:** Auf Touch-Geräten blättert ein Wisch nach links oder rechts über den Text unter der Tafel zum nächsten oder vorherigen Schritt. Nicht, wenn dabei Text markiert wurde oder der Wisch auf einem Knopf oder Begriff beginnt.
 - **«Gründlich recherchieren»** (bei recherchierten Lektionen «Aktualisieren») steht seit 30.11.2026 als hervorgehobener Knopf in der Kopfzeile der Lektion, nicht mehr im Menü «Mehr». Bei Lektionen mit eigenen Bildern oder eigenen Abzweigungen fehlt er (der Task ersetzt die ganze Lektion; seit Prüfung 16 auch bei Abzweigungen). Ausnahme: eigene Unterlagen, dort ersetzt die Prüfung nichts (siehe «Eigene Unterlage mit der Recherche prüfen»). Er behält die Sprache der Lektion, ebenso «Neu erzeugen». Wartet eine Recherche, lässt sich keine Antwort als Abzweigung anhängen; sie lässt sich als Notiz speichern.
+- **Grund einer Neufassung (seit 4.12.2026, PR 135):** Hat die Änderungsprüfung die Lektion neu geschrieben, steht im Kopf «Neu geschrieben am … · N Gründe» (aufklappbar): je Grund die bisherige Aussage, was die Quelle heute sagt, und ein Link. Nicht vorgelesen. **«Trotzdem neu schreiben»** bleibt sichtbar, solange im Kopf «geprüft am …, unverändert» steht, auch an späteren Tagen.
 - **Menü «Mehr»:** Stimme, Sprechtempo, «Ablauf abspielen», «Gesamtbild zeigen», «Nur Probleme und Praxis prüfen» (nicht bei «nicht belegten» Lektionen: dort hilft «Gründlich recherchieren»), «Neu erzeugen», «Am Stück anhören», «Spickzettel», Karteikarten. Nach einer Aktion bleibt der Fokus beim Menü.
 - **Reiter unter der Tafel:**
 
@@ -240,6 +244,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 ## Recherche und Warteschlange
 
 - «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», Unterlage prüfen und ein neuer Auftrag aus Website oder PDF **starten den geplanten Task sofort** und geben diesem Auftrag Vorrang («Als Nächstes an der Reihe»). Ebenso «Jetzt starten» und der Klick auf «Wartet – …» in der Lektion.
+- **Während «Jetzt abarbeiten» (seit PR 135):** Diese gezielten Starts starten keinen eigenen Lauf; der Auftrag bekommt Vorrang und kommt als Nächstes dran («Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon.»).
 - **Ein Auftrag pro Lauf (seit 4.12.2026, PR 123):** Jeder Lauf des Tasks erledigt genau einen Auftrag: zuerst einen mit Vorrang (den jüngsten), sonst den ältesten. Andere wartende Aufträge bleiben liegen, bis du «Jetzt abarbeiten» drückst; bei «Automatisch» erledigt jeder geplante Lauf einen Auftrag.
 - Der Task recherchiert mit Richtwerten (normal 6 Suchen und 5 Seiten, lang 10/8, Prüfen 4/3), sucht aber weiter, bis zum Anderthalbfachen, wenn für eine Kernaussage, «Aktuelle Probleme» oder «In der Praxis» noch ein Beleg fehlt.
 - Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Recherche-Task», und das Fenster kann den Connector «Claude Code Remote» erreichen.
@@ -264,6 +269,7 @@ Einstellungen → «Daten und Technik» → «Verbrauch dieser App». Tabelle je
 ## Stimme
 
 - Claude-Stimme im Hauptfenster der Claude-Desktop-App und in Chrome; sonst die eingebaute Stimme des Systems. In der installierten Mac-App gibt es die Claude-Stimme nicht; eine hochwertigere macOS-Stimme lässt sich in den Systemeinstellungen laden und in der App wählen.
+- **Probehören (seit PR 135):** Während es spielt, heisst der Knopf «Stopp», daneben steht «spielt …». Lehnt die Plattform eine Claude-Stimme ab, nennt der Hinweis ihren Namen.
 - **Wahl der Claude-Stimme** (Einstellungen → «Stimme und Wiedergabe», seit PR 94): Weich (Standard), Luftig, Klar oder Rund. «Probehören» liest «Der Host Pool verteilt die Sitzungen auf die Session Hosts.» mit der eben gewählten Stimme, immer auf Deutsch. Alles, was die App vorliest, nimmt die gewählte Stimme. Ist die Claude-Stimme beim Probehören am Limit oder nicht erreichbar, spricht keine Ersatzstimme; ein Hinweis sagt warum.
 - Die Claude-Stimme hat ein Kontingent pro Stunde. Ein Tempowechsel während des Vorlesens startet die Lesung nicht neu.
 - **Bei Limit oder Ausfall** springt standardmässig die eingebaute Stimme ein. Oben in der Lektion steht der Grund und, wenn bekannt, die Uhrzeit, ab der die Claude-Stimme wieder frei ist. Nur eine neu gewählte Stimme hebt die Sperre vorzeitig auf.

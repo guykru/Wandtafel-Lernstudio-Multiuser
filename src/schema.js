@@ -419,6 +419,21 @@ function sourceDate(d, asOf) {
   const limit = realDay(asOf) ? asOf : new Date().toISOString().slice(0, 10);
   return t > limit && t.slice(0, limit.length) !== limit.slice(0, t.length) ? "" : t;
 }
+// Grund einer Änderungsprüfung «geändert» (Paket offene Punkte, Punkt 1): fremder Text aus dem Task, bereinigt.
+// Höchstens 5 Einträge, je eine Zeile bis 300 Zeichen, Adresse nur https; gilt nur für die Fassung mit diesem Stand (asOf).
+const reasonLine = (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""); // ohne Steuer- und Richtungszeichen (Prüfer, Befund 6)
+export function cleanReason(x, asOf) {
+  if (!isObj(x) || !realDay(x.at) || !asOf || x.asOf !== asOf) return null;
+  const changed = arr(x.changed).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
+    .filter((c) => c.claim || c.finding).slice(0, 5);
+  return changed.length ? { at: x.at, asOf, changed } : null;
+}
+// Aus dem Ergebnis eines refresh «geändert»: nur, wenn die Lektion in diesem Lauf neu geschrieben wurde (Stand nicht älter als die Prüfung).
+export function reasonOf(result, lesson, today) {
+  const at = realDay(result?.checkedAt) ? result.checkedAt : today, asOf = realDay(lesson?.asOf) ? lesson.asOf : "";
+  return asOf && asOf >= at ? cleanReason({ at, asOf, changed: result?.changed }, asOf) : null;
+}
+
 export function validateLesson(raw) {
   const problems = [];
   const r = isObj(raw) ? raw : {};
@@ -436,6 +451,7 @@ export function validateLesson(raw) {
     checkedAt: realDay(r.checkedAt) ? r.checkedAt : "",
     // Wann eine Änderungsprüfung die Lektion zuletzt als «unverändert» bestätigt hat (refresh mit ifChanged, 4.12.2026)
     confirmedAt: realDay(r.confirmedAt) ? r.confirmedAt : "",
+    ...((c) => (c ? { changedReason: c } : {}))(cleanReason(r.changedReason, realDay(r.asOf) ? r.asOf : "")), // Grund einer Neufassung (Punkt 1)
     // Prüfung einer eigenen Unterlage (3.12.2026): veraltete Stellen, Datum und die bestätigten Suchbegriffe
     outdated: cleanOutdatedShape(r.outdated), verifiedAt: realDay(r.verifiedAt) ? r.verifiedAt : "", verifyTerms: cleanTerms(r.verifyTerms),
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",

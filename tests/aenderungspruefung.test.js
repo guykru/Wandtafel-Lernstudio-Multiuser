@@ -92,8 +92,10 @@ test("App: ein refresh «geändert» mit Grund ist kein Prüfergebnis – die ne
     db.data.set("queue/q1", { id: "q1", type: "refresh", lessonId: "l1", topic: "AVD", status: "done", result: changed, ...entry });
     const before = structuredClone(db.data.get("lessons/l1"));
     assert.deepEqual(await s.applyChecks(), [], "nichts zu übernehmen");
-    assert.equal(db.data.get("queue/q1").status, "done", "kein Fehler");
-    assert.deepEqual(db.data.get("lessons/l1"), before, "Lektion unverändert");
+    assert.equal(db.data.get("queue/q1")?.status ?? "weg", "weg", "kein Fehler, gleich aufgeräumt (Paket offene Punkte, Prüfer Befund 3)");
+    const { changedReason, ...rest } = db.data.get("lessons/l1");
+    assert.deepEqual(rest, before, "Lektion sonst unverändert (Paket offene Punkte: nur der Grund kommt dazu, wenn die Fassung neu ist)");
+    void changedReason;
     const dump = await s.exportAll();
     assert.equal(dump.queue.some((q) => q.id === "q1"), false, "geht nicht als Prüfergebnis in die Sicherung");
     await s.pruneQueue();
@@ -107,7 +109,7 @@ test("Prüfer, Befund 7: ein Grund ohne sauberes unchanged false (changed vorhan
     db.data.set("lessons/l1", lesson());
     db.data.set("queue/q1", { id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result: res });
     assert.deepEqual(await s.applyChecks(), []);
-    assert.equal(db.data.get("queue/q1").status, "done", JSON.stringify(res));
+    assert.notEqual(db.data.get("queue/q1")?.status, "error", JSON.stringify(res));
   }
   const db = fakeDb(), s = createStore(db, { now: () => NOW });
   db.data.set("lessons/l1", lesson());

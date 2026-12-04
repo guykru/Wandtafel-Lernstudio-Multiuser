@@ -15,7 +15,7 @@ import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
 import { createJumpLog } from "./jump-log.js"; import { createFullscreen, FOCUS_HIDDEN } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
-import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate } from "./messages.js";
+import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate, probeText } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
 import { createLessonSync } from "./sync.js";
 import { commandCards } from "./command-cards.js";
@@ -95,7 +95,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => (state.settings.taskAuto === true ? queueLabel({ status: "open" }, now(), true).replace(/^Wartet – nächster Lauf /, "") : ""); // nur von Hand (Standard): kein nächster Lauf
-  const startQueue = async () => { state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu
+  const startQueue = async () => { if (drain.active()) { drain.join(); state.lastStart = "drain"; return "Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon."; } state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu; läuft «Jetzt abarbeiten», nimmt es den Auftrag (first) als Nächsten (Punkt 3)
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
   const queueCounts = () => {
     const c = { open: 0, working: 0, error: 0, openIds: [] };
@@ -107,8 +107,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let drainTick = null; // solange abgearbeitet wird, jede Minute nachsehen: ein Lauf, der ohne Rückmeldung endet, fällt so trotzdem auf
   const drainPoll = () => { drainTick = null; if (!drain.active()) return; drain.update(); drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); };
   const drain = createDrain({ fire: (o) => queueRun.fire(o), counts: queueCounts, now: () => now().getTime(), later: (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); }, onState: (st) => {
-    drain.last = { ...st, at: now().getTime() }; if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
-    mapView?.refreshQueue?.(); state.taskBox?.refresh();
+    drain.last = { ...st, at: now().getTime() }; if (!["running", "done"].includes(st.kind)) for (const q of state.queue) if (q.first && effectiveStatus(q, now()) === "open") (state.failedStart ??= new Set()).add(q.id); /* endet das Abarbeiten vorher: «Jetzt starten» für vorgezogene Aufträge */ if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
+    mapView?.refreshQueue?.(); state.taskBox?.refresh(); state.current?.updateResearch?.();
   } });
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
@@ -155,7 +155,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       const min = Math.ceil((info?.retryAfterMs ?? 0) / 60000);
       return `Die Claude-Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}. Bis dahin ${then}`;
     }
-    return VOICE_NOTES[code] ?? `Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig ${then}`;
+    return code === "probe" ? probeText(info?.voice) : VOICE_NOTES[code] ?? `Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig ${then}`; // Probehören: mit dem Namen der Stimme (Punkt 7d)
   };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, claudeVoice: () => state.settings.claudeVoice, wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
     onNotice: (code, info) => {
@@ -269,7 +269,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
-  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? ""]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
+  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? "", l.changedReason ?? null]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
   const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));

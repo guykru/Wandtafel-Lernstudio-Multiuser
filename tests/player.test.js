@@ -305,6 +305,7 @@ test("mit ausgeschaltetem Warten läuft Auto-Play auch über einen Schritt mit D
 });
 
 // ---------- Pause nach dem letzten Satz (Ablauf läuft noch) ----------
+let flowHeld = () => false;
 function flowSetup() {
   const waits = [];
   const raw = sampleLesson(); raw.steps[0].flow = ["a", "b"]; const { lesson } = validateLesson(raw);
@@ -313,6 +314,7 @@ function flowSetup() {
   const voice = createVoice({ mode: "off", wait: noWait });
   const player = createPlayer({ lesson, svg, textEl, demoEl, voice, autoPlay: true, pauseAtDemo: () => false, wait: () => new Promise((r) => { waits.push(r); }), onStep: (i) => steps.push(i), onState: (st) => states.push(st.playing) });
   const release = async () => { for (let i = 0; i < 12; i++) { waits.splice(0).forEach((r) => r()); await tick(); } };
+  flowHeld = () => !!svg.querySelector(".flowdot");
   return { player, steps, states, waits, release };
 }
 test("Pause während der Ablauf am Schluss eines Schritts läuft: «Wiedergabe» beginnt den Schritt nicht von vorn, sondern macht weiter", async () => {
@@ -326,13 +328,16 @@ test("Pause während der Ablauf am Schluss eines Schritts läuft: «Wiedergabe»
   await release();
   assert.deepEqual(steps.slice(0, 2), [0, 1], "nach dem Ablauf geht es zum nächsten Schritt");
 });
-test("Pause während des Ablaufs, der Ablauf endet in der Pause: «Wiedergabe» geht zum nächsten Schritt statt den alten zu wiederholen", async () => {
+test("Paket offene Punkte, Punkt 6: Pause hält den Ablauf an der nächsten Station an (wie die Kreide); «Wiedergabe» setzt ihn fort und geht danach zum nächsten Schritt", async () => {
   const { player, steps, release } = flowSetup();
   player.go(0); await tick(); await tick();
   player.pause();
   await release();
   assert.deepEqual(steps, [0]); assert.equal(player.state().playing, false);
+  assert.ok(flowHeld(), "der Punkt steht noch auf der Tafel (der Ablauf wartet)");
   player.play(); await tick();
+  assert.deepEqual(steps, [0], "zuerst läuft der Ablauf zu Ende");
+  await release();
   assert.deepEqual(steps.slice(0, 2), [0, 1]);
 });
 
@@ -472,4 +477,14 @@ test("stop(): Kreidezeiger weg und ein laufender Ablauf hält an (Nachprüfung)"
   player.stop(); await tick();
   assert.equal(svg.querySelectorAll(".focus").length, 0);
   assert.equal(svg.querySelector(".flowdot"), null);
+});
+
+test("Paket offene Punkte, Punkt 6: «Ablauf abspielen» während eines angehaltenen Ablaufs beendet den alten («stopped»), nichts hängt", async () => {
+  const { player, steps, release } = flowSetup();
+  player.go(0); await tick(); await tick();
+  player.pause(); await release();
+  const manual = player.replayFlow();
+  await release(); await manual;
+  player.play(); await tick(); await release();
+  assert.deepEqual(steps.slice(0, 2), [0, 1], "danach geht es normal weiter");
 });
