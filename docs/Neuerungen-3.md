@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR 123). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 4.12.2026 (zuletzt: Änderungsprüfung abgeschaltet, PR 127). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -187,3 +187,11 @@ Design: `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md`, Plan: 
   - Verbrauchsanzeige: Zahlen aus dem Browser-Speicher gedeckelt, Tage in der Zukunft verworfen; «Zähler zurücksetzen» hält auch, wenn der Browser das Löschen verweigert.
 - **Tests:** `tests/erneuern-sparsamer.test.js`, `tests/usage.test.js`; `tests/task-sparsamer.test.js` misst die Länge des Task-Texts jetzt ohne den neuen Abschnitt (der Rest bleibt kürzer als vor PR 123).
 - **Task-Text:** neuer Abschnitt «"refresh" mit "ifChanged": true» in `task/queue-prompt.md`. Der geplante Task braucht den neuen Text (siehe Übergabe, «Zu veröffentlichen»).
+
+## Änderungsprüfung abgeschaltet (4.12.2026, PR 127)
+
+- **Abnahme von PR 126 (im Chat) nicht bestanden:** Die veraltete Testlektion «Windows Virtual Desktop» wurde korrekt neu geschrieben. Die frische Lektion «Azure Virtual Desktop Scaling Plan» hat der Task trotz `ifChanged` ganz neu geschrieben, ohne Grund; laut unabhängigem Prüfer (Opus) hätte sie «unverändert» bleiben müssen (5 von 5 Stichproben gegen die gespeicherten Quellen belegt).
+- **Jetzt:** `IF_CHANGED = false` in `src/renew-policy.js` (Design, Abnahme Schritt 5; Entscheid Guy). «Aktualisieren» schreibt wieder ganz neu, ohne vorherige Prüfung. «Auf Stand bringen» findet keine Lektion zum Prüfen; «Neu schreiben» bleibt. Verbrauchsanzeige unverändert.
+- **Tests:** Die 10 Tests des eingeschalteten Zustands in `tests/erneuern-sparsamer.test.js` laufen nur mit `IF_CHANGED = true` (sonst übersprungen); neuer Test hält den abgeschalteten Zustand fest (rot mit `true`, grün mit `false`). 2008 grün, 10 übersprungen, zwei volle Läufe; Lint sauber.
+- **Weiter:** Claude Code untersucht die Ursache und schärft den Task-Text (Auftrag in der Übergabe); danach erneute Abnahme.
+

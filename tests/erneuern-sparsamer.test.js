@@ -8,6 +8,9 @@ import { canSkipRewrite, lastChecked, isRecent, RECENT_DAYS, IF_CHANGED } from "
 import { fakeDb } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
+// Abnahme 4.12.2026 nicht bestanden: Schalter IF_CHANGED aus. Diese Tests gelten für den eingeschalteten Zustand.
+const ON = { skip: !IF_CHANGED && "IF_CHANGED aus (Abnahme 4.12.2026)" };
+
 const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
 const flat = md.replace(/\s+/g, " ");
 const part = () => { const a = flat.indexOf('- "refresh" mit "ifChanged": true'); return a < 0 ? "" : flat.slice(a, flat.indexOf('- "check":', a)); };
@@ -57,7 +60,7 @@ test("Task-Text: ohne ifChanged bleibt refresh wie bisher; gelöscht und eigene 
 // ---------- Regeln der App ----------
 const researched = (o = {}) => ({ ...sampleLesson(), status: "researched", asOf: "2026-11-01", sourceType: "research", cloud: true,
   sources: [{ title: "Doku", url: "https://learn.microsoft.com/a", kind: "vendor", date: "2026-10-01" }], ...o });
-test("canSkipRewrite: nur belegte Lektionen mit Hersteller- oder Wissenschaftsquelle", () => {
+test("canSkipRewrite: nur belegte Lektionen mit Hersteller- oder Wissenschaftsquelle", ON, () => {
   assert.equal(IF_CHANGED, true);
   assert.equal(canSkipRewrite(researched()), true);
   assert.equal(canSkipRewrite(researched({ sources: [{ title: "x", url: "https://arxiv.org/abs/1", kind: "science" }] })), true);
@@ -95,7 +98,7 @@ const setup = (res = result, entry = {}, lesson = researched()) => {
   db.data.set("queue/q1", { id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result: res, ...entry });
   return { db, s };
 };
-test("applyChecks: refresh «unverändert» übernimmt Probleme, Praxis und Prüf-Quellen und setzt confirmedAt", async () => {
+test("applyChecks: refresh «unverändert» übernimmt Probleme, Praxis und Prüf-Quellen und setzt confirmedAt", ON, async () => {
   const { db, s } = setup();
   const before = structuredClone(db.data.get("lessons/l1"));
   assert.deepEqual(await s.applyChecks(), ["l1"]);
@@ -153,7 +156,7 @@ test("pruneQueue lässt einen refresh «unverändert» liegen, bis applyChecks i
   assert.equal(db.data.has("queue/q1"), true);
   assert.equal(db.data.has("queue/q2"), false);
 });
-test("Sicherung: ein refresh «unverändert» geht mit und wird eingelesen wie eine Prüfung; ifChanged bleibt", async () => {
+test("Sicherung: ein refresh «unverändert» geht mit und wird eingelesen wie eine Prüfung; ifChanged bleibt", ON, async () => {
   const { s } = setup();
   const dump = await s.exportAll();
   assert.equal(dump.queue.length, 1);
@@ -197,7 +200,7 @@ test("Prüfer, Befund 1: «unverändert» nur mit ifChanged, für belegte Lektio
     assert.equal(db.data.get("queue/q1").status, "error", name);
   }
 });
-test("Nachprüfung N1: dieselbe Adresse mit Schrägstrich, Anker oder grossem Hostnamen zählt als eigene Quelle", async () => {
+test("Nachprüfung N1: dieselbe Adresse mit Schrägstrich, Anker oder grossem Hostnamen zählt als eigene Quelle", ON, async () => {
   for (const url of ["https://learn.microsoft.com/a/", "https://LEARN.microsoft.com/a", "https://learn.microsoft.com/a#abschnitt"]) {
     const { db, s } = setup({ ...result, sources: [{ title: "Doku", url, kind: "vendor" }] });
     assert.deepEqual(await s.applyChecks(), ["l1"], url);
@@ -207,7 +210,7 @@ test("Nachprüfung N1: dieselbe Adresse mit Schrägstrich, Anker oder grossem Ho
   await s.applyChecks();
   assert.equal(db.data.get("queue/q1").status, "error", "eine andere Seite zählt nicht");
 });
-test("Prüfer, Befund 3: «unverändert» dünnt «In der Praxis» und «Aktuelle Probleme» nicht aus", async () => {
+test("Prüfer, Befund 3: «unverändert» dünnt «In der Praxis» und «Aktuelle Probleme» nicht aus", ON, async () => {
   const practice = { requirements: ["R1.", "R2.", "R3."], pitfalls: [{ symptom: "A", cause: "B", fix: "C" }, { symptom: "D", cause: "E", fix: "F" }], guide: [{ title: "G", action: "Tu das.", check: "Prüf das." }], guideVia: "cli" };
   const issues = [{ title: "Altes Problem", text: "noch offen" }];
   const { db, s } = setup({ ...result, issues: [], requirements: ["Nur eine."], pitfalls: [] }, {}, researched({ practice, issues }));
@@ -247,7 +250,7 @@ async function app({ lesson = {}, queue = [], mcp = { callTool: async () => ({ c
 }
 const queued = (db) => [...db.data.entries()].filter(([k]) => k.startsWith("queue/")).map(([, v]) => v);
 
-test("«Aktualisieren» bei einer belegten Lektion legt refresh mit ifChanged an, sonst ohne", async () => {
+test("«Aktualisieren» bei einer belegten Lektion legt refresh mit ifChanged an, sonst ohne", ON, async () => {
   const a = await app();
   assert.equal(a.$('[data-act="research"]').textContent, "Aktualisieren");
   a.$('[data-act="research"]').click();
@@ -266,7 +269,7 @@ test("Kopf: «Stand … · geprüft am …, unverändert», wenn confirmedAt jü
   const c = await app({ lesson: { confirmedAt: "2026-11-01" } });
   assert.equal(c.$("#lesson-date").textContent, "Stand 12.11.2026", "eine ältere Bestätigung zählt nicht mehr");
 });
-test("Nach der Prüfung «unverändert»: Meldung mit «Trotzdem neu schreiben»; der Knopf legt einen refresh ohne ifChanged an", async () => {
+test("Nach der Prüfung «unverändert»: Meldung mit «Trotzdem neu schreiben»; der Knopf legt einen refresh ohne ifChanged an", ON, async () => {
   const a = await app();
   const shown = () => { const b = a.$('[data-act="rewrite"]'); return !!b && !b.closest("[hidden]"); };
   assert.equal(shown(), false, "vor der Prüfung kein Knopf");
@@ -285,7 +288,7 @@ test("Nach der Prüfung «unverändert»: Meldung mit «Trotzdem neu schreiben»
   await waitFor(() => !shown());
   assert.ok(a.win.document.activeElement && a.win.document.activeElement !== a.win.document.body, "der Fokus geht nicht verloren");
 });
-test("Nach der Prüfung «unverändert» während einer Eingabe: der Knopf erscheint sofort, die Eingabe bleibt", async () => {
+test("Nach der Prüfung «unverändert» während einer Eingabe: der Knopf erscheint sofort, die Eingabe bleibt", ON, async () => {
   const a = await app();
   a.$("#ask-input").value = "Halb getippt";
   await a.db.doc("queue/q1").set({ id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result });
@@ -318,7 +321,7 @@ import { standPlan, standSkipText } from "../src/renew-all.js";
 const L2 = (id, o = {}) => ({ ...researched(), id, title: `Lektion ${id}`, topic: `Thema ${id}`, ...o });
 const withImg = (l) => ({ ...l, steps: [{ ...l.steps[0], image: { assetId: "x" } }, ...l.steps.slice(1)] });
 const withBranch = (l) => ({ ...l, steps: [...l.steps, { ...l.steps[0], branch: { id: "b1", question: "?" } }] });
-test("standPlan: prüft nur belegte Lektionen; kürzlich geprüfte, unbelegte, eigene Bilder und wartende werden übersprungen", () => {
+test("standPlan: prüft nur belegte Lektionen; kürzlich geprüfte, unbelegte, eigene Bilder und wartende werden übersprungen", ON, () => {
   const today = "2026-12-04";
   const lessons = [
     L2("alt", { asOf: "2026-10-01" }),                                    // Cloud, älter als 30 Tage → prüfen
@@ -359,7 +362,7 @@ async function settingsBox(lessons) {
   await waitFor(() => $("#renew-all"));
   return { db, $, win };
 }
-test("Einstellungen: «Wozu?» – «Auf Stand bringen» ist Standard, nennt die Zahlen und legt refresh mit ifChanged an", async () => {
+test("Einstellungen: «Wozu?» – «Auf Stand bringen» ist Standard, nennt die Zahlen und legt refresh mit ifChanged an", ON, async () => {
   const { $, db, win } = await settingsBox([L2("alt", { asOf: "2026-10-01" }), L2("jung", { asOf: "2026-11-20" }), L2("quick", { status: "quick", sources: [] })]);
   const stand = $('input[name="renew-why"][value="stand"]'), fresh = $('input[name="renew-why"][value="fresh"]');
   assert.equal(stand.checked, true); assert.equal(fresh.checked, false);
@@ -396,4 +399,10 @@ test("Englisch: die Texte des Dialogs sind übersetzt", () => {
     "1 ohne Hersteller- oder Wissenschaftsquelle", "2 ohne Hersteller- oder Wissenschaftsquelle", "1 aus einer eigenen Unterlage oder Website", "2 aus eigenen Unterlagen oder Websites", "1 schon in der Warteschlange", "2 schon in der Warteschlange", "1 entsteht gerade", "2 entstehen gerade",
     "1 Lektion wird geprüft.", "3 Lektionen werden geprüft."])
     assert.ok(lookup(EN, pats, t), t);
+});
+
+test("Abnahme 4.12.2026: Schalter IF_CHANGED ist aus; «unverändert» wird nicht übernommen, jeder refresh schreibt neu", () => {
+  assert.equal(IF_CHANGED, false);
+  const l = validateLesson(sampleLesson()).lesson;
+  assert.equal(canSkipRewrite({ ...l, status: "researched", sourceType: "research", sources: [{ title: "Doku", url: "https://learn.microsoft.com/x", date: "2026-12-01", kind: "vendor" }] }), false);
 });
