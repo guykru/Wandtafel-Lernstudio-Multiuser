@@ -94,7 +94,7 @@ export function routePart(ctx, { parts }) {
       if (a === b) { msg.textContent = "Wähle zwei verschiedene Lektionen."; return; }
       busy = true; msg.textContent = "Claude sucht den Weg …"; result.replaceChildren();
       try {
-        const list = allLessons(), r = await sample(buildRoutePrompt({ lessons: list, edges: state.edges ?? [], from: a, to: b, language: contentLanguage(), clear: clearMode() }), { modelTier: "default", cache: false });
+        const list = allLessons(), r = await sample(buildRoutePrompt({ lessons: list, edges: state.edges ?? [], from: a, to: b, language: contentLanguage(), clear: clearMode() }), { modelTier: "default", cache: false, usage: "Lernpfad" });
         const route = cleanRoute(parseLessonText(String(r?.text ?? "")), list, a, b);
         if (!route) throw { code: "failed" };
         if (!box.firstChild) return; // inzwischen geschlossen: nichts mehr hervorheben

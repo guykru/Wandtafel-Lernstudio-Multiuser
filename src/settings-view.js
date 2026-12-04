@@ -9,6 +9,7 @@ import { CLAUDE_VOICE_LABEL } from "./messages.js";
 import { jumpLogLines } from "./jump-log.js";
 import { renewBox } from "./renew-all.js";
 import { taskBox } from "./task-box.js";
+import { usageBox } from "./usage-view.js";
 
 let offVoices = null;
 
@@ -316,6 +317,7 @@ export async function showSettings(ctx) {
   extra.appendChild(h("h3", { text: "App aktualisieren" }));
   extra.appendChild(h("p", { class: "meta", text: "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten." }));
   extra.appendChild(h("p", {}, updateBtn));
+  if (ctx.usage) extra.appendChild(usageBox({ h, usage: ctx.usage })); // Verbrauch dieser App (Spec 2026-12-04, Festlegung 3)
   const FEATURES = [voice.available().includes("claude"), hasSystem, dictation.available, !!sample, store.ready, fullscreen.enabled(), !!assets, canSendImages];
   const statusBox = h("details", { id: "status-more", class: "set-more" }, h("summary", { text: `Dieses Fenster: ${FEATURES.filter(Boolean).length} von ${FEATURES.length} Funktionen verfügbar` }));
   extra.appendChild(statusBox);

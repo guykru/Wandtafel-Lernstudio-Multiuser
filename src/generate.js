@@ -203,14 +203,14 @@ function fail(e) {
 
 // onSteps(n): wie viele Schritte in der entstehenden Antwort schon begonnen sind (für die Anzeige beim Warten).
 // onPartial(text): der bisher aufgelaufene Antworttext (für Entwürfe und den Plan).
-async function ask(sample, prompt, { tier = "complex", onSteps, onPartial } = {}) {
+async function ask(sample, prompt, { tier = "complex", onSteps, onPartial, use = "Lektion" } = {}) {
   let seen = 0;
   const onText = onSteps || onPartial ? ({ text }) => {
     const t = String(text ?? "");
     if (onSteps) { const n = (t.match(/"lines"\s*:/g) ?? []).length; if (n > seen) { seen = n; onSteps(n); } }
     if (onPartial) { try { onPartial(t); } catch { /* ein Entwurf darf das Erzeugen nicht stören */ } }
   } : undefined;
-  try { return await sample(prompt, { modelTier: tier, cache: false, ...(onText ? { onText } : {}) }); }
+  try { return await sample(prompt, { modelTier: tier, cache: false, usage: use, ...(onText ? { onText } : {}) }); }
   catch (e) { throw fail(e); }
 }
 // Eine Antwort lesen; ist sie abgeschnitten oder kaputt, zählt, was vollständig ist. cut: es fehlt etwas;
@@ -283,7 +283,7 @@ export async function generateQuick(sample, args) {
   let tailP = null;
   const startTail = (titles) => {
     if (tailP || !Array.isArray(titles) || !titles.length) return;
-    tailP = ask(sample, buildLessonPrompt({ ...a, part: { outline: titles, tail: true } }), { tier: "default" }).then((r) => readPart(r).value, () => null);
+    tailP = ask(sample, buildLessonPrompt({ ...a, part: { outline: titles, tail: true } }), { tier: "default", use: "Anhang" }).then((r) => readPart(r).value, () => null);
   };
   // Der Anhang darf einmal scheitern oder leer ankommen (z. B. Limit, weil zwei Aufrufe nebeneinander liefen): ein zweiter Versuch nach den Schritten.
   const tailWithRetry = async (titles) => {
@@ -405,7 +405,7 @@ Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
 export async function generateGuide(sample, { lesson, via = "portal", profile, language, clear } = {}) {
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;
-  try { reply = await sample(localize(buildGuidePrompt({ lesson, via, profile }), language, clear ? "tutor" : false), { modelTier: "complex", cache: false }); }
+  try { reply = await sample(localize(buildGuidePrompt({ lesson, via, profile }), language, clear ? "tutor" : false), { modelTier: "complex", cache: false, usage: "Anleitung" }); }
   catch (e) { throw fail(e); }
   const guide = cleanGuide(parseLessonText(reply?.text)?.guide);
   if (!guide.length) throw { code: "failed", message: "" };
@@ -415,7 +415,7 @@ export async function generateGuide(sample, { lesson, via = "portal", profile, l
 export async function generateTips(sample, { titles = [], profile, language, clear } = {}) {
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;
-  try { reply = await sample(localize(buildTipsPrompt({ titles, profile }), language, clear ? "answer" : false), { modelTier: "quick", cache: false }); }
+  try { reply = await sample(localize(buildTipsPrompt({ titles, profile }), language, clear ? "answer" : false), { modelTier: "quick", cache: false, usage: "Tipps" }); }
   catch (e) { throw fail(e); }
   const raw = parseLessonText(reply?.text);
   if (!raw || !Array.isArray(raw.tips)) throw { code: "failed", message: "" };
@@ -507,7 +507,7 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   }
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;
-  try { reply = await sample(localize(buildImagesPrompt({ topic: t, count: sendable.length, profile, today }), language, clear ? "language" : false), { modelTier: "complex", cache: false, images: sendable.map((i) => i.blob) }); }
+  try { reply = await sample(localize(buildImagesPrompt({ topic: t, count: sendable.length, profile, today }), language, clear ? "language" : false), { modelTier: "complex", cache: false, usage: "Bild-Lektion", images: sendable.map((i) => i.blob) }); }
   catch (e) { throw fail(e); }
   // Abgeschnitten oder kaputt: wie bei readPart zählt, was an Schritten vollständig ist; die Lektion gilt dann als unvollständig.
   const { value: raw, cut } = readPart(reply);
@@ -528,7 +528,7 @@ export async function generateImageStep(sample, { lesson, stepIndex, image, prof
   const empty = emptyImageStep(image.assetId, language);
   if (!image.send || !sample) return empty;
   let reply;
-  try { reply = await sample(localize(buildImageStepPrompt({ lesson, stepIndex, profile }), language, clear ? "language" : false), { modelTier: "default", cache: false, images: [image.blob] }); }
+  try { reply = await sample(localize(buildImageStepPrompt({ lesson, stepIndex, profile }), language, clear ? "language" : false), { modelTier: "default", cache: false, usage: "Bild-Lektion", images: [image.blob] }); }
   catch (e) {
     // Kann Claude das Bild nicht annehmen, bleibt es als leerer Bildschritt zum Selbstbeschriften.
     if (["images_unavailable", "image_rejected"].includes(e?.code)) return empty;

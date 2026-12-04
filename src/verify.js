@@ -54,7 +54,7 @@ export function buildTermsPrompt(lesson) {
 export async function suggestTerms(sample, lesson) {
   if (!sample) return [];
   try {
-    const reply = await sample(buildTermsPrompt(lesson), { modelTier: "quick", cache: false });
+    const reply = await sample(buildTermsPrompt(lesson), { modelTier: "quick", cache: false, usage: "Suchbegriffe" });
     return cleanTerms(parseLessonText(reply?.text)?.terms);
   } catch { return []; }
 }

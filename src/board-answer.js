@@ -63,7 +63,7 @@ export function parseBoardAnswer(text, lesson, stepIndex, question) {
 export async function boardAnswer(sample, { lesson, stepIndex, question, profile, language, clear }) {
   if (!sample) throw { code: "no_sample", message: "Fragen ist hier nicht möglich." };
   let r;
-  try { r = await sample(buildBoardAnswerPrompt({ lesson, stepIndex, question, profile, language, clear }), { modelTier: "default", cache: false }); }
+  try { r = await sample(buildBoardAnswerPrompt({ lesson, stepIndex, question, profile, language, clear }), { modelTier: "default", cache: false, usage: "Tafel-Antwort" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const steps = parseBoardAnswer(r?.text, lesson, stepIndex, String(question).trim());
   if (!steps.length) throw { code: "failed", message: "" };
