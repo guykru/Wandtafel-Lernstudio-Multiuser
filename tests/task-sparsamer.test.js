@@ -56,7 +56,7 @@ test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qua
   assert.match(flat, /"watch" zusätzlich: 1 Suche, 2 Seiten/);
   assert.match(flat, /Qualität geht vor: [^.]*Kernaussage[^.]*«Aktuelle Probleme»[^.]*"requirements" und "pitfalls"[^.]*Anderthalbfachen des Richtwerts/);
   assert.match(flat, /Danach gilt «Ohne Beleg keine Aussage»/);
-  assert.match(flat, /Aufhören, wenn es reicht: [^.]*suchst du nicht weiter/);
+  assert.match(flat, /Aufhören, wenn es reicht: [^.]*suchst du nicht weiter, auch wenn das Budget nicht ausgeschöpft ist\./); // wörtlich wie im Design (Nachprüfung N1)
   assert.match(flat, /"url" und "pdf" brauchen kein Budget/);
 });
 test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 207 Zeichen)", () => {
@@ -145,8 +145,11 @@ test("Prüfer W4: vor dem Reservieren liest der Task den Eintrag direkt davor no
   assert.match(flat, /"attempts" um 1 hochgezählt, ausgehend vom eben gelesenen Wert/);
 });
 test("Prüfer W5: Budget und gezielte Fragen lockern die Vertraulichkeit nicht (verify nur terms, pdf ohne Web)", () => {
+  assert.match(flat, /Bei type "pdf" gibt es keine Websuche und keinen Seitenabruf/);
+  assert.match(flat, /"url" und "pdf" brauchen kein Budget \(eine Seite bzw\. keine Suche\)/);
   const budget = flat.slice(flat.indexOf("Recherche mit Budget, Qualität zuerst"), flat.indexOf("Lektion (ausser bei"));
-  assert.match(budget, /Bei "verify" enthalten Suchanfragen und Fragen an das Abruf-Werkzeug nur Einträge von "terms" und allgemeine Wörter, nie Text aus der Lektion\. Bei "pdf" gibt es weder Suche noch Abruf\./);
+  assert.match(budget, /Bei "verify" gilt für Suchanfragen und Fragen an das Abruf-Werkzeug die Vertraulichkeitsregel bei "verify": nur Einträge von "terms" mit den dort genannten festen Zusätzen, nie Text aus der Lektion\./); // nicht lockerer als die Regel bei "verify" (Nachprüfung N2)
+  assert.doesNotMatch(budget, /allgemeine Wörter/);
 });
 test("Prüfer K1: gezielte Frage fragt auch nach dem Datum; bei url wird die ganze Seite geholt", () => {
   assert.match(flat, /Die Frage fragt immer auch nach dem Datum der Veröffentlichung oder der letzten Aktualisierung\./);
