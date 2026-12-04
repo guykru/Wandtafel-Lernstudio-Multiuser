@@ -11,7 +11,7 @@ const CHARS_PER_TOKEN = 3.5; // Schätzung; Bilder sind nicht eingerechnet
 const pad = (n) => String(n).padStart(2, "0");
 const dayOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; // lokales Datum
 const daysBefore = (d, n) => dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n));
-const num = (v) => (Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
+const num = (v, max = 1e10) => (Number.isFinite(v) && v > 0 ? Math.min(max, Math.round(v)) : 0); // gedeckelt: ein manipulierter Speicher verzerrt die Summen nicht beliebig (Prüfer, Befund 6)
 const empty = () => ({ v: 1, days: {}, seen: [] });
 const timeOf = (v) => { const t = typeof v === "number" ? v : Date.parse(v); return Number.isFinite(t) ? t : null; };
 
@@ -26,7 +26,7 @@ function clean(raw) {
       if (!USAGE_NAMES.includes(name) || !f) continue;
       const tiers = {};
       for (const [t, n] of Object.entries(f.tiers ?? {})) if (TIERS.includes(t) || t === "other") tiers[t] = num(n);
-      fn[name] = { calls: num(f.calls), sent: num(f.sent), recv: num(f.recv), images: num(f.images), errors: num(f.errors), tiers };
+      fn[name] = { calls: num(f.calls, 1e6), sent: num(f.sent), recv: num(f.recv), images: num(f.images, 1e6), errors: num(f.errors, 1e6), tiers };
     }
     for (const [type, t] of Object.entries(d.task ?? {})) {
       if (!(TASK_TYPES.includes(type) || type === "other") || !t) continue;
@@ -43,17 +43,19 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
   let ok = false; // letzter Zugriff auf den Speicher gelang
   const load = () => {
     if (storage) {
-      try { const raw = storage.getItem(USAGE_KEY); mem = raw ? clean(JSON.parse(raw)) : empty(); ok = true; return mem; } catch { ok = false; }
+      try { const raw = storage.getItem(USAGE_KEY); mem = raw ? clean(JSON.parse(raw)) : empty(); ok = true; dropFuture(mem); return mem; } catch { ok = false; }
     }
     return mem;
   };
   const save = (data) => {
     const cut = daysBefore(now(), KEEP_DAYS - 1);
     for (const day of Object.keys(data.days)) if (day < cut) delete data.days[day];
+    dropFuture(data);
     data.seen = data.seen.slice(-KEEP_IDS);
     mem = data;
     if (storage) { try { storage.setItem(USAGE_KEY, JSON.stringify(data)); ok = true; } catch { ok = false; } }
   };
+  const dropFuture = (data) => { const max = daysBefore(now(), -1); for (const day of Object.keys(data.days)) if (day > max) delete data.days[day]; }; // Tage nach morgen gibt es nicht
   const dayEntry = (data, day) => (data.days[day] ??= { fn: {}, task: {} });
   load();
 
@@ -123,7 +125,7 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
 
   function reset() {
     mem = empty();
-    if (storage) { try { storage.removeItem(USAGE_KEY); ok = true; } catch { ok = false; } }
+    if (storage) { try { storage.removeItem(USAGE_KEY); ok = true; } catch { try { storage.setItem(USAGE_KEY, JSON.stringify(mem)); ok = true; } catch { ok = false; } } } // ohne removeItem: leer überschreiben
   }
 
   return { record, recordQueue, summary, reset, persistent: () => !!storage && ok };

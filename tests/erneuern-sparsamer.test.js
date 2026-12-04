@@ -18,7 +18,7 @@ test("Task-Text: Änderungsprüfung nur bei refresh mit ifChanged, vor dem Schre
   assert.ok(p.length > 500, "eigener Abschnitt im Material");
   assert.match(p, /gespeicherten Quellen der Lektion mit "kind" "vendor" oder "science" erneut ab, höchstens 5/);
   assert.match(p, /Datum der Seite, und ob die Aussagen der Lektion, die sich auf diese Seite stützen, dort noch so stehen/);
-  assert.match(p, /Höchstens 2 Suchen nach Neuem seit "asOf": Release Notes, Known Issues, Abkündigungen, Umbenennungen zum Thema/);
+  assert.match(p, /höchstens 2 Suchen nach Neuem seit "asOf": Release Notes, Known Issues, Abkündigungen, Umbenennungen zum Thema/);
 });
 test("Task-Text: jede Bedingung für «unverändert» wörtlich, im Zweifel «geändert»", () => {
   const p = part();
@@ -29,6 +29,12 @@ test("Task-Text: jede Bedingung für «unverändert» wörtlich, im Zweifel «ge
   assert.match(p, /mindestens eine Quelle mit "kind" "vendor" oder "science" wurde in diesem Lauf abgerufen und gelesen/);
   assert.match(p, /Im Zweifel gilt «geändert»\./);
   assert.match(p, /Ein neueres Datum allein ohne inhaltliche Änderung zählt nicht als geändert\./);
+});
+test("Prüfer, Befund 2: Task-Text verlangt die Quellen der Schritte, mindestens eine Suche, und ein gescheiterter Abruf heisst «geändert»", () => {
+  const p = part();
+  assert.match(p, /Nur Quellen ohne "check": true; hat die Lektion mehr als 5, nimm die, auf die sich die meisten Schritte stützen, sonst alle\./);
+  assert.match(p, /Eine Quelle, deren Abruf scheitert, ist geprüft und nicht erreichbar\./);
+  assert.match(p, /Mindestens 1 und höchstens 2 Suchen nach Neuem seit "asOf"/);
 });
 test("Task-Text: unverändert schreibt nur result in den Eintrag, geändert schreibt wie bisher neu", () => {
   const p = part();
@@ -79,7 +85,7 @@ test("lastChecked und isRecent: das jüngere von asOf und confirmedAt, 30 Tage b
 
 // ---------- Übernahme (applyChecks) ----------
 const NOW = new Date("2026-12-04T11:00:00Z");
-const result = { unchanged: true, checkedAt: "2026-12-04", issues: [{ title: "Neues Problem", text: "seit November" }], requirements: ["Neue Voraussetzung."], pitfalls: [{ symptom: "S2", cause: "C2", fix: "F2" }],
+const result = { unchanged: true, checkedAt: "2026-12-04", issues: [{ title: "Neues Problem", text: "seit November" }], requirements: ["Neue Voraussetzung.", "Zweite Voraussetzung."], pitfalls: [{ symptom: "S2", cause: "C2", fix: "F2" }, { symptom: "S3", cause: "C3", fix: "F3" }],
   sources: [{ title: "Doku", url: "https://learn.microsoft.com/a", kind: "vendor", date: "2026-11-30" }, { title: "Known Issues", url: "https://learn.microsoft.com/b", kind: "vendor" }] };
 const setup = (res = result, entry = {}, lesson = researched()) => {
   const db = fakeDb(), s = createStore(db, { now: () => NOW });
@@ -96,7 +102,7 @@ test("applyChecks: refresh «unverändert» übernimmt Probleme, Praxis und Prü
   assert.equal(l.confirmedAt, "2026-12-04");
   assert.equal(l.checkedAt, "2026-12-04");
   assert.deepEqual(l.issues, [{ title: "Neues Problem", text: "seit November" }]);
-  assert.deepEqual(l.practice.requirements, ["Neue Voraussetzung."]);
+  assert.deepEqual(l.practice.requirements, ["Neue Voraussetzung.", "Zweite Voraussetzung."]);
   assert.deepEqual(l.steps, before.steps, "Schritte bleiben");
   assert.equal(l.asOf, "2026-11-01", "Stand bleibt");
   assert.deepEqual(l.cards, before.cards, "Karten bleiben");
@@ -109,11 +115,10 @@ test("applyChecks: refresh «unverändert» übernimmt Probleme, Praxis und Prü
 });
 test("applyChecks: keine Quelle der Lektion geht verloren, auch bei 30 Quellen", async () => {
   const many = Array.from({ length: 30 }, (_, i) => ({ title: `Q${i}`, url: `https://learn.microsoft.com/q${i}`, kind: "vendor" }));
-  const { db, s } = setup(result, {}, researched({ sources: many }));
+  const { db, s } = setup({ ...result, sources: [{ title: "Q0", url: "https://learn.microsoft.com/q0", kind: "vendor" }, { title: "Neu", url: "https://learn.microsoft.com/neu", kind: "vendor" }] }, {}, researched({ sources: many }));
   await s.applyChecks();
   const urls = db.data.get("lessons/l1").sources.map((x) => x.url);
-  assert.ok(many.slice(0, 29).every((x) => urls.includes(x.url)));
-  assert.ok(urls.includes("https://learn.microsoft.com/a") || urls.includes("https://learn.microsoft.com/b"), "ein Beleg der Prüfung");
+  assert.ok(many.every((x) => urls.includes(x.url)), "alle 30 Quellen der Schritte bleiben (Prüfer, Befund 4)");
 });
 test("applyChecks: «unverändert» ohne Hersteller- oder Wissenschaftsquelle aus diesem Lauf → Fehler, Lektion unverändert", async () => {
   for (const res of [{ ...result, sources: [{ title: "Blog", url: "https://blog.example.com/x", kind: "expert" }] }, { ...result, sources: [] }, { ...result, issues: "x" }, { ...result, unchanged: "ja" }]) {
@@ -173,6 +178,39 @@ test("validateLesson kennt confirmedAt (nur ein Datum)", () => {
   assert.equal(validateLesson({ ...researched(), confirmedAt: "2026-12-04" }).lesson.confirmedAt, "2026-12-04");
   assert.equal(validateLesson({ ...researched(), confirmedAt: "morgen" }).lesson.confirmedAt, "");
   assert.equal(validateLesson(researched()).lesson.confirmedAt, "");
+});
+
+test("Prüfer, Befund 1: «unverändert» nur mit ifChanged, für belegte Lektionen und mit einer eigenen Hersteller- oder Wissenschaftsquelle aus diesem Lauf", async () => {
+  const cases = [
+    ["nur Fachblog-Quellen", result, {}, researched({ sources: [{ title: "Blog", url: "https://blog.example.com/a", kind: "expert" }] })],
+    ["nur Prüf-Quellen", result, {}, researched({ sources: [{ title: "Doku", url: "https://learn.microsoft.com/a", kind: "vendor", check: true }] })],
+    ["ohne ifChanged", result, { ifChanged: undefined }, researched()],
+    ["nur fremde Seiten gelesen", { ...result, sources: [{ title: "Neu", url: "https://learn.microsoft.com/neu", kind: "vendor" }] }, {}, researched()],
+    ["eigene Quelle nur als Fachblog gelesen", { ...result, sources: [{ title: "Doku", url: "https://learn.microsoft.com/a", kind: "expert" }] }, {}, researched({ sources: [{ title: "Doku", url: "https://learn.microsoft.com/a", kind: "expert" }, { title: "V", url: "https://learn.microsoft.com/v", kind: "vendor" }] })],
+  ];
+  for (const [name, res, entry, lesson] of cases) {
+    const { db, s } = setup(res, entry, lesson);
+    const before = structuredClone(db.data.get("lessons/l1"));
+    await s.applyChecks();
+    assert.deepEqual(db.data.get("lessons/l1"), before, name);
+    assert.equal(db.data.get("queue/q1").status, "error", name);
+  }
+});
+test("Prüfer, Befund 3: «unverändert» dünnt «In der Praxis» und «Aktuelle Probleme» nicht aus", async () => {
+  const practice = { requirements: ["R1.", "R2.", "R3."], pitfalls: [{ symptom: "A", cause: "B", fix: "C" }, { symptom: "D", cause: "E", fix: "F" }], guide: [{ title: "G", action: "Tu das.", check: "Prüf das." }], guideVia: "cli" };
+  const issues = [{ title: "Altes Problem", text: "noch offen" }];
+  const { db, s } = setup({ ...result, issues: [], requirements: ["Nur eine."], pitfalls: [] }, {}, researched({ practice, issues }));
+  await s.applyChecks();
+  const l = db.data.get("lessons/l1");
+  assert.deepEqual(l.practice.requirements, practice.requirements, "weniger als 2 Voraussetzungen: die bisherigen bleiben");
+  assert.deepEqual(l.practice.pitfalls, practice.pitfalls);
+  assert.deepEqual(l.practice.guide, practice.guide, "die Anleitung bleibt");
+  assert.deepEqual(l.issues, issues, "ohne neue Probleme bleiben die bisherigen");
+  assert.equal(l.confirmedAt, "2026-12-04");
+  const r2 = setup({ ...result, requirements: ["N1.", "N2."], pitfalls: [{ symptom: "S", cause: "C", fix: "F" }, { symptom: "S2", cause: "C2", fix: "F2" }] }, {}, researched({ practice, issues }));
+  await r2.s.applyChecks();
+  assert.deepEqual(r2.db.data.get("lessons/l1").practice.requirements, ["N1.", "N2."], "ab 2 belegten Angaben: ersetzt");
+  assert.deepEqual(r2.db.data.get("lessons/l1").issues, result.issues);
 });
 
 // ---------- In der Lektion ----------
@@ -245,8 +283,22 @@ test("Nach der Prüfung «unverändert» während einer Eingabe: der Knopf ersch
   assert.equal(a.$("#rewrite-msg").textContent, "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.");
   assert.doesNotMatch(a.$("#lesson-msg").textContent, /Geprüft: Die Quellen/);
 });
+test("Prüfer, Befund 5: «Trotzdem neu schreiben» auch, wenn die Lektion am Tag der Prüfung geöffnet wird", async () => {
+  const shown = (a) => { const b = a.$('[data-act="rewrite"]'); return !!b && !b.closest("[hidden]"); };
+  const a = await app({ lesson: { confirmedAt: "2026-12-04" } });
+  assert.equal(shown(a), true);
+  assert.equal(a.$("#rewrite-msg").textContent, "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.");
+  const b = await app({ lesson: { confirmedAt: "2026-12-03" } });
+  assert.equal(shown(b), false, "am Tag danach nicht mehr");
+});
+test("Prüfer, Befund 7: «Trotzdem neu schreiben» bei schon wartendem Auftrag sagt, warum nichts geschieht", async () => {
+  const b = await app({ lesson: { confirmedAt: "2026-12-04" }, queue: [{ id: "q9", type: "refresh", lessonId: "l1", topic: "AVD", status: "open", createdAt: NOW.toISOString() }] });
+  b.$('[data-act="rewrite"]').click();
+  await waitFor(() => /Für diese Lektion wartet schon ein Auftrag\./.test(b.$("#rewrite-msg").textContent));
+  assert.equal(queued(b.db).length, 1);
+});
 test("Englisch: die neuen Texte der Lektion sind übersetzt", () => {
-  for (const t of ["Stand 12.11.2026 · geprüft am 04.12.2026, unverändert", "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.", "Geprüft: Die Quellen sagen dasselbe. Die Lektion bleibt.", "Trotzdem neu schreiben"])
+  for (const t of ["Für diese Lektion wartet schon ein Auftrag.", "Stand 12.11.2026 · geprüft am 04.12.2026, unverändert", "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.", "Geprüft: Die Quellen sagen dasselbe. Die Lektion bleibt.", "Trotzdem neu schreiben"])
     assert.ok(lookup(EN, EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]), t), t);
 });
 

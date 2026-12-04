@@ -66,7 +66,7 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   const a = prompt.indexOf('\n- "refresh" mit "ifChanged": true'), base = (a < 0 ? prompt : prompt.slice(0, a) + prompt.slice(prompt.indexOf('\n- "check":', a))).replaceAll(" und bei «unverändert»", "").replaceAll(", ebenso bei «unverändert»", "");
   assert.ok(a > 0, "Abschnitt zur Änderungsprüfung");
   assert.ok(Buffer.byteLength(base) < 37207 && base.length < 36823, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
-  assert.ok(prompt.length - base.length < 2000, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
+  assert.ok(prompt.length - base.length < 2300, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 
 // ---------- Einzelstarts setzen "first" ----------

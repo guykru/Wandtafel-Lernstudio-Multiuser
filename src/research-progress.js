@@ -131,7 +131,8 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   const rewriteBtn = h("button", { type: "button", "data-act": "rewrite", class: "pill", text: "Trotzdem neu schreiben" });
   const same = h("p", { class: "msg rewrite", role: "status", hidden: true }, sameMsg, " ", rewriteBtn);
   rewriteBtn.addEventListener("click", async () => {
-    if (queuing || pendingFor(cur.id)) return;
+    if (queuing) return;
+    if (pendingFor(cur.id)) { sameMsg.textContent = "Für diese Lektion wartet schon ein Auftrag."; return; } // Prüfer, Befund 7
     queuing = true;
     try { await enqueueLesson(false); same.hidden = true; button.focus?.({ preventScroll: true }); } // der Fokus bleibt beim Knopf, der jetzt den Stand zeigt
     catch (e) { say(messageOf(e)); } finally { queuing = false; }

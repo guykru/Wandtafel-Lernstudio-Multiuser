@@ -51,7 +51,7 @@ export function showLesson(ctx) {
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
   const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
-  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed) rb.offerRewrite(confirmText(lesson));
+  const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed || (lesson.confirmedAt === today() && lesson.confirmedAt > (lesson.asOf ?? ""))) rb.offerRewrite(confirmText(lesson)); // auch am Tag der Prüfung, wenn das Ergebnis bei geschlossener Lektion kam (Prüfer, Befund 5)
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); }; cur.offerRewrite = (t) => { if (onLesson(cur)) rb.offerRewrite(t); };

@@ -240,3 +240,20 @@ test("alle festen Texte der Verbrauchsanzeige haben eine Übersetzung", () => {
     "Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Andere"];
   for (const t of de) assert.ok(lookup(EN, EN_PATTERNS, t) !== null, `nicht übersetzt: ${t}`);
 });
+
+test("Prüfer, Befund 6: Tage in der Zukunft und übergrosse Zahlen aus dem Speicher zählen nicht; Zurücksetzen hält auch ohne removeItem", () => {
+  const st = memStorage();
+  st.setItem(USAGE_KEY, JSON.stringify({ v: 1, seen: [], days: { "2099-01-01": { fn: { Frage: { calls: 5, sent: 10, recv: 10 } } }, "2026-12-04": { fn: { Frage: { calls: 1e15, sent: 10, recv: 10 } } } } }));
+  const u = createUsage({ storage: st, now: at("2026-12-04T10:00:00") });
+  const s = u.summary(7);
+  assert.ok(s.total.calls <= 1e6, `gedeckelt: ${s.total.calls}`);
+  assert.ok(!JSON.parse(st.getItem(USAGE_KEY) ?? "{}").days?.["2099-01-01"] || u.summary(30).total.calls <= 1e6);
+  u.record({ name: "Frage", tier: "default", sent: 1, recv: 1 });
+  assert.equal(JSON.parse(st.getItem(USAGE_KEY)).days["2099-01-01"], undefined, "Zukunft beim Schreiben verworfen");
+  const st2 = { ...memStorage() }; const inner = memStorage(); st2.getItem = inner.getItem; st2.setItem = inner.setItem; st2.removeItem = () => { throw new Error("nein"); };
+  const u2 = createUsage({ storage: st2, now: at("2026-12-04T10:00:00") });
+  u2.record({ name: "Frage", tier: "default", sent: 5, recv: 5 });
+  u2.reset();
+  const u3 = createUsage({ storage: st2, now: at("2026-12-04T10:00:00") });
+  assert.equal(u3.summary(7).total.calls, 0, "nach dem Zurücksetzen bleiben die alten Zahlen weg");
+});

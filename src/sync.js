@@ -2,12 +2,12 @@
 // Neue Fassung (Fortschritt beginnt neu), Änderung aus einem anderen Fenster (Fortschritt bleibt), Teil-Aktualisierung, Löschen anderswo.
 // Welcher Schritt der neuen Fassung entspricht welchem der alten? Gesucht über Titel und Abzweigung (Kennung, sonst Frage);
 // gleiche Schritte der Reihe nach. null: den Schritt gibt es nicht mehr.
+import { confirmText } from "./renew-policy.js";
 const stepKey = (s) => `${s?.branch ? (s.branch.id ? `#${s.branch.id}` : `?${s.branch.question ?? ""}`) : ""}\u0001${s?.title ?? ""}\u0001${s?.image?.assetId ?? ""}`; // Bild: Bildschritte heissen oft gleich («Bild», Prüfung 15)
 export function stepMap(oldSteps, newSteps) {
   const used = new Set(), to = Array.isArray(newSteps) ? newSteps : [];
   return (Array.isArray(oldSteps) ? oldSteps : []).map((s) => { const k = stepKey(s), j = to.findIndex((n, x) => !used.has(x) && stepKey(n) === k); if (j < 0) return null; used.add(j); return j; });
 }
-import { confirmText } from "./renew-policy.js";
 const canonOf = (v) => JSON.stringify(v ?? null);
 export function createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
