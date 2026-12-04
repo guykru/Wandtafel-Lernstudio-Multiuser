@@ -20,6 +20,9 @@ const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300 };
 export const TEXT_PART = 20000;
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
+// Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
+const normUrl = (u) => { try { const x = new URL(String(u)); x.hash = ""; if (x.pathname.length > 1) x.pathname = x.pathname.replace(/\/+$/, ""); return x.href.replace(/\/$/, ""); } catch { return String(u ?? ""); } };
+
 export function profileOf(settings) {
   const known = settings?.profileOn ? String(settings.profile ?? "").trim() : "";
   const likes = String(settings?.interests ?? "").trim();
@@ -652,8 +655,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Auch ohne eine einzige neue Quelle, die als Beleg zählt (Prüfung 10): sonst stünde Unbelegtes unter «Geprüft … anhand aktueller Quellen».
           // refresh «unverändert»: nur für eine belegte, recherchierte Lektion ohne eigene Bilder, und nur mit einer in diesem Lauf gelesenen Hersteller- oder Wissenschaftsquelle (4.12.2026)
           // Prüfer, Befund 1: nur ein Auftrag mit ifChanged, nur eine belegte Lektion, und gelesen sein muss eine ihrer eigenen Hersteller- oder Wissenschaftsquellen (nicht nur eine Seite aus der Suche).
-          const own = new Set((Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && x.check !== true && ["vendor", "science"].includes(x.kind) && isProof(x)).map((x) => x.url));
-          const sameOk = q.type !== "refresh" || (q.ifChanged === true && r?.unchanged === true && canSkipRewrite(validateLesson(fresh).lesson) && !hasImages(fresh) && Array.isArray(r.sources) && r.sources.some((x) => isProof(x) && ["vendor", "science"].includes(x?.kind) && own.has(x.url)));
+          const own = new Set((Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && x.check !== true && ["vendor", "science"].includes(x.kind) && isProof(x)).map((x) => normUrl(x.url)));
+          const sameOk = q.type !== "refresh" || (q.ifChanged === true && r?.unchanged === true && canSkipRewrite(validateLesson(fresh).lesson) && !hasImages(fresh) && Array.isArray(r.sources) && r.sources.some((x) => isProof(x) && ["vendor", "science"].includes(x?.kind) && own.has(normUrl(x.url))));
           if (!sameOk || !r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues) || !Array.isArray(r.sources) || !r.sources.some(isProof) || fresh.unverified === true || (q.type === "verify" && fresh.sourceType !== "document")) { // verify: nur für eigene Unterlagen // eine «nicht belegte» Lektion wird neu recherchiert, nicht teilweise geprüft
             const { result, ...rest } = q;
             await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: "Das Ergebnis der Prüfung war unbrauchbar." });

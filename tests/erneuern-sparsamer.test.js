@@ -32,7 +32,8 @@ test("Task-Text: jede Bedingung für «unverändert» wörtlich, im Zweifel «ge
 });
 test("Prüfer, Befund 2: Task-Text verlangt die Quellen der Schritte, mindestens eine Suche, und ein gescheiterter Abruf heisst «geändert»", () => {
   const p = part();
-  assert.match(p, /Nur Quellen ohne "check": true; hat die Lektion mehr als 5, nimm die, auf die sich die meisten Schritte stützen, sonst alle\./);
+  assert.match(p, /Nur Quellen ohne "check": true; hat die Lektion mehr als 5, nimm die ersten 5 in "sources", sonst alle\./);
+  assert.match(p, /Jede abgerufene gespeicherte Quelle steht in "sources" mit genau ihrer gespeicherten url\./);
   assert.match(p, /Eine Quelle, deren Abruf scheitert, ist geprüft und nicht erreichbar\./);
   assert.match(p, /Mindestens 1 und höchstens 2 Suchen nach Neuem seit "asOf"/);
 });
@@ -195,6 +196,16 @@ test("Prüfer, Befund 1: «unverändert» nur mit ifChanged, für belegte Lektio
     assert.deepEqual(db.data.get("lessons/l1"), before, name);
     assert.equal(db.data.get("queue/q1").status, "error", name);
   }
+});
+test("Nachprüfung N1: dieselbe Adresse mit Schrägstrich, Anker oder grossem Hostnamen zählt als eigene Quelle", async () => {
+  for (const url of ["https://learn.microsoft.com/a/", "https://LEARN.microsoft.com/a", "https://learn.microsoft.com/a#abschnitt"]) {
+    const { db, s } = setup({ ...result, sources: [{ title: "Doku", url, kind: "vendor" }] });
+    assert.deepEqual(await s.applyChecks(), ["l1"], url);
+    assert.equal(db.data.get("lessons/l1").confirmedAt, "2026-12-04");
+  }
+  const { db, s } = setup({ ...result, sources: [{ title: "Doku", url: "https://learn.microsoft.com/a/b", kind: "vendor" }] });
+  await s.applyChecks();
+  assert.equal(db.data.get("queue/q1").status, "error", "eine andere Seite zählt nicht");
 });
 test("Prüfer, Befund 3: «unverändert» dünnt «In der Praxis» und «Aktuelle Probleme» nicht aus", async () => {
   const practice = { requirements: ["R1.", "R2.", "R3."], pitfalls: [{ symptom: "A", cause: "B", fix: "C" }, { symptom: "D", cause: "E", fix: "F" }], guide: [{ title: "G", action: "Tu das.", check: "Prüf das." }], guideVia: "cli" };
