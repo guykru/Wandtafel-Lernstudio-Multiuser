@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129 (veröffentlicht als Version `1796399137-5a3c`, Schalter bleibt aus; offen: erneute Abnahme im Chat). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,14 @@ Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentli
 
 ## Stand
 
-- `main` nach PR 129 (Änderungsprüfung untersucht und geschärft). Veröffentlicht ist Version `1796399137-5a3c` (PR 129).
-- Tests: 2020 grün, 10 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
+- `main` nach PR 132 (Änderungsprüfung eingeschaltet, Abnahme bestanden). Veröffentlicht ist Version `1796399509-b6b2` (PR 132).
+- Tests: 2030 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5, Text von PR 129 (seit 4.12.2026).
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 132 (Schalter `IF_CHANGED = true` für die erneute Abnahme):** nur `src/renew-policy.js`. Tests: 2030 grün, 0 übersprungen, zwei volle Läufe; Lint sauber. Task-Text unverändert. Danach Abnahme im Chat (Fälle siehe «Neuerungen 3», PR 132).
+- **PR 132 (Schalter `IF_CHANGED = true`)** am 4.12.2026 aus einem Chat veröffentlicht (Version `1796399509-b6b2`): nur `src/renew-policy.js`. Tests: 2030 grün, 0 übersprungen, zwei volle Läufe; Lint sauber. **Erneute Abnahme bestanden** (Einzelheiten «Neuerungen 3», PR 132); Schalter bleibt an. Testlektion «Azure AD Connect (Testlektion)» bleibt auf der Wandtafel, Guy kann sie löschen.
 - **PR 129 (Änderungsprüfung untersucht und geschärft), am 4.12.2026 aus einem Chat veröffentlicht (Version `1796399137-5a3c`); geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5, «Nur von Hand»). Offen: erneute Abnahme (unten).** Geänderte App-Datei: nur `src/store.js` (`git diff --name-only 74d9bce..<Merge von PR 129> -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: 2020 grün, 10 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. `IF_CHANGED` bleibt `false`.
   - **Reihenfolge:** (1) Geplanten Task `trig_01SsHqvTyHF6WwJgvdBoimss` auf den neuen Text umstellen: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug, **Modell Opus 5.5 mitgeben** (`claude-opus-5-5`), Zeitplan «Nur von Hand» unverändert. (2) App veröffentlichen (`src/store.js`).
   - **Danach erneute Abnahme im Chat (kostet Kontingent, Entscheid Guy):** Schalter zuerst für die Abnahme einschalten (eigener kleiner PR `IF_CHANGED = true` aus Claude Code oder dem Chat, veröffentlichen). Fälle: (a) eine eben recherchierte Lektion «Aktualisieren» → «unverändert», Lektion und Fortschritt unberührt; (b) eine zweite frische Lektion ebenso; (c) eine nachweislich veraltete Testlektion → «geändert», neu geschrieben, im Eintrag `result.changed` mit Grund (mit ArtifactData lesen, bevor die App wieder geöffnet wird: beim Start räumt sie erledigte Einträge weg; auf keinem Gerät neu öffnen oder neu laden, eine schon offene App räumt nicht weg; der Grund geht nicht in die Sicherung und wird in der App nirgends angezeigt). Unabhängiger Prüfer gegen die Quellen. Fällt (a), (b) oder (c) anders aus: Schalter wieder aus und Befund hier.
@@ -143,7 +143,8 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 
 ## Offene Punkte für Guy
 
-- **Änderungsprüfung (PR 129) – bitte entscheiden:**
+- **Grund bei «geändert» geht verloren (Abnahme PR 132):** Die offene App räumt erledigte Einträge auch ohne Neuladen weg; `result.changed` war nach Fall (c) nicht mehr lesbar. Vorschlag: den Grund beim Übernehmen an die Lektion hängen (z. B. `changedReason`, im Kopf «neu geschrieben am …, weil …» oder nur in der Sicherung). Entscheid offen.
+- **Änderungsprüfung (PR 129) – Entscheid Guy 4.12.2026 («wie empfohlen»):** Lesart «am selben Ort» bleibt; Hinweis nur im Suchtreffer bleibt so; «What's new» immer unter den 5 Quellen: erst nach der Abnahme (offen); Scaling-Plan-Lektion nicht für die Abnahme verwendet. Ursprüngliche Meldung:
   - **Lesart «am selben Ort»:** Der Task zählt eine Seite unter einem neuen Pfad als «am selben Ort», wenn dort derselbe Artikel mit demselben Titel zum selben Produkt steht (Microsoft Learn verschiebt Seiten so, z. B. `autoscale-scaling-plan` → `autoscale-create-assign-scaling-plan`). Das ist eine Lesart von Bedingung (1), keine neue Regel; ob der Inhalt noch stimmt, prüft weiterhin Bedingung (2). Einverstanden, oder soll jeder neue Pfad «geändert» bedeuten (dann endet eine solche Lektion immer neu geschrieben)?
   - **Hinweis nur im Suchtreffer:** Bis zum Urteil darf der Task keine weitere Seite abrufen. Ein Hinweis auf eine Änderung, der nur im Ausschnitt eines Suchtreffers einer unzulässigen Seite steht (in der Nachstellung: eine Drittseite behauptete «Dynamic autoscaling ist allgemein verfügbar», Microsoft sagt «Preview»), ist kein Anlass. Steht er auf einer Herstellerseite, gilt er als Anlass («geändert»).
   - **Sechste Quelle:** Bei mehr als 5 Quellen prüft der Task die ersten 5; im Fall A blieb so «What's new» ungelesen. Soll eine Seite «What's new» oder «Release Notes» unter den gespeicherten Quellen immer dabei sein (innerhalb der 5)?

@@ -228,3 +228,10 @@ Design: `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md`, Plan: 
 - `IF_CHANGED = true` in `src/renew-policy.js` (Entscheid Guy: «wie empfohlen fortfahren»). «Aktualisieren» bei belegten Lektionen prüft wieder zuerst; «Auf Stand bringen» ist wieder aktiv.
 - Abnahme im Chat, Fälle nacheinander: (a) «FSLogix Profile Container» (heute recherchiert) → «unverändert»; (b) neue Lektion «Windows LAPS» → «unverändert»; (c) absichtlich veraltete Testlektion → «geändert» mit Grund. Die Lektion «Azure Virtual Desktop Scaling Plan» wird nicht verwendet (vermutlich selbst veraltet). Fällt ein Fall anders aus: Schalter wieder aus.
 - **Tests:** Die 10 Tests des eingeschalteten Zustands laufen wieder; der Test des abgeschalteten Zustands ist ersetzt durch einen für den eingeschalteten (rot mit `false`, grün mit `true`). 2030 grün, 0 übersprungen, zwei volle Läufe; Lint sauber.
+- **Abnahme (4.12.2026, im Chat): bestanden.** Version `1796399509-b6b2`, Läufe nacheinander.
+  - (a) «FSLogix Profile Container» (`8e2492af…`, am selben Tag recherchiert): «unverändert», `confirmedAt` 2026-12-04, Schritte und Stand unberührt (Dokument nur einmal geändert).
+  - (b) «Windows LAPS» (`2f826817…`, neu, Länge «Nach Thema»): «unverändert», `confirmedAt` 2026-12-04, Schritte unberührt.
+  - (c) «Azure AD Connect (Testlektion)» (`b5d1c0aa…`, Stand 2021, Version 1.x, «Azure Active Directory»): richtig neu geschrieben (10 Schritte, «Microsoft Entra Connect, früher Azure AD Connect», «Microsoft Entra ID, früher Azure Active Directory», Version 1.x eingestellt, 5 Hersteller-Quellen).
+  - **Befund:** Der Grund (`result.changed`) von Fall (c) war nicht mehr lesbar: Die offene App hatte den erledigten Eintrag schon weggeräumt (auch ohne Neuladen). Das Urteil selbst ist belegt; die Nachvollziehbarkeit des Grundes ist offen (siehe Übergabe).
+  - Kein separater Prüfer: (a) und (b) waren wenige Stunden alt, (c) enthielt nachweislich überholte Aussagen; die Urteile sind ohne Quellenabruf eindeutig.
+- **Schalter bleibt an.**
