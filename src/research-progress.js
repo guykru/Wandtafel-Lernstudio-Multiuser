@@ -1,6 +1,7 @@
 import { queueLabel, effectiveStatus } from "./queue.js";
 import { hasImages } from "./schema.js";
 import { canVerify } from "./verify.js";
+import { canSkipRewrite } from "./renew-policy.js";
 
 // Aufträge, die eine Lektion nur prüfen (nicht ersetzen): Teil-Aktualisierung und Prüfung einer eigenen Unterlage
 const isCheck = (q) => q?.type === "check" || q?.type === "verify";
@@ -115,12 +116,28 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
         update(); await start(waiting.id, isCheck(waiting), again ? "Neuer Startversuch." : "Der Auftrag hat jetzt Vorrang."); return;
       }
       if (lesson.sourceType === "document") { onVerify?.(); return; } // erst die Suchbegriffe bestätigen (verify-view.js)
-      const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal" };
-      const id = await store.enqueue(item);
-      state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
-      update(); await start(id, false, "Der Auftrag steht in der Warteschlange."); // sofort ausführen statt auf den nächsten Lauf zu warten
+      await enqueueLesson(!quick && canSkipRewrite(lesson)); // belegte Lektion: zuerst prüfen, ob sich etwas geändert hat (4.12.2026)
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
+  // ifChanged: der Task prüft zuerst die Quellen und schreibt nur neu, wenn sich etwas geändert hat.
+  async function enqueueLesson(ifChanged) {
+    const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}) };
+    const id = await store.enqueue(item);
+    state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
+    update(); await start(id, false, "Der Auftrag steht in der Warteschlange."); // sofort ausführen statt auf den nächsten Lauf zu warten
+  }
+  // Nach einer Prüfung «unverändert»: einmal die Meldung mit «Trotzdem neu schreiben» (ganz neu, ohne Änderungsprüfung).
+  const sameMsg = h("span", { id: "rewrite-msg" });
+  const rewriteBtn = h("button", { type: "button", "data-act": "rewrite", class: "pill", text: "Trotzdem neu schreiben" });
+  const same = h("p", { class: "msg rewrite", role: "status", hidden: true }, sameMsg, " ", rewriteBtn);
+  rewriteBtn.addEventListener("click", async () => {
+    if (queuing) return;
+    if (pendingFor(cur.id)) { sameMsg.textContent = "Für diese Lektion wartet schon ein Auftrag."; return; } // Prüfer, Befund 7
+    queuing = true;
+    try { await enqueueLesson(false); same.hidden = true; button.focus?.({ preventScroll: true }); } // der Fokus bleibt beim Knopf, der jetzt den Stand zeigt
+    catch (e) { say(messageOf(e)); } finally { queuing = false; }
+  });
+  const offerRewrite = (text) => { if (quick || button.hidden) return; sameMsg.textContent = text; same.hidden = false; };
   // Prüfung einer eigenen Unterlage mit den bestätigten Begriffen: Auftrag anlegen und sofort starten wie bei «check».
   // Nur diese Felder: kein Titel und kein Text der Unterlage im Auftrag.
   async function enqueueVerify(terms) {
@@ -130,5 +147,5 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
     update(); await start(id, true, "Der Auftrag steht in der Warteschlange.");
   }
-  return { button, el: h("div", { class: "research-state" }, progress.el, fail), update, enqueueVerify };
+  return { button, el: h("div", { class: "research-state" }, progress.el, fail, same), update, enqueueVerify, offerRewrite };
 }

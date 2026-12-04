@@ -59,7 +59,7 @@ export function parseWhatIf(text, elements, id) {
 }
 export async function whatIf(sample, args) {
   let r;
-  try { r = await sample(buildWhatIfPrompt(args), { modelTier: "default", cache: false }); }
+  try { r = await sample(buildWhatIfPrompt(args), { modelTier: "default", cache: false, usage: "Was wäre wenn" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const res = parseWhatIf(r?.text, args.elements, args.id);
   if (!res) throw { code: "failed", message: "" };

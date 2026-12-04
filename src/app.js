@@ -22,7 +22,7 @@ import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
 import { introBox } from "./intro.js";
 import { createLive } from "./live-create.js";
-import { lessonAction } from "./keys.js";
+import { lessonAction } from "./keys.js"; import { createUsage, meter } from "./usage.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Wandtafel", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
@@ -68,7 +68,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const view = h("main", { id: "view" }, h("p", { text: "Lade …" }));
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
 
-  const [db, sample, tts, dictationCap, desktop, assets, mcp, downloads] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp", "downloads"].map(use));
+  const [db, rawSample, tts, dictationCap, desktop, assets, mcp, downloads] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp", "downloads"].map(use));
+  const usage = createUsage({ storage: (() => { try { return win.localStorage; } catch { return null; } })(), now }), sample = meter(rawSample, usage); // Verbrauchsanzeige: jeder Claude-Aufruf wird gezählt (usage.js)
   // Der geplante Task, der die Warteschlange abarbeitet; «Jetzt abarbeiten» startet ihn ausser der Reihe.
   // Die ID des Tasks steht in den Einstellungen (jede Kopie der App hat ihren eigenen Task).
   const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger" };
@@ -268,7 +269,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
-  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? []]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
+  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? ""]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
   const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
@@ -376,7 +377,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => { ev.currentTarget.parentElement.remove(); view.focus({ preventScroll: true }); } }))); };
-  const settingsCtx = { freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win };
+  const settingsCtx = { freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, usage };
   let settingsOpen = 0; // zählt jedes Öffnen und jeden Wechsel der Ansicht
   async function showSettings() {
     const my = ++settingsOpen;
@@ -411,7 +412,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Daten ----------
   // Alles Unabhängige gleichzeitig laden; die Warteschlange einmal lesen und für Prüfen und Aufräumen weitergeben.
-  const [queue0, loaded, tips0, later0, extras0] = await Promise.all([safe(() => store.listQueue(), null), safe(() => store.listLessons(), null), safe(() => store.getTips(), []), safe(() => store.getLater(), []), safe(() => store.listExtras(), {})]);
+  const [queue0, loaded, tips0, later0, extras0] = await Promise.all([safe(() => store.listQueue(), null), safe(() => store.listLessons(), null), safe(() => store.getTips(), []), safe(() => store.getLater(), []), safe(() => store.listExtras(), {})]); usage.recordQueue(queue0); // vor dem Aufräumen: erledigte Aufträge zählen, bevor sie verschwinden
   const checked = queue0 ? await safe(() => store.applyChecks(queue0), []) : await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
   state.lessons = (checked?.length ? await safe(() => store.listLessons(), null) : null) ?? loaded ?? [];
   const loadBand = !loaded && !state.lessons.length && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
@@ -429,15 +430,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   route();
 
   let watchWarned = false;
-  function watchFailed() {
-    if (watchWarned) return;
-    watchWarned = true;
-    bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." }));
-  }
+  function watchFailed() { if (watchWarned) return; watchWarned = true; bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." })); }
   store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove() }), watchFailed);
   store.watchQueue((list) => {
-    state.queue = list;
-    if (list.some((q) => ["check", "verify"].includes(q.type) && q.status === "done")) store.applyChecks().catch(() => {});
+    state.queue = list; usage.recordQueue(list); // Verbrauchsanzeige: erledigte Aufträge des Recherche-Tasks
+    if (list.some((q) => q.status === "done" && (["check", "verify"].includes(q.type) || (q.type === "refresh" && q.result)))) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
     drain.update();
     state.current?.updateResearch?.(); state.taskBox?.refresh(); // Einstellungen → Recherche-Task: Zähler

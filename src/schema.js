@@ -434,6 +434,8 @@ export function validateLesson(raw) {
     asOf: realDay(r.asOf) ? r.asOf : "",
     // Wann «Aktuelle Probleme» und «In der Praxis» zuletzt für sich geprüft wurden (Teil-Aktualisierung)
     checkedAt: realDay(r.checkedAt) ? r.checkedAt : "",
+    // Wann eine Änderungsprüfung die Lektion zuletzt als «unverändert» bestätigt hat (refresh mit ifChanged, 4.12.2026)
+    confirmedAt: realDay(r.confirmedAt) ? r.confirmedAt : "",
     // Prüfung einer eigenen Unterlage (3.12.2026): veraltete Stellen, Datum und die bestätigten Suchbegriffe
     outdated: cleanOutdatedShape(r.outdated), verifiedAt: realDay(r.verifiedAt) ? r.verifiedAt : "", verifyTerms: cleanTerms(r.verifyTerms),
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",

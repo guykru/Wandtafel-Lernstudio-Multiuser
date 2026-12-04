@@ -768,6 +768,24 @@ svg.board .gone.now { transition: none; }
 :root[data-theme="paper"] .lesson-info > details.issues > summary { color: #8A5300; border-color: color-mix(in srgb, #8A5300 45%, transparent); }
 @media (pointer: coarse) { .lesson-info > .pill, .lesson-info > details > summary, .lesson-info > .outdated-wrap > .pill, .lesson-info > .outdated-wrap > details > summary, .steps.toc button, .settings-nav button { min-height: 40px; } }
 #settings-form #backup-msg:empty { margin: 0; min-height: 0; } /* Statusbereich bleibt im DOM, damit Meldungen angesagt werden */
+/* Verbrauchsanzeige (Einstellungen → Daten und Technik): Farben aus dem Design, Zahlen rechtsbündig, keine Bewegung */
+#usage { display: grid; gap: 4px; margin-top: 8px; }
+#usage .usage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+#usage .usage-head h3 { margin: 0; }
+#usage .usage-range { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#usage .usage-range button { border: 0; border-radius: 0; padding: 4px 12px; font-size: 14px; min-height: 0; transition: none; }
+#usage .usage-range button + button { border-left: 1px solid var(--line); }
+#usage .usage-range button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+#usage .usage-scroll { max-width: 100%; overflow-x: auto; }
+#usage .usage-table { width: 100%; max-width: 640px; border-collapse: collapse; font-size: 0.95rem; color: var(--chalk); font-variant-numeric: tabular-nums; }
+#usage .usage-table th, #usage .usage-table td { padding: 5px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+#usage .usage-table thead th { font-weight: 600; font-size: 0.8rem; color: var(--chalk-dim); }
+#usage .usage-table tbody th { font-weight: 400; white-space: normal; }
+#usage .usage-table .num { text-align: right; }
+#usage .usage-table tfoot th, #usage .usage-table tfoot td { font-weight: 600; border-bottom: 0; border-top: 2px solid var(--line); }
+#usage p { margin: 4px 0; }
+#usage .msg:empty { margin: 0; min-height: 0; }
+@media (max-width: 600px) { #usage .usage-table .wide { display: none; } } /* schmal: ohne «gesendet» und «empfangen» */
 #settings-form #set-queue-task-hint:empty { margin: 0; min-height: 0; padding: 0; }
 
 /* Suche ruhiger: Inhaltstreffer gedämpft und abgesetzt, unter der Karte zugeklappt */

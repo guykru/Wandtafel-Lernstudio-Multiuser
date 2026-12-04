@@ -2,7 +2,9 @@
 // «Recherchiert» / «Schnellversion» steht weiter oben rechts; hier nur, was das Abzeichen nicht sagt.
 export function headPills(ctx, lesson, { quick, own }) {
   const { h, formatDate } = ctx;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? h("span", { id: "lesson-date", class: "pill", text: `Stand ${formatDate(lesson.asOf)}` }) : null;
+  // Nach einer Änderungsprüfung «unverändert» (4.12.2026): das Datum der Prüfung steht neben dem Stand.
+  const confirmed = /^\d{4}-\d{2}-\d{2}$/.test(lesson.confirmedAt ?? "") && lesson.confirmedAt > (lesson.asOf ?? "") ? ` · geprüft am ${formatDate(lesson.confirmedAt)}, unverändert` : "";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? h("span", { id: "lesson-date", class: "pill", text: `Stand ${formatDate(lesson.asOf)}${confirmed}` }) : null;
   const source = null; // «Aus Website (ungeprüft)» steht seit Prüfung 10 als Abzeichen neben dem Titel
   const plan = h("span", { id: "lesson-plan", class: "pill" });
   const showPlan = () => {

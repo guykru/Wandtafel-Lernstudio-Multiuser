@@ -62,7 +62,11 @@ test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qua
 test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 207 Zeichen)", () => {
   for (const re of [/alle offenen Einträge/, /einen nach dem anderen/, /vor jedem Eintrag/i, /mach mit dem nächsten/, /Sobald du in diesem Lauf/, /pro Lauf höchstens einmal/, /nie mehrere im Voraus/])
     assert.doesNotMatch(flat, re);
-  assert.ok(Buffer.byteLength(prompt) < 37207 && prompt.length < 36823, `Länge ${prompt.length} Zeichen, ${Buffer.byteLength(prompt)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Seit 4.12.2026 (Erneuern sparsamer) kommt der Abschnitt zur Änderungsprüfung dazu; ohne ihn und seine zwei Verweise bleibt der Text kürzer als vor PR 123.
+  const a = prompt.indexOf('\n- "refresh" mit "ifChanged": true'), base = (a < 0 ? prompt : prompt.slice(0, a) + prompt.slice(prompt.indexOf('\n- "check":', a))).replaceAll(" und bei «unverändert»", "").replaceAll(", ebenso bei «unverändert»", "");
+  assert.ok(a > 0, "Abschnitt zur Änderungsprüfung");
+  assert.ok(Buffer.byteLength(base) < 37207 && base.length < 36823, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  assert.ok(prompt.length - base.length < 2300, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 
 // ---------- Einzelstarts setzen "first" ----------

@@ -2,6 +2,7 @@
 // Neue Fassung (Fortschritt beginnt neu), Änderung aus einem anderen Fenster (Fortschritt bleibt), Teil-Aktualisierung, Löschen anderswo.
 // Welcher Schritt der neuen Fassung entspricht welchem der alten? Gesucht über Titel und Abzweigung (Kennung, sonst Frage);
 // gleiche Schritte der Reihe nach. null: den Schritt gibt es nicht mehr.
+import { confirmText } from "./renew-policy.js";
 const stepKey = (s) => `${s?.branch ? (s.branch.id ? `#${s.branch.id}` : `?${s.branch.question ?? ""}`) : ""}\u0001${s?.title ?? ""}\u0001${s?.image?.assetId ?? ""}`; // Bild: Bildschritte heissen oft gleich («Bild», Prüfung 15)
 export function stepMap(oldSteps, newSteps) {
   const used = new Set(), to = Array.isArray(newSteps) ? newSteps : [];
@@ -46,14 +47,17 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           const plain = (list) => JSON.stringify((list ?? []).map(({ hidden, ...x }) => x)); // Stellen ohne das Ausblenden
           const verified = fresh.verifiedAt !== (open.lesson.verifiedAt ?? "") || canonOf(fresh.verifyTerms) !== canonOf(open.lesson.verifyTerms ?? []) || plain(fresh.outdated) !== plain(open.lesson.outdated); // auch eine Neuprüfung am selben Tag mit denselben Begriffen // eine neue Prüfung der Unterlage, kein blosses Ausblenden
           const onlyHidden = !verified && sideOf({ ...fresh, outdated: open.lesson.outdated }) === sideOf(open.lesson); // ein Hinweis wurde in einem anderen Fenster aus- oder eingeblendet
-          const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms };
+          const confirmed = !!fresh.confirmedAt && fresh.confirmedAt !== (open.lesson.confirmedAt ?? ""); // Änderungsprüfung: unverändert (4.12.2026)
+          const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms, confirmedAt: fresh.confirmedAt };
           Object.assign(open.lesson, side);
           if (open.draft?.original && open.draft.original !== open.lesson) Object.assign(open.draft.original, side); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
-          const done = onlyHidden ? "" : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
+          const done = onlyHidden ? "" : confirmed ? confirmText(fresh) : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
           if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
-            if (open.canRefresh?.() === false) { if (done) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`); }
-            else { const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
+            // Prüfung «unverändert»: an der Lektion ändert sich nichts Sichtbares – der Knopf «Trotzdem neu schreiben» erscheint gleich, ohne Neuaufbau.
+            if (open.canRefresh?.() === false) { if (confirmed && open.offerRewrite) open.offerRewrite(done); else if (done) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`); }
+            else { if (confirmed) open.confirmed = true; // der Neuaufbau zeigt einmal «Trotzdem neu schreiben»
+ const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
           }
         }
       }

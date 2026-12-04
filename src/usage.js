@@ -1,0 +1,155 @@
+// Verbrauchsanzeige (Spec 2026-12-04, Festlegung 3): zählt die Claude-Aufrufe dieser App und die erledigten Aufträge des Recherche-Tasks.
+// Gespeichert werden nur Summen je Tag und Funktion, höchstens 30 Tage, auf diesem Gerät (localStorage). Nie Inhalte: keine Prompts,
+// Antworten, Themen, Titel oder Lektions-IDs. Funktionsnamen und Stufen kommen aus festen Listen; alles andere wird «Andere».
+export const USAGE_KEY = "wandtafel.usage";
+export const USAGE_NAMES = ["Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Andere"];
+export const TASK_TYPES = ["research", "refresh", "check", "verify", "url", "pdf"];
+const TIERS = ["quick", "default", "complex"];
+const KEEP_DAYS = 30, KEEP_IDS = 500;
+const CHARS_PER_TOKEN = 3.5; // Schätzung; Bilder sind nicht eingerechnet
+
+const pad = (n) => String(n).padStart(2, "0");
+const dayOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; // lokales Datum
+const daysBefore = (d, n) => dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n));
+const num = (v, max = 1e10) => (Number.isFinite(v) && v > 0 ? Math.min(max, Math.round(v)) : 0); // gedeckelt: ein manipulierter Speicher verzerrt die Summen nicht beliebig (Prüfer, Befund 6)
+const empty = () => ({ v: 1, days: {}, seen: [] });
+const timeOf = (v) => { const t = typeof v === "number" ? v : Date.parse(v); return Number.isFinite(t) ? t : null; };
+
+// Was aus dem Speicher kommt, wird neu aufgebaut: nur bekannte Namen, Stufen und Zahlen (ein fremder Eintrag bringt keinen Text mit).
+function clean(raw) {
+  const out = empty();
+  if (!raw || typeof raw !== "object") return out;
+  for (const [day, d] of Object.entries(raw.days ?? {})) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !d || typeof d !== "object") continue;
+    const fn = {}, task = {};
+    for (const [name, f] of Object.entries(d.fn ?? {})) {
+      if (!USAGE_NAMES.includes(name) || !f) continue;
+      const tiers = {};
+      for (const [t, n] of Object.entries(f.tiers ?? {})) if (TIERS.includes(t) || t === "other") tiers[t] = num(n);
+      fn[name] = { calls: num(f.calls, 1e6), sent: num(f.sent), recv: num(f.recv), images: num(f.images, 1e6), errors: num(f.errors, 1e6), tiers };
+    }
+    for (const [type, t] of Object.entries(d.task ?? {})) {
+      if (!(TASK_TYPES.includes(type) || type === "other") || !t) continue;
+      task[type] = { n: num(t.n), ms: num(t.ms), timed: num(t.timed), ...(type === "refresh" ? { unchanged: num(t.unchanged) } : {}) };
+    }
+    out.days[day] = { fn, task };
+  }
+  out.seen = (Array.isArray(raw.seen) ? raw.seen : []).filter((id) => typeof id === "string" && /^[\w-]{1,80}$/.test(id)).slice(-KEEP_IDS);
+  return out;
+}
+
+export function createUsage({ storage, now = () => new Date() } = {}) {
+  let mem = empty();
+  let ok = false; // letzter Zugriff auf den Speicher gelang
+  const load = () => {
+    if (storage) {
+      try { const raw = storage.getItem(USAGE_KEY); mem = raw ? clean(JSON.parse(raw)) : empty(); ok = true; dropFuture(mem); return mem; } catch { ok = false; }
+    }
+    return mem;
+  };
+  const save = (data) => {
+    const cut = daysBefore(now(), KEEP_DAYS - 1);
+    for (const day of Object.keys(data.days)) if (day < cut) delete data.days[day];
+    dropFuture(data);
+    data.seen = data.seen.slice(-KEEP_IDS);
+    mem = data;
+    if (storage) { try { storage.setItem(USAGE_KEY, JSON.stringify(data)); ok = true; } catch { ok = false; } }
+  };
+  const dropFuture = (data) => { const max = daysBefore(now(), -1); for (const day of Object.keys(data.days)) if (day > max) delete data.days[day]; }; // Tage nach morgen gibt es nicht
+  const dayEntry = (data, day) => (data.days[day] ??= { fn: {}, task: {} });
+  load();
+
+  // Ein Aufruf von Claude: nur Zahlen, Name und Stufe aus festen Listen.
+  function record({ name, tier, sent = 0, recv = 0, images = 0, error = false } = {}) {
+    try {
+      const data = load();
+      const key = USAGE_NAMES.includes(name) ? name : "Andere";
+      const f = (dayEntry(data, dayOf(now())).fn[key] ??= { calls: 0, sent: 0, recv: 0, images: 0, errors: 0, tiers: {} });
+      const t = TIERS.includes(tier) ? tier : "other";
+      f.calls++; f.sent += num(sent); f.recv += num(recv); f.images += num(images); if (error) f.errors++;
+      f.tiers[t] = (f.tiers[t] ?? 0) + 1;
+      save(data);
+    } catch { /* Zählen darf nie einen Aufruf stören */ }
+  }
+
+  // Warteschlange des Recherche-Tasks: jeder erledigte Auftrag zählt genau einmal (gemerkte IDs sind Zufallskennungen, keine Inhalte).
+  function recordQueue(list) {
+    try {
+      if (!Array.isArray(list)) return;
+      const data = load();
+      const seen = new Set(data.seen);
+      const cut = daysBefore(now(), KEEP_DAYS - 1);
+      let changed = false;
+      for (const q of list) {
+        if (q?.status !== "done" || typeof q.id !== "string" || !/^[\w-]{1,80}$/.test(q.id) || seen.has(q.id)) continue;
+        seen.add(q.id); data.seen.push(q.id); changed = true;
+        const start = timeOf(q.startedAt), end = timeOf(q.finishedAt);
+        const day = end !== null ? dayOf(new Date(end)) : dayOf(now());
+        if (day < cut) continue; // zu alt für die Anzeige
+        const type = TASK_TYPES.includes(q.type) ? q.type : "other";
+        const t = (dayEntry(data, day).task[type] ??= { n: 0, ms: 0, timed: 0, ...(type === "refresh" ? { unchanged: 0 } : {}) });
+        t.n++;
+        if (start !== null && end !== null && end >= start) { t.ms += end - start; t.timed++; }
+        if (type === "refresh" && q.result?.unchanged === true) t.unchanged = (t.unchanged ?? 0) + 1;
+      }
+      if (changed) save(data);
+    } catch { /* wie oben */ }
+  }
+
+  // Zahlen der letzten 7 oder 30 Tage (heute eingeschlossen).
+  function summary(days = 7) {
+    const data = load();
+    const cut = daysBefore(now(), Math.max(1, days) - 1);
+    const byName = new Map(), task = { total: 0, byType: {}, unchanged: 0, avgMs: null };
+    let ms = 0, timed = 0;
+    for (const [day, d] of Object.entries(data.days)) {
+      if (day < cut) continue;
+      for (const [name, f] of Object.entries(d.fn)) {
+        const r = byName.get(name) ?? { name, calls: 0, sent: 0, recv: 0, images: 0, errors: 0, tiers: {} };
+        r.calls += f.calls; r.sent += f.sent; r.recv += f.recv; r.images += f.images; r.errors += f.errors;
+        for (const [t, n] of Object.entries(f.tiers)) r.tiers[t] = (r.tiers[t] ?? 0) + n;
+        byName.set(name, r);
+      }
+      for (const [type, t] of Object.entries(d.task)) {
+        if (!t.n) continue;
+        task.total += t.n; task.byType[type] = (task.byType[type] ?? 0) + t.n; task.unchanged += t.unchanged ?? 0;
+        ms += t.ms; timed += t.timed;
+      }
+    }
+    if (timed) task.avgMs = Math.round(ms / timed);
+    const tokens = (r) => Math.round((r.sent + r.recv) / CHARS_PER_TOKEN);
+    const rows = [...byName.values()].filter((r) => r.calls > 0).map((r) => ({ ...r, tokens: tokens(r) })).sort((a, b) => b.tokens - a.tokens || b.calls - a.calls);
+    const total = rows.reduce((s, r) => ({ calls: s.calls + r.calls, sent: s.sent + r.sent, recv: s.recv + r.recv, images: s.images + r.images, errors: s.errors + r.errors }), { calls: 0, sent: 0, recv: 0, images: 0, errors: 0 });
+    return { days, rows, total: { ...total, tokens: tokens(total) }, task };
+  }
+
+  function reset() {
+    mem = empty();
+    if (storage) { try { storage.removeItem(USAGE_KEY); ok = true; } catch { try { storage.setItem(USAGE_KEY, JSON.stringify(mem)); ok = true; } catch { ok = false; } } } // ohne removeItem: leer überschreiben
+  }
+
+  return { record, recordQueue, summary, reset, persistent: () => !!storage && ok };
+}
+
+// Hülle um sample(prompt, opts): liest den Funktionsnamen aus opts.usage, gibt ihn nicht weiter und zählt den Aufruf.
+// Ein Proxy lässt alle Eigenschaften von sample (z. B. limits) unverändert durch.
+export function meter(sample, usage) {
+  if (!sample) return null;
+  if (!usage) return sample;
+  return new Proxy(sample, {
+    apply(target, self, args) {
+      const [prompt, opts] = args;
+      let rest = opts, name;
+      if (opts && typeof opts === "object") ({ usage: name, ...rest } = opts);
+      let sent = 0;
+      try { sent = typeof prompt === "string" ? prompt.length : (JSON.stringify(prompt)?.length ?? 0); } catch { /* nicht messbar */ }
+      const images = Array.isArray(rest?.images) ? rest.images.length : 0;
+      const base = { name, tier: rest?.modelTier, sent, images };
+      let run;
+      try { run = Promise.resolve(Reflect.apply(target, self, [prompt, rest, ...args.slice(2)])); }
+      catch (e) { usage.record({ ...base, error: true }); throw e; }
+      return run.then((reply) => { usage.record({ ...base, recv: String(reply?.text ?? "").length }); return reply; },
+        (e) => { usage.record({ ...base, error: true }); throw e; });
+    },
+  });
+}
