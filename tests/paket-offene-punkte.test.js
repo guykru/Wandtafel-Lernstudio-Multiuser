@@ -363,3 +363,25 @@ test("Prüfer, Befund 7: «Nochmals» in der Runde bringt eine Karte nur einmal 
   btn(view, "Runde starten").click();
   for (const want of [/Karte 2 von 3/, /Karte 3 von 4/, /Karte 4 von 4/, /Fertig nach/]) { btn(view, "Umdrehen").click(); btn(view, "Nochmals").click(); await waitFor(() => want.test(view.textContent)); }
 });
+
+test("Nachprüfung: beim Abarbeiten wird jede Minute nachgesehen – startet kein Lauf, endet es nach 10 Minuten mit «Stillstand», auch ohne Änderung der Warteschlange", async () => {
+  let t = NOW.getTime();
+  const polls = [], orig = globalThis.setTimeout;
+  globalThis.setTimeout = (fn, ms, ...x) => { if (ms === 60000) { polls.push(fn); return { unref() {} }; } return orig(fn, ms, ...x); };
+  try {
+    const db = fakeDb(); db.data.set("lessons/l1", researched());
+    db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, queueTask: "trig_abcdefgh" });
+    db.data.set("queue/q0", { id: "q0", type: "research", topic: "Anderes", status: "open", createdAt: "2026-12-04T10:00:00.000Z" });
+    const mcp = { callTool: async () => ({ payload: {} }) };
+    const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+    await startStepwise(rawApp, { claude: { use: async (n) => ({ db, mcp, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => new Date(t), wait: noWait, shrink: async (f) => f });
+    const $ = (s) => win.document.querySelector(s);
+    await waitFor(() => $('[data-act="run-queue"]') && !$('[data-act="run-queue"]').hidden);
+    $('[data-act="run-queue"]').click();
+    await waitFor(() => $('[data-act="run-queue"]').textContent === "Abarbeiten anhalten");
+    await waitFor(() => polls.length > 0);
+    t += 11 * 60000;
+    polls.at(-1)();
+    await waitFor(() => $('[data-act="run-queue"]').textContent !== "Abarbeiten anhalten");
+  } finally { globalThis.setTimeout = orig; }
+});
