@@ -18,7 +18,7 @@ Stand: 4.12.2026, PR 140 (Mehr Quellen, Belege pro Aussage) veröffentlicht (Ver
 
 - `main` nach PR 140 (Mehr Quellen, Belege pro Aussage). Veröffentlicht ist Version `1796420788-c982` (PR 140).
 - Tests: 2091 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
-- Recherche-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` (am 4.12.2026 beim Umzug ins Projekt «Learning Tool» neu vergeben, vorher `trig_01SsHqvTyHF6WwJgvdBoimss`; in der App unter `settings/main.queueTask` nachgeführt): «Nur von Hand», Opus 5.5, Text von PR 140 (seit 4.12.2026). Der Task ist jetzt an eine feste Sitzung gebunden; der Text lässt sich nur mit Guys Bestätigung ändern (Karte).
+- Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 140. Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wird gelöscht, sobald ein Lauf über die App bestätigt ist.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
