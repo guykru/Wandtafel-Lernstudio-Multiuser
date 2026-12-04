@@ -57,7 +57,7 @@ export const canIncident = (lesson) => boards(lesson).length > 0 && ((lesson.pra
 export async function generateIncident(sample, { lesson, language, clear }) {
   if (!sample) throw { code: "no_sample", message: "Ein Störfall von Claude ist hier nicht möglich." };
   let r;
-  try { r = await sample(buildIncidentPrompt({ lesson, language, clear }), { modelTier: "default", cache: false }); }
+  try { r = await sample(buildIncidentPrompt({ lesson, language, clear }), { modelTier: "default", cache: false, usage: "Störfall" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const inc = fitIncident(cleanIncident(parseLessonText(String(r?.text ?? ""))), lesson);
   if (!inc) throw { code: "failed", message: "" };

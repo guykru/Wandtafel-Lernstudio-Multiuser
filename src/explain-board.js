@@ -85,7 +85,7 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     if (!sample || !arrows.length) return;
     const mine = ++asking; msg.textContent = "Claude prüft deine Erklärung …";
     try {
-      const r = await sample(buildExplainBoardPrompt({ lesson, stepIndex: index, text: input.value, language: ctx.languageOf?.(lesson) ?? "de", clear: ctx.clearMode?.() ?? false }), { modelTier: "default", cache: false });
+      const r = await sample(buildExplainBoardPrompt({ lesson, stepIndex: index, text: input.value, language: ctx.languageOf?.(lesson) ?? "de", clear: ctx.clearMode?.() ?? false }), { modelTier: "default", cache: false, usage: "Erklär es selbst" });
       if (mine !== asking || !done) return;
       feedback = parseExplainBoard(r?.text, elements);
     } catch { /* ohne Rückmeldung von Claude bleibt die Auswertung der Tafel */ }

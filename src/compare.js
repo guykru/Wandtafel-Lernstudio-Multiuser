@@ -62,7 +62,7 @@ export function comparePart(ctx, cur, lesson) {
       busy = true; msg.textContent = "Claude vergleicht …"; result.replaceChildren();
       try {
         let c = cache.get(key);
-        if (!c) { const r = await sample(buildComparePrompt({ a, b, language: languageOf(lesson), clear: clearMode() }), { modelTier: "default", cache: false }); c = cleanCompare(parseLessonText(String(r?.text ?? "")), a, b); if (!c) throw { code: "failed" }; cache.set(key, c); }
+        if (!c) { const r = await sample(buildComparePrompt({ a, b, language: languageOf(lesson), clear: clearMode() }), { modelTier: "default", cache: false, usage: "Vergleich" }); c = cleanCompare(parseLessonText(String(r?.text ?? "")), a, b); if (!c) throw { code: "failed" }; cache.set(key, c); }
         if (!onLesson(cur) || !box.isConnected) return;
         msg.textContent = ""; draw(result, c);
       } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { busy = false; }
