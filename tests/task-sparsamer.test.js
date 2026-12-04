@@ -45,14 +45,15 @@ test("Task-Text: bleibt – «offen» mit 45 Minuten, Feldliste, Uhrzeit nur aus
   assert.match(flat, /Schätze die Zeit nie/);
 });
 test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qualität geht vor, aufhören", () => {
-  assert.match(flat, /Erst planen, dann suchen/);
-  assert.match(flat, /Kern, aktuelle Probleme, Voraussetzungen, häufige Fehler, Umbenennungen/);
+  // Seit «Mehr Quellen» (4.12.2026, Entscheid Guy): Belegliste statt «Erst planen», höhere Richtwerte (tests/mehr-quellen.test.js)
+  assert.match(flat, /Belegliste zuerst/);
+  assert.match(flat, /aktuelle Probleme, Voraussetzungen und häufige Fehler \(und Umbenennungen\)/);
   assert.match(flat, /zuerst beim Hersteller/);
   assert.match(flat, /gezielte Frage/);
   assert.match(flat, /Keine Seite rufst du zweimal ab/);
-  assert.match(flat, /"research" und "refresh", normal und "auto": 6 Suchen, 5 Seiten/);
-  assert.match(flat, /"research" und "refresh" mit "length": "long": 10 Suchen, 8 Seiten/);
-  assert.match(flat, /"check" und "verify": 4 Suchen, 3 Seiten/);
+  assert.match(flat, /"research" und "refresh", normal und "auto": 8 Suchen, 10 Seiten/);
+  assert.match(flat, /"research" und "refresh" mit "length": "long": 12 Suchen, 15 Seiten/);
+  assert.match(flat, /"check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "verify": 2 Seiten je Eintrag in "terms", höchstens 12 Seiten und 8 Suchen/);
   assert.match(flat, /"watch" zusätzlich: 1 Suche, 3 Seiten/);
   assert.match(flat, /Qualität geht vor: [^.]*Kernaussage[^.]*«Aktuelle Probleme»[^.]*"requirements" und "pitfalls"[^.]*Anderthalbfachen des Richtwerts/);
   assert.match(flat, /Danach gilt «Ohne Beleg keine Aussage»/);
@@ -66,7 +67,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   const a = prompt.indexOf('\n- "refresh" mit "ifChanged": true'), base = (a < 0 ? prompt : prompt.slice(0, a) + prompt.slice(prompt.indexOf('\n- "check":', a))).replaceAll(" und bei «unverändert»", "").replaceAll('; bei «geändert» steht "result" im selben Schreiben wie status "done"', "").replaceAll(", ebenso bei «unverändert»", "")
     .replaceAll(' Bei "refresh" mit "ifChanged": true gilt zuerst der Absatz «"refresh" mit "ifChanged": true».', "").replaceAll(' Bei "refresh" mit "ifChanged": true ist das zuerst nur die Änderungsprüfung; die neue Fassung planst du erst bei «geändert».', ""); // Verweise auf das Tor (4.12.2026, Änderungsprüfung untersuchen)
   assert.ok(a > 0, "Abschnitt zur Änderungsprüfung");
-  assert.ok(Buffer.byteLength(base) < 37207 && base.length < 36823, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // «Mehr Quellen» (4.12.2026, Entscheid Guy) fügt Belegliste, "supports" und die Cloud-Regel hinzu: 2283 Bytes mehr erlaubt (Grenze plus 2400).
+  assert.ok(Buffer.byteLength(base) < 37207 + 2400 && base.length < 36823 + 2400, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

@@ -1,6 +1,7 @@
 // Recherche für Lektionen aus eigenen Unterlagen (Design 3.12.2026, Mockup Variante B): Dialog mit Suchbegriffen und Anzeige der veralteten Stellen.
 import { termProblem, cleanTerms, suggestTerms, normTerm } from "./verify.js";
 import { stepLabel } from "./branch-view.js";
+import { coverage } from "./schema.js";
 
 // Dialog «Unterlage mit Recherche prüfen»: Nur die bestätigten Begriffe gehen ins Web. Ohne Begriff startet nichts.
 // button: Knopf in der Kopfzeile (Fokus kommt dorthin zurück). start(terms): legt den Auftrag an und startet den Task.
@@ -95,15 +96,28 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
     try { if (!(await store.setOutdatedHidden(cur.id, i, hidden))) throw new Error("gone"); }
     catch (e) { lesson.outdated = before; if (orig && orig !== lesson) orig.outdated = origBefore; show(at()); say(messageOf(e) || "Der Hinweis wurde nicht gespeichert. Versuch es nochmals."); }
   }
+  // Schritte, die keine Quelle der Prüfung belegt (4.12.2026, «Mehr Quellen»): einzeln «Schritt N (Titel): nicht geprüft».
+  // Nur mit "supports" in den Quellen; ältere Prüfungen zeigen wie bisher nur «Keine veraltete Stelle gefunden».
+  function uncheckedPart(any) {
+    const saved = cur.draft?.original ?? lesson; // die Belege nennen gespeicherte Schritte; ein offener Entwurf schiebt nur die Nummern der Ansicht
+    const open = (lesson.verifiedAt ? coverage(saved)?.open : null) ?? [];
+    if (!open.length) return null;
+    const n = open.length === 1 ? "1 Schritt nicht geprüft" : `${open.length} Schritte nicht geprüft`;
+    return h("details", { id: "unchecked", class: "outdated-list unchecked-list", ...(head.querySelector("#unchecked")?.open ? { open: "" } : {}) },
+      h("summary", { text: any ? n : `Keine veraltete Stelle gefunden · ${n}` }),
+      h("ul", {}, ...open.map((i) => h("li", {}, h("button", { type: "button", "data-act": "unchecked-go", onclick: () => go(toView(i)) },
+        h("span", { text: `Schritt ${stepLabel(lesson, toView(i))}` }), " (", h("span", { translate: "no", text: saved.steps[i]?.title ?? "" }), ")", h("span", { text: ": nicht geprüft" }))))));
+  }
   function drawHead() {
     const all = list(), wasOpen = !!head.querySelector("#outdated")?.open; // neu gezeichnet bleibt die Liste offen: im Browser ist ein Knopf in geschlossenem details nicht fokussierbar
-    if (!all.length) { head.replaceChildren(lesson.verifiedAt ? h("span", { id: "outdated-none", class: "pill" }, h("span", { class: "ok", "aria-hidden": "true", text: "✓" }), "Keine veraltete Stelle gefunden") : ""); return; }
+    const unchecked = uncheckedPart(all.length > 0);
+    if (!all.length) { head.replaceChildren(unchecked ?? (lesson.verifiedAt ? h("span", { id: "outdated-none", class: "pill" }, h("span", { class: "ok", "aria-hidden": "true", text: "✓" }), "Keine veraltete Stelle gefunden") : "")); return; }
     head.replaceChildren(h("details", { id: "outdated", class: "outdated-list", ...(wasOpen ? { open: "" } : {}) },
       h("summary", { text: all.length === 1 ? "1 Stelle veraltet" : `${all.length} Stellen veraltet` }),
       h("ul", {}, ...all.map((x, i) => h("li", {},
         h("button", { type: "button", "data-act": "outdated-go", onclick: () => go(viewStep(x) - 1) }, h("span", { text: `Schritt ${stepLabel(lesson, viewStep(x) - 1)}:` }), " ", h("span", { translate: "no", text: `${x.find || "…"} → ${x.now || "…"}` })),
         x.hidden ? h("span", { class: "meta", text: " (ausgeblendet) " }) : null,
-        x.hidden ? h("button", { type: "button", "data-act": "outdated-show", text: "Wieder einblenden", onclick: () => setHidden(i, false, () => head.querySelector(`li:nth-child(${i + 1}) [data-act="outdated-go"]`)?.focus()) }) : null)))));
+        x.hidden ? h("button", { type: "button", "data-act": "outdated-show", text: "Wieder einblenden", onclick: () => setHidden(i, false, () => head.querySelector(`li:nth-child(${i + 1}) [data-act="outdated-go"]`)?.focus()) }) : null)))), unchecked ?? "");
   }
   function drawSteps() {
     (stepBtns() ?? []).forEach((b, i) => {

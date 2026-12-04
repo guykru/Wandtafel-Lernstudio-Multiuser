@@ -58,10 +58,10 @@ test("Datum: nur echte Kalendertage, Stand nicht in der Zukunft; «Redaktion» a
 });
 test("«evtl. veraltet» misst an heute; eine Quelle nur mit Jahr gilt als Januar", () => {
   const o = (today) => ({ cloud: true, asOf: "2024-07-01", today });
-  assert.ok(sourceParts({ date: "2024-06-01" }, o("2026-12-01")).includes("evtl. veraltet"), "alte Lektion: Quelle ist heute veraltet");
-  assert.ok(sourceParts({ date: "2025" }, o("2026-12-01")).includes("evtl. veraltet"));
-  assert.ok(!sourceParts({ date: "2025-12-01" }, o("2026-12-01")).includes("evtl. veraltet"), "genau 12 Monate gilt nicht");
-  assert.ok(!sourceParts({ date: "2020-01-01" }, { cloud: false, today: "2026-12-01" }).includes("evtl. veraltet"));
+  assert.ok(sourceParts({ date: "2024-06-01" }, o("2026-12-01")).includes("älter als 12 Monate"), "alte Lektion: Quelle ist heute veraltet");
+  assert.ok(sourceParts({ date: "2025" }, o("2026-12-01")).includes("älter als 12 Monate"));
+  assert.ok(!sourceParts({ date: "2025-12-01" }, o("2026-12-01")).includes("älter als 12 Monate"), "genau 12 Monate gilt nicht");
+  assert.ok(!sourceParts({ date: "2020-01-01" }, { cloud: false, today: "2026-12-01" }).includes("älter als 12 Monate"));
 });
 const checkSetup = async (result) => {
   const db = fakeDb(), s = createStore(db, { now: () => NOW });

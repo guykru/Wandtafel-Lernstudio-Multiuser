@@ -434,6 +434,38 @@ export function reasonOf(result, lesson, today) {
   return asOf && asOf >= at ? cleanReason({ at, asOf, changed: result?.changed }, asOf) : null;
 }
 
+// Was eine Quelle belegt (4.12.2026, «Mehr Quellen»): Schritt-Indizes ab 1 und die Teile «Aktuelle Probleme», Voraussetzungen, häufige Fehler.
+// Nur ganze Zahlen 1…n und diese drei Wörter; Doppeltes und alles andere fällt weg. Geprüft werden höchstens die ersten 40 Einträge.
+const SUPPORT_WORDS = ["issues", "requirements", "pitfalls"];
+export function cleanSupports(raw, n) {
+  const list = arr(raw).slice(0, 40);
+  const nums = [...new Set(list.filter((x) => Number.isInteger(x) && x >= 1 && x <= n))].sort((a, b) => a - b);
+  const words = SUPPORT_WORDS.filter((w) => list.includes(w));
+  return nums.length || words.length ? [...nums, ...words] : undefined;
+}
+// Schrittnummern in "supports" auf eine neue Schrittfolge umrechnen (map: alter Index → neuer, ab 0); weggefallene Schritte fallen weg.
+export const moveSupports = (sources, map) => arr(sources).map((s) => {
+  if (!isObj(s) || !Array.isArray(s.supports)) return s;
+  const moved = s.supports.map((x) => (Number.isInteger(x) ? (map(x - 1) ?? -2) + 1 : x)).filter((x) => !Number.isInteger(x) || x >= 1);
+  const { supports: _, ...rest } = s;
+  return moved.length ? { ...rest, supports: moved } : rest;
+});
+// «N von M Schritten belegt»: gezählt werden Schritte ohne Bild und ohne Abzweigung, belegt von einer Quelle, die als Beleg zählt.
+// Ohne ein einziges "supports" (Lektion von vor dem 4.12.2026) gibt es keine Zählung. open: nicht belegte Schritte (Index ab 0).
+export function coverage(lesson) {
+  const sources = arr(lesson?.sources).filter(isObj);
+  if (!sources.some((s) => Array.isArray(s.supports))) return null;
+  const hit = new Set(sources.filter((s) => isProof(s) && !s.blocked).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
+  const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s]) => isObj(s) && !s.image && !s.branch).map(([, i]) => i);
+  const open = counted.filter((i) => !hit.has(i + 1));
+  return { n: counted.length - open.length, m: counted.length, open };
+}
+// "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
+const withSupports = (lesson, raws) => ({ ...lesson, sources: lesson.sources.map((s, k) => {
+  const sup = cleanSupports(raws[k]?.supports, arr(lesson.steps).length);
+  return sup ? { ...s, supports: sup } : s;
+}) });
+
 export function validateLesson(raw) {
   const problems = [];
   const r = isObj(raw) ? raw : {};
@@ -481,6 +513,7 @@ export function validateLesson(raw) {
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
   // Herabgestuft (downgraded): gilt als Schnellversion, wird aber nicht «sofort» aus Claude-Wissen ersetzt; die Lektion nennt den Grund.
   else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked && !x.check /* Quellen einer Prüfung belegen die Schritte nicht (Prüfung 15) */)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
+  const rawSources = r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30); // dieselbe Reihenfolge wie base.sources
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   // Wie in sceneOf: Eine Abzweigung (3a) baut auf dem Schritt direkt davor auf, ein gewöhnlicher Schritt auf dem letzten gewöhnlichen
@@ -512,5 +545,5 @@ export function validateLesson(raw) {
   if (steps.length > MAX_STEPS) steps = steps.slice(0, MAX_STEPS);
   if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson({ ...base, status: "quick" }), problems }; }
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
-  return { lesson: { ...base, steps }, problems };
+  return { lesson: withSupports({ ...base, steps }, rawSources), problems };
 }

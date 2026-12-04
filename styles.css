@@ -820,7 +820,7 @@ svg.board .gone.now { transition: none; }
 .demo .real-host { font-size: 0.75rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .sources .host { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
 .sources .src-meta { font-size: max(12px, 0.9em); color: var(--chalk-dim); }
-.sources .src-old { color: var(--chalk); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.sources .src-old { color: color-mix(in srgb, var(--warn) 75%, var(--chalk)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } /* Warnfarbe und Text («älter als 12 Monate»), nicht nur Farbe */
 .demo .demo-real > .meta { margin: 6px 0 0; }
 @media (max-width: 600px) { .demo .demo-compare { grid-template-columns: minmax(0, 1fr); } }
 @media print { .demo .demo-real { display: none; } }
@@ -1173,3 +1173,11 @@ svg.map .node .old-mark text { fill: var(--outdated); font-family: system-ui, sa
 .lesson-info > details.changed .claim { color: var(--chalk); display: block; }
 .lesson-info > details.changed .now { display: block; }
 .lesson-info > details.changed a { overflow-wrap: anywhere; }
+
+/* Mehr Quellen, Belege pro Aussage (4.12.2026): «N von M Schritten belegt» mit Balken, darunter je Quelle, was sie belegt. Ohne jede Bewegung (kein Übergang). */
+.sources .src-cover { margin: 4px 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--chalk); }
+.sources .src-bar { display: block; flex: 0 0 120px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--line) 40%, transparent); overflow: hidden; }
+.sources .src-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.sources .src-supports { display: block; font-size: max(12px, 0.9em); color: var(--chalk-dim); }
+.lesson-info > .outdated-wrap > details.unchecked-list > summary, .lesson-info > .outdated-wrap > details.unchecked-list > summary:hover, .lesson-info > .outdated-wrap > details.unchecked-list[open] > summary { color: var(--chalk); border: 1px dashed var(--line); }
+details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space: normal; }
