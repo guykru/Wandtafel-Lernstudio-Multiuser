@@ -69,6 +69,8 @@ Der Task arbeitet die Warteschlange ab: «Gründlich recherchieren», «Nur Prob
 
 Automatische Läufe (alle 3 Stunden von 7 bis 22 Uhr) schaltest du später in der App ein: Einstellungen → «Recherche-Task» → «Automatisch alle 3 Stunden».
 
+Seit 4.12.2026 erledigt jeder Lauf genau einen Auftrag (weniger Nutzung pro Auftrag); «Jetzt abarbeiten» in der App startet Lauf um Lauf. Hast du den Task vor diesem Stand angelegt, erzeuge den Task-Text neu (`node task/build-prompt.js <slug>`) und aktualisiere den Task mit Modell Opus 5.5.
+
 Notier dir die **ID des Tasks** aus Claudes Antwort. Sie beginnt mit `trig_`.
 
 Wichtig: Der Text des Tasks enthält den slug deiner App. Ein Task mit fremdem slug schreibt in die falsche App oder scheitert.
