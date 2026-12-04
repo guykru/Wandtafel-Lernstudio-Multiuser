@@ -137,7 +137,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     try { await enqueueLesson(false); same.hidden = true; button.focus?.({ preventScroll: true }); } // der Fokus bleibt beim Knopf, der jetzt den Stand zeigt
     catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
-  const offerRewrite = (text) => { if (quick || button.hidden) return; sameMsg.textContent = text; same.hidden = false; };
+  const offerRewrite = (text) => { update(); /* zuerst: eigene Bilder oder Abzweigungen verbergen den Knopf (Prüfer, Befund 4) */ if (quick || button.hidden) return; sameMsg.textContent = text; same.hidden = false; };
   // Prüfung einer eigenen Unterlage mit den bestätigten Begriffen: Auftrag anlegen und sofort starten wie bei «check».
   // Nur diese Felder: kein Titel und kein Text der Unterlage im Auftrag.
   async function enqueueVerify(terms) {

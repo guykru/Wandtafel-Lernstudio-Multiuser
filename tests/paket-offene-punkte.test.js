@@ -45,9 +45,7 @@ test("P1: applyChecks hängt den Grund an die neu geschriebene Lektion (Feld cha
   db.data.set("queue/q1", doneRefresh(reason()));
   await s.applyChecks();
   assert.deepEqual(db.data.get("lessons/l1").changedReason, { at: "2026-12-04", asOf: "2026-12-04", changed: [{ url: "https://learn.microsoft.com/autoscale", claim: "Dynamic Autoscale ist in Preview.", finding: "Allgemein verfügbar." }] });
-  assert.equal(db.data.get("queue/q1").status, "done", "kein Fehler");
-  await s.pruneQueue();
-  assert.equal(db.data.has("queue/q1"), false, "danach aufgeräumt");
+  assert.equal(db.data.has("queue/q1"), false, "gleich aufgeräumt, kein Fehler (Prüfer, Befund 3)");
   assert.ok(db.data.get("lessons/l1").changedReason, "der Grund bleibt in der Lektion");
 });
 
@@ -138,7 +136,7 @@ test("P1: englische Texte", () => {
 // ---------- Punkt 2: «What's new» / Release Notes immer geprüft ----------
 test("P2: Task-Text: eine Seite «What's new», «Release notes» oder «Known issues» ist unter den 5 geprüften", () => {
   const p = part();
-  assert.match(p, /Nur Quellen ohne "check": true; hat die Lektion mehr als 5, nimm die ersten 5 in "sources", sonst alle; ist unter den übrigen eine Seite «What's new», «Release notes» oder «Known issues» \(im Titel oder in der Adresse\) und unter den ersten 5 keine, ersetzt sie die fünfte\./);
+  assert.match(p, /Nur Quellen ohne "check": true; hat die Lektion mehr als 5, nimm die ersten 5 in "sources", sonst alle; ist unter den übrigen solchen Quellen eine Seite «What's new», «Release notes» oder «Known issues» \(auch «Neuerungen», «Versionshinweise», «Bekannte Probleme»; im Titel oder in der Adresse\) und unter den ersten 5 keine, ersetzt sie die fünfte\./);
   // keine Bedingung gelockert
   for (const s of ["(1) jede geprüfte Quelle ist erreichbar und am selben Ort (keine Umleitung auf eine andere Seite oder ein anderes Produkt);", "(4) mindestens eine Quelle mit \"kind\" \"vendor\" oder \"science\" wurde in diesem Lauf abgerufen und gelesen.", "Im Zweifel gilt «geändert»."]) assert.ok(p.includes(s), s);
 });
@@ -295,4 +293,73 @@ test("P7d: abgelehnte Stimme: der Hinweis nennt ihren Namen", async () => {
   const { probeText } = await import("../src/messages.js");
   assert.equal(probeText("airy"), "Die Claude-Stimme «Luftig» ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.");
   assert.ok(en(probeText("airy")));
+});
+
+// ---------- Befunde des Prüfers ----------
+test("Prüfer, Befund 1: erledigt ein Lauf den vorgezogenen Auftrag, gilt das als Fortschritt – kein «Stillstand», der übrige kommt danach", async () => {
+  let t = 0; const timers = []; const items = [{ id: "A", st: "open" }]; const states = []; let fires = 0;
+  const counts = () => ({ open: items.filter((x) => x.st === "open").length, working: items.filter((x) => x.st === "working").length, error: 0, openIds: items.filter((x) => x.st === "open").map((x) => x.id) });
+  const d = createDrain({ fire: async () => { fires++; return "started"; }, counts, now: () => t, later: (fn, ms) => timers.push({ at: t + ms, fn }), onState: (s) => states.push(s.kind) });
+  const advance = async (ms) => { const end = t + ms; for (;;) { timers.sort((a, b) => a.at - b.at); const x = timers[0]; if (!x || x.at > end) break; timers.shift(); t = x.at; await x.fn(); } t = end; };
+  await d.start();
+  items.push({ id: "B", st: "open" }); d.join(); await d.update();
+  items[1].st = "working"; await d.update(); await advance(30000); items[1].st = "done"; await d.update(); await advance(25000); await d.update();
+  assert.ok(!states.includes("stalled"), states.join(","));
+  assert.equal(fires, 2, "Folgestart für A");
+});
+
+test("Prüfer, Befund 2: endet das Abarbeiten, bevor der vorgezogene Auftrag drankam, bietet die Lektion «Jetzt starten» an", async () => {
+  const calls = [];
+  const mcp = { callTool: async (...x) => { calls.push(x); return { payload: {} }; } };
+  const a = await app({ mcp, open: false, queue: [{ id: "q0", type: "research", topic: "Anderes", status: "open", createdAt: "2026-12-04T10:00:00.000Z" }] });
+  await waitFor(() => a.$('[data-act="run-queue"]') && !a.$('[data-act="run-queue"]').hidden);
+  a.$('[data-act="run-queue"]').click();
+  await waitFor(() => calls.length === 1);
+  await a.openLesson();
+  a.$('[data-act="research"]').click();
+  await waitFor(() => /Abarbeiten läuft schon/.test(a.$("#lesson-msg").textContent));
+  a.win.location.hash = "#karte";
+  await waitFor(() => a.$('[data-act="run-queue"]')?.textContent === "Abarbeiten anhalten");
+  a.$('[data-act="run-queue"]').click(); // anhalten
+  await a.openLesson();
+  await waitFor(() => a.$('[data-act="research"]').textContent === "Jetzt starten");
+  assert.equal(a.$('[data-act="research"]').getAttribute("aria-disabled"), "false");
+});
+
+test("Prüfer, Befund 3: der Grund hängt nicht an einer späteren Fassung; der Eintrag wird nach dem Übernehmen entfernt", async () => {
+  const db = fakeDb(), s = createStore(db, { now: () => NOW });
+  db.data.set("lessons/l1", researched({ asOf: "2026-12-04" }));
+  db.data.set("queue/q1", doneRefresh(reason()));
+  await s.applyChecks();
+  assert.equal(db.data.has("queue/q1"), false);
+  const { changedReason, ...later } = db.data.get("lessons/l1"); void changedReason;
+  db.data.set("lessons/l1", { ...later, title: "Neue Fassung ohne Grund" }); // dieselbe Sitzung, «Gründlich recherchieren» schreibt neu
+  db.data.set("queue/q2", { id: "q2", type: "check", lessonId: "l9", status: "open" });
+  await s.applyChecks();
+  assert.equal(db.data.get("lessons/l1").changedReason, undefined);
+});
+
+test("Prüfer, Befund 4: «Trotzdem neu schreiben» nicht bei Lektionen mit eigenen Bildern", async () => {
+  const l = researched({ confirmedAt: "2026-11-20" });
+  l.steps = [{ ...l.steps[0], image: { assetId: "bild1" } }, ...l.steps.slice(1)];
+  const a = await app({ lesson: l });
+  assert.equal(shown(a), false);
+});
+
+test("Prüfer, Befund 6: Adresse im Grund nur öffentlich (kein localhost, keine IP); Steuer- und Richtungszeichen weg", () => {
+  const r = validateLesson(researched({ asOf: "2026-12-04", changedReason: { at: "2026-12-04", asOf: "2026-12-04", changed: [
+    { url: "https://localhost/a", claim: "A\u202Eb", finding: "B\u0007c" }, { url: "https://10.0.0.1/x", claim: "C", finding: "D" }] } })).lesson.changedReason;
+  assert.equal(r.changed[0].url, ""); assert.equal(r.changed[1].url, "");
+  assert.equal(r.changed[0].claim, "A b"); assert.equal(r.changed[0].finding, "B c");
+});
+
+test("Prüfer, Befund 7: «Nochmals» in der Runde bringt eine Karte nur einmal zurück", async () => {
+  const w = makeDom('<!DOCTYPE html><body><div id="root"></div></body>'); const doc = w.document;
+  const h = (tag, props = {}, ...children) => { const n = doc.createElement(tag);
+    for (const [k, v] of Object.entries(props)) { if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v !== false && v !== null && v !== undefined) n.setAttribute(k, v === true ? "" : String(v)); }
+    for (const c of children) if (c) n.appendChild(typeof c === "string" ? doc.createTextNode(c) : c); return n; };
+  const view = doc.getElementById("root");
+  showRound({ h, doc, view, store: { rateCard: async () => {} }, now: () => NOW }, [{ kind: "card", lessonId: "l1", key: "A?", title: "AVD", card: { front: { text: "A?" }, back: { text: "a" } } }, { kind: "card", lessonId: "l1", key: "B?", title: "AVD", card: { front: { text: "B?" }, back: { text: "b" } } }], { onExit: () => {} });
+  btn(view, "Runde starten").click();
+  for (const want of [/Karte 2 von 3/, /Karte 3 von 4/, /Karte 4 von 4/, /Fertig nach/]) { btn(view, "Umdrehen").click(); btn(view, "Nochmals").click(); await waitFor(() => want.test(view.textContent)); }
 });

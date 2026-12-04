@@ -421,10 +421,10 @@ function sourceDate(d, asOf) {
 }
 // Grund einer Änderungsprüfung «geändert» (Paket offene Punkte, Punkt 1): fremder Text aus dem Task, bereinigt.
 // Höchstens 5 Einträge, je eine Zeile bis 300 Zeichen, Adresse nur https; gilt nur für die Fassung mit diesem Stand (asOf).
-const reasonLine = (v) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, 300) : "");
+const reasonLine = (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""); // ohne Steuer- und Richtungszeichen (Prüfer, Befund 6)
 export function cleanReason(x, asOf) {
   if (!isObj(x) || !realDay(x.at) || !asOf || x.asOf !== asOf) return null;
-  const changed = arr(x.changed).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && /^https:\/\//.test(c.url) && hostOf(c.url) ? c.url : "", claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
+  const changed = arr(x.changed).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
     .filter((c) => c.claim || c.finding).slice(0, 5);
   return changed.length ? { at: x.at, asOf, changed } : null;
 }

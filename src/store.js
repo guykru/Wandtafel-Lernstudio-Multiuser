@@ -139,8 +139,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     if (q?.type !== "refresh" || q.status !== "done" || !r || typeof r !== "object" || Array.isArray(r) || !isReason(r) || typeof q.lessonId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId)) return;
     const l = await one(`lessons/${q.lessonId}`), t = now(), two = (n) => String(n).padStart(2, "0");
     const c = l ? reasonOf(r, l, `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`) : null;
-    if (!c || JSON.stringify(l.changedReason ?? null) === JSON.stringify(c)) return;
-    try { await db.doc(`lessons/${q.lessonId}`).update(clone({ changedReason: c })); } catch (e) { if (!gone(e)) throw e; }
+    if (c && JSON.stringify(l.changedReason ?? null) !== JSON.stringify(c)) { try { await db.doc(`lessons/${q.lessonId}`).update(clone({ changedReason: c })); } catch (e) { if (!gone(e)) throw e; } }
+    await db.doc(`queue/${q.id}`).delete().catch(() => {}); // nur einmal: sonst hinge er an einer späteren Fassung oder wechselte mit einem zweiten Grund ab (Prüfer, Befund 3)
   };
   const pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); // kurz und begrenzt (nicht unref: sonst endete ein Warten unter Node nie)
   // Sperre mit Zeitlimit (Nachprüfung 7): hängt acquire, geht es nach rund 2,5 s ohne Sperre weiter, statt alle Schreibvorgänge der Lektion aufzuhalten;

@@ -90,7 +90,7 @@ export function createDrain({ fire, counts, now, onState = () => {}, later = nul
     },
     stop() { if (on) end("stopped"); },
     // Ein gezielter Auftrag kommt dazu (Punkt 3): er bekommt einen eigenen Start, damit die Grenze ihn nicht liegen lässt.
-    join() { if (on) limit = Math.min(limit + 1, MAX_STARTS + 20); },
+    join() { if (!on) return; limit = Math.min(limit + 1, MAX_STARTS + 20); for (const id of counts().openIds) before.add(id); }, // erledigt der Lauf den vorgezogenen Auftrag, zählt das als Fortschritt (Prüfer, Befund 1)
     update,
   };
 }

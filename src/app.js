@@ -107,8 +107,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let drainTick = null; // solange abgearbeitet wird, jede Minute nachsehen: ein Lauf, der ohne Rückmeldung endet, fällt so trotzdem auf
   const drainPoll = () => { drainTick = null; if (!drain.active()) return; drain.update(); drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); };
   const drain = createDrain({ fire: (o) => queueRun.fire(o), counts: queueCounts, now: () => now().getTime(), later: (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); }, onState: (st) => {
-    drain.last = { ...st, at: now().getTime() }; if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
-    mapView?.refreshQueue?.(); state.taskBox?.refresh();
+    drain.last = { ...st, at: now().getTime() }; if (!["running", "done"].includes(st.kind)) for (const q of state.queue) if (q.first && effectiveStatus(q, now()) === "open") (state.failedStart ??= new Set()).add(q.id); // endet das Abarbeiten vorher: «Jetzt starten» für vorgezogene Aufträge (Prüfer, Befund 2) if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
+    mapView?.refreshQueue?.(); state.taskBox?.refresh(); state.current?.updateResearch?.();
   } });
   // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
