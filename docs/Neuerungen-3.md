@@ -222,3 +222,9 @@ Design: `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md`, Plan: 
 - **Tests:** `tests/aenderungspruefung.test.js`; `tests/task-sparsamer.test.js` lässt für den Absatz zur Änderungsprüfung jetzt 4200 statt 2300 Zeichen zu (der übrige Text bleibt kürzer als vor PR 123).
 
 - **Veröffentlicht** am 4.12.2026 aus einem Chat als Version `1796399137-5a3c`; geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5). Schalter bleibt aus bis zur erneuten Abnahme.
+
+## Änderungsprüfung für die erneute Abnahme eingeschaltet (4.12.2026, PR 132)
+
+- `IF_CHANGED = true` in `src/renew-policy.js` (Entscheid Guy: «wie empfohlen fortfahren»). «Aktualisieren» bei belegten Lektionen prüft wieder zuerst; «Auf Stand bringen» ist wieder aktiv.
+- Abnahme im Chat, Fälle nacheinander: (a) «FSLogix Profile Container» (heute recherchiert) → «unverändert»; (b) neue Lektion «Windows LAPS» → «unverändert»; (c) absichtlich veraltete Testlektion → «geändert» mit Grund. Die Lektion «Azure Virtual Desktop Scaling Plan» wird nicht verwendet (vermutlich selbst veraltet). Fällt ein Fall anders aus: Schalter wieder aus.
+- **Tests:** Die 10 Tests des eingeschalteten Zustands laufen wieder; der Test des abgeschalteten Zustands ist ersetzt durch einen für den eingeschalteten (rot mit `false`, grün mit `true`). 2030 grün, 0 übersprungen, zwei volle Läufe; Lint sauber.

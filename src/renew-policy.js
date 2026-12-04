@@ -3,7 +3,7 @@ import { isProof } from "./schema.js";
 import { formatDate } from "./messages.js";
 
 // Schalter an einer Stelle: false = jeder refresh schreibt die Lektion wieder ganz neu (Abnahme, Schritt 5 der Spec).
-export const IF_CHANGED = false;
+export const IF_CHANGED = true;
 // Fristen für «Alle Lektionen erneuern → Auf Stand bringen»: jünger als das gilt als kürzlich geprüft.
 export const RECENT_DAYS = { cloud: 30, other: 180 };
 

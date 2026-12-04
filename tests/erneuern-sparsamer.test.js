@@ -8,7 +8,7 @@ import { canSkipRewrite, lastChecked, isRecent, RECENT_DAYS, IF_CHANGED } from "
 import { fakeDb } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
-// Abnahme 4.12.2026 nicht bestanden: Schalter IF_CHANGED aus. Diese Tests gelten für den eingeschalteten Zustand.
+// Diese Tests gelten für den eingeschalteten Zustand (Schalter IF_CHANGED; aus von PR 127 bis zur erneuten Abnahme nach PR 129).
 const ON = { skip: !IF_CHANGED && "IF_CHANGED aus (Abnahme 4.12.2026)" };
 
 const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
@@ -401,8 +401,8 @@ test("Englisch: die Texte des Dialogs sind übersetzt", () => {
     assert.ok(lookup(EN, pats, t), t);
 });
 
-test("Abnahme 4.12.2026: Schalter IF_CHANGED ist aus; «unverändert» wird nicht übernommen, jeder refresh schreibt neu", () => {
-  assert.equal(IF_CHANGED, false);
+test("Erneute Abnahme (4.12.2026, nach PR 129): Schalter IF_CHANGED ist an; belegte Lektion wird zuerst geprüft", () => {
+  assert.equal(IF_CHANGED, true);
   const l = validateLesson(sampleLesson()).lesson;
-  assert.equal(canSkipRewrite({ ...l, status: "researched", sourceType: "research", sources: [{ title: "Doku", url: "https://learn.microsoft.com/x", date: "2026-12-01", kind: "vendor" }] }), false);
+  assert.equal(canSkipRewrite({ ...l, status: "researched", sourceType: "research", sources: [{ title: "Doku", url: "https://learn.microsoft.com/x", date: "2026-12-01", kind: "vendor" }] }), true);
 });
