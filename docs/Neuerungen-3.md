@@ -195,3 +195,29 @@ Design: `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md`, Plan: 
 - **Tests:** Die 10 Tests des eingeschalteten Zustands in `tests/erneuern-sparsamer.test.js` laufen nur mit `IF_CHANGED = true` (sonst übersprungen); neuer Test hält den abgeschalteten Zustand fest (rot mit `true`, grün mit `false`). 2008 grün, 10 übersprungen, zwei volle Läufe; Lint sauber.
 - **Weiter:** Claude Code untersucht die Ursache und schärft den Task-Text (Auftrag in der Übergabe); danach erneute Abnahme.
 
+## Änderungsprüfung untersucht und geschärft (4.12.2026, PR 129)
+
+- **Ursache der nicht bestandenen Abnahme (belegt, nicht geraten):**
+  - Protokoll des echten Laufs zu Fall B (der letzte Lauf des geplanten Tasks, nur gelesen): Der Task rief die gespeicherte Quelle ab und startete im selben Zug 5 Suchen für eine neue Fassung, bevor ein Urteil feststand (erlaubt: 1–2). Der Absatz wirkte nicht als Tor. Das Protokoll zu Fall A ist nicht erreichbar; Fall A lief noch, als Fall B startete (zwei Läufe gleichzeitig, siehe offene Punkte zu PR 123).
+  - Nachstellung mit dem echten Task-Text und der heutigen Fall-A-Lektion (frisch, vom Prüfer bestätigt), zwei unabhängige Läufe (Opus): einmal «geändert», einmal «unverändert, knapp». Auslöser jedes Mal «Im Zweifel gilt «geändert»» bei Dingen, die keine Änderung belegen: dieselbe Seite unter anderem Pfad oder Sprachteil (Microsoft Learn leitet Adressen ohne Sprachteil auf `/en-us/` um, eine Seite liegt unter neuem Pfad, mit `curl` nachgemessen), ein Hinweis nur von einer unzulässigen Drittseite, uneinheitliche Beispiele des Herstellers.
+  - Die Länge des Auftrags (`auto` statt `normal`) spielte keine Rolle.
+- **Task-Text** (Bedingungen (1) bis (4) und «Im Zweifel gilt «geändert».» wörtlich unverändert):
+  - **Tor:** «Zuerst nur prüfen»: bis zum Urteil nur gespeicherte Quellen abrufen und nur nach Neuem suchen; Verweise darauf im Absatz «"research" und "refresh"» und in «Erst planen».
+  - **Lesart der Bedingungen:** «am selben Ort» schliesst eine andere Sprachvariante der Adresse und einen neuen Pfad mit demselben Artikel, Titel und Produkt ein; ein Widerspruch zeigt eine Aussage als falsch oder überholt (ein anderes Beispiel oder eine nicht erwähnte Aussage ist keiner); Zweifel braucht einen Anlass aus einer Quelle, die als Beleg zählt; neue Funktionen ohne Bezug zu einer Aussage ändern nichts. Bei heutigem `asOf` sucht der Task zum aktuellen Stand.
+  - **Grund bei «geändert»:** `result` `{ "unchanged": false, "checkedAt", "changed": [ { "url", "claim", "finding" } ] }` im selben Schreiben wie status "done" (das Feld `result` durfte der Task schon schreiben).
+  - Verweis bei `guide` korrigiert («siehe oben» statt «siehe Schritt 3»).
+- **App:** `src/store.js` (`hasResult`): Ein `refresh` mit `result.unchanged: false` ist kein Prüfergebnis; die neu geschriebene Lektion wird normal übernommen, der Eintrag aufgeräumt. Vorher hätte die App ihn als Prüfung behandelt und mit Fehler markiert. Ein anderes unbrauchbares Ergebnis endet weiterhin als Fehler.
+- **Nachweis mit dem neuen Text** (gleiche Nachstellung, Opus): Fall A vor der Prüfung zweimal, nach den Befunden des Prüfers einmal «unverändert» und einmal «geändert» mit echtem Grund (ein Microsoft-Blog vom Juli 2026 meldet Dynamic Autoscale als allgemein verfügbar, die Lektion und Microsoft Learn sagen «Preview»); Fall B (die veraltete Testlektion im Zustand vor der Abnahme) «geändert» mit zwei Gründen (Windows Virtual Desktop → Azure Virtual Desktop, Azure Active Directory → Microsoft Entra ID). Vor dem Urteil je höchstens 5 Abrufe und 2 Suchen.
+- **Unabhängiger Prüfer (Opus), alle Befunde mit Test behoben** (drei davon hätten «unverändert» gelockert):
+  - Eine Aussage, die aus ihrer Quelle verschwunden ist, heisst «geändert» (vorher: «nicht erwähnt ist kein Widerspruch» ohne Einschränkung).
+  - Herstellerseiten zählen immer als Anlass für Zweifel, auch ohne Autor oder Datum; die Liste der ausgeschlossenen Quellen steht wörtlich wie in «Quellen und Aktualität». Ein Suchtreffer einer Herstellerseite genügt als Anlass, auch nur als Ausschnitt (das Tor verbietet das Öffnen).
+  - «Am selben Ort» nur innerhalb derselben Sprache, ohne Archiv- oder Vorgängerpfad, ohne Abkündigungshinweis, Titel wie auf der Seite gelesen, ein anderer Produktname im Pfad ist ein anderes Produkt.
+  - Löst eine neue Funktion das beschriebene Vorgehen als empfohlenen Weg ab, ist das ein geändertes Vorgehen.
+  - Nach «unverändert» keine weitere Recherche; die Mindestzahlen gelten dort nicht.
+  - Schritt 5 nennt «geändert» mit `result`.
+  - App: Der Grund wird auch ohne sauberes `"unchanged": false` erkannt (Feld `changed`, `"false"`); ein ausdrückliches `true` geht vor; Unbrauchbares bleibt ein Fehler. Sicherung: ein erledigter `refresh` «geändert» wird beim Einlesen übersprungen.
+  - Nachprüfung (unabhängig): keine Lockerung. Zwei neue Punkte behoben: Foren und Frage-Antwort-Seiten des Herstellers sind kein Anlass; ein Herstellertreffer ist nur ein Anlass, wenn er eine Aussage der Lektion als überholt nennt (Umbenennung, Abkündigung, Vorgehen, Voraussetzung oder sonst, etwa «Preview» statt allgemein verfügbar), nicht schon jede Release-Notes-Seite.
+  - Bewusst so: Der Grund steht nur im Eintrag und verschwindet beim nächsten Start der App (Aufräumen); die Abnahme liest ihn vorher.
+- **Schalter:** `IF_CHANGED` bleibt aus; eingeschaltet wird er erst nach einer bestandenen Abnahme im Chat.
+- **Tests:** `tests/aenderungspruefung.test.js`; `tests/task-sparsamer.test.js` lässt für den Absatz zur Änderungsprüfung jetzt 4200 statt 2300 Zeichen zu (der übrige Text bleibt kürzer als vor PR 123).
+

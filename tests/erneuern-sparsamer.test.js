@@ -21,7 +21,7 @@ test("Task-Text: Änderungsprüfung nur bei refresh mit ifChanged, vor dem Schre
   assert.ok(p.length > 500, "eigener Abschnitt im Material");
   assert.match(p, /gespeicherten Quellen der Lektion mit "kind" "vendor" oder "science" erneut ab, höchstens 5/);
   assert.match(p, /Datum der Seite, und ob die Aussagen der Lektion, die sich auf diese Seite stützen, dort noch so stehen/);
-  assert.match(p, /höchstens 2 Suchen nach Neuem seit "asOf": Release Notes, Known Issues, Abkündigungen, Umbenennungen zum Thema/);
+  assert.match(p, /höchstens 2 Suchen nach Neuem seit "asOf" \(ist "asOf" heute: zum aktuellen Stand\): Release Notes, Known Issues, Abkündigungen, Umbenennungen zum Thema/);
 });
 test("Task-Text: jede Bedingung für «unverändert» wörtlich, im Zweifel «geändert»", () => {
   const p = part();
@@ -48,7 +48,7 @@ test("Task-Text: unverändert schreibt nur result in den Eintrag, geändert schr
   assert.match(p, /Geändert: Schreibe die Lektion wie bei "refresh" ganz neu \(alle Regeln von "refresh" unverändert\)/);
   assert.match(p, /schon abgerufenen Seiten zählen zum Budget und werden nicht nochmals abgerufen/);
   // Schritt 5 und «Lektion» kennen den Fall
-  assert.match(flat, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben, ebenso bei «unverändert»\./);
+  assert.match(flat, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben, ebenso bei «unverändert»[;.]/);
   assert.match(p, /Unverändert: Schreibe keine Lektion [^.]*; «Lektion» und «Lektion speichern» entfallen\./);
 });
 test("Task-Text: ohne ifChanged bleibt refresh wie bisher; gelöscht und eigene Bilder gelten auch bei der Prüfung", () => {
