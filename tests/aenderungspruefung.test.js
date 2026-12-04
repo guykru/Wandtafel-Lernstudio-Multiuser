@@ -47,10 +47,10 @@ test("Lesart: was ein Widerspruch ist und was Zweifel auslöst", () => {
   // Prüfer, Befund 1: eine Aussage, die aus ihrer Quelle verschwunden ist, heisst «geändert»
   assert.match(p, /Steht eine Aussage, die sich auf eine geprüfte Seite stützt, dort nicht mehr, gilt «geändert»\./);
   // Prüfer, Befund 2: Herstellerseiten zählen immer; die Liste wörtlich wie in «Quellen und Aktualität»
-  assert.match(p, /Zweifel braucht einen Anlass aus einer Quelle, die nach «Quellen und Aktualität» als Beleg zählt; Herstellerseiten zählen immer, auch ohne Autorin, Autor oder Datum\. Ein Hinweis nur aus einer dort ausgeschlossenen Quelle \(Forum oder Frage-Antwort-Seite, Blog oder Artikel ohne erkennbare Autorin oder Autor oder ohne Datum, Inhaltsfarm, KI-Sammelseite\) ist kein Anlass\./);
+  assert.match(p, /Zweifel braucht einen Anlass aus einer Quelle, die nach «Quellen und Aktualität» als Beleg zählt; Herstellerseiten \(ausser Foren und Frage-Antwort-Seiten\) zählen immer, auch ohne Autorin, Autor oder Datum\. Ein Hinweis nur aus einer dort ausgeschlossenen Quelle \(Forum oder Frage-Antwort-Seite, Blog oder Artikel ohne erkennbare Autorin oder Autor oder ohne Datum, Inhaltsfarm, KI-Sammelseite\) ist kein Anlass\./);
   assert.doesNotMatch(p, /Seite ohne Autorin oder Autor oder ohne Datum/);
   // Prüfer, Befund 3: ein Treffer einer Herstellerseite genügt, auch ohne Abruf
-  assert.match(p, /Ein Treffer der Suche nach Neuem auf einer Herstellerseite ist ein Anlass, auch wenn nur sein Ausschnitt vorliegt\./);
+  assert.match(p, /Ein Treffer der Suche nach Neuem auf einer Herstellerseite, der eine Umbenennung, Abkündigung, ein geändertes Vorgehen, eine geänderte Voraussetzung oder sonst eine Aussage der Lektion als überholt nennt \(etwa «Preview» statt allgemein verfügbar\), ist ein Anlass, auch wenn nur sein Ausschnitt vorliegt\./);
   // Prüfer, Befund 10
   assert.match(p, /Neue Funktionen, die keine Aussage der Lektion betreffen, machen sie nicht «geändert»; löst eine neue Funktion das beschriebene Vorgehen als empfohlenen Weg ab, ist das ein geändertes Vorgehen\./);
 });
