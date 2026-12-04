@@ -208,6 +208,15 @@ Design: `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md`, Plan: 
   - Verweis bei `guide` korrigiert («siehe oben» statt «siehe Schritt 3»).
 - **App:** `src/store.js` (`hasResult`): Ein `refresh` mit `result.unchanged: false` ist kein Prüfergebnis; die neu geschriebene Lektion wird normal übernommen, der Eintrag aufgeräumt. Vorher hätte die App ihn als Prüfung behandelt und mit Fehler markiert. Ein anderes unbrauchbares Ergebnis endet weiterhin als Fehler.
 - **Nachweis mit dem neuen Text** (gleiche Nachstellung, Opus): Fall A zweimal «unverändert»; Fall B (die veraltete Testlektion im Zustand vor der Abnahme) «geändert» mit zwei Gründen (Windows Virtual Desktop → Azure Virtual Desktop, Azure Active Directory → Microsoft Entra ID). Vor dem Urteil je höchstens 5 Abrufe und 2 Suchen.
+- **Unabhängiger Prüfer (Opus), alle Befunde mit Test behoben** (drei davon hätten «unverändert» gelockert):
+  - Eine Aussage, die aus ihrer Quelle verschwunden ist, heisst «geändert» (vorher: «nicht erwähnt ist kein Widerspruch» ohne Einschränkung).
+  - Herstellerseiten zählen immer als Anlass für Zweifel, auch ohne Autor oder Datum; die Liste der ausgeschlossenen Quellen steht wörtlich wie in «Quellen und Aktualität». Ein Suchtreffer einer Herstellerseite genügt als Anlass, auch nur als Ausschnitt (das Tor verbietet das Öffnen).
+  - «Am selben Ort» nur innerhalb derselben Sprache, ohne Archiv- oder Vorgängerpfad, ohne Abkündigungshinweis, Titel wie auf der Seite gelesen, ein anderer Produktname im Pfad ist ein anderes Produkt.
+  - Löst eine neue Funktion das beschriebene Vorgehen als empfohlenen Weg ab, ist das ein geändertes Vorgehen.
+  - Nach «unverändert» keine weitere Recherche; die Mindestzahlen gelten dort nicht.
+  - Schritt 5 nennt «geändert» mit `result`.
+  - App: Der Grund wird auch ohne sauberes `"unchanged": false` erkannt (Feld `changed`, `"false"`); ein ausdrückliches `true` geht vor; Unbrauchbares bleibt ein Fehler. Sicherung: ein erledigter `refresh` «geändert» wird beim Einlesen übersprungen.
+  - Bewusst so: Der Grund steht nur im Eintrag und verschwindet beim nächsten Start der App (Aufräumen); die Abnahme liest ihn vorher.
 - **Schalter:** `IF_CHANGED` bleibt aus; eingeschaltet wird er erst nach einer bestandenen Abnahme im Chat.
 - **Tests:** `tests/aenderungspruefung.test.js`; `tests/task-sparsamer.test.js` lässt für den Absatz zur Änderungsprüfung jetzt 4200 statt 2300 Zeichen zu (der übrige Text bleibt kürzer als vor PR 123).
 
