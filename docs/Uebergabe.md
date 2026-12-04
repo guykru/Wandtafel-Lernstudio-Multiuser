@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) auf `main` zusammengeführt, **noch nicht veröffentlicht** (siehe «Zu veröffentlichen»: zuerst Vergleichsläufe mit dem alten Task-Text); offen ist der Auftrag «Erneuern sparsamer und Verbrauchsanzeige» an Claude Code (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) veröffentlicht und abgenommen; neuer Task-Text bleibt (Entscheid Guy). Offen ist der Auftrag «Erneuern sparsamer und Verbrauchsanzeige» an Claude Code (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,24 +16,22 @@ Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) auf `main` zusammengefü
 
 ## Stand
 
-- `main` nach PR 123 (Recherche-Task sparsamer). Veröffentlicht ist Version `1796314429-34d5` (PR 120).
+- `main` nach PR 123 (Recherche-Task sparsamer). Veröffentlicht ist Version `1796391607-6830` (PR 123).
 - Tests: 1973 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 123 (Recherche-Task sparsamer), am 4.12.2026 zusammengeführt.**
-  - **App-Dateien:** `src/app.js`, `src/i18n-en.js`, `src/lesson-parts.js`, `src/map-create.js`, `src/queue-drain.js`, `src/queue-run.js`, `src/renew-all.js`, `src/task-box.js` (ermittelt mit `git diff --name-only <main vor PR 123>..<Merge> -- src styles.css index.html vendor`). Keine neuen Berechtigungen.
-  - **Geplanter Task:** `trig_01SsHqvTyHF6WwJgvdBoimss` braucht den neuen Text aus `task/queue-prompt.md`: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, bei `update_trigger` Modell Opus 5.5 (`claude-opus-5-5`) mitgeben. Zeitplan «Nur von Hand» unverändert.
-  - **Reihenfolge im Chat (wichtig):**
-    1. Zuerst zwei Vergleichsläufe mit dem **alten** Task-Text: «Azure Virtual Desktop Scaling Plan» normal und ein Thema mit `length "long"`. Lektionen sichern (Design, Abschnitt «Abnahme», Schritt 1).
-    2. Task auf den neuen Text umstellen (Modell mitgeben).
-    3. App veröffentlichen.
-    4. Dieselben zwei Themen als neue Aufträge.
-    5. Vergleich durch einen unabhängigen Prüfer (Opus), dazu Laufzeit und Zahl der Werkzeugaufrufe notieren.
-    6. Fällt die neue Fassung ab: Task auf den alten Text zurückstellen (Git-Geschichte, Stand vor PR 123) und hier melden.
-  - **Tests vorher:** 1973 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
+- Nichts offen. PR 123 (Recherche-Task sparsamer) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796391607-6830`): `src/app.js`, `src/i18n-en.js`, `src/lesson-parts.js`, `src/map-create.js`, `src/queue-drain.js`, `src/queue-run.js`, `src/renew-all.js`, `src/task-box.js` (ermittelt mit `git diff --name-only 4e4939e..72e1cc4 -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: 1973 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
+  - **Geplanter Task** `trig_01SsHqvTyHF6WwJgvdBoimss`: am 4.12.2026 vor der App auf den neuen Text umgestellt (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug), Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Alter Text: Git-Stand `4e4939e`.
+  - **Abnahme (Design, Abschnitt «Abnahme»):** `fire_trigger` aus dem Chat wurde verweigert; Guy hat die Läufe mit «Jetzt abarbeiten» gestartet. Themen «Azure Virtual Desktop Scaling Plan» (normal) und «FSLogix Profile Container» (lang), Profil «Citrix-Admin», Modus «clear».
+    - Laufzeit alt (ein Lauf für beide): AVD 5:16, FSLogix 5:53. Neu (je ein Lauf): AVD 4:15, FSLogix 6:03. Zahl der Werkzeugaufrufe aus dem Chat nicht einsehbar; Verbrauch liest Guy in seiner Nutzungsanzeige ab.
+    - Blinder Vergleich durch einen unabhängigen Prüfer (Opus): `validateLesson` überall ohne Befund; Vendor-Anteil überall 100 %; Stichproben (je 5 Aussagen) ohne falsche Aussage (je ein schwacher Punkt in alt und neu); Verständlichkeit und Tafelbilder gleichwertig.
+    - AVD: neu besser bei «Aktuelle Probleme» (2 belegte statt 0), sonst gleichwertig (je 4 Quellen).
+    - FSLogix: neu 8 statt 13 Quellen (Budget «lang»: 8 Seiten), alle Microsoft; issues/requirements/pitfalls je 4/8/6 wie alt; laut Prüfer kein inhaltlicher Verlust.
+    - **Entscheid Guy (4.12.2026):** neuer Task-Text bleibt. Das Kriterium «Zahl der Quellen nicht kleiner» gilt nicht, wo das Budget die Seitenzahl begrenzt; massgebend ist, dass alle Aussagen belegt und die Quellen vom Hersteller sind.
+    - Die zwei Vergleichslektionen mit dem alten Text wurden danach gelöscht (Entscheid Guy); die zwei neuen bleiben.
 - Vorher: PR 120 (Rahmen, Teil 3: Reiter und Pfeilbeschriftung) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796314429-34d5`): `src/scene.js`, `src/anim.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 7db7532..5000d74 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1946 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 117 (Rahmen, Teil 2, und Pfeile unter Text) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796312314-22f2`): `src/scene.js`, `src/anim.js`, `src/incident.js`, `src/lesson-view.js`, `src/narrate.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 80a4ba9..a0b0f49 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1927 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 114 (Beschriftung von Rahmen auf der Tafel) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796309149-fd8c`): `src/scene.js`, `src/narrate-board.js` und `src/narrate-motion.js` (ermittelt mit `git diff --name-only 9ee7a66..bed58a1 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1909 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
@@ -49,7 +47,7 @@ Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) auf `main` zusammengefü
 
 Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Das Design ist in einem Chat entstanden. Bedingung von Guy: **kein Qualitätsverlust; Opus 5.5 bleibt.**
 
-- **Skizzen: offen.** (Guy hat die Skizzen der drei sichtbaren Teile am 4.12.2026 im Chat erhalten. Sobald er zustimmt, steht hier «Skizzen: freigegeben». Solange «offen»: nur bauen, was keine neue Anzeige braucht, und nachfragen.)
+- **Skizzen: freigegeben** (Guy in Claude Code, 4.12.2026).
 - **Grundlage:** `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md` (verbindlich), baut auf PR 123 auf.
 - **Kurz:** (1) **Änderungsprüfung:** Ein `refresh` mit `"ifChanged": true` prüft zuerst die gespeicherten Quellen der Lektion und sucht nach Neuem. Hat sich nichts geändert, schreibt der Task keine Lektion, sondern legt ein Ergebnis im Auftrag ab (wie `check`); die App übernimmt es über `applyChecks` und setzt `confirmedAt`. Im Zweifel gilt «geändert» und die Lektion wird wie heute ganz neu geschrieben. (2) **«Alle Lektionen erneuern»** fragt, wozu: «Auf Stand bringen» (neu, Standard, überspringt kürzlich geprüfte: 30 Tage bei Cloud-Themen, sonst 180) oder «Neu schreiben» (wie heute). (3) **Verbrauchsanzeige** in den Einstellungen: zählt je Funktion Aufrufe und Zeichen, nur Summen, keine Inhalte, auf dem Gerät.
 - **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan (`docs/superpowers/plans/`), Worktree, Tests zuerst (mindestens: Task-Text enthält jede Bedingung für «unverändert» und «im Zweifel geändert»; `applyChecks` übernimmt ein `unchanged`-Ergebnis, ohne `steps`, `asOf`, Fortschritt oder Karten zu ändern; `ifChanged` nur bei belegten Lektionen mit Hersteller- oder Wissenschaftsquelle; Auswahl und Zahlen im Erneuern-Dialog; Zähler speichert nie Inhalte und überlebt einen ausgefallenen Browser-Speicher; Texte deutsch und englisch), Darstellung im echten Chrome nachmessen (alle fünf Designs, 1200 und 390 px, Tabelle im Baum der Barrierefreiheit), unabhängiger Prüfer (Subagent, Opus) mit Schwerpunkt: Kann eine veraltete Lektion als «unverändert» durchgehen? Verliert eine Lektion Quellen? Speichert die Anzeige Inhalte? Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
@@ -68,7 +66,7 @@ Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Dieses Vorhaben s
 - **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan (`docs/superpowers/plans/`), Worktree, Tests zuerst (mindestens: Task-Text enthält jede Festlegung und keine Regel zum Mehrfach-Lauf mehr; «Jetzt abarbeiten» startet nach jedem erledigten Auftrag den nächsten Lauf, nie zwei gleichzeitig, hört bei Stillstand und an der Obergrenze auf; Einzelstart setzt `"first"` auch bei `url` und `pdf`; Meldungen deutsch und englisch), `task/queue-prompt.md` mit `node task/build-prompt.js` neu erzeugen, unabhängiger Prüfer (Subagent, Opus) mit Schwerpunkt: geht eine Schutzregel verloren (zwei Läufe, gelöschte Lektion, eigene Bilder, Vertraulichkeit bei `pdf` und `verify`, Schreibrechte)? Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
 - **Doku:** `docs/Neuerungen-3.md` (neuer Abschnitt mit PR-Nummer), `docs/Stand-und-Bedienung.md` (Abschnitt «Recherche und Warteschlange»), `docs/Technik-und-Verlauf.md` («Geplanter Task»), `EINRICHTUNG.md` (neuer Task-Text), englische Texte in `src/i18n-en.js`.
 - **Nicht in Claude Code:** den geplanten Task ändern oder starten, veröffentlichen, die Abnahme mit Vergleich. Nach dem Merge hier unter «Zu veröffentlichen» eintragen: PR-Nummer, geänderte Dateien, und dass der Task `trig_01SsHqvTyHF6WwJgvdBoimss` den neuen Text aus `task/queue-prompt.md` braucht (Modell Opus 5.5 mitgeben). Guy melden: «Veröffentlichen: PR N».
-- **Reihenfolge im Chat beim Veröffentlichen (wichtig):** zuerst die zwei Vergleichsläufe mit dem **alten** Task-Text (Design, Abschnitt «Abnahme», Schritt 1), dann Task umstellen, App veröffentlichen, Vergleichsläufe mit dem neuen Text, Prüfer. Fällt die neue Fassung ab: Task zurückstellen und hier melden.
+- **Reihenfolge beim Veröffentlichen:** erledigt am 4.12.2026 (siehe «Zu veröffentlichen»).
 - **Offene Fragen:** nicht selbst entscheiden, was das Design unter «Nicht offen» nennt; hier unter «Offene Punkte für Guy» melden.
 
 ## Erledigt: Rahmen, Teil 3: Reiter und Pfeilbeschriftung (PR 120, 3.12.2026; Auftrag Guy an Claude Code)

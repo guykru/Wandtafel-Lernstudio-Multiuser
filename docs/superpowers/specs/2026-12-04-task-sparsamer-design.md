@@ -92,7 +92,7 @@ Die Definition «offen» (auch hängende Einträge nach 45 Minuten), die Feldlis
 3. **Nachher:** dieselben zwei Themen als neue Aufträge.
 4. **Vergleich** durch einen unabhängigen Prüfer (Subagent, Opus), der nicht weiss, welche Fassung neu ist:
    - `validateLesson` ohne Befund;
-   - Zahl der Quellen und Anteil `vendor` nicht kleiner;
+   - Zahl der Quellen und Anteil `vendor` nicht kleiner (Entscheid Guy, 4.12.2026: weniger Quellen durch das Budget sind kein Abfallen, solange alle Aussagen belegt und vom Hersteller sind);
    - `issues`, `requirements`, `pitfalls` nicht dünner;
    - Stichprobe von fünf Aussagen je Lektion gegen die Quellen: keine falsch;
    - Verständlichkeit und Tafelbilder mindestens gleich.
