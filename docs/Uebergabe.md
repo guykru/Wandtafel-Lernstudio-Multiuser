@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, PR 140 (Mehr Quellen, Belege pro Aussage) auf `main`, noch nicht veröffentlicht. Davor: PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, PR 140 (Mehr Quellen, Belege pro Aussage) veröffentlicht (Version `1796420788-c982`). Davor: PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,14 @@ Stand: 4.12.2026, PR 140 (Mehr Quellen, Belege pro Aussage) auf `main`, noch nic
 
 ## Stand
 
-- `main` nach PR 140 (Mehr Quellen, Belege pro Aussage). Veröffentlicht ist Version `1796404621-8a8b` (PR 135); PR 140 wartet aufs Veröffentlichen.
+- `main` nach PR 140 (Mehr Quellen, Belege pro Aussage). Veröffentlicht ist Version `1796420788-c982` (PR 140).
 - Tests: 2091 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
-- Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5, Text von PR 135 (seit 4.12.2026).
+- Recherche-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` (am 4.12.2026 beim Umzug ins Projekt «Learning Tool» neu vergeben, vorher `trig_01SsHqvTyHF6WwJgvdBoimss`; in der App unter `settings/main.queueTask` nachgeführt): «Nur von Hand», Opus 5.5, Text von PR 140 (seit 4.12.2026). Der Task ist jetzt an eine feste Sitzung gebunden; der Text lässt sich nur mit Guys Bestätigung ändern (Karte).
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 140 (Mehr Quellen, Belege pro Aussage), am 4.12.2026 von Claude Code zusammengeführt, noch nicht veröffentlicht. Geplanter Task braucht den neuen Text.** Tests: 2091 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen. Unabhängiger Prüfer (Opus) und Nachprüfung, alle Befunde mit Tests behoben; im Chrome gemessen (5 Designs, 1200/390 px, ruhige Modi).
+- **PR 140 (Mehr Quellen, Belege pro Aussage), am 4.12.2026 zusammengeführt und veröffentlicht (Version `1796420788-c982`); geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5, «Nur von Hand», neue ID `trig_011QbDnpoVS3zoEpTh9i7yUz`).** Tests: 2091 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen. Unabhängiger Prüfer (Opus) und Nachprüfung, alle Befunde mit Tests behoben; im Chrome gemessen (5 Designs, 1200/390 px, ruhige Modi).
   - **Geänderte App-Dateien:** `src/i18n-en.js`, `src/lesson-links.js`, `src/lesson-view.js`, `src/schema.js`, `src/store.js`, `src/verify-view.js`, `styles.css`.
   - **Reihenfolge:** (1) Geplanten Task `trig_01SsHqvTyHF6WwJgvdBoimss` auf den neuen Text umstellen: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07` (identisch mit `task/queue-prompt.md` bis auf den Slug), **Modell Opus 5.5 mitgeben** (`claude-opus-5-5`), Zeitplan «Nur von Hand» unverändert. Neu im Text: Belegliste zuerst, Frage je Abruf, Richtwerte 8/10, lang 12/15, check und verify 2 Seiten je Produkt bzw. Suchbegriff (höchstens 12 Seiten und 8 Suchen), "supports" je Quelle, Cloud-Verschärfung. (2) App veröffentlichen (Dateien oben).
   - **Danach im Chat (Entscheid Guy):** Verbrauch in der Verbrauchsanzeige vergleichen, ob die Budgets bleiben. Ansehen: bei einer neu recherchierten Lektion «N von M Schritten belegt» und «belegt Schritt …»; bei der ops-mcp-Unterlage «Aktualisieren» (verify) und ob jetzt mehr Quellen und «nicht geprüft» je Schritt erscheinen.
