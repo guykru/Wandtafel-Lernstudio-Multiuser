@@ -28,8 +28,8 @@ test("Task-Text: verlorener oder mehrfach abgebrochener Eintrag → nächster Ka
   assert.match(flat, /höchstens drei Kandidaten/);
 });
 test("Task-Text: schlankes Protokoll – reservieren in einem Schreiben, einmal zurücklesen, einmal vor dem ersten Schreiben des Ergebnisses", () => {
-  assert.match(flat, /Reservieren in einem Schreiben: status "working", startedAt, "run" [^.]*"attempts" um 1/);
-  assert.match(flat, /Steht "attempts" schon bei 2 oder höher[^.]*\. [^.]*error "Mehrfach abgebrochen\."/);
+  assert.match(flat, /in einem Schreiben: status "working", startedAt, "run" [^.]*"attempts" um 1/);
+  assert.match(flat, /Steht "attempts" dann schon bei 2 oder höher[^.]*\. [^.]*error "Mehrfach abgebrochen\."/);
   assert.match(flat, /Lies den Eintrag einmal zurück/);
   assert.match(flat, /Vor dem ersten Schreiben des Ergebnisses liest du den Eintrag einmal \(Eigentum\)/);
   assert.match(flat, /lessons\/\{lessonId\}[^.]*gelöscht[^.]*eigene Bilder/);
@@ -62,7 +62,7 @@ test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qua
 test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 207 Zeichen)", () => {
   for (const re of [/alle offenen Einträge/, /einen nach dem anderen/, /vor jedem Eintrag/i, /mach mit dem nächsten/, /Sobald du in diesem Lauf/, /pro Lauf höchstens einmal/, /nie mehrere im Voraus/])
     assert.doesNotMatch(flat, re);
-  assert.ok(prompt.length < 37207, `Länge ${prompt.length}`);
+  assert.ok(Buffer.byteLength(prompt) < 37207 && prompt.length < 36823, `Länge ${prompt.length} Zeichen, ${Buffer.byteLength(prompt)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
 });
 
 // ---------- Einzelstarts setzen "first" ----------
@@ -137,4 +137,27 @@ test("«Alle Lektionen erneuern» über die Warteschlange startet das Abarbeiten
   $('[data-act="renew-confirm"]').click();
   await waitFor(() => /Arbeitet ab: Auftrag 1 von 2\./.test($("#renew-msg").textContent));
   assert.equal(calls.length, 1, "ein Lauf, der nächste erst nach dem ersten");
+});
+
+// ---------- Nachprüfung (unabhängiger Prüfer, 4.12.2026) ----------
+test("Prüfer W4: vor dem Reservieren liest der Task den Eintrag direkt davor nochmals; nur ein noch offener wird reserviert", () => {
+  assert.match(flat, /Reservieren: Lies den gewählten Eintrag direkt davor nochmals; ist er nicht mehr offen, nimm den nächsten Kandidaten\. Sonst in einem Schreiben/);
+  assert.match(flat, /"attempts" um 1 hochgezählt, ausgehend vom eben gelesenen Wert/);
+});
+test("Prüfer W5: Budget und gezielte Fragen lockern die Vertraulichkeit nicht (verify nur terms, pdf ohne Web)", () => {
+  const budget = flat.slice(flat.indexOf("Recherche mit Budget, Qualität zuerst"), flat.indexOf("Lektion (ausser bei"));
+  assert.match(budget, /Bei "verify" enthalten Suchanfragen und Fragen an das Abruf-Werkzeug nur Einträge von "terms" und allgemeine Wörter, nie Text aus der Lektion\. Bei "pdf" gibt es weder Suche noch Abruf\./);
+});
+test("Prüfer K1: gezielte Frage fragt auch nach dem Datum; bei url wird die ganze Seite geholt", () => {
+  assert.match(flat, /Die Frage fragt immer auch nach dem Datum der Veröffentlichung oder der letzten Aktualisierung\./);
+  assert.match(flat, /Bei "url" holst du die ganze Seite\./);
+});
+test("Prüfer K2: bei check und verify prüft Schritt 5 nur, ob die Lektion gelöscht ist (eigene Bilder erlaubt)", () => {
+  assert.match(flat, /bei "check" und "verify" nur: gelöscht → Eintrag löschen/);
+});
+test("Prüfer K3: Eigentum vor Löschen und Zurücksetzen, nichts schreiben ohne Eigentum, Nachlesen vor «Mehrfach abgebrochen»", () => {
+  assert.match(flat, /Ebenso vor dem Löschen eines Eintrags/);
+  assert.match(flat, /setze ihn nach derselben Prüfung zurück auf status "open"/);
+  assert.match(flat, /schreibe für ihn nichts mehr \(keine Lektion, kein progress, kein status, kein Löschen, kein neues Dokument\)/);
+  assert.match(flat, /Dieses eine Schreiben braucht kein Eigentum: lies den Eintrag direkt davor nochmals, er muss noch offen sein/);
 });

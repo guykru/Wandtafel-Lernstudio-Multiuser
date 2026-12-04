@@ -8,7 +8,7 @@ const prompt = readFileSync(new URL("../task/queue-prompt.md", import.meta.url),
 test("Task-Text: genau ein Auftrag pro Lauf, erst beim Reservieren auf «working», ein Eintrag eines anderen Laufs wird nicht angefasst", () => {
   const steps = prompt.slice(prompt.indexOf("1. "), prompt.indexOf("\nMaterial je nach type:"));
   assert.match(prompt, /genau einen Auftrag/);
-  assert.match(steps, /Reservieren in einem Schreiben/);
+  assert.match(steps, /Reservieren: Lies den gewählten Eintrag direkt davor nochmals[^.]*\. Sonst in einem Schreiben/);
   assert.match(steps, /gehört er einem anderen Lauf: nimm den nächsten Kandidaten, ohne daran zu schreiben/); // ein paralleler Lauf nimmt nicht denselben Eintrag
   assert.match(steps, /zurück auf status "open"/);
   assert.doesNotMatch(prompt, /Eintrag einem eigenen Subagenten|Subagenten für einzelne Einträge/); // keine Unteraufträge je Eintrag: Regeln gehen sonst verloren

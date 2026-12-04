@@ -65,13 +65,24 @@ test("ein hängender Start gibt nach dem Zeitlimit «unclear» zurück statt ewi
   const run = createQueueRunner({ mcp: { callTool: () => new Promise(() => {}) }, task: TASK, taskId: () => "trig_abc", now: () => 5000000, timeoutMs: 30 });
   assert.equal(await run.fire(), "unclear");
 });
-test("fire({ force: true }) übergeht die Sperrzeit (Folgestart beim Abarbeiten, 4.12.2026), nicht aber einen Start, der noch unterwegs ist", async () => {
+test("fire({ after }) übergeht die Sperrzeit nur, wenn seit «after» kein anderer Start war (Folgestart beim Abarbeiten, 4.12.2026); ein Start im Aufruf sperrt immer", async () => {
   const { run, calls, tick } = setup();
-  await run.fire(); tick(30000);
+  await run.fire(); const mine = 1000000; tick(30000);
   assert.equal(await run.fire(), "recent");
-  assert.equal(await run.fire({ force: true }), "started");
+  assert.equal(await run.fire({ after: mine }), "started", "nur der eigene Start lag in der Sperrzeit");
+  tick(10000);
+  assert.equal(await run.fire({ after: mine }), "recent", "inzwischen ein anderer Start (hier der eben ausgelöste): Sperrzeit gilt");
   assert.equal(calls.length, 2);
-  const a = run.fire({ force: true }), b = run.fire({ force: true });
-  assert.equal(await b, "recent", "ein Start im Aufruf sperrt auch mit force");
+  tick(200000);
+  const a = run.fire({ after: 2e9 }), b = run.fire({ after: 2e9 });
+  assert.equal(await b, "recent", "ein Start im Aufruf sperrt");
   await a;
+});
+test("soon: drei gezielte Starts kurz nacheinander ergeben drei Läufe (ein Auftrag pro Lauf, Prüfer W3)", async () => {
+  const a = setup();
+  assert.equal(await a.run.soon(), "started");
+  a.tick(5000); assert.equal(await a.run.soon(), "queued");
+  a.tick(5000); assert.equal(await a.run.soon(), "queued");
+  for (let k = 0; k < 5 && a.timers.length; k++) { const x = a.timers.shift(); a.tick(x.ms); await x.fn(); }
+  assert.equal(a.calls.length, 3);
 });

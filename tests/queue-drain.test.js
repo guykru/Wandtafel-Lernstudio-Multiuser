@@ -2,11 +2,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createDrain } from "../src/queue-drain.js";
+import { createQueueRunner } from "../src/queue-run.js";
 
 const MIN = 60000, SEC = 1000;
 // Warteschlange als Liste { id, st }; counts() liefert, was die App aus state.queue zählt.
-function setup({ fire = async () => "started", n = 7 } = {}) {
-  let t = 0; const timers = [];
+function setup({ fire = async () => "started", n = 7, real = false } = {}) {
+  let t = 0; const timers = []; const calls = [];
+  // real: der echte Runner mit Sperrzeit; calls hält die Zeitpunkte der Task-Starts fest
+  const runner = real ? createQueueRunner({ mcp: { callTool: async () => { calls.push(t); } }, task: { server: "s", tool: "f" }, taskId: () => "trig_abcdef", now: () => t, later: (fn, ms) => timers.push({ at: t + ms, fn }) }) : null;
+  if (real) fire = (o) => runner.fire(o);
   const items = Array.from({ length: n }, (_, i) => ({ id: "q" + i, st: "open" }));
   const states = []; const fires = []; const opts = [];
   const counts = () => ({
@@ -18,7 +22,7 @@ function setup({ fire = async () => "started", n = 7 } = {}) {
   const advance = async (ms) => { const end = t + ms; for (;;) { timers.sort((a, b) => a.at - b.at); const x = timers[0]; if (!x || x.at > end) break; timers.shift(); t = x.at; await x.fn(); } t = end; };
   const set = async (i, st) => { items[i].st = st; await d.update(); };
   const finish = async (i, st = "done") => { await set(i, "working"); await advance(30 * SEC); await set(i, st); }; // ein Lauf erledigt genau einen Auftrag
-  return { d, items, states, fires, opts, advance, set, finish, timers, tick: async (ms) => { await advance(ms); await d.update(); } };
+  return { d, items, states, fires, opts, advance, set, finish, timers, calls, runner, tick: async (ms) => { await advance(ms); await d.update(); } };
 }
 
 test("nach einem erledigten Auftrag startet der nächste Lauf nach rund 20 Sekunden, nicht früher – ohne Minuten-Abfrage", async () => {
@@ -31,7 +35,7 @@ test("nach einem erledigten Auftrag startet der nächste Lauf nach rund 20 Sekun
   assert.equal(s.fires.length, 1, "nicht vor 20 Sekunden Ruhe");
   await s.advance(10 * SEC);           // nur der Zeitgeber, kein update() von aussen
   assert.equal(s.fires.length, 2);
-  assert.deepEqual(s.opts[1], { force: true }, "Folgestart übergeht die Sperrzeit des Runners");
+  assert.deepEqual(s.opts[1], { after: 0 }, "Folgestart übergeht die Sperrzeit, wenn seit dem eigenen Start kein anderer kam");
   assert.equal(s.opts[0], undefined, "der erste Start beim Klick nicht");
 });
 
@@ -169,4 +173,45 @@ test("Stand: «Auftrag n von m» zählt die Läufe; die Gesamtzahl sinkt nicht, 
   await s.finish(0); await s.advance(25 * SEC);
   const st = s.states.filter((x) => x.kind === "running").at(-1);
   assert.equal(st.runs, 2); assert.equal(st.total, 5);
+});
+
+test("Prüfer W1/A: verschwindet ein Auftrag anderswo, während der eigene Lauf noch hochfährt, startet kein zweiter Lauf", async () => {
+  const s = setup({ real: true });
+  await s.d.start();
+  await s.advance(10 * SEC); await s.set(3, "done");           // anderes Fenster oder Guy erledigt einen Auftrag
+  await s.tick(100 * SEC);
+  assert.equal(s.calls.length, 1, "der eigene Lauf ist noch nicht sichtbar: kein zweiter Start");
+  await s.set(0, "working"); await s.advance(35 * SEC); await s.set(0, "done"); // der eigene Lauf erledigt seinen Auftrag
+  await s.advance(25 * SEC);
+  assert.equal(s.calls.length, 2);
+});
+test("Prüfer W1/C: hat inzwischen ein Einzelstart einen Lauf ausgelöst, übergeht der Folgestart die Sperrzeit nicht", async () => {
+  const s = setup({ real: true });
+  await s.d.start();
+  await s.advance(30 * SEC); await s.set(0, "working"); await s.advance(210 * SEC); await s.set(0, "done");
+  await s.advance(5 * SEC);
+  assert.equal(await s.runner.soon(), "started");             // «Gründlich recherchieren» in diesem Fenster
+  await s.advance(60 * SEC);
+  assert.equal(s.calls.length, 2, "kein dritter Start neben dem Lauf des Einzelstarts");
+  await s.set(1, "working"); await s.advance(100 * SEC); await s.set(1, "done");
+  await s.advance(25 * SEC);
+  assert.equal(s.calls.length, 3, "danach geht es weiter");
+});
+test("Prüfer W2: eine Lücke von 60 s zwischen «Mehrfach abgebrochen» und dem nächsten Kandidaten startet keinen zweiten Lauf", async () => {
+  const s = setup({ real: true });
+  await s.d.start();
+  await s.advance(40 * SEC); await s.set(0, "error");
+  await s.advance(60 * SEC); await s.set(1, "working");
+  await s.advance(3 * MIN);
+  assert.equal(s.calls.length, 1);
+  await s.set(1, "done"); await s.advance(25 * SEC);
+  assert.equal(s.calls.length, 2);
+});
+test("Folgestart, der an der Sperrzeit scheitert, wird nach ihrem Ende wiederholt (kein «Stillstand»)", async () => {
+  const s = setup({ real: true });
+  await s.d.start();
+  await s.advance(5 * SEC); await s.set(0, "error");           // schneller Lauf ohne sichtbares «in Arbeit»
+  await s.advance(4 * MIN);
+  assert.equal(s.d.active(), true);
+  assert.equal(s.calls.length, 2);
 });
