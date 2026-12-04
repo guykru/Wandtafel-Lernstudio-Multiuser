@@ -100,7 +100,8 @@ export function outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns, at, go, 
   // Nur mit "supports" in den Quellen; ältere Prüfungen zeigen wie bisher nur «Keine veraltete Stelle gefunden».
   function uncheckedPart(any) {
     const saved = cur.draft?.original ?? lesson; // die Belege nennen gespeicherte Schritte; ein offener Entwurf schiebt nur die Nummern der Ansicht
-    const open = (lesson.verifiedAt ? coverage(saved)?.open : null) ?? [];
+    const old = new Set(list().map((x) => x.step - 1)); // eine veraltete Stelle ist geprüft (Prüfer, Befund 5)
+    const open = ((lesson.verifiedAt ? coverage(saved)?.open : null) ?? []).filter((i) => !old.has(i));
     if (!open.length) return null;
     const n = open.length === 1 ? "1 Schritt nicht geprüft" : `${open.length} Schritte nicht geprüft`;
     return h("details", { id: "unchecked", class: "outdated-list unchecked-list", ...(head.querySelector("#unchecked")?.open ? { open: "" } : {}) },

@@ -1,4 +1,4 @@
-import { coverage } from "./schema.js";
+import { coverage, proves } from "./schema.js";
 // Links aus der Recherche: der Hostname steht immer sichtbar neben dem Titel (der Titel allein kann täuschen).
 export function hostOf(url) {
   try { return new URL(String(url ?? "")).hostname; } catch { return ""; }
@@ -38,8 +38,8 @@ export function sourcesPart(h, sources, opts = {}) {
     return h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", translate: "no" },
       h("span", { text: s.title || s.url }), host ? h("span", { class: "host", text: ` (${host})` }) : null);
   };
-  const cov = opts.steps ? coverage({ sources, steps: opts.steps }) : null, label = opts.label ?? ((i) => String(i + 1));
-  const supports = (s) => { if (!cov || !Array.isArray(s.supports) || !s.supports.length) return null;
+  const cov = opts.steps ? coverage({ sources, steps: opts.steps, sourceType: opts.sourceType }) : null, label = opts.label ?? ((i) => String(i + 1));
+  const supports = (s) => { if (!cov || !Array.isArray(s.supports) || !s.supports.length || !proves(s, { sourceType: opts.sourceType })) return null; // gesperrte Quelle: kein Beleg (Prüfer, Befund 6)
     const nums = s.supports.filter(Number.isInteger).filter((x) => x <= opts.steps.length).map((x) => label(x - 1)), words = s.supports.filter((x) => PART[x]).map((x) => PART[x]);
     const box = h("span", { class: "src-supports" });
     if (nums.length) box.appendChild(h("span", { text: `belegt Schritt ${nums.join(", ")}` }));

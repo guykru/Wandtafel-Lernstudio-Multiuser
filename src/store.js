@@ -691,10 +691,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true }));
           // refresh «unverändert»: der Beleg ist eine eigene Quelle, keine der Schritte weicht (Prüfer, Befund 4)
           const room = Math.max(fresh2.some(isProof) && q.type !== "refresh" ? 1 : 0, 30 - origs.length), news = [...fresh2.filter(isProof), ...fresh2.filter((x) => !isProof(x))].slice(0, room);
+          const nSteps = Array.isArray(fresh.steps) ? fresh.steps.length : 0, tidy = (x) => (Array.isArray(x.supports) ? { ...x, supports: cleanSupports(x.supports, nSteps) } : { ...x }); // vor dem Zusammenlegen bereinigt (Prüfer, Befund 6)
           const merged = [...news, ...origs, ...earlier]
-            .map((x) => ({ ...x })).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
+            .map(tidy).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
           // Datum und Art einer schon bekannten Quelle füllt die Prüfung auf
-          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, cleanSupports(x?.supports, Array.isArray(fresh.steps) ? fresh.steps.length : 0)); } }
+          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, cleanSupports(x?.supports, nSteps)); } }
           const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
             sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf

@@ -67,8 +67,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   const a = prompt.indexOf('\n- "refresh" mit "ifChanged": true'), base = (a < 0 ? prompt : prompt.slice(0, a) + prompt.slice(prompt.indexOf('\n- "check":', a))).replaceAll(" und bei «unverändert»", "").replaceAll('; bei «geändert» steht "result" im selben Schreiben wie status "done"', "").replaceAll(", ebenso bei «unverändert»", "")
     .replaceAll(' Bei "refresh" mit "ifChanged": true gilt zuerst der Absatz «"refresh" mit "ifChanged": true».', "").replaceAll(' Bei "refresh" mit "ifChanged": true ist das zuerst nur die Änderungsprüfung; die neue Fassung planst du erst bei «geändert».', ""); // Verweise auf das Tor (4.12.2026, Änderungsprüfung untersuchen)
   assert.ok(a > 0, "Abschnitt zur Änderungsprüfung");
-  // «Mehr Quellen» (4.12.2026, Entscheid Guy) fügt Belegliste, "supports" und die Cloud-Regel hinzu: 2283 Bytes mehr erlaubt (Grenze plus 2400).
-  assert.ok(Buffer.byteLength(base) < 37207 + 2400 && base.length < 36823 + 2400, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // «Mehr Quellen» (4.12.2026, Entscheid Guy) fügt Belegliste, "supports", die Cloud-Regel und die Klärungen des Prüfers hinzu: 2788 Bytes mehr erlaubt (Grenze plus 2900).
+  assert.ok(Buffer.byteLength(base) < 37207 + 2900 && base.length < 36823 + 2900, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

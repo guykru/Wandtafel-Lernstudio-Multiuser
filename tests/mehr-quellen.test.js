@@ -59,9 +59,10 @@ test("Task-Text: Cloud – nur eine Quelle älter als 12 Monate → gezielt eine
 test("cleanSupports: nur Schritt-Indizes 1…n und die drei Wörter; doppelt, ungültig und Unbekanntes fällt weg; sortiert", () => {
   assert.deepEqual(cleanSupports([5, "issues", 2, 2, 0, 6, -1, "2", 1.5, "x", null, {}, "pitfalls", "requirements", "issues"], 5), [2, 5, "issues", "requirements", "pitfalls"]);
   assert.equal(cleanSupports("issues", 5), undefined);
-  assert.equal(cleanSupports([], 5), undefined);
-  assert.equal(cleanSupports([9, "<img>"], 5), undefined);
-  assert.equal(cleanSupports(Array(1000).fill("x").concat([1]), 5), undefined, "nur die ersten 40 Einträge zählen");
+  // Eine leere Liste ist das neue Format («belegt nichts»), nicht eine alte Lektion (Prüfer, Befund 1)
+  assert.deepEqual(cleanSupports([], 5), []);
+  assert.deepEqual(cleanSupports([9, "<img>"], 5), []);
+  assert.deepEqual(cleanSupports(Array(1000).fill("x").concat([1]), 5), [], "nur die ersten 40 Einträge zählen");
 });
 test("validateLesson: \"supports\" bleibt geprüft; ohne Feld (alte Lektion) fehlt es; Quellen einer Prüfung ebenso", () => {
   const l = { ...sampleLesson(), status: "researched", sourceType: "research", sources: [
@@ -87,6 +88,7 @@ test("coverage: N von M ohne Bild- und Abzweigungsschritte; gesperrte Quellen be
 test("moveSupports: Schrittnummern wandern mit ihrem Schritt, weggefallene fallen weg, Wörter bleiben", () => {
   const map = (i) => (i === 1 ? undefined : i < 1 ? i : i + 1); // Schritt 2 gelöscht, danach ein neuer Schritt eingefügt
   assert.deepEqual(moveSupports([{ url: "u", supports: [1, 2, 3, "issues"] }, { url: "v" }], map), [{ url: "u", supports: [1, 4, "issues"] }, { url: "v" }]);
+  assert.deepEqual(moveSupports([{ url: "u", supports: [2] }], map), [{ url: "u", supports: [] }], "letzter Beleg weg: das Feld bleibt als leere Liste");
 });
 
 // ---------- Übernahme ----------
@@ -170,4 +172,71 @@ test("Texte sind übersetzt", () => {
   for (const [de, want] of [["3 von 5 Schritten belegt", "3 of 5 steps supported"], ["belegt Schritt 2, 5", "supports step 2, 5"], ["älter als 12 Monate", "older than 12 months"],
     ["Probleme", "Issues"], ["Keine veraltete Stelle gefunden · 2 Schritte nicht geprüft", "No outdated passage found · 2 steps not checked"],
     ["1 Schritt nicht geprüft", "1 step not checked"], ["2 Schritte nicht geprüft", "2 steps not checked"], [": nicht geprüft", ": not checked"], ["Schritt 4", "Step 4"]]) assert.equal(en(de), want, de);
+});
+
+// ---------- Nachprüfung (Prüfer, Befunde 1–7) ----------
+test("Befund 1: verify mit leeren \"supports\" zeigt «5 Schritte nicht geprüft» statt den Haken", async () => {
+  const { $ } = await bootDoc(docLesson({ verifiedAt: "2026-12-04", outdated: [], sources: SRC([]) }));
+  assert.equal($("#outdated-none"), null);
+  assert.equal($("#unchecked summary").textContent, "Keine veraltete Stelle gefunden · 5 Schritte nicht geprüft");
+});
+test("Befund 2: Quellen einer Teil-Aktualisierung («check») belegen bei einer recherchierten Lektion keine Schritte; bei einer Unterlage schon", () => {
+  const l = { ...sampleLesson(), sourceType: "research", sources: [{ url: "https://learn.microsoft.com/a", supports: [1] }, { url: "https://learn.microsoft.com/c", check: true, supports: [1, 2, 3, 4, 5] }] };
+  assert.deepEqual(coverage(l), { n: 1, m: 5, open: [1, 2, 3, 4] });
+  assert.deepEqual(coverage({ ...l, sourceType: "document" }), { n: 5, m: 5, open: [] });
+  const w = makeDom(), box = sourcesPart(h(w.document), l.sources, { steps: l.steps, sourceType: "research" });
+  assert.equal(box.querySelector(".src-cover-text").textContent, "1 von 5 Schritten belegt");
+  assert.match(flat, /Bei "check" stehen in "supports" nur "issues", "requirements" und "pitfalls"/);
+});
+test("Befund 3: Belegliste und Cloud-Satz halten bei verify die Vertraulichkeitsregel ein", () => {
+  assert.match(flat, /Suche gezielt danach, zuerst beim Hersteller; bei "verify" nur mit Suchanfragen nach der Vertraulichkeitsregel bei "verify" \(Einträge von "terms" mit festen allgemeinen Zusätzen\)/);
+  assert.match(flat, /suchst du gezielt eine neuere \(zuerst beim Hersteller: aktuelle Dokumentation, Release Notes; bei "verify" nur nach der Vertraulichkeitsregel bei "verify"\)/);
+});
+test("Befund 4: ohne zweite unabhängige Quelle genügt die eine; Obergrenze bei check und verify mit «Qualität geht vor» klar", () => {
+  assert.match(flat, /Findest du keine zweite, genügt die eine; nimm dafür keine schwächere Quelle\./);
+  assert.match(flat, /Bei "check" und "verify" rechnet «Qualität geht vor» von der Obergrenze aus \(also höchstens 18 Seiten und 12 Suchen\)\./);
+});
+test("Befund 5: ein Schritt mit veralteter Stelle gilt als geprüft", async () => {
+  const OUT = [{ step: 2, find: "Host Pool", now: "Hostpool", note: "x", url: "https://learn.microsoft.com/avd" }];
+  const l = docLesson({ verifiedAt: "2026-12-04", outdated: OUT, sources: SRC([1, 3, 4, 5]) });
+  l.steps[1].lines[0].text = "Ein Host Pool ist eine Gruppe.";
+  const { $ } = await bootDoc(l);
+  assert.equal($("#outdated summary").textContent, "1 Stelle veraltet"); assert.equal($("#unchecked"), null);
+});
+test("Befund 6: gesperrte Quelle zeigt keinen Beleg; Junk vor gültigen Belegen derselben Adresse verdrängt sie nicht", async () => {
+  const w = makeDom(), steps = sampleLesson().steps;
+  const box = sourcesPart(h(w.document), [{ title: "W", url: "https://de.wikipedia.org/wiki/X", blocked: true, supports: [1, 2] }, { title: "A", url: "https://learn.microsoft.com/a", supports: [3] }], { steps });
+  assert.equal(box.querySelectorAll(".src-supports").length, 1);
+  const NOW = new Date("2026-12-04T11:00:00Z"), db = fakeDb(), s = createStore(db, { now: () => NOW });
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", sourceType: "document", status: "quick", asOf: "2022-03-14" });
+  const src = (supports) => ({ title: "AVD", url: "https://learn.microsoft.com/avd", kind: "vendor", supports });
+  db.data.set("queue/q1", { id: "q1", type: "verify", lessonId: "l1", terms: ["AVD"], status: "done", result: { checkedAt: "2026-12-04", outdated: [], issues: [], requirements: [], pitfalls: [], sources: [src(Array(40).fill("junk")), src([1, 2, 2, 5])] } });
+  await s.applyChecks();
+  assert.deepEqual(db.data.get("lessons/l1").sources[0].supports, [1, 2, 5]);
+});
+test("Befund 7c: saveEdit verschiebt die Belege des gespeicherten Stands mit (Schritt 2 gelöscht)", async () => {
+  const db = fakeDb(), s = createStore(db, { now: () => new Date("2026-12-04T11:00:00Z") });
+  const l = { ...sampleLesson(), id: "l1", sources: [{ title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [2, 3, "issues"] }] };
+  db.data.set("lessons/l1", l);
+  const map = (i) => (i === 1 ? undefined : i < 1 ? i : i - 1);
+  const written = await s.saveEdit({ ...l, steps: l.steps.filter((_, i) => i !== 1) }, { supports: (list) => moveSupports(list, map) });
+  assert.deepEqual(validateLesson(written).lesson.sources[0].supports, [2, "issues"]);
+});
+test("Befund 7d: refresh «unverändert» – Belege kommen zu den eigenen Quellen dazu, die Lektion bleibt sonst unberührt", async () => {
+  const NOW = new Date("2026-12-04T11:00:00Z"), db = fakeDb(), s = createStore(db, { now: () => NOW });
+  const own = { title: "AVD", url: "https://learn.microsoft.com/avd", kind: "vendor", supports: [1] };
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-01", sources: [own] });
+  const before = structuredClone(db.data.get("lessons/l1"));
+  db.data.set("queue/q1", { id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", status: "done",
+    result: { unchanged: true, checkedAt: "2026-12-04", issues: [], requirements: [], pitfalls: [], sources: [{ ...own, supports: [2, "issues"] }] } });
+  await s.applyChecks();
+  const l = db.data.get("lessons/l1");
+  assert.deepEqual(l.sources[0].supports, [1, 2, "issues"]); assert.deepEqual(l.steps, before.steps); assert.equal(l.asOf, "2026-11-01"); assert.equal(l.confirmedAt, "2026-12-04");
+});
+test("Befund 7g: englische Oberfläche zeigt die Belege übersetzt", async () => {
+  const lesson = { ...docLesson({ verifiedAt: "2026-12-04", outdated: [], sources: SRC([1, 2, "issues"]) }) };
+  const { $ } = await bootDoc(lesson, { settings: { uiLanguage: "en" } });
+  await waitFor(() => $(".src-supports")?.textContent === "supports step 1, 2 · Issues");
+  await waitFor(() => $("#unchecked summary")?.textContent === "No outdated passage found · 3 steps not checked");
+  assert.equal($('#unchecked [data-act="unchecked-go"]').textContent, "Step 3 (Schritt 3): not checked");
 });

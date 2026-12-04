@@ -436,26 +436,30 @@ export function reasonOf(result, lesson, today) {
 
 // Was eine Quelle belegt (4.12.2026, «Mehr Quellen»): Schritt-Indizes ab 1 und die Teile «Aktuelle Probleme», Voraussetzungen, häufige Fehler.
 // Nur ganze Zahlen 1…n und diese drei Wörter; Doppeltes und alles andere fällt weg. Geprüft werden höchstens die ersten 40 Einträge.
+// Eine Liste bleibt eine Liste, auch leer: «belegt nichts» ist das neue Format, kein fehlendes Feld einer alten Lektion (Prüfer, Befund 1).
 const SUPPORT_WORDS = ["issues", "requirements", "pitfalls"];
 export function cleanSupports(raw, n) {
-  const list = arr(raw).slice(0, 40);
+  if (!Array.isArray(raw)) return undefined;
+  const list = raw.slice(0, 40);
   const nums = [...new Set(list.filter((x) => Number.isInteger(x) && x >= 1 && x <= n))].sort((a, b) => a - b);
   const words = SUPPORT_WORDS.filter((w) => list.includes(w));
-  return nums.length || words.length ? [...nums, ...words] : undefined;
+  return [...nums, ...words];
 }
 // Schrittnummern in "supports" auf eine neue Schrittfolge umrechnen (map: alter Index → neuer, ab 0); weggefallene Schritte fallen weg.
 export const moveSupports = (sources, map) => arr(sources).map((s) => {
   if (!isObj(s) || !Array.isArray(s.supports)) return s;
   const moved = s.supports.map((x) => (Number.isInteger(x) ? (map(x - 1) ?? -2) + 1 : x)).filter((x) => !Number.isInteger(x) || x >= 1);
-  const { supports: _, ...rest } = s;
-  return moved.length ? { ...rest, supports: moved } : rest;
+  return { ...s, supports: moved };
 });
 // «N von M Schritten belegt»: gezählt werden Schritte ohne Bild und ohne Abzweigung, belegt von einer Quelle, die als Beleg zählt.
 // Ohne ein einziges "supports" (Lektion von vor dem 4.12.2026) gibt es keine Zählung. open: nicht belegte Schritte (Index ab 0).
+// Quellen einer Prüfung («check», Änderungsprüfung) belegen die Schritte einer recherchierten Lektion nicht (Prüfung 15, Prüfer Befund 2);
+// bei einer eigenen Unterlage sind sie die einzigen Belege («verify»).
+export const proves = (s, lesson) => isObj(s) && isProof(s) && !s.blocked && (s.check !== true || lesson?.sourceType === "document");
 export function coverage(lesson) {
   const sources = arr(lesson?.sources).filter(isObj);
   if (!sources.some((s) => Array.isArray(s.supports))) return null;
-  const hit = new Set(sources.filter((s) => isProof(s) && !s.blocked).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
+  const hit = new Set(sources.filter((s) => proves(s, lesson)).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
   const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s]) => isObj(s) && !s.image && !s.branch).map(([, i]) => i);
   const open = counted.filter((i) => !hit.has(i + 1));
   return { n: counted.length - open.length, m: counted.length, open };
@@ -463,7 +467,7 @@ export function coverage(lesson) {
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
 const withSupports = (lesson, raws) => ({ ...lesson, sources: lesson.sources.map((s, k) => {
   const sup = cleanSupports(raws[k]?.supports, arr(lesson.steps).length);
-  return sup ? { ...s, supports: sup } : s;
+  return sup !== undefined ? { ...s, supports: sup } : s;
 }) });
 
 export function validateLesson(raw) {
