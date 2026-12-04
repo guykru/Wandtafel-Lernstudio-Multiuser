@@ -221,3 +221,4 @@ Design: `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md`, Plan: 
 - **Schalter:** `IF_CHANGED` bleibt aus; eingeschaltet wird er erst nach einer bestandenen Abnahme im Chat.
 - **Tests:** `tests/aenderungspruefung.test.js`; `tests/task-sparsamer.test.js` lässt für den Absatz zur Änderungsprüfung jetzt 4200 statt 2300 Zeichen zu (der übrige Text bleibt kürzer als vor PR 123).
 
+- **Veröffentlicht** am 4.12.2026 aus einem Chat als Version `1796399137-5a3c`; geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5). Schalter bleibt aus bis zur erneuten Abnahme.
