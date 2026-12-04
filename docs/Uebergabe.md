@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (PR 120) veröffentlicht; offen ist der Auftrag «Recherche-Task sparsamer» an Claude Code (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) auf `main` zusammengeführt, **noch nicht veröffentlicht** (siehe «Zu veröffentlichen»: zuerst Vergleichsläufe mit dem alten Task-Text). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,25 @@ Stand: 4.12.2026, «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (PR 120) ver�
 
 ## Stand
 
-- `main` nach PR 120 (Rahmen, Teil 3: Reiter und Pfeilbeschriftung). Veröffentlicht ist Version `1796314429-34d5` (PR 120).
-- Tests: 1946 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 123 (Recherche-Task sparsamer). Veröffentlicht ist Version `1796314429-34d5` (PR 120).
+- Tests: 1973 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 120 (Rahmen, Teil 3: Reiter und Pfeilbeschriftung) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796314429-34d5`): `src/scene.js`, `src/anim.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 7db7532..5000d74 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1946 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
+- **PR 123 (Recherche-Task sparsamer), am 4.12.2026 zusammengeführt.**
+  - **App-Dateien:** `src/app.js`, `src/i18n-en.js`, `src/lesson-parts.js`, `src/map-create.js`, `src/queue-drain.js`, `src/queue-run.js`, `src/renew-all.js`, `src/task-box.js` (ermittelt mit `git diff --name-only <main vor PR 123>..<Merge> -- src styles.css index.html vendor`). Keine neuen Berechtigungen.
+  - **Geplanter Task:** `trig_01SsHqvTyHF6WwJgvdBoimss` braucht den neuen Text aus `task/queue-prompt.md`: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, bei `update_trigger` Modell Opus 5.5 (`claude-opus-5-5`) mitgeben. Zeitplan «Nur von Hand» unverändert.
+  - **Reihenfolge im Chat (wichtig):**
+    1. Zuerst zwei Vergleichsläufe mit dem **alten** Task-Text: «Azure Virtual Desktop Scaling Plan» normal und ein Thema mit `length "long"`. Lektionen sichern (Design, Abschnitt «Abnahme», Schritt 1).
+    2. Task auf den neuen Text umstellen (Modell mitgeben).
+    3. App veröffentlichen.
+    4. Dieselben zwei Themen als neue Aufträge.
+    5. Vergleich durch einen unabhängigen Prüfer (Opus), dazu Laufzeit und Zahl der Werkzeugaufrufe notieren.
+    6. Fällt die neue Fassung ab: Task auf den alten Text zurückstellen (Git-Geschichte, Stand vor PR 123) und hier melden.
+  - **Tests vorher:** 1973 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen.
+- Vorher: PR 120 (Rahmen, Teil 3: Reiter und Pfeilbeschriftung) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796314429-34d5`): `src/scene.js`, `src/anim.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 7db7532..5000d74 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1946 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 117 (Rahmen, Teil 2, und Pfeile unter Text) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796312314-22f2`): `src/scene.js`, `src/anim.js`, `src/incident.js`, `src/lesson-view.js`, `src/narrate.js`, `src/narrate-board.js` und `styles.css` (ermittelt mit `git diff --name-only 80a4ba9..a0b0f49 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1927 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 114 (Beschriftung von Rahmen auf der Tafel) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796309149-fd8c`): `src/scene.js`, `src/narrate-board.js` und `src/narrate-motion.js` (ermittelt mit `git diff --name-only 9ee7a66..bed58a1 -- src styles.css index.html vendor`). Keine neuen Berechtigungen, Task-Text unverändert. Tests vorher: 1909 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
 - Vorher: PR 110 (eigene Unterlagen mit Bildern und Abzweigungen prüfen) am 3.12.2026 aus einem Chat veröffentlicht (Version `1796306647-9c03`): `src/verify.js` und `src/sync.js`. Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` vorher auf den neuen Text umgestellt (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug; gegenüber PR 104 nur der Absatz `"verify"` geändert), Modell Opus 5.5, Zeitplan unverändert. Tests vorher: 1895 grün, zwei volle Läufe; Lint sauber. Projekt-Dokumente angeglichen.
@@ -34,7 +45,9 @@ Stand: 4.12.2026, «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (PR 120) ver�
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Offen: Recherche-Task sparsamer (Auftrag Guy an Claude Code, 4.12.2026)
+## Erledigt: Recherche-Task sparsamer (PR 123, 4.12.2026; Auftrag Guy an Claude Code)
+
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Recherche-Task sparsamer». Veröffentlichen und Abnahme stehen unter «Zu veröffentlichen». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Das Design ist in einem Chat entstanden und freigegeben. Bedingung von Guy: **Die Qualität der Lektionen bleibt gleich gut oder wird besser; Opus 5.5 bleibt.**
 
@@ -93,6 +106,14 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 - Messskripte von Prüfung 15 (nicht im Repository): Menü «Mehr» über 600–1300 px, Ablauf-Punkt im Rahmen bei 390 px, keine Bewegung in der Pause bzw. in den ruhigen Modi.
 
 ## Offene Punkte für Guy
+
+- **Recherche-Task sparsamer (PR 123), vom Design nicht geregelt oder im Widerspruch – bitte entscheiden:**
+  - **Richtwert für Videos zu knapp:** «watch» erlaubt bis zu 3 Links, die der Task geöffnet hat; der Richtwert ist 1 Suche und 2 Seiten, und «Qualität geht vor» gilt dafür nicht. So sind meist höchstens 2 Links möglich. Vorschlag des Prüfers: 3 Seiten für «watch». Nicht geändert (andere Richtwerte sind nicht offen).
+  - **«Alle Lektionen erneuern → Sofort»:** Das Design nennt diesen Weg für «Lauf um Lauf». «Sofort» erzeugt aber Schnellversionen im Fenster, ohne Task. Umgesetzt ist es darum bei «Über die Warteschlange» (startet das Abarbeiten statt eines einzelnen Laufs; die Rückfrage sagt «ein Auftrag pro Lauf»).
+  - **Gezielte Starts während «Jetzt abarbeiten»:** «Gründlich recherchieren» u. ä. starten wie bisher sofort einen eigenen Lauf, auch wenn das Abarbeiten gerade einen Lauf hat. Zwei Läufe gleichzeitig sind dann möglich (aus zwei verschiedenen Auslösern); das Eigentums-Protokoll verhindert doppeltes Schreiben. Das Abarbeiten selbst startet nie einen zweiten. Soll ein gezielter Start während des Abarbeitens nur Vorrang setzen und keinen Lauf starten?
+  - **«Als Nächstes an der Reihe»** steht jetzt auch bei neuen Website- und PDF-Aufträgen (Vorrang), auch wenn der Sofortstart scheiterte; bei «Nur von Hand» wartet der Auftrag dann auf «Jetzt abarbeiten» (wie bisher bei Aufträgen aus einer Lektion).
+  - **Task-Text kaum kürzer** (36 819 statt 36 823 Zeichen): Die neuen Budget-Regeln und die Schutzsätze brauchen Platz. Die Einsparung kommt aus einem Auftrag pro Lauf (leerer Verlauf) und weniger Lese-Aufrufen; sie zeigt erst die Abnahme. Dafür liest jeder Lauf den Task-Text neu.
+  - **Restrisiko:** Braucht ein Lauf mehr als rund 3,5 Minuten, bis er sichtbar reserviert, und hat inzwischen ein anderer Lauf einen Auftrag erledigt, kann das Abarbeiten einen zweiten Lauf starten (Eigentums-Protokoll schützt).
 
 - **Rahmen, Teil 3 (PR 120), vom Design nicht geregelt oder im Widerspruch – bitte entscheiden:**
   - **Kästen rücken doch weiter als 26 px:** Ein zentrierter Reiter braucht rund 12 px über und unter der Linie. Er darf die äussere Beschriftung und die Kästen nicht berühren. Darum rückt die innere Linie unter die äussere Beschriftung, der Inhalt unter den Reiter (wie im Mockup, dort Kasten bei y 58). Das Design sagt «dafür rückt nichts nach unten», der Auftrag verlangt Kästen «mindestens so hoch wie nach einmaligem Rücken» (80 px). Gebaut: doppelter Fall 56 px (vorher 48), drei Ebenen 30 px (vorher 16), vier Ebenen 4 px, fünf Ebenen negativ (vorher −16). Mehr Höhe geht nur, wenn der Reiter neben der äusseren Beschriftung steht oder die Zeile wächst.

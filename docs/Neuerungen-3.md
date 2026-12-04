@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR @PR@). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR 123). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -150,7 +150,7 @@ Umgesetzt von Claude Code nach `docs/superpowers/specs/2026-12-03-recherche-unte
   - Offene Punkte für Guy: siehe Übergabe.
 - **Tests:** `tests/scene-rahmen-3.test.js`; angepasst `tests/scene-rahmen.test.js` und `tests/scene-rahmen-2.test.js` (doppeltes B wird Reiter).
 
-## Recherche-Task sparsamer (4.12.2026, PR @PR@)
+## Recherche-Task sparsamer (4.12.2026, PR 123)
 
 Design: `docs/superpowers/specs/2026-12-04-task-sparsamer-design.md`, Plan: `docs/superpowers/plans/2026-12-04-task-sparsamer.md`. Ziel: weniger Nutzung pro Auftrag, Lektionen gleich gut oder besser. Opus 5.5, Quellenregeln, Vertraulichkeit und Lektionsformat bleiben.
 

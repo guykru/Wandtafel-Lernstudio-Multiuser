@@ -118,7 +118,7 @@ Passt die Unterzeile eines Kastens nicht auf eine Zeile, steht sie auf zwei Zeil
 ## Geplanter Task: Modell (30.11.2026)
 
 - Der geplante Task «Wandtafel Warteschlange» läuft immer mit **Claude Opus 5.5** (`claude-opus-5-5`), Entscheid von Guy. Bei jeder Änderung am Task (update_trigger) das Modell ausdrücklich mitgeben, sonst kann es umspringen.
-- Seit 4.12.2026 (PR @PR@, Design `docs/superpowers/specs/2026-12-04-task-sparsamer-design.md`) bearbeitet der Task **einen Auftrag pro Lauf** (vorher seit 30.11.2026 alle in einem Lauf): Auswahl (zuerst `first`, sonst der älteste), Reservieren in einem Schreiben, einmal Zurücklesen, einmal Eigentum vor dem ersten Schreiben des Ergebnisses, Recherche mit Richtwerten und «Qualität geht vor». Die App startet beim Abarbeiten Lauf um Lauf (`src/queue-drain.js`: 20 s Ruhe, Obergrenze offen + 3, höchstens 40; Folgestart mit `fire({ force: true })` in `src/queue-run.js`).
+- Seit 4.12.2026 (PR 123, Design `docs/superpowers/specs/2026-12-04-task-sparsamer-design.md`) bearbeitet der Task **einen Auftrag pro Lauf** (vorher seit 30.11.2026 alle in einem Lauf): Auswahl (zuerst `first`, sonst der älteste), Reservieren in einem Schreiben, einmal Zurücklesen, einmal Eigentum vor dem ersten Schreiben des Ergebnisses, Recherche mit Richtwerten und «Qualität geht vor». Die App startet beim Abarbeiten Lauf um Lauf (`src/queue-drain.js`: 20 s Ruhe, Obergrenze offen + 3, höchstens 40; Folgestart mit `fire({ force: true })` in `src/queue-run.js`).
 
 ## Prüfung 6 (30.11.2026)
 

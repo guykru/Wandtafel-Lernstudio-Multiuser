@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR @PR@). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 4.12.2026 (zuletzt: Recherche-Task sparsamer, PR 123). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -240,7 +240,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 ## Recherche und Warteschlange
 
 - «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», Unterlage prüfen und ein neuer Auftrag aus Website oder PDF **starten den geplanten Task sofort** und geben diesem Auftrag Vorrang («Als Nächstes an der Reihe»). Ebenso «Jetzt starten» und der Klick auf «Wartet – …» in der Lektion.
-- **Ein Auftrag pro Lauf (seit 4.12.2026, PR @PR@):** Jeder Lauf des Tasks erledigt genau einen Auftrag: zuerst einen mit Vorrang (den jüngsten), sonst den ältesten. Andere wartende Aufträge bleiben liegen, bis du «Jetzt abarbeiten» drückst; bei «Automatisch» erledigt jeder geplante Lauf einen Auftrag.
+- **Ein Auftrag pro Lauf (seit 4.12.2026, PR 123):** Jeder Lauf des Tasks erledigt genau einen Auftrag: zuerst einen mit Vorrang (den jüngsten), sonst den ältesten. Andere wartende Aufträge bleiben liegen, bis du «Jetzt abarbeiten» drückst; bei «Automatisch» erledigt jeder geplante Lauf einen Auftrag.
 - Der Task recherchiert mit Richtwerten (normal 6 Suchen und 5 Seiten, lang 10/8, Prüfen 4/3), sucht aber weiter, bis zum Anderthalbfachen, wenn für eine Kernaussage, «Aktuelle Probleme» oder «In der Praxis» noch ein Beleg fehlt.
 - Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Recherche-Task», und das Fenster kann den Connector «Claude Code Remote» erreichen.
 - Teil-Aktualisierung: Der Task recherchiert nur «Aktuelle Probleme» und «In der Praxis». Schritte, Bilder und Fortschritt bleiben. Das Ergebnis bleibt in der Warteschlange, bis es in der Lektion steht.
