@@ -35,14 +35,32 @@ test("Bedingungen bleiben wörtlich, im Zweifel weiterhin «geändert»", () => 
 });
 
 test("Lesart: dieselbe Seite unter anderem Sprachteil oder neuem Pfad mit demselben Titel ist «am selben Ort»", () => {
-  assert.match(part(), /«Am selben Ort» ist eine Seite auch unter einer anderen Sprachvariante ihrer Adresse \(etwa \/en-us\/ statt \/en-au\/ oder ganz ohne\) und unter einem neuen Pfad, wenn dort derselbe Artikel mit demselben Titel zum selben Produkt steht; sonst ist es eine andere Seite\./);
+  const p = part();
+  assert.match(p, /«Am selben Ort» ist eine Seite auch unter einer anderen Ländervariante derselben Sprache in ihrer Adresse \(etwa \/en-us\/ statt \/en-au\/ oder ganz ohne\) und unter einem neuen Pfad, wenn dort derselbe Artikel steht: derselbe Titel wie auf der Seite gelesen, dasselbe Produkt \(ein anderer Produktname im Pfad ist ein anderes Produkt\), kein Archiv- oder Vorgängerpfad und kein Hinweis auf eine Abkündigung; sonst ist es eine andere Seite\./);
+  // Prüfer, Befund 4 und 11: Archiv, Vorgängerprodukt und Übersetzungen gelten nicht als «am selben Ort»
+  assert.doesNotMatch(p, /andere Sprachvariante/);
 });
 
 test("Lesart: was ein Widerspruch ist und was Zweifel auslöst", () => {
   const p = part();
-  assert.match(p, /Ein Widerspruch ist eine Stelle, die eine Aussage der Lektion als falsch oder überholt zeigt; ein anderes Beispiel, eine andere Formulierung oder dass eine Seite eine Aussage nicht erwähnt, ist keiner\./);
-  assert.match(p, /Zweifel braucht einen Anlass aus einer Quelle, die nach «Quellen und Aktualität» als Beleg zählt; ein Hinweis nur aus einer dort ausgeschlossenen Quelle \(Forum, Seite ohne Autorin oder Autor oder ohne Datum, Inhaltsfarm, KI-Sammelseite\) ist kein Anlass\./);
-  assert.match(p, /Neue Funktionen, die keine Aussage der Lektion betreffen, machen sie nicht «geändert»\./);
+  assert.match(p, /Ein Widerspruch ist eine Stelle, die eine Aussage der Lektion als falsch oder überholt zeigt; ein anderes Beispiel oder eine andere Formulierung ist keiner, ebenso wenig, dass eine Seite eine Aussage nicht erwähnt, die sich auf eine andere Seite stützt\./);
+  // Prüfer, Befund 1: eine Aussage, die aus ihrer Quelle verschwunden ist, heisst «geändert»
+  assert.match(p, /Steht eine Aussage, die sich auf eine geprüfte Seite stützt, dort nicht mehr, gilt «geändert»\./);
+  // Prüfer, Befund 2: Herstellerseiten zählen immer; die Liste wörtlich wie in «Quellen und Aktualität»
+  assert.match(p, /Zweifel braucht einen Anlass aus einer Quelle, die nach «Quellen und Aktualität» als Beleg zählt; Herstellerseiten zählen immer, auch ohne Autorin, Autor oder Datum\. Ein Hinweis nur aus einer dort ausgeschlossenen Quelle \(Forum oder Frage-Antwort-Seite, Blog oder Artikel ohne erkennbare Autorin oder Autor oder ohne Datum, Inhaltsfarm, KI-Sammelseite\) ist kein Anlass\./);
+  assert.doesNotMatch(p, /Seite ohne Autorin oder Autor oder ohne Datum/);
+  // Prüfer, Befund 3: ein Treffer einer Herstellerseite genügt, auch ohne Abruf
+  assert.match(p, /Ein Treffer der Suche nach Neuem auf einer Herstellerseite ist ein Anlass, auch wenn nur sein Ausschnitt vorliegt\./);
+  // Prüfer, Befund 10
+  assert.match(p, /Neue Funktionen, die keine Aussage der Lektion betreffen, machen sie nicht «geändert»; löst eine neue Funktion das beschriebene Vorgehen als empfohlenen Weg ab, ist das ein geändertes Vorgehen\./);
+});
+
+test("Prüfer, Befund 5: nach «unverändert» keine weitere Recherche, Mindestzahlen gelten nicht", () => {
+  assert.match(part(), /Bei «unverändert» keine weitere Suche und kein weiterer Abruf: "issues", "requirements" und "pitfalls" enthalten, was die gelesenen Seiten belegen; die Mindestzahlen gelten hier nicht\./);
+});
+
+test("Prüfer, Befund 8: Schritt 5 nennt auch «geändert» mit result", () => {
+  assert.match(flat, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben, ebenso bei «unverändert»; bei «geändert» steht "result" im selben Schreiben wie status "done"\./);
 });
 
 test("Suche nach Neuem auch bei heutigem asOf", () => {
@@ -81,4 +99,35 @@ test("App: ein refresh «geändert» mit Grund ist kein Prüfergebnis – die ne
     await s.pruneQueue();
     assert.equal(db.data.has("queue/q1"), false, "aufgeräumt wie ein gewöhnlicher erledigter Auftrag");
   }
+});
+
+test("Prüfer, Befund 7: ein Grund ohne sauberes unchanged false (changed vorhanden) ist ebenfalls kein Prüfergebnis; Unbrauchbares bleibt ein Fehler", async () => {
+  for (const res of [{ checkedAt: "2026-12-04", changed: changed.changed }, { ...changed, unchanged: "false" }]) {
+    const db = fakeDb(), s = createStore(db, { now: () => NOW });
+    db.data.set("lessons/l1", lesson());
+    db.data.set("queue/q1", { id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result: res });
+    assert.deepEqual(await s.applyChecks(), []);
+    assert.equal(db.data.get("queue/q1").status, "done", JSON.stringify(res));
+  }
+  const db = fakeDb(), s = createStore(db, { now: () => NOW });
+  db.data.set("lessons/l1", lesson());
+  db.data.set("queue/q1", { id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result: { unchanged: "ja" } });
+  await s.applyChecks();
+  assert.equal(db.data.get("queue/q1").status, "error", "unbrauchbar, ohne Grund");
+  // ausdrücklich «unverändert» geht vor einem überzähligen Feld "changed": applyChecks bearbeitet es (übernimmt es oder meldet einen Fehler), überspringt es nie still
+  const c = fakeDb(), u = createStore(c, { now: () => NOW });
+  c.data.set("lessons/l1", lesson());
+  c.data.set("queue/q1", { id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result: { unchanged: true, checkedAt: "2026-12-04", changed: [] } });
+  const got = await u.applyChecks();
+  assert.ok(got.includes("l1") || c.data.get("queue/q1")?.status === "error", "nicht still übersprungen");
+});
+
+test("Sicherung: ein erledigter refresh «geändert» wird beim Einlesen übersprungen", async () => {
+  const a = fakeDb(), s = createStore(a, { now: () => NOW });
+  a.data.set("lessons/l1", lesson());
+  const dump = await s.exportAll();
+  dump.queue = [{ id: "q9", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result: changed }];
+  const b = fakeDb(), t = createStore(b, { now: () => NOW });
+  await t.importAll(dump);
+  assert.equal(b.data.has("queue/q9"), false);
 });

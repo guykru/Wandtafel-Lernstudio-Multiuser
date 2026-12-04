@@ -48,7 +48,7 @@ test("Task-Text: unverändert schreibt nur result in den Eintrag, geändert schr
   assert.match(p, /Geändert: Schreibe die Lektion wie bei "refresh" ganz neu \(alle Regeln von "refresh" unverändert\)/);
   assert.match(p, /schon abgerufenen Seiten zählen zum Budget und werden nicht nochmals abgerufen/);
   // Schritt 5 und «Lektion» kennen den Fall
-  assert.match(flat, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben, ebenso bei «unverändert»\./);
+  assert.match(flat, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben, ebenso bei «unverändert»[;.]/);
   assert.match(p, /Unverändert: Schreibe keine Lektion [^.]*; «Lektion» und «Lektion speichern» entfallen\./);
 });
 test("Task-Text: ohne ifChanged bleibt refresh wie bisher; gelöscht und eigene Bilder gelten auch bei der Prüfung", () => {
