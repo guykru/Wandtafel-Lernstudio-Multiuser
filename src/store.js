@@ -2,7 +2,7 @@
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
-import { normalizeTitle, cleanTips, validateLesson, isProof, publicHttps, BAD_URL } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
@@ -14,6 +14,8 @@ const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "pape
 const QUEUE_ALLOWED = { length: LENGTHS, language: ["de", "en"], mode: ["clear", "normal"] };
 // Aufträge, deren Ergebnis im Warteschlangen-Eintrag liegt und die App an die Lektion legt (Teil-Aktualisierung, Prüfung einer eigenen Unterlage)
 const CHECKS = ["check", "verify"];
+// Ergebnis im Auftrag, das noch in die Lektion muss: Prüfaufträge und ein refresh, der nach der Änderungsprüfung «unverändert» endete (4.12.2026).
+const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.type === "refresh" && !!q.result && typeof q.result === "object" && !Array.isArray(q.result)));
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300 };
 export const TEXT_PART = 20000;
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
@@ -248,7 +250,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) NO_DB();
       const [lessons, edges, map, progress, extras, queueAll, texts] = await Promise.all(["lessons", "edges", "map", "progress", "extras", "queue", "queueText"].map(all));
       // Erledigte Prüfaufträge, deren Ergebnis noch nicht in der Lektion steht (applyChecks), gehen mit: sonst wäre die Prüfung verloren
-      const queue = queueAll.filter((q) => q.status !== "done" || (CHECKS.includes(q.type) && q.result && typeof q.result === "object"));
+      const queue = queueAll.filter((q) => q.status !== "done" || (hasResult(q) && q.result && typeof q.result === "object"));
       const open = new Set(queue.map((q) => q.id));
       return { app: "wandtafel-lernstudio", version: 2, exportedAt: now().toISOString(), lessons, edges, map, progress, extras, queue,
         queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
@@ -327,7 +329,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       let queued = 0;
       for (const q of list(dump.queue).slice(0, 50)) {
         // Erledigt zählt nur ein Prüfauftrag mit Ergebnis, das noch in die Lektion muss (applyChecks prüft es wie jedes andere)
-        const checked = CHECKS.includes(q.type) && q.status === "done" && q.result && typeof q.result === "object" && !Array.isArray(q.result) && JSON.stringify(q.result).length <= 100000;
+        const checked = hasResult(q) && q.result && typeof q.result === "object" && !Array.isArray(q.result) && JSON.stringify(q.result).length <= 100000;
         if (!okId(q.id) || !["research", "refresh", "check", "verify", "url", "pdf"].includes(q.type) || (q.status === "done" && !checked)) continue;
         if (["refresh", ...CHECKS].includes(q.type) && typeof q.lessonId !== "string") continue;
         if (q.type === "url" && !/^https:\/\/\S+$/.test(typeof q.url === "string" ? q.url : "")) continue;
@@ -346,6 +348,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (QUEUE_ALLOWED.mode.includes(q.mode)) item.mode = q.mode;
         item.profile = ownProfile;
         if (q.type === "verify") item.terms = cleanTerms(q.terms); // nur gültige Begriffe gehen ins Web
+        if (q.type === "refresh" && q.ifChanged === true) item.ifChanged = true; // Änderungsprüfung vor dem Neuschreiben
         item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";
         if (parts.length) item.textParts = parts.length;
         if (checked) { item.status = "done"; item.result = clone(q.result); delete item.error; }
@@ -619,7 +622,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async pruneQueue(queue = null) {
       if (!ready) return;
       // Prüfaufträge («check») räumt applyChecks selbst weg, sobald ihr Ergebnis in der Lektion steht – sonst ginge es hier verloren.
-      for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter((x) => x.status === "done" && !CHECKS.includes(x.type))) {
+      for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter((x) => x.status === "done" && !hasResult(x))) {
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }
@@ -640,13 +643,15 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       return inTurn("checks", async () => {
         if (!ready) return [];
         const done = [];
-        for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter((x) => CHECKS.includes(x.type) && x.status === "done")) {
+        for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter(hasResult)) {
           const r = q.result, okLesson = typeof q.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId);
           const fresh = okLesson ? await one(`lessons/${q.lessonId}`) : null;
           if (!fresh) { await db.doc(`queue/${q.id}`).delete(); continue; } // die Lektion gibt es nicht mehr
           // Ohne brauchbares Ergebnis bleibt die Lektion, wie sie ist, und der Eintrag zeigt den Fehler.
           // Auch ohne eine einzige neue Quelle, die als Beleg zählt (Prüfung 10): sonst stünde Unbelegtes unter «Geprüft … anhand aktueller Quellen».
-          if (!r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues) || !Array.isArray(r.sources) || !r.sources.some(isProof) || fresh.unverified === true || (q.type === "verify" && fresh.sourceType !== "document")) { // verify: nur für eigene Unterlagen // eine «nicht belegte» Lektion wird neu recherchiert, nicht teilweise geprüft
+          // refresh «unverändert»: nur für eine belegte, recherchierte Lektion ohne eigene Bilder, und nur mit einer in diesem Lauf gelesenen Hersteller- oder Wissenschaftsquelle (4.12.2026)
+          const sameOk = q.type !== "refresh" || (r?.unchanged === true && fresh.status === "researched" && !["website", "document"].includes(fresh.sourceType) && !hasImages(fresh) && Array.isArray(r.sources) && r.sources.some((x) => isProof(x) && ["vendor", "science"].includes(x?.kind)));
+          if (!sameOk || !r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues) || !Array.isArray(r.sources) || !r.sources.some(isProof) || fresh.unverified === true || (q.type === "verify" && fresh.sourceType !== "document")) { // verify: nur für eigene Unterlagen // eine «nicht belegte» Lektion wird neu recherchiert, nicht teilweise geprüft
             const { result, ...rest } = q;
             await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: "Das Ergebnis der Prüfung war unbrauchbar." });
             continue;
@@ -677,6 +682,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // practice nur mit den geprüften Feldern: update führt es mit dem Rest (z. B. der Anleitung) zusammen.
           const patch = { issues: v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}`, ...(fresh.building ? { building: false } : {}) };
           // Prüfung einer eigenen Unterlage: die veralteten Stellen ersetzen alle bisherigen (auch ausgeblendete); Schritte, Stand und Art bleiben.
+          if (q.type === "refresh") patch.confirmedAt = patch.checkedAt; // geprüft, unverändert: Stand, Schritte und Fortschritt bleiben
           if (q.type === "verify") Object.assign(patch, { outdated: cleanOutdated(r.outdated, fresh, r.sources), verifiedAt: patch.checkedAt, verifyTerms: cleanTerms(q.terms) });
           try { await db.doc(`lessons/${q.lessonId}`).update(clone(patch)); } catch (e) { if (!gone(e)) throw e; } // inzwischen gelöscht: nichts anlegen
           done.push(q.lessonId);
