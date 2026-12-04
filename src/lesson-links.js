@@ -1,4 +1,4 @@
-import { coverage, proves } from "./schema.js";
+import { coverage, proves, isProof } from "./schema.js";
 // Links aus der Recherche: der Hostname steht immer sichtbar neben dem Titel (der Titel allein kann täuschen).
 export function hostOf(url) {
   try { return new URL(String(url ?? "")).hostname; } catch { return ""; }
@@ -39,8 +39,8 @@ export function sourcesPart(h, sources, opts = {}) {
       h("span", { text: s.title || s.url }), host ? h("span", { class: "host", text: ` (${host})` }) : null);
   };
   const cov = opts.steps ? coverage({ sources, steps: opts.steps, sourceType: opts.sourceType }) : null, label = opts.label ?? ((i) => String(i + 1));
-  const supports = (s) => { if (!cov || !Array.isArray(s.supports) || !s.supports.length || !proves(s, { sourceType: opts.sourceType })) return null; // gesperrte Quelle: kein Beleg (Prüfer, Befund 6)
-    const nums = s.supports.filter(Number.isInteger).filter((x) => x <= opts.steps.length).map((x) => label(x - 1)), words = s.supports.filter((x) => PART[x]).map((x) => PART[x]);
+  const supports = (s) => { if (!cov || !Array.isArray(s.supports) || !s.supports.length || !isProof(s) || s.blocked) return null; // gesperrte Quelle: kein Beleg (Prüfer, Befund 6)
+    const nums = (proves(s, { sourceType: opts.sourceType }) ? s.supports : []).filter(Number.isInteger) /* Quellen einer Prüfung belegen bei einer Recherche keine Schritte */.filter((x) => x <= opts.steps.length).map((x) => label(x - 1)), words = s.supports.filter((x) => PART[x]).map((x) => PART[x]);
     const box = h("span", { class: "src-supports" });
     if (nums.length) box.appendChild(h("span", { text: `belegt Schritt ${nums.join(", ")}` }));
     words.forEach((w, k) => { if (nums.length || k) box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { text: k || nums.length ? w : `belegt ${w}` })); });

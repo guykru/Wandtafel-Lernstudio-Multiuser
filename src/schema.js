@@ -458,7 +458,7 @@ export const moveSupports = (sources, map) => arr(sources).map((s) => {
 export const proves = (s, lesson) => isObj(s) && isProof(s) && !s.blocked && (s.check !== true || lesson?.sourceType === "document");
 export function coverage(lesson) {
   const sources = arr(lesson?.sources).filter(isObj);
-  if (!sources.some((s) => Array.isArray(s.supports))) return null;
+  if (!sources.some((s) => Array.isArray(s.supports) && proves(s, lesson))) return null; // nur Belege, die zählen, lösen die Zählung aus (Nachprüfung N1)
   const hit = new Set(sources.filter((s) => proves(s, lesson)).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
   const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s]) => isObj(s) && !s.image && !s.branch).map(([, i]) => i);
   const open = counted.filter((i) => !hit.has(i + 1));

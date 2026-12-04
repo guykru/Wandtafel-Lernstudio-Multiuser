@@ -193,8 +193,8 @@ test("Befund 3: Belegliste und Cloud-Satz halten bei verify die Vertraulichkeits
   assert.match(flat, /suchst du gezielt eine neuere \(zuerst beim Hersteller: aktuelle Dokumentation, Release Notes; bei "verify" nur nach der Vertraulichkeitsregel bei "verify"\)/);
 });
 test("Befund 4: ohne zweite unabhängige Quelle genügt die eine; Obergrenze bei check und verify mit «Qualität geht vor» klar", () => {
-  assert.match(flat, /Findest du keine zweite, genügt die eine; nimm dafür keine schwächere Quelle\./);
-  assert.match(flat, /Bei "check" und "verify" rechnet «Qualität geht vor» von der Obergrenze aus \(also höchstens 18 Seiten und 12 Suchen\)\./);
+  assert.match(flat, /Findest du keine zweite, genügt die eine; nimm dafür keine schwächere Quelle/);
+
 });
 test("Befund 5: ein Schritt mit veralteter Stelle gilt als geprüft", async () => {
   const OUT = [{ step: 2, find: "Host Pool", now: "Hostpool", note: "x", url: "https://learn.microsoft.com/avd" }];
@@ -239,4 +239,39 @@ test("Befund 7g: englische Oberfläche zeigt die Belege übersetzt", async () =>
   await waitFor(() => $(".src-supports")?.textContent === "supports step 1, 2 · Issues");
   await waitFor(() => $("#unchecked summary")?.textContent === "No outdated passage found · 3 steps not checked");
   assert.equal($('#unchecked [data-act="unchecked-go"]').textContent, "Step 3 (Schritt 3): not checked");
+});
+
+// ---------- Nachprüfung 2 (N1–N5) ----------
+const checkRun = async (lesson, q) => {
+  const NOW = new Date("2026-12-04T11:00:00Z"), db = fakeDb(), s = createStore(db, { now: () => NOW });
+  db.data.set("lessons/l1", lesson); db.data.set(`queue/${q.id}`, q); await s.applyChecks(); return db.data.get("lessons/l1");
+};
+const research = (sources) => ({ ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-01", sources });
+const chk = (sources) => ({ id: "q1", type: "check", lessonId: "l1", status: "done", result: { checkedAt: "2026-12-04", issues: [], requirements: ["Lizenz."], pitfalls: [], sources } });
+test("N1: alte Lektion nach einer Teil-Aktualisierung zeigt keine Zählung (nur Quellen einer Prüfung tragen \"supports\")", async () => {
+  for (const sup of [[], ["issues"], [1, 2]]) {
+    const l = await checkRun(research([{ title: "A", url: "https://learn.microsoft.com/a", kind: "vendor" }]), chk([{ title: "N", url: "https://learn.microsoft.com/n", kind: "vendor", supports: sup }]));
+    assert.equal(coverage(validateLesson(l).lesson), null, JSON.stringify(sup));
+  }
+});
+test("N2: ein check-Ergebnis zur Adresse einer eigenen Quelle bringt nur Wörter, keine Schrittnummern", async () => {
+  const A = { title: "A", url: "https://learn.microsoft.com/a", kind: "vendor" };
+  const l = await checkRun(research([{ ...A, supports: [1] }]), chk([{ ...A, supports: [1, 2, 3, 4, 5, "requirements"] }]));
+  assert.deepEqual(l.sources.find((x) => x.url === A.url).supports, [1, "requirements"]);
+});
+test("N3/N4: Presse-Regel bleibt; «Qualität geht vor» bei check und verify: Anderthalbfaches, höchstens 18 Seiten und 12 Suchen", () => {
+  assert.match(flat, /Findest du keine zweite, genügt die eine; nimm dafür keine schwächere Quelle \(die Regel für "press" mit mindestens zwei unabhängigen bleibt\)\./);
+  assert.match(flat, /Bei "check" und "verify" gilt für «Qualität geht vor» das Anderthalbfache des Richtwerts, höchstens 18 Seiten und 12 Suchen\./);
+});
+test("N5: ein neues verify ersetzt die Schrittbelege früherer Prüfungen («nicht geprüft» zeigt den letzten Lauf)", async () => {
+  const X = { title: "X", url: "https://learn.microsoft.com/x", kind: "vendor", check: true, supports: [1, 2, 3, 4, 5, "issues"] };
+  const doc = { ...sampleLesson(), id: "l1", sourceType: "document", status: "quick", asOf: "2022-03-14", verifiedAt: "2026-12-01", sources: [X] };
+  const q = { id: "q1", type: "verify", lessonId: "l1", terms: ["AVD"], status: "done", result: { checkedAt: "2026-12-04", outdated: [], issues: [], requirements: [], pitfalls: [], sources: [{ title: "Y", url: "https://learn.microsoft.com/y", kind: "vendor", supports: [1] }] } };
+  const l = await checkRun(doc, q);
+  assert.deepEqual(l.sources.find((x) => x.url === X.url).supports, ["issues"]);
+  assert.deepEqual(coverage(validateLesson(l).lesson).open, [1, 2, 3, 4]);
+});
+test("Nachprüfung 2: bei einer Recherche zeigt eine Quelle einer Prüfung nur, welche Teile sie belegt, keine Schritte", () => {
+  const w = makeDom(), box = sourcesPart(h(w.document), [{ title: "A", url: "https://learn.microsoft.com/a", supports: [1] }, { title: "C", url: "https://learn.microsoft.com/c", check: true, supports: [2, "issues"] }], { steps: sampleLesson().steps, sourceType: "research" });
+  assert.deepEqual([...box.querySelectorAll(".src-supports")].map((x) => x.textContent), ["belegt Schritt 1", "belegt Probleme"]);
 });

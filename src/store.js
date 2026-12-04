@@ -686,7 +686,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Einzige Ausnahme: Sind schon 30 ursprüngliche da, weicht die letzte für einen neuen Beleg (sonst stünde die Prüfung ohne Beleg da).
           const today = now().toISOString().slice(0, 10), known = new Map();
           const olds = (Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && typeof x === "object");
-          const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true);
+          // Ein neues verify ersetzt die Schrittbelege früherer Prüfungen: «nicht geprüft» zeigt den letzten Lauf (Nachprüfung N5)
+          const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true).map((x) => (q.type === "verify" && Array.isArray(x.supports) ? { ...x, supports: x.supports.filter((k) => !Number.isInteger(k)) } : x));
           const origUrls = new Set(origs.map((x) => x.url).filter(Boolean));
           const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true }));
           // refresh «unverändert»: der Beleg ist eine eigene Quelle, keine der Schritte weicht (Prüfer, Befund 4)
@@ -695,7 +696,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const merged = [...news, ...origs, ...earlier]
             .map(tidy).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
           // Datum und Art einer schon bekannten Quelle füllt die Prüfung auf
-          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, cleanSupports(x?.supports, nSteps)); } }
+          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, (cleanSupports(x?.supports, nSteps) ?? []).filter((k) => q.type !== "check" || !Number.isInteger(k))); } } // check belegt keine Schritte (Nachprüfung N2)
           const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
             sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf
