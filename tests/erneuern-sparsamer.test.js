@@ -236,6 +236,15 @@ test("Nach der Prüfung «unverändert»: Meldung mit «Trotzdem neu schreiben»
   await waitFor(() => !shown());
   assert.ok(a.win.document.activeElement && a.win.document.activeElement !== a.win.document.body, "der Fokus geht nicht verloren");
 });
+test("Nach der Prüfung «unverändert» während einer Eingabe: der Knopf erscheint sofort, die Eingabe bleibt", async () => {
+  const a = await app();
+  a.$("#ask-input").value = "Halb getippt";
+  await a.db.doc("queue/q1").set({ id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", topic: "AVD", status: "done", result });
+  await waitFor(() => { const b = a.$('[data-act="rewrite"]'); return !!b && !b.closest("[hidden]"); }, { timeout: 4000 });
+  assert.equal(a.$("#ask-input").value, "Halb getippt");
+  assert.equal(a.$("#rewrite-msg").textContent, "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.");
+  assert.doesNotMatch(a.$("#lesson-msg").textContent, /Geprüft: Die Quellen/);
+});
 test("Englisch: die neuen Texte der Lektion sind übersetzt", () => {
   for (const t of ["Stand 12.11.2026 · geprüft am 04.12.2026, unverändert", "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.", "Geprüft: Die Quellen sagen dasselbe. Die Lektion bleibt.", "Trotzdem neu schreiben"])
     assert.ok(lookup(EN, EN_PATTERNS.map(([re, to]) => [new RegExp(re), to]), t), t);

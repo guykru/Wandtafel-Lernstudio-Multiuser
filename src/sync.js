@@ -51,12 +51,13 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms, confirmedAt: fresh.confirmedAt };
           Object.assign(open.lesson, side);
           if (open.draft?.original && open.draft.original !== open.lesson) Object.assign(open.draft.original, side); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
-          if (confirmed) open.confirmed = true; // die Lektion zeigt einmal «Trotzdem neu schreiben»
           const done = onlyHidden ? "" : confirmed ? confirmText(fresh) : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
           if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
-            if (open.canRefresh?.() === false) { if (done) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`); }
-            else { const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
+            // Prüfung «unverändert»: an der Lektion ändert sich nichts Sichtbares – der Knopf «Trotzdem neu schreiben» erscheint gleich, ohne Neuaufbau.
+            if (open.canRefresh?.() === false) { if (confirmed && open.offerRewrite) open.offerRewrite(done); else if (done) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`); }
+            else { if (confirmed) open.confirmed = true; // der Neuaufbau zeigt einmal «Trotzdem neu schreiben»
+ const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
           }
         }
       }
