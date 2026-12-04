@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 3.12.2026, «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (PR 120) veröffentlicht. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (PR 120) veröffentlicht; offen ist der Auftrag «Recherche-Task sparsamer» an Claude Code (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -33,6 +33,18 @@ Stand: 3.12.2026, «Rahmen, Teil 3: Reiter und Pfeilbeschriftung» (PR 120) ver�
 - Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
+
+## Offen: Recherche-Task sparsamer (Auftrag Guy an Claude Code, 4.12.2026)
+
+Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Das Design ist in einem Chat entstanden und freigegeben. Bedingung von Guy: **Die Qualität der Lektionen bleibt gleich gut oder wird besser; Opus 5.5 bleibt.**
+
+- **Grundlage:** `docs/superpowers/specs/2026-12-04-task-sparsamer-design.md` (verbindlich).
+- **Kurz:** Jeder Lauf des geplanten Tasks braucht zu viel Nutzung. Neu: (1) Der Task bearbeitet **einen Auftrag pro Lauf** (leerer Verlauf je Auftrag); die App startet bei «Jetzt abarbeiten» Lauf um Lauf, ein Einzelstart aus einer Lektion setzt `"first": true` und startet einen Lauf; `"first"` gilt für alle types, «url und pdf zuletzt» entfällt. (2) **Schlankes Protokoll:** einmal reservieren, einmal zurücklesen, einmal vor dem Speichern prüfen. (3) **Recherche mit Budget:** erst planen, gezielt lesen, Richtwerte für Suchen und Seiten; fehlt ein Beleg, darf der Task bis zum Anderthalbfachen weitersuchen («Qualität geht vor»). Modell, Quellenregeln, Lektionsformat und Sicherheitsregeln bleiben unverändert.
+- **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan (`docs/superpowers/plans/`), Worktree, Tests zuerst (mindestens: Task-Text enthält jede Festlegung und keine Regel zum Mehrfach-Lauf mehr; «Jetzt abarbeiten» startet nach jedem erledigten Auftrag den nächsten Lauf, nie zwei gleichzeitig, hört bei Stillstand und an der Obergrenze auf; Einzelstart setzt `"first"` auch bei `url` und `pdf`; Meldungen deutsch und englisch), `task/queue-prompt.md` mit `node task/build-prompt.js` neu erzeugen, unabhängiger Prüfer (Subagent, Opus) mit Schwerpunkt: geht eine Schutzregel verloren (zwei Läufe, gelöschte Lektion, eigene Bilder, Vertraulichkeit bei `pdf` und `verify`, Schreibrechte)? Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
+- **Doku:** `docs/Neuerungen-3.md` (neuer Abschnitt mit PR-Nummer), `docs/Stand-und-Bedienung.md` (Abschnitt «Recherche und Warteschlange»), `docs/Technik-und-Verlauf.md` («Geplanter Task»), `EINRICHTUNG.md` (neuer Task-Text), englische Texte in `src/i18n-en.js`.
+- **Nicht in Claude Code:** den geplanten Task ändern oder starten, veröffentlichen, die Abnahme mit Vergleich. Nach dem Merge hier unter «Zu veröffentlichen» eintragen: PR-Nummer, geänderte Dateien, und dass der Task `trig_01SsHqvTyHF6WwJgvdBoimss` den neuen Text aus `task/queue-prompt.md` braucht (Modell Opus 5.5 mitgeben). Guy melden: «Veröffentlichen: PR N».
+- **Reihenfolge im Chat beim Veröffentlichen (wichtig):** zuerst die zwei Vergleichsläufe mit dem **alten** Task-Text (Design, Abschnitt «Abnahme», Schritt 1), dann Task umstellen, App veröffentlichen, Vergleichsläufe mit dem neuen Text, Prüfer. Fällt die neue Fassung ab: Task zurückstellen und hier melden.
+- **Offene Fragen:** nicht selbst entscheiden, was das Design unter «Nicht offen» nennt; hier unter «Offene Punkte für Guy» melden.
 
 ## Erledigt: Rahmen, Teil 3: Reiter und Pfeilbeschriftung (PR 120, 3.12.2026; Auftrag Guy an Claude Code)
 
