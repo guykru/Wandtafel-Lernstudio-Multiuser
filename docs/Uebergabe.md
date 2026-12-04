@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) veröffentlicht und abgenommen; neuer Task-Text bleibt (Entscheid Guy). Offen ist der Auftrag «Erneuern sparsamer und Verbrauchsanzeige» an Claude Code (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, «Erneuern sparsamer und Verbrauchsanzeige» (PR 126) auf `main` zusammengeführt, **noch nicht veröffentlicht** (siehe «Zu veröffentlichen»). «Recherche-Task sparsamer» (PR 123) ist veröffentlicht und abgenommen. Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,18 @@ Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) veröffentlicht und abge
 
 ## Stand
 
-- `main` nach PR 123 (Recherche-Task sparsamer). Veröffentlicht ist Version `1796391607-6830` (PR 123).
-- Tests: 1973 grün (zwei volle Läufe), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450).
+- `main` nach PR 126 (Erneuern sparsamer und Verbrauchsanzeige). Veröffentlicht ist Version `1796391607-6830` (PR 123).
+- Tests: 2016 grün (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 123 (Recherche-Task sparsamer) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796391607-6830`): `src/app.js`, `src/i18n-en.js`, `src/lesson-parts.js`, `src/map-create.js`, `src/queue-drain.js`, `src/queue-run.js`, `src/renew-all.js`, `src/task-box.js` (ermittelt mit `git diff --name-only 4e4939e..72e1cc4 -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: 1973 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
+- **PR 126 (Erneuern sparsamer und Verbrauchsanzeige), auf `main`, noch nicht veröffentlicht.** PR 123 ist abgenommen und veröffentlicht (Voraussetzung erfüllt).
+  - **App-Dateien** (26, ermittelt mit `git diff --name-only 95a3f54..<Merge von PR 126> -- src styles.css index.html vendor`): neu `src/renew-policy.js`, `src/usage.js`, `src/usage-view.js`; geändert `src/app.js`, `src/ask.js`, `src/board-answer.js`, `src/compare.js`, `src/explain-board.js`, `src/explain.js`, `src/generate.js`, `src/i18n-en.js`, `src/incident.js`, `src/lesson-head.js`, `src/lesson-view.js`, `src/mc.js`, `src/renew-all.js`, `src/research-progress.js`, `src/route.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/sync.js`, `src/verify.js`, `src/what-if.js`, `styles.css`. Keine neuen Berechtigungen (die Verbrauchsanzeige nutzt nur den Browser-Speicher).
+  - **Geplanter Task** `trig_01SsHqvTyHF6WwJgvdBoimss` braucht den neuen Text (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug; neu ist der Absatz «"refresh" mit "ifChanged": true» und ein Halbsatz in Schritt 5). Modell Opus 5.5 mitgeben, Zeitplan «Nur von Hand» unverändert. **Zuerst den Task umstellen, dann die App veröffentlichen:** Mit dem alten Text schreibt der Task jede Lektion ganz neu (er kennt `ifChanged` nicht) – kein Schaden, aber ohne Ersparnis.
+  - **Abnahme** (Design, Abschnitt «Abnahme», im Chat, kostet Kontingent): (1) Task umstellen, App veröffentlichen; (2) eine eben recherchierte Lektion «Aktualisieren» → muss «unverändert» enden, Lektion und Fortschritt unberührt; (3) eine nachweislich überholte Testlektion (früherer Produktname oder abgekündigte Funktion, echte Hersteller-Quelle) → muss neu geschrieben werden; (4) unabhängiger Prüfer: beide Urteile gegen die Quellen, fünf Aussagen der «unveränderten» Lektion; (5) fällt 2 oder 3 anders aus: `IF_CHANGED = false` in `src/renew-policy.js` (ein Schalter) und Befund unter «Offene Punkte für Guy». Dazu die Verbrauchsanzeige in der echten Seite ansehen (Einstellungen → «Daten und Technik»).
+- Vorher: PR 123 (Recherche-Task sparsamer) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796391607-6830`): `src/app.js`, `src/i18n-en.js`, `src/lesson-parts.js`, `src/map-create.js`, `src/queue-drain.js`, `src/queue-run.js`, `src/renew-all.js`, `src/task-box.js` (ermittelt mit `git diff --name-only 4e4939e..72e1cc4 -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: 1973 grün, zwei volle Läufe; Lint sauber; `src/app.js` 449 Zeilen. Projekt-Dokumente angeglichen.
   - **Geplanter Task** `trig_01SsHqvTyHF6WwJgvdBoimss`: am 4.12.2026 vor der App auf den neuen Text umgestellt (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug), Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Alter Text: Git-Stand `4e4939e`.
   - **Abnahme (Design, Abschnitt «Abnahme»):** `fire_trigger` aus dem Chat wurde verweigert; Guy hat die Läufe mit «Jetzt abarbeiten» gestartet. Themen «Azure Virtual Desktop Scaling Plan» (normal) und «FSLogix Profile Container» (lang), Profil «Citrix-Admin», Modus «clear».
     - Laufzeit alt (ein Lauf für beide): AVD 5:16, FSLogix 5:53. Neu (je ein Lauf): AVD 4:15, FSLogix 6:03. Zahl der Werkzeugaufrufe aus dem Chat nicht einsehbar; Verbrauch liest Guy in seiner Nutzungsanzeige ab.
@@ -43,7 +47,9 @@ Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) veröffentlicht und abge
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
 
-## Offen: Erneuern sparsamer und Verbrauchsanzeige (Auftrag Guy an Claude Code, 4.12.2026)
+## Erledigt: Erneuern sparsamer und Verbrauchsanzeige (PR 126, 4.12.2026; Auftrag Guy an Claude Code)
+
+Umgesetzt und auf `main` zusammengeführt, siehe «Neuerungen 3», Abschnitt «Erneuern sparsamer und Verbrauchsanzeige». Veröffentlichen und Abnahme stehen unter «Zu veröffentlichen». Der Auftrag lautete:
 
 Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Das Design ist in einem Chat entstanden. Bedingung von Guy: **kein Qualitätsverlust; Opus 5.5 bleibt.**
 
@@ -116,6 +122,13 @@ Ausnahme zur Arbeitsteilung, von Guy am 3.12.2026 entschieden: Dieses Vorhaben s
 - Messskripte von Prüfung 15 (nicht im Repository): Menü «Mehr» über 600–1300 px, Ablauf-Punkt im Rahmen bei 390 px, keine Bewegung in der Pause bzw. in den ruhigen Modi.
 
 ## Offene Punkte für Guy
+
+- **Erneuern sparsamer (PR 126), vom Design nicht geregelt oder knapp darüber – bitte entscheiden:**
+  - **Task-Text strenger als das Design** (Befund des Prüfers; nur Verschärfungen, nichts gelockert): geprüft werden die Quellen der Schritte (ohne Prüf-Quellen), bei mehr als 5 die, auf die sich die meisten Schritte stützen; ein gescheiterter Abruf zählt als «nicht erreichbar» (also «geändert»); mindestens 1 Suche (das Design sagt nur «höchstens 2»). Einverstanden?
+  - **«Unverändert» behält mehr als «Nur Probleme und Praxis prüfen»:** Bringt das Ergebnis weniger als 2 Voraussetzungen oder häufige Fehler, bleiben die bisherigen; ohne neue Probleme bleiben die bisherigen «Aktuelle Probleme» (sonst hätten 2 Suchen eine gute Lektion ausgedünnt). Ein inzwischen gelöstes Problem kann so stehen bleiben, bis die Lektion neu geschrieben wird.
+  - **«Trotzdem neu schreiben»** erscheint direkt nach der Prüfung und zusätzlich, wenn die Lektion am Tag der Prüfung geöffnet wird (sonst wäre der Knopf nach «Auf Stand bringen» oder bei geschlossener Lektion nie zu sehen). Danach schreibt «Aktualisieren» wieder mit Änderungsprüfung; ganz neu nur über den Knopf oder «Alle Lektionen erneuern → Neu schreiben».
+  - **Dialog «Wozu?» knapp über der Skizze:** Er nennt neben «kürzlich geprüft», «ohne Recherche» und «mit eigenen Bildern» auch «ohne Hersteller- oder Wissenschaftsquelle», «aus eigenen Unterlagen oder Websites», «mit eigenen Abzweigungen», «schon in der Warteschlange» und «entsteht gerade» (je nur, wenn es vorkommt). Er ist kein eigenes Fenster, sondern Teil des Kastens in den Einstellungen; darum gibt es kein [Abbrechen], «Prüfen» legt die Aufträge direkt an.
+  - **Verbrauchsanzeige:** Die Summe «ca. Tokens» wird aus den Gesamtzeichen gerechnet und kann um 1 k von der Summe der gerundeten Zeilen abweichen. Eine Frage zählt zweimal (erst «Tafel-Antwort», dann «Frage»): so ruft die App Claude tatsächlich auf.
 
 - **Recherche-Task sparsamer (PR 123), vom Design nicht geregelt oder im Widerspruch – bitte entscheiden:**
   - **Richtwert für Videos zu knapp:** «watch» erlaubt bis zu 3 Links, die der Task geöffnet hat; der Richtwert ist 1 Suche und 2 Seiten, und «Qualität geht vor» gilt dafür nicht. So sind meist höchstens 2 Links möglich. Vorschlag des Prüfers: 3 Seiten für «watch». Nicht geändert (andere Richtwerte sind nicht offen).
