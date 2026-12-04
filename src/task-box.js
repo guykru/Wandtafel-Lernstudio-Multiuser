@@ -65,7 +65,7 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
       h("label", { class: "mode" }, manualRadio, h("span", {}, h("strong", { id: "task-manual-name", text: "Nur von Hand" }), " ",
         h("span", { id: "task-manual-desc", class: "meta", text: "Er läuft nur, wenn du ihn in der App anstösst: «Gründlich recherchieren», «Nur Probleme und Praxis prüfen», eine Website einlesen, «Alle Lektionen erneuern» oder «Jetzt abarbeiten». Nie nach Zeitplan." }), " ", nextManual)),
       h("label", { class: "mode" }, autoRadio, h("span", {}, h("strong", { id: "task-auto-name", text: "Automatisch alle 3 Stunden" }), " ",
-        h("span", { id: "task-auto-desc", class: "meta", text: "7, 10, 13, 16, 19 und 22 Uhr – aber nur, wenn etwas wartet; sonst endet der Lauf nach wenigen Sekunden." }), " ", nextAuto))),
+        h("span", { id: "task-auto-desc", class: "meta", text: "7, 10, 13, 16, 19 und 22 Uhr – aber nur, wenn etwas wartet; sonst endet der Lauf nach wenigen Sekunden. Jeder geplante Lauf erledigt einen Auftrag; die übrigen warten auf den nächsten Lauf oder auf «Jetzt abarbeiten»." }), " ", nextAuto))),
     h("h3", { class: "set-sub", text: "Warteschlange" }), counts,
     h("div", { class: "controls" }, run), msg,
     h("p", { class: "meta", text: "Wartende Aufträge stammen z. B. aus «Alle Lektionen erneuern → Über die Warteschlange». Scheitert der Sofortstart (z. B. fehlende Freigabe), bleiben sie ohne automatischen Lauf liegen, bis du «Jetzt abarbeiten» drückst (hier oder auf der Wandtafel)." }));

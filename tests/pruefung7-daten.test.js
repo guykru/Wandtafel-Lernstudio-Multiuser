@@ -186,10 +186,10 @@ test("Prüfung 7/D6: «In der Warteschlange.» ist übersetzt; «Heute fällig»
 });
 
 // ---------- D7: Task-Text ----------
-test("Prüfung 7/D7: Task-Text nennt guide/guideVia als optional und bearbeitet url und pdf zuletzt", () => {
+test("Prüfung 7/D7: Task-Text nennt guide/guideVia als optional; ein Lauf bearbeitet nur einen Auftrag, «url und pdf zuletzt» entfällt (4.12.2026)", () => {
   const prompt = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  const step2 = prompt.slice(prompt.indexOf("2. "), prompt.indexOf("3. Sammle"));
-  assert.match(step2, /type "url" und "pdf" bearbeitest du erst, wenn kein offener Eintrag eines anderen type mehr übrig ist/);
+  assert.match(prompt, /genau einen Auftrag/);
+  assert.doesNotMatch(prompt, /bearbeitest du erst, wenn kein offener Eintrag eines anderen type/);
   const format = prompt.slice(prompt.indexOf("Format der Lektion"));
   assert.match(format, /Optional in "practice": "guide"[^\n]*"guideVia"/);
 });

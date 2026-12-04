@@ -115,7 +115,7 @@ test("Abgleich: kommt das Ergebnis während einer Eingabe, wartet die Anzeige un
 // ---------- Task-Text ----------
 test("Task-Text: type verify sucht nur mit den Begriffen, schreibt nur result und belegt jede Stelle", () => {
   const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  const v = md.slice(md.indexOf('- "verify":'), md.indexOf("4. Ausser"));
+  const v = md.slice(md.indexOf('- "verify":'), md.indexOf("\nRecherche mit Budget"));
   assert.ok(md.includes('- "verify":'));
   assert.match(v, /Einträgen von "terms"/);
   assert.match(v, /Kein anderes Wort aus der Lektion/);
@@ -123,7 +123,7 @@ test("Task-Text: type verify sucht nur mit den Begriffen, schreibt nur result un
   assert.match(v, /Hersteller-Quelle ausdrücklich belegt/);
   assert.match(v, /Im Zweifel kein Eintrag/);
   assert.match(v, /ändere weder lessons\/\{lessonId\} noch progress\/\{lessonId\}/);
-  assert.match(md, /"first" gilt nur bei type "research", "refresh", "check" und "verify"/);
-  assert.match(md, /4\. Ausser bei type "check" und "verify"/);
-  assert.match(md, /bei type "check" und "verify" steht zusätzlich "result"/);
+  assert.match(md, /"first" gilt für alle types/); // seit 4.12.2026
+  assert.match(md, /Lektion \(ausser bei type "check" und "verify"\)/);
+  assert.match(md, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben/);
 });

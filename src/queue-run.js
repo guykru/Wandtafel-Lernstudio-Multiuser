@@ -7,8 +7,9 @@ const GUARD = 120000; // so lange nach einem Start kein zweiter: der laufende Ta
 export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, before = async () => {}, beforeMs = 3000, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, timeoutMs = 20000 }) {
   let firedAt = -Infinity, busy = null, follow = false;
   // before(): liest die Einstellungen frisch (ein anderes Fenster kann die Task-ID geändert haben, Prüfung 7); Fehler dabei halten den Start nicht auf.
-  function fire() {
-    if (busy || now() - firedAt < GUARD) return Promise.resolve("recent");
+  // force: das Abarbeiten hat das Ende des letzten Laufs selbst festgestellt (queue-drain.js) und übergeht die Sperrzeit; ein Start im Aufruf sperrt trotzdem.
+  function fire({ force = false } = {}) {
+    if (busy || (!force && now() - firedAt < GUARD)) return Promise.resolve("recent");
     busy = start().finally(() => { busy = null; });
     return busy;
   }

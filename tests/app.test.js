@@ -65,7 +65,7 @@ test("URL eingeben → Warteschlange mit nächster Laufzeit, kein sample-Aufruf"
   const item = [...db.data.entries()].find(([k]) => k.startsWith("queue/"))[1];
   assert.equal(item.type, "url"); assert.equal(item.url, "https://learn.microsoft.com/azure/virtual-desktop/");
   assert.equal(sample.calls.length, 0);
-  assert.match($(".queue").textContent, /Wartet auf «Jetzt abarbeiten»/); // Standard: der Task läuft nur von Hand
+  assert.match($(".queue").textContent, /Als Nächstes an der Reihe/); // gezielter Start: Vorrang (4.12.2026); Standard «nur von Hand»: kein Zeitplan
 });
 test("automatische Läufe eingeschaltet: die Warteschlange nennt den nächsten Lauf", async () => {
   const db = fakeDb(); db.data.set("settings/main", { taskAuto: true });
@@ -1167,7 +1167,7 @@ test("«Jetzt abarbeiten» startet den geplanten Task einmal und meldet es", asy
   assert.equal(btn.hidden, false);
   btn.click(); await tick(20);
   assert.deepEqual(calls.map((c) => [c[0], c[1], c[2]]), [["Claude Code Remote", "fire_trigger", { trigger_id: "trig_01SsHqvTyHF6WwJgvdBoimss" }]]);
-  assert.match($("#queue-msg").textContent, /arbeitet alles ab/i);
+  assert.match($("#queue-msg").textContent, /Arbeitet ab: Auftrag 1 von 1\./);
   assert.equal(btn.textContent, "Abarbeiten anhalten");
   btn.click(); await tick(20);
   assert.equal(calls.length, 1, "kein zweiter Start direkt hinterher");
@@ -1502,7 +1502,7 @@ test("Recherche-Task: «Jetzt abarbeiten» in den Einstellungen startet den Task
   const { $, calls } = await taskSettings(async () => ({ payload: {} }));
   $('[data-act="task-run"]').click(); await tick(40);
   assert.equal(calls.filter((c) => c[1] === "fire_trigger").length, 1);
-  assert.match($("#task-msg").textContent, /Arbeitet alles ab: Lauf 1/); // wie auf der Wandtafel: ganze Warteschlange, mit echtem Stand (Prüfung 11)
+  assert.match($("#task-msg").textContent, /Arbeitet ab: Auftrag 1 von 1\./); // wie auf der Wandtafel: ganze Warteschlange, mit echtem Stand (Prüfung 11)
 });
 
 test("Recherche-Task: die Zähler folgen der Warteschlange, ohne die Einstellungen neu zu öffnen", async () => {

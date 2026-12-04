@@ -168,7 +168,7 @@ test("Task-Text beschreibt die Teil-Aktualisierung: Ergebnis im Eintrag, Lektion
   assert.match(md, /- "check": Teil-Aktualisierung/);
   assert.match(md, /im Feld "result"/);
   assert.match(md, /ändere weder lessons\/\{lessonId\} noch progress\/\{lessonId\}/);
-  assert.match(md, /behält dabei alle bisherigen Felder/);
+  assert.match(md, /behält dabei alle bisherigen Felder/); assert.match(md, /Bei type "check" und "verify" schreibst du "result" und status "done" mit finishedAt in einem Schreiben/);
 });
 test("zweite Prüfung am selben Tag: die offene Lektion zeigt das neue Ergebnis", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...base(), checkedAt: "2026-11-28" });

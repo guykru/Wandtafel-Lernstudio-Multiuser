@@ -57,7 +57,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 120 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       if (route.route === "queue") {
-        const item = { type: route.queueType, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
+        const item = { type: route.queueType, first: true /* gezielter Start (4.12.2026) */, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();

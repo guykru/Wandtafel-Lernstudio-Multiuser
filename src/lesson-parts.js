@@ -144,7 +144,7 @@ export function checkPart(ctx, cur, lesson, say) {
     if (pendingFor(cur.id)) { say("Für diese Lektion wartet schon ein Auftrag in der Warteschlange."); return; }
     b.setAttribute("aria-disabled", "true"); // aria-disabled statt disabled: der Fokus bleibt (Prüfung 15)
     try {
-      const item = { type: "check", ...(lesson.sourceType === "website" ? {} : { first: true }) /* Lektion aus einer fremden Seite: kein Vorrang vor eigenen Aufträgen */, lessonId: cur.id, topic: lesson.topic || lesson.title, language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
+      const item = { type: "check", first: true /* gezielter Start: dieser Auftrag zuerst (ein Auftrag pro Lauf, 4.12.2026) */, lessonId: cur.id, topic: lesson.topic || lesson.title, language: languageOf(lesson), mode: clearMode() ? "clear" : "normal" };
       const id = await store.enqueue(item);
       state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
       cur.updateResearch?.();

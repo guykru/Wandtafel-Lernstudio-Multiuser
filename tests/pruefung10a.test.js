@@ -104,7 +104,7 @@ test("Task-Text: belegt statt «sicher weisst», gelesene Quellen, keine Websuch
   assert.match(prompt, /Bei type "pdf" gibt es keine Websuche und keinen Seitenabruf/);
   assert.match(prompt, /nur, was in der Seite bzw\. in der Unterlage steht/);
   assert.match(prompt, /mehr als 12 Textteile/);
-  assert.match(prompt, /höchstens einmal an/);
+  assert.match(prompt, /Keinen Kandidaten fasst du zweimal an/); // seit 4.12.2026: ein Auftrag pro Lauf
   assert.match(prompt, /"press"/);
   assert.match(prompt, /mindestens 1 und höchstens 16 Schritte/);
 });

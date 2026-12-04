@@ -65,3 +65,13 @@ test("ein hängender Start gibt nach dem Zeitlimit «unclear» zurück statt ewi
   const run = createQueueRunner({ mcp: { callTool: () => new Promise(() => {}) }, task: TASK, taskId: () => "trig_abc", now: () => 5000000, timeoutMs: 30 });
   assert.equal(await run.fire(), "unclear");
 });
+test("fire({ force: true }) übergeht die Sperrzeit (Folgestart beim Abarbeiten, 4.12.2026), nicht aber einen Start, der noch unterwegs ist", async () => {
+  const { run, calls, tick } = setup();
+  await run.fire(); tick(30000);
+  assert.equal(await run.fire(), "recent");
+  assert.equal(await run.fire({ force: true }), "started");
+  assert.equal(calls.length, 2);
+  const a = run.fire({ force: true }), b = run.fire({ force: true });
+  assert.equal(await b, "recent", "ein Start im Aufruf sperrt auch mit force");
+  await a;
+});
