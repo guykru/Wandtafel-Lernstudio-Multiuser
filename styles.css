@@ -1164,3 +1164,12 @@ svg.map .node .old-mark text { fill: var(--outdated); font-family: system-ui, sa
 .verify-term { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--chalk-dim); border-radius: 999px; padding: 2px 4px 2px 12px; }
 .verify-term .x { min-width: 32px; min-height: 32px; border-radius: 50%; padding: 0; }
 #verify-term { min-width: 0; flex: 1 1 12em; }
+/* Grund einer Neufassung (Paket offene Punkte, Punkt 1): wie «Quellen», aufgeklappt über die ganze Breite */
+.lesson-info > details.changed { display: block; }
+.lesson-info > details.changed > summary { color: var(--accent); }
+.lesson-info > details.changed .why-head { margin: 6px 0 2px; }
+.lesson-info > details.changed ul { list-style: none; padding-left: 0; gap: 8px; }
+.lesson-info > details.changed li { border-left: 2px solid var(--accent); padding-left: 10px; }
+.lesson-info > details.changed .claim { color: var(--chalk); display: block; }
+.lesson-info > details.changed .now { display: block; }
+.lesson-info > details.changed a { overflow-wrap: anywhere; }

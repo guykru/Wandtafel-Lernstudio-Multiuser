@@ -16,6 +16,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   const seen = new Set();
   let index = 0, playing = false, token = 0, speaking = false, auto = autoPlay;
   let tail = false; // der letzte Satz ist gesprochen, der Ablauf am Schluss des Schritts läuft noch
+  let flowGate = null; const freeFlow = () => { const f = flowGate; flowGate = null; f?.(); }; // Pause im Ablauf (Punkt 6): der Punkt wartet an der nächsten Station, bis «Wiedergabe» oder ein Wechsel ihn freigibt
   let gap = false; // der Schritt ist fertig, der nächste steht an
   let line = -1;   // zuletzt begonnener Satz des Schritts
   let finished = false; // der Schritt wurde zu Ende gesprochen
@@ -98,7 +99,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     again = false; gap = false; tail = false; ended = false; heard = false;
     const prevIndex = index;
     index = Math.max(0, Math.min(lastOf(), i));
-    const my = ++token;
+    const my = ++token; freeFlow();
     const step = lesson.steps[index];
     const start = Math.max(0, Math.min(step.lines.length - 1, Number.isInteger(from) ? from : 0));
     const same = prevIndex === index && (start > 0 || keep) && demoShown === index; // Spulen im selben Schritt: die Demo behält ihren Zustand
@@ -137,7 +138,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (isImage) pulseSpots(imageEl, []);
       else if (step.flow) {
         tail = true;
-        const flowed = await playFlow(svg, step.flow, { wait: () => wait(750) });
+        const flowed = await playFlow(svg, step.flow, { wait: async () => { await wait(750); if (my === token && !playing) await new Promise((r) => { flowGate = r; }); } }); // in der Pause hält der Ablauf an (wie die Kreide)
         if (my !== token) return;
         tail = false;
         // Der Ablauf wurde von Hand neu gestartet: nicht mitten hinein weiterblättern.
@@ -166,7 +167,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   function show(i) {
     again = false; gap = false; tail = false; ended = false;
     index = Math.max(0, Math.min(lastOf(), i));
-    token++;
+    token++; freeFlow();
     voice.stop();
     const step = lesson.steps[index];
     draw(step);
@@ -196,7 +197,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     // Mitten im Ablauf am Schluss des Schritts: der Schritt ist gesprochen und gilt als gesehen (wie bei einem von Hand neu gestarteten Ablauf).
     if (tail) { if (!seen.has(index)) { seen.add(index); onSeen(index); } was.gap = (stepwise || through || listenThrough() || (auto && !waitsForUser(step))) && index < lastOf(); }
     gap = false; tail = false;
-    const my = ++token;
+    const my = ++token; freeFlow();
     voice.stop(); stopFlow(svg); again = true; spokenRate = rate(); spokenMode = chosen();
     speaking = true; line = k;
     onLine(index, k, step.lines.length); markLine(k);
@@ -234,14 +235,14 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         if ((rate() !== spokenRate && voice.mode?.() === "system") || (!again && chosen() !== spokenMode)) go(index, Math.max(0, line), true);
         else { setPlaying(true); narr.resume(); voice.resume(); }
       }
-      else if (tail && !playing) { narr.resume(); setPlaying(true); } // Pause während des Ablaufs: er läuft weiter, danach geht es normal voran
+      else if (tail && !playing) { narr.resume(); setPlaying(true); freeFlow(); } // Pause während des Ablaufs: er geht an der Station weiter, danach normal voran
       else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
     pause() { through = false; ended = false; heard = false; if (playing && speaking) narr.rest(); /* nach dem letzten Satz läuft nichts mehr, was der Erzähler anhalten müsste */ if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },
     hasFlow: () => !!lesson.steps[index].flow && !lesson.steps[index].image,
-    replayFlow: () => (lesson.steps[index].flow ? playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) }) : Promise.resolve("done")),
-    stop() { again = false; through = false; ended = false; heard = false; token++; speaking = false; tail = false; voice.stop(); narr.stop(); if (imageEl) pulseSpots(imageEl, []); pointAt(svg, null); stopFlow(svg); setPlaying(false); },
+    replayFlow: () => (lesson.steps[index].flow ? ((run) => { freeFlow(); return run; })(playFlow(svg, lesson.steps[index].flow, { wait: () => wait(750) })) : Promise.resolve("done")), // ein angehaltener Ablauf am Schrittende endet damit («stopped»)
+    stop() { again = false; through = false; ended = false; heard = false; token++; freeFlow(); speaking = false; tail = false; voice.stop(); narr.stop(); if (imageEl) pulseSpots(imageEl, []); pointAt(svg, null); stopFlow(svg); setPlaying(false); },
     // Die Lektion ist gewachsen: war die Wiedergabe von selbst am Ende angekommen, läuft sie in den neuen Schritt weiter.
     more() {
       if (!(ended && !playing && index < lastOf())) return;

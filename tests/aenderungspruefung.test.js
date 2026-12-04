@@ -93,7 +93,9 @@ test("App: ein refresh «geändert» mit Grund ist kein Prüfergebnis – die ne
     const before = structuredClone(db.data.get("lessons/l1"));
     assert.deepEqual(await s.applyChecks(), [], "nichts zu übernehmen");
     assert.equal(db.data.get("queue/q1").status, "done", "kein Fehler");
-    assert.deepEqual(db.data.get("lessons/l1"), before, "Lektion unverändert");
+    const { changedReason, ...rest } = db.data.get("lessons/l1");
+    assert.deepEqual(rest, before, "Lektion sonst unverändert (Paket offene Punkte: nur der Grund kommt dazu, wenn die Fassung neu ist)");
+    void changedReason;
     const dump = await s.exportAll();
     assert.equal(dump.queue.some((q) => q.id === "q1"), false, "geht nicht als Prüfergebnis in die Sicherung");
     await s.pruneQueue();

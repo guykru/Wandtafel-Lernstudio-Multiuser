@@ -1,3 +1,5 @@
+import { hostOf } from "./lesson-links.js";
+import { cleanReason } from "./schema.js";
 // Kopf der Lektion (Variante B, 30.11.2026): Angaben als kleine Abzeichen in einer Zeile.
 // «Recherchiert» / «Schnellversion» steht weiter oben rechts; hier nur, was das Abzeichen nicht sagt.
 export function headPills(ctx, lesson, { quick, own }) {
@@ -15,7 +17,7 @@ export function headPills(ctx, lesson, { quick, own }) {
   // Fand die Recherche keine vertrauenswürdige Quelle, sagt die Lektion das ausdrücklich (statt «Schnellversion»).
   const age = lesson.unverified ? h("span", { id: "lesson-age", class: "pill warn", text: "Nicht belegt: keine vertrauenswürdige Quelle gefunden" })
     : !own && (quick || lesson.cloud) ? h("span", { id: "lesson-age", class: "pill warn", text: lesson.downgraded ? "Keine gültige Quelle: gilt als Schnellversion" : quick ? "Schnellversion: evtl. veraltet" : "Cloud-Thema: ändert sich oft" }) : null;
-  return { date, source, plan, showPlan, age };
+  return { date, source, plan, showPlan, age, reason: changedBadge(ctx, lesson) };
 }
 
 // «Inhalt»: klappt das Inhaltsverzeichnis der Schritte zu und auf. Die Wahl bleibt (Einstellung tocShown; anfangs zu).
@@ -29,4 +31,20 @@ export function tocToggle(ctx, stepList) {
   set(narrow ? !!state.tocNarrowOpen : state.settings?.tocShown === true);
   btn.addEventListener("click", () => { const open = stepList.hidden; set(open); if (narrow) state.tocNarrowOpen = open; else keepSetting({ tocShown: open }); });
   return btn;
+}
+
+// Grund einer Neufassung nach der Änderungsprüfung (Paket offene Punkte, Punkt 1): aufklappbar wie «Quellen», nicht vorgelesen.
+// Aussage und Befund sind Text aus dem Task: als Text gesetzt, nicht übersetzt; der Link nur mit https (cleanReason).
+export function changedBadge(ctx, lesson) {
+  const { h, formatDate } = ctx;
+  const r = cleanReason(lesson.changedReason, lesson.asOf);
+  if (!r) return null;
+  const n = r.changed.length, own = (text) => h("span", { translate: "no", text });
+  return h("details", { id: "changed-reason", class: "sources changed" },
+    h("summary", { text: `Neu geschrieben am ${formatDate(r.at)} · ${n} ${n === 1 ? "Grund" : "Gründe"}` }),
+    h("p", { class: "why-head", text: "Die Änderungsprüfung fand Aussagen, die die Quellen heute anders sagen:" }),
+    h("ul", {}, ...r.changed.map((c) => h("li", {},
+      c.claim ? h("span", { class: "claim" }, h("span", { text: "Lektion bisher:" }), " «", own(c.claim), "»") : null,
+      c.finding ? h("span", { class: "now" }, h("span", { text: "Quelle heute:" }), " ", own(c.finding)) : null,
+      c.url ? h("a", { href: c.url, target: "_blank", rel: "noopener noreferrer", translate: "no", text: hostOf(c.url) }) : null))));
 }

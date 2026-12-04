@@ -53,7 +53,7 @@ test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qua
   assert.match(flat, /"research" und "refresh", normal und "auto": 6 Suchen, 5 Seiten/);
   assert.match(flat, /"research" und "refresh" mit "length": "long": 10 Suchen, 8 Seiten/);
   assert.match(flat, /"check" und "verify": 4 Suchen, 3 Seiten/);
-  assert.match(flat, /"watch" zusätzlich: 1 Suche, 2 Seiten/);
+  assert.match(flat, /"watch" zusätzlich: 1 Suche, 3 Seiten/);
   assert.match(flat, /Qualität geht vor: [^.]*Kernaussage[^.]*«Aktuelle Probleme»[^.]*"requirements" und "pitfalls"[^.]*Anderthalbfachen des Richtwerts/);
   assert.match(flat, /Danach gilt «Ohne Beleg keine Aussage»/);
   assert.match(flat, /Aufhören, wenn es reicht: [^.]*suchst du nicht weiter, auch wenn das Budget nicht ausgeschöpft ist\./); // wörtlich wie im Design (Nachprüfung N1)
@@ -62,12 +62,12 @@ test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qua
 test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 207 Zeichen)", () => {
   for (const re of [/alle offenen Einträge/, /einen nach dem anderen/, /vor jedem Eintrag/i, /mach mit dem nächsten/, /Sobald du in diesem Lauf/, /pro Lauf höchstens einmal/, /nie mehrere im Voraus/])
     assert.doesNotMatch(flat, re);
-  // Seit 4.12.2026 (Erneuern sparsamer) kommt der Abschnitt zur Änderungsprüfung dazu (geschärft am selben Tag: Tor, Lesart der Bedingungen, Grund bei «geändert»; nach der Prüfung zudem Grenzen der Lesart; darum 5000 statt 2300 Zeichen); ohne ihn und seine zwei Verweise bleibt der Text kürzer als vor PR 123.
+  // Seit 4.12.2026 (Erneuern sparsamer) kommt der Abschnitt zur Änderungsprüfung dazu (geschärft am selben Tag: Tor, Lesart der Bedingungen, Grund bei «geändert»; nach der Prüfung zudem Grenzen der Lesart; Paket offene Punkte: «What's new» unter den geprüften; darum 5200 statt 2300 Zeichen); ohne ihn und seine zwei Verweise bleibt der Text kürzer als vor PR 123.
   const a = prompt.indexOf('\n- "refresh" mit "ifChanged": true'), base = (a < 0 ? prompt : prompt.slice(0, a) + prompt.slice(prompt.indexOf('\n- "check":', a))).replaceAll(" und bei «unverändert»", "").replaceAll('; bei «geändert» steht "result" im selben Schreiben wie status "done"', "").replaceAll(", ebenso bei «unverändert»", "")
     .replaceAll(' Bei "refresh" mit "ifChanged": true gilt zuerst der Absatz «"refresh" mit "ifChanged": true».', "").replaceAll(' Bei "refresh" mit "ifChanged": true ist das zuerst nur die Änderungsprüfung; die neue Fassung planst du erst bei «geändert».', ""); // Verweise auf das Tor (4.12.2026, Änderungsprüfung untersuchen)
   assert.ok(a > 0, "Abschnitt zur Änderungsprüfung");
   assert.ok(Buffer.byteLength(base) < 37207 && base.length < 36823, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
-  assert.ok(prompt.length - base.length < 5000, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
+  assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 
 // ---------- Einzelstarts setzen "first" ----------

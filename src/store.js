@@ -2,7 +2,7 @@
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
-import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
@@ -133,6 +133,15 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   // dasselbe Fenster verlängert sie sofort, ein anderes wartet so lange.
   const holder = newId(); // Halter der kurzen Sperre (acquire), je Fenster
   const gone = (e) => ["invalid_argument", "not_found"].includes(e?.code);
+  // refresh «geändert» (Punkt 1): der Grund aus dem Eintrag kommt als changedReason an die neu geschriebene Lektion – nur einmal, nur bereinigt.
+  const keepReason = async (q) => {
+    const r = q?.result;
+    if (q?.type !== "refresh" || q.status !== "done" || !r || typeof r !== "object" || Array.isArray(r) || !isReason(r) || typeof q.lessonId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId)) return;
+    const l = await one(`lessons/${q.lessonId}`), t = now(), two = (n) => String(n).padStart(2, "0");
+    const c = l ? reasonOf(r, l, `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`) : null;
+    if (!c || JSON.stringify(l.changedReason ?? null) === JSON.stringify(c)) return;
+    try { await db.doc(`lessons/${q.lessonId}`).update(clone({ changedReason: c })); } catch (e) { if (!gone(e)) throw e; }
+  };
   const pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); // kurz und begrenzt (nicht unref: sonst endete ein Warten unter Node nie)
   // Sperre mit Zeitlimit (Nachprüfung 7): hängt acquire, geht es nach rund 2,5 s ohne Sperre weiter, statt alle Schreibvorgänge der Lektion aufzuhalten;
   // danach wird acquire 30 s lang nicht mehr gefragt (sonst wartete jedes weitere Schreiben wieder so lange).
@@ -628,7 +637,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async pruneQueue(queue = null) {
       if (!ready) return;
       // Prüfaufträge («check») räumt applyChecks selbst weg, sobald ihr Ergebnis in der Lektion steht – sonst ginge es hier verloren.
-      for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter((x) => x.status === "done" && !hasResult(x))) {
+      const list = Array.isArray(queue) ? queue : await all("queue");
+      for (const q of list) await keepReason(q); // der Grund einer Neufassung geht mit dem Eintrag nicht verloren (Punkt 1)
+      for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }
@@ -648,8 +659,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     applyChecks(queue = null) {
       return inTurn("checks", async () => {
         if (!ready) return [];
-        const done = [];
-        for (const q of (Array.isArray(queue) ? queue : await all("queue")).filter(hasResult)) {
+        const done = [], list = Array.isArray(queue) ? queue : await all("queue");
+        for (const q of list) await keepReason(q); // refresh «geändert»: Grund an die neue Fassung (Punkt 1)
+        for (const q of list.filter(hasResult)) {
           const r = q.result, okLesson = typeof q.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId);
           const fresh = okLesson ? await one(`lessons/${q.lessonId}`) : null;
           if (!fresh) { await db.doc(`queue/${q.id}`).delete(); continue; } // die Lektion gibt es nicht mehr

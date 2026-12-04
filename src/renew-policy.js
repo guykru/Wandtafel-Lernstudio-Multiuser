@@ -33,3 +33,8 @@ export function isRecent(lesson, today) {
 
 // Meldung direkt nach einer Prüfung «unverändert» (Skizze im Design).
 export const confirmText = (lesson) => (day(lesson?.asOf) ? `Geprüft: Die Quellen sagen dasselbe wie am ${formatDate(lesson.asOf)}. Die Lektion bleibt.` : "Geprüft: Die Quellen sagen dasselbe. Die Lektion bleibt.");
+
+// An einem späteren Tag (Paket offene Punkte, Punkt 4): «Trotzdem neu schreiben» bleibt, solange im Kopf «geprüft am …, unverändert» steht.
+export const confirmLaterText = (lesson) => `Am ${formatDate(day(lesson?.confirmedAt))} geprüft: Die Quellen sagten dasselbe${day(lesson?.asOf) ? ` wie am ${formatDate(lesson.asOf)}` : ""}. Die Lektion blieb.`;
+// Steht «geprüft am …, unverändert» im Kopf? (wie lesson-head.js)
+export const shownConfirmed = (lesson) => !!day(lesson?.confirmedAt) && lesson.confirmedAt > (lesson.asOf ?? "");

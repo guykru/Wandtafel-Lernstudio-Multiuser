@@ -53,6 +53,9 @@ test("Pause während des Ablaufs am Schrittende: danach bleibt kein narr-paused 
   s.player.go(4); await tick(); s.timer.advance(1700); await s.next(); s.timer.advance(1600); await s.next(); await tick();
   s.player.pause();
   for (let i = 0; i < 6; i++) { release(); await tick(); }
+  // Paket offene Punkte, Punkt 6: in der Pause hält der Ablauf an; «Wiedergabe» lässt ihn zu Ende laufen
+  s.player.play();
+  for (let i = 0; i < 6; i++) { release(); await tick(); }
   assert.equal(s.player.stepDone(), true);
   assert.equal(s.svg.classList.contains("narr-paused"), false);
   s.player.stop();
@@ -390,7 +393,8 @@ test("Pause im Ablauf des letzten vorhandenen Schritts, dann wächst die Lektion
   for (let i = 0; i < 6; i++) { release(); await tick(); }
   u.lesson.steps.push({ ...u.lesson.steps[0], flow: undefined, title: "Neu" });
   u.player.more(); await tick();
-  u.player.play(); await tick(); await tick();
+  u.player.play(); // Punkt 6: der angehaltene Ablauf läuft jetzt zu Ende, danach geht es zum neuen Schritt
+  for (let i = 0; i < 6; i++) { release(); await tick(); }
   assert.equal(u.player.state().index, 1);
 });
 test("Obergrenzen: Adressen von Quellen und Videos, Schalter mit überlanger id (N-K4)", () => {

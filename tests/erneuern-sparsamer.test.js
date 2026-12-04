@@ -35,7 +35,7 @@ test("Task-Text: jede Bedingung für «unverändert» wörtlich, im Zweifel «ge
 });
 test("Prüfer, Befund 2: Task-Text verlangt die Quellen der Schritte, mindestens eine Suche, und ein gescheiterter Abruf heisst «geändert»", () => {
   const p = part();
-  assert.match(p, /Nur Quellen ohne "check": true; hat die Lektion mehr als 5, nimm die ersten 5 in "sources", sonst alle\./);
+  assert.match(p, /Nur Quellen ohne "check": true; hat die Lektion mehr als 5, nimm die ersten 5 in "sources", sonst alle;/);
   assert.match(p, /Jede abgerufene gespeicherte Quelle steht in "sources" mit genau ihrer gespeicherten url\./);
   assert.match(p, /Eine Quelle, deren Abruf scheitert, ist geprüft und nicht erreichbar\./);
   assert.match(p, /Mindestens 1 und höchstens 2 Suchen nach Neuem seit "asOf"/);
@@ -303,7 +303,8 @@ test("Prüfer, Befund 5: «Trotzdem neu schreiben» auch, wenn die Lektion am Ta
   assert.equal(shown(a), true);
   assert.equal(a.$("#rewrite-msg").textContent, "Geprüft: Die Quellen sagen dasselbe wie am 12.11.2026. Die Lektion bleibt.");
   const b = await app({ lesson: { confirmedAt: "2026-12-03" } });
-  assert.equal(shown(b), false, "am Tag danach nicht mehr");
+  assert.equal(shown(b), true, "Paket offene Punkte, Punkt 4: auch am Tag danach, solange der Kopf «unverändert» zeigt");
+  assert.equal(b.$("#rewrite-msg").textContent, "Am 03.12.2026 geprüft: Die Quellen sagten dasselbe wie am 12.11.2026. Die Lektion blieb.");
 });
 test("Prüfer, Befund 7: «Trotzdem neu schreiben» bei schon wartendem Auftrag sagt, warum nichts geschieht", async () => {
   const b = await app({ lesson: { confirmedAt: "2026-12-04" }, queue: [{ id: "q9", type: "refresh", lessonId: "l1", topic: "AVD", status: "open", createdAt: NOW.toISOString() }] });

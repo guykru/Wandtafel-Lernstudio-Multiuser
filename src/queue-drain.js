@@ -89,6 +89,8 @@ export function createDrain({ fire, counts, now, onState = () => {}, later = nul
       await launch();
     },
     stop() { if (on) end("stopped"); },
+    // Ein gezielter Auftrag kommt dazu (Punkt 3): er bekommt einen eigenen Start, damit die Grenze ihn nicht liegen lässt.
+    join() { if (on) limit = Math.min(limit + 1, MAX_STARTS + 20); },
     update,
   };
 }
