@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) auf `main` zusammengeführt, **noch nicht veröffentlicht** (siehe «Zu veröffentlichen»: zuerst Vergleichsläufe mit dem alten Task-Text). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) auf `main` zusammengeführt, **noch nicht veröffentlicht** (siehe «Zu veröffentlichen»: zuerst Vergleichsläufe mit dem alten Task-Text); offen ist der Auftrag «Erneuern sparsamer und Verbrauchsanzeige» an Claude Code (siehe unten). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -44,6 +44,18 @@ Stand: 4.12.2026, «Recherche-Task sparsamer» (PR 123) auf `main` zusammengefü
 - Geplanter Task `trig_01SsHqvTyHF6WwJgvdBoimss` hat seit 3.12.2026 den neuen Text (erzeugt mit `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug); Modell Opus 5.5, Zeitplan «Nur von Hand» unverändert. Zuerst der Task, dann die App veröffentlicht.
 - Vorher: PR 102 (Version `1796300080-4042`), PR 98 (Version `1796297492-3499`). Projekt-Dokumente angeglichen.
 - Noch offen: Guy liest in der echten Seite ein PDF ein und probiert bei einer Lektion aus einer Unterlage «Gründlich recherchieren». Aus dem Chat lässt sich die veröffentlichte Seite nicht bedienen.
+
+## Offen: Erneuern sparsamer und Verbrauchsanzeige (Auftrag Guy an Claude Code, 4.12.2026)
+
+Ausnahme zur Arbeitsteilung, von Guy am 4.12.2026 entschieden: Dieses Vorhaben setzt **Claude Code** um, nicht ein Chat. Das Design ist in einem Chat entstanden. Bedingung von Guy: **kein Qualitätsverlust; Opus 5.5 bleibt.**
+
+- **Skizzen: offen.** (Guy hat die Skizzen der drei sichtbaren Teile am 4.12.2026 im Chat erhalten. Sobald er zustimmt, steht hier «Skizzen: freigegeben». Solange «offen»: nur bauen, was keine neue Anzeige braucht, und nachfragen.)
+- **Grundlage:** `docs/superpowers/specs/2026-12-04-erneuern-sparsamer-design.md` (verbindlich), baut auf PR 123 auf.
+- **Kurz:** (1) **Änderungsprüfung:** Ein `refresh` mit `"ifChanged": true` prüft zuerst die gespeicherten Quellen der Lektion und sucht nach Neuem. Hat sich nichts geändert, schreibt der Task keine Lektion, sondern legt ein Ergebnis im Auftrag ab (wie `check`); die App übernimmt es über `applyChecks` und setzt `confirmedAt`. Im Zweifel gilt «geändert» und die Lektion wird wie heute ganz neu geschrieben. (2) **«Alle Lektionen erneuern»** fragt, wozu: «Auf Stand bringen» (neu, Standard, überspringt kürzlich geprüfte: 30 Tage bei Cloud-Themen, sonst 180) oder «Neu schreiben» (wie heute). (3) **Verbrauchsanzeige** in den Einstellungen: zählt je Funktion Aufrufe und Zeichen, nur Summen, keine Inhalte, auf dem Gerät.
+- **Vorgehen:** Superpowers wie in `CLAUDE.md`: Plan (`docs/superpowers/plans/`), Worktree, Tests zuerst (mindestens: Task-Text enthält jede Bedingung für «unverändert» und «im Zweifel geändert»; `applyChecks` übernimmt ein `unchanged`-Ergebnis, ohne `steps`, `asOf`, Fortschritt oder Karten zu ändern; `ifChanged` nur bei belegten Lektionen mit Hersteller- oder Wissenschaftsquelle; Auswahl und Zahlen im Erneuern-Dialog; Zähler speichert nie Inhalte und überlebt einen ausgefallenen Browser-Speicher; Texte deutsch und englisch), Darstellung im echten Chrome nachmessen (alle fünf Designs, 1200 und 390 px, Tabelle im Baum der Barrierefreiheit), unabhängiger Prüfer (Subagent, Opus) mit Schwerpunkt: Kann eine veraltete Lektion als «unverändert» durchgehen? Verliert eine Lektion Quellen? Speichert die Anzeige Inhalte? Befunde mit Test beheben, volle Suite zweimal grün, Lint sauber, `src/app.js` unter 450 Zeilen, Merge per PR.
+- **Doku:** `docs/Neuerungen-3.md` (neuer Abschnitt mit PR-Nummer), `docs/Stand-und-Bedienung.md`, `docs/Technik-und-Verlauf.md`, `EINRICHTUNG.md` (neuer Task-Text), englische Texte in `src/i18n-en.js`.
+- **Nicht in Claude Code:** den geplanten Task ändern oder starten, veröffentlichen, die Abnahme. Nach dem Merge unter «Zu veröffentlichen» eintragen: PR-Nummer, geänderte Dateien, dass der Task den neuen Text braucht (Modell Opus 5.5 mitgeben), und dass **zuerst PR 123 abgenommen und veröffentlicht** sein muss. Guy melden: «Veröffentlichen: PR N».
+- **Offene Fragen:** nicht selbst entscheiden, was das Design unter «Nicht offen» nennt; hier unter «Offene Punkte für Guy» melden.
 
 ## Erledigt: Recherche-Task sparsamer (PR 123, 4.12.2026; Auftrag Guy an Claude Code)
 
