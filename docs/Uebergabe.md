@@ -16,14 +16,14 @@ Stand: 4.12.2026, PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentli
 
 ## Stand
 
-- `main` nach PR 126 (Erneuern sparsamer und Verbrauchsanzeige). Veröffentlicht ist Version `1796391607-6830` (PR 123).
-- Tests: 2016 grün (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
+- `main` nach PR 127 (Änderungsprüfung abgeschaltet). Veröffentlicht ist Version `1796397072-5e25` (PR 127).
+- Tests: 2008 grün, 10 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
 - Recherche-Task `trig_01SsHqvTyHF6WwJgvdBoimss`: «Nur von Hand», Opus 5.5.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- Nichts offen. PR 127 (Änderungsprüfung abgeschaltet) am 4.12.2026 aus einem Chat veröffentlicht: nur `src/renew-policy.js` (`IF_CHANGED = false`). Tests vorher: 2008 grün, 10 übersprungen (die Tests des eingeschalteten Zustands laufen nur mit `IF_CHANGED = true`), zwei volle Läufe; Lint sauber. Task-Text unverändert (der Absatz «"refresh" mit "ifChanged": true» bleibt im Task, die App setzt `ifChanged` aber nicht mehr).
+- Nichts offen. PR 127 (Änderungsprüfung abgeschaltet) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796397072-5e25`): nur `src/renew-policy.js` (`IF_CHANGED = false`). Tests vorher: 2008 grün, 10 übersprungen (die Tests des eingeschalteten Zustands laufen nur mit `IF_CHANGED = true`), zwei volle Läufe; Lint sauber. Task-Text unverändert (der Absatz «"refresh" mit "ifChanged": true» bleibt im Task, die App setzt `ifChanged` aber nicht mehr).
 - PR 126 (Erneuern sparsamer und Verbrauchsanzeige) am 4.12.2026 aus einem Chat veröffentlicht (Version `1796395764-1468`): 25 Dateien (`git diff --name-only 95a3f54..618f74c -- src styles.css index.html vendor`). Keine neuen Berechtigungen. Tests vorher: 2017 grün, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Geplanter Task vorher auf den neuen Text umgestellt (`node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07`, identisch mit `task/queue-prompt.md` bis auf den Slug), Modell Opus 5.5, Zeitplan unverändert. Projekt-Dokumente angeglichen.
   - **Abnahme (Design, Abschnitt «Abnahme»), nicht bestanden:**
     - Fall A, frische Lektion «Azure Virtual Desktop Scaling Plan» (`ceb63ebb…`, um 13:44 UTC recherchiert), «Aktualisieren» um 14:54 UTC (Auftrag `564b3931…`, run `K7q2Xm9P`): Der Task hat die Lektion **ganz neu geschrieben** (10 statt 8 Schritte, 6 Quellen), ohne `result`, ohne `error`, ohne Grund. Erwartet war «unverändert». Ein unabhängiger Prüfer (Opus) hat die gespeicherten Quellen abgerufen: 5 von 5 Stichproben belegt, keine Umbenennung, Abkündigung oder Umleitung; richtig wäre «unverändert» gewesen. Die neue Fassung ist inhaltlich korrekt. Achtung: Der Auftrag hatte `length "auto"` (Einstellung), die erste Fassung entstand mit `normal`.
