@@ -98,7 +98,7 @@ test("Strg+Z: der Knopf nennt die Taste, die Hilfe listet sie, Englisch überset
   const h = (tag, attrs = {}, ...kids) => { const e = win.document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else e.setAttribute(k, v); } e.append(...kids); return e; };
   assert.match(keysList(h).textContent, /Ctrl\+Z.*Rückgängig/s);
   const en = new Map(EN);
-  for (const t of ["nach dem Löschen: Rückgängig", "Rückgängig (Strg+Z oder Cmd+Z)"]) assert.ok(en.has(t), t);
+  for (const t of ["nach dem Löschen: Rückgängig", "Rückgängig (Strg+Z oder Cmd+Z)", "Cmd+Z oder Ctrl+Z"]) assert.ok(en.has(t), t);
 });
 test("Strg+Z in der App: die Lektion steht wieder auf der Wandtafel", async () => {
   const { $, win, doc } = await boot({ undoMs: 60000, lessons: { l1: { ...sampleLesson(), id: "l1" }, l2: { ...sampleLesson(), id: "l2", title: "Zwei" } } });
@@ -128,7 +128,7 @@ test("Klein: nach «Später erinnern» (Sicherung) geht der Fokus nicht verloren
   const a = doc.activeElement;
   assert.ok(a && a !== doc.body && a.isConnected && !a.closest("[hidden]"), `Fokus auf ${a?.id || a?.tagName}`);
 });
-test("Klein: steht der Fokus auf einem Kasten der Tafel, bleibt er beim Schrittwechsel auf demselben Kasten", async () => {
+test("Klein: steht der Fokus auf einem Kasten der Tafel, geht er beim Schrittwechsel nicht verloren (derselbe Kasten, wenn sichtbar, sonst der Schritttitel)", async () => {
   const { $, win, doc } = await boot();
   await waitFor(() => $('svg.map [data-id="l1"]'));
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
@@ -136,7 +136,9 @@ test("Klein: steht der Fokus auf einem Kasten der Tafel, bleibt er beim Schrittw
   $('svg.board [data-el="b"]').focus();
   $('[data-act="next"]').click();
   await waitFor(() => /Schritt 2/.test($(".step-title")?.textContent ?? ""));
-  assert.equal(doc.activeElement?.getAttribute("data-el"), "b");
+  const a = doc.activeElement, box = $('svg.board [data-el="b"]');
+  if (box.closest(".hidden, .gone")) assert.ok(a?.classList.contains("step-title"), `Fokus auf ${a?.tagName}`); // verborgen: im Browser nicht fokussierbar
+  else assert.equal(a, box);
 });
 
 // ---------- Befund 9: Fünf-Minuten-Runde mittendrin verlassen (Entscheid Guy: «Beenden mit Abschluss») ----------
@@ -283,4 +285,30 @@ test("Klein: die Sperrfläche einer Pfeilbeschriftung ist so breit wie die gezei
   const long = "meldet sich an und holt das Profil vom Dateiserver";
   const parts = arrowBoxes([box("a", 0, 0), box("b", 3, 0), { type: "arrow", id: "ab", from: "a", to: "b", label: long }]).get("ab");
   assert.equal(parts.at(-1).w, long.slice(0, 24).length * 9 + 12);
+});
+
+test("Prüfer: Strg+Z, während die Frist abgelaufen ist und gelöscht wird, holt nichts scheinbar zurück", async () => {
+  const win = makeDom('<!DOCTYPE html><body><div id="bands"></div></body>'); const doc = win.document, timer = fakeTimer();
+  const h = (tag, attrs = {}, ...kids) => { const e = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...kids); return e; };
+  let release; const changes = [];
+  const u = createUndoDelete({ h, bands: doc.getElementById("bands"), removeLesson: () => new Promise((r) => { release = r; }), ms: 1000, timers: timer, onChange: (id) => { changes.push(id); } });
+  u.start("l1", "A"); timer.advance(1000);
+  await waitFor(() => release);
+  const free = doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+  assert.equal(free, true, "nicht beansprucht"); assert.ok(!changes.includes("l1"));
+  release(); await waitFor(() => !u.has("l1"));
+});
+test("Prüfer: Escape, während «Nochmals» noch speichert: der Abschluss bleibt, ohne eingeschobene Wiederholung im Stand", async () => {
+  const { showRound } = await import("../src/round.js");
+  const win = makeDom('<!DOCTYPE html><body><div id="v"></div></body>'); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter((x) => x != null && x !== "")); return n; };
+  let release; const card = (k) => ({ kind: "card", lessonId: "l1", title: "L", key: "c_0000000" + k, card: { front: { text: "F" + k }, back: { text: "B" + k } } });
+  showRound({ h, view: doc.getElementById("v"), store: { rateCard: () => new Promise((r) => { release = r; }) }, now: () => new Date(0), doc }, [card(1), card(2)], { onExit() {} });
+  doc.querySelector('[data-act="round-start"]').click(); doc.querySelector('[data-act="round-flip"]').click(); doc.querySelector('[data-act="round-again"]').click();
+  doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  const exit = doc.querySelector('[data-act="round-exit"]'); exit.focus();
+  release(); await new Promise((r) => setImmediate(r)); // nur die Mikroaufgaben nach dem Speichern
+  assert.match(doc.querySelector("#round .round-stage").textContent, /1 von 2 erledigt/);
+  assert.equal(doc.querySelector("#round .msg").textContent, "");
+  assert.equal(doc.activeElement, exit, "der Abschluss wird nicht neu gezeichnet");
 });

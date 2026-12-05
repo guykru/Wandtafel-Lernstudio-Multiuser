@@ -17,13 +17,13 @@ Stand: 5.12.2026, PR 148 (Prüfung vom 5.12.2026, zweites Paket) zusammengeführ
 ## Stand
 
 - `main` nach PR 148 (Prüfung vom 5.12.2026, zweites Paket). Veröffentlicht ist Version `1796473187-0906` (PR 146); PR 148 wartet aufs Veröffentlichen.
-- Tests: 2141 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
+- Tests: 2167 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
 - Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 146 (seit 5.12.2026). Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 148 (Prüfung vom 5.12.2026, zweites Paket: Befunde 9 bis 11, kleine Punkte, Strg+Z), am 5.12.2026 zusammengeführt, noch nicht veröffentlicht.** Keine neuen Berechtigungen. Einzelheiten «Neuerungen 3», PR 148.
+- **PR 148 (Prüfung vom 5.12.2026, zweites Paket: Befunde 9 bis 11, kleine Punkte, Strg+Z), am 5.12.2026 zusammengeführt, noch nicht veröffentlicht.** Tests: 2167 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen. Unabhängiger Prüfer (Opus), 5 Nachbefunde mit Test behoben. Einzelheiten «Neuerungen 3», PR 148.
   - **Geänderte App-Dateien:** `src/explain-board.js`, `src/explain.js`, `src/generate.js`, `src/i18n-en.js`, `src/incident.js`, `src/keys.js`, `src/lesson-links.js`, `src/map-view.js`, `src/narrate-board.js`, `src/player.js`, `src/round.js`, `src/scene.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/undo-delete.js`, `src/verify.js`, `styles.css`.
   - **Reihenfolge:** (1) Geplanten Task `trig_015bdWM4QxBAXc5r1M4ea2PY` auf den neuen Text umstellen: `node task/build-prompt.js 3f8ccbf5-6b8b-4b33-9ed9-f66226036b07` (identisch mit `task/queue-prompt.md` bis auf den Slug), **Modell Opus 5.5 mitgeben** (`claude-opus-5-5`), Zeitplan «Nur von Hand» unverändert. Neu im Text: der Satz zu "attempts" ist eindeutig. (2) App veröffentlichen (Dateien oben).
 - **PR 146 (Prüfung vom 5.12.2026, Befunde 1 bis 8), am 5.12.2026 zusammengeführt und veröffentlicht (Version `1796473187-0906`); geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5, «Nur von Hand»).** Tests: 2141 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen. Unabhängiger Prüfer (Opus), 3 Nachbefunde mit Test behoben. Einzelheiten «Neuerungen 3», PR 146.

@@ -10,16 +10,19 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
   // Stand der Fokus im Hinweis, geht er nach dem Neuzeichnen dorthin, wo onChange ihn setzt, sonst zu refocus()
   const after = (had, done) => Promise.resolve(done).then(() => { if (had && lost()) refocus(); }, () => { if (had && lost()) refocus(); });
   const drop = (id) => { const p = pending.get(id); if (!p) return null; pending.delete(id); p.band.remove(); return p; };
-  const undo = (id) => { const p = pending.get(id); if (!p) return; const had = p.band.contains(doc?.activeElement); drop(id); timers.clear(p.timer); after(had, onChange(id)); };
+  const undo = (id) => { const p = pending.get(id); if (!p || p.busy) return; const had = p.band.contains(doc?.activeElement); drop(id); timers.clear(p.timer); after(had, onChange(id)); };
   // Strg+Z oder Cmd+Z (Entscheid Guy, 5.12.2026): holt die zuletzt gelöschte Lektion zurück. In einem Textfeld gilt die Taste dem Feld; Umschalt+Z ist Wiederholen.
   const editable = (t) => !!t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']");
   doc?.addEventListener("keydown", (ev) => {
-    if (ev.defaultPrevented || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey || String(ev.key).toLowerCase() !== "z" || !pending.size || editable(ev.target)) return;
-    ev.preventDefault(); undo([...pending.keys()].at(-1));
+    if (ev.defaultPrevented || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey || String(ev.key).toLowerCase() !== "z" || editable(ev.target)) return;
+    const last = [...pending.entries()].filter(([, p]) => !p.busy).at(-1);
+    if (!last) return;
+    ev.preventDefault(); undo(last[0]);
   });
   async function commit(id, title) {
     if (!pending.has(id)) return;
-    const band = pending.get(id).band, had = band.contains(doc?.activeElement);
+    const entry = pending.get(id), band = entry.band, had = band.contains(doc?.activeElement);
+    entry.busy = true; // wird gelöscht: Strg+Z holt sie nicht mehr zurück (Prüfer)
     band.remove();
     try { await removeLesson(id); pending.delete(id); await after(had, onChange()); }
     catch (e) { pending.delete(id); await after(had, onChange()); say(`«${title}» wurde nicht gelöscht.`, messageOf(e)); }

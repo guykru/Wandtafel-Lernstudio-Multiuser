@@ -319,4 +319,8 @@ In Claude Code: Befunde 9 bis 11 und die kleinen Punkte der Prüfung vom 5.12.20
    - Website- und PDF-Lektion ohne `sourceType` vom Task: die App hält beim Wegräumen des erledigten Auftrags «website» bzw. «document» fest (sonst ginge eine eigene Unterlage bei «Alle erneuern» in eine Websuche).
    - Übergabe: Hinweis, dass die bei PR 140 genannte Task-ID gelöscht ist.
 
+Unabhängiger Prüfer (Opus): 5 Nachbefunde mit Test behoben (verborgener Kasten nimmt keinen Fokus, Strg+Z während des Löschens, englische Tastenbeschriftung, Escape während «Nochmals» speichert, Ersatz-Fokus zuerst im eigenen Bereich).
+
 Nicht behoben (selten, Lauf und Abzweigung gleichzeitig): Fügt man eine Abzweigung ein, während der Task gerade eine Prüfung (check, verify) dieser Lektion schreibt, können seine Schrittnummern in «supports» um die eingefügten Schritte verrutschen.
+
+Tests: 2167 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Runde im echten Browser (Chromium, 1000 und 390 px) nachgemessen: «Runde beenden» rechts im Rahmen, auf schmalen Fenstern auf der zweiten Zeile; Escape zeigt den Abschluss, Fokus auf «Zur Wandtafel».

@@ -70,8 +70,10 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
   const refocus = (lost) => {
     const d = textEl.ownerDocument, a = d.activeElement, gone = !a || a === d.body || !a.isConnected, was = boardFocus; boardFocus = null;
     if (!gone) { imageHadFocus = false; return; }
-    const same = was ? [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === was && n.getAttribute("tabindex") === "0") : null;
-    if (same) same.focus({ preventScroll: true }); else if (lost || imageHadFocus || was !== null) onFocusLost();
+    // Nur ein sichtbarer Kasten nimmt den Fokus (ein noch verborgener, «hidden», hat im Browser display: none; Prüfer)
+    const same = was ? [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === was && n.getAttribute("tabindex") === "0" && !n.closest(".hidden, .gone")) : null;
+    if (same) same.focus({ preventScroll: true });
+    if ((same && d.activeElement !== same) || (!same && (lost || imageHadFocus || was !== null))) onFocusLost();
     imageHadFocus = false;
   };
   function markLine(current) {

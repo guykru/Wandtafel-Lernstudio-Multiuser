@@ -1258,6 +1258,7 @@ export const EN = new Map([
 ["zu diesem Schritt springen", "jump to this step"],
 ["Vollbild ein oder aus", "Full screen on or off"],
 ["nach dem Löschen: Rückgängig", "after deleting: Undo"],
+["Cmd+Z oder Ctrl+Z", "Cmd+Z or Ctrl+Z"],
 ["Runde beenden", "End round"],
 ["Was du nicht mehr gemacht hast, bleibt fällig und kommt in einer nächsten Runde wieder.", "Whatever you did not get to stays due and comes back in a later round."],
 ["Rückgängig (Strg+Z oder Cmd+Z)", "Undo (Ctrl+Z or Cmd+Z)"],

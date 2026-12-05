@@ -355,7 +355,7 @@ export function createMapView(ctx) {
       if (!mark || (view.contains(doc.activeElement) && shown(doc.activeElement))) return;
       const box = doc.getElementById(mark.id);
       const to = id !== null ? [...(box?.querySelectorAll("button, a, summary") ?? [])].find((el) => el.getAttribute("data-id") === id) : act !== null ? peers(box)[mark.nth] : null;
-      (shown(to) ? to : [...todayBox.querySelectorAll("button, a[href]")].find(shown) ?? [...view.querySelectorAll("button, a[href], [tabindex='0']")].find(shown) ?? view)?.focus?.({ preventScroll: true });
+      (shown(to) ? to : [...(box?.querySelectorAll("button, a[href], summary") ?? [])].find(shown) ?? [...todayBox.querySelectorAll("button, a[href]")].find(shown) ?? [...view.querySelectorAll("button, a[href], [tabindex='0']")].find(shown) ?? view)?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
