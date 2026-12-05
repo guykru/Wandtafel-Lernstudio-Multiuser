@@ -345,7 +345,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
     if (mine !== opening) return;
-    if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }
+    if (!lesson) { stopCurrent(); state.current = null; if (win.location.hash === "#lektion") showLesson(); return; } // weg: die laufende verstummt trotzdem
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
     if (mine !== opening) return;

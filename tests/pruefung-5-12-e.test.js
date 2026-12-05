@@ -11,11 +11,12 @@ import { sampleLesson, startStepwise, waitFor } from "./helpers.js";
 
 const NOW = new Date("2026-12-05T10:00:00Z");
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
-async function boot({ lessons = { l1: { ...sampleLesson(), id: "l1" } }, settings = {}, db = fakeDb(), caps = {}, hash = "", now = () => NOW, undoMs = 25, extra = {} } = {}) {
+async function boot({ lessons = { l1: { ...sampleLesson(), id: "l1" } }, settings = {}, db = fakeDb(), caps = {}, hash = "", now = () => NOW, undoMs = 25, extra = {}, prepare = null } = {}) {
   for (const [id, l] of Object.entries(lessons)) db.data.set(`lessons/${id}`, l);
   db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, ...settings, ...(db.data.get("settings/main") ?? {}) });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://example.test/" });
   if (hash) win.location.hash = hash;
+  prepare?.(win);
   await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), ...caps })[n] ?? null }, document: win.document, now, wait: noWait, shrink: async (f) => f, undoMs, ...extra });
   const doc = win.document, $ = (s) => doc.querySelector(s);
   return { win, doc, db, $ };
@@ -129,4 +130,21 @@ test("5: «Vorlesen» bei den Karteikarten verstummt beim Blättern", () => {
 });
 test("5: Karteikarten-Ansicht und gemischte Wiederholung geben «hush» mit (Stimme anhalten)", () => {
   for (const f of ["cards-view.js", "mixed-view.js"]) assert.match(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /hush: \(\) => voice\.stop\(\)/, f);
+});
+
+// ---------- 6: Öffnen einer nicht mehr vorhandenen Lektion stoppt die laufende ----------
+const withSynth = (synth) => (win) => { win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance; };
+test("6: wer eine inzwischen gelöschte Lektion öffnet, hält die laufende Wiedergabe an", async () => {
+  const db = fakeDb(); const synth = fakeSynth(); synth.auto = false;
+  const { $, win } = await boot({ db, settings: { voice: "system" }, prepare: withSynth(synth), lessons: { l1: { ...sampleLesson(), id: "l1" }, l2: { ...sampleLesson(), id: "l2", title: "Zweite Lektion" } } });
+  await openL1($, win);
+  $('[data-act="play"]').click();
+  await waitFor(() => synth.spoken.length > 0);
+  const c0 = synth.cancelled;
+  win.document.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
+  await waitFor(() => $("#quick-open") && !$("#quick-open").hidden);
+  const input = $("#quick-input"); input.value = "Zweite"; input.dispatchEvent(new win.Event("input", { bubbles: true }));
+  db.data.delete("lessons/l2");
+  input.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  await waitFor(() => synth.cancelled > c0, { timeout: 500 });
 });
