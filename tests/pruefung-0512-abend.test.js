@@ -294,3 +294,12 @@ test("Klein: Geräteuhr 30 Minuten vor – ein Eintrag 20 Minuten in Arbeit blei
   assert.equal(effectiveStatus(item, new Date(T + 50 * 60000 + ahead)), "open", "wirklich zu lange: wieder offen");
   assert.equal(effectiveStatus({ status: "working", startedAt: new Date(T).toISOString() }, new Date(T + 50 * 60000)), "open", "ohne createdAt wie bisher");
 });
+
+// Klein: Der Task-Text nannte queueText unter «Schreibe nur in …» und verbot das Schreiben dort im selben Absatz.
+test("Klein: Task-Text – queueText steht nicht unter den Collections, in die der Task schreibt", async () => {
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  const only = text.match(/Schreibe nur in die Collections ([^:]*):/)?.[1] ?? "";
+  assert.doesNotMatch(only.replace(/\(in queueText nur löschen[^)]*\)/, ""), /queueText/);
+  assert.match(text, /in queueText schreibst du nie/);
+});
