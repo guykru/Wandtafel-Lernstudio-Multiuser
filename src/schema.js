@@ -587,5 +587,7 @@ export function validateLesson(raw) {
   if (steps.length > MAX_STEPS) steps = steps.slice(0, MAX_STEPS);
   if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson({ ...base, status: "quick" }), problems }; }
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
-  return { lesson: withSupports({ ...base, steps }, rawSources, newAt), problems };
+  // Veraltete Stellen wandern wie die Belege mit; ein weggefallener oder nicht vorhandener Schritt nimmt seine Stelle mit (Prüfung 5.12.2026, Klein)
+  const outdated = base.outdated.map((x) => ({ ...x, step: newAt.get(x.step) ?? 0 })).filter((x) => x.step >= 1 && x.step <= steps.length);
+  return { lesson: withSupports({ ...base, steps, outdated }, rawSources, newAt), problems };
 }

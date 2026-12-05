@@ -5,7 +5,7 @@ import { createStore, profileOf } from "./store.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
 import { createDictation } from "./ask.js";
-import { effectiveStatus, queueLabel } from "./queue.js";
+import { effectiveStatus, drainStatus, queueLabel } from "./queue.js";
 import { createDrain, joinMessage } from "./queue-drain.js";
 import { createQueueRunner, runText } from "./queue-run.js"; import { createScheduler } from "./task-schedule.js";
 import { createTranslator } from "./i18n.js";
@@ -99,7 +99,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
   const queueCounts = () => {
     const c = { open: 0, working: 0, error: 0, openIds: [], workingIds: [] };
-    for (const q of state.queue) { const st = effectiveStatus(q, now()); if (st === "open") { c.open++; c.openIds.push(q.id); } else if (st === "working") { c.working++; c.workingIds.push(q.id); } else if (st === "error") c.error++; }
+    for (const q of state.queue) { const st = drainStatus(q, now()); if (st === "open") { c.open++; c.openIds.push(q.id); } else if (st === "working") { c.working++; c.workingIds.push(q.id); } else if (st === "error") c.error++; }
     return c;
   };
   // Solange ein Eintrag «in Arbeit» ist, jede Minute neu zeichnen: ein abgebrochener Lauf ändert nichts in der Datenbank, der Eintrag gilt aber nach 45 Minuten wieder als offen.
