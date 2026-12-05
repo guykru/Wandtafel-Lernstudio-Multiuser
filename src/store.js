@@ -304,7 +304,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       }
       const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
       const ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
-      const ids = new Set();
+      const ids = new Set(), stepsOf = new Map(); // stepsOf: Zahl der Schritte je Lektion (begrenzt «seen», Prüfung 5.12. Nachmittag)
       let skipped = 0;
       for (const raw of dump.lessons) {
         if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
@@ -313,7 +313,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (problems.includes("Keine Schritte") || problems.includes("Lektion unbrauchbar")) { skipped++; continue; }
         // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
         await saveLesson({ ...lesson, id: raw.id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
-        ids.add(raw.id);
+        ids.add(raw.id); stepsOf.set(raw.id, lesson.steps.length);
       }
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
       for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
@@ -326,7 +326,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
         // Ohne Kartenstand in der Datei bleibt der eigene (Prüfung 12: eine ältere Sicherung löschte sonst alle Wiederholungstermine).
         if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { const cards = keep(pr).cards ? keep(pr) : keep(await one(`progress/${id}`));
-          await db.doc(`progress/${id}`).set({ lessonId: id, seen: (Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...cards }); withProgress.add(id); }
+          await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...cards }); withProgress.add(id); }
       }
       // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
       for (const id of ids) {
@@ -437,7 +437,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const fresh = await one(`lessons/${lesson.id}`), side = {};
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
       if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
-      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k];
+      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms", "confirmedAt", "changedReason"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k]; // auch das Ergebnis einer Änderungsprüfung (Prüfung 5.12. Nachmittag)
       if (Array.isArray(fresh.sources)) side.sources = supports(fresh.sources); // Belege wandern mit ihrem Schritt
       if (Array.isArray(fresh.outdated)) side.outdated = outdated(fresh.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
       const full = { ...lesson, ...side };
@@ -722,7 +722,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Ein neues verify ersetzt die Schrittbelege früherer Prüfungen: «nicht geprüft» zeigt den letzten Lauf (Nachprüfung N5)
           const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true).map((x) => (q.type === "verify" && Array.isArray(x.supports) ? { ...x, supports: x.supports.filter((k) => !Number.isInteger(k)) } : x));
           const origUrls = new Set(origs.map((x) => x.url).filter(Boolean));
-          const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true }));
+          const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true, ...(q.type === "check" && Array.isArray(x.supports) ? { supports: x.supports.filter((k) => !Number.isInteger(k)) } : {}) })); // check belegt nie Schritte, auch nicht bei einer eigenen Unterlage (Prüfung 5.12. Nachmittag, Klein)
           // refresh «unverändert»: der Beleg ist eine eigene Quelle, keine der Schritte weicht (Prüfer, Befund 4)
           const room = Math.max(fresh2.some(isProof) && q.type !== "refresh" ? 1 : 0, 30 - origs.length), news = [...fresh2.filter(isProof), ...fresh2.filter((x) => !isProof(x))].slice(0, room);
           const nSteps = Array.isArray(fresh.steps) ? fresh.steps.length : 0, tidy = (x) => (Array.isArray(x.supports) ? { ...x, supports: cleanSupports(x.supports, nSteps) } : { ...x }); // vor dem Zusammenlegen bereinigt (Prüfer, Befund 6)

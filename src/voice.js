@@ -216,8 +216,9 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
           if (failed && alive()) await silentRest(lines[i].text);
           next(i + 1);
         };
-        // Frist: grosszügig nach der erwarteten Dauer; in der Pause hält sie an und läuft danach mit dem Rest weiter (Prüfung 5.12. Nachmittag, Mittel 5).
-        let left = Math.max(8000, lines[i].text.length * per * 3 + 5000), armedAt = 0;
+        // Frist: erwartete Dauer × 1,5 + 4 s, mindestens 8 s (Prüfung 5.12. Nachmittag, Klein: ×3 hielt lange Sätze über eine Minute an);
+        // in der Pause hält sie an und läuft danach mit dem Rest weiter (Mittel 5).
+        let left = Math.max(8000, lines[i].text.length * per * 1.5 + 4000), armedAt = 0;
         const arm = () => { armedAt = timer.now(); guard = timer.set(() => { guard = null; if (over || !alive()) return; if (paused) { whilePaused().then(() => { if (!over && alive() && guard === null) { left = 0; arm(); } }); return; } try { synth.cancel(); } catch { /* egal */ } settle(false); }, left); };
         const hold = { pause() { if (over || guard === null) return; timer.clear(guard); guard = null; left = Math.max(0, left - (timer.now() - armedAt)); }, resume() { if (!over && guard === null && alive()) arm(); } };
         holds.add(hold);

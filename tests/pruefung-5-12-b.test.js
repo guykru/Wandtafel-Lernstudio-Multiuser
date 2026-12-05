@@ -85,6 +85,7 @@ test("Strg+Z: in einem Textfeld, mit Umschalt oder ohne gelöschte Lektion bleib
   const { doc, u, key } = mini();
   assert.equal(key(doc.body, { ctrlKey: true }), true, "nichts gelöscht: nicht beansprucht");
   u.start("l1", "A");
+  doc.getElementById("field").value = "Text"; // ein leeres, unberührtes Feld hat nichts rückgängig zu machen (Prüfung 5.12. nachmittags, Klein 8)
   assert.equal(key(doc.getElementById("field"), { ctrlKey: true }), true); assert.equal(u.has("l1"), true, "im Textfeld gilt Strg+Z dem Feld");
   assert.equal(key(doc.body, { ctrlKey: true, shiftKey: true }), true); assert.equal(u.has("l1"), true, "Strg+Umschalt+Z ist Wiederholen");
   assert.equal(key(doc.body, { key: "y", ctrlKey: true }), true); assert.equal(u.has("l1"), true);

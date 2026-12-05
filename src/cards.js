@@ -1,7 +1,8 @@
 // Wiederholen nach Abstand (Modus «Lernen»): nur fällige Karten, nach dem Umdrehen «Gewusst» oder «Nochmals».
 // due: Indizes der fälligen Karten; onRate(index, known) speichert die Bewertung; after: Text für danach (z. B. nächster Termin).
 // onShow(i): die Karte mit Index i steht jetzt vorn (z. B. um ihre Lektion anzuzeigen).
-export function renderReview(el, cards, { due = [], onRate = () => {}, speak, after = "", onDone = () => {}, onShow = () => {} } = {}) {
+// hush(): beendet das Vorlesen; die Karte ruft es beim Umdrehen, Bewerten und Blättern, wenn sie vorgelesen wurde (Prüfung 5.12.2026 nachmittags).
+export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hush = () => {}, after = "", onDone = () => {}, onShow = () => {} } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const list = Array.isArray(cards) ? cards : [];
@@ -20,7 +21,8 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
   if (!queue.length) { finish(); return; }
   started = true;
   el.setAttribute("data-review", "running"); // eine Wiederholung läuft: ein Moduswechsel soll sie nicht abbrechen
-  let back = false;
+  let back = false, spoke = false;
+  const quiet = () => { if (spoke) { spoke = false; hush(); } };
   const card = mk("button", "card"); card.type = "button";
   const face = mk("span"); face.setAttribute("translate", "no"); card.appendChild(face); // nur der Kartentext bleibt unübersetzt, der Vorsatz im aria-label nicht
   const count = mk("span", "count");
@@ -42,6 +44,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     if (back) { compare(); if (nextMsg.textContent && reveal.hidden) nextMsg.textContent = ""; } else { compareBox.hidden = true; }
   };
   const answer = (ok) => {
+    quiet();
     const i = queue.shift();
     const due = onRate(i, ok);
     nextMsg.textContent = ok ? whenBack(due) : ""; // nach «Gewusst»: wann die Karte wiederkommt (Punkt 7b), ohne Bewegung
@@ -50,7 +53,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     if (!queue.length) { finish(); return; }
     show(); card.focus();
   };
-  card.addEventListener("click", () => { back = !back; show(); });
+  card.addEventListener("click", () => { quiet(); back = !back; show(); });
   // Freiwillig: die eigene Antwort zuerst eintippen (aktiver Abruf); nach dem Aufdecken steht sie neben der richtigen.
   const typed = mk("input", "review-answer"); typed.type = "text"; typed.id = "review-answer"; typed.setAttribute("aria-label", "Deine Antwort (freiwillig)"); typed.placeholder = "Deine Antwort (freiwillig)"; typed.autocomplete = "off"; typed.spellcheck = false;
   typed.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); reveal.click(); } });
@@ -68,10 +71,10 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
     const words = new Set(norm(right).split(" "));
     compareBox.replaceChildren(mk("span", "", "Deine Antwort:"), " ", own(...mine.split(/(\s+)/).map((w) => (w.trim() && !words.has(norm(w)) ? mk("mark", "", w) : doc.createTextNode(w)))));
   }
-  const reveal = btn("Antwort zeigen", (ev) => { if (ev?.detail > 1) return; /* Doppelklick auf «Gewusst»: die nächste Antwort bleibt zu (Prüfung 13) */ back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
+  const reveal = btn("Antwort zeigen", (ev) => { if (ev?.detail > 1) return; /* Doppelklick auf «Gewusst»: die nächste Antwort bleibt zu (Prüfung 13) */ quiet(); back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
   const known = btn("Gewusst", (ev) => { if (ev?.detail > 1) return; answer(true); }); /* der zweite Klick eines Doppelklicks auf «Antwort zeigen» zählt nicht (Prüfung 12) */ known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");
   const again = btn("Nochmals", (ev) => { if (ev?.detail > 1) return; answer(false); }); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
-  if (speak) btn("Vorlesen", () => speak({ text: side().text, language: side().language || "de" }));
+  if (speak) btn("Vorlesen", () => { spoke = true; speak({ text: side().text, language: side().language || "de" }); });
   bar.appendChild(count);
   const hint = mk("p", "meta", "Überleg dir die Antwort, dann «Antwort zeigen».");
   const keys = mk("p", "meta review-keys", "Tasten: Leertaste: Antwort zeigen · G: Gewusst · N: Nochmals");
@@ -89,7 +92,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, af
 }
 
 // Karteikarten: umdrehen, blättern, vorlesen. Ohne Bewertung und ohne Zähler für richtig/falsch.
-export function renderCards(el, cards, { speak } = {}) {
+export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const list = Array.isArray(cards) ? cards : [];
@@ -100,7 +103,8 @@ export function renderCards(el, cards, { speak } = {}) {
     el.appendChild(p);
     return;
   }
-  let i = 0, back = false;
+  let i = 0, back = false, spoke = false;
+  const quiet = () => { if (spoke) { spoke = false; hush(); } };
   const card = doc.createElement("button");
   card.type = "button"; card.className = "card";
   const face = doc.createElement("span"); face.setAttribute("translate", "no"); card.appendChild(face); // Inhalt der Lektion; der Vorsatz im aria-label wird übersetzt
@@ -117,10 +121,10 @@ export function renderCards(el, cards, { speak } = {}) {
     if (shown) live.say(back, side(), count.textContent); shown = true; // beim ersten Zeigen nichts ansagen
   };
   const live = announcer(doc); let shown = false;
-  card.addEventListener("click", () => { back = !back; show(); });
-  const prevBtn = mk("Zurück", () => { if (i > 0) { i--; back = false; show(); } });
-  const nextBtn = mk("Weiter", () => { if (i < list.length - 1) { i++; back = false; show(); } });
-  if (speak) mk("Vorlesen", () => speak({ text: side().text, language: side().language || "de" }));
+  card.addEventListener("click", () => { quiet(); back = !back; show(); });
+  const prevBtn = mk("Zurück", () => { if (i > 0) { quiet(); i--; back = false; show(); } });
+  const nextBtn = mk("Weiter", () => { if (i < list.length - 1) { quiet(); i++; back = false; show(); } });
+  if (speak) mk("Vorlesen", () => { spoke = true; speak({ text: side().text, language: side().language || "de" }); });
   bar.appendChild(count);
   el.appendChild(card); el.appendChild(bar); el.appendChild(live.el);
   show();

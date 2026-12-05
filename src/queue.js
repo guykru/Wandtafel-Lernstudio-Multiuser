@@ -15,6 +15,13 @@ export function effectiveStatus(item, now = new Date()) {
   return "open";
 }
 
+// Für «Jetzt abarbeiten»: ein Eintrag «working» mit startedAt in der Zukunft läuft (die Uhr dieses Geräts geht hinter der des Tasks nach).
+// Er sperrt anderswo nicht (effectiveStatus), gilt beim Abarbeiten aber nicht als liegengeblieben: sonst meldete es «Stillstand» (Prüfung 5.12. Nachmittag).
+// Hängt er wirklich, endet das Abarbeiten über die Frist ohne Änderung (queue-drain.js, STUCK).
+export function drainStatus(item, now = new Date()) {
+  return item?.status === "working" && Date.parse(item.startedAt ?? "") > now.getTime() ? "working" : effectiveStatus(item, now);
+}
+
 // auto: läuft der Task automatisch? Standard ist «nur von Hand» (seit 2.12.2026): dann wartet ein Auftrag auf «Jetzt abarbeiten».
 export function queueLabel(item, now = new Date(), auto = false) {
   const s = effectiveStatus(item, now);

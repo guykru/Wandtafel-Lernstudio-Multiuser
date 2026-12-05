@@ -16,7 +16,8 @@ export function classifyInput({ topic, text, url, pdfText } = {}) {
   if (filled > 1) throw { code: "mixed_sources", message: "Nimm eine Quelle auf einmal: Website, Text oder PDF. Leere die anderen Felder." };
   // Eine Adresse allein im Themenfeld ist eine Website.
   const lone = String(topic ?? "").trim();
-  const u = String(url ?? "").trim() || (!filled && /^https?:\/\/\S+$/i.test(lone) ? lone : "");
+  // «www.example.com» ohne https:// ist ebenfalls eine Website (Prüfung 5.12. Nachmittag): mit https:// ergänzt, geprüft wie jede Adresse
+  const u = String(url ?? "").trim() || (!filled && /^https?:\/\/\S+$/i.test(lone) ? lone : !filled && /^www\.[^\s.]+\.\S+$/i.test(lone) ? `https://${lone}` : "");
   if (u) {
     if (!/^https:\/\//i.test(u)) throw { code: "bad_url", message: "Die Adresse muss mit https:// beginnen." };
     if (!publicHttps(u)) throw { code: "bad_url", message: BAD_URL };

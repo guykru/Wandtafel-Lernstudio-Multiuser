@@ -13,6 +13,9 @@ const dayOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDat
 const daysBefore = (d, n) => dayOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n));
 const num = (v, max = 1e10) => (Number.isFinite(v) && v > 0 ? Math.min(max, Math.round(v)) : 0); // gedeckelt: ein manipulierter Speicher verzerrt die Summen nicht beliebig (Prüfer, Befund 6)
 const empty = () => ({ v: 1, days: {}, seen: [] });
+// Gemerkt wird je Lauf: Kennung des Eintrags und des Laufs ("run" des Tasks, sonst der Startzeitpunkt). Frühere Fassungen merkten nur die Kennung.
+const SEEN_RE = /^[\w-]{1,80}(:[\w-]{1,20})?$/;
+const runKey = (q) => `${q.id}:${typeof q.run === "string" && /^[A-Za-z0-9]{1,20}$/.test(q.run) ? q.run : timeOf(q.startedAt) ?? "0"}`;
 const timeOf = (v) => { const t = typeof v === "number" ? v : Date.parse(v); return Number.isFinite(t) ? t : null; };
 
 // Was aus dem Speicher kommt, wird neu aufgebaut: nur bekannte Namen, Stufen und Zahlen (ein fremder Eintrag bringt keinen Text mit).
@@ -34,7 +37,7 @@ function clean(raw) {
     }
     out.days[day] = { fn, task };
   }
-  out.seen = (Array.isArray(raw.seen) ? raw.seen : []).filter((id) => typeof id === "string" && /^[\w-]{1,80}$/.test(id)).slice(-KEEP_IDS);
+  out.seen = (Array.isArray(raw.seen) ? raw.seen : []).filter((id) => typeof id === "string" && SEEN_RE.test(id)).slice(-KEEP_IDS);
   return out;
 }
 
@@ -72,7 +75,8 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
     } catch { /* Zählen darf nie einen Aufruf stören */ }
   }
 
-  // Warteschlange des Recherche-Tasks: jeder erledigte Auftrag zählt genau einmal (gemerkte IDs sind Zufallskennungen, keine Inhalte).
+  // Warteschlange des Recherche-Tasks: jeder Lauf zählt genau einmal, erledigt oder gescheitert, auch ein zweiter nach «Nochmals versuchen»
+  // (Prüfung 5.12. Nachmittag). Ein Fehler ohne Lauf (kein run, kein startedAt) zählt nicht. Gemerkt werden nur Zufallskennungen, keine Inhalte.
   function recordQueue(list) {
     try {
       if (!Array.isArray(list)) return;
@@ -81,8 +85,11 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
       const cut = daysBefore(now(), KEEP_DAYS - 1);
       let changed = false;
       for (const q of list) {
-        if (q?.status !== "done" || typeof q.id !== "string" || !/^[\w-]{1,80}$/.test(q.id) || seen.has(q.id)) continue;
-        seen.add(q.id); data.seen.push(q.id); changed = true;
+        if (!["done", "error"].includes(q?.status) || typeof q.id !== "string" || !/^[\w-]{1,80}$/.test(q.id)) continue;
+        if (q.status === "error" && !q.run && timeOf(q.startedAt) === null) continue; // nie gelaufen
+        const key = runKey(q);
+        if (seen.has(key) || seen.has(q.id)) continue; // nur die Kennung: von einer früheren Fassung schon gezählt (auch wenn der Eintrag inzwischen «error» ist; Prüfer)
+        seen.add(key); data.seen.push(key); changed = true;
         const start = timeOf(q.startedAt), end = timeOf(q.finishedAt);
         const day = end !== null ? dayOf(new Date(end)) : dayOf(now());
         if (day < cut) continue; // zu alt für die Anzeige
