@@ -40,3 +40,16 @@ test("K3: Abzweigungen kommen nie aus einer Modell-Antwort", async () => {
   assert.equal(lesson.steps.length, 5);
   assert.ok(lesson.steps.every((st) => !st.branch), "kein Schritt ist eine Abzweigung");
 });
+
+// ---------- K4: saveEdit behält, was eine Änderungsprüfung inzwischen geschrieben hat ----------
+test("K4: saveEdit übernimmt confirmedAt und changedReason aus dem frisch gelesenen Stand", async () => {
+  const db = fakeDb(), s = createStore(db, { now: () => new Date("2026-12-05T10:00:00Z") });
+  const opened = { ...sampleLesson(), id: "l1" };
+  const reason = { at: "2026-12-05", asOf: opened.asOf, changed: [{ url: "", claim: "Alte Angabe", finding: "Neue Version" }] };
+  db.data.set("lessons/l1", { ...opened, confirmedAt: "2026-12-05", changedReason: reason });
+  await s.saveEdit({ ...opened, title: "Neu" });
+  const l = db.data.get("lessons/l1");
+  assert.equal(l.title, "Neu");
+  assert.equal(l.confirmedAt, "2026-12-05");
+  assert.deepEqual(l.changedReason, reason);
+});

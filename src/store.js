@@ -437,7 +437,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const fresh = await one(`lessons/${lesson.id}`), side = {};
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
       if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
-      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k];
+      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms", "confirmedAt", "changedReason"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k]; // auch das Ergebnis einer Änderungsprüfung (Prüfung 5.12. Nachmittag)
       if (Array.isArray(fresh.sources)) side.sources = supports(fresh.sources); // Belege wandern mit ihrem Schritt
       if (Array.isArray(fresh.outdated)) side.outdated = outdated(fresh.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
       const full = { ...lesson, ...side };
