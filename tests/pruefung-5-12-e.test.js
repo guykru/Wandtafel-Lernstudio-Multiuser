@@ -236,3 +236,37 @@ test("8: hat man im Feld schon getippt, gehört Strg+Z dem Feld", async () => {
   t.dispatchEvent(ev);
   assert.equal(ev.defaultPrevented, false);
 });
+
+// ---------- 9: Tafelbild mit vielen verschachtelten Rahmen ----------
+import { layoutScene, renderScene, BOARD, estWidth } from "../src/scene.js";
+import { makeSvg } from "./dom.js";
+const nested = (n, inner) => ({ elements: [...Array.from({ length: n }, (_, k) => ({ type: "group", id: "g" + k, col: 0, row: 0, colSpan: 1, rowSpan: 1, label: "Rahmen Nummer " + k })), inner] });
+test("9: 3 bis 5 gleich grosse verschachtelte Rahmen lassen Kästen und Symbolen eine Mindesthöhe", () => {
+  for (const n of [3, 4, 5]) {
+    const box = layoutScene(nested(n, { type: "box", id: "x", col: 0, row: 0, label: "Kasten" })).boxes.find((b) => b.id === "x");
+    assert.ok(box.h >= 30, `${n} Rahmen: Kasten ${box.h} px`);
+    const ico = layoutScene(nested(n, { type: "icon", id: "x", col: 0, row: 0, icon: "server", label: "Server" })).boxes.find((b) => b.id === "x");
+    assert.ok(ico.h >= 50, `${n} Rahmen: Symbol ${ico.h} px`);
+  }
+});
+test("9: ein Symbol wird nie gespiegelt (keine negative Skalierung)", () => {
+  for (const n of [3, 4, 5]) {
+    const svg = makeSvg(makeDom());
+    renderScene(svg, nested(n, { type: "icon", id: "x", col: 0, row: 0, icon: "server", label: "Server" }));
+    const t = svg.querySelector('[data-el="x"] .icon')?.getAttribute("transform") ?? "";
+    const k = Number(/scale\(([-\d.e]+)\)/.exec(t)?.[1]);
+    assert.ok(k > 0, `${n} Rahmen: ${t}`);
+  }
+});
+test("9: eine Rahmenbeschriftung steht nie ausserhalb der Tafel", () => {
+  const els = [{ type: "group", id: "g0", col: 4, row: 1, colSpan: 1, rowSpan: 1, label: "Rahmen mit Titel 0" }, { type: "group", id: "g1", col: 4, row: 1, colSpan: 2, rowSpan: 1, label: "Rahmen mit Titel 1" },
+    { type: "group", id: "g2", col: 5, row: 1, colSpan: 1, rowSpan: 2, label: "Rahmen mit Titel 2" }, { type: "group", id: "g3", col: 5, row: 2, colSpan: 1, rowSpan: 2, label: "Rahmen mit Titel 3" },
+    { type: "group", id: "g4", col: 1, row: 1, colSpan: 4, rowSpan: 1, label: "Rahmen mit Titel 4" }, { type: "box", id: "b0", col: 5, row: 3, label: "Kasten 0" }];
+  for (const b of layoutScene({ elements: els }).boxes.filter((x) => x.type === "group" && x.title.text)) {
+    assert.ok(b.title.x >= 0 && b.title.x + estWidth(b.title.text) * 20 / 24 * 0.8 <= BOARD.w, `${b.id}: x ${b.title.x}, «${b.title.text}»`);
+    assert.ok(b.title.x + 4 <= b.x + b.w, `${b.id}: im eigenen Rahmen`);
+  }
+  const svg = makeSvg(makeDom()); renderScene(svg, { elements: els });
+  const g2 = svg.querySelector('[data-el="g2"]');
+  assert.equal(g2.querySelector("title")?.textContent, "Rahmen mit Titel 2", "ohne Platz: der Name steht im Tooltip");
+});
