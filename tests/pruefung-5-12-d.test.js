@@ -108,3 +108,27 @@ test("K7: gescheiterte Läufe und zweite Läufe nach «Nochmals versuchen» zäh
   assert.deepEqual(t.byType, { research: 2 });
   assert.ok(!m.get(USAGE_KEY).includes("nie gelaufen"), "keine Inhalte im Speicher");
 });
+
+// ---------- K8: Geräteuhr hinter der Task-Uhr: ein startedAt in der Zukunft führt nicht zu «Stillstand» ----------
+test("K8: Abarbeiten meldet keinen Stillstand, wenn startedAt des laufenden Auftrags 40 Minuten in der Zukunft liegt", async (t) => {
+  const pending = []; const orig = globalThis.setTimeout, origClear = globalThis.clearTimeout;
+  globalThis.setTimeout = function (fn, ms, ...a) { if (ms >= 1000) { const h = { fn, unref() {} }; pending.push(h); return h; } return orig(fn, ms, ...a); };
+  globalThis.clearTimeout = function (h) { const i = pending.indexOf(h); if (i >= 0) { pending.splice(i, 1); return; } return origClear(h); };
+  t.after(() => { globalThis.setTimeout = orig; globalThis.clearTimeout = origClear; });
+  let clock = NOW.getTime();
+  const db = fakeDb();
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "open", createdAt: "2026-12-05T09:00:00.000Z" });
+  const mcp = { callTool: async () => ({ payload: {} }) };
+  const { $ } = await boot({ db, settings: { queueTask: "trig_01SsHqvTyHF6WwJgvdBoimss" }, caps: { mcp }, now: () => new Date(clock) });
+  await waitFor(() => $('[data-act="run-queue"]') && !$('[data-act="run-queue"]').hidden);
+  $('[data-act="run-queue"]').click();
+  await waitFor(() => /Arbeitet ab/.test($("#queue-msg").textContent));
+  await db.doc("queue/q1").set({ ...db.data.get("queue/q1"), status: "working", startedAt: new Date(clock + 40 * 60000).toISOString(), run: "abcd1234" });
+  for (let m = 0; m < 14; m++) {
+    clock += 60000;
+    const due = pending.splice(0); for (const h of due) h.fn();
+    await new Promise((r) => orig(r, 5));
+  }
+  assert.doesNotMatch($("#queue-msg").textContent, /nichts abgearbeitet/);
+  assert.match($("#queue-msg").textContent, /Arbeitet ab/);
+});
