@@ -316,7 +316,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
-  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, refocus: () => view.focus({ preventScroll: true }), onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => !n.closest("[hidden]")); (vis(`#lesson-list button[data-id="${id}"]`) ?? vis(`svg.map [data-id="${id}"]`))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
+  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, refocus: () => view.focus({ preventScroll: true }), onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => n.getAttribute("data-id") === id && !n.closest("[hidden]")); (vis("#lesson-list button[data-id]") ?? vis("svg.map [data-id]"))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if (where() !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node);
@@ -345,7 +345,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
     if (mine !== opening) return;
-    if (!lesson) { state.current = null; if (win.location.hash === "#lektion") showLesson(); return; }
+    if (!lesson) { stopCurrent(); state.current = null; if (win.location.hash === "#lektion") showLesson(); return; } // weg: die laufende verstummt trotzdem
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
     if (mine !== opening) return;

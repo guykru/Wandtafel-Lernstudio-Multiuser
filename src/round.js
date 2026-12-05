@@ -42,9 +42,11 @@ const summary = (tasks) => {
 // ctx: { h, doc, view, store, state, now, openLesson, translator }. onExit(): zurück zur Wandtafel.
 export function showRound(ctx, tasks, { onExit }) {
   const { h, view, store, now } = ctx;
-  let at = -1, started = 0, doneCount = 0, endedEarly = false;
+  let at = -1, started = 0, endedEarly = false;
+  // Erledigte Aufgaben, nicht Handlungen: «Nochmals» und die Wiederholung derselben Karte zählen einmal, ebenso mehrfaches «Fertig» einer Tafel (Prüfung 5.12.2026 nachmittags)
+  const done = new Set(), mark = (t) => done.add(t.of ?? t);
   // Ergebnis bei der Lektion speichern, damit die nächste Runde Übersehenes gezielt wiederholt (ohne Speicher: nur für diese Runde)
-  const keep = (lessonId, kind, data) => { doneCount++; ctx.changeExtras?.(lessonId, (x) => setDrill(x, kind, data, now()))?.catch?.(() => {}); };
+  const keep = (t, kind, data) => { mark(t); ctx.changeExtras?.(t.lesson.id, (x) => setDrill(x, kind, data, now()))?.catch?.(() => {}); };
   const dots = h("div", { class: "round-dots", "aria-hidden": "true" });
   const bar = h("progress", { max: String(tasks.length), value: "0", "aria-label": "Fortschritt der Runde" });
   const where = h("p", { class: "meta" }), stage = h("div", { class: "round-stage" }), msg = h("p", { class: "msg", role: "status" }), foot = h("div", { class: "controls" });
@@ -71,8 +73,8 @@ export function showRound(ctx, tasks, { onExit }) {
       const s = Math.max(0, Math.round((now().getTime() - started) / 1000));
       where.textContent = "Abschluss";
       const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-      if (endedEarly) stage.replaceChildren(h("p", { class: "hand round-big", text: `Beendet nach ${mmss} · ${Math.min(doneCount, endTotal || total())} von ${endTotal || total()} erledigt` }), h("p", { class: "meta", text: "Was du nicht mehr gemacht hast, bleibt fällig und kommt in einer nächsten Runde wieder." }));
-      else stage.replaceChildren(...(doneCount ? [h("p", { class: "hand round-big", text: `Fertig nach ${mmss}` }), h("p", { class: "meta", text: "Was du nochmals wolltest oder übersehen hast, kommt in einer nächsten Runde wieder." })]
+      if (endedEarly) stage.replaceChildren(h("p", { class: "hand round-big", text: `Beendet nach ${mmss} · ${Math.min(done.size, endTotal || total())} von ${endTotal || total()} erledigt` }), h("p", { class: "meta", text: "Was du nicht mehr gemacht hast, bleibt fällig und kommt in einer nächsten Runde wieder." }));
+      else stage.replaceChildren(...(done.size ? [h("p", { class: "hand round-big", text: `Fertig nach ${mmss}` }), h("p", { class: "meta", text: "Was du nochmals wolltest oder übersehen hast, kommt in einer nächsten Runde wieder." })]
         : [h("p", { class: "hand round-big", text: "Alles übersprungen." }), h("p", { class: "meta", text: "Die Aufgaben bleiben fällig und kommen in der nächsten Runde wieder." })]));
       foot.replaceChildren(btn("Zur Wandtafel", "round-exit", (ev) => { if (ev?.detail > 1) return; onExit(); }, true)); // der zweite Klick eines Doppelklicks verlässt den Abschluss nicht (Prüfung 15)
       foot.querySelector("button")?.focus?.();
@@ -84,24 +86,24 @@ export function showRound(ctx, tasks, { onExit }) {
       const k = tasks.slice(0, at + 1).filter((x) => x.kind === "card").length, total = tasks.filter((x) => x.kind === "card").length;
       where.replaceChildren(h("span", { text: `Karte ${k} von ${total}` }), " · ", h("span", { translate: "no", text: t.title }));
       const back = h("p", { class: "answer", translate: "no", text: side(t.card.back) }); back.hidden = true;
-      const rate = async (known) => { if (rating) return; rating = true; skip.setAttribute("aria-disabled", "true"); doneCount++; const back = !known && !t.again; if (back) tasks.splice(lastCard() + 1, 0, { ...t, again: true }); /* einmal je Karte und Runde (Prüfer, Befund 7) */ try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } if (endedEarly) return; /* inzwischen beendet (Escape): der Abschluss bleibt */ next(); if (back) msg.textContent = "Nochmals: Die Karte kommt in dieser Runde wieder."; }; // «Nochmals»: nach den übrigen Karten dieser Runde nochmals (Punkt 7c)
+      const rate = async (known) => { if (rating) return; rating = true; skip.setAttribute("aria-disabled", "true"); mark(t); const back = !known && !t.again; if (back) tasks.splice(lastCard() + 1, 0, { ...t, again: true, of: t.of ?? t }); /* einmal je Karte und Runde (Prüfer, Befund 7) */ try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } if (endedEarly) return; /* inzwischen beendet (Escape): der Abschluss bleibt */ next(); if (back) msg.textContent = "Nochmals: Die Karte kommt in dieser Runde wieder."; }; // «Nochmals»: nach den übrigen Karten dieser Runde nochmals (Punkt 7c)
       const flip = btn("Umdrehen", "round-flip", (ev) => { if (ev?.detail > 1) return; back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", (ev) => { if (!(ev?.detail > 1)) rate(true); }, true), btn("Nochmals", "round-again", (ev) => { if (!(ev?.detail > 1)) rate(false); })); /* Doppelklick auf «Umdrehen» bewertet nicht */ foot.querySelector("button")?.focus?.(); }, true);
       stage.replaceChildren(h("p", { class: "hand round-big", translate: "no", text: side(t.card.front) }), back);
       foot.replaceChildren(flip, skip);
     } else if (t.kind === "rebuild") {
       where.replaceChildren(h("span", { text: "Tafel aufbauen" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
       const done = btn("Erledigt, weiter", "round-next", once(next), true); done.hidden = true;
-      renderRebuild(stage, ctx, t.lesson, { startStep: t.step ?? null, goStep: (i) => ctx.openLesson(t.lesson.id, { startAt: i, play: true }), onDone: (r) => { done.hidden = false; if (r) keep(t.lesson.id, "rebuild", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }); } });
+      renderRebuild(stage, ctx, t.lesson, { startStep: t.step ?? null, goStep: (i) => ctx.openLesson(t.lesson.id, { startAt: i, play: true }), onDone: (r) => { done.hidden = false; if (r) keep(t, "rebuild", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }); } });
       foot.replaceChildren(done, skip);
     } else if (t.kind === "incident") {
       where.replaceChildren(h("span", { text: "Störfall" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
       const done = btn("Erledigt, weiter", "round-next", once(next), true); done.hidden = true;
-      renderIncident(stage, ctx, t.lesson, t.inc, { onDone: (r) => { done.hidden = false; if (r) keep(t.lesson.id, "incident", r); } });
+      renderIncident(stage, ctx, t.lesson, t.inc, { onDone: (r) => { done.hidden = false; if (r) keep(t, "incident", r); } });
       foot.replaceChildren(done, skip);
     } else {
       where.replaceChildren(h("span", { text: "Fehlersuche" }), " · ", h("span", { translate: "no", text: t.lesson.title }));
       renderTrouble(stage, [t.pitfall]);
-      foot.replaceChildren(btn("Erledigt, weiter", "round-next", once(() => { doneCount++; next(); }), true), skip);
+      foot.replaceChildren(btn("Erledigt, weiter", "round-next", once(() => { mark(t); next(); }), true), skip);
     }
     foot.appendChild(h("button", { type: "button", "data-act": "round-end", class: "round-end", text: "Runde beenden", "aria-keyshortcuts": "Escape", onclick: once(endNow) }));
     (stage.querySelector("button") ?? foot.querySelector("button"))?.focus?.();

@@ -357,7 +357,7 @@ export function showLesson(ctx) {
       if (busyOf()) { say(busyOf() === "image" ? "Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist." : "Die Lektion wird gerade neu erzeugt. Füg das Bild danach hinzu."); return; }
       if (!picked.length) { say("Wähl zuerst ein Bild aus."); return; }
       const send = canSendImages && !hold.checked; // der Haken zählt in dem Moment, in dem du klickst
-      adding = true; addBtn.disabled = true;
+      adding = true; addBtn.setAttribute("aria-disabled", "true"); // behält den Fokus; «adding» sperrt
       let uploaded = null;
       const mark = { kind: "image" }; busy.set(cur.id, mark); // solange das Bild bei Claude ist, startet «Neu erzeugen» nicht
       try {
@@ -376,7 +376,7 @@ export function showLesson(ctx) {
       } catch (e) {
         if (uploaded) await deleteImages(assets, [uploaded]);
         if (e?.code !== "left" && onLesson(cur)) say(messageOf(e));
-      } finally { adding = false; addBtn.disabled = false; release(mark); }
+      } finally { adding = false; addBtn.setAttribute("aria-disabled", "false"); release(mark); }
     });
     addBox = h("div", { class: "newtopic" }, h("label", { for: "add-image-file", text: "Bild wählen" }), file,
       h("label", { class: "check" }, hold, "nicht an Claude senden"), h("div", { class: "controls" }, addBtn),

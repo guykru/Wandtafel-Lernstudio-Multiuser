@@ -188,7 +188,7 @@ test("«Abbrechen» in der Rückfrage für alle hebt die Auswahl wieder auf", ()
 test("während die Sicherung läuft, ist «Ohne Sicherung fortfahren» gesperrt; nach «Abbrechen» kommt keine Rückfrage mehr", async () => {
   let done; const { btn, box, bulk, $ } = setupAll({ backup: () => new Promise((r) => { done = r; }) });
   btn.click(); $('[data-act="delete-all-backup"]').click();
-  assert.equal($('[data-act="delete-all-skip"]').disabled, true);
+  assert.equal($('[data-act="delete-all-skip"]').getAttribute("aria-disabled"), "true"); // aria-disabled statt disabled (Prüfung 5.12. nachmittags, Klein 12)
   $('[data-act="delete-cancel"]').click();
   done(["Sicherung mit 3 Lektionen übergeben."]); await tick(); await tick();
   assert.equal($('[data-act="delete-confirm"]'), null);

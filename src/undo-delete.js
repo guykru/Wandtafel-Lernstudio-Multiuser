@@ -12,7 +12,13 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
   const drop = (id) => { const p = pending.get(id); if (!p) return null; pending.delete(id); p.band.remove(); return p; };
   const undo = (id) => { const p = pending.get(id); if (!p || p.busy) return; const had = p.band.contains(doc?.activeElement); drop(id); timers.clear(p.timer); after(had, onChange(id)); };
   // Strg+Z oder Cmd+Z (Entscheid Guy, 5.12.2026): holt die zuletzt gelöschte Lektion zurück. In einem Textfeld gilt die Taste dem Feld; Umschalt+Z ist Wiederholen.
-  const editable = (t) => !!t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']");
+  // Ein leeres Feld, in das seit dem Fokus nicht getippt wurde, hat nichts rückgängig zu machen: dort gilt die Taste der Lektion
+  // (nach dem Löschen der letzten Lektion steht der Fokus im Themenfeld; Prüfung 5.12.2026 nachmittags).
+  const typed = new WeakSet();
+  doc?.addEventListener("input", (ev) => { if (ev.target) typed.add(ev.target); }, true);
+  doc?.addEventListener("focusin", (ev) => { if (ev.target) typed.delete(ev.target); }, true);
+  const fresh = (t) => t?.matches?.("input, textarea") && t.value === "" && !typed.has(t);
+  const editable = (t) => !!t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']") && !fresh(t);
   doc?.addEventListener("keydown", (ev) => {
     if (ev.defaultPrevented || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey || String(ev.key).toLowerCase() !== "z" || editable(ev.target)) return;
     const last = [...pending.entries()].filter(([, p]) => !p.busy).at(-1);
@@ -29,13 +35,14 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
   }
   return {
     has: (id) => pending.has(id),
-    cancel(id) { const p = drop(id); if (!p) return false; timers.clear(p.timer); onChange(); return true; },
+    // Läuft das Löschen schon (busy), ist es zu spät: nichts melden, als bliebe die Lektion (Prüfung 5.12.2026 nachmittags)
+    cancel(id) { if (pending.get(id)?.busy) return false; const p = drop(id); if (!p) return false; timers.clear(p.timer); onChange(); return true; },
     // Alle vorgemerkten Lektionen bleiben (vor dem Einspielen einer Sicherung).
-    cancelAll() { const ids = [...pending.keys()]; for (const id of ids) { const p = drop(id); if (p) timers.clear(p.timer); } if (ids.length) onChange(); },
+    cancelAll() { const ids = [...pending.entries()].filter(([, p]) => !p.busy).map(([id]) => id); for (const id of ids) { const p = drop(id); if (p) timers.clear(p.timer); } if (ids.length) onChange(); },
     start(id, title) {
       if (pending.has(id)) return;
       const name = String(title ?? "Lektion");
-      const band = h("div", { class: "band undo-band", role: "status" }, h("span", { class: "undo-title", translate: "no", text: `«${name}»` }), h("span", { text: " gelöscht. " }),
+      const band = h("div", { class: "band undo-band", role: "status" }, h("span", { text: "«" }), h("span", { class: "undo-title", translate: "no", text: name }), h("span", { text: "»" }) /* Anführungszeichen übersetzbar (“”), der Titel nicht */, h("span", { text: " gelöscht. " }),
         h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", title: "Rückgängig (Strg+Z oder Cmd+Z)", "aria-keyshortcuts": "Control+Z Meta+Z", onclick: (ev) => { if (ev.detail > 1) return; undo(id); } }));
       const entry = { band, timer: timers.set(() => commit(id, name), ms) };
       pending.set(id, entry);

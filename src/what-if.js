@@ -87,14 +87,14 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
   let res = null, phase = "predict";
   const boardBox = h("div", { class: "what-if-board" }), side = h("div", { class: "what-if-side" });
   const back = () => elementNode(svg, id);
-  const note = h("div", { class: "note what-if" }, h("p", { class: "hand", translate: "no", text: `Was wäre, wenn «${label}» ausfällt?` }), h("div", { class: "what-if-grid" }, boardBox, side));
+  const note = h("div", { class: "note what-if" }, h("p", { class: "hand" }, h("span", { text: "Was wäre, wenn" }), " ", h("span", { text: "«" }), h("span", { translate: "no", text: label }), h("span", { text: "» ausfällt?" })) /* übersetzbar, der Name nicht */, h("div", { class: "what-if-grid" }, boardBox, side));
   // Zwischenspeicher: hält auch die laufende Anfrage (ein Doppelklick fragt nur einmal); eine neue Fassung der Lektion fragt neu.
   const cache = (state.whatIf ??= new Map()), key = `${cur.id}|${ctx.signature?.(lesson) ?? ""}|${stepIndex}|${id}`;
   if (!cache.has(key)) cache.set(key, whatIf(sample, { lesson, stepIndex, elements, id, language: languageOf(lesson), clear: clearMode() }).catch((e) => { cache.delete(key); throw e; }));
   const job = cache.get(key); // diese Notiz behält ihre Anfrage, auch wenn ein Fehler sie schon aus dem Speicher genommen hat
   job.catch(() => {}); // ein Fehler erscheint erst beim Auflösen
   applyWhatIf(svg, { down: id, affected: [] }, []); // die grosse Tafel zeigt erst den Ausfall, die Folgen nach dem Auflösen
-  const toggle = (k) => { if (phase !== "predict") return; if (picked.has(k)) picked.delete(k); else picked.add(k); draw(); boardBox.querySelector(`[data-el="${k}"]`)?.focus?.(); };
+  const toggle = (k) => { if (phase !== "predict") return; if (picked.has(k)) picked.delete(k); else picked.add(k); draw(); elementNode(boardBox, k)?.focus?.(); }; // ohne Selektor: eine id mit " wirft nicht
   function draw() {
     const mini = miniBoard(doc, { elements }, tr("Tafel zum Ausfall"));
     elementNode(mini, id)?.classList.add("what-down");
@@ -128,8 +128,9 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
     const head = guessed ? (total ? `${got} von ${total} erkannt` : picked.size ? "Laut Claude ist kein anderer Kasten betroffen." : "Richtig: kein anderer Kasten ist betroffen.")
       : total ? `Betroffen: ${total} ${total === 1 ? "Kasten" : "Kästen"}` : "Kein anderer Kasten ist betroffen.";
     const card = ctx.changeExtras ? h("button", { type: "button", "data-act": "what-if-card", text: "Als Karteikarte merken", onclick: async () => {
-      card.disabled = true;
-      try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], languageOf(lesson) === "en" ? `What if «${label}» fails?` : `Was wäre, wenn «${label}» ausfällt?`, res.text)); card.textContent = "Karte gespeichert"; } catch (e) { card.disabled = false; out.textContent = messageOf(e); }
+      if (card.getAttribute("aria-disabled") === "true") return;
+      card.setAttribute("aria-disabled", "true"); // behält den Fokus
+      try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], languageOf(lesson) === "en" ? `What if “${label}” fails?` : `Was wäre, wenn «${label}» ausfällt?`, res.text)); card.textContent = "Karte gespeichert"; } catch (e) { card.setAttribute("aria-disabled", "false"); out.textContent = messageOf(e); }
     } }) : null;
     const out = h("p", { class: "msg", role: "status" });
     side.replaceChildren(...[h("p", { class: "hand", text: head }),

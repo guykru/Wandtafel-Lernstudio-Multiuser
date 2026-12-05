@@ -4,7 +4,8 @@
 export function compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open = false }) {
   const btn = h("button", { type: "button", class: "primary", "data-act": "new-lesson", "aria-controls": form.id, text: "Neue Lektion" });
   const set = (on) => { form.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false"); };
-  btn.addEventListener("click", () => { set(form.hidden); if (!form.hidden) topic.focus?.(); });
+  // Der zweite Klick eines Doppelklicks schliesst nicht wieder (der Fokus stünde sonst im verborgenen Feld); schliesst die Eingabe mit dem Fokus darin, geht er zum Knopf.
+  btn.addEventListener("click", (ev) => { if (ev?.detail > 1) return; const inForm = form.contains(btn.ownerDocument?.activeElement); set(form.hidden); if (!form.hidden) topic.focus?.(); else if (inForm) btn.focus?.(); });
   set(open);
   mapTools.prepend(btn);
   // «Heute» als nummerierte Reihenfolge: zuerst die fälligen Karten, dann Weiterlernen (Paket B, Variante A).

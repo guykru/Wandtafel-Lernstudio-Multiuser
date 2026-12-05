@@ -53,7 +53,8 @@ export function parseExplainBoard(text, elements) {
   return relations.length ? { relations, tip: typeof p.tip === "string" ? flat(p.tip).trim().slice(0, 240) : "" } : null;
 }
 
-export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone = null } = {}) {
+// pause(): hält die Wiedergabe der Lektion an, bevor das Mikrofon zuhört (wie bei «Fragen»; Prüfung 5.12.2026 nachmittags).
+export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone = null, pause = () => {} } = {}) {
   const { h, doc, dictation, setDictTarget, sample } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
   const steps = rebuildSteps(lesson);
   if (!steps.length) { el.replaceChildren(h("p", { class: "meta", text: "Dafür braucht ein Schritt mindestens drei Kästen auf der Tafel." })); return; }
@@ -66,7 +67,7 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     if (dictation.listening) { dictation.stop(); return; }
     // Das Diktat schreibt in dieses Feld, bis ein anderes Mikrofon es wieder für sich nimmt.
     setDictTarget?.({ text: (t) => { input.value = t; done = false; feedback = null; update(); }, state: (st) => { mic.textContent = st === "listening" ? "Stopp" : "Mikrofon"; mic.hidden = !dictation.available; } });
-    dictation.start();
+    pause(); dictation.start();
   });
   input.addEventListener("input", () => { done = false; feedback = null; update(); });
   const pick = (i) => {
