@@ -152,3 +152,62 @@ test("Kreide fährt den Bogen in Teilstrecken nach", async () => {
   assert.ok(seen.some(([x, y]) => Math.hypot(x - mid.x, y - mid.y) < 40), "kommt an der Mitte des Bogens vorbei");
   assert.deepEqual(seen.at(-1), [a.x2, a.y2], "endet am Pfeilende");
 });
+
+// ---------- Unabhängige Prüfung (5.12.2026): Befunde, je mit Test ----------
+const css = () => readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+test("Prüfer 1: ein Bogen wird nie zur gefüllten Fläche (Störfall, Zustand)", () => {
+  assert.match(css(), /svg\.board \.el-arrow \.stroke\s*\{[^}]*fill:\s*none\s*!important/);
+});
+test("Prüfer 2: Tafelgrund der Pfeilbeschriftung gewinnt gegen text.halo", () => {
+  const s = css(), at = s.indexOf("svg.board .el-arrow-label text.halo"), halo = s.indexOf("svg.board text.halo {");
+  assert.ok(at > 0, "eigene Regel mit .halo (höhere Spezifität)"); assert.ok(at > halo, "steht nach text.halo");
+  assert.match(s.slice(at, s.indexOf("}", at)), /stroke:\s*var\(--surface\)[^}]*stroke-width:\s*6px/);
+});
+test("Prüfer 3: Paket wandert gleichmässig (linear), hält an den Zwischenpunkten nicht an", () => {
+  assert.match(css(), /svg\.board \.packet \{[^}]*animation: packet \.9s linear both/);
+});
+test("Prüfer 4: Kreide folgt dem Bogen nach Weglänge, Dauer nach Bogenlänge, Winkel nach der Anfangsrichtung", async () => {
+  const sc = { elements: [bx("a", 1, 0), bx("b", 1, 1), bx("c", 1, 2), bx("d", 1, 3), arr("ad", "a", "d")] };
+  const win = makeDom(), svg = makeSvg(win); renderScene(svg, sc); revealAll(svg);
+  const ptr = win.document.createElementNS("http://www.w3.org/2000/svg", "g"); ptr.setAttribute("class", "pointer"); svg.appendChild(ptr);
+  const a = arrow(layoutScene(sc), "ad"); assert.ok(a.qx !== undefined, "Voraussetzung: Bogen");
+  const m = createMotion({ svg, textEl: win.document.createElement("div") });
+  m.prepare({ lines: [], byId: new Map(), tints: new Map() }, "story", new Map());
+  const seen = []; const watch = new win.MutationObserver(() => { const r = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(ptr.style.transform); if (r) seen.push(r.slice(1).map(Number)); });
+  watch.observe(ptr, { attributes: true, attributeFilter: ["style"] });
+  m.pointer("d", { arrow: "ad", rest: 5000 });
+  const deg = Number(ptr.querySelector("rect.chalk").getAttribute("data-deg"));
+  await new Promise((r) => setTimeout(r, 1400)); watch.disconnect(); m.stop();
+  const path = seen.slice(seen.findIndex(([x, y]) => x === a.x1 && y === a.y1));
+  const steps = path.slice(1).map(([x, y], i) => Math.hypot(x - path[i][0], y - path[i][1])).filter((d) => d > 0.5);
+  assert.ok(steps.length >= 6, `Teilstrecken: ${steps.length}`);
+  assert.ok(Math.max(...steps) / Math.min(...steps) < 1.3, `gleich lange Teilstrecken: ${steps.map((d) => d.toFixed(0)).join(", ")}`);
+  // Anfangsrichtung: Die Kreide liegt hinter der Spitze, gegen die Tangente am Anfang (nicht gegen die Sehne)
+  const p = arrowPoint(a, 0.02), back = Math.atan2(a.y1 - p.y, a.x1 - p.x) * 180 / Math.PI;
+  const norm = (x) => ((x % 360) + 360) % 360, diff = Math.abs(((norm(deg) - norm(back) + 540) % 360) - 180);
+  assert.ok(Math.abs(diff - 35) < 2, `35° neben der Anfangsrichtung: ${deg} gegen ${back.toFixed(0)}`);
+});
+test("Prüfer 4: Dauer des Strichs nach Bogenlänge", () => {
+  const sc = { elements: [bx("a", 1, 0), bx("b", 1, 1), bx("c", 1, 2), bx("d", 1, 3), arr("ad", "a", "d")] };
+  const win = makeDom(), svg = makeSvg(win); renderScene(svg, sc);
+  const m = createMotion({ svg, textEl: win.document.createElement("div") });
+  const plan = { lines: [{ links: [] }], byId: new Map([["ad", { type: "arrow" }]]), tints: new Map() };
+  m.prepare(plan, "story", new Map());
+  m.appeared(["ad"], { k: 0, w: -1, rest: 6000 });
+  const g = svg.querySelector('[data-el="ad"]'), total = ["--draw-wait", "--draw-ms"].reduce((s, k) => s + Number.parseFloat(g.style.getPropertyValue(k)), 0);
+  const a = arrow(layoutScene(sc), "ad"), L = pts(a, 200).slice(1).reduce((s, p, i, all) => s + dist(p, i ? all[i - 1] : { x: a.x1, y: a.y1 }), 0);
+  assert.equal(total, Math.round(Math.min(900, Math.max(300, 220 + L * 1.1))));
+});
+test("Prüfer 5: auch um hohe Kästen herum ein Bogen; findet sich keiner, liegt die Beschriftung nicht auf einem Kasten", () => {
+  const hoch = { elements: [bx("a", 0, 1, { colSpan: 2 }), bx("b", 4, 1, { colSpan: 2 }), bx("c", 2, 0, { rowSpan: 3 }), arr("ab", "a", "b", "repliziert")] };
+  const l = layoutScene(hoch), a = arrow(l, "ab"), c = box(l, "c");
+  for (const p of pts(a)) assert.ok(!inside(p, c), `durch c bei ${p.x.toFixed(0)}/${p.y.toFixed(0)}`);
+  const voll = { elements: ["a", "b", "c", "d", "e", "f"].map((id, i) => bx(id, i, 0)).concat(["g", "h", "i", "j", "k", "l"].map((id, i) => bx(id, i, 1)), [arr("af", "a", "f", "liefert"), arr("gl", "g", "l", "meldet")]) };
+  const v = layoutScene(voll);
+  for (const x of v.arrows) for (const b of solids(v)) assert.ok(!hit(labelBox(x), b), `«${x.label}» auf ${b.id}`);
+});
+test("Prüfer 6: lange Linien werden dicht genug geprüft (eine Beschriftung liegt nie auf einer Ecke einer Linie)", () => {
+  const sc = { elements: [bx("a", 0, 0), bx("b", 5, 3), bx("c", 0, 3), bx("d", 5, 0), arr("ab", "a", "b", "eins"), arr("cd", "c", "d", "zwei"), arr("ad", "a", "d", "drei"), arr("cb", "c", "b", "vier")] };
+  const l = layoutScene(sc);
+  for (const x of l.arrows) { const r = labelBox(x); for (const o of l.arrows) for (const p of pts(o, 600)) assert.ok(!inside(p, r), `${x.id} auf ${o.id}`); }
+});

@@ -2,7 +2,7 @@
 // Die Kamera (Hineinzoomen auf das Element) ist seit 30.11.2026 entfernt: sie schnitt Elemente am Rand ab und war nicht nötig.
 // Hier werden nur Klassen und Stile gesetzt; ob sich etwas bewegt, entscheidet das CSS (nie bei «Ruhiger Darstellung»
 // oder «Bewegung reduzieren» – dann gilt ohnehin calm).
-import { BOARD, arrowPoint, strokeGeom } from "./scene.js";
+import { BOARD, atLength, arrowLength, strokeGeom } from "./scene.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const FLY_MS = 650;         // so lange fliegt ein Wort (styles.css: .narr-fly)
@@ -81,7 +81,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft", now = () => Da
   const put = (ptr, x, y) => { ptr.setAttribute("transform", `translate(${x} ${y})`); ptr.style.transform = `translate(${x}px, ${y}px)`; };
   const ends = (seg) => ["x1", "y1", "x2", "y2"].map((a) => Number(seg.getAttribute(a)) || 0);
   // Dauer eines Strichs: zügig nach seiner Länge (0,3 bis 0,9 s), nie länger als der Rest des Satzes (früher lief er bis zum Satzende, bis 6 s).
-  const strokeMs = (seg, rest) => { const [x1, y1, x2, y2] = seg ? ends(seg) : [0, 0, 0, 0]; return Math.round(Math.min(clamp(Number(rest) || 600, 400, 6000), clamp(220 + Math.hypot(x2 - x1, y2 - y1) * 1.1, 300, 900))); };
+  const strokeMs = (seg, rest) => Math.round(Math.min(clamp(Number(rest) || 600, 400, 6000), clamp(220 + (seg ? arrowLength(strokeGeom(seg)) : 0) * 1.1, 300, 900))); // Bogen: nach seiner Länge
   // Fahrt vom Bruchteil «from» des Pfeils bis zum Ende, in ms Millisekunden.
   // Bogen (Mockup 5.12.2026): in Teilstrecken, damit die Kreide auf der Kurve bleibt; gerade Linie: eine Strecke wie bisher.
   function run(ptr, seg, from, ms) {
@@ -91,7 +91,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft", now = () => Da
     let i = 0;
     const done = () => { trace = null; going = null; ptr.classList.remove("writing"); ptr.style.transition = ""; }; // Strich fertig: die Kreide ruht am Pfeilende
     const step = () => {
-      i += 1; const p = arrowPoint(geom, i === parts ? 1 : from + (1 - from) * (i / parts));
+      i += 1; const p = atLength(geom, i === parts ? 1 : from + (1 - from) * (i / parts)); // nach Weglänge, wie der Strich wächst
       ptr.style.transition = `transform ${parts === 1 ? ms : dt}ms linear`; put(ptr, p.x, p.y); at = [p.x, p.y]; trip = null;
       trace = win?.setTimeout(i < parts ? step : done, parts === 1 ? ms : dt) ?? null;
     };
@@ -103,8 +103,8 @@ export function createMotion({ svg, textEl, chalk = () => "soft", now = () => Da
   // Der Winkel folgt dem kürzesten Weg vom bisherigen aus (CSS dreht sonst z. B. von 40° auf 305° um 265°, Prüfung 11).
   const aim = (ptr, deg) => { const r = ptr.querySelector("rect.chalk"); if (!r) return; const prev = Number.parseFloat(r.dataset?.deg ?? r.getAttribute("data-deg") ?? ""); const d = Math.round(nearestAngle(Number.isFinite(prev) ? prev : null, deg)); r.setAttribute("data-deg", String(d)); r.setAttribute("transform", `rotate(${((d % 360) + 360) % 360})`); r.style.transform = `rotate(${d}deg)`; }; // CSS-Variante: dreht weich (styles.css)
   function trailing(seg) {
-    const [x1, y1, x2, y2] = ends(seg);
-    const back = Math.atan2(y1 - y2, x1 - x2) * 180 / Math.PI;
+    const [x1, y1, x2, y2] = ends(seg), g = strokeGeom(seg), p = g.qx === undefined ? { x: x2, y: y2 } : atLength(g, 0.02); // Bogen: Anfangsrichtung
+    const back = Math.atan2(y1 - p.y, x1 - p.x) * 180 / Math.PI;
     const down = (d) => Math.sin(d * Math.PI / 180);
     const a = back + 35, b = back - 35;
     return ((down(a) >= down(b) ? a : b) + 360) % 360;
@@ -159,7 +159,7 @@ export function createMotion({ svg, textEl, chalk = () => "soft", now = () => Da
       return;
     }
     const f = Math.min(1, g.from + (1 - g.from) * ((now() - g.t0) / g.ms));
-    const p = arrowPoint(strokeGeom(g.seg), f); // auf dem Bogen, nicht auf der Sehne
+    const p = atLength(strokeGeom(g.seg), f); // auf dem Bogen, nicht auf der Sehne
     ptr.style.transition = "none"; put(ptr, p.x, p.y);
     frozen = { seg: g.seg, from: f, ms: Math.max(120, g.ms - (now() - g.t0)) };
   }

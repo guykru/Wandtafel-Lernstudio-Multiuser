@@ -158,23 +158,46 @@ export function strokeGeom(seg) {
   return { x1: n("x1"), y1: n("y1"), x2: n("x2"), y2: n("y2"), ...(q !== null && q !== undefined ? { qx: Number(q), qy: n("data-qy") } : {}) };
 }
 const samples = (a, n) => Array.from({ length: n + 1 }, (_, i) => arrowPoint(a, i / n));
+// Länge und Punkt nach Weglänge (Bruchteil f der Länge): der Kreidestrich (pathLength) wächst nach Weglänge, nicht nach t.
+const lengths = (a) => { const p = samples(a, 64), acc = [0]; for (let i = 1; i < p.length; i++) acc.push(acc[i - 1] + Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y)); return acc; };
+export function arrowLength(a) { return a.qx === undefined || a.qx === null ? Math.hypot(a.x2 - a.x1, a.y2 - a.y1) : lengths(a).at(-1); }
+export function atLength(a, f) {
+  if (a.qx === undefined || a.qx === null || f <= 0 || f >= 1) return arrowPoint(a, Math.max(0, Math.min(1, f)));
+  const acc = lengths(a), goal = f * acc.at(-1); let i = 1; while (i < acc.length - 1 && acc[i] < goal) i++;
+  const k = (goal - acc[i - 1]) / ((acc[i] - acc[i - 1]) || 1);
+  return arrowPoint(a, (i - 1 + k) / 64);
+}
+// Dicht genug abgetastet, dass keine Ecke einer Beschriftung zwischen zwei Punkte fällt (höchstens 6 px Abstand).
+const dense = (a) => samples(a, Math.max(40, Math.ceil(arrowLength(a) / 6)));
 const inRect = (p, r, m) => p.x > r.x - m && p.x < r.x + r.w + m && p.y > r.y - m && p.y < r.y + r.h + m;
 
 // Läuft eine Linie durch einen fremden Kasten, führt sie im Bogen darum herum: der kleinste Bogen, der frei ist, zuerst auf der
 // Seite, die vom Hindernis wegführt. Der eigene Kasten zählt auch (der Bogen darf nicht durch ihn zurück). Findet sich keiner: gerade.
-const CLEAR = 6, BENDS = Array.from({ length: 20 }, (_, i) => 24 + i * 12);
+const CLEAR = 6, BENDS = Array.from({ length: 36 }, (_, i) => 24 + i * 12);
 function routeArrow(a, solids) {
   const others = solids.filter((b) => b !== a.from && b !== a.to);
-  const free = (c) => samples(c, 48).every((p, i, all) => p.x >= 0 && p.y >= 0 && p.x <= BOARD.w && p.y <= BOARD.h
+  const free = (c) => dense(c).every((p, i, all) => p.x >= 0 && p.y >= 0 && p.x <= BOARD.w && p.y <= BOARD.h
     && !others.some((b) => inRect(p, b, CLEAR)) && (i === 0 || i === all.length - 1 || ![a.from, a.to].some((b) => inRect(p, b, -2))));
   if (free(a)) return;
+  if (bendAround(a, free, solids, others)) return;
+  // Kein Bogen von diesen Seiten (z. B. ein hoher Kasten dazwischen): von den Seiten quer dazu, unten bzw. oben (rechts bzw. links) herum
+  const [sf] = sidesOf(a.from, a.to), keep = { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2 };
+  for (const side of sf === "l" || sf === "r" ? ["b", "t"] : ["r", "l"]) {
+    const p = anchorAt(a.from, side, 0, 1), q = anchorAt(a.to, side, 0, 1);
+    Object.assign(a, { x1: p.x, y1: p.y, x2: q.x, y2: q.y });
+    if (free(a) || bendAround(a, free, solids, others)) return;
+  }
+  Object.assign(a, keep); // Grenze: gerade wie bisher
+}
+function bendAround(a, free, solids, others) {
   const dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.hypot(dx, dy) || 1, n = { x: -dy / len, y: dx / len }, m = { x: (a.x1 + a.x2) / 2, y: (a.y1 + a.y2) / 2 };
   const blocking = others.filter((b) => samples(a, 48).some((p) => inRect(p, b, CLEAR)));
   const side = blocking.reduce((s, b) => { const c = center(b); return s + Math.sign(dx * (c.y - a.y1) - dy * (c.x - a.x1)); }, 0) > 0 ? -1 : 1;
   for (const d of BENDS) for (const sg of [side, -side]) {
     const c = { ...a, qx: m.x + n.x * 2 * d * sg, qy: m.y + n.y * 2 * d * sg };
-    if (free(c)) { a.qx = Math.round(c.qx * 10) / 10; a.qy = Math.round(c.qy * 10) / 10; a.bend = { x: n.x * sg, y: n.y * sg }; return; }
+    if (free(c)) { a.qx = Math.round(c.qx * 10) / 10; a.qy = Math.round(c.qy * 10) / 10; a.bend = { x: n.x * sg, y: n.y * sg }; return true; }
   }
+  return false;
 }
 
 // Pfeilbeschriftung: neben der eigenen Linie, an ihrer Mitte (beim Bogen auf der Aussenseite). Sie berührt keinen Kasten, keine
@@ -202,7 +225,7 @@ function besideLine(a, t) {
 function placeArrowLabels(boxes, arrows) {
   const taken = [...boxes.filter((b) => b.type !== "group").map((b) => grow(b, LABEL_MARGIN)),
     ...boxes.filter((b) => b.type === "group" && b.title?.text).map((b) => ({ x: b.title.x, y: b.title.y - 18, w: Math.min(b.title.room, estWidth(b.title.text) * TITLE_SCALE), h: 24 }))];
-  const lines = arrows.map((a) => samples(a, 80));
+  const lines = arrows.map(dense);
   for (const a of arrows) {
     const m = arrowPoint(a, 0.5), mid = { lx: m.x, ly: m.y - 8, anchor: "middle" };
     if (!a.label) { Object.assign(a, mid); continue; }
@@ -216,7 +239,11 @@ function placeArrowLabels(boxes, arrows) {
       const ly = my + 6;
       cands.push({ lx: Math.max(mx, A.x + A.w, B.x + B.w) + LABEL_GAP, ly, anchor: "start" }, { lx: Math.min(mx, A.x, B.x) - LABEL_GAP, ly, anchor: "end" });
     }
-    const c = cands.find(ok) ?? mid;
+    // Linie ohne freien Bogen (Grenze): lieber neben einer Linie als auf einem Kasten
+    const noBox = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)); };
+    const raw = boxes.filter((b) => b.type !== "group"), tight = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !raw.some((t) => touches(r, t)) && !taken.slice(raw.length).some((t) => touches(r, t)); };
+    const snug = [{ lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + 18, anchor: "middle" }, { lx: mx, ly: Math.min(A.y, B.y) - 6, anchor: "middle" }]; // dicht an den Kästen, in einer schmalen Lücke
+    const c = cands.find(ok) ?? cands.find(noBox) ?? snug.find(tight) ?? mid;
     Object.assign(a, c);
     taken.push(labelRect(c, w));
   }
