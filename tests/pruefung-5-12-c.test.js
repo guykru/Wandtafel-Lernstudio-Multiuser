@@ -187,3 +187,30 @@ test("Mittel 3: enthält die gespeicherte Lektion einen kaputten Schritt, bleibe
     assert.deepEqual(src.supports, [4], `Prüfung ${i + 1}: der Beleg zeigt weiter auf den gespeicherten Schritt 4`);
   }
 });
+
+// ---------- Mittel 4: weitere Umgehungen der Sperrliste ----------
+import { isProof, blockedSource } from "../src/schema.js";
+test("Mittel 4: Archive, Übersetzer, Lesedienste, Proxys, Spiegel und Vollbreite-Zeichen zählen nicht als Beleg", () => {
+  for (const u of [
+    "https://wayback.archive.org/web/2024/https://en.wikipedia.org/wiki/X",
+    "https://wayback.archive.org/web/2024/en.wikipedia.org/wiki/X",
+    "https://archive.md/2024.01.01/https://en.wikipedia.org/wiki/X",
+    "https://archive.today/newest/en.wikipedia.org/wiki/X",
+    "https://translate.yandex.com/translate?url=https://en.wikipedia.org/wiki/X&lang=en-de",
+    "https://translate.yandex.ru/translate?url=en.wikipedia.org/wiki/X",
+    "https://r.jina.ai/en.wikipedia.org:443/wiki/X",
+    "https://www.12ft.io/en.wikipedia.org/wiki/X",
+    "https://r.jina.ai/en.ｗｉｋｉｐｅｄｉａ.org/wiki/X",
+    "https://www.google.com/url?q=en.wikipedia.org/wiki/X",
+    "https://en.wikipedia.org.ezproxy.uni.edu/wiki/X",
+    "https://reddit.com.translate.goog/r/x",
+    "https://www.wikizero.com/en/X", "https://wikimili.com/en/X", "https://dewiki.de/Lexikon/X", "https://wiki2.org/en/X", "https://wikiless.org/wiki/X",
+    "https://redlib.example.net/r/x", "https://teddit.net/r/x", "https://libreddit.example.org/r/x",
+  ]) assert.equal(isProof({ url: u }), false, u);
+});
+test("Mittel 4: localhost und IP-Adressen zählen nicht als Beleg; gewöhnliche Herstellerseiten weiter schon", () => {
+  for (const u of ["https://localhost/x", "https://127.0.0.1/x", "https://10.0.0.5/docs", "https://[::1]/x", "https://intranet/x", "https://docs.corp/x"]) assert.equal(isProof({ url: u }), false, u);
+  for (const u of ["https://learn.microsoft.com/en-us/azure/virtual-desktop/overview", "https://docs.citrix.com/en-us/citrix-daas/install.html?ref=search",
+    "https://www.vmware.com/products/horizon.html", "https://techcommunity.microsoft.com/blog/x/y/123", "https://docs.aws.amazon.com/redshift/latest/dg/c_redshift-and-postgres-sql.html",
+    "https://cloud.google.com/architecture/framework", "https://www.redhat.com/en/topics/containers"]) assert.equal(isProof({ url: u }), true, u);
+});
