@@ -372,8 +372,8 @@ export async function generateQuick(sample, args) {
     }
   }
   if (!Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
-  // Bilder kommen nur über den Bild-Weg in eine Lektion, nie aus einer Antwort ohne Bild.
-  for (const st of raw.steps) if (st && typeof st === "object") delete st.image;
+  // Bilder kommen nur über den Bild-Weg in eine Lektion, nie aus einer Antwort ohne Bild; Abzweigungen nur über «Was wäre, wenn» (Prüfung 5.12. Nachmittag).
+  for (const st of raw.steps) if (st && typeof st === "object") { delete st.image; delete st.branch; }
   const { lesson, problems } = build(raw);
   // noAppendix: Begriffe und Karteikarten fehlen (der Anhang kam nicht an).
   return { lesson, problems, incomplete, noAppendix: !lesson.terms.length && !lesson.cards.length };

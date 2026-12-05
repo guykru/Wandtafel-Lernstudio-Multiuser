@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validateLesson, coverage } from "../src/schema.js";
 import { createStore } from "../src/store.js";
-import { fakeDb } from "./fakes.js";
+import { generateQuick } from "../src/generate.js";
+import { fakeDb, fakeSample } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
 // ---------- K1: veraltete Stellen wandern mit, wenn ein kaputter Schritt wegfällt ----------
@@ -29,4 +30,13 @@ test("K2: neue Quellen eines «check» bringen bei einer eigenen Unterlage keine
   assert.ok(neu, "die neue Quelle ist da");
   assert.deepEqual((neu.supports ?? []).filter(Number.isInteger), [], "keine Schrittnummern");
   assert.equal(coverage(validateLesson(l).lesson)?.n ?? 0, 0, "kein Schritt gilt als belegt");
+});
+
+// ---------- K3: eine Modell-Antwort macht keinen Schritt zur Abzweigung ----------
+test("K3: Abzweigungen kommen nie aus einer Modell-Antwort", async () => {
+  const l = sampleLesson();
+  l.steps[2] = { ...l.steps[2], branch: { question: "Was wäre, wenn?", id: "b1" } };
+  const { lesson } = await generateQuick(fakeSample([JSON.stringify(l)]), { topic: "AVD", today: "2026-12-05" });
+  assert.equal(lesson.steps.length, 5);
+  assert.ok(lesson.steps.every((st) => !st.branch), "kein Schritt ist eine Abzweigung");
 });
