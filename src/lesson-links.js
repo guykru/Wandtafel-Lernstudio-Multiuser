@@ -34,7 +34,7 @@ export function sourcesPart(h, sources, opts = {}) {
     parts.forEach((p) => { box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { class: p === OLD || p === "kein Beleg" ? "src-old" : null, text: p })); });
     return box; };
   const item = (s) => {
-    if (!String(s.url ?? "").startsWith("https://")) return h("span", { translate: "no", text: s.title });
+    if (!/^https:\/\//i.test(String(s.url ?? ""))) return h("span", { translate: "no", text: s.title });
     const host = hostOf(s.url);
     return h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer", translate: "no" },
       h("span", { text: s.title || s.url }), host ? h("span", { class: "host", text: ` (${host})` }) : null);

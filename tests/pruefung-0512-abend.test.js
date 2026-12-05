@@ -368,3 +368,12 @@ test("Klein: eingelesene Aufträge tragen das Profil, das nach dem Einlesen gilt
     queue: [{ id: "q1", type: "research", topic: "T", status: "open", createdAt: NOW.toISOString(), profile: "aus der Datei" }] });
   assert.equal(db.data.get("queue/q1").profile, "Neues Profil");
 });
+
+// Klein (Sperrliste, Entscheid Guy: nur falsch gesperrte Fälle beheben): Umfrage von Stack Overflow, HTTPS:// gross, Suchseiten mit q=.
+test("Klein: Sperrliste – falsch gesperrte Adressen zählen wieder als Beleg, die gesperrten bleiben gesperrt", async () => {
+  const { isProof, blockedSource } = await import("../src/schema.js");
+  for (const u of ["https://survey.stackoverflow.co/2024/", "HTTPS://learn.microsoft.com/x", "https://learn.microsoft.com/en-us/search/?q=wikipedia.org", "https://docs.vendor.com/search?q=reddit.com"])
+    assert.equal(isProof({ url: u }), true, u);
+  for (const u of ["https://stackoverflow.co/x", "https://en.wikipedia.org/wiki/X", "HTTPS://EN.WIKIPEDIA.ORG/wiki/X", "https://www.google.com/url?q=https://en.wikipedia.org/wiki/X", "https://en.wikipedia.org.ezproxy.uzh.ch/wiki/X", "https://reddit.com.translate.goog/r/x", "https://webcache.googleusercontent.com/search?q=cache:en.wikipedia.org/wiki/X"])
+    assert.equal(blockedSource(u), true, u);
+});
