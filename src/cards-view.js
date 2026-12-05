@@ -50,11 +50,11 @@ export function showCards(ctx) {
   for (const el of view.children) if (el !== dueAll) keepLang(el, lessonLang(lesson)); // Karten, schwierige Karten, Editor: Sprache der Lektion (Prüfung 16)
   if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
   const speak = (line) => voice.speak([line], { rate: speechRate() }); // im gewählten Sprechtempo
-  if (!learnMode() || !store.ready || !cards.length) { renderCards(box, cards, { speak }); return; }
+  if (!learnMode() || !store.ready || !cards.length) { renderCards(box, cards, { speak, hush: () => voice.stop() }); return; }
   // Modus Lernen: zuerst die fälligen Karten, darunter alle zum Durchblättern
   const all = h("div", {});
   box.after(h("details", { id: "all-cards" }, h("summary", { text: "Alle Karten ansehen" }), all));
-  renderCards(all, cards, { speak });
+  renderCards(all, cards, { speak, hush: () => voice.stop() });
   safe(() => store.listProgress(), {}).then((progress) => {
     if (state.current !== cur || !box.isConnected) return;
     const states = { ...(progress[cur.id]?.cards ?? {}) };
@@ -75,7 +75,7 @@ export function showCards(ctx) {
       if (fresh && focused) fresh.querySelector("summary")?.focus?.({ preventScroll: true });
     };
     showHard();
-    renderReview(box, cards, { speak, due: dueCards(cards, states, now()), after,
+    renderReview(box, cards, { speak, hush: () => voice.stop(), due: dueCards(cards, states, now()), after,
       onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
       onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
   });

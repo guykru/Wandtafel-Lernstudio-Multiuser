@@ -1,6 +1,7 @@
 // Prüfung vom 5.12.2026 (Nachmittag), Abschnitt «Klein»: je Befund ein Test, der den Fehler zeigt.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { startApp as rawApp } from "../src/app.js";
 import { createUndoDelete } from "../src/undo-delete.js";
 import { makeDom } from "./dom.js";
@@ -98,4 +99,34 @@ test("4: «Mikrofon» bei «Tafel erklären» hält die laufende Wiedergabe an",
   $('[data-act="explain-board-mic"]').click();
   assert.equal(dictation.started, 1);
   await waitFor(() => $('[data-act="play"]').textContent === "Wiedergabe");
+});
+
+// ---------- 5: «Vorlesen» einer Karte verstummt beim Bewerten und Blättern ----------
+import { renderReview, renderCards } from "../src/cards.js";
+const cardList = () => [{ front: { text: "F1" }, back: { text: "B1" } }, { front: { text: "F2" }, back: { text: "B2" } }];
+const byText = (el, t) => [...el.querySelectorAll("button")].find((b) => b.textContent === t);
+test("5: «Vorlesen» in der Wiederholung verstummt nach «Gewusst» und beim Umdrehen", () => {
+  const win = makeDom('<!DOCTYPE html><body><div id="x"></div></body>'); const el = win.document.getElementById("x");
+  let hushed = 0;
+  renderReview(el, cardList(), { due: [0, 1], speak: () => {}, hush: () => { hushed++; } });
+  byText(el, "Vorlesen").click();
+  el.querySelector('[data-act="review-reveal"]').click();
+  assert.equal(hushed, 1, "Umdrehen beendet das Vorlesen");
+  byText(el, "Vorlesen").click();
+  el.querySelector('[data-act="review-known"]').click();
+  assert.equal(hushed, 2, "Bewerten beendet das Vorlesen");
+  el.querySelector('[data-act="review-reveal"]').click();
+  assert.equal(hushed, 2, "ohne Vorlesen nichts zu beenden");
+});
+test("5: «Vorlesen» bei den Karteikarten verstummt beim Blättern", () => {
+  const win = makeDom('<!DOCTYPE html><body><div id="x"></div></body>'); const el = win.document.getElementById("x");
+  let hushed = 0;
+  renderCards(el, cardList(), { speak: () => {}, hush: () => { hushed++; } });
+  byText(el, "Vorlesen").click(); byText(el, "Weiter").click();
+  assert.equal(hushed, 1);
+  byText(el, "Vorlesen").click(); el.querySelector("button.card").click();
+  assert.equal(hushed, 2);
+});
+test("5: Karteikarten-Ansicht und gemischte Wiederholung geben «hush» mit (Stimme anhalten)", () => {
+  for (const f of ["cards-view.js", "mixed-view.js"]) assert.match(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /hush: \(\) => voice\.stop\(\)/, f);
 });
