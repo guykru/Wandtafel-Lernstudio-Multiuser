@@ -346,6 +346,7 @@ In Claude Code: Behebung der Befunde «Hoch», «Vollbild» und «Mittel 1–12�
 **Unabhängiger Prüfer (Opus):** 4 Nachbefunde, alle mit Test behoben (Abzeichen einer echten Prüfung gingen beim nächsten Start verloren; Thema und Meldung blieben nach gelungenem Erzeugen stehen; Unterlektion öffnete nach Neuaufbau nicht; EZproxy-Bindestrich-Form).
 
 Tests: 2194 grün, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
+
 ## Design «Klar» ersetzt Hell und Dunkel (5.12.2026, PR 151)
 
 Wunsch Guy: ein Design nach Art der Apple-Website (Stil aufgegriffen, nichts kopiert). Mockup mit vorher/nachher, hell und dunkel, von Guy freigegeben (https://claude.ai/artifact/KmMxwFKQx8Cy2NqBcDhMEd); Entscheid Guy: ersetzt «Hell» und «Dunkel», die Kreidetafel bleibt.
@@ -355,6 +356,6 @@ Wunsch Guy: ein Design nach Art der Apple-Website (Stil aufgegriffen, nichts kop
 - Beide: Systemschrift, runde Knöpfe ohne Rahmen, Reiter als Segmentschalter, durchscheinende obere Leiste (ab 700 px klebend; das Sprungmenü der Einstellungen rückt darunter), grosse Lektionstitel, Logo einfarbig.
 - Nur `styles.css` (Tokens der beiden Designs und ein eigener Abschnitt am Ende). Schlüssel und Namen der Designs unverändert; keine Bewegung hinzugefügt.
 
-Tests: `tests/design-klar.test.js` (vorher rot): Tokens, Kontrast mindestens 4,5:1 für Schrift und Akzent auf allen Flächen, Kreidetafel unverändert, Nachbefunde. Volle Suite 2177 grün; Lint sauber. Im echten Chrome nachgemessen (Landkarte, Lektion, Einstellungen; 1200 und 390 px; hell und dunkel; Schiefertafel unverändert): kein Überlauf.
+Tests: `tests/design-klar.test.js` (vorher rot): Tokens, Kontrast mindestens 4,5:1 für Schrift und Akzent auf allen Flächen, Kreidetafel unverändert, Nachbefunde. Volle Suite 2204 grün (nach Rebase auf PR 152); Lint sauber. Im echten Chrome nachgemessen (Landkarte, Lektion, Einstellungen; 1200 und 390 px; hell und dunkel; Schiefertafel unverändert): kein Überlauf.
 
 Unabhängiger Prüfer (Opus): 5 Nachbefunde mit Test behoben (Zustände der Kartenpunkte Treffer, gewählt und Aufräumen; klebende Leiste verdeckte das Sprungmenü der Einstellungen; Abzeichen «veraltet» bekam den Kastenstil; Umrandung «Schnellversion» zu blass; Halo der Mini-Tafeln).
