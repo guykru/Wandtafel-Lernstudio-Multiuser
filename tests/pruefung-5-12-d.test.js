@@ -5,8 +5,22 @@ import { readFileSync } from "node:fs";
 import { validateLesson, coverage } from "../src/schema.js";
 import { createStore } from "../src/store.js";
 import { generateQuick } from "../src/generate.js";
-import { fakeDb, fakeSample } from "./fakes.js";
-import { sampleLesson } from "./helpers.js";
+import { fakeDb, fakeSample, noWait } from "./fakes.js";
+import { sampleLesson, startStepwise, waitFor } from "./helpers.js";
+import { startApp as rawApp } from "../src/app.js";
+import { makeDom } from "./dom.js";
+
+const NOW = new Date("2026-12-05T10:00:00Z");
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+async function boot({ lessons = { l1: { ...sampleLesson(), id: "l1" } }, settings = {}, db = fakeDb(), caps = {}, now = () => NOW } = {}) {
+  for (const [id, l] of Object.entries(lessons)) db.data.set(`lessons/${id}`, l);
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, ...settings, ...(db.data.get("settings/main") ?? {}) });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), ...caps })[n] ?? null }, document: win.document, now, wait: noWait, shrink: async (f) => f });
+  const doc = win.document, $ = (sel) => doc.querySelector(sel);
+  return { win, doc, db, $ };
+}
+const openL1 = async ($, win) => { await waitFor(() => $('svg.map [data-id="l1"]')); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => win.location.hash === "#lektion" && $('[data-act="next"]')); await tick(10); };
 
 // ---------- K1: veraltete Stellen wandern mit, wenn ein kaputter Schritt wegfällt ----------
 test("K1: «outdated» wandert beim Wegfall eines kaputten Schritts mit; Schrittnummern ausserhalb fallen weg", () => {
@@ -60,4 +74,16 @@ test("K5: importAll übernimmt in «seen» nur Schritte, die es gibt, je einmal"
   const seen = [0, 2, 2, 4, 5, 99, ...Array.from({ length: 3000 }, (_, i) => i + 1000)];
   await s.importAll({ app: "wandtafel-lernstudio", lessons: [{ ...sampleLesson(), id: "l1" }], progress: [{ lessonId: "l1", seen }] });
   assert.deepEqual(db.data.get("progress/l1").seen, [0, 2, 4]);
+});
+
+// ---------- K6: «Neu erzeugen» schützt Abzweigungen wie Bilder ----------
+test("K6: eine Lektion mit eigener Abzweigung bietet «Neu erzeugen» nicht an (ohne Abzweigung schon)", async () => {
+  const plain = await boot();
+  await openL1(plain.$, plain.win);
+  assert.equal(plain.$('[data-act="regenerate"]').hidden, false, "Gegenprobe: ohne Abzweigung sichtbar");
+  const l = { ...sampleLesson(), id: "l1" };
+  l.steps.splice(2, 0, { ...l.steps[1], title: "Was wäre, wenn?", branch: { question: "Was wäre, wenn?", id: "b1" } });
+  const { $, win } = await boot({ lessons: { l1: l } });
+  await openL1($, win);
+  assert.equal($('[data-act="regenerate"]').hidden, true);
 });

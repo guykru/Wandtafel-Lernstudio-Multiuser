@@ -415,8 +415,8 @@ export function showLesson(ctx) {
   }
   // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (lesson-regen.js)
   const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, sameStored, showNewer, stop: () => { player.stop(); updatePlay(); } });
-  // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren.
-  const noRegen = !sample || hasImages(lesson) || lesson.sourceType !== "claude" || lesson.status === "researched" || lesson.downgraded === true;
+  // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren. Eigene Bilder und Abzweigungen bleiben geschützt.
+  const noRegen = !sample || hasImages(lesson) || lesson.steps.some((st) => st?.branch) || lesson.sourceType !== "claude" || lesson.status === "researched" || lesson.downgraded === true;
   // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.
   function lockBuilding(on) { regenBtn.hidden = on || noRegen; if (addBox) { addBox.hidden = on; if (addBox.parentElement) addBox.parentElement.hidden = on; } }
   lockBuilding(growth.building());
