@@ -94,7 +94,7 @@ export function createDrain({ fire, counts, now, onState = () => {}, later = nul
   return {
     active: () => on,
     async start() {
-      if (on) return;
+      if (on) { const c = counts(); limit = Math.min(Math.max(limit, attempts + c.open + 3), MAX_STARTS); for (const id of c.openIds) before.add(id); return; } // läuft schon (z. B. «Alle erneuern»): die Grenze wächst mit den neuen Aufträgen (Prüfung 5.12. Nachmittag, Mittel 11)
       const c = counts();
       on = true; runs = 0; attempts = 0; total = 0; retryAt = 0; myFire = null; errAtStart = c.error ?? 0; limit = Math.min(c.open + 3, MAX_STARTS);
       await launch();

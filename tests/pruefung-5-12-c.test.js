@@ -319,3 +319,21 @@ test("Mittel 10: hängt der laufende Auftrag schon lange, sagt die Meldung, wie 
   assert.equal(m, "Kommt an die Reihe, sobald der laufende Auftrag fertig ist. Er läuft schon seit 20 Minuten; hängt er, geht es spätestens in 26 Minuten weiter.");
   assert.ok(EN_PATTERNS.some(([re]) => new RegExp(re).test(m)), "übersetzt");
 });
+
+// ---------- Mittel 11: «Alle erneuern» während «Jetzt abarbeiten» ----------
+import { createDrain } from "../src/queue-drain.js";
+test("Mittel 11: kommen während des Abarbeitens viele Aufträge dazu (Alle erneuern), wächst die Grenze mit", async () => {
+  let t = 0; const timers = []; const fires = [];
+  const items = [{ id: "a0", st: "open" }];
+  const ids = (st) => items.filter((x) => x.st === st).map((x) => x.id);
+  const counts = () => ({ open: ids("open").length, working: ids("working").length, error: 0, openIds: ids("open"), workingIds: ids("working") });
+  const d = createDrain({ fire: async () => { fires.push(t); const x = items.find((i) => i.st === "open"); if (x) x.st = "working"; return "started"; }, counts, now: () => t, later: (fn, ms) => timers.push({ at: t + ms, fn }), onState: () => {} });
+  const advance = async (ms) => { const end = t + ms; for (;;) { timers.sort((a, b) => a.at - b.at); const x = timers[0]; if (!x || x.at > end) break; timers.shift(); t = x.at; await x.fn(); } t = end; };
+  await d.start(); // Grenze: 1 offen + 3
+  for (let i = 1; i <= 8; i++) items.push({ id: "b" + i, st: "open" });
+  await d.start(); // «Alle erneuern» startet das Abarbeiten, das schon läuft
+  for (let k = 0; k < 20 && d.active(); k++) {
+    await advance(60000); const w = items.find((x) => x.st === "working"); if (w) w.st = "done"; await d.update(); await advance(30000); await d.update();
+  }
+  assert.equal(items.filter((x) => x.st !== "done").length, 0, `alle erledigt (Starts: ${fires.length})`);
+});
