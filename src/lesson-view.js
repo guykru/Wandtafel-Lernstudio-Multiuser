@@ -19,9 +19,7 @@ import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
-let offMenu = null, onResize = null;
-// Unterlektion («Begriff vertiefen», «Wie weiter?»): eine Vorbereitung je Fenster; ihr Stand überlebt einen Neuaufbau der Ansicht (Prüfung 5.12. Nachmittag, Mittel 8)
-let branchRun = null, liveView = null;
+let offMenu = null, onResize = null, branchRun = null, liveView = null; // branchRun: Unterlektion, eine je Fenster, überlebt einen Neuaufbau (Prüfung 5.12. Nachmittag, Mittel 8)
 
 export function showLesson(ctx) {
   const { autoOn, markJump, setVoiceNotice, INCOMPLETE, RATES, VOICE_LABEL, SVG_NS, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
@@ -392,17 +390,13 @@ export function showLesson(ctx) {
   // Kein Rückfragen: die Lektion verschwindet, oben steht 10 Sekunden lang «Rückgängig» (undo-delete.js).
   const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen", onclick: () => deleteLesson(cur.id, lesson.title) });
 
-  // Verzweigen
-  // report: wohin die Rückmeldung geht. Ohne Angabe in die Meldezeile der Lektion (der gerade gezeigten Ansicht), die dafür ins Bild geholt wird.
+  // Verzweigen. report: wohin die Rückmeldung geht; ohne Angabe in die Meldezeile der gerade gezeigten Lektion, die dafür ins Bild geholt wird.
   const sayInView = (t) => { say(t); if (t) msg.scrollIntoView?.({ block: "nearest" }); };
-  liveView = { id: cur.id, cur, say: sayInView };
+  liveView = { id: cur.id, cur, say: sayInView }; const seen = () => liveView?.id === cur.id && onLesson(liveView.cur);
   if (branchRun?.lessonId === cur.id && (branchRun.busy || branchRun.missed)) { say(branchRun.text); if (!branchRun.busy) branchRun = null; }
-  const seen = () => liveView?.id === cur.id && onLesson(liveView.cur);
   async function branch(term, report = null) {
-    if (!term) return false;
-    if (branchRun?.busy) { (report ?? sayInView)("Es läuft schon eine Vorbereitung. Warte, bis sie fertig ist."); return false; }
-    const run = branchRun = { lessonId: cur.id, busy: true, text: "", missed: false };
-    const out = (t) => { run.text = t; if (report && liveView?.cur === cur) report(t); else if (seen()) liveView.say(t); }; // neu aufgebaut: in die Meldezeile der neuen Ansicht
+    if (!term) return false; if (branchRun?.busy) { (report ?? sayInView)("Es läuft schon eine Vorbereitung. Warte, bis sie fertig ist."); return false; }
+    const run = branchRun = { lessonId: cur.id, busy: true, text: "", missed: false }, out = (t) => { run.text = t; if (report && liveView?.cur === cur) report(t); else if (seen()) liveView.say(t); }; // neu aufgebaut: in die Meldezeile der neuen Ansicht
     out(`«${term}» wird vorbereitet … Das dauert bis zu einer Minute.`);
     try {
       let partial = false;

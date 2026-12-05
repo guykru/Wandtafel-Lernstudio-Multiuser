@@ -217,7 +217,7 @@ test("Mittel 4: localhost und IP-Adressen zählen nicht als Beleg; gewöhnliche 
 
 // ---------- Mittel 5: Frist der eingebauten Stimme läuft in der Pause weiter ----------
 import { createVoice } from "../src/voice.js";
-import { fakeSynth, FakeUtterance, fakeTimer } from "./fakes.js";
+import { fakeSynth, FakeUtterance, fakeTimer, fakeTts } from "./fakes.js";
 test("Mittel 5: die Frist eines Satzes hält in der Pause an und läuft danach mit dem Rest weiter", async () => {
   const synth = fakeSynth(); synth.auto = false; const timer = fakeTimer(); let cancels = 0;
   const oc = synth.cancel?.bind(synth); synth.cancel = () => { cancels++; oc?.(); };
@@ -336,4 +336,25 @@ test("Mittel 11: kommen während des Abarbeitens viele Aufträge dazu (Alle erne
     await advance(60000); const w = items.find((x) => x.st === "working"); if (w) w.st = "done"; await d.update(); await advance(30000); await d.update();
   }
   assert.equal(items.filter((x) => x.st !== "done").length, 0, `alle erledigt (Starts: ${fires.length})`);
+});
+
+// ---------- Mittel 12: Blättern ruft je Schritt die Claude-Stimme auf ----------
+test("Mittel 12: schnelles Blättern (gehaltene Pfeiltaste) startet die Claude-Stimme nur für den Schritt, bei dem man stehen bleibt", async () => {
+  const tts = fakeTts(); const waits = [];
+  const v = createVoice({ tts, mode: "claude", wait: (ms) => { waits.push(ms); return new Promise((r) => setTimeout(r, ms >= 200 ? 30 : 0)); } });
+  for (let i = 0; i < 10; i++) { v.speak([{ text: `Schritt ${i}.`, language: "de" }], { onLine() {} }); await tick(10); } // Tastenwiederholung
+  await waitFor(() => tts.calls.length >= 1);
+  await tick(80);
+  assert.equal(tts.calls.length, 2, "der erste Schritt sofort, danach nur der, bei dem man stehen bleibt (statt zehn)");
+  assert.match(JSON.stringify(tts.calls[1]), /Schritt 9/);
+  assert.ok(waits.some((ms) => ms >= 200 && ms <= 400), "kurze Verzögerung vor dem Start");
+});
+test("Mittel 12: wird während der Verzögerung angehalten, beginnt die Claude-Stimme erst mit «Wiedergabe»", async () => {
+  const tts = fakeTts();
+  const v = createVoice({ tts, mode: "claude", wait: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 20))) });
+  v.speak([{ text: "Null.", language: "de" }], { onLine() {} }); await tick(5);
+  v.speak([{ text: "Eins.", language: "de" }], { onLine() {} }); // gleich danach: mit Verzögerung
+  v.pause(); await tick(60);
+  assert.equal(tts.calls.length, 1, "nur der erste Satz");
+  v.resume(); await waitFor(() => tts.calls.length === 2);
 });

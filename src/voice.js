@@ -3,6 +3,7 @@ import { wordsOf, wordAtChar, createWordClock, MS_PER_CHAR } from "./word-sync.j
 export const TTS_LIMIT = 2000;
 const LANG = { de: "de-CH", en: "en-US", it: "it-IT", fr: "fr-FR", es: "es-ES" };
 const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
+const START_DELAY = 250, REPEAT_MS = 600; // ms vor einem Aufruf der Claude-Stimme, wenn der letzte Start weniger als REPEAT_MS zurückliegt (Blättern)
 const realTimer = { set: (fn, ms) => setTimeout(fn, ms), clear: (h) => clearTimeout(h), now: () => Date.now() };
 
 // Teilt einen Text an Satzgrenzen in Stücke bis `limit` Zeichen.
@@ -46,7 +47,7 @@ export const claudeVoiceOf = (v) => (CLAUDE_VOICES.includes(v) ? v : CLAUDE_VOIC
 // timer: Uhr für den geschätzten Wort-Takt (für Tests). claudeVoice(): die gewählte Claude-Stimme (Einstellungen), bei jeder Lesung frisch gelesen.
 export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer, claudeVoice = () => "" } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
-  let claudeOk = !!tts;
+  let claudeOk = !!tts, lastClaudeStart = -Infinity;
   const systemOk = !!synth && typeof Utt === "function";
   let wanted = mode;
   let chosenUri = systemVoice || "";
@@ -310,6 +311,10 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
           // Angehalten statt ersetzt: die Wiedergabe bleibt beim Satz stehen und geht mit «Wiedergabe» dort weiter.
           const halt = () => { finish = null; lineCb = null; active = null; utterance = null; stopWords(); resolve("halted"); };
           if (m === "claude") {
+            // Kurz warten, bevor die Claude-Stimme aufgerufen wird: wer schnell blättert (gehaltene Pfeiltaste), löst nur für den Schritt einen Aufruf aus,
+            // bei dem er stehen bleibt; in der Pause beginnt sie erst mit «Wiedergabe» (Prüfung 5.12. Nachmittag, Mittel 12). Probehören sofort.
+            const quick = clock() - lastClaudeStart < REPEAT_MS; lastClaudeStart = clock();
+            if (!probe && quick) { await wait(START_DELAY); if (!alive()) return; await whilePaused(); if (!alive()) return; } // nur bei schnell aufeinanderfolgenden Starts: die erste Lesung beginnt sofort
             let retried = false, waited = false;
             for (;;) {
               active = "claude";
