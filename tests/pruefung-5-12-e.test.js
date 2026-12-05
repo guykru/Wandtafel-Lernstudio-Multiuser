@@ -270,3 +270,29 @@ test("9: eine Rahmenbeschriftung steht nie ausserhalb der Tafel", () => {
   const g2 = svg.querySelector('[data-el="g2"]');
   assert.equal(g2.querySelector("title")?.textContent, "Rahmen mit Titel 2", "ohne Platz: der Name steht im Tooltip");
 });
+
+// ---------- 10: englische Reste ----------
+import { EN, EN_PATTERNS } from "../src/i18n-en.js";
+import { lookup, createTranslator } from "../src/i18n.js";
+const pats = EN_PATTERNS.map(([re, to, inner]) => [new RegExp(re, "u"), to, inner]);
+test("10: «– aus Website» im Namen eines Punkts der Wandtafel ist übersetzt", () => {
+  for (const [de, en] of [["AVD – aus Website – Schnellversion", "AVD – from website – quick version"], ["AVD – aus Website – recherchiert", "AVD – from website – researched"],
+    ["AVD – aus Website – recherchiert – 2 von 5 Schritten gesehen", "AVD – from website – researched – 2 of 5 steps seen"], ["AVD – aus Website – Schnellversion – 1 von 5 Schritten gesehen", "AVD – from website – quick version – 1 of 5 steps seen"]])
+    assert.equal(lookup(EN, pats, de), en);
+});
+test("10: der Rückgängig-Hinweis zeigt auf Englisch “” statt «» (der Titel bleibt unübersetzt)", async () => {
+  const win = makeDom('<!DOCTYPE html><body><div id="bands"></div></body>'); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const e = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } e.append(...kids); return e; };
+  const u = createUndoDelete({ h, bands: doc.getElementById("bands"), removeLesson: async () => {}, timers: fakeTimer() });
+  u.start("l1", "Gelöscht");
+  const band = doc.querySelector(".undo-band");
+  assert.match(band.textContent, /^«Gelöscht» gelöscht\. Rückgängig$/);
+  createTranslator(doc.body, EN, pats).enable();
+  await tick();
+  assert.match(band.textContent, /^“Gelöscht” deleted\. Undo$/, band.textContent);
+});
+test("10: «Was wäre, wenn «X» ausfällt?» ist auf Englisch übersetzt, der Name bleibt", () => {
+  const src = readFileSync(new URL("../src/what-if.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /translate: "no", text: `Was wäre, wenn/);
+  for (const [de, en] of [["Was wäre, wenn", "What if"], ["«", "“"], ["» ausfällt?", "” fails?"]]) assert.equal(lookup(EN, pats, de), en);
+});

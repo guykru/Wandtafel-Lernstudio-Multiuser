@@ -42,7 +42,7 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
     start(id, title) {
       if (pending.has(id)) return;
       const name = String(title ?? "Lektion");
-      const band = h("div", { class: "band undo-band", role: "status" }, h("span", { class: "undo-title", translate: "no", text: `«${name}»` }), h("span", { text: " gelöscht. " }),
+      const band = h("div", { class: "band undo-band", role: "status" }, h("span", { text: "«" }), h("span", { class: "undo-title", translate: "no", text: name }), h("span", { text: "»" }) /* Anführungszeichen übersetzbar (“”), der Titel nicht */, h("span", { text: " gelöscht. " }),
         h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", title: "Rückgängig (Strg+Z oder Cmd+Z)", "aria-keyshortcuts": "Control+Z Meta+Z", onclick: (ev) => { if (ev.detail > 1) return; undo(id); } }));
       const entry = { band, timer: timers.set(() => commit(id, name), ms) };
       pending.set(id, entry);

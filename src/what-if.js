@@ -87,7 +87,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
   let res = null, phase = "predict";
   const boardBox = h("div", { class: "what-if-board" }), side = h("div", { class: "what-if-side" });
   const back = () => elementNode(svg, id);
-  const note = h("div", { class: "note what-if" }, h("p", { class: "hand", translate: "no", text: `Was wäre, wenn «${label}» ausfällt?` }), h("div", { class: "what-if-grid" }, boardBox, side));
+  const note = h("div", { class: "note what-if" }, h("p", { class: "hand" }, h("span", { text: "Was wäre, wenn" }), " ", h("span", { text: "«" }), h("span", { translate: "no", text: label }), h("span", { text: "» ausfällt?" })) /* übersetzbar, der Name nicht */, h("div", { class: "what-if-grid" }, boardBox, side));
   // Zwischenspeicher: hält auch die laufende Anfrage (ein Doppelklick fragt nur einmal); eine neue Fassung der Lektion fragt neu.
   const cache = (state.whatIf ??= new Map()), key = `${cur.id}|${ctx.signature?.(lesson) ?? ""}|${stepIndex}|${id}`;
   if (!cache.has(key)) cache.set(key, whatIf(sample, { lesson, stepIndex, elements, id, language: languageOf(lesson), clear: clearMode() }).catch((e) => { cache.delete(key); throw e; }));
