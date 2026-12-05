@@ -483,8 +483,10 @@ export function coverage(lesson) {
   return { n: counted.length - open.length, m: counted.length, open };
 }
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
-const withSupports = (lesson, raws) => ({ ...lesson, sources: lesson.sources.map((s, k) => {
-  const sup = cleanSupports(raws[k]?.supports, arr(lesson.steps).length);
+// newAt: alte → neue Schrittnummer (ab 1); fällt beim Einlesen ein Schritt weg, wandert der Beleg mit (Prüfung 5.12.2026)
+const withSupports = (lesson, raws, newAt = null) => ({ ...lesson, sources: lesson.sources.map((s, k) => {
+  const given = raws[k]?.supports, moved = newAt && Array.isArray(given) ? given.map((x) => (Number.isInteger(x) ? newAt.get(x) ?? 0 : x)) : given;
+  const sup = cleanSupports(moved, arr(lesson.steps).length);
   return sup !== undefined ? { ...s, supports: sup } : s;
 }) });
 
@@ -547,7 +549,7 @@ export function validateLesson(raw) {
   // Vor dem Prüfen begrenzt (Prüfung 9): sonst kostet eine Datei mit tausenden weiterzeichnenden Schritten Minuten.
   const rawSteps = arr(r.steps);
   if (rawSteps.length > MAX_STEPS) problems.push(`Zu viele Schritte, auf ${MAX_STEPS} gekürzt`);
-  let steps = rawSteps.slice(0, MAX.raw).map((s, i) => {
+  const mapped = rawSteps.slice(0, MAX.raw).map((s, i) => {
     // Weiterzeichnen hat eine Grenze: steht schon zu viel an der Tafel, beginnt der Schritt mit leerer Tafel.
     const isBranch = isObj(s) && isObj(s.branch) && !!plain(s.branch.question).trim(); // gleiche Regel wie in cleanStep
     const q = isBranch ? branchKey({ branch: { question: cut(plain(s.branch.question).trim(), 300), id: typeof s.branch.id === "string" && /^[a-z0-9]{1,12}$/.test(s.branch.id) ? s.branch.id : "" } }) : null;
@@ -566,9 +568,11 @@ export function validateLesson(raw) {
       prevQ = branchKey(st);
     }
     return st;
-  }).filter(Boolean);
+  });
+  let steps = mapped.filter(Boolean);
+  const newAt = new Map(); mapped.forEach((st, i) => { if (st) newAt.set(i + 1, newAt.size + 1); });
   if (steps.length > MAX_STEPS) steps = steps.slice(0, MAX_STEPS);
   if (!steps.length) { problems.push("Keine Schritte"); return { lesson: fallbackLesson({ ...base, status: "quick" }), problems }; }
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
-  return { lesson: withSupports({ ...base, steps }, rawSources), problems };
+  return { lesson: withSupports({ ...base, steps }, rawSources, newAt), problems };
 }

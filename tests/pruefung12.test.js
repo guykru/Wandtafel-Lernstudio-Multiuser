@@ -195,7 +195,7 @@ test("P12-L3: Fünf-Minuten-Runde: zweimal «Gewusst» bewertet einmal und über
   doc.querySelector('[data-act="round-start"]').click();
   doc.querySelector('[data-act="round-flip"]').click();
   const k = doc.querySelector('[data-act="round-known"]'); k.click(); k.click();
-  await new Promise((r) => setTimeout(r, 60));
+  await waitFor(() => /Karte 2 von 3/.test(doc.querySelector("#round .meta").textContent));
   assert.equal(calls.length, 1);
   assert.match(doc.querySelector("#round .meta").textContent, /Karte 2 von 3/);
 });
@@ -262,7 +262,7 @@ async function boot12(caps, hash = "") {
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   if (hash) win.location.hash = hash;
   await startStepwise(rawApp, { claude: { use: async (n) => caps[n] ?? null }, document: win.document, now: () => NOW12, wait: noWait, shrink: async (f) => f, undoMs: 25 });
-  await new Promise((r) => setTimeout(r, 15));
+  await waitFor(() => win.document.querySelector("svg.map [data-id]"));
   return { win, $: (s) => win.document.querySelector(s) };
 }
 
@@ -282,8 +282,7 @@ test("P12-O4: nach «Erzählmodus einschalten» bleibt der Fokus in der Lektion 
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="narration-on"]'));
   $('[data-act="narration-on"]').focus(); $('[data-act="narration-on"]').click();
   await waitFor(() => !$('[data-act="narration-on"]'));
-  await new Promise((r) => setTimeout(r, 30));
-  assert.equal(win.document.activeElement?.getAttribute("data-act"), "play");
+  await waitFor(() => win.document.activeElement?.getAttribute("data-act") === "play");
 });
 
 const Ldl = () => validateLesson({ id: "l1", title: "AVD", topic: "AVD", steps: [
@@ -307,12 +306,11 @@ test("P12-N1: fremde Änderung bleibt nach «Anhängen» eines Entwurfs aus der 
   // anderes Fenster: neuer Schritt «Fremd» mit eigenem editedAt
   const other = structuredClone(db.data.get("lessons/l1")); other.steps.push({ title: "Fremd", scene: { elements: [] }, lines: [{ text: "Fremd." }] }); other.editedAt = "2026-12-01T12:00:05Z~other";
   await db.doc("lessons/l1").set(other);
-  await waitFor(() => /anderen Fenster/.test($("#lesson-msg")?.textContent ?? "") || true);
-  await new Promise((r) => setTimeout(r, 50));
+  await new Promise((r) => setTimeout(r, 50)); // der Abgleich liest im Hintergrund nach und zeigt beim Tippen nichts an: kein Ergebnis, auf das sich warten liesse
   $('[data-act="ask-send"]').click();
   await waitFor(() => $("#draft-bar"));
   $('[data-act="branch-keep"]').click();
-  await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => setTimeout(r, 200)); // Gegenprobe: auch nach dem Speichern bleibt «Fremd»; kein sichtbares Ende, auf das sich warten liesse
   const titles = db.data.get("lessons/l1").steps.map((s) => s.title);
   assert.ok(titles.includes("Fremd"), "die Änderung des anderen Fensters ist verloren");
 });
@@ -336,7 +334,6 @@ test("P12-N3: Fünf-Minuten-Runde: Doppelklick auf «Umdrehen» bewertet nicht",
   showRound({ h, view: doc.getElementById("v"), store, now: () => new Date(), doc }, [card(1), card(2)], { onExit() {} });
   doc.querySelector('[data-act="round-start"]').click();
   doc.querySelector('[data-act="round-flip"]').click();
-  dbl(win, doc.querySelector('[data-act="round-known"]'));
-  await new Promise((r) => setTimeout(r, 20));
+  dbl(win, doc.querySelector('[data-act="round-known"]')); // bewertet würde im Klick selbst (calls.push vor dem ersten await)
   assert.equal(calls.length, 0);
 });

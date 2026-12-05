@@ -29,7 +29,7 @@ test("Task-Text: verlorener oder mehrfach abgebrochener Eintrag → nächster Ka
 });
 test("Task-Text: schlankes Protokoll – reservieren in einem Schreiben, einmal zurücklesen, einmal vor dem ersten Schreiben des Ergebnisses", () => {
   assert.match(flat, /in einem Schreiben: status "working", startedAt, "run" [^.]*"attempts" um 1/);
-  assert.match(flat, /Steht "attempts" dann schon bei 2 oder höher[^.]*\. [^.]*error "Mehrfach abgebrochen\."/);
+  assert.match(flat, /Ist der gelesene Wert von "attempts" schon 2 oder höher[^.]*\. [^.]*error "Mehrfach abgebrochen\."/);
   assert.match(flat, /Lies den Eintrag einmal zurück/);
   assert.match(flat, /Vor dem ersten Schreiben des Ergebnisses liest du den Eintrag einmal \(Eigentum\)/);
   assert.match(flat, /lessons\/\{lessonId\}[^.]*gelöscht[^.]*eigene Bilder/);

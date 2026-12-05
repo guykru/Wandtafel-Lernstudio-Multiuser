@@ -250,7 +250,8 @@ test("«Alle Lektionen erneuern → Sofort»: endet der Lauf in einer anderen An
   $('[data-act="renew-now"]').click(); $('[data-act="renew-confirm"]').click();
   await waitFor(() => /Lektion 1 von 1/.test($("#renew-progress").textContent));
   win.location.hash = "#karte"; await waitFor(() => !$("#renew-all"));
-  release(); await new Promise((r) => setTimeout(r, 200)); // der Lauf endet, während die Wandtafel offen ist
+  const before = JSON.stringify(db.data.get("lessons/a"));
+  release(); await waitFor(() => JSON.stringify(db.data.get("lessons/a")) !== before); // der Lauf endet, während die Wandtafel offen ist
   win.location.hash = "#profil"; await waitFor(() => $("#renew-all"));
   await waitFor(() => /Fertig: 1 Lektion neu erzeugt\./.test($("#renew-msg").textContent), { timeout: 3000 });
 });

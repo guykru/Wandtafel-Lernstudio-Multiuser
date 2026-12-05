@@ -10,9 +10,19 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
   // Stand der Fokus im Hinweis, geht er nach dem Neuzeichnen dorthin, wo onChange ihn setzt, sonst zu refocus()
   const after = (had, done) => Promise.resolve(done).then(() => { if (had && lost()) refocus(); }, () => { if (had && lost()) refocus(); });
   const drop = (id) => { const p = pending.get(id); if (!p) return null; pending.delete(id); p.band.remove(); return p; };
+  const undo = (id) => { const p = pending.get(id); if (!p || p.busy) return; const had = p.band.contains(doc?.activeElement); drop(id); timers.clear(p.timer); after(had, onChange(id)); };
+  // Strg+Z oder Cmd+Z (Entscheid Guy, 5.12.2026): holt die zuletzt gelöschte Lektion zurück. In einem Textfeld gilt die Taste dem Feld; Umschalt+Z ist Wiederholen.
+  const editable = (t) => !!t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']");
+  doc?.addEventListener("keydown", (ev) => {
+    if (ev.defaultPrevented || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey || String(ev.key).toLowerCase() !== "z" || editable(ev.target)) return;
+    const last = [...pending.entries()].filter(([, p]) => !p.busy).at(-1);
+    if (!last) return;
+    ev.preventDefault(); undo(last[0]);
+  });
   async function commit(id, title) {
     if (!pending.has(id)) return;
-    const band = pending.get(id).band, had = band.contains(doc?.activeElement);
+    const entry = pending.get(id), band = entry.band, had = band.contains(doc?.activeElement);
+    entry.busy = true; // wird gelöscht: Strg+Z holt sie nicht mehr zurück (Prüfer)
     band.remove();
     try { await removeLesson(id); pending.delete(id); await after(had, onChange()); }
     catch (e) { pending.delete(id); await after(had, onChange()); say(`«${title}» wurde nicht gelöscht.`, messageOf(e)); }
@@ -26,7 +36,7 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
       if (pending.has(id)) return;
       const name = String(title ?? "Lektion");
       const band = h("div", { class: "band undo-band", role: "status" }, h("span", { class: "undo-title", translate: "no", text: `«${name}»` }), h("span", { text: " gelöscht. " }),
-        h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", onclick: (ev) => { if (ev.detail > 1) return; const had = band.contains(doc?.activeElement), p = drop(id); if (p) { timers.clear(p.timer); after(had, onChange(id)); } } }));
+        h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", title: "Rückgängig (Strg+Z oder Cmd+Z)", "aria-keyshortcuts": "Control+Z Meta+Z", onclick: (ev) => { if (ev.detail > 1) return; undo(id); } }));
       const entry = { band, timer: timers.set(() => commit(id, name), ms) };
       pending.set(id, entry);
       // Solange der Fokus auf dem Hinweis steht, läuft die Frist nicht ab; verlässt er ihn, beginnt sie neu (Befund 8: mit der Tastatur in 10 s kaum erreichbar)

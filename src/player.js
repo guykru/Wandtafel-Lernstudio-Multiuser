@@ -65,8 +65,17 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     return had;
   }
   // Nach onStep: der Schritttitel steht dann schon (die Ansicht setzt den Fokus dorthin).
-  let imageHadFocus = false;
-  const refocus = (lost) => { const a = textEl.ownerDocument.activeElement; if ((lost || imageHadFocus) && (!a || a === textEl.ownerDocument.body)) onFocusLost(); imageHadFocus = false; };
+  let imageHadFocus = false, boardFocus = null;
+  // Lag der Fokus auf einem Kasten der Tafel, steht er danach auf demselben Kasten, sonst beim Schritttitel (Prüfung 5.12.2026)
+  const refocus = (lost) => {
+    const d = textEl.ownerDocument, a = d.activeElement, gone = !a || a === d.body || !a.isConnected, was = boardFocus; boardFocus = null;
+    if (!gone) { imageHadFocus = false; return; }
+    // Nur ein sichtbarer Kasten nimmt den Fokus (ein noch verborgener, «hidden», hat im Browser display: none; Prüfer)
+    const same = was ? [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === was && n.getAttribute("tabindex") === "0" && !n.closest(".hidden, .gone")) : null;
+    if (same) same.focus({ preventScroll: true });
+    if ((same && d.activeElement !== same) || (!same && (lost || imageHadFocus || was !== null))) onFocusLost();
+    imageHadFocus = false;
+  };
   function markLine(current) {
     [...textEl.children].forEach((p, k) => p.classList.toggle("now", k === current));
   }
@@ -82,6 +91,8 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (isImage) renderImageStep(imageEl, step.image, { url: imageUrl(step.image.assetId), canNext: index < lastOf(), onNext: () => go(index + 1) });
       else imageEl.replaceChildren();
     }
+    const ba = svg.ownerDocument.activeElement;
+    if (ba && ba !== svg && svg.contains(ba)) boardFocus = ba.closest?.("[data-el]")?.getAttribute("data-el") ?? "";
     const full = sceneOf(lesson, index);
     drawn = full;
     resetAnim(svg); renderScene(svg, full);

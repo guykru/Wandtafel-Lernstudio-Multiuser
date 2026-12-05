@@ -1059,6 +1059,7 @@ svg.board .el.cmp-hi text { fill: var(--accent); }
 .round-dot.now { outline: 2px solid var(--accent); outline-offset: 2px; }
 .round-big { font-size: 1.6em; margin: 8px 0; }
 .round progress { width: 100%; accent-color: var(--accent); }
+.round .controls .round-end { margin-left: auto; } /* «Runde beenden» rechts, abseits von Umdrehen und Überspringen */
 
 /* Beschriftete Auswahlfelder (Vergleich, Roter Faden, Lernhilfen): Beschriftung über dem Feld, nebeneinander, solange Platz ist */
 label.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

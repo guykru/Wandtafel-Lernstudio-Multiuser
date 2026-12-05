@@ -111,12 +111,12 @@ const L = (p) => Array.from({ length: 4 }, (_, i) => ({ text: `${p} ${i} ist ein
 
 test("P11-B2: eine verspätete Position der alten Lesung schiebt die Sätze der neuen nicht vor", async () => {
   const tts = ctts(20); const v = createVoice({ tts, mode: "claude", timer: fakeTimer() });
-  v.speak(L("Alt"), { onLine: () => {} }); await new Promise((r) => setTimeout(r, 30)); tts.pos(4000);
+  const A = []; v.speak(L("Alt"), { onLine: (i) => A.push(i) }); await waitFor(() => A.length > 0); tts.pos(4000);
   const B = [];
   v.speak(L("Neu"), { onLine: (i) => B.push(i) });
   await t0(); // die neue Lesung ist abgeschickt, aber noch nicht zu hören
   tts.pos(8000); // verspätete Position der alten Lesung
-  await new Promise((r) => setTimeout(r, 40));
+  await waitFor(() => B.length > 0); await t0();
   assert.deepEqual(B, [0]);
 });
 

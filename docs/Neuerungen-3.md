@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: Prüfung vom 5.12.2026, Befunde 1 bis 8, PR 146). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: Prüfung vom 5.12.2026, zweites Paket, PR 148). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -301,3 +301,26 @@ In Claude Code: Befunde 1 bis 8 der unabhängigen Prüfung (Fable, vier Prüfer)
 
 Tests: 2141 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Nicht im echten Browser nachgemessen (keine neue Gestaltung; der Hinweis zu Punkt 7 nutzt die bestehende Klasse `note`).
 
+## Prüfung vom 5.12.2026, zweites Paket (5.12.2026, PR 148)
+
+In Claude Code: Befunde 9 bis 11 und die kleinen Punkte der Prüfung vom 5.12.2026 sowie Strg+Z (Entscheid Guy) mit Tests behoben (`tests/pruefung-5-12-b.test.js`, vorher rot).
+
+1. **Fünf-Minuten-Runde verlassen (Befund 9, Entscheid Guy «Beenden mit Abschluss», Mockup `mockups/runde-beenden/runde-beenden.png` im Projekt):** Während einer Aufgabe steht rechts «Runde beenden»; Escape tut dasselbe, wenn niemand sonst die Taste beansprucht (Vollbild, Suche, Anleitung). Danach der Abschluss mit «Beendet nach m:ss · N von M erledigt» und «Was du nicht mehr gemacht hast, bleibt fällig …»; der Fokus steht auf «Zur Wandtafel». Bewertetes ist schon gespeichert.
+2. **Markierungen in Folgeaufrufen (Befund 10):** «Tafel erklären» (ids, Beschriftungen der Kästen), Störfall (ids und Pfeilenden) und Suchbegriffe einer Unterlage (Titel und Text, mehrzeilig) entfernen jetzt die Rahmen-Markierungen `<<<` / `>>>` (neu: `unmark` in `explain.js`).
+3. **Tests warten auf Ergebnisse (Befund 11):** 10 feste Wartezeiten in 6 Testdateien durch `waitFor` ersetzt (oder ganz weg, wo nichts asynchron ist). Geblieben sind Wartezeiten, die eine Abwesenheit prüfen oder echte Bewegung messen (Kreide in der Pause, Animationszeiten); zwei davon in `pruefung12.test.js` sind kommentiert.
+4. **Strg+Z oder Cmd+Z (Entscheid Guy):** holt die zuletzt gelöschte Lektion zurück, solange «Rückgängig» steht, auch wenn der Fokus woanders ist. In einem Textfeld gilt die Taste dem Feld; Umschalt+Z bleibt «Wiederholen». Der Knopf nennt die Taste (Tooltip, `aria-keyshortcuts`), die Liste der Tastenkürzel ebenso.
+5. **Kleine Punkte:**
+   - Fokus: nach «Bestätigen» der Task-ID aufs Feld der Task-ID; nach «Später erinnern» (Sicherung) zur nächsten sichtbaren Schaltfläche von «Heute», sonst in die Ansicht (die Wiederherstellung nach dem Neuzeichnen setzte ihn auf den verborgenen Knopf); beim Schrittwechsel bleibt er auf demselben Kasten der Tafel, sonst geht er zum Schritttitel.
+   - Pfeilbeschriftung: auch die Notlösungen rücken in die Tafel (1500 Zufallsszenen ohne Treffer über dem Rand); die Sperrfläche für die Notiz rechnet mit den gezeigten 24 Zeichen.
+   - «älter als 12 Monate» auf den Tag genau (ohne Tag gilt der Monatsanfang, ohne Monat der 1. Januar).
+   - «supports»: fällt beim Einlesen ein kaputter Schritt weg, wandert der Beleg mit seinem Schritt.
+   - Task-Text: «Ist der gelesene Wert von "attempts" schon 2 oder höher …» (bisher zweideutig). **Der geplante Task braucht den neuen Text.**
+   - Absage ohne JSON: 2 statt 3 Aufrufe (bei einer langen Lektion 1); die erste Absage darf ein Ausrutscher sein.
+   - Website- und PDF-Lektion ohne `sourceType` vom Task: die App hält beim Wegräumen des erledigten Auftrags «website» bzw. «document» fest (sonst ginge eine eigene Unterlage bei «Alle erneuern» in eine Websuche).
+   - Übergabe: Hinweis, dass die bei PR 140 genannte Task-ID gelöscht ist.
+
+Unabhängiger Prüfer (Opus): 5 Nachbefunde mit Test behoben (verborgener Kasten nimmt keinen Fokus, Strg+Z während des Löschens, englische Tastenbeschriftung, Escape während «Nochmals» speichert, Ersatz-Fokus zuerst im eigenen Bereich).
+
+Nicht behoben (selten, Lauf und Abzweigung gleichzeitig): Fügt man eine Abzweigung ein, während der Task gerade eine Prüfung (check, verify) dieser Lektion schreibt, können seine Schrittnummern in «supports» um die eingefügten Schritte verrutschen.
+
+Tests: 2167 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Runde im echten Browser (Chromium, 1000 und 390 px) nachgemessen: «Runde beenden» rechts im Rahmen, auf schmalen Fenstern auf der zweiten Zeile; Escape zeigt den Abschluss, Fokus auf «Zur Wandtafel».

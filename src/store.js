@@ -651,6 +651,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const list = Array.isArray(queue) ? queue : await all("queue");
       for (const q of list) await keepReason(q); // der Grund einer Neufassung geht mit dem Eintrag nicht verloren (Punkt 1)
       for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
+        // Website und PDF: die Art der Lektion hält die App fest, auch wenn der Task sie nicht angibt. Sonst gälte eine eigene Unterlage
+        // als Claude-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026).
+        const kind = { pdf: "document", url: "website" }[q.type];
+        if (kind && typeof q.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.id)) { const l = await one(`lessons/${q.id}`).catch(() => null); if (l && typeof l === "object" && l.sourceType !== kind) await db.doc(`lessons/${q.id}`).update({ sourceType: kind }).catch(() => {}); }
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }

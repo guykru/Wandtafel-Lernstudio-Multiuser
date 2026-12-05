@@ -12,8 +12,9 @@ const fmtDate = (d) => { const [y, m, t] = String(d).split("-"); return t ? `${t
 // Wie alt eine Quelle heute ist; nur bei Cloud-Themen gilt mehr als 12 Monate als evtl. veraltet. Eine Quelle nur mit Jahr gilt als Januar (vorsichtig).
 function stale(date, { cloud, today = new Date().toISOString().slice(0, 10) } = {}) {
   if (!cloud || !date) return false;
-  const [y, m = 1] = date.split("-").map(Number); const [ay, am] = today.split("-").map(Number);
-  return (ay - y) * 12 + (am - m) > 12;
+  // auf den Tag genau (Prüfung 5.12.2026): ohne Tag gilt der Monatsanfang, ohne Monat der 1. Januar
+  const [y, m = 1, d = 1] = date.split("-").map(Number), pad = (n) => String(n).padStart(2, "0");
+  return Number.isFinite(y) && today > `${y + 1}-${pad(m)}-${pad(d)}`;
 }
 // Zusatz zu einer Quelle als Teile (je ein eigenes Element, damit die englische Oberfläche jeden Teil übersetzt).
 export function sourceParts(s, opts) {

@@ -42,7 +42,7 @@ const summary = (tasks) => {
 // ctx: { h, doc, view, store, state, now, openLesson, translator }. onExit(): zurück zur Wandtafel.
 export function showRound(ctx, tasks, { onExit }) {
   const { h, view, store, now } = ctx;
-  let at = -1, started = 0, doneCount = 0;
+  let at = -1, started = 0, doneCount = 0, endedEarly = false;
   // Ergebnis bei der Lektion speichern, damit die nächste Runde Übersehenes gezielt wiederholt (ohne Speicher: nur für diese Runde)
   const keep = (lessonId, kind, data) => { doneCount++; ctx.changeExtras?.(lessonId, (x) => setDrill(x, kind, data, now()))?.catch?.(() => {}); };
   const dots = h("div", { class: "round-dots", "aria-hidden": "true" });
@@ -50,9 +50,12 @@ export function showRound(ctx, tasks, { onExit }) {
   const where = h("p", { class: "meta" }), stage = h("div", { class: "round-stage" }), msg = h("p", { class: "msg", role: "status" }), foot = h("div", { class: "controls" });
   const root = h("section", { id: "round", class: "frame round", "aria-label": "Fünf-Minuten-Runde" }, h("h2", { class: "hand", text: "Fünf-Minuten-Runde" }), dots, where, stage, msg, foot, bar);
   const next = () => { at++; draw(); };
+  // «Runde beenden» (Prüfung 5.12.2026, Befund 9; Entscheid Guy: mit Abschluss): Bewertetes ist schon gespeichert, der Rest bleibt fällig.
+  const total = () => tasks.filter((x) => !x.again).length; // ohne eingeschobene Wiederholungen («Nochmals»)
+  const endNow = () => { if (at < 0 || at >= tasks.length) return; endedEarly = true; const n = total(); at = tasks.length; draw(n); };
   const lastCard = () => tasks.reduce((k, x, i) => (x.kind === "card" ? i : k), at); // die Karte kommt nach der letzten Karte, vor Tafel und Störfall
   const btn = (text, act, fn, primary = false) => h("button", { type: "button", "data-act": act, ...(primary ? { class: "primary" } : {}), text, onclick: fn });
-  function draw() {
+  function draw(endTotal = 0) {
     dots.replaceChildren(...tasks.map((t, k) => h("span", { class: `round-dot ${t.kind === "card" ? "is-card" : "is-task"}${k < at ? " done" : ""}${k === at ? " now" : ""}` })));
     bar.max = String(tasks.length); bar.value = Math.max(0, Math.min(tasks.length, at));
     msg.textContent = ""; foot.replaceChildren();
@@ -67,7 +70,9 @@ export function showRound(ctx, tasks, { onExit }) {
     if (at >= tasks.length) {
       const s = Math.max(0, Math.round((now().getTime() - started) / 1000));
       where.textContent = "Abschluss";
-      stage.replaceChildren(...(doneCount ? [h("p", { class: "hand round-big", text: `Fertig nach ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` }), h("p", { class: "meta", text: "Was du nochmals wolltest oder übersehen hast, kommt in einer nächsten Runde wieder." })]
+      const mmss = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      if (endedEarly) stage.replaceChildren(h("p", { class: "hand round-big", text: `Beendet nach ${mmss} · ${Math.min(doneCount, endTotal || total())} von ${endTotal || total()} erledigt` }), h("p", { class: "meta", text: "Was du nicht mehr gemacht hast, bleibt fällig und kommt in einer nächsten Runde wieder." }));
+      else stage.replaceChildren(...(doneCount ? [h("p", { class: "hand round-big", text: `Fertig nach ${mmss}` }), h("p", { class: "meta", text: "Was du nochmals wolltest oder übersehen hast, kommt in einer nächsten Runde wieder." })]
         : [h("p", { class: "hand round-big", text: "Alles übersprungen." }), h("p", { class: "meta", text: "Die Aufgaben bleiben fällig und kommen in der nächsten Runde wieder." })]));
       foot.replaceChildren(btn("Zur Wandtafel", "round-exit", (ev) => { if (ev?.detail > 1) return; onExit(); }, true)); // der zweite Klick eines Doppelklicks verlässt den Abschluss nicht (Prüfung 15)
       foot.querySelector("button")?.focus?.();
@@ -79,7 +84,7 @@ export function showRound(ctx, tasks, { onExit }) {
       where.replaceChildren(h("span", { text: `Karte ${k} von ${total}` }), " · ", h("span", { translate: "no", text: t.title }));
       const back = h("p", { class: "answer", translate: "no", text: side(t.card.back) }); back.hidden = true;
       let rating = false; // nur einmal bewerten, auch bei Doppelklick (Prüfung 12)
-      const rate = async (known) => { if (rating) return; rating = true; doneCount++; const back = !known && !t.again; if (back) tasks.splice(lastCard() + 1, 0, { ...t, again: true }); /* einmal je Karte und Runde (Prüfer, Befund 7) */ try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } next(); if (back) msg.textContent = "Nochmals: Die Karte kommt in dieser Runde wieder."; }; // «Nochmals»: nach den übrigen Karten dieser Runde nochmals (Punkt 7c)
+      const rate = async (known) => { if (rating) return; rating = true; doneCount++; const back = !known && !t.again; if (back) tasks.splice(lastCard() + 1, 0, { ...t, again: true }); /* einmal je Karte und Runde (Prüfer, Befund 7) */ try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } if (endedEarly) return; /* inzwischen beendet (Escape): der Abschluss bleibt */ next(); if (back) msg.textContent = "Nochmals: Die Karte kommt in dieser Runde wieder."; }; // «Nochmals»: nach den übrigen Karten dieser Runde nochmals (Punkt 7c)
       const flip = btn("Umdrehen", "round-flip", (ev) => { if (ev?.detail > 1) return; back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", (ev) => { if (!(ev?.detail > 1)) rate(true); }, true), btn("Nochmals", "round-again", (ev) => { if (!(ev?.detail > 1)) rate(false); })); /* Doppelklick auf «Umdrehen» bewertet nicht */ foot.querySelector("button")?.focus?.(); }, true);
       stage.replaceChildren(h("p", { class: "hand round-big", translate: "no", text: side(t.card.front) }), back);
       foot.replaceChildren(flip, skip);
@@ -98,8 +103,12 @@ export function showRound(ctx, tasks, { onExit }) {
       renderTrouble(stage, [t.pitfall]);
       foot.replaceChildren(btn("Erledigt, weiter", "round-next", once(() => { doneCount++; next(); }), true), skip);
     }
+    foot.appendChild(h("button", { type: "button", "data-act": "round-end", class: "round-end", text: "Runde beenden", "aria-keyshortcuts": "Escape", onclick: once(endNow) }));
     (stage.querySelector("button") ?? foot.querySelector("button"))?.focus?.();
   }
+  // Escape beendet die Runde wie der Knopf, wenn niemand sonst die Taste beansprucht (Vollbild, Schnellsuche, Anleitung)
+  const onKey = (ev) => { if (!root.isConnected) { root.ownerDocument.removeEventListener("keydown", onKey); return; } if (ev.key === "Escape" && !ev.defaultPrevented && at >= 0 && at < tasks.length) { ev.preventDefault(); endNow(); } };
+  root.ownerDocument.addEventListener("keydown", onKey);
   view.replaceChildren(root);
   // Inhalte der Aufgabe mit der Sprache ihrer Lektion (Prüfung 16); bei einer Karte die Sprache der Karte
   keepLang(stage, () => { const t = tasks[at]; return !t ? "" : t.kind === "card" ? (t.card?.front?.language === "en" ? "en" : "de") : lessonLang(t.lesson); });

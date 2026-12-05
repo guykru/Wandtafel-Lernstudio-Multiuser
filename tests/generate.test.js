@@ -33,10 +33,10 @@ test("truncated → genau 3 Aufrufe, Ergebnis hat alle Schritte", async () => {
   assert.equal(lesson.terms.length, 1); assert.equal(lesson.cards.length, 1);
   assert.equal(lesson.title, "Azure Virtual Desktop");
 });
-test("dreimal Müll → 3 Aufrufe, dann Fehler 'failed' statt einer leeren Lektion", async () => {
+test("zweimal Müll → 2 Aufrufe, dann Fehler 'failed' statt einer leeren Lektion (seit 5.12.2026: nach der zweiten Absage kein dritter Aufruf)", async () => {
   const sample = fakeSample(["Müll", "noch mehr Müll", "{", "nie"]);
   await assert.rejects(generateQuick(sample, args), { code: "failed" });
-  assert.equal(sample.calls.length, 3);
+  assert.equal(sample.calls.length, 2);
 });
 test("zweiter Teil kaputt → Schritte aus Teil 1 bleiben erhalten", async () => {
   const full = sampleLesson();

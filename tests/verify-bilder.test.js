@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cleanOutdated, canVerify, buildTermsPrompt } from "../src/verify.js";
-import { sampleLesson } from "./helpers.js";
+import { sampleLesson, waitFor } from "./helpers.js";
 import { bootDoc, docLesson } from "./verify-helpers.js";
 
 const doc = () => ({ ...sampleLesson(), sourceType: "document" });
@@ -68,8 +68,7 @@ test("App: Unterlage mit Bildschritt zeigt «Gründlich recherchieren» und öff
   const { $ } = await bootDoc(l);
   const b = $('[data-act="research"]');
   assert.equal(b.hidden, false); assert.equal(b.textContent, "Gründlich recherchieren");
-  b.click(); await new Promise((r) => setTimeout(r, 40));
-  assert.ok($("#verify-dialog"));
+  b.click(); await waitFor(() => $("#verify-dialog"));
 });
 test("App: geprüfte Unterlage mit Abzweigung zeigt «Aktualisieren»", async () => {
   const l = docLesson({ verifiedAt: "2026-12-01", verifyTerms: ["Host Pool"], outdated: [] }); l.steps.splice(2, 0, brStep());

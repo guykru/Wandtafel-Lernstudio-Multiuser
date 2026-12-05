@@ -119,6 +119,7 @@ export async function showSettings(ctx) {
       h("button", { type: "button", "data-act": "confirm-task", text: "Bestätigen", onclick: () => {
         if ((ctx.queueTaskId?.() ?? "") === id) { ctx.confirmTask?.(id); msg.textContent = "Gespeichert"; }
         showConfirm();
+        const a = taskId.ownerDocument.activeElement; if (!a || a === taskId.ownerDocument.body || !a.isConnected) taskId.focus(); // der Knopf ist weg: Fokus aufs Feld der Task-ID (Prüfung 5.12.2026)
       } }));
   };
   const updateBtn = h("button", { type: "button", "data-act": "update", text: "App aktualisieren",

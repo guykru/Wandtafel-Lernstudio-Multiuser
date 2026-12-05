@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 4.12.2026 (zuletzt: Mehr Quellen, Belege pro Aussage, PR 140). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 5.12.2026 (zuletzt: Prüfung vom 5.12.2026, zweites Paket, PR 148). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -24,6 +24,8 @@ Stand: 4.12.2026 (zuletzt: Mehr Quellen, Belege pro Aussage, PR 140). Dieses Dok
 | Lernen | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Landkarte zeigt, was fällig ist. Der Lernbegleiter ist bei Fragen eingeschaltet. Dazu die fünf Lernhilfen (siehe unten). |
 
 Karteikarten (seit PR 135): Beim Durchblättern sind «Zurück» auf der ersten und «Weiter» auf der letzten Karte gesperrt. Beim Wiederholen sagt eine Zeile nach «Gewusst», wann die Karte wiederkommt. In der Fünf-Minuten-Runde bringt «Nochmals» die Karte in derselben Runde wieder.
+
+Fünf-Minuten-Runde (seit PR 148): Während einer Aufgabe beendet «Runde beenden» (rechts) oder Escape die Runde. Der Abschluss zeigt Zeit und Stand («Beendet nach 1:42 · 2 von 6 erledigt»); Bewertetes ist gespeichert, der Rest bleibt fällig.
 
 Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstellungen unter «Lernen». Ein Wechsel gilt sofort, auch bei offener Lektion; ein laufender Selbsttest beginnt dabei neu.
 
@@ -113,7 +115,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 - Darunter: «n Lektionen markiert», «n Lektionen löschen», «Auswahl aufheben». Die Auswahl gilt für Karte und Liste gemeinsam.
 - «n Lektionen löschen» fragt einmal nach und nennt die Titel. Unterlektionen bleiben erhalten.
 - In jeder Rückfrage steht «Abbrechen» vor «Endgültig löschen». Der zweite Klick eines Doppelklicks zählt in den ersten 0,7 Sekunden nicht – weder als Bestätigung noch als Abbruch.
-- **Eine einzelne Lektion** («Lektion löschen» oder Papierkorb): ohne Rückfrage, 10 Sekunden «Rückgängig»; erst danach wird gelöscht. Solange der Fokus auf «Rückgängig» steht, läuft die Frist nicht ab (seit PR 146). Fenster vorher geschlossen oder Sicherung eingelesen: die Lektion bleibt.
+- **Eine einzelne Lektion** («Lektion löschen» oder Papierkorb): ohne Rückfrage, 10 Sekunden «Rückgängig»; erst danach wird gelöscht. Solange der Fokus auf «Rückgängig» steht, läuft die Frist nicht ab (seit PR 146). Strg+Z oder Cmd+Z holt die zuletzt gelöschte Lektion zurück, ausser in einem Textfeld (seit PR 148). Fenster vorher geschlossen oder Sicherung eingelesen: die Lektion bleibt.
 - **«Alle Lektionen löschen»** (nur im Löschmodus):
   1. Zuerst wird die Sicherung angeboten: «Sicherung herunterladen» oder «Ohne Sicherung fortfahren». Während die Sicherung läuft, ist das Überspringen gesperrt. Scheitert die Sicherung, geht es nicht weiter.
   2. Danach die Rückfrage «Alle n Lektionen endgültig löschen?» mit den Titeln (ab 13 gekürzt). Die Lektionen werden dafür neu gezählt. Fehlt eine Lektion in der Sicherungsdatei, steht eine auffällige Warnung darüber.

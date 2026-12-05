@@ -350,10 +350,12 @@ export function createMapView(ctx) {
       todayBox.hidden = [...todayBox.children].filter((c) => c.tagName !== "H3").every((c) => c.hidden);
       // Fokus erst jetzt: «Heute» ist sichtbar (im Browser wirkt focus() in einem verborgenen Bereich nicht, Nachprüfung 16)
       if (backToRound) { backToRound = false; (dueBox.querySelector('[data-act="round"]') ?? view).focus?.({ preventScroll: true }); return; }
-      if (!mark || view.contains(doc.activeElement)) return;
+      // Ein Knopf in einem eben verborgenen Bereich (z. B. «Später erinnern») behält im Browser keinen Fokus (Prüfung 5.12.2026)
+      const shown = (n) => !!n && n.isConnected && !n.closest("[hidden]");
+      if (!mark || (view.contains(doc.activeElement) && shown(doc.activeElement))) return;
       const box = doc.getElementById(mark.id);
       const to = id !== null ? [...(box?.querySelectorAll("button, a, summary") ?? [])].find((el) => el.getAttribute("data-id") === id) : act !== null ? peers(box)[mark.nth] : null;
-      to?.focus?.({ preventScroll: true });
+      (shown(to) ? to : [...(box?.querySelectorAll("button, a[href], summary") ?? [])].find(shown) ?? [...todayBox.querySelectorAll("button, a[href]")].find(shown) ?? [...view.querySelectorAll("button, a[href], [tabindex='0']")].find(shown) ?? view)?.focus?.({ preventScroll: true });
     };
     const drawExtras = () => {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
