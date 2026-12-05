@@ -130,7 +130,10 @@ export function createMapView(ctx) {
     mapParts.queueTitle.hidden = items.length === 0;
     // Sofort starten lohnt sich nur, wenn etwas wartet.
     mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drainShown; // beim Abarbeiten bleiben Knopf und Stand sichtbar
-    mapParts.queueBar.querySelector('[data-act="run-queue"]').hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drain?.active();
+    const runBtn = mapParts.queueBar.querySelector('[data-act="run-queue"]'), gone = !items.some((q) => effectiveStatus(q, now()) === "open") && !drain?.active();
+    const hadFocus = gone && !runBtn.hidden && doc.activeElement === runBtn;
+    runBtn.hidden = gone;
+    if (hadFocus) (!mapParts.queueBar.hidden ? mapParts.queueMsg : !mapParts.queueTitle.hidden ? mapParts.queueTitle : mapParts.topic).focus?.(); // der Knopf verschwindet: der Fokus geht zur Meldung (Befund 8)
   }
 
   let backToRound = false;
@@ -171,16 +174,17 @@ export function createMapView(ctx) {
     const empty = h("div", { class: "empty" }, h("p", { class: "hand", text: "Starte mit deinem ersten Thema" }),
       h("p", { text: "Jede Lektion wird ein Punkt auf deiner Wandtafel. Von dort verzweigst du weiter." }));
     const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "map"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", "Wissenslandkarte");
-    const queueTitle = h("h3", { class: "hand", text: "Warteschlange" });
+    const queueTitle = h("h3", { class: "hand", text: "Warteschlange", tabindex: "-1" });
     const queue = h("ul", { class: "queue" });
-    const queueMsg = h("span", { id: "queue-msg", class: "msg", role: "status" });
+    const queueMsg = h("span", { id: "queue-msg", class: "msg", role: "status", tabindex: "-1" }); // nimmt den Fokus, wenn «Jetzt abarbeiten» verschwindet (Befund 8)
     // Arbeitet die ganze Warteschlange ab, Lauf um Lauf (queue-drain.js); nochmals klicken hält an.
     const runQueue = h("button", { type: "button", "data-act": "run-queue", text: "Jetzt abarbeiten", onclick: async () => {
-      if (runQueue.disabled) return;
+      // aria-disabled statt disabled: ein gesperrter Knopf verliert den Fokus (Prüfung 5.12.2026, Befund 8)
+      if (runQueue.getAttribute("aria-disabled") === "true") return;
       if (drain?.active()) { drain.stop(); return; }
-      if (!drain) { runQueue.disabled = true; try { queueMsg.textContent = runText(await queueRun.fire(), nextRunText()); } finally { runQueue.disabled = false; } return; }
-      runQueue.disabled = true; queueMsg.textContent = "Der Lauf wird gestartet …";
-      try { await drain.start(); } finally { runQueue.disabled = false; }
+      if (!drain) { runQueue.setAttribute("aria-disabled", "true"); try { queueMsg.textContent = runText(await queueRun.fire(), nextRunText()); } finally { runQueue.setAttribute("aria-disabled", "false"); } return; }
+      runQueue.setAttribute("aria-disabled", "true"); queueMsg.textContent = "Der Lauf wird gestartet …";
+      try { await drain.start(); } finally { runQueue.setAttribute("aria-disabled", "false"); }
     } });
     const queueBar = h("div", { class: "controls" }, runQueue, queueMsg);
     const tidyBtn = h("button", { type: "button", "data-act": "tidy", text: "Lektionen löschen", "aria-pressed": "false" });
