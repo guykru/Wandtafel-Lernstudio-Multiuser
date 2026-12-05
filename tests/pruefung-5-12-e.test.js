@@ -80,3 +80,22 @@ test("3: bleibt bei einem langen Satz (300 Zeichen) das Satzende aus, geht es na
   timer.advance(10000); // 35 s
   await waitFor(() => synth.spoken.length === 2);
 });
+
+// ---------- 4: Mikrofon bei «Tafel erklären» hält die Wiedergabe an ----------
+const boardLesson = () => ({ ...sampleLesson(), id: "l1", steps: [{ ...sampleLesson().steps[0], scene: { elements: [
+  { type: "box", id: "u", col: 0, row: 0, label: "Benutzer" }, { type: "box", id: "g", col: 1, row: 0, label: "Gateway" }, { type: "box", id: "s", col: 2, row: 0, label: "Session Host" },
+  { type: "arrow", id: "a1", from: "u", to: "g" }, { type: "arrow", id: "a2", from: "g", to: "s" }] } }, ...sampleLesson().steps.slice(1)] });
+test("4: «Mikrofon» bei «Tafel erklären» hält die laufende Wiedergabe an", async () => {
+  const { fakeDictation } = await import("./fakes.js");
+  const dictation = fakeDictation(); let hold = false;
+  const { $, win } = await boot({ lessons: { l1: boardLesson() }, settings: { purpose: "learn" }, caps: { dictation }, extra: { wait: () => (hold ? new Promise(() => {}) : Promise.resolve()) } });
+  await openL1($, win);
+  hold = true;
+  $('[data-act="play"]').click();
+  await waitFor(() => $('[data-act="play"]').textContent === "Pause");
+  $("#explain-board").open = true; $("#explain-board").dispatchEvent(new win.Event("toggle"));
+  await waitFor(() => $('[data-act="explain-board-mic"]'));
+  $('[data-act="explain-board-mic"]').click();
+  assert.equal(dictation.started, 1);
+  await waitFor(() => $('[data-act="play"]').textContent === "Wiedergabe");
+});
