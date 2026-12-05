@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { validateLesson, coverage } from "../src/schema.js";
 import { createStore } from "../src/store.js";
 import { generateQuick } from "../src/generate.js";
+import { createUsage, USAGE_KEY } from "../src/usage.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
 import { sampleLesson, startStepwise, waitFor } from "./helpers.js";
 import { startApp as rawApp } from "../src/app.js";
@@ -86,4 +87,24 @@ test("K6: eine Lektion mit eigener Abzweigung bietet «Neu erzeugen» nicht an (
   const { $, win } = await boot({ lessons: { l1: l } });
   await openL1($, win);
   assert.equal($('[data-act="regenerate"]').hidden, true);
+});
+
+// ---------- K7: Verbrauchsanzeige zählt jeden Lauf genau einmal, auch gescheiterte und zweite Läufe ----------
+test("K7: gescheiterte Läufe und zweite Läufe nach «Nochmals versuchen» zählen, jeder Lauf genau einmal", () => {
+  const m = new Map(), storage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+  const usage = createUsage({ storage, now: () => new Date("2026-12-05T11:00:00") });
+  const t0 = "2026-12-05T09:00:00Z", t1 = "2026-12-05T09:05:00Z", t2 = "2026-12-05T10:00:00Z", t3 = "2026-12-05T10:04:00Z";
+  // erster Lauf: arbeitet, scheitert, wird zweimal gesehen
+  usage.recordQueue([{ id: "q1", type: "research", status: "working", startedAt: t0, run: "aaaa1111" }]);
+  usage.recordQueue([{ id: "q1", type: "research", status: "error", startedAt: t0, finishedAt: t1, run: "aaaa1111", error: "x" }]);
+  usage.recordQueue([{ id: "q1", type: "research", status: "error", startedAt: t0, finishedAt: t1, run: "aaaa1111", error: "x" }]);
+  // «Nochmals versuchen»: zweiter Lauf desselben Eintrags gelingt
+  usage.recordQueue([{ id: "q1", type: "research", status: "done", startedAt: t2, finishedAt: t3, run: "bbbb2222" }]);
+  usage.recordQueue([{ id: "q1", type: "research", status: "done", startedAt: t2, finishedAt: t3, run: "bbbb2222" }]);
+  // ein Eintrag mit Fehler, der nie lief (kein run, kein startedAt), zählt nicht
+  usage.recordQueue([{ id: "q2", type: "check", status: "error", error: "nie gelaufen" }]);
+  const t = usage.summary(7).task;
+  assert.equal(t.total, 2, "zwei Läufe");
+  assert.deepEqual(t.byType, { research: 2 });
+  assert.ok(!m.get(USAGE_KEY).includes("nie gelaufen"), "keine Inhalte im Speicher");
 });
