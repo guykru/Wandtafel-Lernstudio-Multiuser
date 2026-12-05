@@ -155,7 +155,7 @@ test("K9: «Automatisch» stellt den Task um, den ein anderes Fenster inzwischen
 // ---------- K10: Task-Text ----------
 const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8"), flat = md.replace(/\s+/g, " ");
 test("K10a: queueText liest und löscht der Task nur zum eigenen Eintrag", () => {
-  assert.ok(flat.includes("Lies und lösche in queueText nur die Dokumente des Eintrags, den du gerade bearbeitest."));
+  assert.ok(flat.includes("Lies und lösche in queueText nur die Dokumente des Eintrags, den du gerade bearbeitest; in queueText schreibst du nie."));
   assert.ok(flat.includes("Schreibe oder lösche in lessons und progress nur die Dokumente des Eintrags, den du gerade bearbeitest."), "Bestehendes bleibt");
 });
 test("K10b: Schutz eigener Bilder und Abzweigungen gilt auch für «research» ohne lessonId", () => {
@@ -187,4 +187,13 @@ test("K11b: ein Thema mit 10 000 Zeichen geht gekürzt in den Prompt und in die 
   const img = fakeSample([JSON.stringify({ ...sampleLesson(), steps: [{ title: "Bild", image: { index: 0, alt: "a", spots: [] }, lines: [{ text: "Sieh hin." }] }] })]);
   await generateFromImages(img, { topic: long, images: [{ assetId: "a1", blob: { size: 1, type: "image/png" }, send: true }], today: "2026-12-05" });
   assert.ok(!img.calls[0].input.includes("x".repeat(201)), "auch bei Bild-Lektionen");
+});
+test("Prüfer: ein von der alten Fassung schon gezählter Eintrag, der danach auf «error» umgeschrieben wurde, zählt nicht doppelt", () => {
+  const m = new Map(), storage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
+  const u0 = createUsage({ storage, now: () => new Date("2026-12-05T11:00:00") });
+  u0.recordQueue([{ id: "q5", type: "check", status: "done", startedAt: "2026-12-05T09:00:00Z", finishedAt: "2026-12-05T09:03:00Z" }]);
+  const data = JSON.parse(m.get(USAGE_KEY)); data.seen = data.seen.map(() => "q5"); m.set(USAGE_KEY, JSON.stringify(data)); // so hat die alte Fassung gemerkt
+  const u = createUsage({ storage, now: () => new Date("2026-12-05T11:00:00") });
+  u.recordQueue([{ id: "q5", type: "check", status: "error", startedAt: "2026-12-05T09:00:00Z", finishedAt: "2026-12-05T09:03:00Z", run: "cccc3333", error: "unbrauchbar" }]);
+  assert.equal(u.summary(7).task.total, 1);
 });

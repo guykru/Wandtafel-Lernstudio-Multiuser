@@ -88,7 +88,7 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
         if (!["done", "error"].includes(q?.status) || typeof q.id !== "string" || !/^[\w-]{1,80}$/.test(q.id)) continue;
         if (q.status === "error" && !q.run && timeOf(q.startedAt) === null) continue; // nie gelaufen
         const key = runKey(q);
-        if (seen.has(key) || (q.status === "done" && seen.has(q.id))) continue; // nur die Kennung: von einer früheren Fassung schon gezählt
+        if (seen.has(key) || seen.has(q.id)) continue; // nur die Kennung: von einer früheren Fassung schon gezählt (auch wenn der Eintrag inzwischen «error» ist; Prüfer)
         seen.add(key); data.seen.push(key); changed = true;
         const start = timeOf(q.startedAt), end = timeOf(q.finishedAt);
         const day = end !== null ? dayOf(new Date(end)) : dayOf(now());
