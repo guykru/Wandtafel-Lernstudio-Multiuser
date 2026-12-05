@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { startApp as rawApp } from "../src/app.js";
 import { createUndoDelete } from "../src/undo-delete.js";
 import { makeDom } from "./dom.js";
-import { fakeDb, fakeSample, noWait, fakeTimer } from "./fakes.js";
+import { fakeDb, fakeSample, noWait, fakeTimer, fakeSynth, FakeUtterance } from "./fakes.js";
+import { createVoice } from "../src/voice.js";
 import { sampleLesson, startStepwise, waitFor } from "./helpers.js";
 
 const NOW = new Date("2026-12-05T10:00:00Z");
@@ -66,4 +67,16 @@ test("2: eine Karte mit «Nochmals» und danach «Gewusst» zählt als eine erle
   await waitFor(() => /Fehlersuche/.test($("#round .meta").textContent));
   $('[data-act="round-end"]').click();
   assert.match($("#round .round-stage").textContent, /1 von 3 erledigt/);
+});
+
+// ---------- 3: Frist bei ausbleibendem Satzende ----------
+test("3: bleibt bei einem langen Satz (300 Zeichen) das Satzende aus, geht es nach rund 1,5-facher Dauer weiter, nicht erst nach 70 s", async () => {
+  const synth = fakeSynth(); synth.auto = false; const timer = fakeTimer();
+  const v = createVoice({ Utterance: FakeUtterance, synth, mode: "system", wait: noWait, timer });
+  v.speak([{ text: "a".repeat(300), language: "de" }, { text: "Zwei.", language: "de" }], { onLine() {} });
+  await waitFor(() => synth.spoken.length === 1);
+  timer.advance(25000); await tick(5);
+  assert.equal(synth.spoken.length, 1, "die erwartete Dauer (rund 19 s) ist noch nicht grosszügig überschritten");
+  timer.advance(10000); // 35 s
+  await waitFor(() => synth.spoken.length === 2);
 });
