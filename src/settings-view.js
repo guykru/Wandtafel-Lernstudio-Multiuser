@@ -102,6 +102,10 @@ export async function showSettings(ctx) {
   const taskHint = h("p", { id: "set-queue-task-hint", class: "msg", role: "status" });
   // Sicherheit (Prüfung 6): Steht in den Einstellungen eine ID, die dieses Gerät nicht kennt (anderswo geändert), startet «Jetzt abarbeiten» sie erst nach Bestätigen.
   const taskConfirm = h("p", { id: "set-queue-task-confirm", class: "note" });
+  // Neue Task-ID bei «Automatisch» (Prüfung 5.12.2026, Befund 7): der neue Task hat den Zeitplan nie bekommen, der alte läuft weiter.
+  const taskOld = h("p", { id: "set-queue-task-old", class: "note", role: "status" }); taskOld.hidden = true;
+  const showOld = (old) => { taskOld.hidden = false; taskOld.replaceChildren(h("span", { text: "Neue Task-ID: Der Zeitplan steht jetzt auf «Nur von Hand», denn der neue Task hat ihn noch nicht. Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:" }), " ",
+    h("code", { translate: "no", text: old || "–" }), " ", h("span", { text: "Stell ihn in claude.ai auf «Nur von Hand» oder lösche ihn. Danach kannst du hier wieder «Automatisch» wählen." })); };
   const showConfirm = () => {
     const id = ctx.queueTaskId?.() ?? "";
     if (!id || ctx.taskTrusted?.() !== false) { taskConfirm.replaceChildren(); taskConfirm.hidden = true; return; }
@@ -178,14 +182,17 @@ export async function showSettings(ctx) {
     const patch = Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(shown[k])));
     if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
     const before = shown; shown = now;
+    const oldTask = "queueTask" in patch && state.settings.taskAuto === true ? String(before.queueTask ?? "") : null;
+    if (oldTask !== null) patch.taskAuto = false; // der neue Task läuft nur von Hand, bis er selbst umgestellt ist
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
-      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
+      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { if (patch.queueTask) showOld(oldTask); state.taskBox?.refresh?.(); } } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
       msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) {
       // Nicht gespeichert: diese Felder gelten weiter als geändert, die nächste Änderung nimmt sie wieder mit.
       shown = { ...shown, ...Object.fromEntries(Object.keys(patch).filter((k) => k in before).map((k) => [k, before[k]])) };
+      if (oldTask !== null) { state.settings = { ...state.settings, taskAuto: true }; state.taskBox?.refresh?.(); } // nicht gespeichert: der Zeitplan steht weiter auf «Automatisch» (Nachprüfung)
       msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
@@ -221,7 +228,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
       h("div", { class: "set-pair" }, h("label", {}, "Länge", lenSel), h("label", {}, "Sprache", langSel))),
-    ctx.scheduler ? taskBox(ctx, { idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm])),
+    ctx.scheduler ? taskBox(ctx, { idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld])),
     h("div", { class: "set-col" },
     group("set-learn", "Lernen",
       purposeBox, modeBox,

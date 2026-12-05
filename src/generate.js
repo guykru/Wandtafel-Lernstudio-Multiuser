@@ -255,6 +255,11 @@ function outlineIn(text) {
   return null;
 }
 
+// Aus der Antwort des Modells kommen nur die Felder, die es liefern soll. Prüf-Felder («geprüft am …», veraltete Stellen,
+// Grund einer Neufassung, «nicht belegt») setzt nur die App: Text aus einem PDF oder einer Website könnte sie sonst vortäuschen (Prüfung 5.12.2026, Befund 4).
+const MODEL_FIELDS = ["title", "topic", "cloud", "language", "steps", "terms", "cards", "next", "issues", "practice"];
+const fromModel = (r) => Object.fromEntries(MODEL_FIELDS.filter((k) => r && typeof r === "object" && Object.hasOwn(r, k)).map((k) => [k, r[k]]));
+
 export async function generateQuick(sample, args) {
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   const topic = String(args?.topic ?? "").trim();
@@ -264,7 +269,7 @@ export async function generateQuick(sample, args) {
   const progress = typeof a.onProgress === "function" ? a.onProgress : () => {};
   // Rohfassung → geprüfte Lektion mit den festen Angaben (auch für Entwürfe unterwegs).
   const build = (r) => validateLesson({
-    ...r, id: "", topic, language: cleanLanguage(a.language),
+    ...fromModel(r), id: "", topic, language: cleanLanguage(a.language),
     title: String(a.title ?? "").trim() || (typeof r.title === "string" && r.title.trim() ? r.title : topic),
     status: "quick", sourceType: a.sourceText ? "document" : "claude", sources: [], asOf: a.today,
     usedProfile: !!String(a.profile ?? "").trim(),
@@ -516,8 +521,7 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   const extra = [...sendable.filter((_, i) => !used.has(i)), ...images.filter((i) => !i.send)].map((i) => emptyImageStep(i.assetId, language));
   const steps = fitSteps(raw.steps, extra);
   const ownTitle = typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : "";
-  const { stepsClosed, ...body } = raw;
-  const r = validateLesson({ ...body, language: cleanLanguage(language), steps, id: "", topic: t || ownTitle || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
+  const r = validateLesson({ ...fromModel(raw), language: cleanLanguage(language), steps, id: "", topic: t || ownTitle || (typeof raw.topic === "string" && raw.topic.trim()) || "Screenshot",
     title: t || ownTitle || "Screenshot",
     status: "quick", sourceType: "document", sources: [], asOf: today, usedProfile: !!String(profile ?? "").trim() });
   return cut ? { ...r, incomplete: true } : r;

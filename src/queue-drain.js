@@ -1,6 +1,6 @@
 // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab. Der geplante Task erledigt einen Auftrag pro Lauf (seit 4.12.2026):
 // die App startet Lauf um Lauf, solange dieses Fenster offen ist – nie zwei gleichzeitig.
-// fire(opts): startet den Task (Ergebnis wie queueRunner.fire; opts.after übergeht dessen Sperrzeit, wenn seit dem eigenen Start kein anderer kam). counts(): { open, working, error, openIds }.
+// fire(opts): startet den Task (Ergebnis wie queueRunner.fire; opts.after übergeht dessen Sperrzeit, wenn seit dem eigenen Start kein anderer kam). counts(): { open, working, error, openIds, workingIds }.
 // update() bei jeder Änderung der Warteschlange und regelmässig (die App: jede Minute) aufrufen. onState({ kind, ... }) meldet den Stand.
 // later(fn, ms): Zeitgeber für die Prüfung nach der Wartezeit (ohne ihn genügt die Minuten-Abfrage der App).
 import { STALE_MS } from "./queue.js";
@@ -29,10 +29,10 @@ export function drainMessage(st, next = "") {
 }
 
 export function createDrain({ fire, counts, now, onState = () => {}, later = null }) {
-  let on = false, waiting = false, launching = false, timerAt = Infinity, retryAt = 0, myFire = null, firedAt = 0, lastChange = 0, sig = "", seen = false, adopted = false, revived = false, away = new Map(), before = new Set(), errAtStart = 0, runs = 0, attempts = 0, limit = MAX_STARTS, total = 0;
+  let on = false, waiting = false, launching = false, timerAt = Infinity, retryAt = 0, myFire = null, firedAt = 0, lastChange = 0, sig = "", seen = false, adopted = false, revived = false, away = new Map(), before = new Set(), extra = new Set(), errAtStart = 0, runs = 0, attempts = 0, limit = MAX_STARTS, total = 0;
   const sigOf = (c) => `${c.open}|${c.working}|${c.error ?? 0}|${(c.openIds ?? []).join(",")}`;
   // Arbeitet schon ein Lauf (der reguläre oder einer aus einem anderen Fenster), wird er abgewartet statt ein zweiter gestartet.
-  const adopt = (c) => { before = new Set(c.openIds); seen = true; adopted = true; waiting = true; firedAt = lastChange = now(); sig = sigOf(c); report(c); };
+  const adopt = (c) => { before = new Set(c.openIds); extra = new Set(c.workingIds ?? []); seen = true; adopted = true; waiting = true; firedAt = lastChange = now(); sig = sigOf(c); report(c); };
   const end = (kind, extra = {}) => { on = false; waiting = false; onState({ kind, runs, ...extra }); };
   const report = (c) => { if (runs) total = Math.max(total, runs - 1 + c.open + c.working); onState({ kind: "running", runs, total, open: c.open, working: c.working }); };
   // Nach der Wartezeit nochmals nachsehen. Ein neuer Zeitgeber nur, wenn er früher fällig ist als der ausstehende (sonst hielte ein später den früheren zurück).
@@ -42,7 +42,7 @@ export function createDrain({ fire, counts, now, onState = () => {}, later = nul
     if (c.working && !force) { adopt(c); return; }
     if (attempts >= limit) { end("limit", { open: c.open }); return; }
     attempts++;
-    before = new Set(c.openIds); seen = false; adopted = false; waiting = false; revived = false; away = new Map();
+    before = new Set(c.openIds); extra = new Set(c.workingIds ?? []); seen = false; adopted = false; waiting = false; revived = false; away = new Map();
     const mine = own && myFire !== null; // own: Folgestart nach dem sichtbaren Ende des eigenen Laufs: Sperrzeit nur übergehen, wenn seither kein anderer Start kam (Prüfer W1)
     launching = true; retryAt = 0;
     let r;
@@ -64,13 +64,15 @@ export function createDrain({ fire, counts, now, onState = () => {}, later = nul
     const t = now();
     const sg = sigOf(c);
     if (sg !== sig) { if (t - lastChange >= STALE_MS - 5 * 60000) revived = true; sig = sg; lastChange = t; } // nach langer Stille tut sich etwas: ein hängender Eintrag gilt wieder als offen
-    const open = new Set(c.openIds);
+    const open = new Set(c.openIds), busy = new Set(c.workingIds ?? []);
+    // Auch Aufträge, die erst nach dem Start dazukamen (Vorrang, anderes Fenster), zählen, sobald der Lauf sie erledigt (Prüfung 5.12.2026, Befund 3)
+    for (const id of [...open, ...busy]) if (!before.has(id)) extra.add(id);
     // Ein Eintrag, der lange weg war («in Arbeit») und wieder offen ist, stammt aus einem abgebrochenen Lauf: neu starten statt «Stillstand» (Prüfung 8).
     for (const id of before) { if (!open.has(id)) { if (!away.has(id)) away.set(id, t); } else if (away.has(id)) { if (t - away.get(id) >= STALE_MS - 5 * 60000) revived = true; away.delete(id); } }
     const stuck = t - lastChange >= STUCK; // ein hängender Eintrag zählt nicht als Arbeit
     if (c.working && !stuck) { seen = true; retryAt = 0; report(c); return; }
     if (retryAt) { if (t >= retryAt) await launch(false, true); else recheck(retryAt - t); return; }
-    const progressed = [...before].some((id) => !open.has(id)); // gezählt an den Einträgen vom Start: neue Aufträge stören nicht
+    const progressed = [...before].some((id) => !open.has(id)) || [...extra].some((id) => !open.has(id) && !busy.has(id)); // Einträge vom Start und später gesehene
     if (seen || progressed) {
       const quiet = seen ? QUIET : QUIET_UNSEEN;
       if (t - lastChange < quiet && !stuck) { recheck(quiet - (t - lastChange)); return; }

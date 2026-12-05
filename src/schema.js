@@ -36,8 +36,26 @@ export const blockedSource = (url) => {
       : /^translate\.google\.[a-z.]+$/.test(host) ? /[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] // Google Übersetzer mit der Adresse in u= (Prüfung 16), jede Länder-Domain
         : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] : null; // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
-  return false;
+  return carried(url).some(blockedHost);
 };
+// Umleitungen und Lesedienste (google.com/url?q=…, r.jina.ai/https://…, duckduckgo.com/l/?uddg=…, l.facebook.com/l.php?u=…, bing.com/ck/a?u=a1…)
+// tragen die eigentliche Adresse in sich: jede darin genannte Adresse zählt mit (Prüfung 5.12.2026, Befund 6).
+const READERS = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "www.removepaywall.com", "smry.ai", "archive.is", "archive.ph"]; // nur dort ist ein Name am Anfang des Pfads die gelesene Seite
+function carried(url) {
+  const hosts = [], tail = String(url).replace(/^https?:\/\/[^/?#]*/i, ""); // ohne die eigene Adresse
+  const texts = [tail];
+  // nur gültige %-Folgen entschlüsseln: ein kaputtes %-Zeichen irgendwo hält den Rest nicht verschlüsselt (Nachprüfung)
+  const decode = (t) => t.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { return decodeURIComponent(m); } catch { return m; } });
+  for (let i = 0, t = tail; i < 3; i++) { const d = decode(t); if (d === t) break; texts.push(d); t = d; } // auch doppelt kodiert
+  // Bing: u=a1<Base64-Adresse>
+  for (const t of [...texts]) for (const m of t.matchAll(/[?&]u=a1([A-Za-z0-9_-]+)/g)) { try { texts.push(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { /* keine Adresse */ } }
+  for (const t of texts) {
+    for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
+    if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
+    for (const m of t.matchAll(/[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
+  }
+  return hosts.map((x) => x.toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.+$/, "")).filter(Boolean);
+}
 // Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
 export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//.test(x.url) && !!hostOf(x.url) && !blockedSource(x.url);
 export const BAD_URL = "Die Adresse muss öffentlich erreichbar sein (kein internes Gerät, keine IP-Adresse, höchstens 2000 Zeichen).";
@@ -473,6 +491,9 @@ const withSupports = (lesson, raws) => ({ ...lesson, sources: lesson.sources.map
 export function validateLesson(raw) {
   const problems = [];
   const r = isObj(raw) ? raw : {};
+  // Grenze für das Datum einer Quelle: der letzte Tag, an dem Quellen gelesen wurden (Stand, Prüfung, «unverändert», Unterlagen-Prüfung).
+  // Sonst fiele das Datum jeder neuen Prüf-Quelle weg, die jünger ist als der Stand (Prüfung 5.12.2026, Befund 2).
+  const readAt = [r.asOf, r.checkedAt, r.confirmedAt, r.verifiedAt].filter((d) => realDay(d)).sort().at(-1) ?? "";
   // Sprache der Lektion: gilt für jede Zeile und Kartenseite, die keine eigene nennt.
   const lang = /^[a-z]{2}(-[A-Za-z]{2})?$/.test(str(r.language)) ? r.language : "de";
   const base = {
@@ -495,7 +516,7 @@ export function validateLesson(raw) {
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
       const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) && hostOf(s.url) ? s.url : "", blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
-      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, r.asOf), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
+      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
     }),
     usedProfile: r.usedProfile === true,
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus Claude-Wissen, in der Lektion als «nicht belegt» gekennzeichnet

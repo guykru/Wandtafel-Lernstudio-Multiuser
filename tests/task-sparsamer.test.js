@@ -68,7 +68,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
     .replaceAll(' Bei "refresh" mit "ifChanged": true gilt zuerst der Absatz «"refresh" mit "ifChanged": true».', "").replaceAll(' Bei "refresh" mit "ifChanged": true ist das zuerst nur die Änderungsprüfung; die neue Fassung planst du erst bei «geändert».', ""); // Verweise auf das Tor (4.12.2026, Änderungsprüfung untersuchen)
   assert.ok(a > 0, "Abschnitt zur Änderungsprüfung");
   // «Mehr Quellen» (4.12.2026, Entscheid Guy) fügt Belegliste, "supports", die Cloud-Regel und die Klärungen des Prüfers hinzu: 2788 Bytes mehr erlaubt (Grenze plus 2900).
-  assert.ok(Buffer.byteLength(base) < 37207 + 2900 && base.length < 36823 + 2900, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Prüfung 5.12.2026 (Befund 1): Abzweigungen sind geschützt wie eigene Bilder, rund 220 Bytes mehr erlaubt (Grenze plus 3100).
+  assert.ok(Buffer.byteLength(base) < 37207 + 3100 && base.length < 36823 + 3100, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

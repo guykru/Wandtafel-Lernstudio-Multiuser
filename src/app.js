@@ -98,8 +98,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const startQueue = async () => { if (drain.active()) { drain.join(); state.lastStart = "drain"; return "Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon."; } state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu; läuft «Jetzt abarbeiten», nimmt es den Auftrag (first) als Nächsten (Punkt 3)
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
   const queueCounts = () => {
-    const c = { open: 0, working: 0, error: 0, openIds: [] };
-    for (const q of state.queue) { const st = effectiveStatus(q, now()); if (st === "open") { c.open++; c.openIds.push(q.id); } else if (st === "working") c.working++; else if (st === "error") c.error++; }
+    const c = { open: 0, working: 0, error: 0, openIds: [], workingIds: [] };
+    for (const q of state.queue) { const st = effectiveStatus(q, now()); if (st === "open") { c.open++; c.openIds.push(q.id); } else if (st === "working") { c.working++; c.workingIds.push(q.id); } else if (st === "error") c.error++; }
     return c;
   };
   // Solange ein Eintrag «in Arbeit» ist, jede Minute neu zeichnen: ein abgebrochener Lauf ändert nichts in der Datenbank, der Eintrag gilt aber nach 45 Minuten wieder als offen.
@@ -315,7 +315,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     try { if (recall() === id) win.localStorage.removeItem("wandtafel.lesson"); } catch { /* nur Komfort */ }
   }
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
-  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => !n.closest("[hidden]")); (vis(`#lesson-list button[data-id="${id}"]`) ?? vis(`svg.map [data-id="${id}"]`))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
+  undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, refocus: () => view.focus({ preventScroll: true }), onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => !n.closest("[hidden]")); (vis(`#lesson-list button[data-id="${id}"]`) ?? vis(`svg.map [data-id="${id}"]`))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if (where() !== "#karte") win.location.hash = "#karte"; };
   const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
   root.appendChild(quick.node);

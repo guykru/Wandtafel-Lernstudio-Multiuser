@@ -7,6 +7,7 @@ import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
+const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
 export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
@@ -634,6 +635,12 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const q = await one(`queue/${id}`);
       if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
       if (q.type === "url" && !publicHttps(q.url)) throw { code: "bad_url", message: BAD_URL }; // z. B. aus einer eingelesenen Sicherung
+      // Ein Auftrag, der die Lektion ersetzt, wird nicht freigegeben, wenn sie inzwischen eigene Bilder oder Abzweigungen hat (Prüfung 5.12.2026, Befund 1)
+      const target = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : ["url", "pdf"].includes(q.type) ? String(q.id ?? "") : ""; // Website und PDF: die Lektion trägt die id des Auftrags
+      if (!["check", "verify"].includes(q.type) && target) {
+        const l = /^[A-Za-z0-9_-]{1,80}$/.test(target) ? await one(`lessons/${target}`) : null;
+        if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || st.branch))) throw { code: "own_parts", message: OWN_PARTS };
+      }
       const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
       await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
     },

@@ -195,7 +195,8 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
 
   function speakSystem(lines, from, onLine, rate, alive) {
     return new Promise((resolve) => {
-      const next = (i) => {
+      const next = async (i) => {
+        await whilePaused(); // ein Satzende mitten in der Pause startet keinen neuen Satz (Prüfung 5.12.2026, Befund 5)
         if (!alive() || i >= lines.length) return resolve();
         const u = new Utt(lines[i].text);
         utterance = u;
@@ -204,10 +205,22 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         if (own) { u.voice = own; u.lang = own.lang; }
         else u.lang = LANG[lang] ?? lang;
         if (rate) u.rate = rate;
-        u.onend = () => next(i + 1);
-        u.onerror = () => next(i + 1);
+        const per = pace / (Number(rate) || 1);
+        // Jeder Satz endet genau einmal: mit onend, mit onerror oder nach der Frist (ein ausbleibendes Satzende hielte die Wiedergabe sonst an).
+        let over = false, guard = null;
+        const settle = async (failed) => {
+          if (over) return; over = true; if (guard !== null) timer.clear(guard);
+          // Ein Fehler der Stimme: der Satz bleibt so lange stehen wie ohne Ton, sonst raste die Lektion stumm durch (Befund 5)
+          if (failed && alive()) await silentRest(lines[i].text);
+          next(i + 1);
+        };
+        // Frist: grosszügig nach der erwarteten Dauer; in der Pause zählt sie nicht.
+        const limit = Math.max(8000, lines[i].text.length * per * 3 + 5000);
+        const arm = () => { guard = timer.set(() => { guard = null; if (over || !alive()) return; if (paused) { whilePaused().then(() => { if (!over && alive()) arm(); }); return; } try { synth.cancel(); } catch { /* egal */ } settle(false); }, limit); };
+        u.onend = () => settle(false);
+        u.onerror = () => { if (alive()) settle(true); else settle(false); };
         // Echte Wortgrenzen: sobald eine kommt, schweigt die Schätzung für diese Zeile.
-        const words = wordsOf(lines[i].text), per = pace / (Number(rate) || 1);
+        const words = wordsOf(lines[i].text);
         u.onboundary = (e) => {
           if (!alive() || utterance !== u || (e?.name && e.name !== "word")) return;
           stopWords();
@@ -215,10 +228,21 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         };
         onLine(i);
         startWords(i, lines[i].text, lines[i].text.length * per);
+        arm();
         synth.speak(u);
       };
       next(from);
     });
+  }
+
+  // Satzdauer ohne Ton (wie bei ausgeschalteter Stimme); hält mit der Pause an.
+  async function silentRest(text) {
+    const ms = Math.max(1500, text.length * 60);
+    lineClock?.stop(); lineClock = createWordClock({ words: [], durationMs: ms, timer }); lineClock.start(); if (paused) lineClock.pause();
+    await wait(ms);
+    await whilePaused();
+    for (let n = 0, left = lineClock.remaining(); halted && n < 5 && left > 0; n++, left = lineClock.remaining()) { await wait(left); await whilePaused(); }
+    lineClock.stop();
   }
 
   async function speakSilent(lines, from, onLine, alive) {

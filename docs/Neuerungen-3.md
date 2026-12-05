@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: Linien und Beschriftungen im Tafelbild, PR 144). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: Prüfung vom 5.12.2026, Befunde 1 bis 8, PR 146). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -285,4 +285,19 @@ Anlass: Screenshot von Guy (AVD mit Nerdio): Linien liefen durch fremde Kästen,
 **Gemessen im Chrome:** alle fünf Designs, 1200 und 390 px, Tafelbild aus dem Screenshot und ein Bild mit Bogen: keine Beschriftung auf einem Kasten, einer anderen Beschriftung oder einer Linie, keine Linie durch einen fremden Kasten (mit echter Schrift, `getBBox` und `getPointAtLength`).
 
 Tests: 2115 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Geänderte App-Dateien: `src/scene.js`, `src/anim.js`, `src/narrate-board.js`, `src/narrate-motion.js`, `styles.css`.
+
+## Prüfung vom 5.12.2026, Befunde 1 bis 8 (5.12.2026, PR 146)
+
+In Claude Code: Befunde 1 bis 8 der unabhängigen Prüfung (Fable, vier Prüfer) mit Tests behoben (`tests/pruefung-5-12.test.js`, je Befund mindestens ein Test, vorher rot). Unabhängiger Prüfer (Opus): 3 Nachbefunde, mit Test behoben. Befunde 9 bis 11 und die kleinen Punkte folgen als zweites Paket.
+
+1. **Abzweigungen gehen nicht mehr verloren:** «Nochmals versuchen» (Wandtafel) gibt einen gescheiterten Auftrag, der die Lektion ersetzt (research, refresh, Website, PDF), nicht mehr frei, wenn die Lektion inzwischen eigene Bilder oder Abzweigungen hat; Meldung «Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.» Der Task-Text schützt Abzweigungen wie eigene Bilder (error «Lektion enthält eigene Abzweigungen und wird nicht ersetzt.», auch beim Lesen vor dem Speichern und bei Website/PDF). **Der geplante Task braucht den neuen Text.**
+2. **Datum neuer Prüf-Quellen bleibt:** Die Grenze für das Datum einer Quelle ist der letzte Tag, an dem Quellen gelesen wurden (Stand, «geprüft am», «unverändert», Unterlagen-Prüfung), nicht mehr nur der Stand. Damit erscheint auch «älter als 12 Monate» bei neuen Prüf-Quellen.
+3. **«Jetzt abarbeiten» bricht nicht mehr fälschlich ab:** Ein Auftrag, der erst nach dem Start dazukam (Vorrang, anderes Fenster) und vom Lauf erledigt wird, zählt als Fortschritt; der nächste Lauf startet.
+4. **Modell-Antwort setzt keine Prüf-Abzeichen:** Beim Erzeugen (Thema, Text, PDF, Bilder) übernimmt die App aus der Antwort nur Titel, Thema, cloud, Sprache, Schritte, Begriffe, Karten, Tipps, Probleme und Praxis; «geprüft am …», veraltete Stellen, Gründe einer Neufassung und «nicht belegt» setzt nur die App.
+5. **Eingebaute Stimme:** Meldet sie einen Fehler, bleibt der Satz so lange stehen wie ohne Ton (statt durchzurasen). Bleibt das Satzende aus, geht es nach einer Frist weiter (mindestens 8 s; in der Pause angehalten). In der Pause beginnt kein neuer Satz.
+6. **Sperrliste hinter Umleitungen:** Wikipedia, Reddit, Stack Overflow, Quora usw. zählen auch hinter Umleitungen und Lesediensten nicht als Beleg (google.com/url?q=…, duckduckgo.com/l/?uddg=…, l.facebook.com/l.php?u=…, Bing ck/a mit Base64, r.jina.ai, 12ft.io; auch doppelt kodiert oder mit kaputtem %-Zeichen).
+7. **Neue Task-ID bei «Automatisch» (Entscheid Guy):** Die App stellt auf «Nur von Hand» und zeigt beim Feld: «Neue Task-ID: Der Zeitplan steht jetzt auf «Nur von Hand», denn der neue Task hat ihn noch nicht. Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent: trig_… Stell ihn in claude.ai auf «Nur von Hand» oder lösche ihn. Danach kannst du hier wieder «Automatisch» wählen.» Scheitert das Speichern, bleibt «Automatisch» stehen und die nächste Änderung stellt richtig um.
+8. **Fokus:** Solange der Fokus auf «Rückgängig» steht, läuft die Frist nicht ab; verlässt er den Hinweis, beginnt sie neu (10 s). Verschwindet der Hinweis mit dem Fokus darauf, geht der Fokus in die Ansicht. «Jetzt abarbeiten» auf der Wandtafel ist während des Starts mit aria-disabled gesperrt (behält den Fokus); verschwindet der Knopf am Ende mit dem Fokus darauf, geht der Fokus zur Meldung.
+
+Tests: 2141 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Nicht im echten Browser nachgemessen (keine neue Gestaltung; der Hinweis zu Punkt 7 nutzt die bestehende Klasse `note`).
 

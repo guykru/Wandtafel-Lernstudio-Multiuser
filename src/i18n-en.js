@@ -1272,7 +1272,7 @@ export const EN = new Map([
 ["Der Auftrag hat jetzt Vorrang.", "The job now has priority."],
 ["Der Auftrag steht in der Warteschlange.", "The job is in the queue."],
 ["Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben.", "Only “Current issues” and “In practice” are checked; steps, images and your progress stay."],
-["Lektion enthält eigene Bilder und wird nicht ersetzt.", "The lesson contains your own images and is not replaced."],
+["Lektion enthält eigene Bilder und wird nicht ersetzt.", "The lesson contains your own images and is not replaced."], ["Lektion enthält eigene Abzweigungen und wird nicht ersetzt.", "The lesson contains your own branches and is not replaced."], ["Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.", "The lesson now has your own images or branches. The job would replace it; remove it."],
 ["Klick: dieser Auftrag kommt als Nächstes an die Reihe und startet den Task jetzt (braucht Claude-Kontingent)", "Click: this job comes next and starts the task now (uses Claude quota)"],
 ["Ohne Ton hält die Wiedergabe am Ende des Schritts. «Weiter» oder → blättert.", "Without sound, playback stops at the end of the step. “Next” or → moves on."],
 ["Als Nächstes an der Reihe", "Next in line"],
@@ -1304,6 +1304,7 @@ export const EN = new Map([
 // Prüfung 6 (30.11.2026)
 ["Die Task-ID wurde geändert. Bestätige sie in den Einstellungen unter «Recherche-Task».", "The task ID was changed. Confirm it in the settings under “Research task”."],
 ["Die Task-ID wurde geändert. Prüf sie und bestätige sie, damit «Jetzt abarbeiten» diesen Task startet.", "The task ID was changed. Check it and confirm it so that “Run now” starts this task."],
+["Neue Task-ID: Der Zeitplan steht jetzt auf «Nur von Hand», denn der neue Task hat ihn noch nicht. Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:", "New task ID: the schedule is now set to “Manual only”, because the new task does not have it yet. The previous task keeps running every 3 hours and uses quota:"], ["Stell ihn in claude.ai auf «Nur von Hand» oder lösche ihn. Danach kannst du hier wieder «Automatisch» wählen.", "Set it to “Manual only” in claude.ai or delete it. Then you can choose “Automatically” here again."],
 ["Bestätigen", "Confirm"], ["Abgebrochen:", "Stopped:"],
 // Verbrauchsanzeige (Einstellungen → Daten und Technik, usage-view.js)
 ["Verbrauch dieser App", "Usage of this app"], ["7 Tage", "7 days"], ["30 Tage", "30 days"], ["Zeitraum", "Period"], ["Funktion", "Function"], ["Aufrufe", "Calls"], ["gesendet", "sent"], ["empfangen", "received"], ["ca. Tokens", "approx. tokens"], ["Summe", "Total"],

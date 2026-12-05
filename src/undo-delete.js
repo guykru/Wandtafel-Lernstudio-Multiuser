@@ -1,15 +1,21 @@
 // Löschen einer einzelnen Lektion mit «Rückgängig» statt Rückfrage: Die Lektion gilt in diesem Fenster sofort als weg (has),
 // wirklich gelöscht wird erst nach der Frist. Der zweite Klick eines Doppelklicks zählt bei «Rückgängig» nicht. Wird die Seite vorher geschlossen, bleibt die Lektion.
 // bands: Element für die Hinweise. onChange: die Ansichten neu zeichnen. timers: { set, clear } (für Tests ersetzbar).
-export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "", onChange = () => {}, say = () => {}, ms = 10000,
+// refocus(): wohin der Fokus geht, wenn er mit dem Hinweis verschwände und das Neuzeichnen ihn nirgends hinsetzt (Prüfung 5.12.2026, Befund 8).
+export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "", onChange = () => {}, say = () => {}, ms = 10000, refocus = () => {},
   timers = { set: (fn, t) => { const id = globalThis.setTimeout(fn, t); id?.unref?.(); return id; }, clear: (id) => globalThis.clearTimeout(id) } }) {
   const pending = new Map(); // id → { timer, band }
+  const doc = bands.ownerDocument;
+  const lost = () => { const a = doc?.activeElement; return !!doc && (!a || a === doc.body || !a.isConnected); };
+  // Stand der Fokus im Hinweis, geht er nach dem Neuzeichnen dorthin, wo onChange ihn setzt, sonst zu refocus()
+  const after = (had, done) => Promise.resolve(done).then(() => { if (had && lost()) refocus(); }, () => { if (had && lost()) refocus(); });
   const drop = (id) => { const p = pending.get(id); if (!p) return null; pending.delete(id); p.band.remove(); return p; };
   async function commit(id, title) {
     if (!pending.has(id)) return;
-    pending.get(id).band.remove();
-    try { await removeLesson(id); pending.delete(id); onChange(); }
-    catch (e) { pending.delete(id); onChange(); say(`«${title}» wurde nicht gelöscht.`, messageOf(e)); }
+    const band = pending.get(id).band, had = band.contains(doc?.activeElement);
+    band.remove();
+    try { await removeLesson(id); pending.delete(id); await after(had, onChange()); }
+    catch (e) { pending.delete(id); await after(had, onChange()); say(`«${title}» wurde nicht gelöscht.`, messageOf(e)); }
   }
   return {
     has: (id) => pending.has(id),
@@ -20,8 +26,12 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
       if (pending.has(id)) return;
       const name = String(title ?? "Lektion");
       const band = h("div", { class: "band undo-band", role: "status" }, h("span", { class: "undo-title", translate: "no", text: `«${name}»` }), h("span", { text: " gelöscht. " }),
-        h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", onclick: (ev) => { if (ev.detail > 1) return; const p = drop(id); if (p) { timers.clear(p.timer); onChange(id); } } }));
-      pending.set(id, { band, timer: timers.set(() => commit(id, name), ms) });
+        h("button", { type: "button", "data-act": "undo-delete", text: "Rückgängig", onclick: (ev) => { if (ev.detail > 1) return; const had = band.contains(doc?.activeElement), p = drop(id); if (p) { timers.clear(p.timer); after(had, onChange(id)); } } }));
+      const entry = { band, timer: timers.set(() => commit(id, name), ms) };
+      pending.set(id, entry);
+      // Solange der Fokus auf dem Hinweis steht, läuft die Frist nicht ab; verlässt er ihn, beginnt sie neu (Befund 8: mit der Tastatur in 10 s kaum erreichbar)
+      band.addEventListener("focusin", () => { if (pending.get(id) === entry && entry.timer !== null) { timers.clear(entry.timer); entry.timer = null; } });
+      band.addEventListener("focusout", (ev) => { if (pending.get(id) === entry && entry.timer === null && !band.contains(ev.relatedTarget)) entry.timer = timers.set(() => commit(id, name), ms); });
       bands.appendChild(band);
       onChange();
     },
