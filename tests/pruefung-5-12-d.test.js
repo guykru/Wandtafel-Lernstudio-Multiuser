@@ -13,10 +13,11 @@ import { makeDom } from "./dom.js";
 
 const NOW = new Date("2026-12-05T10:00:00Z");
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
-async function boot({ lessons = { l1: { ...sampleLesson(), id: "l1" } }, settings = {}, db = fakeDb(), caps = {}, now = () => NOW } = {}) {
+async function boot({ hash = "", lessons = { l1: { ...sampleLesson(), id: "l1" } }, settings = {}, db = fakeDb(), caps = {}, now = () => NOW } = {}) {
   for (const [id, l] of Object.entries(lessons)) db.data.set(`lessons/${id}`, l);
   db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, ...settings, ...(db.data.get("settings/main") ?? {}) });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  if (hash) win.location.hash = hash;
   await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), ...caps })[n] ?? null }, document: win.document, now, wait: noWait, shrink: async (f) => f });
   const doc = win.document, $ = (sel) => doc.querySelector(sel);
   return { win, doc, db, $ };
@@ -131,4 +132,21 @@ test("K8: Abarbeiten meldet keinen Stillstand, wenn startedAt des laufenden Auft
   }
   assert.doesNotMatch($("#queue-msg").textContent, /nichts abgearbeitet/);
   assert.match($("#queue-msg").textContent, /Arbeitet ab/);
+});
+
+// ---------- K9: Zeitplan umstellen liest die Task-ID frisch ----------
+test("K9: «Automatisch» stellt den Task um, den ein anderes Fenster inzwischen eingetragen hat", async () => {
+  const db = fakeDb(), calls = [];
+  const mcp = { callTool: async (server, tool, args) => { calls.push({ tool, args }); return { payload: {} }; } };
+  const { $, win } = await boot({ db, settings: { queueTask: "trig_01SsHqvTyHF6WwJgvdBoimss" }, caps: { mcp }, hash: "#profil" });
+  await waitFor(() => $("#set-task-auto"));
+  await tick(30);
+  // anderes Fenster: neue ID eingetragen (ohne localStorage gilt die ID aus den Einstellungen)
+  db.data.set("settings/main", { ...db.data.get("settings/main"), queueTask: "trig_015bdWM4QxBAXc5r1M4ea2PY" });
+  $("#set-task-auto").checked = true;
+  $("#set-task-auto").dispatchEvent(new win.Event("change", { bubbles: true }));
+  await waitFor(() => /Umgestellt|nicht|Task/.test($("#task-msg").textContent) && !/wird umgestellt/.test($("#task-msg").textContent));
+  const upd = calls.filter((c) => c.tool === "update_trigger");
+  assert.equal(upd.length, 1, $("#task-msg").textContent);
+  assert.equal(upd[0].args.trigger_id, "trig_015bdWM4QxBAXc5r1M4ea2PY");
 });

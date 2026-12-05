@@ -32,6 +32,7 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
     busy = true; since = Infinity; state.taskSwitching = true; state.taskGen = (state.taskGen ?? 0) + 1; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
     msg.textContent = "Der Zeitplan wird umgestellt …";
     try {
+      if (freshTask) await freshTask().catch(() => {}); // Task-ID frisch: ein anderes Fenster kann sie geändert oder geleert haben (Prüfung 5.12. Nachmittag); taskAuto bleibt (taskSwitching)
       // Über den Speicher: zwei Fenster stellen nie gleichzeitig um, und eine schon umgestellte Wahl wird nur übernommen (2.12.2026)
       const r = store?.ready && store.switchTask ? await store.switchTask(want, () => scheduler.set(want), { from: auto() }) : await scheduler.set(want);
       if (r.state === "same") { state.settings = { ...state.settings, taskAuto: want }; msg.textContent = "Das ist schon so eingestellt (in einem anderen Fenster umgestellt)."; }
