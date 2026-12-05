@@ -296,3 +296,24 @@ test("10: «Was wäre, wenn «X» ausfällt?» ist auf Englisch übersetzt, der 
   assert.doesNotMatch(src, /translate: "no", text: `Was wäre, wenn/);
   for (const [de, en] of [["Was wäre, wenn", "What if"], ["«", "“"], ["» ausfällt?", "” fails?"]]) assert.equal(lookup(EN, pats, de), en);
 });
+
+// ---------- 11: Element-id mit Anführungszeichen ----------
+import { whatIfNote } from "../src/what-if.js";
+test("11: «Was wäre, wenn»: ein Kasten mit \" in der id lässt sich antippen, ohne dass etwas wirft", () => {
+  const win = makeDom(); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter((x) => x != null && x !== "")); return n; };
+  const elements = [{ type: "box", id: "a", col: 0, row: 0, label: "A" }, { type: "box", id: 'b"x', col: 1, row: 0, label: "B" }, { type: "box", id: "c", col: 2, row: 0, label: "C" }];
+  const svg = makeSvg(win); renderScene(svg, { elements });
+  const ctx = { h, doc, sample: async () => ({ text: "{}" }), languageOf: () => "de", clearMode: () => false, messageOf: () => "x", onLesson: () => true, state: {} };
+  const note = whatIfNote(ctx, { cur: { id: "l1" }, lesson: { ...sampleLesson(), id: "l1" }, stepIndex: 0, elements, id: "a", label: "A", svg, close: () => {} });
+  doc.body.appendChild(note);
+  const node = [...note.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === 'b"x');
+  node.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  const again = [...note.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === 'b"x');
+  assert.equal(again.getAttribute("aria-pressed"), "true");
+  assert.equal(doc.activeElement, again, "der Fokus bleibt auf dem Kasten");
+});
+test("11: «Rückgängig» sucht die Lektion ohne zusammengesetzten Selektor (id mit \" wirft nicht)", () => {
+  const src = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /data-id="\$\{id\}"/);
+});

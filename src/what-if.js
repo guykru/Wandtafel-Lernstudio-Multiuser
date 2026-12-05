@@ -94,7 +94,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
   const job = cache.get(key); // diese Notiz behält ihre Anfrage, auch wenn ein Fehler sie schon aus dem Speicher genommen hat
   job.catch(() => {}); // ein Fehler erscheint erst beim Auflösen
   applyWhatIf(svg, { down: id, affected: [] }, []); // die grosse Tafel zeigt erst den Ausfall, die Folgen nach dem Auflösen
-  const toggle = (k) => { if (phase !== "predict") return; if (picked.has(k)) picked.delete(k); else picked.add(k); draw(); boardBox.querySelector(`[data-el="${k}"]`)?.focus?.(); };
+  const toggle = (k) => { if (phase !== "predict") return; if (picked.has(k)) picked.delete(k); else picked.add(k); draw(); elementNode(boardBox, k)?.focus?.(); }; // ohne Selektor: eine id mit " wirft nicht
   function draw() {
     const mini = miniBoard(doc, { elements }, tr("Tafel zum Ausfall"));
     elementNode(mini, id)?.classList.add("what-down");
