@@ -72,10 +72,12 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     const before = [...picked];
     const go = (note) => { if (busy || my !== run) return; const ids = allIds(); picked.clear(); for (const id of ids) picked.add(id); onChange(); if (ids.length) ask(note, true, before); else box.replaceChildren(); };
     const status = h("p", { class: "msg", role: "status" });
-    const skip = h("button", { type: "button", "data-act": "delete-all-skip", text: "Ohne Sicherung fortfahren", onclick: () => go(["Du fährst ohne Sicherung fort."]) });
+    const skip = h("button", { type: "button", "data-act": "delete-all-skip", text: "Ohne Sicherung fortfahren", onclick: () => { if (skip.getAttribute("aria-disabled") === "true") return; go(["Du fährst ohne Sicherung fort."]); } });
+    const lock = (on) => { for (const b of [save, skip]) b?.setAttribute("aria-disabled", on ? "true" : "false"); }; // aria-disabled: der geklickte Knopf behält den Fokus
     const save = backup ? h("button", { type: "button", class: "primary", "data-act": "delete-all-backup", text: "Sicherung herunterladen", onclick: async () => {
-      save.disabled = skip.disabled = true; status.textContent = "Die Sicherung wird zusammengestellt …";
-      try { go(await backup(allIds())); } catch { save.disabled = skip.disabled = false; status.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
+      if (save.getAttribute("aria-disabled") === "true") return;
+      lock(true); status.textContent = "Die Sicherung wird zusammengestellt …";
+      try { go(await backup(allIds())); } catch { lock(false); status.textContent = "Die Sicherung wurde nicht gespeichert. Versuch es nochmals."; }
     } }) : null;
     box.replaceChildren(h("div", { class: "note", role: "group", "aria-label": "Alle Lektionen löschen" },
       h("p", { text: first.length === 1 ? "Die eine Lektion löschen?" : `Alle ${first.length} Lektionen löschen?` }),

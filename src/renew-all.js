@@ -107,7 +107,7 @@ export function renewBox(ctx) {
   const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
   const qBtn = h("button", { type: "button", "data-act": "renew-queue" });
   const nowBtn = h("button", { type: "button", "data-act": "renew-now" });
-  const stopBtn = h("button", { type: "button", "data-act": "renew-stop", text: "Nach dieser Lektion aufhören", onclick: () => { if (run) run.stop = true; stopBtn.disabled = true; } });
+  const stopBtn = h("button", { type: "button", "data-act": "renew-stop", text: "Nach dieser Lektion aufhören", onclick: () => { if (run) run.stop = true; stopBtn.setAttribute("aria-disabled", "true"); /* behält den Fokus */ } });
   let queuing = false;
   const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })])); // je Satz ein Element: einzeln übersetzbar
   const label = () => {
@@ -120,7 +120,7 @@ export function renewBox(ctx) {
     qBtn.textContent = `Über die Warteschlange (${n(p.queued.length, "Lektion", "Lektionen")})`; qBtn.disabled = busy || !p.queued.length || !store.ready;
     nowBtn.textContent = `Sofort in diesem Fenster (${n(p.now.length, "Schnellversion", "Schnellversionen")})`; nowBtn.disabled = busy || !p.now.length || !sample || !store.ready;
     progress.textContent = run ? run.progress : "";
-    stopBtn.hidden = !run; stopBtn.disabled = !!run?.stop;
+    stopBtn.hidden = !run; stopBtn.setAttribute("aria-disabled", run?.stop ? "true" : "false");
   };
   const confirm = (texts, go, back) => {
     const yes = h("button", { type: "button", class: "primary", "data-act": "renew-confirm", text: "Starten", onclick: () => { ask.replaceChildren(); go(); } });

@@ -289,14 +289,14 @@ export function createMapView(ctx) {
     const moreTips = h("button", { type: "button", "data-act": "more-tips", class: "icon-refresh", text: "Neue Tipps" });
     moreTips.hidden = true;
     moreTips.addEventListener("click", async () => {
-      if (moreTips.disabled) return;
-      moreTips.disabled = true; tipsMsg.textContent = "Tipps werden gesucht …";
+      if (moreTips.getAttribute("aria-disabled") === "true") return; // aria-disabled statt disabled: der Knopf behält den Fokus (Prüfung 5.12.2026 nachmittags)
+      moreTips.setAttribute("aria-disabled", "true"); tipsMsg.textContent = "Tipps werden gesucht …";
       try {
         state.tips = await generateTips(sample, { titles: allLessons().map((l) => l.title), profile: profile(), language: contentLanguage(), clear: clearMode() });
         tipsMsg.textContent = state.tips.length ? "" : "Im Moment gibt es keine neuen Tipps.";
         store.saveTips(state.tips).catch(() => {});
         refreshTips();
-      } catch (e) { tipsMsg.textContent = messageOf(e); } finally { moreTips.disabled = false; }
+      } catch (e) { tipsMsg.textContent = messageOf(e); } finally { moreTips.setAttribute("aria-disabled", "false"); }
     });
     // Legende: woran man recherchierte Lektionen erkennt
     const legendDone = h("span", { class: "legend-item researched" });

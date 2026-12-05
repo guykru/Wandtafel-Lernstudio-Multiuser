@@ -20,7 +20,7 @@ export function lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, wat
         const label = known.has(normalizeTitle(t.topic)) ? "Öffnen" : "Lektion erstellen";
         return h("div", { class: "tip-card" },
           h("strong", { class: "tip-title", translate: "no", text: t.topic }), h("span", { class: "meta tip-why", translate: "no", text: t.why || "" }),
-          h("button", { type: "button", class: "tip", "aria-label": `${label}: ${t.topic}`, text: label, onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await branch(t.topic); } finally { b.disabled = false; } } }));
+          h("button", { type: "button", class: "tip", "aria-label": `${label}: ${t.topic}`, text: label, onclick: async (ev) => { const b = ev.currentTarget; if (b.getAttribute("aria-disabled") === "true") return; b.setAttribute("aria-disabled", "true"); /* behält den Fokus */ try { await branch(t.topic); } finally { b.setAttribute("aria-disabled", "false"); } } }));
       }))));
   }
   if (watchBox) out.push(watchBox);

@@ -48,19 +48,19 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
   const mine = lesson.steps.slice(d.at, d.at + d.n), labels = mine.map((_, k) => stepLabel(lesson, d.at + k));
   const text = mine.flatMap((s) => (s.lines ?? []).map((l) => l.text)).join(" ");
   const keep = h("button", { type: "button", class: "primary", "data-act": "branch-keep", text: "Als Abzweigung anhängen", onclick: async () => {
-    if (keep.disabled) return;
+    if (keep.getAttribute("aria-disabled") === "true") return; // aria-disabled statt disabled: der Knopf behält den Fokus (Prüfung 5.12.2026 nachmittags)
     // Wartet eine Recherche, ersetzt der Task die ganze Lektion: die Abzweigung ginge verloren (wie beim Bild; Prüfung 16)
     const wait = ctx.pendingFor?.(cur.id); if (wait && wait.type !== "check" && wait.type !== "verify") { say("Für diese Lektion läuft eine Recherche, sie ersetzt die Lektion. Speichere die Antwort stattdessen als Notiz."); return; }
-    keep.disabled = true; cur.draft = null;
+    keep.setAttribute("aria-disabled", "true"); cur.draft = null;
     // Solange gespeichert wird, gilt die Antwort als angehängt: «Verwerfen» und «Als Notiz speichern» sind gesperrt (Prüfung 13: sonst hiess es «verworfen», gespeichert war sie trotzdem).
     const others = [...keep.parentNode.querySelectorAll("button")].filter((b) => b !== keep && !b.disabled); for (const b of others) b.disabled = true;
     cur.flash = attachedText(labels, mine[0].title);
     cur.focusPlay = true; // der Neuaufbau gibt den Fokus der Wiedergabe (lesson-view.js)
     try { await saveEdited(lesson.steps, d.at, (i) => i, (i) => (i >= d.at ? i + d.n : i)); } // gespeicherter Fortschritt: Schritte ab der Einfügestelle rücken nach hinten
-    catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.disabled = false; for (const b of others) b.disabled = false; say(messageOf(e)); }
+    catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.setAttribute("aria-disabled", "false"); for (const b of others) b.disabled = false; say(messageOf(e)); }
   } });
   const drop = h("button", { type: "button", "data-act": "branch-drop", text: "Verwerfen", onclick: () => {
-    if (keep.disabled) return; // wird gerade angehängt
+    if (keep.getAttribute("aria-disabled") === "true") return; // wird gerade angehängt
     cur.player?.stop?.();
     // Im Entwurf gesehene Schritte der Lektion bleiben gesehen (Prüfung 12: sonst löschte das nächste «Anhängen» sie auch im Speicher).
     const seen = new Set([...(d.originalSeen ?? []), ...[...(cur.seen ?? [])].map((i) => originalIndex(cur, i)).filter((i) => i !== null)]);

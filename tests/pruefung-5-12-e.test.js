@@ -317,3 +317,43 @@ test("11: «Rückgängig» sucht die Lektion ohne zusammengesetzten Selektor (id
   const src = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
   assert.doesNotMatch(src, /data-id="\$\{id\}"/);
 });
+
+// ---------- 12: gesperrt über aria-disabled, damit der geklickte Knopf den Fokus behält ----------
+test("12: «Neue Tipps» bleibt fokussierbar, solange gesucht wird; ein zweiter Klick fragt nicht nochmals", async () => {
+  let release, calls = 0;
+  const sample = async () => { calls++; await new Promise((r) => { release = r; }); return { text: JSON.stringify({ tips: [{ topic: "Intune", why: "Geräte" }] }) }; };
+  const { $, doc } = await boot({ caps: { sample } });
+  await waitFor(() => $('[data-act="more-tips"]') && !$('[data-act="more-tips"]').hidden);
+  const b = $('[data-act="more-tips"]'); b.focus(); b.click();
+  await waitFor(() => release);
+  assert.equal(b.disabled, false); assert.equal(b.getAttribute("aria-disabled"), "true");
+  assert.equal(doc.activeElement, b);
+  b.click(); assert.equal(calls, 1);
+  release();
+  await waitFor(() => b.getAttribute("aria-disabled") === "false");
+});
+test("12: «Sicherung herunterladen» und «Ohne Sicherung fortfahren» sperren über aria-disabled", async () => {
+  const { createBulkDelete } = await import("../src/bulk-delete.js");
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter((x) => x != null)); return n; };
+  let done; const bulk = createBulkDelete({ h, box, remove: async () => {}, backup: () => new Promise((r) => { done = r; }) });
+  doc.body.appendChild(bulk.allButton(() => ["a", "b"]));
+  doc.querySelector('[data-act="delete-all"]').click();
+  const save = box.querySelector('[data-act="delete-all-backup"]'), skip = box.querySelector('[data-act="delete-all-skip"]');
+  save.focus(); save.click();
+  assert.equal(save.disabled, false); assert.equal(save.getAttribute("aria-disabled"), "true"); assert.equal(doc.activeElement, save);
+  assert.equal(skip.getAttribute("aria-disabled"), "true");
+  skip.click(); assert.equal(box.querySelector('[data-act="delete-confirm"]'), null, "gesperrt: nichts passiert");
+  save.click(); // gesperrt: keine zweite Sicherung
+  done(["ok"]); await tick();
+  assert.ok(box.querySelector('[data-act="delete-confirm"]'));
+});
+test("12: die übrigen Knöpfe sperren sich beim Klick nicht mehr mit disabled", () => {
+  const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  assert.doesNotMatch(src("map-tips.js"), /b\.disabled = true/);
+  assert.doesNotMatch(src("lesson-lower.js"), /b\.disabled = true/);
+  assert.doesNotMatch(src("lesson-view.js"), /addBtn\.disabled = true/);
+  assert.doesNotMatch(src("branch-view.js"), /keep\.disabled = true/);
+  assert.doesNotMatch(src("renew-all.js"), /stopBtn\.disabled = true/);
+  assert.doesNotMatch(src("map-view.js"), /moreTips\.disabled = true/);
+});
