@@ -57,7 +57,7 @@ const minWidth = (text) => estWidth(text) * TITLE_SCALE * MIN_FIT; // Mindestgr�
 const across = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w;
 // Mindesthöhe, die ein Reiter einem Kasten oder Symbol lässt (Prüfung 5.12.2026 nachmittags: 4–5 gleich grosse Rahmen drückten Kästen auf 4 px);
 // reicht der Platz nicht, verzichtet der Rahmen auf die sichtbare Beschriftung (der Name steht im Tooltip).
-const MIN_H = (o) => (o.type === "icon" ? 50 : o.type === "box" || o.type === "label" ? 30 : 0);
+const MIN_H = (o) => (o.type === "icon" ? 50 : o.type === "box" || o.type === "label" || o.type === "group" ? 30 : 0);
 const within = (o, r) => o.x >= r.x && o.x + o.w <= r.x + r.w; // waagrecht ganz im Rahmen
 function placeTitles(boxes) {
   const order = nestGroups(boxes), placed = [];
@@ -105,7 +105,8 @@ function placeTitles(boxes) {
       // Um 26 px; liegen die Kästen näher an der Linie (innerer Rahmen), so weit, dass sie wie aussen 10 px unter der Grundlinie stehen.
       // Ein innerer Rahmen rückt so weit, dass seine Linie mindestens 8 px unter der Grundlinie liegt (bei 3 px Abstand sonst zu nah, Prüfer).
       const need = movable.map((o) => (o.type === "group" ? top + BASE + 8 : top + DROP + PAD) - o.y), d = Math.max(DROP, ...need);
-      for (const o of movable) { o.y += d; o.h -= d; } // ein innerer Rahmen nimmt sein Band mit (top hängt an seiner Linie)
+      if (movable.some((o) => o.h - d < MIN_H(o))) hide = true; // kein Platz (viele kreuzende Rahmen): nichts rückt, keine Beschriftung
+      else for (const o of movable) { o.y += d; o.h -= d; } // ein innerer Rahmen nimmt sein Band mit (top hängt an seiner Linie)
       const parts = free([...fixed, ...labels]); // oben links: der erste Abschnitt, in den die Beschriftung passt, sonst der breiteste
       const s = parts.find(fits) ?? parts.reduce((m, q) => (!m || q[1] - q[0] > m[1] - m[0] ? q : m), null) ?? [r.x, r.x + r.w];
       title = { variant: "B", x: s[0] + INSET, room: Math.max(0, s[1] - s[0] - 2 * INSET) };

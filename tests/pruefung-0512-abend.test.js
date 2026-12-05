@@ -412,3 +412,25 @@ test("Klein: Englisch – aria-label der Tafelbilder und «fehlt noch» überset
   assert.equal(fm.textContent, "still missing"); assert.equal(nm.textContent, "! A → B: ");
   for (const k of [VERIFY_BUSY, "Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.", "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig.", "Tafelbild der Lektion", "Skizze zur Antwort", "Nochmals"]) assert.ok(EN.has(k), k);
 });
+
+test("Klein: viele gleiche Rahmen – kein Rahmen schrumpft unter 30 px, die Beschriftung weicht", async () => {
+  const { layoutScene } = await import("../src/scene.js");
+  const fuzz = {"elements":[{"type":"group","id":"e0","col":0,"row":0,"colSpan":4,"rowSpan":2,"label":"Scaling-Plan-Konfiguration"},{"type":"group","id":"e1","col":2,"row":2,"colSpan":1,"rowSpan":1,"label":"Gateway und Broker"},{"type":"group","id":"e2","col":2,"row":2,"colSpan":2,"rowSpan":1,"label":"Host Pool"},{"type":"icon","id":"e3","col":4,"row":3,"colSpan":2,"rowSpan":1,"icon":"app","label":"DB"},{"type":"group","id":"e4","col":2,"row":2,"colSpan":2,"rowSpan":1,"label":"Sehr langer Name eines Dienstes der Plattform"},{"type":"group","id":"e5","col":2,"row":2,"colSpan":1,"rowSpan":1,"label":"Gateway und Broker"},{"type":"group","id":"e6","col":2,"row":2,"colSpan":1,"rowSpan":2,"label":"Gateway und Broker"},{"type":"group","id":"e7","col":1,"row":3,"colSpan":5,"rowSpan":1,"label":"Scaling-Plan-Konfiguration"},{"type":"group","id":"e8","col":3,"row":3,"colSpan":1,"rowSpan":1,"label":"Host Pool"},{"type":"group","id":"e9","col":3,"row":2,"colSpan":2,"rowSpan":1,"label":"DB"}]};
+  assert.deepEqual(layoutScene(fuzz).boxes.filter((b) => b.h < 30).map((b) => `${b.id}:${b.h}`), [], "Fuzz-Fall");
+  for (const n of [8, 12, 20]) {
+    const els = [...Array.from({ length: n }, (_, k) => ({ type: "group", id: "g" + k, col: 0, row: 0, colSpan: 1, rowSpan: 1, label: "Rahmen " + k })), { type: "box", id: "x", col: 0, row: 0, label: "Kasten", sub: "unten" }];
+    const L = layoutScene({ elements: els });
+    const small = L.boxes.filter((b) => b.h < 30).map((b) => `${b.type}:${b.h.toFixed(1)}`);
+    assert.deepEqual(small, [], `${n} Rahmen: ${small.join(" ")}`);
+  }
+});
+
+test("Klar (Entscheid Guy): Eingabefelder und Auswahllisten haben einen feinen Rand in --line", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const rule = css.split("\n").find((l) => /data-theme="paper"\]\) :is\(input, textarea, select\)/.test(l));
+  assert.ok(rule, "Klar-Regel für Felder fehlt");
+  assert.match(rule, /border: 1px solid var\(--line\)/);
+  assert.doesNotMatch(rule, /transparent|transition/);
+  assert.match(css, /data-theme="paper"\]\) #new-form > \.row > select \{ border: 1px solid var\(--line\)/, "Auswahl «Länge» in «Neue Lektion»");
+});
