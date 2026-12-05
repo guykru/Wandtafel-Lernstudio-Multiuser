@@ -214,3 +214,22 @@ test("Mittel 4: localhost und IP-Adressen zählen nicht als Beleg; gewöhnliche 
     "https://www.vmware.com/products/horizon.html", "https://techcommunity.microsoft.com/blog/x/y/123", "https://docs.aws.amazon.com/redshift/latest/dg/c_redshift-and-postgres-sql.html",
     "https://cloud.google.com/architecture/framework", "https://www.redhat.com/en/topics/containers"]) assert.equal(isProof({ url: u }), true, u);
 });
+
+// ---------- Mittel 5: Frist der eingebauten Stimme läuft in der Pause weiter ----------
+import { createVoice } from "../src/voice.js";
+import { fakeSynth, FakeUtterance, fakeTimer } from "./fakes.js";
+test("Mittel 5: die Frist eines Satzes hält in der Pause an und läuft danach mit dem Rest weiter", async () => {
+  const synth = fakeSynth(); synth.auto = false; const timer = fakeTimer(); let cancels = 0;
+  const oc = synth.cancel?.bind(synth); synth.cancel = () => { cancels++; oc?.(); };
+  const v = createVoice({ Utterance: FakeUtterance, synth, mode: "system", wait: noWait, timer });
+  v.speak([{ text: "Kurz.", language: "de" }, { text: "Zwei.", language: "de" }], { onLine() {} });
+  await waitFor(() => synth.spoken.length === 1); // Frist 8000 ms
+  timer.advance(2000); v.pause();
+  timer.advance(11000); // Pause 11 s
+  v.resume(); await Promise.resolve();
+  timer.advance(3000); await new Promise((r) => setTimeout(r, 5));
+  assert.equal(cancels, 0, "3 s nach der Pause ist die Frist (noch 6 s) nicht um");
+  assert.equal(synth.spoken.length, 1);
+  timer.advance(3500); await waitFor(() => synth.spoken.length === 2);
+  assert.equal(cancels, 1, "nach dem Rest der Frist geht es weiter");
+});

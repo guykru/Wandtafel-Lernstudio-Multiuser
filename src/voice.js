@@ -193,6 +193,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     return { ok: true };
   }
 
+  const holds = new Set(); // Fristen der laufenden Sätze: halten mit der Pause an
   function speakSystem(lines, from, onLine, rate, alive) {
     return new Promise((resolve) => {
       const next = async (i) => {
@@ -209,14 +210,16 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         // Jeder Satz endet genau einmal: mit onend, mit onerror oder nach der Frist (ein ausbleibendes Satzende hielte die Wiedergabe sonst an).
         let over = false, guard = null;
         const settle = async (failed) => {
-          if (over) return; over = true; if (guard !== null) timer.clear(guard);
+          if (over) return; over = true; holds.delete(hold); if (guard !== null) timer.clear(guard);
           // Ein Fehler der Stimme: der Satz bleibt so lange stehen wie ohne Ton, sonst raste die Lektion stumm durch (Befund 5)
           if (failed && alive()) await silentRest(lines[i].text);
           next(i + 1);
         };
-        // Frist: grosszügig nach der erwarteten Dauer; in der Pause zählt sie nicht.
-        const limit = Math.max(8000, lines[i].text.length * per * 3 + 5000);
-        const arm = () => { guard = timer.set(() => { guard = null; if (over || !alive()) return; if (paused) { whilePaused().then(() => { if (!over && alive()) arm(); }); return; } try { synth.cancel(); } catch { /* egal */ } settle(false); }, limit); };
+        // Frist: grosszügig nach der erwarteten Dauer; in der Pause hält sie an und läuft danach mit dem Rest weiter (Prüfung 5.12. Nachmittag, Mittel 5).
+        let left = Math.max(8000, lines[i].text.length * per * 3 + 5000), armedAt = 0;
+        const arm = () => { armedAt = timer.now(); guard = timer.set(() => { guard = null; if (over || !alive()) return; if (paused) { whilePaused().then(() => { if (!over && alive() && guard === null) { left = 0; arm(); } }); return; } try { synth.cancel(); } catch { /* egal */ } settle(false); }, left); };
+        const hold = { pause() { if (over || guard === null) return; timer.clear(guard); guard = null; left = Math.max(0, left - (timer.now() - armedAt)); }, resume() { if (!over && guard === null && alive()) arm(); } };
+        holds.add(hold);
         u.onend = () => settle(false);
         u.onerror = () => { if (alive()) settle(true); else settle(false); };
         // Echte Wortgrenzen: sobald eine kommt, schweigt die Schätzung für diese Zeile.
@@ -354,11 +357,11 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     },
     stop() { silence(); halt(); },
     pause() {
-      paused = true; halted = true; clockNow?.pause(); lineClock?.pause();
+      paused = true; halted = true; clockNow?.pause(); lineClock?.pause(); for (const x of holds) x.pause();
       try { if (active === "claude") tts.pause(); else if (active === "system") synth.pause(); } catch { /* egal */ }
     },
     resume() {
-      paused = false; resumeWaiters.splice(0).forEach((r) => r()); clockNow?.resume(); lineClock?.resume();
+      paused = false; resumeWaiters.splice(0).forEach((r) => r()); clockNow?.resume(); lineClock?.resume(); for (const x of holds) x.resume();
       try { if (active === "claude") tts.resume(); else if (active === "system") synth.resume(); } catch { /* egal */ }
     },
   };
