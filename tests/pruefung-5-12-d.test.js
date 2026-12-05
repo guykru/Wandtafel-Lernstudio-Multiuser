@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { validateLesson, coverage } from "../src/schema.js";
 import { createStore } from "../src/store.js";
-import { generateQuick } from "../src/generate.js";
+import { generateQuick, generateFromImages } from "../src/generate.js";
+import { classifyInput } from "../src/sources.js";
 import { createUsage, USAGE_KEY } from "../src/usage.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
 import { sampleLesson, startStepwise, waitFor } from "./helpers.js";
@@ -166,4 +167,24 @@ test("K10c: research, refresh und check nie auf eine Lektion aus einer eigenen U
   const mat = flat.slice(flat.indexOf("Material je nach type:"), flat.indexOf('- "research" und "refresh":'));
   assert.ok(mat.includes("- Eigene Unterlage: Hat bei \"research\", \"refresh\" oder \"check\" lessons/{lessonId} \"sourceType\": \"document\", suche und schreibe nichts; setze status \"error\" mit error \"Eigene Unterlage: nur mit Suchbegriffen prüfbar.\" (bei \"language\": \"en\": \"Own document: check with search terms only.\"). Eine eigene Unterlage prüft nur \"verify\" gegen das Web."), mat);
   assert.ok(mat.length < 600, "steht vor dem Absatz zu research und refresh");
+});
+
+// ---------- K11: Thema ----------
+test("K11a: «www.example.com» allein im Themenfeld ist eine Website (https), kein Thema", () => {
+  assert.deepEqual(classifyInput({ topic: "www.example.com" }), { route: "queue", queueType: "url", url: "https://www.example.com" });
+  assert.deepEqual(classifyInput({ topic: "WWW.Example.com/docs/a?b=1" }), { route: "queue", queueType: "url", url: "https://WWW.Example.com/docs/a?b=1" });
+  assert.equal(classifyInput({ topic: "www.example.com Anleitung" }).route, "quick", "mit weiteren Wörtern bleibt es ein Thema");
+  assert.equal(classifyInput({ topic: "Node.js" }).route, "quick");
+  assert.throws(() => classifyInput({ topic: "www.intranet.local" }), (e) => e.code === "bad_url");
+});
+test("K11b: ein Thema mit 10 000 Zeichen geht gekürzt in den Prompt und in die Lektion", async () => {
+  const long = "Thema" + "x".repeat(10000);
+  const sample = fakeSample([JSON.stringify(sampleLesson())]);
+  const { lesson } = await generateQuick(sample, { topic: long, title: long, today: "2026-12-05" });
+  assert.ok(!sample.calls[0].input.includes("x".repeat(201)), "höchstens 200 Zeichen des Themas im Prompt");
+  assert.ok(sample.calls[0].input.includes("Thema" + "x".repeat(195)));
+  assert.ok(lesson.topic.length <= 200 && lesson.title.length <= 200);
+  const img = fakeSample([JSON.stringify({ ...sampleLesson(), steps: [{ title: "Bild", image: { index: 0, alt: "a", spots: [] }, lines: [{ text: "Sieh hin." }] }] })]);
+  await generateFromImages(img, { topic: long, images: [{ assetId: "a1", blob: { size: 1, type: "image/png" }, send: true }], today: "2026-12-05" });
+  assert.ok(!img.calls[0].input.includes("x".repeat(201)), "auch bei Bild-Lektionen");
 });
