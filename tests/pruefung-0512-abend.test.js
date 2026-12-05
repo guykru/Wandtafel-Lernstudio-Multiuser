@@ -89,3 +89,20 @@ test("M4: solange Lektionen gelöscht werden, liest die App keine Sicherung ein"
   release(); await waitFor(() => !db.data.has("lessons/l2"));
   input.dispatchEvent(new win.Event("change", { bubbles: true })); await waitFor(() => db.data.has("lessons/neu"));
 });
+
+// M6: Eine Lektion aus «research»/«refresh» gab sich als geprüfte eigene Unterlage aus (sourceType document, verifiedAt, outdated).
+test("M6: nach research und refresh gilt die Lektion als recherchiert, nie als geprüfte eigene Unterlage", async () => {
+  const { isVerifiedDoc } = await import("../src/schema.js");
+  const bad = (id) => ({ ...sampleLesson(), id, status: "researched", sourceType: "document", verifiedAt: "2026-12-04", verifyTerms: ["X"], outdated: [{ step: 1, find: "a", now: "b", note: "c", url: "https://learn.microsoft.com/a" }],
+    sources: [{ title: "MS", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }] });
+  for (const [type, q] of [["research", { id: "q1", type: "research", topic: "T", status: "done" }], ["refresh", { id: "q2", type: "refresh", lessonId: "L2", topic: "T", status: "done" }]]) {
+    const db = fakeDb(), store = createStore(db, { now: () => NOW });
+    const lid = q.lessonId ?? q.id;
+    db.data.set(`lessons/${lid}`, bad(lid)); db.data.set(`queue/${q.id}`, q);
+    await store.tidyTaskLessons(await store.listQueue()); await store.pruneQueue();
+    const l = db.data.get(`lessons/${lid}`);
+    assert.equal(l.sourceType, "research", type); assert.equal(isVerifiedDoc(l), false, type);
+    assert.deepEqual(l.outdated, [], type); assert.equal(l.verifiedAt, "", type);
+    assert.equal(l.status, "researched", `${type}: recherchiert bleibt`); assert.deepEqual(l.sources[0].supports, [1], `${type}: Belege bleiben`);
+  }
+});

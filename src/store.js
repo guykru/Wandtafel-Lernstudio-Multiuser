@@ -53,9 +53,17 @@ const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(car
 
 // later: für die verzögerte zweite Prüfung der Extras (Tests können sie ersetzen)
 // Felder, die nur eine Prüfung der App setzt (applyChecks, verify): eine Lektion aus Website oder PDF bringt sie nicht selbst mit.
+// research/refresh (Prüfung 5.12. Abend, M6): die Art ist "research"; nur die Abzeichen einer eigenen Unterlage fallen weg, Stand und Belege bleiben.
+const TIDY = { pdf: "document", url: "website", research: "research", refresh: "research" }; // Art der Lektion je Auftrag
 function unbadged(l, kind) {
   const fix = {};
   if (l.sourceType !== kind) fix.sourceType = kind;
+  if (kind === "research") {
+    if (l.verifiedAt) fix.verifiedAt = "";
+    if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
+    if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
+    return Object.keys(fix).length ? fix : null;
+  }
   for (const k of ["checkedAt", "verifiedAt", "confirmedAt"]) if (l[k]) fix[k] = "";
   if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
   if (l.status === "researched") fix.status = "quick";
@@ -158,10 +166,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   // Website und PDF: sobald der Auftrag erledigt ist (einmal, Marke tidied), Art festhalten und Prüf-Abzeichen entfernen, die die Lektion
   // selbst mitbringt – eingeschleuster Text könnte sie setzen. Spätere echte Prüfungen bleiben so unberührt (Prüfung 5.12. Nachmittag, Mittel 2, Prüfer).
   const tidyTask = async (q) => {
-    const kind = { pdf: "document", url: "website" }[q?.type];
-    if (!kind || q.status !== "done" || q.tidied || typeof q.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.id)) return false;
-    const l = await one(`lessons/${q.id}`).catch(() => null);
-    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${q.id}`).update(clone(fix)).catch(() => {}); }
+    const kind = TIDY[q?.type];
+    if (!kind || q.status !== "done" || q.tidied || hasResult(q) || typeof q.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.id)) return false; // refresh «unverändert» schreibt keine Lektion
+    const lid = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : q.id; // research/refresh: id der Lektion (sonst die des Auftrags)
+    const l = /^[A-Za-z0-9_-]{1,80}$/.test(lid) ? await one(`lessons/${lid}`).catch(() => null) : null;
+    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${lid}`).update(clone(fix)).catch(() => {}); }
     await db.doc(`queue/${q.id}`).update({ tidied: true }).catch(() => {});
     return true;
   };
@@ -678,8 +687,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
         // Website und PDF: die Art der Lektion hält die App fest, auch wenn der Task sie nicht angibt. Sonst gälte eine eigene Unterlage
         // als Claude-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026). Schon aufgeräumt (tidied): nichts mehr.
-        const kind = { pdf: "document", url: "website" }[q.type];
-        if (kind && !q.tidied) await tidyTask(q);
+        if (TIDY[q.type] && !q.tidied) await tidyTask(q);
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }
