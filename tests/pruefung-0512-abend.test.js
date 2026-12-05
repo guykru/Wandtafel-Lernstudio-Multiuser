@@ -303,3 +303,27 @@ test("Klein: Task-Text – queueText steht nicht unter den Collections, in die d
   assert.doesNotMatch(only.replace(/\(in queueText nur löschen[^)]*\)/, ""), /queueText/);
   assert.match(text, /in queueText schreibst du nie/);
 });
+
+// Klein (Tipps): Neuzeichnen von aussen nahm den Fokus aus Merkliste und Tipps; eine Fehlermeldung von «Lektion erstellen» ging beim Ansichtswechsel verloren.
+test("Klein: Tipps und Merkliste – Fokus bleibt beim Neuzeichnen, verpasste Fehlermeldung erscheint danach", async () => {
+  const { createMapTips } = await import("../src/map-tips.js");
+  const win = makeDom('<!DOCTYPE html><body></body>'); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const e = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v != null) e.setAttribute(k, v); } e.append(...kids.filter((x) => x != null && x !== "")); return e; };
+  const mkParts = () => { const p = { laterBox: h("div"), laterList: h("div"), moreTips: h("button"), tipsBox: h("div"), tipsList: h("div"), tipsMsg: h("p"), topic: h("input") }; doc.body.replaceChildren(p.laterBox, p.laterList, p.tipsBox, p.tipsList, p.tipsMsg, p.topic); return p; };
+  let cur = mkParts(); let fail;
+  const lessons = [{ ...sampleLesson(), id: "l1", next: [{ topic: "Neues Thema", why: "weil" }] }];
+  const ctx = { INCOMPLETE: "", messageOf: (e) => e.message, allLessons: () => lessons, clearMode: () => false, contentLanguage: () => "de", getLater: () => ["Merk A", "Merk B"], h, changeLater: async () => {}, keepLesson: async () => "x", lessonLength: () => "normal", openLesson: async () => {}, profile: () => "", safe: async (f, d) => d, sample: () => new Promise((_, rej) => { fail = rej; }), state: { tips: [], lessons, local: new Map() }, store: { ready: false }, today: () => "2026-12-05" };
+  const tips = createMapTips(ctx, () => cur);
+  tips.refreshTips();
+  const b = [...cur.laterList.querySelectorAll('[data-act="later-create"]')][1]; b.focus();
+  tips.refreshTips();
+  assert.equal(doc.activeElement?.textContent, "Merk B", "Fokus auf demselben Eintrag der Merkliste");
+  const make = cur.tipsList.querySelector("button"); make.focus(); tips.refreshTips();
+  assert.equal(doc.activeElement?.getAttribute("aria-label"), "Lektion erstellen: Neues Thema", "Fokus auf demselben Tipp");
+  const run = tips.createTip({ topic: "Neues Thema", why: "", from: null });
+  const saved = cur; cur = null; // andere Ansicht
+  await tick(); fail({ code: "rate_limited", message: "Limit erreicht." }); await run;
+  cur = mkParts(); tips.refreshTips();
+  assert.match(cur.tipsMsg.textContent, /Limit|Kontingent|später|nicht/i, "verpasste Meldung erscheint");
+  void saved;
+});
