@@ -722,7 +722,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Ein neues verify ersetzt die Schrittbelege früherer Prüfungen: «nicht geprüft» zeigt den letzten Lauf (Nachprüfung N5)
           const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true).map((x) => (q.type === "verify" && Array.isArray(x.supports) ? { ...x, supports: x.supports.filter((k) => !Number.isInteger(k)) } : x));
           const origUrls = new Set(origs.map((x) => x.url).filter(Boolean));
-          const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true }));
+          const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true, ...(q.type === "check" && Array.isArray(x.supports) ? { supports: x.supports.filter((k) => !Number.isInteger(k)) } : {}) })); // check belegt nie Schritte, auch nicht bei einer eigenen Unterlage (Prüfung 5.12. Nachmittag, Klein)
           // refresh «unverändert»: der Beleg ist eine eigene Quelle, keine der Schritte weicht (Prüfer, Befund 4)
           const room = Math.max(fresh2.some(isProof) && q.type !== "refresh" ? 1 : 0, 30 - origs.length), news = [...fresh2.filter(isProof), ...fresh2.filter((x) => !isProof(x))].slice(0, room);
           const nSteps = Array.isArray(fresh.steps) ? fresh.steps.length : 0, tidy = (x) => (Array.isArray(x.supports) ? { ...x, supports: cleanSupports(x.supports, nSteps) } : { ...x }); // vor dem Zusammenlegen bereinigt (Prüfer, Befund 6)

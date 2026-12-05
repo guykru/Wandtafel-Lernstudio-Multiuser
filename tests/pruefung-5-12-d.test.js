@@ -2,7 +2,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validateLesson } from "../src/schema.js";
+import { validateLesson, coverage } from "../src/schema.js";
+import { createStore } from "../src/store.js";
+import { fakeDb } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
 // ---------- K1: veraltete Stellen wandern mit, wenn ein kaputter Schritt wegfällt ----------
@@ -13,4 +15,18 @@ test("K1: «outdated» wandert beim Wegfall eines kaputten Schritts mit; Schritt
   const { lesson } = validateLesson(raw);
   assert.equal(lesson.steps.length, 5);
   assert.deepEqual(lesson.outdated.map((x) => [x.step, x.note]), [[2, "Alt"]]);
+});
+
+// ---------- K2: «check» belegt nie Schritte, auch nicht bei einer eigenen Unterlage ----------
+test("K2: neue Quellen eines «check» bringen bei einer eigenen Unterlage keine Schrittbelege mit", async () => {
+  const db = fakeDb(), s = createStore(db, { now: () => new Date("2026-12-05T10:00:00Z") });
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", sourceType: "document", sources: [] });
+  db.data.set("queue/q1", { id: "q1", type: "check", lessonId: "l1", topic: "AVD", status: "done",
+    result: { checkedAt: "2026-12-05", issues: [], sources: [{ title: "Neu", url: "https://learn.microsoft.com/neu", kind: "vendor", supports: [1, 2, 3, "issues"] }] } });
+  assert.deepEqual(await s.applyChecks(), ["l1"]);
+  const l = db.data.get("lessons/l1");
+  const neu = l.sources.find((x) => x.url === "https://learn.microsoft.com/neu");
+  assert.ok(neu, "die neue Quelle ist da");
+  assert.deepEqual((neu.supports ?? []).filter(Number.isInteger), [], "keine Schrittnummern");
+  assert.equal(coverage(validateLesson(l).lesson)?.n ?? 0, 0, "kein Schritt gilt als belegt");
 });
