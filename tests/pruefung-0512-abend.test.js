@@ -173,3 +173,24 @@ test("M9: Schnellsuche aus einer offenen Lektion: nach dem Öffnen liegt der Fok
   await waitFor(() => $("#view h2")?.textContent === "Zweite Lektion"); await tick(40);
   assert.ok(doc.activeElement && doc.activeElement !== doc.body && $("#view").contains(doc.activeElement) || doc.activeElement === $("#view"), `Fokus: ${doc.activeElement?.tagName}`);
 });
+
+// Klein: Das Mikrofon stoppte eine vorgelesene Antwort nicht (eingebaute Stimme).
+test("Klein: das Mikrofon unter «Fragen» bringt eine vorgelesene Antwort zum Schweigen", async () => {
+  const { fakeSynth, FakeUtterance, fakeDictation } = await import("./fakes.js");
+  const synth = fakeSynth(); synth.auto = false; synth.voices = [{ name: "Anna", lang: "de-DE", voiceURI: "x" }];
+  const dictation = fakeDictation();
+  const sample = fakeSample(['{"answer":"Der Host Pool verteilt die Sitzungen. Das ist die lange Antwort, die vorgelesen wird."}']);
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "system", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>'); win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance;
+  await startApp({ claude: { use: async (n) => ({ db, sample, dictation })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (q) => win.document.querySelector(q);
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $("#ask-input"));
+  $("#ask-input").value = "Was macht der Host Pool?"; $('[data-act="ask-send"]').click();
+  await waitFor(() => synth.spoken.some((u) => /Host Pool verteilt/.test(u.text)));
+  const c = synth.cancelled;
+  $('[data-act="mic"]').click(); await tick(30);
+  assert.equal(dictation.started, 1);
+  assert.ok(synth.cancelled > c, "die Antwort verstummt");
+});

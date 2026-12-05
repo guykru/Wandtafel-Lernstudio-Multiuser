@@ -77,3 +77,18 @@ test("Hinweis: nicht, wenn die gewählte Claude-Stimme pausiert ist und länger 
   a.fake.leave(); await tick();
   assert.ok(a.$("#fs-hint"), "jetzt der echte Fall");
 });
+// Prüfung 5.12.2026 Abend, Klein: endet das Vollbild mit F11 oder durch die Claude-Stimme, war es kein Escape: die Schnellsuche bleibt offen.
+test("ohne Escape beendet (F11, Claude-Stimme): Schnellsuche bleibt offen", async () => {
+  const a = await bootFs();
+  a.$('.topbar [data-act="fullscreen"]').click(); await waitFor(() => a.doc.fullscreenElement);
+  a.doc.body.dispatchEvent(new a.win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); await tick();
+  assert.equal(a.$("#quick-open").hidden, false);
+  a.doc.body.dispatchEvent(new a.win.KeyboardEvent("keydown", { key: "F11", bubbles: true })); a.fake.leave(); await tick();
+  assert.equal(a.$("#quick-open").hidden, false, "F11");
+  const b = await bootFs();
+  b.$('[data-act="play"]').click(); await waitFor(() => b.tts.calls.length >= 1);
+  b.$('[data-act="focus"]').click(); await waitFor(() => b.doc.fullscreenElement);
+  b.doc.body.dispatchEvent(new b.win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); await tick();
+  b.fake.leave(); await tick();
+  assert.equal(b.$("#quick-open").hidden, false, "Claude-Stimme");
+});
