@@ -232,3 +232,18 @@ test("Klein: Runde – «Nochmals» zählt keine weitere Karte, gescheitertes Sp
   b.$('[data-act="round-end"]').click();
   assert.match(b.big(), /0 von 2 erledigt/);
 });
+
+// Klein: Das Modell konnte weiter eine Abzweigung setzen (Entwurf einer langen Lektion, Bild-Lektion, Bildschritt).
+test("Klein: keine Abzweigung vom Modell – Entwurf, Lektion aus Bildern und Bildschritt", async () => {
+  const { generateQuick, generateFromImages, generateImageStep } = await import("../src/generate.js");
+  const step = (t, extra = {}) => ({ title: t, scene: { elements: [{ type: "box", id: "a", col: 0, row: 0, label: "A" }, { type: "box", id: "b", col: 1, row: 0, label: "B" }] }, lines: [{ text: "Satz zu A und B.", reveal: ["a", "b"] }], ...extra });
+  const BR = { branch: { question: "Vom Modell erfunden" } };
+  const partial = '{"title":"T","outline":["S1","S2","S3"],"steps":[' + JSON.stringify(step("S1", BR)) + ',{"title":"S2","sce';
+  const drafts = [];
+  await generateQuick(async (p, o) => { o.onText?.({ text: partial }); throw { code: "rate_limited", message: "Limit" }; }, { topic: "T", today: "2026-12-05", length: "long", onDraft: (l) => drafts.push(l) }).catch(() => {});
+  assert.ok(drafts.length >= 1); assert.equal(drafts.some((l) => l.steps.some((st) => st.branch)), false, "Entwurf");
+  const r = await generateFromImages(async () => ({ text: JSON.stringify({ title: "Bild", steps: [{ title: "B", image: { index: 0, alt: "a", spots: [] }, lines: [{ text: "x", reveal: [] }] }, step("S2", BR)], terms: [], cards: [] }) }), { topic: "T", today: "2026-12-05", images: [{ assetId: "asset_abcdefgh12345678", blob: {}, send: true }] });
+  assert.equal(r.lesson.steps.some((st) => st.branch), false, "Bild-Lektion");
+  const one = await generateImageStep(async () => ({ text: JSON.stringify({ title: "B", image: { alt: "a", spots: [] }, lines: [{ text: "x" }], branch: { question: "Q?" } }) }), { lesson: { title: "T", steps: [step("S1")] }, stepIndex: 0, image: { assetId: "asset_abcdefgh12345678", blob: {}, send: true } });
+  assert.equal(one.branch, undefined, "Bildschritt");
+});

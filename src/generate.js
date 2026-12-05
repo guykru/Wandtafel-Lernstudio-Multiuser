@@ -281,7 +281,7 @@ export async function generateQuick(sample, args) {
     if (typeof a.onDraft !== "function" || !Array.isArray(steps) || steps.length <= drafted) return;
     drafted = steps.length;
     try {
-      const { lesson } = build({ ...head, steps: steps.map((st) => { const c = { ...st }; delete c.image; return c; }), terms: [], cards: [], next: [], issues: [], practice: undefined });
+      const { lesson } = build({ ...head, steps: steps.map((st) => { const c = { ...st }; delete c.image; delete c.branch; return c; }), /* Abzweigungen setzt nur die Person (Prüfung 5.12. Abend) */ terms: [], cards: [], next: [], issues: [], practice: undefined });
       if (lesson.steps.length) a.onDraft(lesson, { outline: Array.isArray(outline) ? outline : [] });
     } catch { /* ein Entwurf darf das Erzeugen nicht stören */ }
   };
@@ -519,6 +519,7 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   // Abgeschnitten oder kaputt: wie bei readPart zählt, was an Schritten vollständig ist; die Lektion gilt dann als unvollständig.
   const { value: raw, cut } = readPart(reply);
   if (!raw || !Array.isArray(raw.steps) || !raw.steps.length) throw { code: "failed", message: "" };
+  for (const st of raw.steps) if (st && typeof st === "object") delete st.branch; // Abzweigungen setzt nur die Person (Prüfung 5.12. Abend)
   const used = bindImages(raw.steps, sendable);
   const extra = [...sendable.filter((_, i) => !used.has(i)), ...images.filter((i) => !i.send)].map((i) => emptyImageStep(i.assetId, language));
   const steps = fitSteps(raw.steps, extra);
@@ -542,7 +543,7 @@ export async function generateImageStep(sample, { lesson, stepIndex, image, prof
   }
   const raw = parseLessonText(reply?.text);
   if (!raw || typeof raw.image !== "object" || !raw.image) return empty;
-  const step = validateLesson({ language: lesson?.language ?? cleanLanguage(language), steps: [{ ...raw, image: { ...raw.image, assetId: image.assetId } }] }).lesson.steps[0];
+  const step = validateLesson({ language: lesson?.language ?? cleanLanguage(language), steps: [{ ...raw, branch: undefined, image: { ...raw.image, assetId: image.assetId } }] }).lesson.steps[0]; // nie eine Abzweigung vom Modell
   return step.image ? step : empty;
 }
 
