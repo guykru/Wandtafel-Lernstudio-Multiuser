@@ -66,8 +66,11 @@ function unbadged(l, kind) {
   }
   for (const k of ["checkedAt", "verifiedAt", "confirmedAt"]) if (l[k]) fix[k] = "";
   if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
+  if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
+  if (l.changedReason != null) fix.changedReason = null; // auch Grund einer Neufassung und Prüf-Merkmale der Quellen (Prüfung 5.12. Abend)
   if (l.status === "researched") fix.status = "quick";
-  if (Array.isArray(l.sources) && l.sources.some((x) => x && typeof x === "object" && "supports" in x)) fix.sources = l.sources.map((x) => { if (!x || typeof x !== "object") return x; const { supports: _, ...rest } = x; return rest; });
+  const badge = (x) => x && typeof x === "object" && ("supports" in x || "check" in x || "kind" in x);
+  if (Array.isArray(l.sources) && l.sources.some(badge)) fix.sources = l.sources.map((x) => { if (!badge(x)) return x; const { supports: _, check: __, kind: ___, ...rest } = x; return rest; });
   return Object.keys(fix).length ? fix : null;
 }
 export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); } } = {}) {
@@ -170,7 +173,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     if (!kind || q.status !== "done" || q.tidied || hasResult(q) || typeof q.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.id)) return false; // refresh «unverändert» schreibt keine Lektion
     const lid = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : q.id; // research/refresh: id der Lektion (sonst die des Auftrags)
     const l = /^[A-Za-z0-9_-]{1,80}$/.test(lid) ? await one(`lessons/${lid}`).catch(() => null) : null;
-    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${lid}`).update(clone(fix)).catch(() => {}); }
+    let ok = true; // gescheitertes Schreiben: nicht als aufgeräumt markieren, der nächste Abgleich versucht es nochmals (Prüfung 5.12. Abend)
+    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${lid}`).update(clone(fix)).catch(() => { ok = false; }); }
+    if (!ok) return false;
     await db.doc(`queue/${q.id}`).update({ tidied: true }).catch(() => {});
     return true;
   };
@@ -312,7 +317,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         throw { code: "bad_backup", message: "Die Sicherung ist zu gross: höchstens 2000 Lektionen, 10000 Verbindungen und 2000 Einträge mit Notizen und eigenen Karten." };
       }
       const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
-      const ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
+      let ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
       const ids = new Set(), stepsOf = new Map(); // stepsOf: Zahl der Schritte je Lektion (begrenzt «seen», Prüfung 5.12. Nachmittag)
       let skipped = 0;
       for (const raw of dump.lessons) {
@@ -359,6 +364,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
         await db.doc("settings/main").set(clone(next));
+        ownProfile = profileOf(next); // eingelesene Aufträge tragen das Profil, das jetzt gilt (Prüfung 5.12. Abend)
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
       if (Array.isArray(dump.routes)) { const mine = await this.getRoutes(), have = new Set(mine.map((r) => r.ids.join())); await this.saveRoutes([...mine, ...cleanRoutes(dump.routes).filter((r) => !have.has(r.ids.join()))]); }
@@ -697,8 +703,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) NO_DB();
       const l = await one(`lessons/${id}`);
       const list = Array.isArray(l?.outdated) ? l.outdated : [];
-      if (!list[index] || typeof list[index] !== "object") return false;
-      const outdated = list.map((x, i) => { if (i !== index) return x; const { hidden: _, ...rest } = x; return hidden ? { ...rest, hidden: true } : rest; });
+      // index zählt in der angezeigten (bereinigten) Liste: verworfene Einträge davor verschieben sie gegenüber der gespeicherten (Prüfung 5.12. Abend)
+      const shown = l ? validateLesson(l).lesson.outdated[index] : null, same = (x) => !!x && typeof x === "object" && x.url === shown.url && String(x.note ?? "").includes(shown.note) && String(x.find ?? "").includes(shown.find);
+      const at = shown ? list.findIndex(same) : -1;
+      if (at < 0) return false;
+      const outdated = list.map((x, i) => { if (i !== at) return x; const { hidden: _, ...rest } = x; return hidden ? { ...rest, hidden: true } : rest; });
       await db.doc(`lessons/${id}`).update(clone({ outdated }));
       return true;
     },

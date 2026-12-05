@@ -35,7 +35,7 @@ export function cleanOutdated(raw, lesson, sources) {
 }
 
 // Schrittnummern der Stellen auf eine neue Schrittfolge umrechnen (map: alter Index → neuer, ab 0); weggefallene Schritte verlieren ihre Stellen.
-export const moveOutdated = (list, map) => arr(list).map((x) => ({ ...x, step: (map(x.step - 1) ?? -2) + 1 })).filter((x) => Number.isInteger(x.step) && x.step >= 1);
+export const moveOutdated = (list, map) => arr(list).filter((x) => x && typeof x === "object").map((x) => ({ ...x, step: (map(x.step - 1) ?? -2) + 1 })).filter((x) => Number.isInteger(x.step) && x.step >= 1);
 // Stellen des Schritts i (ab 0), die nicht ausgeblendet sind.
 export const visibleOutdated = (lesson, i) => arr(lesson?.outdated).filter((x) => x?.step === i + 1 && x.hidden !== true);
 // Wörtliche Fundstelle (keine Gross/Klein-Toleranz: die Markierung zeigt genau den Wortlaut der Unterlage).

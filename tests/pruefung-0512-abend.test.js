@@ -327,3 +327,44 @@ test("Klein: Tipps und Merkliste – Fokus bleibt beim Neuzeichnen, verpasste Fe
   assert.match(cur.tipsMsg.textContent, /Limit|Kontingent|später|nicht/i, "verpasste Meldung erscheint");
   void saved;
 });
+
+// Klein (Daten): Aufräumen nach Schreibfehler, liegengebliebene Abzeichen, «Hinweis ausblenden» trifft den falschen,
+// outdated [null] blockiert das Speichern, «herabgestuft» und watch überleben, Profil eingelesener Aufträge.
+test("Klein: Aufräumen – Schreibfehler zählt nicht als erledigt; Grund, Begriffe und Prüf-Merkmale der Quellen fallen weg", async () => {
+  const db = fakeDb(), store = createStore(db, { now: () => NOW });
+  db.data.set("lessons/qp", { ...sampleLesson(), id: "qp", changedReason: { at: "2026-12-01", changed: [] }, verifyTerms: ["X"], sources: [{ title: "S", url: "https://learn.microsoft.com/a", kind: "vendor", check: true }] });
+  db.data.set("queue/qp", { id: "qp", type: "pdf", status: "done" });
+  const doc0 = db.doc.bind(db); let broken = true;
+  db.doc = (p) => { const d = doc0(p); return p === "lessons/qp" ? { ...d, get: d.get.bind(d), set: d.set.bind(d), delete: d.delete.bind(d), update: (v) => (broken ? Promise.reject(new Error("weg")) : d.update(v)) } : d; };
+  await store.tidyTaskLessons(await store.listQueue());
+  assert.notEqual(db.data.get("queue/qp").tidied, true, "nicht als aufgeräumt markiert");
+  broken = false; await store.tidyTaskLessons(await store.listQueue());
+  const l = db.data.get("lessons/qp");
+  assert.equal(db.data.get("queue/qp").tidied, true);
+  assert.equal(l.changedReason, null); assert.deepEqual(l.verifyTerms, []);
+  assert.deepEqual(l.sources, [{ title: "S", url: "https://learn.microsoft.com/a" }]);
+});
+test("Klein: «Hinweis ausblenden» trifft den angezeigten Eintrag, auch wenn davor ein verworfener steht; outdated [null] blockiert kein Speichern", async () => {
+  const { moveOutdated } = await import("../src/verify.js");
+  const db = fakeDb(), store = createStore(db, { now: () => NOW });
+  const A = { step: 1, find: "", note: "Erster", url: "https://learn.microsoft.com/a" }, B = { step: 2, find: "", note: "Zweiter", url: "https://learn.microsoft.com/b" };
+  db.data.set("lessons/d", docLesson({ id: "d", outdated: [{ step: 1, note: "" /* verworfen */ }, A, B] }));
+  assert.equal(await store.setOutdatedHidden("d", 0, true), true); // angezeigt: [A, B] → A
+  const raw = db.data.get("lessons/d").outdated;
+  assert.equal(raw[1].hidden, true, "A ausgeblendet"); assert.equal(raw[2].hidden, undefined, "B nicht");
+  assert.doesNotThrow(() => moveOutdated([null, A], (i) => i));
+});
+test("Klein: herabgestuft und watch überleben eine zweite Prüfung (validateLesson zweimal)", async () => {
+  const { validateLesson } = await import("../src/schema.js");
+  const raw = { ...sampleLesson(), id: "lc", title: "Gamma", status: "researched", sourceType: "claude", sources: [{ title: "W", url: "https://en.wikipedia.org/wiki/X" }], watch: [{ title: "V", url: "https://youtube.com/x", kind: "video" }] };
+  const once = validateLesson(raw).lesson, twice = validateLesson(JSON.parse(JSON.stringify(once))).lesson;
+  assert.equal(once.downgraded, true);
+  assert.equal(twice.downgraded, true); assert.equal(twice.status, "quick"); assert.deepEqual(twice.watch, once.watch);
+});
+test("Klein: eingelesene Aufträge tragen das Profil, das nach dem Einlesen gilt", async () => {
+  const db = fakeDb(), store = createStore(db, { now: () => NOW });
+  db.data.set("settings/main", { profile: "Altes Profil", profileOn: true });
+  await store.importAll({ app: "wandtafel-lernstudio", version: 2, lessons: [], settings: { profile: "Neues Profil", profileOn: true },
+    queue: [{ id: "q1", type: "research", topic: "T", status: "open", createdAt: NOW.toISOString(), profile: "aus der Datei" }] });
+  assert.equal(db.data.get("queue/q1").profile, "Neues Profil");
+});
