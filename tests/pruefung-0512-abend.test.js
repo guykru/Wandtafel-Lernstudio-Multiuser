@@ -106,3 +106,27 @@ test("M6: nach research und refresh gilt die Lektion als recherchiert, nie als g
     assert.equal(l.status, "researched", `${type}: recherchiert bleibt`); assert.deepEqual(l.sources[0].supports, [1], `${type}: Belege bleiben`);
   }
 });
+
+// M7: Task-ID unter «Automatisch» geleert und dieselbe wieder eingetragen: die App zeigte «Nur von Hand», der Task lief weiter automatisch,
+// und «Nur von Hand» anklicken bewirkte nichts.
+test("M7: dieselbe Task-ID wieder eingetragen: «Automatisch» gilt wieder, der Hinweis verschwindet, «Nur von Hand» stellt den Task um", async () => {
+  const { startStepwise } = await import("./helpers.js");
+  const ID = "trig_01SsHqvTyHF6WwJgvdBoimss";
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, queueTask: ID, taskAuto: true });
+  const tools = []; const mcp = { callTool: async (s, t, a) => { tools.push(`${t}:${a.cron_expression ?? ""}`); return { payload: {} }; } };
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>'); win.location.hash = "#profil";
+  await startStepwise(startApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), mcp })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $("#set-queue-task"));
+  const submit = async () => { $("#settings-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40); };
+  $("#set-queue-task").value = ""; await submit();
+  assert.equal(db.data.get("settings/main").taskAuto, false);
+  $("#set-queue-task").value = ID; await submit();
+  assert.equal(db.data.get("settings/main").taskAuto, true, "derselbe Task läuft weiter automatisch: so steht es auch in der App");
+  await waitFor(() => $("#set-task-auto").checked);
+  assert.equal($("#set-queue-task-old").hidden, true, "kein Hinweis auf einen «bisherigen» Task");
+  $("#set-task-manual").checked = true; $("#set-task-manual").dispatchEvent(new win.Event("change", { bubbles: true }));
+  await waitFor(() => tools.length >= 1);
+  assert.match(tools[0], /29 2/, "der Task wird wirklich auf «Nur von Hand» umgestellt");
+});
