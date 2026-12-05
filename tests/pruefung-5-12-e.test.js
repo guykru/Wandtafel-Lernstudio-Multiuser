@@ -212,3 +212,27 @@ test("7d: verschwindet «Jetzt abarbeiten» im kompakten Kopf, landet der Fokus 
   await waitFor(() => $('[data-act="run-queue"]').hidden);
   assert.ok(!lostFocus(doc), `Fokus auf ${doc.activeElement?.outerHTML?.slice(0, 80)}`);
 });
+
+// ---------- 8: letzte Lektion mit Entf gelöscht, dann Strg+Z ----------
+test("8: nach dem Löschen der letzten Lektion (Fokus im leeren Themenfeld) holt Strg+Z sie zurück", async () => {
+  const { $, win, doc } = await boot({ undoMs: 60000 });
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+  $('svg.map [data-id="l1"]').focus();
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+  await waitFor(() => !$('svg.map [data-id="l1"]') && doc.activeElement === $("#new-topic"));
+  const ev = new win.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+  $("#new-topic").dispatchEvent(ev);
+  assert.equal(ev.defaultPrevented, true, "die Taste gilt dem Rückgängig");
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+});
+test("8: hat man im Feld schon getippt, gehört Strg+Z dem Feld", async () => {
+  const { $, win, doc } = await boot({ undoMs: 60000 });
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+  $('svg.map [data-id="l1"]').focus();
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
+  await waitFor(() => doc.activeElement === $("#new-topic"));
+  const t = $("#new-topic"); t.value = "x"; t.dispatchEvent(new win.Event("input", { bubbles: true })); t.value = ""; t.dispatchEvent(new win.Event("input", { bubbles: true }));
+  const ev = new win.KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+  t.dispatchEvent(ev);
+  assert.equal(ev.defaultPrevented, false);
+});

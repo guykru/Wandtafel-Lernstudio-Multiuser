@@ -12,7 +12,13 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
   const drop = (id) => { const p = pending.get(id); if (!p) return null; pending.delete(id); p.band.remove(); return p; };
   const undo = (id) => { const p = pending.get(id); if (!p || p.busy) return; const had = p.band.contains(doc?.activeElement); drop(id); timers.clear(p.timer); after(had, onChange(id)); };
   // Strg+Z oder Cmd+Z (Entscheid Guy, 5.12.2026): holt die zuletzt gelöschte Lektion zurück. In einem Textfeld gilt die Taste dem Feld; Umschalt+Z ist Wiederholen.
-  const editable = (t) => !!t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']");
+  // Ein leeres Feld, in das seit dem Fokus nicht getippt wurde, hat nichts rückgängig zu machen: dort gilt die Taste der Lektion
+  // (nach dem Löschen der letzten Lektion steht der Fokus im Themenfeld; Prüfung 5.12.2026 nachmittags).
+  const typed = new WeakSet();
+  doc?.addEventListener("input", (ev) => { if (ev.target) typed.add(ev.target); }, true);
+  doc?.addEventListener("focusin", (ev) => { if (ev.target) typed.delete(ev.target); }, true);
+  const fresh = (t) => t?.matches?.("input, textarea") && t.value === "" && !typed.has(t);
+  const editable = (t) => !!t?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']") && !fresh(t);
   doc?.addEventListener("keydown", (ev) => {
     if (ev.defaultPrevented || !(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.altKey || String(ev.key).toLowerCase() !== "z" || editable(ev.target)) return;
     const last = [...pending.entries()].filter(([, p]) => !p.busy).at(-1);
