@@ -264,3 +264,33 @@ test("Klein: gezielter Start – scheitert der erste Start, meldet der zweite Au
     draining = true; t = 200000; await timers.shift().fn(); await flush();
     assert.equal(calls, 1, "während «Jetzt abarbeiten» kein Folgestart"); }
 });
+
+// Klein: Die Antwort eines Sofortstarts (Warteschlange) leerte das Themenfeld einer inzwischen laufenden Erzeugung.
+test("Klein: die späte Antwort eines Sofortstarts lässt Thema und Meldung einer laufenden Erzeugung stehen", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, queueTask: "trig_01SsHqvTyHF6WwJgvdBoimss" });
+  let releaseStart; const mcp = { callTool: () => new Promise((r) => { releaseStart = () => r({ payload: {} }); }) };
+  const sample = async () => new Promise(() => {}); // die Erzeugung läuft und läuft
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample, mcp })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (q) => win.document.querySelector(q);
+  await waitFor(() => $("#new-url"));
+  $("#new-url").value = "https://learn.microsoft.com/azure/virtual-desktop/";
+  $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(() => [...db.data.keys()].some((k) => k.startsWith("queue/")));
+  win.location.hash = "#profil"; await tick(40); win.location.hash = "#karte"; await waitFor(() => $("#new-topic"));
+  $("#new-topic").value = "Thema X";
+  $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })); await tick(40);
+  releaseStart?.(); await tick(60);
+  assert.equal($("#new-topic").value, "Thema X", "Thema der laufenden Erzeugung bleibt");
+});
+
+// Klein: Geht die Geräteuhr stark vor, galt ein frisch gestarteter Eintrag nach kurzer Zeit als liegengeblieben («Stillstand»).
+test("Klein: Geräteuhr 30 Minuten vor – ein Eintrag 20 Minuten in Arbeit bleibt «working»", async () => {
+  const { effectiveStatus } = await import("../src/queue.js");
+  const T = Date.parse("2026-12-05T10:00:00Z"), ahead = 30 * 60000;
+  const item = { status: "working", createdAt: new Date(T + ahead - 60000).toISOString(), startedAt: new Date(T).toISOString() }; // erstellt 1 Min vor dem Start (Gerätezeit), gestartet zur Zeit des Tasks
+  assert.equal(effectiveStatus(item, new Date(T + 20 * 60000 + ahead)), "working");
+  assert.equal(effectiveStatus(item, new Date(T + 50 * 60000 + ahead)), "open", "wirklich zu lange: wieder offen");
+  assert.equal(effectiveStatus({ status: "working", startedAt: new Date(T).toISOString() }, new Date(T + 50 * 60000)), "open", "ohne createdAt wie bisher");
+});

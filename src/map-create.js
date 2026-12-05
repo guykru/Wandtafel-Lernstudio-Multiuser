@@ -16,9 +16,9 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
     if (creating) { p.msg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
     // t: ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die englische Oberfläche jeden übersetzt)
     // Die Meldung geht an die gerade gezeigte Wandtafel; ist keine zu sehen, zeigt die nächste sie (Prüfung 5.12. Nachmittag, Mittel 7)
-    const say = (t) => { carry.text = t; const q = parts() ?? p; if (Array.isArray(t)) q.msg.replaceChildren(...spans(t)); else q.msg.textContent = t; };
+    const say = (t) => { mine.text = t; const q = parts() ?? p; if (Array.isArray(t)) q.msg.replaceChildren(...spans(t)); else q.msg.textContent = t; };
     const me = {}; let failed = false;
-    creating = me; carry = { topic: p.topic.value, text: "", error: false };
+    creating = me; const mine = carry = { topic: p.topic.value, text: "", error: false }; // mine: Stand dieses Aufrufs; ein späterer Aufruf ersetzt carry (Prüfung 5.12. Abend)
     try {
       const picked = Array.from(p.images?.files ?? []);
       if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
@@ -104,7 +104,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         await openLesson(id, { play: true });
         if (result.incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
       } else if (parts()) refreshMap();
-    } catch (e) { failed = true; say(messageOf(e)); carry.error = !parts(); } finally { if (creating === me) creating = null; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; if (q && q !== p && !failed && carry.topic && q.topic.value === carry.topic) q.topic.value = ""; } // gelungen: das wieder eingesetzte Thema geht weg wie im ursprünglichen Feld (Prüfer) // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
+    } catch (e) { failed = true; say(messageOf(e)); mine.error = !parts(); } finally { if (creating === me) creating = null; const q = carry === mine ? parts() : null; /* ein neuerer Aufruf läuft: sein Thema und seine Meldung bleiben */ if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; if (q && q !== p && !failed && carry.topic && q.topic.value === carry.topic) q.topic.value = ""; } // gelungen: das wieder eingesetzte Thema geht weg wie im ursprünglichen Feld (Prüfer) // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
   }
   // Neu gezeichnete Wandtafel: während des Erzeugens Thema und Stand wieder zeigen, danach einmal die verpasste Fehlermeldung.
   createFromInput.restore = (q) => {
