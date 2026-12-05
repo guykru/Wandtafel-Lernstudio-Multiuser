@@ -290,3 +290,20 @@ test("Mittel 8: «Begriff vertiefen» überlebt einen Neuaufbau der Lektion: kei
   fail(); await waitFor(() => !/vorbereitet/.test($("#lesson-msg").textContent));
   assert.ok($("#lesson-msg").textContent.length > 0, "die Fehlermeldung steht in der Lektion");
 });
+
+// ---------- Mittel 9: offene Lektion wird von aussen neu aufgebaut ----------
+test("Mittel 9: baut eine Änderung von aussen die offene Lektion neu auf, bleibt der Fokus beim selben Knopf", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s);
+  await openL1($, win);
+  const old = $('[data-act="next"]'); old.focus();
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", title: "Azure Virtual Desktop (neu)", status: "researched", sources: [{ title: "A", url: "https://learn.microsoft.com/a" }] });
+  await waitFor(() => !old.isConnected);
+  await tick(20);
+  const a = win.document.activeElement;
+  assert.ok(a && a !== win.document.body && a.isConnected, "der Fokus fällt nicht auf die Seite");
+  assert.equal(a.getAttribute("data-act"), "next", "derselbe Knopf in der neuen Ansicht");
+});

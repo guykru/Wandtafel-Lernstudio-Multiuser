@@ -359,7 +359,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
   const lessonCtx = { baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
-  function showLesson() { mapView.clear(); showLessonView(lessonCtx); }
+  function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) ([...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((n) => !n.closest("[hidden]")) ?? view).focus({ preventScroll: true }); } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
 
   // ---------- Karteikarten ----------
   // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
