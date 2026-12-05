@@ -268,3 +268,40 @@ test("Befund 8: «Jetzt abarbeiten» auf der Wandtafel wird beim Start nicht ges
   assert.equal($('[data-act="run-queue"]'), btn, "derselbe Knopf");
   assert.equal(doc.activeElement, $("#queue-msg"), "der Fokus steht auf der Meldung, nicht im Nichts");
 });
+
+// ---------- Nachprüfung (unabhängiger Prüfer) ----------
+test("Nachprüfung A: ein kaputtes %-Zeichen oder eine Adresse ohne https:// im Pfad umgeht die Sperrliste nicht", () => {
+  for (const u of ["https://www.google.com/url?q=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FX&sa=%E0%A4%A", "https://www.google.com/url?q=https%3A%2F%2Fen.wikipedia.org%2Fwiki%2FX&x=%",
+    "https://r.jina.ai/en.wikipedia.org/wiki/X", "https://12ft.io/www.reddit.com/r/x"]) assert.equal(blockedSource(u), true, u);
+  for (const u of ["https://learn.microsoft.com/en-us/azure/virtual-desktop/overview?source=recommendations", "https://docs.citrix.com/en-us/citrix-daas/2203/install.html", "https://www.vmware.com/products/horizon.html"]) assert.equal(blockedSource(u), false, u);
+});
+test("Nachprüfung B: scheitert das Speichern der neuen Task-ID, bleibt «Automatisch» erhalten und die nächste Änderung stellt richtig um", async () => {
+  const { $, db, win } = await taskBoot({ taskAuto: true });
+  const orig = db.doc.bind(db); let fail = true, tries = 0;
+  db.doc = (p) => {
+    const d = orig(p); if (p !== "settings/main") return d;
+    const set = d.set, update = d.update;
+    d.set = async (v) => { if (fail) { tries++; throw { code: "unavailable" }; } return set(v); };
+    d.update = async (v) => { if (fail) { tries++; throw { code: "unavailable" }; } return update(v); };
+    return d;
+  };
+  $("#set-queue-task").value = "trig_neuertask99";
+  $("#settings-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(() => tries > 0);
+  await waitFor(() => $("#set-task-auto").checked);
+  assert.equal(db.data.get("settings/main").queueTask, "trig_01SsHqvTyHF6WwJgvdBoimss", "nicht gespeichert");
+  fail = false;
+  $("#set-interests").value = "Citrix"; // eine weitere Änderung nimmt die Task-ID wieder mit
+  $("#settings-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(() => db.data.get("settings/main").queueTask === "trig_neuertask99");
+  assert.equal(db.data.get("settings/main").taskAuto, false);
+  await waitFor(() => !$("#set-queue-task-old").hidden);
+});
+test("Nachprüfung C: auch ein Website- oder PDF-Auftrag wird bei eigenen Abzweigungen nicht wieder freigegeben; der Task-Text schützt sie dort ebenso", async () => {
+  const db = fakeDb(), s = createStore(db);
+  db.data.set("lessons/q5", { ...branchLesson(), id: "q5" });
+  db.data.set("queue/q5", { id: "q5", type: "url", url: "https://learn.microsoft.com/x", topic: "AVD", status: "error", error: "x", createdAt: "2026-12-05T09:00:00Z" });
+  await assert.rejects(() => s.retryQueue("q5"), (e) => e.code === "own_parts");
+  const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
+  assert.match(text, /Gibt es bei type "url" oder "pdf" das Dokument lessons\/\{id\} schon und enthält einer seiner Schritte ein Feld "image" oder "branch"/);
+});

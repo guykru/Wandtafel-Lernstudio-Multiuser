@@ -188,10 +188,11 @@ export async function showSettings(ctx) {
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
-      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask); state.taskBox?.refresh?.(); } } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
+      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { if (patch.queueTask) showOld(oldTask); state.taskBox?.refresh?.(); } } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
       msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) {
       // Nicht gespeichert: diese Felder gelten weiter als geändert, die nächste Änderung nimmt sie wieder mit.
       shown = { ...shown, ...Object.fromEntries(Object.keys(patch).filter((k) => k in before).map((k) => [k, before[k]])) };
+      if (oldTask !== null) { state.settings = { ...state.settings, taskAuto: true }; state.taskBox?.refresh?.(); } // nicht gespeichert: der Zeitplan steht weiter auf «Automatisch» (Nachprüfung)
       msg.textContent = messageOf(e); }
   };
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).

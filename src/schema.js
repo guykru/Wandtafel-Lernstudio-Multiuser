@@ -40,14 +40,18 @@ export const blockedSource = (url) => {
 };
 // Umleitungen und Lesedienste (google.com/url?q=…, r.jina.ai/https://…, duckduckgo.com/l/?uddg=…, l.facebook.com/l.php?u=…, bing.com/ck/a?u=a1…)
 // tragen die eigentliche Adresse in sich: jede darin genannte Adresse zählt mit (Prüfung 5.12.2026, Befund 6).
+const READERS = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "www.removepaywall.com", "smry.ai", "archive.is", "archive.ph"]; // nur dort ist ein Name am Anfang des Pfads die gelesene Seite
 function carried(url) {
   const hosts = [], tail = String(url).replace(/^https?:\/\/[^/?#]*/i, ""); // ohne die eigene Adresse
   const texts = [tail];
-  for (let i = 0, t = tail; i < 3; i++) { let d; try { d = decodeURIComponent(t); } catch { break; } if (d === t) break; texts.push(d); t = d; } // auch doppelt kodiert
+  // nur gültige %-Folgen entschlüsseln: ein kaputtes %-Zeichen irgendwo hält den Rest nicht verschlüsselt (Nachprüfung)
+  const decode = (t) => t.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { return decodeURIComponent(m); } catch { return m; } });
+  for (let i = 0, t = tail; i < 3; i++) { const d = decode(t); if (d === t) break; texts.push(d); t = d; } // auch doppelt kodiert
   // Bing: u=a1<Base64-Adresse>
   for (const t of [...texts]) for (const m of t.matchAll(/[?&]u=a1([A-Za-z0-9_-]+)/g)) { try { texts.push(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { /* keine Adresse */ } }
   for (const t of texts) {
     for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
+    if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
     for (const m of t.matchAll(/[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
   }
   return hosts.map((x) => x.toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.+$/, "")).filter(Boolean);

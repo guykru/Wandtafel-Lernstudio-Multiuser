@@ -113,7 +113,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 - Darunter: «n Lektionen markiert», «n Lektionen löschen», «Auswahl aufheben». Die Auswahl gilt für Karte und Liste gemeinsam.
 - «n Lektionen löschen» fragt einmal nach und nennt die Titel. Unterlektionen bleiben erhalten.
 - In jeder Rückfrage steht «Abbrechen» vor «Endgültig löschen». Der zweite Klick eines Doppelklicks zählt in den ersten 0,7 Sekunden nicht – weder als Bestätigung noch als Abbruch.
-- **Eine einzelne Lektion** («Lektion löschen» oder Papierkorb): ohne Rückfrage, 10 Sekunden «Rückgängig»; erst danach wird gelöscht. Fenster vorher geschlossen oder Sicherung eingelesen: die Lektion bleibt.
+- **Eine einzelne Lektion** («Lektion löschen» oder Papierkorb): ohne Rückfrage, 10 Sekunden «Rückgängig»; erst danach wird gelöscht. Solange der Fokus auf «Rückgängig» steht, läuft die Frist nicht ab (seit PR 146). Fenster vorher geschlossen oder Sicherung eingelesen: die Lektion bleibt.
 - **«Alle Lektionen löschen»** (nur im Löschmodus):
   1. Zuerst wird die Sicherung angeboten: «Sicherung herunterladen» oder «Ohne Sicherung fortfahren». Während die Sicherung läuft, ist das Überspringen gesperrt. Scheitert die Sicherung, geht es nicht weiter.
   2. Danach die Rückfrage «Alle n Lektionen endgültig löschen?» mit den Titeln (ab 13 gekürzt). Die Lektionen werden dafür neu gezählt. Fehlt eine Lektion in der Sicherungsdatei, steht eine auffällige Warnung darüber.
@@ -348,6 +348,7 @@ Einstellungen → «Daten und Technik» → «Alle Lektionen erneuern». Seit 4.
 
 ## Task-ID je Gerät (Prüfung 6)
 
+- Neue Task-ID, während «Automatisch» gewählt ist: Die App stellt auf «Nur von Hand» und nennt beim Feld den bisherigen Task, der weiter nach Zeitplan läuft, bis du ihn in claude.ai umstellst oder löschst (seit PR 146).
 - Jedes Gerät merkt sich die ID des geplanten Tasks. Beim ersten Mal wird sie still übernommen. Ändert sie sich später in den Einstellungen (z. B. von einem anderen Gerät), startet «Jetzt abarbeiten» erst nach «Bestätigen» unter Einstellungen → «Recherche-Task».
 
 ## Prüfung 7 (30.11.2026)

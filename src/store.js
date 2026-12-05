@@ -636,8 +636,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
       if (q.type === "url" && !publicHttps(q.url)) throw { code: "bad_url", message: BAD_URL }; // z. B. aus einer eingelesenen Sicherung
       // Ein Auftrag, der die Lektion ersetzt, wird nicht freigegeben, wenn sie inzwischen eigene Bilder oder Abzweigungen hat (Prüfung 5.12.2026, Befund 1)
-      if (!["check", "verify"].includes(q.type) && typeof q.lessonId === "string" && q.lessonId) {
-        const l = /^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId) ? await one(`lessons/${q.lessonId}`) : null;
+      const target = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : ["url", "pdf"].includes(q.type) ? String(q.id ?? "") : ""; // Website und PDF: die Lektion trägt die id des Auftrags
+      if (!["check", "verify"].includes(q.type) && target) {
+        const l = /^[A-Za-z0-9_-]{1,80}$/.test(target) ? await one(`lessons/${target}`) : null;
         if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || st.branch))) throw { code: "own_parts", message: OWN_PARTS };
       }
       const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
