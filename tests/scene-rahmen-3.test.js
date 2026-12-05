@@ -147,9 +147,13 @@ test("Prüfer A2: die Notiz im ruhigen Modus weicht der Pfeilbeschriftung an ihr
   assert.notEqual(a.ly, (a.y1 + a.y2) / 2 - 8, "Beschriftung nicht in der Mitte (Voraussetzung)");
   assert.ok(parts.some((r) => hit(r, labelBox(a))), "Ausweichfläche deckt die Beschriftung");
 });
-test("Prüfer B4: Richtung des Pfeils wie edgePoints (Mittelpunkte) – diagonal zwischen (0,0) und (1,1) gilt als waagrecht", () => {
+// Seit dem Mockup vom 5.12.2026 steht die Beschriftung neben ihrer Linie: Der steile Pfeil (rechter Rand von a zum linken von b)
+// bekommt sie seitlich daneben, nie auf der Linie und nie auf einem Kasten.
+test("Prüfer B4: diagonal zwischen (0,0) und (1,1) – Beschriftung neben der Linie, nicht darauf", () => {
   const l = layoutScene({ elements: [bx("a", 0, 0), bx("b", 1, 1), bx("c", 0, 1), arr("ab", "a", "b", "repliziert nach")] }), a = byId(l, "ab");
-  assert.equal(a.anchor, "middle");
+  const r = labelBox(a);
+  for (let i = 0; i <= 80; i++) { const t = i / 80, x = a.x1 + (a.x2 - a.x1) * t, y = a.y1 + (a.y2 - a.y1) * t; assert.ok(!(x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h), "nicht auf der Linie"); }
+  free(l, a); inBoard(a);
 });
 test("Prüfer C3: Zustands-Unterzeile rechnet mit der wirklichen Symbolgrösse", () => {
   const sc = doppelt(); sc.elements[3] = bx("s", 1, 0, { label: "Firewall", icon: "server" }); // niedriger Kasten (56 px): Symbol 24 px
