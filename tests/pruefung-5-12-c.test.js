@@ -233,3 +233,18 @@ test("Mittel 5: die Frist eines Satzes hält in der Pause an und läuft danach m
   timer.advance(3500); await waitFor(() => synth.spoken.length === 2);
   assert.equal(cancels, 1, "nach dem Rest der Frist geht es weiter");
 });
+
+// ---------- Mittel 6: «Überspringen», während eine Bewertung speichert ----------
+test("Mittel 6: «Überspringen» während des Speicherns einer Bewertung überspringt keine Karte ungesehen", async () => {
+  const { showRound } = await import("../src/round.js");
+  const win = makeDom('<!DOCTYPE html><body><div id="v"></div></body>'); const doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter((x) => x != null && x !== "")); return n; };
+  let release; const card = (k) => ({ kind: "card", lessonId: "l1", title: "L", key: "c_0000000" + k, card: { front: { text: "F" + k }, back: { text: "B" + k } } });
+  showRound({ h, view: doc.getElementById("v"), store: { rateCard: () => new Promise((r) => { release = r; }) }, now: () => new Date(0), doc }, [card(1), card(2), card(3)], { onExit() {} });
+  const $ = (s) => doc.querySelector(s);
+  $('[data-act="round-start"]').click(); $('[data-act="round-flip"]').click(); $('[data-act="round-known"]').click();
+  $('[data-act="round-skip"]').click(); // noch während des Speicherns
+  release(); await new Promise((r) => setImmediate(r));
+  assert.match($("#round .meta").textContent, /Karte 2 von 3/, "Karte 2 ist zu sehen, nicht übersprungen");
+  assert.match($("#round .round-big").textContent, /F2/);
+});
