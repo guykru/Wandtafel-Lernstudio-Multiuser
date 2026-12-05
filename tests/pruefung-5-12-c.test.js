@@ -116,9 +116,9 @@ test("Vollbild c: das Protokoll nennt den Auslöser (Taste kurz davor oder ohne 
   fake.leave(); await tick();
   assert.ok(log().some((t) => /von aussen beendet.*ohne Taste in der Seite/.test(t)), log().join(" | "));
   $('.topbar [data-act="fullscreen"]').click(); await waitFor(() => doc.fullscreenElement);
-  doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "F11", bubbles: true })); // ein Escape, das die Seite sieht, beendet das Vollbild jetzt selbst (Entscheid Guy, 5.12. Abend)
   fake.leave(); await tick();
-  assert.ok(log().some((t) => /von aussen beendet.*Taste Escape/.test(t)), log().join(" | "));
+  assert.ok(log().some((t) => /von aussen beendet.*Taste F11/.test(t)), log().join(" | "));
 });
 test("Vollbild c: ein Neuladen im Vollbild steht im Protokoll", async () => {
   const a = await bootFs();

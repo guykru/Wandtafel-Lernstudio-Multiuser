@@ -38,7 +38,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       say("");
       let drawing = null;
       if (answer.scene) { // die Antwort als kleines Tafelbild
-        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort"); drawing.setAttribute("translate", "no");
+        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort"); drawing.setAttribute("data-ui-label", ""); drawing.setAttribute("translate", "no");
         renderScene(drawing, answer.scene); revealAll(drawing);
         const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
         drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
@@ -49,7 +49,10 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
       if (askInput.value === question) askInput.value = ""; // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes
-      voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate() }); // im gewählten Sprechtempo
+      const reading = voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate() }); // im gewählten Sprechtempo
+      // Ein Mikrofon (hier, «Tafel erklären», «Aufbauen») bringt die vorgelesene Antwort zum Schweigen (Prüfung 5.12. Abend, Klein)
+      cur.hushAnswer = () => { if (cur.hushAnswer === hush) { cur.hushAnswer = null; voice.stop(); } }; const hush = cur.hushAnswer;
+      Promise.resolve(reading).finally(() => { if (cur.hushAnswer === hush) cur.hushAnswer = null; });
     } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { asking = false; }
   };
   // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
@@ -67,7 +70,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       if (reason === "not_granted") say("Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.");
     } });
   claim();
-  mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { pause(); claim(); dictation.start(); } });
+  mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { pause(); cur.hushAnswer?.(); claim(); dictation.start(); } });
   askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
   const askRow = h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() }));
   return { askInput, noteBox, askRow, tutorRow, sendQuestion };

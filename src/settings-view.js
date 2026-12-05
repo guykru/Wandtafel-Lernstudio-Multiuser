@@ -184,12 +184,15 @@ export async function showSettings(ctx) {
     if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
     const before = shown; shown = now;
     const oldTask = "queueTask" in patch && state.settings.taskAuto === true ? String(before.queueTask ?? "") : null;
-    if (oldTask !== null) patch.taskAuto = false; // der neue Task läuft nur von Hand, bis er selbst umgestellt ist
+    if (oldTask !== null) { patch.taskAuto = false; if (oldTask) patch.taskAutoLeft = oldTask; } // der neue Task läuft nur von Hand, bis er selbst umgestellt ist
+    // Derselbe Task wieder eingetragen: er läuft noch automatisch (Prüfung 5.12. Abend, M7). Der Merker steht in den Einstellungen: gilt auch nach Neuladen und in einem zweiten Fenster (Prüfer)
+    const back = "queueTask" in patch && oldTask === null && !!patch.queueTask && patch.queueTask === state.settings.taskAutoLeft;
+    if (back) { patch.taskAuto = true; patch.taskAutoLeft = ""; }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
-      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
+      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask); state.taskBox?.refresh?.(); } if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
       msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) {
       // Nicht gespeichert: diese Felder gelten weiter als geändert, die nächste Änderung nimmt sie wieder mit.
       shown = { ...shown, ...Object.fromEntries(Object.keys(patch).filter((k) => k in before).map((k) => [k, before[k]])) };
@@ -252,6 +255,7 @@ export async function showSettings(ctx) {
   shown = read(); // Ausgangsstand des Formulars
   showConfirm();
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
+  const DELETING = "Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.";
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
   // Jeder Satz als eigenes Stück: so lässt sich jeder für sich übersetzen.
   const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [doc.createTextNode(" ")] : []), h("span", { text: t })]));
@@ -269,6 +273,7 @@ export async function showSettings(ctx) {
     band("import-band", []); // ein Hinweis vom letzten Einlesen gilt nicht mehr
     const file = backupFile.files?.[0];
     if (!file) return;
+    if (state.deleting) { backupMsg.textContent = DELETING; return; } // das laufende Löschen nähme eingelesene Lektionen wieder mit (Prüfung 5.12. Abend, M4)
     backupMsg.textContent = "Die Sicherung wird eingelesen …";
     try {
       if (file.size > 150 * 1024 * 1024) throw { code: "bad_backup", message: "Die Datei ist zu gross für eine Sicherung dieser App." };

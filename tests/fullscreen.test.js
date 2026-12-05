@@ -101,3 +101,22 @@ test("ältere Browser ohne Promise (webkit-Schreibweise): aus direkt nach ein l�
   fs.follow(true); fs.follow(false); await wait(80);
   assert.equal(fs.active(), false);
 });
+// Entscheid Guy (5.12.2026 Abend): kurzes Escape beendet das Vollbild wieder – sofern es nicht zuerst etwas anderes schliesst.
+test("kurzes Escape beendet das Vollbild aus der Kopfzeile; ein Escape, das schon etwas anderes geschlossen hat, nicht", async () => {
+  const win = makeDom(); const fake = fakeFullscreen(win); const doc = win.document;
+  const fs = createFullscreen(doc); const b = fs.button(h(doc));
+  b.click(); await tick(); assert.equal(fs.active(), true);
+  const taken = (ev) => { if (ev.key === "Escape") ev.preventDefault(); };
+  doc.addEventListener("keydown", taken);
+  doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); await tick();
+  assert.equal(fs.active(), true, "Escape hat schon ein Menü geschlossen");
+  doc.removeEventListener("keydown", taken);
+  doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true })); await tick();
+  assert.equal(fs.active(), true, "andere Tasten nicht");
+  const ev = new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+  doc.body.dispatchEvent(ev); await tick();
+  assert.equal(fs.active(), false); assert.equal(fake.calls.exit, 1); assert.equal(ev.defaultPrevented, true);
+  assert.equal(b.getAttribute("aria-pressed"), "false");
+  doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); await tick();
+  assert.equal(fake.calls.exit, 1, "ohne Vollbild: nichts");
+});

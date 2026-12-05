@@ -3,8 +3,9 @@ const GUARD = 120000; // so lange nach einem Start kein zweiter: der laufende Ta
 
 // mcp: Connector-Zugang der App (oder null). task: { server, tool }. taskId(): ID des geplanten Tasks oder "". hasOpen(): steht noch etwas Offenes in der Warteschlange?
 // trusted(): hat dieses Gerät die ID bestätigt? (Sicherheit, Prüfung 6: die ID steht in der Datenbank, dorthin könnte ein manipulierter Task schreiben)
+// quiet(): arbeitet «Jetzt abarbeiten» die Warteschlange gerade ab? Dann keine Folgestarts: sonst liefen mehrere Läufe gleichzeitig (Prüfung 5.12. Abend)
 // later: Zeitgeber für den Folgestart (unref: unter Node hält er den Prozess nicht offen; im Browser ohne Wirkung)
-export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, trusted = () => true, before = async () => {}, beforeMs = 3000, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, timeoutMs = 20000 }) {
+export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true, quiet = () => false, trusted = () => true, before = async () => {}, beforeMs = 3000, later = (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); return t; }, timeoutMs = 20000 }) {
   let firedAt = -Infinity, busy = null, follows = 0, planned = false;
   // before(): liest die Einstellungen frisch (ein anderes Fenster kann die Task-ID geändert haben, Prüfung 7); Fehler dabei halten den Start nicht auf.
   // after: Zeit des eigenen letzten Starts des Abarbeitens (queue-drain.js), das das Ende dieses Laufs selbst gesehen hat. Die Sperrzeit entfällt nur,
@@ -41,7 +42,7 @@ export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true
   // Ist der erste Start noch unterwegs (callTool), zählt die Sperrzeit erst ab seinem Ende (Prüfung 7). Ist ein Folgestart wieder zu früh, wird er einmal neu geplant.
   const plan = (again) => { planned = true; later(async () => {
     planned = false;
-    if (!hasOpen()) { follows = 0; return; }
+    if (!hasOpen() || quiet()) { follows = 0; return; }
     const r = await fire();
     if (r === "recent") { if (again) plan(false); else follows = 0; return; }
     follows = Math.max(0, follows - 1);
@@ -51,6 +52,9 @@ export function createQueueRunner({ mcp, task, taskId, now, hasOpen = () => true
     const running = busy;
     const r = await fire();
     if (r !== "recent") return r;
+    // Ein erster Start ist noch unterwegs: sein Ergebnis zählt. Scheitert er, ist kein Lauf «eben gestartet» (Prüfung 5.12. Abend)
+    if (running) { const first = await running.catch(() => "failed"); if (!["started", "unclear", "recent"].includes(first)) return first; }
+    if (quiet()) return "recent"; // «Jetzt abarbeiten» läuft: der Auftrag kommt dort an die Reihe
     follows++;
     if (!planned) {
       planned = true;

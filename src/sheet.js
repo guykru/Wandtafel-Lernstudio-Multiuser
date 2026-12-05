@@ -33,7 +33,7 @@ export function buildSheet(doc, lesson, extras = null) {
   let best = -1, most = 0;
   (lesson.steps ?? []).forEach((st, i) => { if (st.image) return; const n = sceneOf(lesson, i).elements.length; if (n >= most && n > 0) { most = n; best = i; } });
   if (best >= 0) {
-    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild der Lektion"); svg.setAttribute("translate", "no");
+    const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board mini"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Tafelbild der Lektion"); svg.setAttribute("data-ui-label", ""); svg.setAttribute("translate", "no");
     renderScene(svg, sceneOf(lesson, best)); revealAll(svg); settle(svg, lesson, best);
     root.appendChild(svg);
   }

@@ -1345,6 +1345,10 @@ export const EN = new Map([
   ["Wozu?", "What for?"], ["Auf Stand bringen – prüft die Quellen, schreibt nur neu, was sich geändert hat", "Bring up to date – checks the sources, rewrites only what has changed"], ["Neu schreiben – jede Lektion bekommt die neuen Funktionen (braucht viel Kontingent)", "Rewrite – every lesson gets the new features (uses a lot of quota)"],
   ["Auch kürzlich geprüfte prüfen", "Also check recently checked ones"], ["Keine Lektion muss geprüft werden.", "No lesson needs checking."], ["1 Lektion wird geprüft.", "1 lesson is being checked."],
   ["Prüfen", "Check"],
+["fehlt noch", "still missing"],
+["Für diese Unterlage läuft eine Prüfung; ihre Ergebnisse gehören zu den jetzigen Schritten. Hänge die Antwort danach an oder speichere sie als Notiz.", "A check is running for this document; its results belong to the current steps. Attach the answer afterwards or save it as a note."],
+["Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.", "Lessons are being deleted right now. Load the backup once that is done."],
+["Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig.", "The rating was not saved. The card stays due."],
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]

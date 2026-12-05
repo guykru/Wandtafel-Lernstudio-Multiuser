@@ -14,17 +14,18 @@ async function bootFs({ voice = "claude", ss = new Map() } = {}) {
   db.data.set("settings/main", { voice, autoPlay: false, autoChosen: true });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   Object.defineProperty(win, "sessionStorage", { configurable: true, value: { getItem: (k) => (ss.has(k) ? ss.get(k) : null), setItem: (k, v) => { ss.set(k, String(v)); }, removeItem: (k) => { ss.delete(k); }, get length() { return ss.size; }, key: (i) => [...ss.keys()][i] ?? null } });
-  const fake = fakeFullscreen(win);
-  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), tts: fakeTts() })[n] ?? null }, document: win.document, now: () => new Date("2026-12-05T10:00:00Z"), wait: noWait });
+  const fake = fakeFullscreen(win); const tts = fakeTts();
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), tts })[n] ?? null }, document: win.document, now: () => new Date("2026-12-05T10:00:00Z"), wait: noWait });
   const $ = (s) => win.document.querySelector(s);
   await waitFor(() => $('svg.map [data-id="l1"]'));
   $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
   await waitFor(() => $('[data-act="next"]'));
-  return { win, $, fake, doc: win.document, ss };
+  return { win, $, fake, doc: win.document, ss, tts };
 }
 
-test("Hinweis: endet das Vollbild der Lektion ohne Taste, während die Claude-Stimme gewählt ist, nennt die App beide Tasten – einmal je Sitzung", async () => {
+test("Hinweis: endet das Vollbild der Lektion ohne Taste, während die Claude-Stimme spricht, nennt die App beide Tasten – einmal je Sitzung", async () => {
   const a = await bootFs();
+  a.$('[data-act="play"]').click(); await waitFor(() => a.tts.calls.length >= 1); // die Claude-Stimme spricht (Aufruf eben)
   a.$('[data-act="focus"]').click(); await waitFor(() => a.doc.fullscreenElement);
   a.fake.leave(); await tick();
   const box = a.$("#fs-hint");
@@ -55,4 +56,39 @@ test("Hinweis: nicht ohne Claude-Stimme, nicht nach Escape und nicht ohne Vollbi
 });
 test("Hinweis: englisch übersetzt", () => {
   assert.ok(EN.has(FS_HINT)); assert.ok(EN.has("Verstanden"));
+});
+// Prüfung 5.12.2026 Abend, M1: Claude-Stimme gewählt, aber sie spricht nicht (pausiert, der letzte Aufruf liegt über 2 s zurück):
+// kein Hinweis, und der Merker «einmal je Sitzung» bleibt für den echten Fall.
+test("Hinweis: nicht, wenn die gewählte Claude-Stimme pausiert ist und länger schweigt; der echte Fall danach zeigt ihn noch", async (t) => {
+  const a = await bootFs();
+  const real = Date.now; let skew = 0; Date.now = () => real() + skew; t.after(() => { Date.now = real; });
+  a.$('[data-act="focus"]').click(); await waitFor(() => a.doc.fullscreenElement);
+  if (!a.tts.calls.length) a.$('[data-act="play"]').click();
+  await waitFor(() => a.tts.calls.length >= 1);
+  if (a.$('[data-act="play"]').textContent === "Pause") a.$('[data-act="play"]').click();
+  await waitFor(() => a.$('[data-act="play"]').textContent === "Wiedergabe");
+  skew = 5000;
+  a.fake.leave(); await tick();
+  assert.equal(a.$("#fs-hint"), null, "Stimme schweigt");
+  assert.equal(a.ss.get("wandtafel.fsHint"), undefined, "Merker nicht verbraucht");
+  skew += 1000; // die App schliesst beim ersten Beenden die Vorschlagslisten mit einem Escape: das zählt hier nicht als Taste
+  const n = a.tts.calls.length; a.$('[data-act="play"]').click(); await waitFor(() => a.tts.calls.length > n);
+  a.$('[data-act="focus"]').click(); await tick(); a.$('[data-act="focus"]').click(); await waitFor(() => a.doc.fullscreenElement);
+  a.fake.leave(); await tick();
+  assert.ok(a.$("#fs-hint"), "jetzt der echte Fall");
+});
+// Prüfung 5.12.2026 Abend, Klein: endet das Vollbild mit F11 oder durch die Claude-Stimme, war es kein Escape: die Schnellsuche bleibt offen.
+test("ohne Escape beendet (F11, Claude-Stimme): Schnellsuche bleibt offen", async () => {
+  const a = await bootFs();
+  a.$('.topbar [data-act="fullscreen"]').click(); await waitFor(() => a.doc.fullscreenElement);
+  a.doc.body.dispatchEvent(new a.win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); await tick();
+  assert.equal(a.$("#quick-open").hidden, false);
+  a.doc.body.dispatchEvent(new a.win.KeyboardEvent("keydown", { key: "F11", bubbles: true })); a.fake.leave(); await tick();
+  assert.equal(a.$("#quick-open").hidden, false, "F11");
+  const b = await bootFs();
+  b.$('[data-act="play"]').click(); await waitFor(() => b.tts.calls.length >= 1);
+  b.$('[data-act="focus"]').click(); await waitFor(() => b.doc.fullscreenElement);
+  b.doc.body.dispatchEvent(new b.win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); await tick();
+  b.fake.leave(); await tick();
+  assert.equal(b.$("#quick-open").hidden, false, "Claude-Stimme");
 });

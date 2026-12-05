@@ -18,7 +18,8 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   // Gezielt wiederholen (Lerntest 1.12.2026): zuerst eine Tafel, die beim letzten Aufbauen Fehler hatte, sonst eine noch nie aufgebaute, sonst irgendeine.
   const drill = (l) => cleanExtras(extras[l.id]).drill;
   // schwach: beim letzten Aufbauen oder Erklären dieser Tafel fehlte etwas
-  const slots = started.flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drillFor(drill(l), "rebuild", l, step), told: drillFor(drill(l), "explain", l, step) })));
+  // Auf der bereinigten Lektion (wie die Lektion-Ansicht): ein roher, kaputter Schritt legt die Runde nicht lahm (Prüfung 5.12. Abend, M8)
+  const slots = started.map((l) => validateLesson(l).lesson).flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drillFor(drill(l), "rebuild", l, step), told: drillFor(drill(l), "explain", l, step) })));
   const weak = slots.filter((x) => [x.last, x.told].some((r) => r && r.hits < r.total)), fresh = slots.filter((x) => !x.last);
   const tasks = [...cards];
   const board = weak.length ? pick(weak) : fresh.length ? pick(fresh) : slots.length ? pick(slots) : null;
@@ -83,10 +84,10 @@ export function showRound(ctx, tasks, { onExit }) {
     let rating = false; // nur einmal bewerten, auch bei Doppelklick (Prüfung 12); solange gespeichert wird, überspringt «Überspringen» nichts (Prüfung 5.12. Nachmittag, Mittel 6)
     const t = tasks[at], once = (fn) => (ev) => { if (ev?.detail > 1) return; fn(); }, skip = btn("Überspringen", "round-skip", once(() => { if (!rating) next(); })); // der zweite Klick eines Doppelklicks trifft sonst den Knopf der nächsten Aufgabe (Prüfung 13)
     if (t.kind === "card") {
-      const k = tasks.slice(0, at + 1).filter((x) => x.kind === "card").length, total = tasks.filter((x) => x.kind === "card").length;
+      const k = tasks.slice(0, at + 1).filter((x) => x.kind === "card").length, total = tasks.filter((x) => x.kind === "card").length; // «Nochmals»: der Zähler wächst um 1 (Punkt 7c, so gewollt)
       where.replaceChildren(h("span", { text: `Karte ${k} von ${total}` }), " · ", h("span", { translate: "no", text: t.title }));
       const back = h("p", { class: "answer", translate: "no", text: side(t.card.back) }); back.hidden = true;
-      const rate = async (known) => { if (rating) return; rating = true; skip.setAttribute("aria-disabled", "true"); mark(t); const back = !known && !t.again; if (back) tasks.splice(lastCard() + 1, 0, { ...t, again: true, of: t.of ?? t }); /* einmal je Karte und Runde (Prüfer, Befund 7) */ try { await store.rateCard(t.lessonId, t.key, known); } catch { /* die Runde geht weiter */ } if (endedEarly) return; /* inzwischen beendet (Escape): der Abschluss bleibt */ next(); if (back) msg.textContent = "Nochmals: Die Karte kommt in dieser Runde wieder."; }; // «Nochmals»: nach den übrigen Karten dieser Runde nochmals (Punkt 7c)
+      const rate = async (known) => { if (rating) return; rating = true; skip.setAttribute("aria-disabled", "true"); for (const b of foot.querySelectorAll('[data-act="round-known"], [data-act="round-again"]')) b.setAttribute("aria-disabled", "true"); const had = done.has(t.of ?? t); mark(t); let saved = true; const back = !known && !t.again; if (back) tasks.splice(lastCard() + 1, 0, { ...t, again: true, of: t.of ?? t }); /* einmal je Karte und Runde (Prüfer, Befund 7) */ try { await store.rateCard(t.lessonId, t.key, known); } catch { saved = false; if (!had) done.delete(t.of ?? t); /* nicht gespeichert: zählt nicht als erledigt, die Runde geht weiter */ } if (endedEarly) return; /* inzwischen beendet (Escape): der Abschluss bleibt */ next(); msg.textContent = !saved ? "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig." : back ? "Nochmals: Die Karte kommt in dieser Runde wieder." : ""; }; // «Nochmals»: nach den übrigen Karten dieser Runde nochmals (Punkt 7c)
       const flip = btn("Umdrehen", "round-flip", (ev) => { if (ev?.detail > 1) return; back.hidden = false; flip.remove(); foot.prepend(btn("Gewusst", "round-known", (ev) => { if (!(ev?.detail > 1)) rate(true); }, true), btn("Nochmals", "round-again", (ev) => { if (!(ev?.detail > 1)) rate(false); })); /* Doppelklick auf «Umdrehen» bewertet nicht */ foot.querySelector("button")?.focus?.(); }, true);
       stage.replaceChildren(h("p", { class: "hand round-big", translate: "no", text: side(t.card.front) }), back);
       foot.replaceChildren(flip, skip);

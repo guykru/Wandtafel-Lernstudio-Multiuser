@@ -29,9 +29,11 @@ const MIRROR_LABEL = /(^|[.-])(redlib|libreddit|teddit|wikiless)([.-]|$)/;
 // nach NFKC (Vollbreite-Zeichen) und mit oder ohne https:// davor: gilt als Kopie der gesperrten Seite. Bei anderen Seiten zählt nur eine Adresse im Pfad oder in der Abfrage (carried).
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const MENTION = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${BLOCKED_ALL.map(esc).join("|")})(?=$|[^a-z0-9-])`, "i");
+// Im eigenen Hostnamen zählt nur eine gesperrte Domain vor einer fremden (en.wikipedia.org.ezproxy…); die eigene Domain prüft blockedHost
+const MENTION_OWN = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${BLOCKED_ALL.map(esc).join("|")})(?=\\.[a-z0-9])`, "i");
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
 const dashed = (host, tail) => host.endsWith(tail) && BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
-const blockedHost = (host) => BLOCKED_ALL.some((b) => host === b || host.endsWith(`.${b}`)) || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
+const blockedHost = (host) => [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
 export const blockedSource = (url) => {
   const host = hostOf(url);
   if (blockedHost(host)) return true;
@@ -46,7 +48,7 @@ export const blockedSource = (url) => {
   if (MIRROR_LABEL.test(host)) return true;
   if (host.split(".").slice(0, -1).some((lbl) => BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"); return lbl === t || lbl.endsWith(`-${t}`); }))) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
   const [path, own, ...more] = carried(url, true);
-  if (MENTION.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
+  if (MENTION_OWN.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
   if (READERS.includes(host.replace(/^www\./, "")) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host)) if ([path, ...more].some((t) => MENTION.test(t))) return true; // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://
   return carried(url).some(blockedHost);
 };
@@ -65,12 +67,13 @@ function carried(url, asTexts = false) {
   for (const t of texts.slice(0, 1).concat(texts.slice(2))) {
     for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
     if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
-    for (const m of t.matchAll(/[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
+    const search = /(?:^|\/)search\/?$/i.test(t.split(/[?#]/)[0]) && !/[?&]btnI=/i.test(t); // Suchseite (…/search?q=): q= ist die Suche, keine Umleitung (Prüfung 5.12. Abend); «Auf gut Glück» (btnI) springt aber auf den Treffer (Prüfer)
+    for (const m of t.matchAll(search ? /[?&](?:u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi : /[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
   }
   return hosts.map((x) => x.toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.+$/, "")).filter(Boolean);
 }
 // Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
-export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//.test(x.url) && !!hostOf(x.url) && publicHttps(x.url) && !blockedSource(x.url); // öffentlich: kein localhost, keine IP (Mittel 4)
+export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//i.test(x.url) && !!hostOf(x.url) && publicHttps(x.url) && !blockedSource(x.url); // öffentlich: kein localhost, keine IP (Mittel 4)
 export const BAD_URL = "Die Adresse muss öffentlich erreichbar sein (kein internes Gerät, keine IP-Adresse, höchstens 2000 Zeichen).";
 // Öffentliche https-Adresse für einen Website-Auftrag: kein Benutzerteil, keine IP, kein interner oder einteiliger Name.
 export function publicHttps(url) {
@@ -529,7 +532,7 @@ export function validateLesson(raw) {
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     // «nicht belegt» trägt keine Quellen. Gesperrte Adressen bleiben sichtbar, zählen aber nicht als Beleg (bei einer Website-Lektion ist die Seite selbst die Quelle).
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
-      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//.test(s.url) && hostOf(s.url) ? s.url : "", blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
+      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//i.test(s.url) && hostOf(s.url) ? s.url : "" /* auch HTTPS:// (Prüfung 5.12. Abend) */, blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
       return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
     }),
@@ -545,13 +548,15 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: r.status === "researched" && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url)).slice(0, 3)
+    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url)).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
   // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
   // Herabgestuft (downgraded): gilt als Schnellversion, wird aber nicht «sofort» aus Claude-Wissen ersetzt; die Lektion nennt den Grund.
+  // Schon herabgestuft (eine zweite Prüfung, eine Sicherung): bleibt es, samt den Links zum Selbst-Ansehen (Prüfung 5.12. Abend)
+  else if (base.status === "quick" && r.downgraded === true && base.sourceType !== "document" && base.sourceType !== "website") base.downgraded = true;
   else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked && !x.check /* Quellen einer Prüfung belegen die Schritte nicht (Prüfung 15) */)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
   const rawSources = r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30); // dieselbe Reihenfolge wie base.sources
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }

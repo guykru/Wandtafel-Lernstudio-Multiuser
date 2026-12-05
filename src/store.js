@@ -9,7 +9,7 @@ import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
   purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
@@ -53,13 +53,24 @@ const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(car
 
 // later: für die verzögerte zweite Prüfung der Extras (Tests können sie ersetzen)
 // Felder, die nur eine Prüfung der App setzt (applyChecks, verify): eine Lektion aus Website oder PDF bringt sie nicht selbst mit.
+// research/refresh (Prüfung 5.12. Abend, M6): die Art ist "research"; nur die Abzeichen einer eigenen Unterlage fallen weg, Stand und Belege bleiben.
+const TIDY = { pdf: "document", url: "website", research: "research", refresh: "research" }; // Art der Lektion je Auftrag
 function unbadged(l, kind) {
   const fix = {};
   if (l.sourceType !== kind) fix.sourceType = kind;
+  if (kind === "research") {
+    if (l.verifiedAt) fix.verifiedAt = "";
+    if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
+    if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
+    return Object.keys(fix).length ? fix : null;
+  }
   for (const k of ["checkedAt", "verifiedAt", "confirmedAt"]) if (l[k]) fix[k] = "";
   if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
+  if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
+  if (l.changedReason != null) fix.changedReason = null; // auch Grund einer Neufassung und Prüf-Merkmale der Quellen (Prüfung 5.12. Abend)
   if (l.status === "researched") fix.status = "quick";
-  if (Array.isArray(l.sources) && l.sources.some((x) => x && typeof x === "object" && "supports" in x)) fix.sources = l.sources.map((x) => { if (!x || typeof x !== "object") return x; const { supports: _, ...rest } = x; return rest; });
+  const badge = (x) => x && typeof x === "object" && ("supports" in x || "check" in x || "kind" in x);
+  if (Array.isArray(l.sources) && l.sources.some(badge)) fix.sources = l.sources.map((x) => { if (!badge(x)) return x; const { supports: _, check: __, kind: ___, ...rest } = x; return rest; });
   return Object.keys(fix).length ? fix : null;
 }
 export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); } } = {}) {
@@ -158,10 +169,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   // Website und PDF: sobald der Auftrag erledigt ist (einmal, Marke tidied), Art festhalten und Prüf-Abzeichen entfernen, die die Lektion
   // selbst mitbringt – eingeschleuster Text könnte sie setzen. Spätere echte Prüfungen bleiben so unberührt (Prüfung 5.12. Nachmittag, Mittel 2, Prüfer).
   const tidyTask = async (q) => {
-    const kind = { pdf: "document", url: "website" }[q?.type];
-    if (!kind || q.status !== "done" || q.tidied || typeof q.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.id)) return false;
-    const l = await one(`lessons/${q.id}`).catch(() => null);
-    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${q.id}`).update(clone(fix)).catch(() => {}); }
+    const kind = TIDY[q?.type];
+    if (!kind || q.status !== "done" || q.tidied || hasResult(q) || typeof q.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.id)) return false; // refresh «unverändert» schreibt keine Lektion
+    const lid = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : q.id; // research/refresh: id der Lektion (sonst die des Auftrags)
+    const l = /^[A-Za-z0-9_-]{1,80}$/.test(lid) ? await one(`lessons/${lid}`).catch(() => null) : null;
+    let ok = true; // gescheitertes Schreiben: nicht als aufgeräumt markieren, der nächste Abgleich versucht es nochmals (Prüfung 5.12. Abend)
+    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${lid}`).update(clone(fix)).catch(() => { ok = false; }); }
+    if (!ok) return false;
     await db.doc(`queue/${q.id}`).update({ tidied: true }).catch(() => {});
     return true;
   };
@@ -303,7 +317,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         throw { code: "bad_backup", message: "Die Sicherung ist zu gross: höchstens 2000 Lektionen, 10000 Verbindungen und 2000 Einträge mit Notizen und eigenen Karten." };
       }
       const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
-      const ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
+      let ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
       const ids = new Set(), stepsOf = new Map(); // stepsOf: Zahl der Schritte je Lektion (begrenzt «seen», Prüfung 5.12. Nachmittag)
       let skipped = 0;
       for (const raw of dump.lessons) {
@@ -341,7 +355,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const mine = (await one("settings/main")) ?? {};
         const next = { ...DEFAULT_SETTINGS, ...mine };
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
-          if (["queueTask", "taskAuto", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
+          if (["queueTask", "taskAuto", "taskAutoLeft", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
           if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
           // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
@@ -350,6 +364,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
         await db.doc("settings/main").set(clone(next));
+        ownProfile = profileOf(next); // eingelesene Aufträge tragen das Profil, das jetzt gilt (Prüfung 5.12. Abend)
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
       if (Array.isArray(dump.routes)) { const mine = await this.getRoutes(), have = new Set(mine.map((r) => r.ids.join())); await this.saveRoutes([...mine, ...cleanRoutes(dump.routes).filter((r) => !have.has(r.ids.join()))]); }
@@ -438,8 +453,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
       if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
       for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms", "confirmedAt", "changedReason"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k]; // auch das Ergebnis einer Änderungsprüfung (Prüfung 5.12. Nachmittag)
-      if (Array.isArray(fresh.sources)) side.sources = supports(fresh.sources); // Belege wandern mit ihrem Schritt
-      if (Array.isArray(fresh.outdated)) side.outdated = outdated(fresh.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
+      for (const k of ["sourceType", "status", "unverified"]) if (fresh[k] !== undefined) side[k] = fresh[k]; // Art und Stand der Unterlage: vom Aufräumen inzwischen nachgetragen (Prüfung 5.12. Abend, M5)
+      // Die Ansicht zählt Schritte bereinigt: hat der gespeicherte Stand einen kaputten Schritt, zuerst roh → bereinigt umrechnen (M3)
+      const vf = validateLesson(fresh).lesson, clean = Array.isArray(fresh.steps) && vf.steps.length !== fresh.steps.length ? vf : fresh;
+      if (Array.isArray(clean.sources)) side.sources = supports(clean.sources); // Belege wandern mit ihrem Schritt
+      if (Array.isArray(clean.outdated)) side.outdated = outdated(clean.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
       const full = { ...lesson, ...side };
       await saveLesson(full);
       return full;
@@ -675,8 +693,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
         // Website und PDF: die Art der Lektion hält die App fest, auch wenn der Task sie nicht angibt. Sonst gälte eine eigene Unterlage
         // als Claude-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026). Schon aufgeräumt (tidied): nichts mehr.
-        const kind = { pdf: "document", url: "website" }[q.type];
-        if (kind && !q.tidied) await tidyTask(q);
+        if (TIDY[q.type] && !q.tidied && !(await tidyTask(q))) continue; // nicht gespeichert: der Auftrag bleibt für den nächsten Start (Prüfer)
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }
@@ -686,8 +703,12 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) NO_DB();
       const l = await one(`lessons/${id}`);
       const list = Array.isArray(l?.outdated) ? l.outdated : [];
-      if (!list[index] || typeof list[index] !== "object") return false;
-      const outdated = list.map((x, i) => { if (i !== index) return x; const { hidden: _, ...rest } = x; return hidden ? { ...rest, hidden: true } : rest; });
+      // index zählt in der angezeigten (bereinigten) Liste: verworfene Einträge davor verschieben sie gegenüber der gespeicherten (Prüfung 5.12. Abend)
+      // Jeder Roh-Eintrag trägt seine Nummer als Marke in der Adresse durch die Bereinigung: so zählt auch bei gleichlautenden Einträgen der angezeigte (Prüfer)
+      const marked = l ? { ...l, outdated: list.map((x, i) => (x && typeof x === "object" && typeof x.url === "string" ? { ...x, url: `${x.url}#~ot${i}` } : x)) } : null;
+      const shown = marked ? validateLesson(marked).lesson.outdated[index] : null, at = shown ? Number(/#~ot(\d+)$/.exec(shown.url)?.[1] ?? -1) : -1;
+      if (at < 0) return false;
+      const outdated = list.map((x, i) => { if (i !== at) return x; const { hidden: _, ...rest } = x; return hidden ? { ...rest, hidden: true } : rest; });
       await db.doc(`lessons/${id}`).update(clone({ outdated }));
       return true;
     },

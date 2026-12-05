@@ -115,7 +115,8 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     } else {
       msg.textContent = feedback ? "Rückmeldung" : arrows.length ? (open.length ? `Erklärt: ${arrows.length - open.length} von ${arrows.length} Beziehungen.` : "Alle Beziehungen erklärt.") : "";
       const rows = arrows.length ? arrows.map((a) => { const v = verdict.get(a.id), ok = v ? v.ok : rel.has(a.id);
-        return h("li", { class: ok ? "good" : "miss", translate: "no", text: `${ok ? "✓" : "!"} ${relName(a, byId)}${v?.note ? `: ${v.note}` : ok ? "" : ": fehlt noch"}` }); })
+        const missing = !v?.note && !ok; // «fehlt noch» ist Bedienung und wird übersetzt, der Name nicht (Prüfung 5.12. Abend)
+        return h("li", { class: ok ? "good" : "miss" }, h("span", { translate: "no", text: `${ok ? "✓" : "!"} ${relName(a, byId)}${v?.note ? `: ${v.note}` : missing ? ": " : ""}` }), missing ? h("span", { text: "fehlt noch" }) : null); })
         : elements.filter(named).map((e) => h("li", { class: said.has(e.id) ? "good" : "miss", translate: "no", text: `${said.has(e.id) ? "✓" : "!"} ${e.label}` }));
       result.replaceChildren(h("ul", { class: "explain-list" }, ...rows),
         feedback?.tip ? h("p", { class: "meta" }, h("span", { text: "Tipp:" }), " ", h("span", { translate: "no", text: feedback.tip })) : h("p", { class: "meta", text: "Sag, was über einen Pfeil läuft oder wozu er nötig ist – nicht nur, dass er da ist." }));

@@ -1194,7 +1194,8 @@ details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) button:hover { border-color: transparent; background: color-mix(in srgb, var(--chalk) 10%, var(--board-dark)); }
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) button.primary { background: var(--accent); color: var(--accent-ink); }
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) button.primary:hover { background: color-mix(in srgb, var(--chalk) 12%, var(--accent)); }
-:where(:root[data-theme="modern"], :root[data-theme="paper"]) :is(input, textarea, select) { border-color: transparent; border-radius: 12px; }
+:where(:root[data-theme="modern"], :root[data-theme="paper"]) :is(input, textarea, select) { border: 1px solid var(--line); border-radius: 12px; /* feiner Rand: Felder heben sich von ihrer Fläche ab (Entscheid Guy, 5.12.2026) */ }
+:root:is([data-theme="modern"], [data-theme="paper"]) #new-form > .row > select { border: 1px solid var(--line); border-radius: 10px; min-height: 36px; } /* auch die Länge in der Eingabezeile hebt sich ab */
 :root:is([data-theme="modern"], [data-theme="paper"]) .topbar { margin: -16px -16px 20px; padding: 6px 16px; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid color-mix(in srgb, var(--chalk) 10%, transparent); }
 @media (min-width: 700px) {
   :root:is([data-theme="modern"], [data-theme="paper"]) { --topbar-h: 56px; scroll-padding-top: calc(var(--topbar-h) + 8px); }

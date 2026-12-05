@@ -18,9 +18,22 @@ export function createMapTips(ctx, parts) {
     for (const t of state.tips) add(t, null);
     return out.slice(0, 6);
   }
+  let missed = ""; // Fehlermeldung von «Lektion erstellen», während eine andere Ansicht offen war (Prüfung 5.12. Abend)
+  // Ein Neuzeichnen von aussen (anderes Fenster, Abgleich) behält den Fokus in Merkliste und Tipps: gleicher Knopf, sonst die Liste (Prüfung 5.12. Abend)
+  const keyOf = (b) => `${b.getAttribute("data-act") ?? ""}|${b.getAttribute("aria-label") ?? b.textContent}`;
   function refreshTips() {
     const p = parts();
     if (!p) return;
+    const doc = p.laterList.ownerDocument, a = doc.activeElement, inList = [p.laterList, p.tipsList].find((x) => x.contains(a) && x !== a), had = inList ? keyOf(a) : null;
+    if (missed) { p.tipsMsg.textContent = missed; missed = ""; }
+    try { draw(p); } finally {
+      if (inList && (!doc.activeElement || doc.activeElement === doc.body || !doc.activeElement.isConnected)) {
+        const same = [...inList.querySelectorAll("button")].find((b) => keyOf(b) === had);
+        (same ?? inList.querySelector("button") ?? (inList === p.laterList ? p.topic : p.tipsList.closest("[tabindex]")))?.focus?.({ preventScroll: true });
+      }
+    }
+  }
+  function draw(p) {
     p.laterBox.hidden = getLater().length === 0;
     p.laterList.replaceChildren(...getLater().map((topic) => h("p", {},
       h("button", { type: "button", class: "chip tip", translate: "no", "data-act": "later-create", text: topic, onclick: async () => {
@@ -60,7 +73,7 @@ export function createMapTips(ctx, parts) {
       const id = store.ready && t.from ? (await store.linkTerm(t.from.id, t.topic, make, state.lessons)).id : await keepLesson(await make());
       await done();
       if (parts() === p) { p.tipsMsg.textContent = ""; await openLesson(id, { play: true, flash: partial ? INCOMPLETE : "" }); }
-    } catch (e) { if (parts() === p) p.tipsMsg.textContent = messageOf(e); } finally { tipBusy = false; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.tipsMsg.textContent)) q.tipsMsg.textContent = ""; }
+    } catch (e) { const q = parts(); if (q) q.tipsMsg.textContent = messageOf(e); else missed = messageOf(e); } finally { tipBusy = false; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.tipsMsg.textContent)) q.tipsMsg.textContent = ""; }
   }
   return { currentTips, refreshTips, createTip };
 }

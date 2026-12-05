@@ -93,7 +93,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // In der Reihenfolge der Speichervorgänge (readSettings), höchstens 3 s: hängt das Lesen, gilt der bekannte Stand (Nachprüfung 7)
   const freshTask = async () => { if (!store.ready) return; let t; const gen = state.taskGen ?? 0; const s = await Promise.race([store.readSettings().catch(() => null), new Promise((r) => { t = setTimeout(() => r(null), 3000); })]).finally(() => clearTimeout(t)); if (s) state.settings = { ...state.settings, queueTask: s.queueTask, ...(state.taskSwitching || (state.taskGen ?? 0) !== gen ? {} : { taskAuto: s.taskAuto === true }) }; }; // taskAuto: ein anderes Fenster kann umgestellt haben (Prüfung 11), nicht während hier umgestellt wird; gen: ein Lesen von vor dem letzten Umstellen gilt nicht (Prüfung 14)
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
-  const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
+  const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open"), quiet: () => !!drain?.active() });
   const nextRunText = () => (state.settings.taskAuto === true ? queueLabel({ status: "open" }, now(), true).replace(/^Wartet – nächster Lauf /, "") : ""); // nur von Hand (Standard): kein nächster Lauf
   const startQueue = async () => { if (drain.active()) { drain.join(); state.lastStart = "drain"; return joinMessage(state.queue.filter((q) => effectiveStatus(q, now()) === "working"), now().getTime()); } state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu; läuft «Jetzt abarbeiten», nimmt es den Auftrag (first) als Nächsten (Punkt 3)
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
@@ -243,7 +243,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
   const session = (() => { try { return win.sessionStorage; } catch { return null; } })(); const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: session, every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
-  const fullscreen = createFullscreen(doc, { storage: session, log: (t) => jumps.event(t), onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: (why) => { jumps.event(`Browser-Vollbild von aussen beendet (${why})`); if (doc.visibilityState !== "hidden") closeEscapables(doc, { quick, closeIntro: () => infoBtn.click() }); if (/^ohne Taste/.test(why) && voice.mode() === "claude" && doc.documentElement.classList.contains("focus-mode")) fullscreenHint(doc, h, { storage: session, refocus: () => (focusBtn?.isConnected ? focusBtn : view).focus({ preventScroll: true }) }); } /* Claude-Stimme in der Einbettung: Hinweis auf das Vollbild des Browsers (Entscheid Guy, 5.12.2026) */ }); nav.appendChild(fullscreen.button(h)); // die Vollbild-Ansicht der Lektion bleibt stehen (Prüfung 5.12. Nachmittag)
+  const fullscreen = createFullscreen(doc, { storage: session, log: (t) => jumps.event(t), onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: (why) => { jumps.event(`Browser-Vollbild von aussen beendet (${why})`); const byVoice = /^ohne Taste/.test(why) && voice.mode() === "claude" && voice.claudeSpeaking(); if (doc.visibilityState !== "hidden" && !/F11/.test(why) && !byVoice) closeEscapables(doc, { quick, closeIntro: () => infoBtn.click() }); /* F11 oder Claude-Stimme: kein Escape, nichts schliessen (Prüfung 5.12. Abend) */ if (byVoice && doc.documentElement.classList.contains("focus-mode")) fullscreenHint(doc, h, { storage: session, refocus: () => (focusBtn?.isConnected ? focusBtn : view).focus({ preventScroll: true }) }); } /* Claude-Stimme in der Einbettung: Hinweis auf das Vollbild des Browsers (Entscheid Guy, 5.12.2026) */ }); nav.appendChild(fullscreen.button(h)); // die Vollbild-Ansicht der Lektion bleibt stehen (Prüfung 5.12. Nachmittag)
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
@@ -318,7 +318,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
   undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, refocus: () => view.focus({ preventScroll: true }), onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => n.getAttribute("data-id") === id && !n.closest("[hidden]")); (vis("#lesson-list button[data-id]") ?? vis("svg.map [data-id]"))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if (where() !== "#karte") win.location.hash = "#karte"; };
-  const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
+  const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined, focusPlay: true }) });
   root.appendChild(quick.node);
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
   const infoBtn = h("button", { type: "button", class: "info-btn", "data-act": "intro", "aria-label": "So funktioniert die App", title: "So funktioniert die App", "aria-expanded": "false", text: "i" });
@@ -340,7 +340,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
-  async function openLesson(id, { play = false, flash = "", startAt } = {}) {
+  async function openLesson(id, { play = false, flash = "", startAt, focusPlay = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
     const mine = ++opening; // bei zwei schnellen Klicks zählt der letzte
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
@@ -349,7 +349,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
     if (mine !== opening) return;
-    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
+    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
@@ -359,7 +359,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
   const lessonCtx = { baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
-  function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) ([...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((n) => !n.closest("[hidden]")) ?? view).focus({ preventScroll: true }); } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
+  function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) { const n = [...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((x) => !x.closest("[hidden]")) ?? view, d = n.closest?.("details:not([open])"), sum = d?.querySelector("summary"); (sum && n !== sum ? sum : n).focus({ preventScroll: true }); } } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
 
   // ---------- Karteikarten ----------
   // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
@@ -394,7 +394,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // ---------- Routing ----------
   function route() {
     const name = where().slice(1);
-    const id = VIEWS[name] ? name : "karte";
+    const id = Object.hasOwn(VIEWS, name) ? name : "karte"; // nicht #constructor, #toString … (Prüfung 5.12. Abend)
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } doc.getElementById("voice-band")?.remove(); // der Stimmen-Hinweis gehört zur verlassenen Ansicht (Prüfung 16)
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); doc.getElementById("print-root")?.remove(); } // die Druckkopie des Spickzettels gehört zur Lektion
     if (id !== "karten") state.mixed = false;
@@ -433,7 +433,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function watchFailed() { if (watchWarned) return; watchWarned = true; bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." })); }
   store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove() }), watchFailed);
   store.watchQueue((list) => {
-    state.queue = list; usage.recordQueue(list); if (list.some((q) => q.status === "done" && ["url", "pdf"].includes(q.type) && !q.tidied)) store.tidyTaskLessons(list).catch(() => {}); // Verbrauchsanzeige; Website/PDF gleich aufräumen (Mittel 2)
+    state.queue = list; usage.recordQueue(list); if (list.some((q) => q.status === "done" && ["url", "pdf", "research", "refresh"].includes(q.type) && !q.tidied)) store.tidyTaskLessons(list).catch(() => {}); // Verbrauchsanzeige; Website/PDF gleich aufräumen (Mittel 2)
     if (list.some((q) => q.status === "done" && (["check", "verify"].includes(q.type) || (q.type === "refresh" && q.result)))) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
     drain.update();

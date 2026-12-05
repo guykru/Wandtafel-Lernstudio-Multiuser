@@ -2,6 +2,9 @@
 // due: Indizes der fälligen Karten; onRate(index, known) speichert die Bewertung; after: Text für danach (z. B. nächster Termin).
 // onShow(i): die Karte mit Index i steht jetzt vorn (z. B. um ihre Lektion anzuzeigen).
 // hush(): beendet das Vorlesen; die Karte ruft es beim Umdrehen, Bewerten und Blättern, wenn sie vorgelesen wurde (Prüfung 5.12.2026 nachmittags).
+// «Vorlesen» gilt für alle Kartenkästen einer Seite (Wiederholung und «Alle Karten» nebeneinander): Blättern im einen bringt auch
+// das Vorlesen im anderen zum Schweigen (Prüfung 5.12. Abend).
+const SPOKE = new WeakSet();
 export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hush = () => {}, after = "", onDone = () => {}, onShow = () => {} } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
@@ -21,8 +24,8 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hu
   if (!queue.length) { finish(); return; }
   started = true;
   el.setAttribute("data-review", "running"); // eine Wiederholung läuft: ein Moduswechsel soll sie nicht abbrechen
-  let back = false, spoke = false;
-  const quiet = () => { if (spoke) { spoke = false; hush(); } };
+  let back = false;
+  const quiet = () => { if (SPOKE.has(doc)) { SPOKE.delete(doc); hush(); } };
   const card = mk("button", "card"); card.type = "button";
   const face = mk("span"); face.setAttribute("translate", "no"); card.appendChild(face); // nur der Kartentext bleibt unübersetzt, der Vorsatz im aria-label nicht
   const count = mk("span", "count");
@@ -74,7 +77,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hu
   const reveal = btn("Antwort zeigen", (ev) => { if (ev?.detail > 1) return; /* Doppelklick auf «Gewusst»: die nächste Antwort bleibt zu (Prüfung 13) */ quiet(); back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
   const known = btn("Gewusst", (ev) => { if (ev?.detail > 1) return; answer(true); }); /* der zweite Klick eines Doppelklicks auf «Antwort zeigen» zählt nicht (Prüfung 12) */ known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");
   const again = btn("Nochmals", (ev) => { if (ev?.detail > 1) return; answer(false); }); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
-  if (speak) btn("Vorlesen", () => { spoke = true; speak({ text: side().text, language: side().language || "de" }); });
+  if (speak) btn("Vorlesen", () => { SPOKE.add(doc); speak({ text: side().text, language: side().language || "de" }); });
   bar.appendChild(count);
   const hint = mk("p", "meta", "Überleg dir die Antwort, dann «Antwort zeigen».");
   const keys = mk("p", "meta review-keys", "Tasten: Leertaste: Antwort zeigen · G: Gewusst · N: Nochmals");
@@ -103,8 +106,8 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
     el.appendChild(p);
     return;
   }
-  let i = 0, back = false, spoke = false;
-  const quiet = () => { if (spoke) { spoke = false; hush(); } };
+  let i = 0, back = false;
+  const quiet = () => { if (SPOKE.has(doc)) { SPOKE.delete(doc); hush(); } };
   const card = doc.createElement("button");
   card.type = "button"; card.className = "card";
   const face = doc.createElement("span"); face.setAttribute("translate", "no"); card.appendChild(face); // Inhalt der Lektion; der Vorsatz im aria-label wird übersetzt
@@ -124,7 +127,7 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
   card.addEventListener("click", () => { quiet(); back = !back; show(); });
   const prevBtn = mk("Zurück", () => { if (i > 0) { quiet(); i--; back = false; show(); } });
   const nextBtn = mk("Weiter", () => { if (i < list.length - 1) { quiet(); i++; back = false; show(); } });
-  if (speak) mk("Vorlesen", () => { spoke = true; speak({ text: side().text, language: side().language || "de" }); });
+  if (speak) mk("Vorlesen", () => { SPOKE.add(doc); speak({ text: side().text, language: side().language || "de" }); });
   bar.appendChild(count);
   el.appendChild(card); el.appendChild(bar); el.appendChild(live.el);
   show();

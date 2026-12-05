@@ -8,7 +8,9 @@ export function effectiveStatus(item, now = new Date()) {
   if (s === "done" || s === "error") return s;
   if (s === "working") {
     const started = Date.parse(item.startedAt ?? "");
-    const age = now.getTime() - started;
+    // Geht die Uhr dieses Geräts vor, liegt createdAt (Gerätezeit) nach startedAt (Zeit des Tasks): um so viel ist der Eintrag jünger (Prüfung 5.12. Abend)
+    const created = Date.parse(item.createdAt ?? ""), ahead = Number.isFinite(created) && created > started ? Math.min(created - started, 24 * 3600000) : 0;
+    const age = now.getTime() - started - ahead;
     // Liegt startedAt deutlich in der Zukunft, stimmt die Uhr des Tasks nicht: ein solcher Eintrag sperrt nicht.
     return Number.isFinite(started) && age < STALE_MS && age > -15 * 60000 ? "working" : "open";
   }

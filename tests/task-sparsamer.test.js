@@ -70,7 +70,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   // «Mehr Quellen» (4.12.2026, Entscheid Guy) fügt Belegliste, "supports", die Cloud-Regel und die Klärungen des Prüfers hinzu: 2788 Bytes mehr erlaubt (Grenze plus 2900).
   // Prüfung 5.12.2026 (Befund 1): Abzweigungen sind geschützt wie eigene Bilder, rund 220 Bytes mehr erlaubt (Grenze plus 3100).
   // Prüfung 5.12.2026 Nachmittag (Klein): queueText nur zum eigenen Eintrag, Schutz bei «research» ohne lessonId, nie research/refresh/check auf eine eigene Unterlage: rund 550 Bytes mehr erlaubt (Grenze plus 3650).
-  assert.ok(Buffer.byteLength(base) < 37207 + 3650 && base.length < 36823 + 3650, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Prüfung 5.12.2026 Abend (Klein): Satz zu queueText eindeutig («in queueText nur löschen»), rund 25 Bytes mehr (Grenze plus 3700).
+  assert.ok(Buffer.byteLength(base) < 37207 + 3700 && base.length < 36823 + 3700, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

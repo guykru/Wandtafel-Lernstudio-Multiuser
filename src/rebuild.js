@@ -14,15 +14,17 @@ const named = (e) => (e?.type === "box" || e?.type === "icon") && String(e.label
 // Höchstens 6; ein Name, der zweimal vorkommt, nur beim ersten Mal (sonst wäre nicht eindeutig, welcher Platz gemeint ist).
 export function rebuildOrder(lesson, index) {
   const step = lesson?.steps?.[index];
-  if (!step || step.image) return [];
-  const sc = sceneOf(lesson, index), byId = new Map(sc.elements.filter(named).map((e) => [e.id, e]));
+  if (!step || step.image || !Array.isArray(step.scene?.elements)) return [];
+  // Defensiv (Prüfung 5.12. Abend, M8): ein roher, kaputter Schritt (Satz oder Element null) bricht nichts ab
+  let sc; try { sc = sceneOf(lesson, index); } catch { return []; }
+  const byId = new Map(sc.elements.filter(named).map((e) => [e.id, e]));
   // group: Kästen, die im selben Satz erscheinen, dürfen in beliebiger Reihenfolge gesetzt werden (Lerntest 1.12.2026)
   const ids = [], group = new Map(), push = (id, g) => { if (byId.has(id) && !ids.includes(id)) { ids.push(id); group.set(id, g); } };
-  sc.carried.forEach((l, k) => { for (const id of l.reveal ?? []) push(id, `c${k}`); });
+  sc.carried.forEach((l, k) => { for (const id of l?.reveal ?? []) push(id, `c${k}`); });
   for (const id of sc.inherited) push(id, `i:${id}`);
-  const said = new Set((step.lines ?? []).flatMap((l) => l.reveal ?? []));
-  for (const e of step.scene?.elements ?? []) if (!said.has(e.id)) push(e.id, `x:${e.id}`);
-  (step.lines ?? []).forEach((l, k) => { for (const id of l.reveal ?? []) push(id, `l${k}`); });
+  const lines = Array.isArray(step.lines) ? step.lines : [], said = new Set(lines.flatMap((l) => (Array.isArray(l?.reveal) ? l.reveal : [])));
+  for (const e of step.scene.elements) if (e && !said.has(e.id)) push(e.id, `x:${e.id}`);
+  lines.forEach((l, k) => { for (const id of Array.isArray(l?.reveal) ? l.reveal : []) push(id, `l${k}`); });
   const labels = new Set(), out = [];
   for (const id of ids) {
     const label = String(byId.get(id).label).trim(), key = label.toLowerCase();
