@@ -25,6 +25,8 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
     counts.textContent = `${c.open} ${c.open === 1 ? "wartet" : "warten"} · ${c.working} in Arbeit · ${c.error} mit Fehler`;
   };
   let busy = false;
+  // Task-ID frisch gelesen, erst wenn wirklich umgestellt wird: ein anderes Fenster kann sie geändert oder geleert haben (Prüfung 5.12. Nachmittag). taskAuto bleibt (taskSwitching).
+  const setFresh = async (want) => { if (freshTask) await freshTask().catch(() => {}); return scheduler.set(want); };
   const choose = async (ev) => {
     ev.stopPropagation(); // keine gewöhnliche Einstellung: das Formular speichert hier nichts
     const want = autoRadio.checked;
@@ -32,9 +34,8 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
     busy = true; since = Infinity; state.taskSwitching = true; state.taskGen = (state.taskGen ?? 0) + 1; // die Radios bleiben bedienbar und fokussiert; busy hält einen zweiten Wechsel ab (Prüfung 11). since: der Stand von «Jetzt abarbeiten» überschreibt diese Meldung nicht (Nachprüfung)
     msg.textContent = "Der Zeitplan wird umgestellt …";
     try {
-      if (freshTask) await freshTask().catch(() => {}); // Task-ID frisch: ein anderes Fenster kann sie geändert oder geleert haben (Prüfung 5.12. Nachmittag); taskAuto bleibt (taskSwitching)
       // Über den Speicher: zwei Fenster stellen nie gleichzeitig um, und eine schon umgestellte Wahl wird nur übernommen (2.12.2026)
-      const r = store?.ready && store.switchTask ? await store.switchTask(want, () => scheduler.set(want), { from: auto() }) : await scheduler.set(want);
+      const r = store?.ready && store.switchTask ? await store.switchTask(want, () => setFresh(want), { from: auto() }) : await setFresh(want);
       if (r.state === "same") { state.settings = { ...state.settings, taskAuto: want }; msg.textContent = "Das ist schon so eingestellt (in einem anderen Fenster umgestellt)."; }
       else if (r.state === "busy") msg.textContent = "Ein anderes Fenster stellt gerade um. Versuch es in ein paar Sekunden nochmals.";
       else if (r.state === "ok") {
