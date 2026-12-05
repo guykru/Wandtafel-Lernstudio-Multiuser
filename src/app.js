@@ -318,7 +318,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const undoStack = h("div", { class: "undo-stack" }); root.appendChild(undoStack);
   undo = createUndoDelete({ h, bands: undoStack, removeLesson, messageOf, ms: undoMs, refocus: () => view.focus({ preventScroll: true }), onChange: async (id) => { if (mapView?.active()) { await mapView.refresh(); if (id) { const vis = (q) => [...doc.querySelectorAll(q)].find((n) => n.getAttribute("data-id") === id && !n.closest("[hidden]")); (vis("#lesson-list button[data-id]") ?? vis("svg.map [data-id]"))?.focus?.({ preventScroll: true }); } } }, /* nach «Rückgängig» zurück auf die sichtbare Lektion (Karte oder Liste) */ say: (t, why) => band("undo-failed", [t, why]) });
   const deleteLesson = (id, title) => { if (state.current?.id === id) { stopCurrent(); state.current = null; } undo.start(id, title); if (where() !== "#karte") win.location.hash = "#karte"; };
-  const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined }) });
+  const quick = createQuickOpen({ h, doc, lessons: allLessons, extras: () => state.extras, open: (id, step) => openLesson(id, { play: false, startAt: step ?? undefined, focusPlay: true }) });
   root.appendChild(quick.node);
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
   const infoBtn = h("button", { type: "button", class: "info-btn", "data-act": "intro", "aria-label": "So funktioniert die App", title: "So funktioniert die App", "aria-expanded": "false", text: "i" });
@@ -340,7 +340,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
-  async function openLesson(id, { play = false, flash = "", startAt } = {}) {
+  async function openLesson(id, { play = false, flash = "", startAt, focusPlay = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
     const mine = ++opening; // bei zwei schnellen Klicks zählt der letzte
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
@@ -349,7 +349,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
     if (mine !== opening) return;
-    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
+    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }

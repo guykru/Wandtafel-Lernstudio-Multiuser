@@ -156,3 +156,20 @@ test("M8: ein fehlerhafter Schritt einer begonnenen Lektion legt die Wandtafel i
     assert.ok(win.document.querySelector("#paths") && !win.document.querySelector("#paths").hidden, "Lernpfade sichtbar");
   }
 });
+
+// M9: Schnellsuche (Strg/Cmd+K) aus einer offenen Lektion, andere Lektion gewählt: der Fokus fiel auf die Seite.
+test("M9: Schnellsuche aus einer offenen Lektion: nach dem Öffnen liegt der Fokus in der Ansicht", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zweite Lektion", topic: "Zwei" });
+  db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (q) => win.document.querySelector(q), doc = win.document;
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="next"]'));
+  $('[data-act="next"]').focus();
+  doc.activeElement.dispatchEvent(new win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); await tick(10);
+  const inp = $("#quick-input"); inp.value = "Zweite"; inp.dispatchEvent(new win.Event("input", { bubbles: true })); await tick(10);
+  inp.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  await waitFor(() => $("#view h2")?.textContent === "Zweite Lektion"); await tick(40);
+  assert.ok(doc.activeElement && doc.activeElement !== doc.body && $("#view").contains(doc.activeElement) || doc.activeElement === $("#view"), `Fokus: ${doc.activeElement?.tagName}`);
+});
