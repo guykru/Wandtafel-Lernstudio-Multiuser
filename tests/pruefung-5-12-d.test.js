@@ -150,3 +150,20 @@ test("K9: «Automatisch» stellt den Task um, den ein anderes Fenster inzwischen
   assert.equal(upd.length, 1, $("#task-msg").textContent);
   assert.equal(upd[0].args.trigger_id, "trig_015bdWM4QxBAXc5r1M4ea2PY");
 });
+
+// ---------- K10: Task-Text ----------
+const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8"), flat = md.replace(/\s+/g, " ");
+test("K10a: queueText liest und löscht der Task nur zum eigenen Eintrag", () => {
+  assert.ok(flat.includes("Lies und lösche in queueText nur die Dokumente des Eintrags, den du gerade bearbeitest."));
+  assert.ok(flat.includes("Schreibe oder lösche in lessons und progress nur die Dokumente des Eintrags, den du gerade bearbeitest."), "Bestehendes bleibt");
+});
+test("K10b: Schutz eigener Bilder und Abzweigungen gilt auch für «research» ohne lessonId", () => {
+  const save = flat.slice(flat.indexOf("Lektion speichern (Schritt 5):"));
+  // Bestehendes bleibt wörtlich, die Ergänzung folgt direkt darauf
+  assert.ok(save.includes('Gibt es bei type "url" oder "pdf" das Dokument lessons/{id} schon und enthält einer seiner Schritte ein Feld "image" oder "branch", schreibe keine Lektion und setze den error wie bei "research". ' + "Dasselbe gilt bei type \"research\" ohne lessonId für ein schon bestehendes lessons/{id} (vor dem Speichern lesen)."));
+});
+test("K10c: research, refresh und check nie auf eine Lektion aus einer eigenen Unterlage", () => {
+  const mat = flat.slice(flat.indexOf("Material je nach type:"), flat.indexOf('- "research" und "refresh":'));
+  assert.ok(mat.includes("- Eigene Unterlage: Hat bei \"research\", \"refresh\" oder \"check\" lessons/{lessonId} \"sourceType\": \"document\", suche und schreibe nichts; setze status \"error\" mit error \"Eigene Unterlage: nur mit Suchbegriffen prüfbar.\" (bei \"language\": \"en\": \"Own document: check with search terms only.\"). Eine eigene Unterlage prüft nur \"verify\" gegen das Web."), mat);
+  assert.ok(mat.length < 600, "steht vor dem Absatz zu research und refresh");
+});
