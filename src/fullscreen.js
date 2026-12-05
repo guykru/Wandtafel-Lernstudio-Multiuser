@@ -5,7 +5,8 @@
 // und die Schritte laufen nacheinander ab, bis Ist und Soll übereinstimmen. So bleibt nach «aus, gleich wieder ein» nichts hängen.
 // onChange(an): jeder Wechsel, für das Protokoll. onExit(auslöser): von aussen beendet. log(text): weitere Einträge fürs Protokoll.
 // Escape: Chrome beendet das Vollbild mit Escape selbst, die Seite bekommt die Taste nicht. Wo erlaubt, sperrt die App Escape
-// (navigator.keyboard.lock): Escape kommt dann zuerst zur App, beenden geht im Browser nur noch mit gehaltenem Escape.
+// (navigator.keyboard.lock): Escape kommt dann zuerst zur App. Ein kurzes Escape, das nichts anderes schliesst (Suche, Menü, Dialog
+// rufen preventDefault), beendet das Vollbild (Entscheid Guy, 5.12.2026 Abend); gehaltenes Escape beendet es im Browser wie immer.
 // storage (sessionStorage): merkt sich beim Entladen ein laufendes Vollbild, damit das nächste Laden «durch Neuladen beendet» meldet.
 // Was der Vollbildmodus der Lektion verbirgt (styles.css, «:root.focus-mode …»): liegt der Fokus darin, geht er beim Einschalten weiter (Prüfung 15).
 export const FOCUS_HIDDEN = ".topbar, #bands, #view > :not(.frame), .frame > .head, .frame > .meta, .frame > .steps, .frame > .ask, [data-act=\"research\"], [data-act=\"cards\"], #narration-hint, .frame > .voice-hint, .frame > .issues, .frame > .lesson-info, #intro, .research-progress, .research-fail";
@@ -56,6 +57,8 @@ export function createFullscreen(doc, { onExit = () => {}, onChange = () => {}, 
     if (!active() && !own && goal) { goal = false; byLesson = false; onExit(cause()); }
   };
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) doc.addEventListener(ev, changed);
+  // Am Fenster (nach allen Tasten-Behandlungen des Dokuments): wer Escape beansprucht, hat preventDefault gerufen.
+  doc.defaultView?.addEventListener?.("keydown", (ev) => { if (ev.key !== "Escape" || ev.defaultPrevented || !active()) return; ev.preventDefault(); goal = false; byLesson = false; reconcile(); });
   try { if (storage?.getItem(RELOAD_KEY)) { storage.removeItem(RELOAD_KEY); say("Browser-Vollbild durch Neuladen beendet"); } } catch { /* ohne Speicher kein Eintrag */ }
   doc.defaultView?.addEventListener?.("pagehide", () => { try { if (active()) storage?.setItem(RELOAD_KEY, "1"); } catch { /* nur Protokoll */ } });
   return {

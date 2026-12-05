@@ -398,3 +398,16 @@ test("speechLanguage: Niederländisch, Dänisch und englische Sätze mit Umlaut-
   assert.equal(speechLanguage({ text: "Hi.", language: "en_US" }), "en-US");
   assert.equal(speechLanguage({ text: "Bei Entra joined Session Hosts erhalten die Service Principals die Rolle Reader and Data Access.", language: "en" }), "de");
 });
+// Prüfung 5.12.2026 Abend, M1: spricht die Claude-Stimme gerade (oder lag ein Aufruf höchstens 2 s zurück)?
+test("claudeSpeaking: nur während einer Claude-Lesung oder kurz danach, nicht in der Pause", async () => {
+  let t = 1000; let release; const tts = { onLine() {}, onState() {}, speak: () => new Promise((r) => { release = r; }), stop() { release?.(); }, pause() {}, resume() {} };
+  const v = mk({ tts, mode: "claude", clock: () => t });
+  assert.equal(v.claudeSpeaking(), false, "noch nie gesprochen");
+  v.speak([{ text: "Hallo", id: "0" }]); await new Promise((r) => setTimeout(r, 5));
+  t += 5000; assert.equal(v.claudeSpeaking(), true, "spricht");
+  v.pause(); assert.equal(v.claudeSpeaking(), false, "Pause, Aufruf lange her");
+  t -= 4000; assert.equal(v.claudeSpeaking(), true, "Aufruf vor 1 s");
+  t += 4000; v.resume(); release(); await new Promise((r) => setTimeout(r, 5));
+  assert.equal(v.claudeSpeaking(), true, "eben zu Ende");
+  t += 2500; assert.equal(v.claudeSpeaking(), false, "zu Ende, länger als 2 s her");
+});

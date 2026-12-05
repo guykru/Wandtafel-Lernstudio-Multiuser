@@ -47,7 +47,7 @@ export const claudeVoiceOf = (v) => (CLAUDE_VOICES.includes(v) ? v : CLAUDE_VOIC
 // timer: Uhr für den geschätzten Wort-Takt (für Tests). claudeVoice(): die gewählte Claude-Stimme (Einstellungen), bei jeder Lesung frisch gelesen.
 export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer, claudeVoice = () => "" } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
-  let claudeOk = !!tts, lastClaudeStart = -Infinity;
+  let claudeOk = !!tts, lastClaudeStart = -Infinity, claudeAt = -Infinity; // claudeAt: letzter Aufruf der Claude-Stimme (Beginn oder Ende)
   const systemOk = !!synth && typeof Utt === "function";
   let wanted = mode;
   let chosenUri = systemVoice || "";
@@ -174,6 +174,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         for (const m of b.marks) if (Number(m.id) > last && weighted + BLOCK_LEAD * speed() >= m.at * blockPace) { lineCb?.(m.id); markAt = m.at; }
       };
       try {
+        claudeAt = clock();
         await tts.speak(b.marks ? [{ text: b.text, language: b.language, id: b.id }] : b.lines, { ...(now ? { rate: now } : {}), language: b.language, voice: who });
         // Der Text ist zu Ende: Sätze, deren geschätzter Anfang noch ausstand, gelten als begonnen; das wirkliche Tempo führt die Schätzung nach.
         if (b.marks && alive()) {
@@ -189,7 +190,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         if (b.marks && at > Number(b.id) && markAt !== null && weighted - (markAt * blockPace - BLOCK_LEAD * speed()) < 1000 * speed()) at -= 1; // gehört seit dem geschätzten Beginn
         return { ok: false, resumeAt: at, code: String(e?.code ?? "upstream_error"), reason: e?.reason, retryAfterMs: e?.retryAfterMs };
       }
-      finally { if (posCb === mine) { posCb = null; lineSeen = null; } } // eine abgelöste Lesung räumt nur ihre eigene Schätzung weg
+      finally { claudeAt = clock(); if (posCb === mine) { posCb = null; lineSeen = null; } } // eine abgelöste Lesung räumt nur ihre eigene Schätzung weg
     }
     return { ok: true };
   }
@@ -282,6 +283,8 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     mode: effective,
     setMode(m) { wanted = m; if (m === "claude") { blockedUntil = 0; denied = false; claudeOk = !!tts; } }, // ausdrücklich gewählt: gleich wieder versuchen
     wanted: () => wanted,
+    // Spricht die Claude-Stimme gerade (nicht pausiert) oder lag ein Aufruf höchstens withinMs zurück? (Vollbild-Hinweis, Prüfung 5.12. Abend M1)
+    claudeSpeaking: (withinMs = 2000) => (active === "claude" && !paused) || clock() - claudeAt <= withinMs,
     // Tempo der laufenden Claude-Lesung ändern, ohne sie neu zu starten (ein Neustart zählt zum Kontingent). false: der Aufrufer muss neu starten.
     setRate(r) {
       if (active !== "claude" || typeof tts?.setRate !== "function") return false;
