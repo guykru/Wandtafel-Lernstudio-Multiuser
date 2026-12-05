@@ -359,7 +359,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
   const lessonCtx = { baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
-  function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) ([...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((n) => !n.closest("[hidden]")) ?? view).focus({ preventScroll: true }); } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
+  function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) { const n = [...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((x) => !x.closest("[hidden]")) ?? view, d = n.closest?.("details:not([open])"), sum = d?.querySelector("summary"); (sum && n !== sum ? sum : n).focus({ preventScroll: true }); } } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
 
   // ---------- Karteikarten ----------
   // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
@@ -394,7 +394,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // ---------- Routing ----------
   function route() {
     const name = where().slice(1);
-    const id = VIEWS[name] ? name : "karte";
+    const id = Object.hasOwn(VIEWS, name) ? name : "karte"; // nicht #constructor, #toString … (Prüfung 5.12. Abend)
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } doc.getElementById("voice-band")?.remove(); // der Stimmen-Hinweis gehört zur verlassenen Ansicht (Prüfung 16)
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); doc.getElementById("print-root")?.remove(); } // die Druckkopie des Spickzettels gehört zur Lektion
     if (id !== "karten") state.mixed = false;

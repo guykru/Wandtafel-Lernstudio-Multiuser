@@ -377,3 +377,22 @@ test("Klein: Sperrliste – falsch gesperrte Adressen zählen wieder als Beleg, 
   for (const u of ["https://stackoverflow.co/x", "https://en.wikipedia.org/wiki/X", "HTTPS://EN.WIKIPEDIA.ORG/wiki/X", "https://www.google.com/url?q=https://en.wikipedia.org/wiki/X", "https://en.wikipedia.org.ezproxy.uzh.ch/wiki/X", "https://reddit.com.translate.goog/r/x", "https://webcache.googleusercontent.com/search?q=cache:en.wikipedia.org/wiki/X"])
     assert.equal(blockedSource(u), true, u);
 });
+
+// Klein (Ansichten): Neuaufbau mit Fokus auf einem Knopf im Menü «Mehr» (danach zugeklappt): Fokus auf dessen Kopf; Hash #constructor.
+test("Klein: Neuaufbau mit Fokus im Menü «Mehr» – der Fokus kommt auf den Kopf des Menüs; #constructor zeigt die Wandtafel", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $("#lesson-more"));
+  const more = $("#lesson-more"); more.open = true;
+  const inner = more.querySelector('[data-act="sheet"]'); assert.ok(inner, "ein Knopf im Menü"); inner.focus();
+  await db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", title: "Azure Virtual Desktop (neu)", status: "researched", sources: [{ title: "A", url: "https://learn.microsoft.com/a" }] });
+  await waitFor(() => !inner.isConnected); await tick(20);
+  const a = win.document.activeElement;
+  assert.ok(a?.matches?.("#lesson-more > summary"), `Fokus auf dem Kopf des zugeklappten Menüs (ein Knopf darin ist im Browser nicht fokussierbar): ${a?.outerHTML?.slice(0, 80)}`);
+  win.location.hash = "#constructor"; await tick(60);
+  assert.ok($("svg.map"), "die Wandtafel statt «Lade …»");
+});
