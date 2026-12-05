@@ -148,3 +148,67 @@ test("6: wer eine inzwischen gelöschte Lektion öffnet, hält die laufende Wied
   input.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
   await waitFor(() => synth.cancelled > c0, { timeout: 500 });
 });
+
+// ---------- 7: Fokus geht nicht verloren ----------
+test("7a: «Nochmals versuchen» in der Warteschlange: der Knopf verschwindet, der Fokus nicht", async () => {
+  const db = fakeDb();
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "error", error: "Netz", createdAt: "2026-12-05T09:00:00Z" });
+  const { $, doc } = await boot({ db });
+  await waitFor(() => $('[data-act="queue-retry"]'));
+  $('[data-act="queue-retry"]').focus(); $('[data-act="queue-retry"]').click();
+  await waitFor(() => db.data.get("queue/q1").status === "open" && !$('[data-act="queue-retry"]'));
+  await tick();
+  assert.ok(!lostFocus(doc), `Fokus auf ${doc.activeElement?.outerHTML?.slice(0, 80)}`);
+});
+test("7a: «Entfernen» in der Warteschlange: der Fokus geht zum nächsten Eintrag oder zur Überschrift", async () => {
+  const db = fakeDb();
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "error", error: "Netz", createdAt: "2026-12-05T09:00:00Z" });
+  db.data.set("queue/q2", { id: "q2", type: "research", topic: "FSLogix", status: "error", error: "Netz", createdAt: "2026-12-05T09:01:00Z" });
+  const { $, doc } = await boot({ db });
+  await waitFor(() => doc.querySelectorAll('[data-act="queue-remove"]').length === 2);
+  $('[data-act="queue-remove"]').focus(); $('[data-act="queue-remove"]').click();
+  await waitFor(() => doc.querySelectorAll('[data-act="queue-remove"]').length === 1);
+  assert.equal(doc.activeElement, $('[data-act="queue-remove"]'), "zum gleichen Knopf des nächsten Eintrags");
+  $('[data-act="queue-remove"]').click();
+  await waitFor(() => !$('[data-act="queue-remove"]'));
+  await tick();
+  assert.ok(!lostFocus(doc), `Fokus auf ${doc.activeElement?.outerHTML?.slice(0, 80)}`);
+});
+test("7b: «Auswahl aufheben» lässt den Fokus nicht ins Nichts fallen", async () => {
+  const { createBulkDelete } = await import("../src/bulk-delete.js");
+  const doc = makeDom().document; const box = doc.createElement("div"); doc.body.appendChild(box);
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v); } n.append(...kids); return n; };
+  const back = doc.createElement("button"); doc.body.appendChild(back);
+  const bulk = createBulkDelete({ h, box, remove: async () => {}, returnFocus: back });
+  bulk.toggle("a");
+  box.querySelector('[data-act="pick-clear"]').focus(); box.querySelector('[data-act="pick-clear"]').click();
+  assert.equal(doc.activeElement, back);
+});
+test("7c: Doppelklick auf «Neue Lektion» im kompakten Kopf lässt die Eingabe offen (kein Fokus in einem verborgenen Feld)", async () => {
+  const { $, win, doc } = await boot();
+  await waitFor(() => $('[data-act="new-lesson"]'));
+  const btn = $('[data-act="new-lesson"]');
+  btn.dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail: 1 }));
+  btn.dispatchEvent(new win.MouseEvent("click", { bubbles: true, detail: 2 }));
+  assert.equal($("#new-form").hidden, false);
+  assert.equal(doc.activeElement, $("#new-topic"));
+});
+test("7c: «Neue Lektion» schliesst die Eingabe, während der Fokus darin steht: er geht zum Knopf", async () => {
+  const { $, doc } = await boot();
+  await waitFor(() => $('[data-act="new-lesson"]'));
+  $('[data-act="new-lesson"]').click(); assert.equal(doc.activeElement, $("#new-topic"));
+  $('[data-act="new-lesson"]').click(); // Klick ohne Fokuswechsel (Safari)
+  assert.equal($("#new-form").hidden, true);
+  assert.equal(doc.activeElement, $('[data-act="new-lesson"]'));
+});
+test("7d: verschwindet «Jetzt abarbeiten» im kompakten Kopf, landet der Fokus nicht im verborgenen Themenfeld", async () => {
+  const db = fakeDb();
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "open", createdAt: "2026-12-05T09:00:00.000Z" });
+  const { $, doc } = await boot({ db });
+  await waitFor(() => $('[data-act="run-queue"]') && !$('[data-act="run-queue"]').hidden);
+  assert.equal($("#new-form").hidden, true, "kompakter Kopf, Eingabe zu");
+  $('[data-act="run-queue"]').focus();
+  await db.doc("queue/q1").set({ ...db.data.get("queue/q1"), status: "done" });
+  await waitFor(() => $('[data-act="run-queue"]').hidden);
+  assert.ok(!lostFocus(doc), `Fokus auf ${doc.activeElement?.outerHTML?.slice(0, 80)}`);
+});

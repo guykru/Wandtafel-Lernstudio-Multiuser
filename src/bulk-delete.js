@@ -17,7 +17,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
       h("p", { text: many(n, "1 Lektion markiert.", "% Lektionen markiert.") }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "delete-picked", text: many(n, "1 Lektion löschen", "% Lektionen löschen"), onclick: () => ask() }),
-        h("button", { type: "button", "data-act": "pick-clear", text: "Auswahl aufheben", onclick: () => { api.clear(); after(); } }))));
+        h("button", { type: "button", "data-act": "pick-clear", text: "Auswahl aufheben", onclick: () => { api.clear(); after(); returnFocus?.focus?.(); } })))); // der Knopf ist weg: zurück zum auslösenden Knopf
   };
   // Eine Rückfrage für alle; die Titel stehen dabei, damit nichts aus Versehen mitgeht.
   // note: Zeilen, die über der Rückfrage stehen (z. B. das Ergebnis der Sicherung).

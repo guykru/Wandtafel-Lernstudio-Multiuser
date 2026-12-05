@@ -115,6 +115,7 @@ export function createMapView(ctx) {
     } });
     // Der Tastaturfokus übersteht das Neuzeichnen (die Liste zeichnet bei jeder Änderung und jede Minute neu).
     const held = mapParts.queue.contains(doc.activeElement) ? [doc.activeElement.closest("li")?.dataset.q, doc.activeElement.getAttribute("data-act")] : null;
+    const order = held ? [...mapParts.queue.children].map((li) => li.dataset.q) : [];
     mapParts.queue.replaceChildren(...items.map((q) => {
       const failed = effectiveStatus(q, now()) === "error";
       // Website-Auftrag: die Adresse steht immer dabei (ein Auftrag aus einer Sicherung nennt sonst nur sein Thema).
@@ -126,14 +127,25 @@ export function createMapView(ctx) {
         failed ? act("Nochmals versuchen", "queue-retry", () => store.retryQueue(q.id)) : null,
         failed ? act("Entfernen", "queue-remove", () => store.removeQueue(q.id)) : null);
     }));
-    if (held) [...mapParts.queue.children].find((li) => li.dataset.q === held[0])?.querySelector(`[data-act="${held[1]}"]`)?.focus();
     mapParts.queueTitle.hidden = items.length === 0;
     // Sofort starten lohnt sich nur, wenn etwas wartet.
     mapParts.queueBar.hidden = !items.some((q) => effectiveStatus(q, now()) === "open") && !drainShown; // beim Abarbeiten bleiben Knopf und Stand sichtbar
     const runBtn = mapParts.queueBar.querySelector('[data-act="run-queue"]'), gone = !items.some((q) => effectiveStatus(q, now()) === "open") && !drain?.active();
     const hadFocus = gone && !runBtn.hidden && doc.activeElement === runBtn;
     runBtn.hidden = gone;
-    if (hadFocus) (!mapParts.queueBar.hidden ? mapParts.queueMsg : !mapParts.queueTitle.hidden ? mapParts.queueTitle : mapParts.topic).focus?.(); // der Knopf verschwindet: der Fokus geht zur Meldung (Befund 8)
+    if (hadFocus) spareFocus(); // der Knopf verschwindet: der Fokus geht zur Meldung (Befund 8)
+    // Stand der Fokus in der Liste und ist sein Knopf weg («Nochmals versuchen», «Entfernen»): derselbe Knopf im Eintrag oder im nächsten, sonst wie oben (Prüfung 5.12.2026 nachmittags)
+    if (held && !mapParts.queue.contains(doc.activeElement)) {
+      const lis = [...mapParts.queue.children], at = order.indexOf(held[0]);
+      const li = lis.find((x) => x.dataset.q === held[0] && x.querySelector("button")) ?? lis.find((x) => order.indexOf(x.dataset.q) > at && x.querySelector("button")) ?? [...lis].reverse().find((x) => x.querySelector("button"));
+      const to = li?.querySelector(`[data-act="${held[1]}"]`) ?? li?.querySelector("button");
+      if (to) to.focus(); else spareFocus();
+    }
+  }
+  // Wohin der Fokus geht, wenn ein Knopf der Warteschlange verschwindet: nur zu Sichtbarem (im kompakten Kopf ist das Themenfeld oft zu).
+  function spareFocus() {
+    const seen = (n) => n?.isConnected && !n.hidden && !n.closest("[hidden]");
+    [mapParts.runQueue, mapParts.queueMsg, mapParts.queueTitle, mapParts.topic, mapParts.mapTools.querySelector('[data-act="new-lesson"]'), doc.getElementById("map-search")].find(seen)?.focus?.({ preventScroll: true });
   }
 
   let backToRound = false;
