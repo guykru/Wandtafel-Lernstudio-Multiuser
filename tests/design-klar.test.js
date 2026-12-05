@@ -48,3 +48,25 @@ test("Klar: Systemschrift, keine Holzrahmen, runde Knöpfe", () => {
 test("Kreidetafel bleibt unverändert", () => {
   assert.match(css, /^:root \{ --board:#2f4636; --board-dark:#273b2d; --wood:#6b4a2b;/);
 });
+// Nachbefunde der unabhängigen Prüfung (5.12.2026)
+const klar = () => css.slice(css.indexOf("/* Design «Klar» (Entscheid"));
+test("Klar: Zustände der Kartenpunkte (Treffer, gewählt, Aufräumen) kommen nach der Grundregel und gelten weiter", () => {
+  const b = klar(), base = b.indexOf("svg.map .node > rect:not(.bar)");
+  assert.ok(base > 0, "Grundregel nur für den Kasten selbst (nicht das Abzeichen «veraltet»)");
+  for (const sel of ["svg.map .node.hit > rect:not(.bar)", "svg.map .node.picked > rect:not(.bar)", "svg.map.tidy .node > rect:not(.bar)", "svg.map.tidy .node:not(.picked) > rect:not(.bar)", "svg.map.tidy .node.picked > rect:not(.bar)"]) {
+    const i = b.indexOf(sel); assert.ok(i > base, sel);
+  }
+  assert.doesNotMatch(b, /svg\.map \.node rect:not\(\.bar\)/, "keine Regel, die auch das Abzeichen trifft");
+});
+test("Klar: Schnellversion gut sichtbar umrandet (chalk-dim wie die Legende)", () => {
+  assert.match(klar(), /svg\.map \.node\.quick > rect:not\(\.bar\) \{[^}]*stroke: var\(--chalk-dim\)/);
+});
+test("Klar: klebende Leiste verdeckt weder Sprungmenü der Einstellungen noch fokussierte Elemente", () => {
+  const b = klar();
+  assert.match(b, /\.settings-nav \{[^}]*top: var\(--topbar-h\)/);
+  assert.match(b, /scroll-padding-top: calc\(var\(--topbar-h\)/);
+  assert.match(b, /#settings-form fieldset\.group \{[^}]*scroll-margin-top: calc\(var\(--topbar-h\) \+/);
+});
+test("Klar: Mini-Tafeln liegen auf der Seite, ihr Halo hat die Seitenfarbe", () => {
+  assert.match(klar(), /svg\.board\.mini \{[^}]*--surface: var\(--page\)/);
+});
