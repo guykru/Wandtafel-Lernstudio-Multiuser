@@ -1,8 +1,9 @@
 // Mehrere Lektionen markieren und zusammen löschen (Wandtafel und Liste im Modus «Lektionen löschen»).
 // box: hier stehen Zahl, Knöpfe und die Rückfrage. remove(id) löscht eine Lektion; after() zeichnet danach neu.
 // say(t): t ist ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die Übersetzung greift).
+// onBusy(an): das Löschen beginnt oder endet (die Einstellungen lesen solange keine Sicherung ein, Prüfung 5.12. Abend M4).
 // onChange(): die Auswahl hat sich geändert (die Karte zeichnet die Markierung nach). returnFocus: dorthin geht der Fokus, wenn alles gelöscht ist.
-export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, clock = () => Date.now(), limit = () => { let t; return Object.assign(new Promise((r) => { t = globalThis.setTimeout(r, 30000); t.unref?.(); }), { cancel: () => globalThis.clearTimeout(t) }); } }) {
+export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, onBusy = () => {}, clock = () => Date.now(), limit = () => { let t; return Object.assign(new Promise((r) => { t = globalThis.setTimeout(r, 30000); t.unref?.(); }), { cancel: () => globalThis.clearTimeout(t) }); } }) {
   const picked = new Set();
   const many = (n, one, more) => (n === 1 ? one : more.replace("%", String(n)));
   const pending = new Map(); // Löschaufträge, die das Zeitlimit überschritten haben und noch laufen
@@ -33,7 +34,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     if (sure) confirmBtn.disabled = true;
     confirmBtn.addEventListener("click", async (ev) => {
       if (busy || confirmBtn.disabled || twice(ev)) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
-      busy = true; draw();
+      busy = true; try { onBusy(true); } catch { /* nur Meldung */ } draw();
       let done = 0;
       try {
         for (const id of ids) {
@@ -49,7 +50,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
         } // limit: ein hängender Speicher blockiert nicht für immer
         say(many(done, "1 Lektion gelöscht.", "% Lektionen gelöscht."));
       } catch (e) { say([`${done} von ${n} gelöscht.`, messageOf(e)]); } // je Satz ein Stück: einzeln übersetzbar
-      finally { busy = false; draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
+      finally { busy = false; try { onBusy(false); } catch { /* nur Meldung */ } draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
     });
     const what = all && n > 1 ? h("p", { text: `Alle ${n} Lektionen endgültig löschen? Das lässt sich nicht rückgängig machen.` }) : n === 1 ? h("p", { text: `«${titleOf(ids[0])}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` })
       : h("p", { text: `${n} Lektionen wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` });

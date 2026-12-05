@@ -62,3 +62,30 @@ test("M5: saveEdit übernimmt sourceType, status und unverified aus dem frischen
   const after = db.data.get("lessons/q1");
   assert.equal(after.sourceType, "pdf"); assert.equal(after.unverified, true);
 });
+
+// M4: Sicherung einlesen, während «Lektionen werden gelöscht …» läuft: das Löschen nahm die eingelesenen Lektionen wieder mit.
+test("M4: solange Lektionen gelöscht werden, liest die App keine Sicherung ein", async () => {
+  const db = fakeDb();
+  for (const id of ["l1", "l2"]) db.data.set(`lessons/${id}`, { ...sampleLesson(), id, title: "T " + id, topic: "T " + id });
+  db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true });
+  let release; const gate = new Promise((r) => { release = r; });
+  const doc0 = db.doc.bind(db); db.doc = (p) => { const d = doc0(p); if (!p.startsWith("lessons/")) return d; return { ...d, get: d.get.bind(d), set: d.set.bind(d), update: d.update.bind(d), delete: async () => { await gate; return d.delete(); } }; };
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  const $ = (q) => win.document.querySelector(q);
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 2, lessons: [{ ...sampleLesson(), id: "neu", title: "Neu", topic: "Neu" }] });
+  await waitFor(() => $('[data-act="tidy"]'));
+  $('[data-act="tidy"]').click(); await tick();
+  for (const id of ["l1", "l2"]) { $(`svg.map [data-id="${id}"]`).dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(20); }
+  $('[data-act="delete-picked"]').click(); await tick(); $('[data-act="delete-confirm"]').click(); await tick();
+  assert.match($("#map-delete-box").textContent, /werden gelöscht/);
+  win.location.hash = "#profil"; await waitFor(() => $("#backup-file"));
+  const input = $("#backup-file");
+  Object.defineProperty(input, "files", { value: [new win.File([dump], "s.json", { type: "application/json" })], configurable: true });
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
+  assert.match($("#backup-msg").textContent, /gelöscht/);
+  assert.equal(db.data.has("lessons/neu"), false, "nichts eingelesen");
+  release(); await waitFor(() => !db.data.has("lessons/l2"));
+  input.dispatchEvent(new win.Event("change", { bubbles: true })); await waitFor(() => db.data.has("lessons/neu"));
+});

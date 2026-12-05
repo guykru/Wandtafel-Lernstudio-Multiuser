@@ -252,6 +252,7 @@ export async function showSettings(ctx) {
   shown = read(); // Ausgangsstand des Formulars
   showConfirm();
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");
+  const DELETING = "Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.";
   const backupMsg = h("p", { id: "backup-msg", class: "msg", role: "status" });
   // Jeder Satz als eigenes Stück: so lässt sich jeder für sich übersetzen.
   const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [doc.createTextNode(" ")] : []), h("span", { text: t })]));
@@ -269,6 +270,7 @@ export async function showSettings(ctx) {
     band("import-band", []); // ein Hinweis vom letzten Einlesen gilt nicht mehr
     const file = backupFile.files?.[0];
     if (!file) return;
+    if (state.deleting) { backupMsg.textContent = DELETING; return; } // das laufende Löschen nähme eingelesene Lektionen wieder mit (Prüfung 5.12. Abend, M4)
     backupMsg.textContent = "Die Sicherung wird eingelesen …";
     try {
       if (file.size > 150 * 1024 * 1024) throw { code: "bad_backup", message: "Die Datei ist zu gross für eine Sicherung dieser App." };
