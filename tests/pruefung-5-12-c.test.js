@@ -271,3 +271,22 @@ test("Mittel 7: wer während des Erzeugens weggeht, sieht beim Zurückkehren The
   await waitFor(() => /Limit|Kontingent|später/i.test($("#new-msg").textContent), { timeout: 1000 }).catch(() => {});
   assert.ok($("#new-msg").textContent && !/Tafel wird vorbereitet|entsteht/.test($("#new-msg").textContent), `Fehlermeldung sichtbar: «${$("#new-msg").textContent}»`);
 });
+
+// ---------- Mittel 8: Unterlektion vorbereiten und Ansicht neu aufgebaut ----------
+test("Mittel 8: «Begriff vertiefen» überlebt einen Neuaufbau der Lektion: kein zweiter Aufruf, Stand und Fehler bleiben sichtbar", async () => {
+  let calls = 0, fail; const sample = async () => { calls++; return new Promise((_, rej) => { fail = () => rej({ code: "rate_limit", message: "Das Limit ist erreicht." }); }); };
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s), chip = () => [...win.document.querySelectorAll("button.chip")].find((b) => b.textContent === "Scaling Plan");
+  await openL1($, win);
+  chip().click(); await waitFor(() => calls === 1);
+  win.location.hash = "#karte"; await waitFor(() => $("#new-topic"));
+  await openL1($, win);
+  assert.match($("#lesson-msg").textContent, /Scaling Plan.*vorbereitet/, "der Stand ist wieder zu sehen");
+  chip().click(); await tick(20);
+  assert.equal(calls, 1, "keine zweite Erzeugung");
+  fail(); await waitFor(() => !/vorbereitet/.test($("#lesson-msg").textContent));
+  assert.ok($("#lesson-msg").textContent.length > 0, "die Fehlermeldung steht in der Lektion");
+});

@@ -20,6 +20,8 @@ import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
 let offMenu = null, onResize = null;
+// Unterlektion («Begriff vertiefen», «Wie weiter?»): eine Vorbereitung je Fenster; ihr Stand überlebt einen Neuaufbau der Ansicht (Prüfung 5.12. Nachmittag, Mittel 8)
+let branchRun = null, liveView = null;
 
 export function showLesson(ctx) {
   const { autoOn, markJump, setVoiceNotice, INCOMPLETE, RATES, VOICE_LABEL, SVG_NS, messageOf, assets, canSendImages, clearMode, deleteLesson, changeLater, contentLanguage, doc, h, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, sample, setFocusBtn, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, extrasOf, startQueue } = ctx;
@@ -391,17 +393,21 @@ export function showLesson(ctx) {
   const deleteBtn = h("button", { type: "button", "data-act": "delete", text: "Lektion löschen", onclick: () => deleteLesson(cur.id, lesson.title) });
 
   // Verzweigen
-  let branching = false;
-  // report: wohin die Rückmeldung geht. Ohne Angabe in die Meldezeile der Lektion, die dafür ins Bild geholt wird.
+  // report: wohin die Rückmeldung geht. Ohne Angabe in die Meldezeile der Lektion (der gerade gezeigten Ansicht), die dafür ins Bild geholt wird.
   const sayInView = (t) => { say(t); if (t) msg.scrollIntoView?.({ block: "nearest" }); };
-  async function branch(term, report = sayInView) {
+  liveView = { id: cur.id, cur, say: sayInView };
+  if (branchRun?.lessonId === cur.id && (branchRun.busy || branchRun.missed)) { say(branchRun.text); if (!branchRun.busy) branchRun = null; }
+  const seen = () => liveView?.id === cur.id && onLesson(liveView.cur);
+  async function branch(term, report = null) {
     if (!term) return false;
-    if (branching) { report("Es läuft schon eine Vorbereitung. Warte, bis sie fertig ist."); return false; }
-    branching = true; report(`«${term}» wird vorbereitet … Das dauert bis zu einer Minute.`);
+    if (branchRun?.busy) { (report ?? sayInView)("Es läuft schon eine Vorbereitung. Warte, bis sie fertig ist."); return false; }
+    const run = branchRun = { lessonId: cur.id, busy: true, text: "", missed: false };
+    const out = (t) => { run.text = t; if (report && liveView?.cur === cur) report(t); else if (seen()) liveView.say(t); }; // neu aufgebaut: in die Meldezeile der neuen Ansicht
+    out(`«${term}» wird vorbereitet … Das dauert bis zu einer Minute.`);
     try {
       let partial = false;
       const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-        onProgress: (p) => { if (onLesson(cur)) report(`«${term}» wird vorbereitet … ${progressNote(p)}`); } }); partial = !!r.incomplete; return r.lesson; };
+        onProgress: (p) => out(`«${term}» wird vorbereitet … ${progressNote(p)}`) }); partial = !!r.incomplete; return r.lesson; };
       let targetId;
       if (store.ready) targetId = (await store.linkTerm(cur.id, term, make, state.lessons)).id;
       else {
@@ -411,7 +417,7 @@ export function showLesson(ctx) {
       }
       if (onLesson(cur)) await openLesson(targetId, { play: true, flash: partial ? INCOMPLETE : "" });
       return true;
-    } catch (e) { if (onLesson(cur)) report(messageOf(e)); return false; } finally { branching = false; }
+    } catch (e) { out(messageOf(e)); run.missed = !seen(); return false; } finally { run.busy = false; if (branchRun === run && !run.missed) branchRun = null; }
   }
   // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (lesson-regen.js)
   const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, sameStored, showNewer, stop: () => { player.stop(); updatePlay(); } });
