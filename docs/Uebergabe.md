@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 4.12.2026, PR 140 (Mehr Quellen, Belege pro Aussage) veröffentlicht (Version `1796420788-c982`). Davor: PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 5.12.2026, PR 144 (Linien und Beschriftungen im Tafelbild) veröffentlicht (Version `1796463677-7da9`). Davor: PR 140 (Mehr Quellen, Belege pro Aussage) veröffentlicht (Version `1796420788-c982`). Davor: PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,14 +16,14 @@ Stand: 4.12.2026, PR 140 (Mehr Quellen, Belege pro Aussage) veröffentlicht (Ver
 
 ## Stand
 
-- `main` nach PR 140 (Mehr Quellen, Belege pro Aussage). Veröffentlicht ist Version `1796420788-c982` (PR 140).
+- `main` nach PR 144 (Linien und Beschriftungen im Tafelbild). Veröffentlicht ist Version `1796463677-7da9` (PR 144).
 - Tests: 2091 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
 - Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 140. Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 144 (Linien und Beschriftungen im Tafelbild), 5.12.2026; Mockup von Guy freigegeben.** Tests: 2115 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen, Task-Text unverändert. Unabhängiger Prüfer (Opus) und Nachprüfung, alle Befunde mit Tests behoben; im Chrome gemessen (5 Designs, 1200/390 px).
+- **PR 144 (Linien und Beschriftungen im Tafelbild), am 5.12.2026 zusammengeführt und veröffentlicht (Version `1796463677-7da9`); Mockup von Guy freigegeben.** Tests: 2115 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen, Task-Text unverändert. Unabhängiger Prüfer (Opus) und Nachprüfung, alle Befunde mit Tests behoben; im Chrome gemessen (5 Designs, 1200/390 px).
   - **Geänderte App-Dateien:** `src/scene.js`, `src/anim.js`, `src/narrate-board.js`, `src/narrate-motion.js`, `styles.css`.
   - **Nach dem Veröffentlichen ansehen:** die AVD/Nerdio-Lektion aus Guys Screenshot (Linien, «ändert», «Skript», «verwaltet»), einmal im Erzählmodus (Kreide auf einem Bogen).
 - **PR 140 (Mehr Quellen, Belege pro Aussage), am 4.12.2026 zusammengeführt und veröffentlicht (Version `1796420788-c982`); geplanter Task vorher auf den neuen Text umgestellt (Opus 5.5, «Nur von Hand», neue ID `trig_011QbDnpoVS3zoEpTh9i7yUz`).** Tests: 2091 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Keine neuen Berechtigungen. Unabhängiger Prüfer (Opus) und Nachprüfung, alle Befunde mit Tests behoben; im Chrome gemessen (5 Designs, 1200/390 px, ruhige Modi).
