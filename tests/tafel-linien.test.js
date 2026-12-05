@@ -211,3 +211,25 @@ test("Prüfer 6: lange Linien werden dicht genug geprüft (eine Beschriftung lie
   const l = layoutScene(sc);
   for (const x of l.arrows) { const r = labelBox(x); for (const o of l.arrows) for (const p of pts(o, 600)) assert.ok(!inside(p, r), `${x.id} auf ${o.id}`); }
 });
+
+// ---------- Nachprüfung (5.12.2026) ----------
+test("Nachprüfung 1: auch bei Störfall (chk-bad, what-down) und chk-ok bleibt ein Bogen ungefüllt", () => {
+  const s = css(), bad = s.indexOf("svg.board .el.what-down .stroke, svg.board .el.chk-bad .stroke"), fix = s.indexOf("svg.board .el.el-arrow.what-down .stroke");
+  assert.ok(bad > 0 && fix > bad, "Regel für Pfeile nach der Störfall-Regel, mit höherer Spezifität");
+  assert.match(s.slice(fix, s.indexOf("}", fix)), /\.el\.el-arrow\.chk-bad \.stroke[^{]*\.el\.el-arrow\.chk-ok \.stroke[^{]*\{\s*fill:\s*none\s*!important/);
+});
+test("Nachprüfung A: Umweg über die Querseite teilt sich den Rand mit anderen Linien (verschiedene Punkte)", () => {
+  const sc = { elements: [bx("a", 0, 1, { colSpan: 2 }), bx("b", 4, 1, { colSpan: 2 }), bx("c", 2, 0, { rowSpan: 3 }), bx("d", 0, 3, { colSpan: 2 }), arr("ab", "a", "b", "liefert"), arr("ad", "a", "d", "meldet")] };
+  const l = layoutScene(sc), ab = arrow(l, "ab"), ad = arrow(l, "ad");
+  assert.ok(dist({ x: ab.x1, y: ab.y1 }, { x: ad.x1, y: ad.y1 }) >= 20, `ab ${ab.x1}/${ab.y1}, ad ${ad.x1}/${ad.y1}`);
+  for (const x of l.arrows) { for (const b of solids(l)) if (b.id !== x.fromId && b.id !== x.toId) for (const p of pts(x)) assert.ok(!inside(p, b), `${x.id} durch ${b.id}`);
+    assert.ok(onBorder({ x: x.x1, y: x.y1 }, box(l, x.fromId)) && onBorder({ x: x.x2, y: x.y2 }, box(l, x.toId)), `${x.id} am Rand`); }
+});
+test("Nachprüfung B: volles Raster mit blockierten Linien bleibt schnell", () => {
+  const ids = Array.from({ length: 24 }, (_, i) => `k${i}`);
+  const sc = { elements: [...ids.map((id, i) => bx(id, i % 6, Math.floor(i / 6))), ...Array.from({ length: 10 }, (_, i) => arr(`p${i}`, ids[i], ids[23 - i], `Linie ${i}`))] };
+  layoutScene(sc);
+  const t = []; for (let i = 0; i < 5; i++) { const s = performance.now(); layoutScene(sc); t.push(performance.now() - s); }
+  t.sort((p, q) => p - q);
+  assert.ok(t[2] < 25, `Median ${t[2].toFixed(1)} ms`);
+});

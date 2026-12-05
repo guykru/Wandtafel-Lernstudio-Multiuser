@@ -135,7 +135,7 @@ function anchorAt(r, side, i, n) {
 function anchorArrows(arrows) {
   const ends = new Map(); // "Kasten|Seite" → [{ a, end, other }]
   for (const a of arrows) {
-    const [sf, st] = sidesOf(a.from, a.to);
+    const [sf, st] = a.sides ?? sidesOf(a.from, a.to);
     for (const [box, side, end, other] of [[a.from, sf, 1, a.to], [a.to, st, 2, a.from]]) {
       const k = `${box.id}|${side}`; if (!ends.has(k)) ends.set(k, []); ends.get(k).push({ a, box, side, end, other });
     }
@@ -174,18 +174,19 @@ const inRect = (p, r, m) => p.x > r.x - m && p.x < r.x + r.w + m && p.y > r.y - 
 // Läuft eine Linie durch einen fremden Kasten, führt sie im Bogen darum herum: der kleinste Bogen, der frei ist, zuerst auf der
 // Seite, die vom Hindernis wegführt. Der eigene Kasten zählt auch (der Bogen darf nicht durch ihn zurück). Findet sich keiner: gerade.
 const CLEAR = 6, BENDS = Array.from({ length: 36 }, (_, i) => 24 + i * 12);
-function routeArrow(a, solids) {
+function routeArrow(a, solids, fixed = false) {
   const others = solids.filter((b) => b !== a.from && b !== a.to);
-  const free = (c) => dense(c).every((p, i, all) => p.x >= 0 && p.y >= 0 && p.x <= BOARD.w && p.y <= BOARD.h
+  const free = (c) => clear(samples(c, 48)) && clear(dense(c)); // grob zuerst: die meisten Versuche scheitern schon dort
+  const clear = (pts) => pts.every((p, i, all) => p.x >= 0 && p.y >= 0 && p.x <= BOARD.w && p.y <= BOARD.h
     && !others.some((b) => inRect(p, b, CLEAR)) && (i === 0 || i === all.length - 1 || ![a.from, a.to].some((b) => inRect(p, b, -2))));
   if (free(a)) return;
-  if (bendAround(a, free, solids, others)) return;
+  if (bendAround(a, free, solids, others) || fixed) return;
   // Kein Bogen von diesen Seiten (z. B. ein hoher Kasten dazwischen): von den Seiten quer dazu, unten bzw. oben (rechts bzw. links) herum
   const [sf] = sidesOf(a.from, a.to), keep = { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2 };
   for (const side of sf === "l" || sf === "r" ? ["b", "t"] : ["r", "l"]) {
     const p = anchorAt(a.from, side, 0, 1), q = anchorAt(a.to, side, 0, 1);
     Object.assign(a, { x1: p.x, y1: p.y, x2: q.x, y2: q.y });
-    if (free(a) || bendAround(a, free, solids, others)) return;
+    if (free(a) || bendAround(a, free, solids, others)) { a.sides = [side, side]; return; }
   }
   Object.assign(a, keep); // Grenze: gerade wie bisher
 }
@@ -259,8 +260,13 @@ export function layoutScene(scene) {
   anchorArrows(arrows);
   const solids = boxes.filter((b) => b.type !== "group");
   for (const a of arrows) routeArrow(a, solids);
+  if (arrows.some((a) => a.sides)) { // eine Linie setzt an einer Querseite an: die Ränder neu verteilen, dann nochmals führen
+    for (const a of arrows) { delete a.qx; delete a.qy; delete a.bend; }
+    anchorArrows(arrows);
+    for (const a of arrows) routeArrow(a, solids, true);
+  }
   placeArrowLabels(boxes, arrows);
-  for (const a of arrows) { delete a.from; delete a.to; delete a.bend; }
+  for (const a of arrows) { delete a.from; delete a.to; delete a.bend; delete a.sides; }
   return { boxes, arrows };
 }
 

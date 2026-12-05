@@ -1031,6 +1031,7 @@ svg.board text.slot-note.ok { fill: var(--chalk-dim); }
 .rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }
 /* Entdecken (1.12.2026): «Was wäre, wenn …», Störfall und Antwort an der Tafel. Ohne Bewegung. */
 svg.board .el.what-down .stroke, svg.board .el.chk-bad .stroke { stroke: var(--warn) !important; fill: color-mix(in srgb, var(--warn) 18%, transparent) !important; } /* stärker als die Farbtöne des Erzählmodus */
+svg.board .el.el-arrow.what-down .stroke, svg.board .el.el-arrow.chk-bad .stroke, svg.board .el.el-arrow.chk-ok .stroke { fill: none !important; } /* ein Bogen (path) bleibt eine Linie */
 svg.board .el.what-down text, svg.board .el.chk-bad text { fill: var(--warn) !important; }
 svg.board .el.what-down .icon *, svg.board .el.chk-bad .icon * { stroke: var(--warn) !important; }
 svg.board .el.what-hit { opacity: .75; }
