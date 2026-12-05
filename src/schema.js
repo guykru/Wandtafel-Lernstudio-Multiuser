@@ -21,7 +21,14 @@ const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().r
 // Auch Kurzadressen, die Übersetzungs-Umleitung von Google (en-m-wikipedia-org.translate.goog) und archivierte Kopien (web.archive.org/web/…/https://…) der gesperrten Seiten (Prüfung 13).
 // Seit Prüfung 16 auch wikipedia.com, Nebenadressen von Reddit und Kopien im AMP-Cache von Google (www-reddit-com.cdn.ampproject.org).
 const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co", "wikipedia.com", "redditmedia.com", "reddit.app.link"];
-const BLOCKED_ALL = [...BLOCKED, ...BLOCKED_SHORT];
+// Spiegel der gesperrten Seiten und Reddit-Oberflächen (redlib, teddit, libreddit, auf beliebigen Servern) seit der Prüfung vom 5.12.2026 (Nachmittag)
+const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com"];
+const BLOCKED_ALL = [...BLOCKED, ...BLOCKED_SHORT, ...MIRRORS];
+const MIRROR_LABEL = /(^|[.-])(redlib|libreddit|teddit|wikiless)([.-]|$)/;
+// Eine gesperrte Domain im Hostnamen vor einer fremden Domain («en.wikipedia.org.ezproxy…») oder im Pfad eines Lesedienstes oder Archivs,
+// nach NFKC (Vollbreite-Zeichen) und mit oder ohne https:// davor: gilt als Kopie der gesperrten Seite. Bei anderen Seiten zählt nur eine Adresse im Pfad oder in der Abfrage (carried).
+const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const MENTION = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${BLOCKED_ALL.map(esc).join("|")})(?=$|[^a-z0-9-])`, "i");
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
 const dashed = (host, tail) => host.endsWith(tail) && BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
 const blockedHost = (host) => BLOCKED_ALL.some((b) => host === b || host.endsWith(`.${b}`)) || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
@@ -36,20 +43,26 @@ export const blockedSource = (url) => {
       : /^translate\.google\.[a-z.]+$/.test(host) ? /[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] // Google Übersetzer mit der Adresse in u= (Prüfung 16), jede Länder-Domain
         : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] : null; // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
+  if (MIRROR_LABEL.test(host)) return true;
+  if (host.split(".").slice(0, -1).some((lbl) => BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"); return lbl === t || lbl.endsWith(`-${t}`); }))) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
+  const [path, own, ...more] = carried(url, true);
+  if (MENTION.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
+  if (READERS.includes(host.replace(/^www\./, "")) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host)) if ([path, ...more].some((t) => MENTION.test(t))) return true; // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://
   return carried(url).some(blockedHost);
 };
 // Umleitungen und Lesedienste (google.com/url?q=…, r.jina.ai/https://…, duckduckgo.com/l/?uddg=…, l.facebook.com/l.php?u=…, bing.com/ck/a?u=a1…)
 // tragen die eigentliche Adresse in sich: jede darin genannte Adresse zählt mit (Prüfung 5.12.2026, Befund 6).
 const READERS = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "www.removepaywall.com", "smry.ai", "archive.is", "archive.ph"]; // nur dort ist ein Name am Anfang des Pfads die gelesene Seite
-function carried(url) {
-  const hosts = [], tail = String(url).replace(/^https?:\/\/[^/?#]*/i, ""); // ohne die eigene Adresse
-  const texts = [tail];
+function carried(url, asTexts = false) {
+  const hosts = [], tail = String(url).normalize("NFKC").replace(/^https?:\/\/[^/?#]*/i, ""); // ohne die eigene Adresse; NFKC: Vollbreite-Zeichen wie normale
+  const texts = [tail, String(url).normalize("NFKC").replace(/^https?:\/\//i, "").split(/[/?#]/)[0]]; // dazu der eigene Hostname (gesperrte Domain vor einer fremden)
   // nur gültige %-Folgen entschlüsseln: ein kaputtes %-Zeichen irgendwo hält den Rest nicht verschlüsselt (Nachprüfung)
   const decode = (t) => t.replace(/(?:%[0-9a-f]{2})+/gi, (m) => { try { return decodeURIComponent(m); } catch { return m; } });
   for (let i = 0, t = tail; i < 3; i++) { const d = decode(t); if (d === t) break; texts.push(d); t = d; } // auch doppelt kodiert
   // Bing: u=a1<Base64-Adresse>
   for (const t of [...texts]) for (const m of t.matchAll(/[?&]u=a1([A-Za-z0-9_-]+)/g)) { try { texts.push(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))); } catch { /* keine Adresse */ } }
-  for (const t of texts) {
+  if (asTexts) return texts.map((t) => t.normalize("NFKC"));
+  for (const t of texts.slice(0, 1).concat(texts.slice(2))) {
     for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
     if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
     for (const m of t.matchAll(/[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
@@ -57,7 +70,7 @@ function carried(url) {
   return hosts.map((x) => x.toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.+$/, "")).filter(Boolean);
 }
 // Zählt diese Quelle als Beleg? Eine Regel für Karte, Lektion und Teil-Aktualisierung.
-export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//.test(x.url) && !!hostOf(x.url) && !blockedSource(x.url);
+export const isProof = (x) => typeof x?.url === "string" && x.url.length <= 2000 && /^https:\/\//.test(x.url) && !!hostOf(x.url) && publicHttps(x.url) && !blockedSource(x.url); // öffentlich: kein localhost, keine IP (Mittel 4)
 export const BAD_URL = "Die Adresse muss öffentlich erreichbar sein (kein internes Gerät, keine IP-Adresse, höchstens 2000 Zeichen).";
 // Öffentliche https-Adresse für einen Website-Auftrag: kein Benutzerteil, keine IP, kein interner oder einteiliger Name.
 export function publicHttps(url) {

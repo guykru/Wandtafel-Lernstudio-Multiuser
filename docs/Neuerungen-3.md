@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: Prüfung vom 5.12.2026, zweites Paket, PR 148). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1, PR 152). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -324,3 +324,25 @@ Unabhängiger Prüfer (Opus): 5 Nachbefunde mit Test behoben (verborgener Kasten
 Nicht behoben (selten, Lauf und Abzweigung gleichzeitig): Fügt man eine Abzweigung ein, während der Task gerade eine Prüfung (check, verify) dieser Lektion schreibt, können seine Schrittnummern in «supports» um die eingefügten Schritte verrutschen.
 
 Tests: 2167 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Runde im echten Browser (Chromium, 1000 und 390 px) nachgemessen: «Runde beenden» rechts im Rahmen, auf schmalen Fenstern auf der zweiten Zeile; Escape zeigt den Abschluss, Fokus auf «Zur Wandtafel».
+
+## Vertiefte Prüfung vom 5.12.2026 (Nachmittag), Paket 1 (5.12.2026, PR 152)
+
+In Claude Code: Behebung der Befunde «Hoch», «Vollbild» und «Mittel 1–12» der vertieften Prüfung (`/mnt/project-files/pruefungen/pruefung-2026-12-05-nachmittag.md`). Jeder Befund mit einem Test, der den Fehler zuerst zeigte (`tests/pruefung-5-12-c.test.js`). Die kleinen Befunde folgen als Paket 2.
+
+- **«Jetzt abarbeiten» fror die App mit der Zeit ein:** Der Minuten-Zeitgeber verdoppelte sich jede Minute, solange ein Auftrag «in Arbeit» war (nach 10 Minuten 1024). Jetzt läuft genau einer.
+- **Vollbild:** Chrome beendet das Browser-Vollbild mit Escape selbst; die Seite bekommt die Taste nicht. Neu: Wo der Browser es erlaubt, sperrt die App Escape nach dem Eintritt (`navigator.keyboard.lock`): Escape schliesst zuerst, was offen ist; beenden geht mit gehaltenem Escape. Endet das Browser-Vollbild trotzdem von aussen, bleibt die Vollbild-Ansicht der Lektion stehen (vorher endete sie mit), und Schnellsuche, Menü «Mehr», Anleitung, Vorschlagsliste und Begriffs-Dialog schliessen (nicht bei Fenster- oder Tabwechsel). Das Protokoll («In diesem Fenster») nennt den Auslöser: «Taste Escape», «ohne Taste in der Seite …», «Fenster oder Tab verborgen», «durch Neuladen beendet», «Escape-Sperre nicht möglich». In der Einbettung in claude.ai ist die Sperre nicht erlaubt. Gemessen im echten Chrome mit Fenster und echter Taste, mit und ohne Sperre.
+- **Task-ID bei «Automatisch» geleert:** Hinweis wie bei einer neuen ID, der alte Task läuft weiter.
+- **Website- und PDF-Lektionen** bringen keine Prüf-Abzeichen mehr selbst mit («geprüft», «belegt», veraltete Stellen): Sobald der Auftrag erledigt ist, räumt die App sie weg (einmal; spätere echte Prüfungen bleiben). Die Art der Lektion (Website, eigene Unterlage) steht damit schon während der Sitzung fest.
+- **Belege** verrutschten bei jeder Prüfung, wenn die gespeicherte Lektion einen kaputten Schritt enthielt. Gespeichert wird jetzt zu den gespeicherten Schritten.
+- **Sperrliste:** auch Archive (wayback.archive.org, archive.md/.today), Yandex-Übersetzer, Lesedienste mit :443 oder www, Vollbreite-Zeichen, EZproxy (auch in Bindestrich-Form), Spiegel (wikizero, wikimili, dewiki.de, wiki2, wikiless …), redlib/teddit/libreddit. localhost, IP-Adressen und interne Namen zählen nie als Beleg.
+- **Eingebaute Stimme:** Die Frist eines Satzes hält in der Pause an (vorher brach sie nach der Pause den Satz ab).
+- **Fünf-Minuten-Runde:** «Überspringen», während eine Bewertung speichert, überspringt keine Karte mehr ungesehen.
+- **Erzeugen und Unterlektion nach einem Ansichtswechsel:** Thema, Stand und eine Fehlermeldung bleiben sichtbar; eine zweite Unterlektion startet nicht parallel; gelingt sie, öffnet sie sich auch nach einem Neuaufbau.
+- **Fokus:** Baut eine Änderung von aussen (Task, anderes Fenster) die offene Lektion neu auf, bleibt der Fokus beim selben Knopf.
+- **Gezielter Auftrag hinter einem hängenden Lauf:** Die Meldung sagt, wie lange er läuft und wann es spätestens weitergeht (statt «Kommt als Nächstes an die Reihe»). Die Wartezeit selbst bleibt (nie zwei Läufe gleichzeitig).
+- **«Alle erneuern» während «Jetzt abarbeiten»:** Die Grenze der Starts wächst mit den neuen Aufträgen.
+- **Claude-Stimme beim schnellen Blättern:** Folgt ein Start weniger als 0,6 s auf den letzten, wartet sie 0,25 s; gehaltene Pfeiltaste über 9 Schritte: 2 statt 10 Aufrufe.
+
+**Unabhängiger Prüfer (Opus):** 4 Nachbefunde, alle mit Test behoben (Abzeichen einer echten Prüfung gingen beim nächsten Start verloren; Thema und Meldung blieben nach gelungenem Erzeugen stehen; Unterlektion öffnete nach Neuaufbau nicht; EZproxy-Bindestrich-Form).
+
+Tests: 2194 grün, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.

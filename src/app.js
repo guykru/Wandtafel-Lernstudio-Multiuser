@@ -6,14 +6,14 @@ import { cleanLength, cleanLanguage } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
 import { createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
-import { createDrain } from "./queue-drain.js";
+import { createDrain, joinMessage } from "./queue-drain.js";
 import { createQueueRunner, runText } from "./queue-run.js"; import { createScheduler } from "./task-schedule.js";
 import { createTranslator } from "./i18n.js";
 import { createMapView } from "./map-view.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
-import { createJumpLog } from "./jump-log.js"; import { createFullscreen, FOCUS_HIDDEN } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
+import { createJumpLog } from "./jump-log.js"; import { createFullscreen, closeEscapables, FOCUS_HIDDEN } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate, probeText } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
@@ -95,7 +95,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => (state.settings.taskAuto === true ? queueLabel({ status: "open" }, now(), true).replace(/^Wartet – nächster Lauf /, "") : ""); // nur von Hand (Standard): kein nächster Lauf
-  const startQueue = async () => { if (drain.active()) { drain.join(); state.lastStart = "drain"; return "Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon."; } state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu; läuft «Jetzt abarbeiten», nimmt es den Auftrag (first) als Nächsten (Punkt 3)
+  const startQueue = async () => { if (drain.active()) { drain.join(); state.lastStart = "drain"; return joinMessage(state.queue.filter((q) => effectiveStatus(q, now()) === "working"), now().getTime()); } state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu; läuft «Jetzt abarbeiten», nimmt es den Auftrag (first) als Nächsten (Punkt 3)
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
   const queueCounts = () => {
     const c = { open: 0, working: 0, error: 0, openIds: [], workingIds: [] };
@@ -105,7 +105,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Solange ein Eintrag «in Arbeit» ist, jede Minute neu zeichnen: ein abgebrochener Lauf ändert nichts in der Datenbank, der Eintrag gilt aber nach 45 Minuten wieder als offen.
   let staleTick = null; const stalePoll = () => { staleTick = null; mapView?.refreshQueue?.(); state.current?.updateResearch?.(); if (state.queue.some((q) => effectiveStatus(q, now()) === "working")) { staleTick = setTimeout(stalePoll, 60000); staleTick?.unref?.(); } }; // endet, sobald nichts mehr als «in Arbeit» gilt
   let drainTick = null; // solange abgearbeitet wird, jede Minute nachsehen: ein Lauf, der ohne Rückmeldung endet, fällt so trotzdem auf
-  const drainPoll = () => { drainTick = null; if (!drain.active()) return; drain.update(); drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); };
+  const drainPoll = () => { drainTick = null; if (!drain.active()) return; drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); drain.update(); }; // Zeitgeber vor update(): onState legt sonst einen zweiten an (Prüfung 5.12. Nachmittag, H1)
   const drain = createDrain({ fire: (o) => queueRun.fire(o), counts: queueCounts, now: () => now().getTime(), later: (fn, ms) => { const t = setTimeout(fn, ms); t?.unref?.(); }, onState: (st) => {
     drain.last = { ...st, at: now().getTime() }; if (!["running", "done"].includes(st.kind)) for (const q of state.queue) if (q.first && effectiveStatus(q, now()) === "open") (state.failedStart ??= new Set()).add(q.id); /* endet das Abarbeiten vorher: «Jetzt starten» für vorgezogene Aufträge */ if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
     mapView?.refreshQueue?.(); state.taskBox?.refresh(); state.current?.updateResearch?.();
@@ -242,7 +242,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     doc.documentElement.classList.toggle("focus-mode", !!on); if (on && doc.activeElement?.closest?.(FOCUS_HIDDEN)) (focusBtn?.isConnected ? focusBtn : doc.querySelector('[data-act="play"]'))?.focus?.(); // verborgen im Vollbild: Fokus auf «Vollbild beenden» (Prüfung 14, 15)
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
-  const fullscreen = createFullscreen(doc, { onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: () => { jumps.event("Browser-Vollbild von aussen beendet (Escape, Browser oder Neuladen)"); if (doc.documentElement.classList.contains("focus-mode")) setFocusMode(false); } }); nav.appendChild(fullscreen.button(h));
+  const session = (() => { try { return win.sessionStorage; } catch { return null; } })(); const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: session, every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
+  const fullscreen = createFullscreen(doc, { storage: session, log: (t) => jumps.event(t), onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: (why) => { jumps.event(`Browser-Vollbild von aussen beendet (${why})`); if (doc.visibilityState !== "hidden") closeEscapables(doc, { quick, closeIntro: () => infoBtn.click() }); } }); nav.appendChild(fullscreen.button(h)); // die Vollbild-Ansicht der Lektion bleibt stehen (Prüfung 5.12. Nachmittag)
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
@@ -358,7 +359,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
   const lessonCtx = { baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
-  function showLesson() { mapView.clear(); showLessonView(lessonCtx); }
+  function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) ([...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((n) => !n.closest("[hidden]")) ?? view).focus({ preventScroll: true }); } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
 
   // ---------- Karteikarten ----------
   // Die Ansicht liegt in cards-view.js; hier nur das Paket mit allem, was sie braucht.
@@ -374,7 +375,6 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Ein gespeichertes Bild als Datei holen (für die Sicherung)
   const fetchBlob = async (id) => { const r = await win.fetch("/_blob/" + id); if (!r.ok) throw new Error("image"); return r.blob(); };
   // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
-  const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: (() => { try { return win.sessionStorage; } catch { return null; } })(), every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => { ev.currentTarget.parentElement.remove(); view.focus({ preventScroll: true }); } }))); };
   const settingsCtx = { freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, usage };
@@ -433,7 +433,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function watchFailed() { if (watchWarned) return; watchWarned = true; bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." })); }
   store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove() }), watchFailed);
   store.watchQueue((list) => {
-    state.queue = list; usage.recordQueue(list); // Verbrauchsanzeige: erledigte Aufträge des Recherche-Tasks
+    state.queue = list; usage.recordQueue(list); if (list.some((q) => q.status === "done" && ["url", "pdf"].includes(q.type) && !q.tidied)) store.tidyTaskLessons(list).catch(() => {}); // Verbrauchsanzeige; Website/PDF gleich aufräumen (Mittel 2)
     if (list.some((q) => q.status === "done" && (["check", "verify"].includes(q.type) || (q.type === "refresh" && q.result)))) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
     drain.update();

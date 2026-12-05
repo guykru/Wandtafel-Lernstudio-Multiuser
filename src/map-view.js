@@ -412,6 +412,7 @@ export function createMapView(ctx) {
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
     mapParts = { legendOwn, svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, runQueue, queueMsg, laterBox, laterList, legend, legendDone, legendQuick };
+    createFromInput.restore?.(mapParts); // Erzeugen läuft noch oder ist inzwischen gescheitert (Prüfung 5.12. Nachmittag, Mittel 7)
     const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
     mapTools.appendChild(route.button);
     mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn)); // zusammen: in der Liste rechts, auch beim Umbruch
