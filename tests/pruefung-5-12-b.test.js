@@ -251,7 +251,7 @@ test("Klein: schreibt der Task eine PDF- oder Website-Lektion ohne sourceType, h
   await s.pruneQueue();
   assert.equal(db.data.get("lessons/qp").sourceType, "document");
   assert.equal(db.data.get("lessons/qu").sourceType, "website");
-  assert.equal(db.data.get("lessons/qr").sourceType, undefined, "andere Aufträge bleiben unberührt");
+  assert.equal(db.data.get("lessons/qr").sourceType, "research", "research: recherchiert, nie eigene Unterlage (Prüfung 5.12. Abend, M6)");
   assert.equal(db.data.has("queue/qp"), false);
 });
 
