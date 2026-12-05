@@ -6,7 +6,7 @@ import { cleanLength, cleanLanguage } from "./generate.js";
 import { checkFiles, shrinkImage, uploadImage, deleteImages } from "./images.js";
 import { createDictation } from "./ask.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
-import { createDrain } from "./queue-drain.js";
+import { createDrain, joinMessage } from "./queue-drain.js";
 import { createQueueRunner, runText } from "./queue-run.js"; import { createScheduler } from "./task-schedule.js";
 import { createTranslator } from "./i18n.js";
 import { createMapView } from "./map-view.js";
@@ -95,7 +95,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Ein neuer Auftrag soll nicht auf den nächsten regulären Lauf warten: der Task wird gleich angestossen (siehe queue-run.js).
   const queueRun = createQueueRunner({ mcp, task: QUEUE_TASK, taskId: queueTaskId, trusted: taskTrusted, before: freshTask, now: () => now().getTime(), hasOpen: () => state.queue.some((q) => effectiveStatus(q, now()) === "open") });
   const nextRunText = () => (state.settings.taskAuto === true ? queueLabel({ status: "open" }, now(), true).replace(/^Wartet – nächster Lauf /, "") : ""); // nur von Hand (Standard): kein nächster Lauf
-  const startQueue = async () => { if (drain.active()) { drain.join(); state.lastStart = "drain"; return "Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon."; } state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu; läuft «Jetzt abarbeiten», nimmt es den Auftrag (first) als Nächsten (Punkt 3)
+  const startQueue = async () => { if (drain.active()) { drain.join(); state.lastStart = "drain"; return joinMessage(state.queue.filter((q) => effectiveStatus(q, now()) === "working"), now().getTime()); } state.lastStart = await queueRun.soon(); return runText(state.lastStart, nextRunText()); }; // liefert die Meldung dazu; läuft «Jetzt abarbeiten», nimmt es den Auftrag (first) als Nächsten (Punkt 3)
   // «Jetzt abarbeiten» arbeitet die ganze Warteschlange ab (Lauf um Lauf, solange dieses Fenster offen ist); siehe queue-drain.js.
   const queueCounts = () => {
     const c = { open: 0, working: 0, error: 0, openIds: [], workingIds: [] };

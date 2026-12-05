@@ -307,3 +307,15 @@ test("Mittel 9: baut eine Änderung von aussen die offene Lektion neu auf, bleib
   assert.ok(a && a !== win.document.body && a.isConnected, "der Fokus fällt nicht auf die Seite");
   assert.equal(a.getAttribute("data-act"), "next", "derselbe Knopf in der neuen Ansicht");
 });
+
+// ---------- Mittel 10: gezielter Auftrag hinter einem hängenden Lauf ----------
+import { joinMessage } from "../src/queue-drain.js";
+import { EN_PATTERNS } from "../src/i18n-en.js";
+test("Mittel 10: hängt der laufende Auftrag schon lange, sagt die Meldung, wie lange der gezielte Auftrag höchstens wartet", () => {
+  const t = Date.parse("2026-12-05T10:00:00Z");
+  assert.equal(joinMessage([], t), "Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon.");
+  assert.equal(joinMessage([{ startedAt: new Date(t - 5 * 60000).toISOString() }], t), "Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon.");
+  const m = joinMessage([{ startedAt: new Date(t - 20 * 60000).toISOString() }], t);
+  assert.equal(m, "Kommt an die Reihe, sobald der laufende Auftrag fertig ist. Er läuft schon seit 20 Minuten; hängt er, geht es spätestens in 26 Minuten weiter.");
+  assert.ok(EN_PATTERNS.some(([re]) => new RegExp(re).test(m)), "übersetzt");
+});

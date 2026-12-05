@@ -28,6 +28,15 @@ export function drainMessage(st, next = "") {
   }[st.kind] ?? runText(st.result, next);
 }
 
+// Meldung für einen gezielten Auftrag, während «Jetzt abarbeiten» läuft: nie zwei Läufe gleichzeitig, also wartet er auf den laufenden.
+// Läuft der schon lange (hängt er vielleicht), sagt sie, wie lange es höchstens dauert (Prüfung 5.12. Nachmittag, Mittel 10).
+export function joinMessage(working = [], now = Date.now()) {
+  const starts = working.map((q) => Date.parse(q?.startedAt ?? "")).filter(Number.isFinite);
+  const oldest = starts.length ? Math.min(...starts) : now, ran = Math.floor((now - oldest) / 60000);
+  if (ran < 15) return "Kommt als Nächstes an die Reihe; das Abarbeiten läuft schon.";
+  return `Kommt an die Reihe, sobald der laufende Auftrag fertig ist. Er läuft schon seit ${ran} Minuten; hängt er, geht es spätestens in ${Math.max(1, Math.ceil((oldest + STUCK - now) / 60000))} Minuten weiter.`;
+}
+
 export function createDrain({ fire, counts, now, onState = () => {}, later = null }) {
   let on = false, waiting = false, launching = false, timerAt = Infinity, retryAt = 0, myFire = null, firedAt = 0, lastChange = 0, sig = "", seen = false, adopted = false, revived = false, away = new Map(), before = new Set(), extra = new Set(), errAtStart = 0, runs = 0, attempts = 0, limit = MAX_STARTS, total = 0;
   const sigOf = (c) => `${c.open}|${c.working}|${c.error ?? 0}|${(c.openIds ?? []).join(",")}`;

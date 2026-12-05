@@ -1665,6 +1665,7 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^Arbeitet ab: Ein Lauf ist schon unterwegs\\. Noch (\\d+) offen; lass dieses Fenster offen\\.$", "Processing: a run is already under way. $1 left; keep this window open."],
   ["^Nach mehreren Starts hört das Abarbeiten hier auf\\. Noch (\\d+) offen; «Jetzt abarbeiten» startet es erneut\\.$", "Processing stops here after several starts. $1 left; “Run now” starts it again."],
   ["^Ein Lauf hat nichts abgearbeitet; das Abarbeiten hört hier auf\\. Noch (\\d+) offen\\.$", "A run processed nothing, so processing stops here. $1 left."],
+  ["^Kommt an die Reihe, sobald der laufende Auftrag fertig ist\\. Er läuft schon seit (\\d+) Minuten; hängt er, geht es spätestens in (\\d+) Minuten weiter\\.$", "Comes up once the running job is done. It has been running for $1 minutes; if it is stuck, things continue within $2 minutes at the latest."],
   ["^Arbeitet ab: Auftrag (\\d+) von (\\d+)\\. Lass dieses Fenster offen, bis alles erledigt ist\\.$", "Processing: job $1 of $2. Keep this window open until everything is done."],
   ["^Abgebrochen: (.+)$", "Stopped: $1"],
   ["^(\\d+) Lektionen wurden inzwischen geändert oder gelöscht und übersprungen\\.$", "$1 lessons were changed or deleted in the meantime and skipped."],
