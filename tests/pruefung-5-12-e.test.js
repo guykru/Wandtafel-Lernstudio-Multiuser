@@ -48,3 +48,22 @@ test("1: cancelAll() lässt laufende Löschungen weiterlaufen und holt nur die v
   assert.equal(u.has("l2"), false, "l2 bleibt");
   release(); await tick();
 });
+
+// ---------- 2: Fünf-Minuten-Runde zählt Aufgaben, nicht Handlungen ----------
+test("2: eine Karte mit «Nochmals» und danach «Gewusst» zählt als eine erledigte Aufgabe", async () => {
+  const { showRound } = await import("../src/round.js");
+  const win = makeDom('<!DOCTYPE html><body><div id="v"></div></body>'); const doc = win.document, $ = (s) => doc.querySelector(s);
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v != null) n.setAttribute(k, v); } n.append(...kids.filter((x) => x != null && x !== "")); return n; };
+  const card = (k) => ({ kind: "card", lessonId: "l1", title: "L", key: "c_0000000" + k, card: { front: { text: "F" + k }, back: { text: "B" + k } } });
+  const trouble = { kind: "trouble", lesson: { ...sampleLesson(), id: "l1" }, pitfall: { symptom: "S", cause: "C", fix: "F" } };
+  showRound({ h, view: doc.getElementById("v"), store: { rateCard: async () => {} }, now: () => NOW, doc }, [card(1), card(2), trouble], { onExit() {} });
+  $('[data-act="round-start"]').click();
+  $('[data-act="round-flip"]').click(); $('[data-act="round-again"]').click();
+  await waitFor(() => /Karte 2 von/.test($("#round .meta").textContent));
+  $('[data-act="round-skip"]').click();
+  await waitFor(() => $('[data-act="round-flip"]') && /F1/.test($("#round .round-stage").textContent));
+  $('[data-act="round-flip"]').click(); $('[data-act="round-known"]').click();
+  await waitFor(() => /Fehlersuche/.test($("#round .meta").textContent));
+  $('[data-act="round-end"]').click();
+  assert.match($("#round .round-stage").textContent, /1 von 3 erledigt/);
+});
