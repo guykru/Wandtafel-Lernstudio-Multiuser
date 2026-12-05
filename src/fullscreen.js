@@ -81,3 +81,18 @@ export function closeEscapables(doc, { quick = null, closeIntro = () => {} } = {
   if (Key) for (const i of doc.querySelectorAll('[role="combobox"][aria-expanded="true"]')) i.dispatchEvent(new Key("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   doc.querySelector('[data-act="verify-cancel"]')?.click();
 }
+
+// Claude-Stimme in der Einbettung: claude.ai beendet dabei das Browser-Vollbild, die App kann es nicht halten (5.12.2026, Edge).
+// Einmal je Sitzung ein Hinweis oben in der Lektion: das Vollbild des Browsers selbst bleibt (Entscheid Guy: beide Tasten nennen).
+export const FS_HINT = "Das Vollbild wurde während der Claude-Stimme beendet; claude.ai erlaubt es hier nicht. Tipp: Das Vollbild des Browsers bleibt auch mit der Claude-Stimme – Windows: F11, macOS: Ctrl+Cmd+F. Die Ansicht der Lektion bleibt.";
+const HINT_KEY = "wandtafel.fsHint";
+export function fullscreenHint(doc, h, { storage = null, refocus = () => {} } = {}) {
+  try { if (storage?.getItem(HINT_KEY)) return false; } catch { /* ohne Speicher: einmal je Ansicht */ }
+  const frame = doc.querySelector(".frame");
+  if (!frame || doc.getElementById("fs-hint")) return false;
+  try { storage?.setItem(HINT_KEY, "1"); } catch { /* nur Komfort */ }
+  const box = h("div", { id: "fs-hint", class: "band fs-hint", role: "status" }, h("span", { text: FS_HINT }), " ",
+    h("button", { type: "button", "data-act": "fs-hint-ok", text: "Verstanden", onclick: () => { const inside = box.contains(doc.activeElement); box.remove(); if (inside) refocus(); } }));
+  frame.prepend(box);
+  return true;
+}
