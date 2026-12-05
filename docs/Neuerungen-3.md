@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: Vollbild-Hinweis, PR 155). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: dritte Prüfung vom 5.12.2026, PR 157). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -396,3 +396,47 @@ Guy (Edge): Das Vollbild der Lektion endete immer wieder von selbst. Protokoll: 
 - Endet das Vollbild der Lektion ohne Taste, während die Claude-Stimme gewählt ist, steht einmal je Sitzung oben in der Lektion: «Das Vollbild wurde während der Claude-Stimme beendet; claude.ai erlaubt es hier nicht. Tipp: Das Vollbild des Browsers bleibt auch mit der Claude-Stimme – Windows: F11, macOS: Ctrl+Cmd+F. Die Ansicht der Lektion bleibt.» «Verstanden» schliesst ihn, der Fokus geht auf «Vollbild beenden». Englisch übersetzt, keine Bewegung.
 
 Tests: `tests/vollbild-hinweis.test.js`; zwei volle Läufe grün; Lint sauber; `src/app.js` 446 Zeilen. Task-Text und styles.css unverändert.
+
+## Dritte unabhängige Prüfung vom 5.12.2026 (Abend): Befunde behoben (5.12.2026, PR 157)
+
+In Claude Code nach dem Bericht `pruefungen/pruefung-2026-12-05-abend.md` (Projekt-Dateien). Jeder Befund mit einem Test, der den Fehler zuerst zeigte (`tests/pruefung-0512-abend.test.js` und bestehende Testdateien). Entscheide Guy (5.12.2026): kurzes Escape beendet das Vollbild; Sperrliste: keine weiteren Umgehungen jagen, nur falsch Gesperrtes beheben; «Klar»: Felder mit feinem Rand.
+
+**Mittel**
+- **M1:** Der Vollbild-Hinweis zur Claude-Stimme erscheint nur noch, wenn die Claude-Stimme gerade spricht (oder vor höchstens 2 s gesprochen hat), nicht mehr bei pausierter oder stiller Stimme. Endet das Vollbild so (oder mit F11), bleiben Schnellsuche, Menü und Dialog offen.
+- **M2:** Während eine Unterlagen-Prüfung («Gründlich recherchieren» bzw. «Aktualisieren») wartet, lässt sich keine Abzweigung anhängen und keine Bearbeitung speichern, die Schritte verschiebt: «Für diese Unterlage läuft eine Prüfung; ihre Ergebnisse gehören zu den jetzigen Schritten. Hänge die Antwort danach an oder speichere sie als Notiz.»
+- **M3:** Eine eigene Änderung an einer Lektion mit einem kaputten Schritt verschiebt die Belege nicht mehr.
+- **M4:** Während Lektionen gelöscht werden, lässt sich keine Sicherung einlesen («Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.»).
+- **M5:** Eine PDF- oder Website-Lektion, die vor dem Aufräumen geöffnet und dann bearbeitet wird, bleibt eine PDF-/Website-Lektion.
+- **M6:** Eine Lektion aus «Gründlich recherchieren»/«Aktualisieren» des Tasks kann sich nicht als geprüfte eigene Unterlage ausgeben (Aufräumen auch für research/refresh).
+- **M7:** Wird nach dem Leeren dieselbe Task-ID wieder eingetragen, zeigt die App wieder den tatsächlichen Zeitplan des Tasks.
+- **M8:** Ein fehlerhafter Schritt legt im Modus «Lernen» Weiterlernen, Lernpfade und Fünf-Minuten-Runde nicht mehr lahm.
+- **M9:** Schnellsuche (Strg/Cmd+K) aus einer offenen Lektion: der Fokus landet auf der Wiedergabe der neuen Lektion.
+
+**Vollbild und Stimme**
+- **Kurzes Escape beendet das Vollbild** (Entscheid Guy), wenn Escape nichts anderes schliesst (Schnellsuche, Menü, Dialog schliessen weiterhin zuerst).
+- Das Mikrofon und «Pause» stoppen eine vorgelesene Antwort. «Vorlesen» verstummt über beide Kartenkästen hinweg.
+- Runde: Scheitert das Speichern einer Bewertung, bleibt die Karte fällig («Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig.»); «Gewusst»/«Nochmals» sind beim Speichern als gesperrt ausgezeichnet. Der Zähler wächst nach «Nochmals» weiterhin um 1 (so gewollt, PR 135; Befund der Prüfung nicht übernommen).
+
+**Erzeugen und Warteschlange**
+- Abzweigungen, die das Modell setzt, werden bei Entwürfen, Bild-Lektionen und einzelnen Bild-Schritten entfernt (vorher Abbruch).
+- «Ein Lauf wurde eben gestartet» erscheint nur, wenn der erste Start geklappt hat; während «Jetzt abarbeiten» startet ein gezielter Auftrag keinen weiteren Lauf.
+- Die Antwort eines Sofortstarts leert das Themenfeld einer laufenden Erzeugung nicht mehr.
+- Eine vorgehende Geräteuhr meldet keinen falschen «Stillstand» mehr.
+- Tipps: Die Fehlermeldung von «Lektion erstellen» bleibt beim Ansichtswechsel.
+- **Task-Text:** Der Satz zu queueText ist eindeutig («Schreibe nur in die Collections lessons, queue und progress … (in queueText nur löschen, siehe unten)»).
+
+**Daten**
+- Aufräumen: gilt nach einem Schreibfehler nicht als erledigt; entfernt auch Änderungsgrund, Suchbegriffe und Prüfangaben der Quellen; Einträge mit Ergebnis bleiben.
+- «Hinweis ausblenden» trifft bei verworfenen Einträgen den richtigen; ein leerer Eintrag in den veralteten Stellen blockiert kein Speichern mehr.
+- `downgraded` und das Video («watch») überleben eine zweite Prüfung und die Sicherung.
+- Eingelesene Aufträge tragen das Profil nach dem Einlesen.
+- Sperrliste (Entscheid Guy: nur falsch Gesperrtes): `survey.stackoverflow.co`, gross geschriebenes `HTTPS://` und Suchadressen mit `q=` werden nicht mehr gesperrt.
+
+**Ansichten und Englisch**
+- Fokus bleibt in Merkliste und Tipps, wenn die Wandtafel neu zeichnet, und auf «Mehr», wenn der Knopf im zugeklappten Menü liegt.
+- `#constructor` und ähnliche Adressen zeigen die Wandtafel statt «Lade …».
+- Englisch: aria-label der Tafelbilder und «fehlt noch» übersetzt.
+- Tafelbild: Bei vielen sich kreuzenden Rahmen schrumpft kein Rahmen mehr unter 30 px; die Beschriftung weicht (nur Tooltip).
+- **Design «Klar»:** Eingabefelder und Auswahllisten haben einen feinen Rand in `--line`, auch «Länge» in «Neue Lektion» und die Auswahllisten im Menü «Mehr» (im Chrome gemessen, hell und dunkel; keine Übergänge).
+
+**Offen (Entscheid Guy):** «Echt ansehen», der Link im Änderungsgrund und der Link einer veralteten Stelle laufen nicht durch die Sperrliste.

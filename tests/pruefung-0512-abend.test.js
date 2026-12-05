@@ -210,8 +210,8 @@ test("Klein: Vorlesen im einen Kartenkasten verstummt beim Aufdecken oder Blätt
   assert.equal(speaking, false, "Vorlesen in der Wiederholung, Blättern unter «Alle Karten»");
 });
 
-// Klein (Runde): Kopf nach «Nochmals», gescheitertes Speichern, gesperrte Knöpfe beim Speichern.
-test("Klein: Runde – «Nochmals» zählt keine weitere Karte, gescheitertes Speichern zählt nicht als erledigt, Bewerten gesperrt", async () => {
+// Klein (Runde): gescheitertes Speichern, gesperrte Knöpfe beim Speichern. Der Zähler wächst nach «Nochmals» um 1 (Punkt 7c, PR 135, so gewollt).
+test("Klein: Runde – «Nochmals» wie gewollt (Zähler +1), gescheitertes Speichern zählt nicht als erledigt, Bewerten gesperrt", async () => {
   const { showRound } = await import("../src/round.js");
   const im = () => new Promise((r) => setImmediate(r));
   const setup = (n, fail = false) => {
@@ -226,7 +226,7 @@ test("Klein: Runde – «Nochmals» zählt keine weitere Karte, gescheitertes Sp
   const a = setup(3); a.$('[data-act="round-start"]').click(); a.$('[data-act="round-flip"]').click(); a.$('[data-act="round-again"]').click();
   assert.equal(a.$('[data-act="round-known"]').getAttribute("aria-disabled"), "true"); assert.equal(a.$('[data-act="round-again"]').getAttribute("aria-disabled"), "true");
   await a.rel();
-  assert.match(a.where(), /^Karte 2 von 3/);
+  assert.match(a.where(), /^Karte 2 von 4/);
   const b = setup(2, true); b.$('[data-act="round-start"]').click(); b.$('[data-act="round-flip"]').click(); b.$('[data-act="round-known"]').click(); await b.rel();
   assert.match(b.$("#round .msg").textContent, /nicht gespeichert/);
   b.$('[data-act="round-end"]').click();

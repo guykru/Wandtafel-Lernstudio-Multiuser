@@ -200,8 +200,8 @@ test("Prüfung 7/V1: kommt ein Auftrag, während der erste Start noch läuft, fo
   const mcp = { callTool: async () => { calls.push(t); if (calls.length === 1) await new Promise((r) => { release = r; }); } };
   const r = createQueueRunner({ mcp, task: { server: "s", tool: "f" }, taskId: () => "trig_abcdef", now: () => t, later: (fn, ms) => timers.push({ at: t + ms, fn }), timeoutMs: 1e9 });
   const first = r.soon();
-  t = 1000; assert.equal(await r.soon(), "queued");
-  t = 3000; release(); assert.equal(await first, "started");
+  t = 1000; const second = r.soon(); // wartet seit der Prüfung 5.12. Abend auf das Ergebnis des ersten Starts
+  await waitFor(() => release); t = 3000; release(); assert.equal(await first, "started"); assert.equal(await second, "queued");
   await waitFor(() => timers.length === 1);
   for (const x of timers.splice(0)) { t = Math.max(t, x.at); await x.fn(); }
   assert.equal(calls.length, 2);
