@@ -1,7 +1,7 @@
 // Kleine Animationen an der Tafel, ausgelöst von einer Zeile der Lektion (Feld "anim", geprüft in schema.js).
 // Grundsatz: Der Endzustand gilt immer. quiet = ohne Bewegung anwenden (Spulen, geerbte Tafel).
 // Ob sich etwas bewegt, entscheidet allein das CSS (Einstellungen, «Ruhige Darstellung», «Bewegung reduzieren»).
-import { BOARD, revealQuiet } from "./scene.js";
+import { BOARD, revealQuiet, arrowPoint, strokeGeom } from "./scene.js";
 import { sceneOf } from "./schema.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -58,10 +58,12 @@ const PLAY = {
     const along = Array.isArray(a.along) ? a.along : [];
     const per = Number(span) > 0 ? Math.round(Math.max(300, Math.min(3000, span / Math.max(1, along.length)))) : 0;
     along.forEach((id, i) => {
-      const arrow = byId(svg, id), line = arrow?.querySelector("line");
+      const arrow = byId(svg, id), line = arrow?.querySelector(".stroke");
       if (!line || arrow.classList.contains("hidden") || arrow.classList.contains("gone")) return; // über einen Pfeil, der nicht (mehr) dasteht, wandert nichts
       const dot = make(svg, "rect", { class: "packet", x: -9, y: -8, width: 18, height: 16, rx: 3, "aria-hidden": "true" });
       for (const k of ["x1", "y1", "x2", "y2"]) dot.style.setProperty(`--${k}`, `${line.getAttribute(k)}px`);
+      const geom = strokeGeom(line); // Zwischenpunkte: beim Bogen wandert das Paket auf ihm, nicht auf der Sehne
+      for (const [k, t] of [["a", 0.25], ["m", 0.5], ["b", 0.75]]) { const p = arrowPoint(geom, t); dot.style.setProperty(`--x${k}`, `${p.x}px`); dot.style.setProperty(`--y${k}`, `${p.y}px`); }
       dot.style.animationDelay = per ? `${i * per}ms` : `${(i * 0.9).toFixed(1)}s`;
       if (per) dot.style.animationDuration = `${per}ms`;
       svg.appendChild(dot);

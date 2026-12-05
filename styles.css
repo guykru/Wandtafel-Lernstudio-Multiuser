@@ -46,6 +46,8 @@ svg.board { --surface: var(--board); }
 :root.focus-mode svg.board { --surface: var(--page); } /* Vollbild: Tafeln und Mini-Tafeln liegen auf der Seite (Prüfer) */
 :root.focus-mode[data-theme="flexunite"] svg.board:not(.mini) { --surface: var(--board); } /* eigener Verlauf */
 svg.board text.halo { stroke: var(--halo, var(--surface)); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+svg.board .el-arrow-label text.halo { paint-order: stroke; stroke: var(--surface); stroke-width: 6px; stroke-linejoin: round; } /* Tafelgrund hinter der Pfeilbeschriftung (Mockup 5.12.2026), nach text.halo */
+svg.board .el-arrow .stroke { fill: none !important; } /* ein Bogen (path) würde sonst bei Zustand oder Störfall zur Fläche */
 svg.board text.halo.tab { stroke-width: 8px; } /* Reiter (Teil 3): unterbricht die gestrichelte Linie auch zwischen den Buchstaben */
 svg.board .el-box { --halo: var(--box-halo, var(--surface)); }
 svg.board .el-box.state-on, svg.board .el-group.state-on { --halo: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
@@ -544,8 +546,8 @@ svg.map .node.picked rect:first-of-type { stroke: var(--accent); stroke-width: 4
 @media (max-height: 520px) { .frame > .playbar { position: relative; } } /* relative: das Menü «Mehr» bleibt an der Leiste verankert */
 
 /* ---------- Animationen in Lektionen (anim.js). Grundzustand = Endzustand: ohne Animation steht alles richtig da. ---------- */
-svg.board .packet { fill: var(--accent); opacity: 0; pointer-events: none; transform: translate(var(--x2), var(--y2)); animation: packet .9s ease-in-out both; }
-@keyframes packet { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x2), var(--y2)); } }
+svg.board .packet { fill: var(--accent); opacity: 0; pointer-events: none; transform: translate(var(--x2), var(--y2)); animation: packet .9s linear both; }
+@keyframes packet { 0% { opacity: 0; transform: translate(var(--x1), var(--y1)); } 12% { opacity: 1; } 25% { transform: translate(var(--xa), var(--ya)); } 50% { transform: translate(var(--xm), var(--ym)); } 75% { transform: translate(var(--xb), var(--yb)); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x2), var(--y2)); } } /* Zwischenpunkte: auf dem Bogen */
 svg.board .state-on .stroke { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 14%, transparent); } svg.board .state-on text { fill: var(--accent); }
 svg.board .state-pulse, svg.board .state-pulse-b { animation: state-pulse .9s ease-out; transform-box: fill-box; transform-origin: center; } svg.board .state-pulse-b { animation-name: state-pulse-b; }
 @keyframes state-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
@@ -1029,6 +1031,7 @@ svg.board text.slot-note.ok { fill: var(--chalk-dim); }
 .rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }
 /* Entdecken (1.12.2026): «Was wäre, wenn …», Störfall und Antwort an der Tafel. Ohne Bewegung. */
 svg.board .el.what-down .stroke, svg.board .el.chk-bad .stroke { stroke: var(--warn) !important; fill: color-mix(in srgb, var(--warn) 18%, transparent) !important; } /* stärker als die Farbtöne des Erzählmodus */
+svg.board .el.el-arrow.what-down .stroke, svg.board .el.el-arrow.chk-bad .stroke, svg.board .el.el-arrow.chk-ok .stroke { fill: none !important; } /* ein Bogen (path) bleibt eine Linie */
 svg.board .el.what-down text, svg.board .el.chk-bad text { fill: var(--warn) !important; }
 svg.board .el.what-down .icon *, svg.board .el.chk-bad .icon * { stroke: var(--warn) !important; }
 svg.board .el.what-hit { opacity: .75; }

@@ -2,7 +2,7 @@
 // calm: der aktuelle Satz als Notiz beim Element (mit gestrichelter
 // Linie), Klick oder Enter auf ein Element spricht seinen Satz nochmals. Alles ohne Bewegung; was sich in story bewegt,
 // steht in narrate-motion.js.
-import { BOARD, layoutScene, keepVisible, elIdOf } from "./scene.js";
+import { BOARD, layoutScene, keepVisible, elIdOf, arrowPoint } from "./scene.js";
 import { createMotion } from "./narrate-motion.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -29,7 +29,10 @@ export function boxesOf(elements) {
 export function arrowBoxes(elements) {
   const { arrows } = layoutScene({ elements });
   return new Map(arrows.map((a) => {
-    const parts = [{ x: Math.min(a.x1, a.x2) - 4, y: Math.min(a.y1, a.y2) - 4, w: Math.abs(a.x2 - a.x1) + 8, h: Math.abs(a.y2 - a.y1) + 8 }];
+    // Gerade: ein Streifen; Bogen: kurze Streifen entlang der Kurve (ein grosser deckte den Kasten darunter mit ab)
+    const strip = (p, q) => ({ x: Math.min(p.x, q.x) - 4, y: Math.min(p.y, q.y) - 4, w: Math.abs(q.x - p.x) + 8, h: Math.abs(q.y - p.y) + 8 });
+    const n = a.qx === undefined ? 1 : 24, pts = Array.from({ length: n + 1 }, (_, i) => arrowPoint(a, i / n));
+    const parts = pts.slice(1).map((q, i) => strip(pts[i], q));
     if (a.label) { const w = String(a.label).length * 9 + 12, x = a.anchor === "start" ? a.lx - 6 : a.anchor === "end" ? a.lx - w + 6 : a.lx - w / 2; parts.push({ x, y: a.ly - 22, w, h: 28 }); } // wo die Beschriftung wirklich steht (scene.js, Teil 3)
     return [a.id, parts];
   }));

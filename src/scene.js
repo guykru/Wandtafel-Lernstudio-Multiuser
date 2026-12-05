@@ -114,40 +114,137 @@ function placeTitles(boxes) {
   }
 }
 
-function edgePoints(a, b) {
-  const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 }, cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
-  const dx = cb.x - ca.x, dy = cb.y - ca.y;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    return dx >= 0
-      ? { x1: a.x + a.w, y1: ca.y, x2: b.x, y2: cb.y }
-      : { x1: a.x, y1: ca.y, x2: b.x + b.w, y2: cb.y };
+// Linien (Mockup von Guy freigegeben, 5.12.2026): Jede Linie setzt an der Seite ihres Kastens an, die zum anderen Kasten zeigt
+// (Mittelpunkte wie bisher). Setzen mehrere Linien an derselben Seite an, verteilen sie sich darauf (nach der Lage des anderen
+// Kastens, so kreuzen sie sich nicht); eine einzelne setzt wie bisher in der Mitte an.
+const center = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+function sidesOf(a, b) {
+  const ca = center(a), cb = center(b), dx = cb.x - ca.x, dy = cb.y - ca.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? ["r", "l"] : ["l", "r"];
+  return dy >= 0 ? ["b", "t"] : ["t", "b"];
+}
+const ANCHOR_GAP = 26;
+function anchorAt(r, side, i, n) {
+  const upright = side === "l" || side === "r", len = upright ? r.h : r.w;
+  const off = n > 1 ? (i - (n - 1) / 2) * Math.min(ANCHOR_GAP, (len * 0.7) / (n - 1)) : 0;
+  if (side === "r") return { x: r.x + r.w, y: r.y + r.h / 2 + off };
+  if (side === "l") return { x: r.x, y: r.y + r.h / 2 + off };
+  if (side === "b") return { x: r.x + r.w / 2 + off, y: r.y + r.h };
+  return { x: r.x + r.w / 2 + off, y: r.y };
+}
+function anchorArrows(arrows) {
+  const ends = new Map(); // "Kasten|Seite" → [{ a, end, other }]
+  for (const a of arrows) {
+    const [sf, st] = a.sides ?? sidesOf(a.from, a.to);
+    for (const [box, side, end, other] of [[a.from, sf, 1, a.to], [a.to, st, 2, a.from]]) {
+      const k = `${box.id}|${side}`; if (!ends.has(k)) ends.set(k, []); ends.get(k).push({ a, box, side, end, other });
+    }
   }
-  return dy >= 0
-    ? { x1: ca.x, y1: a.y + a.h, x2: cb.x, y2: b.y }
-    : { x1: ca.x, y1: a.y, x2: cb.x, y2: b.y + b.h };
+  for (const list of ends.values()) {
+    const along = (e) => (e.side === "l" || e.side === "r" ? center(e.other).y : center(e.other).x);
+    list.sort((p, q) => along(p) - along(q)).forEach((e, i) => { const pt = anchorAt(e.box, e.side, i, list.length); e.a[`x${e.end}`] = pt.x; e.a[`y${e.end}`] = pt.y; });
+  }
 }
 
-// Pfeilbeschriftung (Design Teil 3): mittig auf dem Pfeil, wenn sie dort nichts berührt. Sonst bei waagrechten Pfeilen über den Kästen
-// (Unterkante 8 px über dem höheren), sonst darunter; bei senkrechten rechts der Linie und der beiden Kästen, sonst links davon. Nie über ein Element, eine Rahmen- oder Pfeilbeschriftung, nie über den Rand. Findet sich nichts: wie bisher (Grenze).
-const ARROW_SCALE = 18 / 24, LABEL_GAP = 8;
+// Punkt auf dem Pfeil beim Bruchteil t (0 bis 1): gerade Linie oder Bogen (quadratische Kurve mit Stützpunkt qx/qy).
+export function arrowPoint(a, t) {
+  if (a.qx === undefined || a.qx === null) return { x: a.x1 + (a.x2 - a.x1) * t, y: a.y1 + (a.y2 - a.y1) * t };
+  const u = 1 - t;
+  return { x: u * u * a.x1 + 2 * u * t * a.qx + t * t * a.x2, y: u * u * a.y1 + 2 * u * t * a.qy + t * t * a.y2 };
+}
+// Dasselbe für ein gezeichnetes Pfeil-Element (line oder path, beide tragen x1…y2; der Bogen zusätzlich data-qx/data-qy).
+export function strokeGeom(seg) {
+  const n = (k) => Number(seg?.getAttribute(k)) || 0, q = seg?.getAttribute("data-qx");
+  return { x1: n("x1"), y1: n("y1"), x2: n("x2"), y2: n("y2"), ...(q !== null && q !== undefined ? { qx: Number(q), qy: n("data-qy") } : {}) };
+}
+const samples = (a, n) => Array.from({ length: n + 1 }, (_, i) => arrowPoint(a, i / n));
+// Länge und Punkt nach Weglänge (Bruchteil f der Länge): der Kreidestrich (pathLength) wächst nach Weglänge, nicht nach t.
+const lengths = (a) => { const p = samples(a, 64), acc = [0]; for (let i = 1; i < p.length; i++) acc.push(acc[i - 1] + Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y)); return acc; };
+export function arrowLength(a) { return a.qx === undefined || a.qx === null ? Math.hypot(a.x2 - a.x1, a.y2 - a.y1) : lengths(a).at(-1); }
+export function atLength(a, f) {
+  if (a.qx === undefined || a.qx === null || f <= 0 || f >= 1) return arrowPoint(a, Math.max(0, Math.min(1, f)));
+  const acc = lengths(a), goal = f * acc.at(-1); let i = 1; while (i < acc.length - 1 && acc[i] < goal) i++;
+  const k = (goal - acc[i - 1]) / ((acc[i] - acc[i - 1]) || 1);
+  return arrowPoint(a, (i - 1 + k) / 64);
+}
+// Dicht genug abgetastet, dass keine Ecke einer Beschriftung zwischen zwei Punkte fällt (höchstens 6 px Abstand).
+const dense = (a) => samples(a, Math.max(40, Math.ceil(arrowLength(a) / 6)));
+const inRect = (p, r, m) => p.x > r.x - m && p.x < r.x + r.w + m && p.y > r.y - m && p.y < r.y + r.h + m;
+
+// Läuft eine Linie durch einen fremden Kasten, führt sie im Bogen darum herum: der kleinste Bogen, der frei ist, zuerst auf der
+// Seite, die vom Hindernis wegführt. Der eigene Kasten zählt auch (der Bogen darf nicht durch ihn zurück). Findet sich keiner: gerade.
+const CLEAR = 6, BENDS = Array.from({ length: 36 }, (_, i) => 24 + i * 12);
+function routeArrow(a, solids, fixed = false) {
+  const others = solids.filter((b) => b !== a.from && b !== a.to);
+  const free = (c) => clear(samples(c, 48)) && clear(dense(c)); // grob zuerst: die meisten Versuche scheitern schon dort
+  const clear = (pts) => pts.every((p, i, all) => p.x >= 0 && p.y >= 0 && p.x <= BOARD.w && p.y <= BOARD.h
+    && !others.some((b) => inRect(p, b, CLEAR)) && (i === 0 || i === all.length - 1 || ![a.from, a.to].some((b) => inRect(p, b, -2))));
+  if (free(a)) return;
+  if (bendAround(a, free, solids, others) || fixed) return;
+  // Kein Bogen von diesen Seiten (z. B. ein hoher Kasten dazwischen): von den Seiten quer dazu, unten bzw. oben (rechts bzw. links) herum
+  const [sf] = sidesOf(a.from, a.to), keep = { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2 };
+  for (const side of sf === "l" || sf === "r" ? ["b", "t"] : ["r", "l"]) {
+    const p = anchorAt(a.from, side, 0, 1), q = anchorAt(a.to, side, 0, 1);
+    Object.assign(a, { x1: p.x, y1: p.y, x2: q.x, y2: q.y });
+    if (free(a) || bendAround(a, free, solids, others)) { a.sides = [side, side]; return; }
+  }
+  Object.assign(a, keep); // Grenze: gerade wie bisher
+}
+function bendAround(a, free, solids, others) {
+  const dx = a.x2 - a.x1, dy = a.y2 - a.y1, len = Math.hypot(dx, dy) || 1, n = { x: -dy / len, y: dx / len }, m = { x: (a.x1 + a.x2) / 2, y: (a.y1 + a.y2) / 2 };
+  const blocking = others.filter((b) => samples(a, 48).some((p) => inRect(p, b, CLEAR)));
+  const side = blocking.reduce((s, b) => { const c = center(b); return s + Math.sign(dx * (c.y - a.y1) - dy * (c.x - a.x1)); }, 0) > 0 ? -1 : 1;
+  for (const d of BENDS) for (const sg of [side, -side]) {
+    const c = { ...a, qx: m.x + n.x * 2 * d * sg, qy: m.y + n.y * 2 * d * sg };
+    if (free(c)) { a.qx = Math.round(c.qx * 10) / 10; a.qy = Math.round(c.qy * 10) / 10; a.bend = { x: n.x * sg, y: n.y * sg }; return true; }
+  }
+  return false;
+}
+
+// Pfeilbeschriftung: neben der eigenen Linie, an ihrer Mitte (beim Bogen auf der Aussenseite). Sie berührt keinen Kasten, keine
+// Rahmen- oder Pfeilbeschriftung und keine Linie (auch nicht die eigene); sonst rückt sie entlang der Linie weiter. Findet sich
+// dort nichts: wie bisher (Design Teil 3) bei waagrechten Pfeilen über den Kästen, sonst darunter; bei senkrechten rechts der
+// Linie und der beiden Kästen, sonst links davon. Nie über den Rand. Findet sich gar nichts: mittig (Grenze).
+const ARROW_SCALE = 18 / 24, LABEL_GAP = 8, LABEL_MARGIN = 3;
 const labelRect = (c, w) => ({ x: c.anchor === "start" ? c.lx : c.anchor === "end" ? c.lx - w : c.lx - w / 2, y: c.ly - 18, w, h: 24 }); // gemessen im Chrome (Kreide 18 px)
 const touches = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const grow = (r, m) => ({ x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m });
+const ALONG = [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78];
+// Zwei Plätze neben der Linie beim Bruchteil t, je einer auf jeder Seite: die Beschriftung liegt ganz auf der Seite der Normalen
+// (waagrecht: darüber oder darunter, senkrecht: rechts oder links, schräg: in der freien Ecke), 8 px von der Linie entfernt.
+const SLANT = 0.38;
+function besideLine(a, t) {
+  const p = arrowPoint(a, t), e = 0.01, q = arrowPoint(a, Math.min(1, t + e)), o = arrowPoint(a, Math.max(0, t - e));
+  const tx = q.x - o.x, ty = q.y - o.y, len = Math.hypot(tx, ty) || 1, n = { x: -ty / len, y: tx / len };
+  const at = (nx, ny) => ({ lx: nx > SLANT ? p.x + LABEL_GAP : nx < -SLANT ? p.x - LABEL_GAP : p.x, ly: ny < -SLANT ? p.y - LABEL_GAP : ny > SLANT ? p.y + LABEL_GAP + 18 : p.y + 6,
+    anchor: nx > SLANT ? "start" : nx < -SLANT ? "end" : "middle", nx, ny });
+  const one = at(n.x, n.y), two = at(-n.x, -n.y);
+  const b = a.bend; // Bogen: zuerst die Aussenseite; sonst darüber, bei steilen Linien rechts
+  const first = b ? (b.x * n.x + b.y * n.y > 0 ? one : two) : Math.abs(n.y) > SLANT ? (one.ny < 0 ? one : two) : (one.nx > 0 ? one : two);
+  return [first, first === one ? two : one].map(({ lx, ly, anchor }) => ({ lx, ly, anchor }));
+}
 function placeArrowLabels(boxes, arrows) {
-  const taken = [...boxes.filter((b) => b.type !== "group"),
+  const taken = [...boxes.filter((b) => b.type !== "group").map((b) => grow(b, LABEL_MARGIN)),
     ...boxes.filter((b) => b.type === "group" && b.title?.text).map((b) => ({ x: b.title.x, y: b.title.y - 18, w: Math.min(b.title.room, estWidth(b.title.text) * TITLE_SCALE), h: 24 }))];
+  const lines = arrows.map(dense);
   for (const a of arrows) {
-    const mx = (a.x1 + a.x2) / 2, my = (a.y1 + a.y2) / 2, mid = { lx: mx, ly: my - 8, anchor: "middle" };
+    const m = arrowPoint(a, 0.5), mid = { lx: m.x, ly: m.y - 8, anchor: "middle" };
     if (!a.label) { Object.assign(a, mid); continue; }
     const w = estWidth(String(a.label).slice(0, 24)) * ARROW_SCALE, A = a.from, B = a.to;
-    const ok = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)); };
-    const cands = [mid];
-    if (Math.abs(B.x + B.w / 2 - A.x - A.w / 2) >= Math.abs(B.y + B.h / 2 - A.y - A.h / 2)) { // Richtung wie edgePoints (Mittelpunkte)
+    const ok = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)) && !lines.some((l) => l.some((p) => inRect(p, r, 1))); };
+    const cands = ALONG.flatMap((t) => besideLine(a, t));
+    const mx = (a.x1 + a.x2) / 2, my = (a.y1 + a.y2) / 2;
+    if (Math.abs(B.x + B.w / 2 - A.x - A.w / 2) >= Math.abs(B.y + B.h / 2 - A.y - A.h / 2)) { // Richtung wie sidesOf (Mittelpunkte)
       cands.push({ lx: mx, ly: Math.min(A.y, B.y) - LABEL_GAP - 6, anchor: "middle" }, { lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + LABEL_GAP + 18, anchor: "middle" });
     } else {
       const ly = my + 6;
       cands.push({ lx: Math.max(mx, A.x + A.w, B.x + B.w) + LABEL_GAP, ly, anchor: "start" }, { lx: Math.min(mx, A.x, B.x) - LABEL_GAP, ly, anchor: "end" });
     }
-    const c = cands.find(ok) ?? mid;
+    // Linie ohne freien Bogen (Grenze): lieber neben einer Linie als auf einem Kasten
+    const noBox = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)); };
+    const raw = boxes.filter((b) => b.type !== "group"), tight = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !raw.some((t) => touches(r, t)) && !taken.slice(raw.length).some((t) => touches(r, t)); };
+    const snug = [{ lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + 18, anchor: "middle" }, { lx: mx, ly: Math.min(A.y, B.y) - 6, anchor: "middle" }]; // dicht an den Kästen, in einer schmalen Lücke
+    const c = cands.find(ok) ?? cands.find(noBox) ?? snug.find(tight) ?? mid;
     Object.assign(a, c);
     taken.push(labelRect(c, w));
   }
@@ -159,9 +256,17 @@ export function layoutScene(scene) {
   placeTitles(boxes); // vor den Pfeilen: sie folgen verschobenen Kästen
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const arrows = elements.filter((e) => e.type === "arrow" && byId.has(e.from) && byId.has(e.to))
-    .map((e) => ({ id: e.id, label: e.label ?? "", ...edgePoints(byId.get(e.from), byId.get(e.to)), from: byId.get(e.from), to: byId.get(e.to) }));
+    .map((e) => ({ id: e.id, label: e.label ?? "", fromId: e.from, toId: e.to, from: byId.get(e.from), to: byId.get(e.to) }));
+  anchorArrows(arrows);
+  const solids = boxes.filter((b) => b.type !== "group");
+  for (const a of arrows) routeArrow(a, solids);
+  if (arrows.some((a) => a.sides)) { // eine Linie setzt an einer Querseite an: die Ränder neu verteilen, dann nochmals führen
+    for (const a of arrows) { delete a.qx; delete a.qy; delete a.bend; }
+    anchorArrows(arrows);
+    for (const a of arrows) routeArrow(a, solids, true);
+  }
   placeArrowLabels(boxes, arrows);
-  for (const a of arrows) { delete a.from; delete a.to; }
+  for (const a of arrows) { delete a.from; delete a.to; delete a.bend; delete a.sides; }
   return { boxes, arrows };
 }
 
@@ -296,9 +401,11 @@ export function renderScene(svg, scene) {
   // Pfeile zuerst (Design Teil 2, 3.12.2026): Ihre Linien liegen unter allen Texten der Tafel, nichts wird durchgestrichen.
   const arrowLabels = [];
   for (const a of arrows) {
-    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden",
-      "data-cx": (a.x1 + a.x2) / 2, "data-cy": (a.y1 + a.y2) / 2, "data-tx": (a.x1 + a.x2) / 2, "data-ty": (a.y1 + a.y2) / 2 });
-    g.appendChild(el(doc, "line", { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` }));
+    const m = arrowPoint(a, 0.5);
+    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden", "data-cx": m.x, "data-cy": m.y, "data-tx": m.x, "data-ty": m.y });
+    const ends = { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` };
+    // Bogen als path (behält x1…y2 für Kreide, Pakete und Notiz), gerade Linien bleiben line
+    g.appendChild(a.qx === undefined ? el(doc, "line", ends) : el(doc, "path", { ...ends, d: `M${a.x1} ${a.y1}Q${a.qx} ${a.qy} ${a.x2} ${a.y2}`, "data-qx": a.qx, "data-qy": a.qy }));
     if (a.label) { // eigene Ebene über Kästen und Texten (sonst verdeckt die Füllung eines Kastens die Beschriftung); Klassen folgen dem Pfeil
       const lg = el(doc, "g", { class: "el-arrow-label", "data-of": a.id }); // data-of: Fahren und Klicken finden den Pfeil (elIdOf)
       addText(doc, lg, [String(a.label).slice(0, 24)], a.lx, a.ly, "sub", 20).setAttribute("text-anchor", a.anchor);

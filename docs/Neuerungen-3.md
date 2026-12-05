@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 4.12.2026 (zuletzt: Mehr Quellen, Belege pro Aussage, PR 140). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: Linien und Beschriftungen im Tafelbild, PR 144). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -269,3 +269,20 @@ Umgesetzt von Claude Code nach dem Auftrag in `docs/Uebergabe.md` (Idee und Mock
 - **Gemessen im Chrome:** alle fünf Designs, 1200 und 390 px, ruhig an und aus: Kontrast der neuen Texte ≥ 5.2:1, kein waagrechtes Rollen, Balken ohne Übergang.
 - **Tests:** 2091 grün, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Geänderte Tests mit überholten Festlegungen (alte Richtwerte, «evtl. veraltet», Länge des Task-Texts) sind angepasst.
 - **Geplanter Task braucht den neuen Text** (`node task/build-prompt.js <slug>`, Modell Opus 5.5). Danach Verbrauch in der Verbrauchsanzeige vergleichen (Entscheid Guy, ob die Budgets bleiben).
+
+## Linien und Beschriftungen im Tafelbild (5.12.2026, PR 144)
+
+Anlass: Screenshot von Guy (AVD mit Nerdio): Linien liefen durch fremde Kästen, «ändert» sass auf der falschen Linie, «liefert» überdeckte «Skript», «verwaltet» stand auf Kastenrändern. Mockup vorher/nachher von Guy freigegeben (https://claude.ai/artifact/FkiWy1pUjH1z4zGGY386L9).
+
+- **Linien am Kastenrand, Bogen um fremde Kästen:** Jede Linie beginnt und endet am Rand ihrer Kästen. Liefe sie gerade durch einen fremden Kasten, führt sie im kleinsten freien Bogen darum herum (quadratische Kurve, zuerst auf der Seite weg vom Hindernis); reicht das nicht (hoher Kasten dazwischen), setzt sie an den Seiten quer dazu an und führt unten bzw. oben herum. Findet sich kein freier Weg, bleibt sie gerade (Grenze, z. B. volle Reihen).
+- **Verteilte Startpunkte:** Setzen mehrere Linien an derselben Seite eines Kastens an, verteilen sie sich darauf (höchstens 26 px Abstand, nach der Lage des anderen Kastens, damit sie sich nicht kreuzen). Eine einzelne Linie setzt wie bisher in der Mitte an.
+- **Beschriftung neben der eigenen Linie:** an der Mitte der Linie, 8 px daneben (waagrecht darüber, senkrecht rechts, schräg in der freien Ecke, beim Bogen aussen), mit Tafelgrund dahinter (Halo in `--surface`). Sie berührt keinen Kasten, keine Rahmen- oder Pfeilbeschriftung und keine Linie; sonst rückt sie entlang der Linie weiter. Danach wie bisher (Design Teil 3) über/unter bzw. neben den Kästen; nie auf einem Kasten, solange ein Platz frei ist.
+- **Bewegung folgt dem Bogen:** Kreide im Erzählmodus (Teilstrecken nach Weglänge, Dauer nach Bogenlänge, Winkel nach der Anfangsrichtung, Pause hält auf dem Bogen), Pakete bei «Ablauf abspielen» (Zwischenpunkte, gleichmässig), Notizen meiden den Bogen. Ruhige Modi unverändert (keine Bewegung).
+- Technik: Bogen als `path` mit `x1…y2` und `data-qx/data-qy`, gerade Linien bleiben `line`; neue Hilfen `arrowPoint`, `atLength`, `arrowLength`, `strokeGeom` in `src/scene.js`. Ein Bogen bleibt auch bei Zustand und Störfall ungefüllt.
+
+**Prüfung:** Tests zuerst (`tests/tafel-linien.test.js`, das Tafelbild aus dem Screenshot nachgestellt). Unabhängiger Prüfer (Opus): 6 Befunde (Bogen gefüllt bei Zustand/Störfall, Halo wirkungslos, Pakete stockten, Kreide vor dem Strich, Linie durch hohen Kasten, zu grobe Abtastung), alle mit Test behoben; ein Befund (Kreide ohne Zeitgeber) entfällt, weil `run()` ohne Zeitgeber nie erreicht wird. Nachprüfung: 2 neue Befunde (Anker beim Umweg über die Querseite doppelt, Laufzeit im Grenzfall) und ein Rest (Störfall-Füllung), alle mit Test behoben. Ein Test von Prüfer B4 (`tests/scene-rahmen-3.test.js`) folgt der neuen Regel (Beschriftung neben der Linie statt mittig darauf).
+
+**Gemessen im Chrome:** alle fünf Designs, 1200 und 390 px, Tafelbild aus dem Screenshot und ein Bild mit Bogen: keine Beschriftung auf einem Kasten, einer anderen Beschriftung oder einer Linie, keine Linie durch einen fremden Kasten (mit echter Schrift, `getBBox` und `getPointAtLength`).
+
+Tests: 2115 grün, 0 übersprungen, zwei volle Läufe; Lint sauber; `src/app.js` 446 Zeilen. Geänderte App-Dateien: `src/scene.js`, `src/anim.js`, `src/narrate-board.js`, `src/narrate-motion.js`, `styles.css`.
+
