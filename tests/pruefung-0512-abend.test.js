@@ -194,3 +194,18 @@ test("Klein: das Mikrofon unter «Fragen» bringt eine vorgelesene Antwort zum S
   assert.equal(dictation.started, 1);
   assert.ok(synth.cancelled > c, "die Antwort verstummt");
 });
+
+// Klein: «Vorlesen» verstummte nicht über die beiden Kartenkästen hinweg (Wiederholung und «Alle Karten» nebeneinander).
+test("Klein: Vorlesen im einen Kartenkasten verstummt beim Aufdecken oder Blättern im anderen", async () => {
+  const { renderReview, renderCards } = await import("../src/cards.js");
+  const win = makeDom('<!DOCTYPE html><body><div id="a"></div><div id="b"></div></body>'); const doc = win.document;
+  const cards = [{ front: { text: "F1" }, back: { text: "B1" } }, { front: { text: "F2" }, back: { text: "B2" } }];
+  let speaking = false; const speak = () => { speaking = true; }, hush = () => { speaking = false; };
+  renderReview(doc.getElementById("a"), cards, { due: [0, 1], speak, hush, onRate: () => "" });
+  renderCards(doc.getElementById("b"), cards, { speak: () => { speaking = true; }, hush: () => { speaking = false; } });
+  const by = (id, t) => [...doc.getElementById(id).querySelectorAll("button")].find((b) => b.textContent === t);
+  by("b", "Vorlesen").click(); by("a", "Antwort zeigen").click();
+  assert.equal(speaking, false, "Vorlesen unter «Alle Karten», Aufdecken in der Wiederholung");
+  by("a", "Vorlesen").click(); by("b", "Weiter").click();
+  assert.equal(speaking, false, "Vorlesen in der Wiederholung, Blättern unter «Alle Karten»");
+});
