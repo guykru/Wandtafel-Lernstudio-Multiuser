@@ -1,0 +1,136 @@
+// Vertiefte Prüfung vom 5.12.2026 (Nachmittag): je Befund ein Test, der den Fehler zeigt.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { startApp as rawApp } from "../src/app.js";
+import { makeDom } from "./dom.js";
+import { fakeDb, fakeSample, noWait } from "./fakes.js";
+import { sampleLesson, startStepwise, waitFor } from "./helpers.js";
+
+const NOW = new Date("2026-12-05T10:00:00Z");
+async function boot({ lessons = { l1: { ...sampleLesson(), id: "l1" } }, settings = {}, db = fakeDb(), caps = {}, hash = "", now = () => NOW } = {}) {
+  for (const [id, l] of Object.entries(lessons)) db.data.set(`lessons/${id}`, l);
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, ...settings, ...(db.data.get("settings/main") ?? {}) });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  if (hash) win.location.hash = hash;
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), ...caps })[n] ?? null }, document: win.document, now, wait: noWait, shrink: async (f) => f });
+  const doc = win.document, $ = (s) => doc.querySelector(s);
+  return { win, doc, db, $ };
+}
+
+// ---------- H1: Minuten-Zeitgeber von «Jetzt abarbeiten» ----------
+test("H1: nach 10 Minuten «in Arbeit» läuft genau ein Minuten-Zeitgeber des Abarbeitens", async (t) => {
+  const pending = []; const orig = globalThis.setTimeout;
+  globalThis.setTimeout = function (fn, ms, ...a) { if (fn?.name === "drainPoll") { const h = { fn, unref() {} }; pending.push(h); return h; } return orig(fn, ms, ...a); };
+  const origClear = globalThis.clearTimeout;
+  globalThis.clearTimeout = function (h) { const i = pending.indexOf(h); if (i >= 0) { pending.splice(i, 1); return; } return origClear(h); };
+  t.after(() => { globalThis.setTimeout = orig; globalThis.clearTimeout = origClear; });
+  let clock = NOW.getTime();
+  const db = fakeDb();
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "AVD", status: "open", createdAt: "2026-12-05T09:00:00.000Z" });
+  const mcp = { callTool: async () => ({ payload: {} }) };
+  const { $ } = await boot({ db, settings: { queueTask: "trig_01SsHqvTyHF6WwJgvdBoimss" }, caps: { mcp }, now: () => new Date(clock) });
+  await waitFor(() => $('[data-act="run-queue"]') && !$('[data-act="run-queue"]').hidden);
+  $('[data-act="run-queue"]').click();
+  await waitFor(() => /Arbeitet ab/.test($("#queue-msg").textContent));
+  await db.doc("queue/q1").set({ ...db.data.get("queue/q1"), status: "working", startedAt: new Date(clock).toISOString() });
+  await waitFor(() => pending.length >= 1);
+  for (let m = 0; m < 10; m++) {
+    clock += 60000;
+    const due = pending.splice(0); for (const h of due) h.fn();
+    await new Promise((r) => orig(r, 5));
+  }
+  assert.equal(pending.length, 1, `genau ein Zeitgeber (waren ${pending.length})`);
+});
+
+// ---------- Vollbild: Escape, Ansicht der Lektion, Protokoll ----------
+import { fakeFullscreen } from "./fakes.js";
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+function fakeKeyboard(win, { deny = false } = {}) {
+  const k = { locked: [], unlocks: 0 };
+  Object.defineProperty(win.navigator, "keyboard", { configurable: true, value: { lock: async (keys) => { if (deny) throw new Error("NotAllowedError"); k.locked.push(keys); }, unlock: () => { k.unlocks++; } } });
+  return k;
+}
+async function bootFs({ kb = {}, storage = null, hash = "" } = {}) {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  const mem = new Map(Object.entries(storage ?? {}));
+  const ss = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => { mem.set(k, String(v)); }, removeItem: (k) => { mem.delete(k); }, get length() { return mem.size; }, key: (i) => [...mem.keys()][i] ?? null };
+  Object.defineProperty(win, "sessionStorage", { configurable: true, value: ss });
+  if (hash) win.location.hash = hash;
+  const fake = fakeFullscreen(win); const keys = fakeKeyboard(win, kb);
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await tick();
+  const doc = win.document;
+  return { win, doc, fake, keys, $: (s) => doc.querySelector(s), log: () => JSON.parse(win.sessionStorage.getItem("wandtafel.jumps") ?? "[]").map((e) => e.text) };
+}
+const openL1 = async ($, win) => { await waitFor(() => $('svg.map [data-id="l1"]')); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => win.location.hash === "#lektion" && $('[data-act="next"]')); await tick(10); };
+
+test("Vollbild a: nach dem Eintritt sperrt die App Escape für den Browser (keyboard.lock), beim Verlassen gibt sie es frei", async () => {
+  const { $, keys, fake } = await bootFs();
+  $('.topbar [data-act="fullscreen"]').click();
+  await waitFor(() => keys.locked.length === 1);
+  assert.deepEqual(keys.locked[0], ["Escape"]);
+  $('.topbar [data-act="fullscreen"]').click();
+  await waitFor(() => fake.calls.exit === 1 && keys.unlocks >= 1);
+  fake.leave(); // auch ein Ende von aussen gibt frei
+  assert.ok(keys.unlocks >= 1);
+});
+test("Vollbild a: ist keyboard.lock nicht erlaubt (eingebetteter Rahmen), läuft das Vollbild still weiter", async () => {
+  const { $, fake, doc, log } = await bootFs({ kb: { deny: true } });
+  $('.topbar [data-act="fullscreen"]').click();
+  await waitFor(() => doc.fullscreenElement);
+  await tick();
+  assert.equal(fake.calls.exit, 0);
+  assert.ok(log().some((t) => /Escape-Sperre nicht möglich/.test(t)), log().join(" | "));
+});
+test("Vollbild b: beendet der Browser das Vollbild von aussen, bleibt die Vollbild-Ansicht der Lektion stehen und das Menü «Mehr» schliesst", async () => {
+  const { $, win, doc, fake } = await bootFs();
+  await openL1($, win);
+  $('[data-act="focus"]').click(); await waitFor(() => doc.fullscreenElement);
+  const more = $("#lesson-more"); more.open = true; more.querySelector("summary").focus();
+  fake.leave(); await tick();
+  assert.ok(doc.documentElement.classList.contains("focus-mode"), "die Ansicht der Lektion bleibt");
+  assert.equal(more.open, false, "das Menü ist zu");
+  assert.equal($('[data-act="focus"]').textContent, "Vollbild beenden");
+  $('[data-act="focus"]').click(); await tick(); // beenden geht wie gewohnt
+  assert.equal(doc.documentElement.classList.contains("focus-mode"), false);
+});
+test("Vollbild b: Schnellsuche, Anleitung und Begriffs-Dialog schliessen, wenn das Vollbild von aussen endet", async () => {
+  const { $, win, doc, fake } = await bootFs();
+  await openL1($, win);
+  $('.topbar [data-act="fullscreen"]').click(); await waitFor(() => doc.fullscreenElement);
+  doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
+  await waitFor(() => $("#quick-open") && !$("#quick-open").hidden);
+  fake.leave(); await tick();
+  assert.ok(!$("#quick-open") || $("#quick-open").hidden, "Schnellsuche zu");
+  $('.topbar [data-act="fullscreen"]').click(); await waitFor(() => doc.fullscreenElement);
+  $('[data-act="intro"]').click(); await waitFor(() => $("#intro"));
+  fake.leave(); await tick();
+  assert.equal($("#intro"), null, "Anleitung zu");
+});
+test("Vollbild c: das Protokoll nennt den Auslöser (Taste kurz davor oder ohne Taste in der Seite)", async () => {
+  const { $, win, doc, fake, log } = await bootFs();
+  $('.topbar [data-act="fullscreen"]').click(); await waitFor(() => doc.fullscreenElement);
+  fake.leave(); await tick();
+  assert.ok(log().some((t) => /von aussen beendet.*ohne Taste in der Seite/.test(t)), log().join(" | "));
+  $('.topbar [data-act="fullscreen"]').click(); await waitFor(() => doc.fullscreenElement);
+  doc.body.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  fake.leave(); await tick();
+  assert.ok(log().some((t) => /von aussen beendet.*Taste Escape/.test(t)), log().join(" | "));
+});
+test("Vollbild c: ein Neuladen im Vollbild steht im Protokoll", async () => {
+  const a = await bootFs();
+  a.$('.topbar [data-act="fullscreen"]').click(); await waitFor(() => a.doc.fullscreenElement);
+  a.win.dispatchEvent(new a.win.Event("pagehide"));
+  const kept = {}; for (let i = 0; i < a.win.sessionStorage.length; i++) { const k = a.win.sessionStorage.key(i); kept[k] = a.win.sessionStorage.getItem(k); }
+  const b = await bootFs({ storage: kept });
+  assert.ok(b.log().some((t) => /Browser-Vollbild durch Neuladen beendet/.test(t)), b.log().join(" | "));
+  const c = await bootFs({ storage: Object.fromEntries(Object.entries(kept).filter(([k]) => !/fullscreen/i.test(k))) });
+  assert.ok(!c.log().some((t) => /durch Neuladen beendet/.test(t)));
+});
+test("Vollbild d: die Bedienung sagt, dass Escape im Browser immer das Vollbild beendet", () => {
+  const s = readFileSync(new URL("../docs/Stand-und-Bedienung.md", import.meta.url), "utf8");
+  assert.match(s, /Escape beendet im Browser immer das Vollbild/);
+});

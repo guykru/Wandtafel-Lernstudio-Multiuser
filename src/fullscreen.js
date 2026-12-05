@@ -3,11 +3,15 @@
 //
 // Gesteuert wird über einen Soll-Zustand (goal), nicht über einzelne Ein/Aus-Aufrufe: Klicks kurz hintereinander ändern nur das Soll,
 // und die Schritte laufen nacheinander ab, bis Ist und Soll übereinstimmen. So bleibt nach «aus, gleich wieder ein» nichts hängen.
-// onChange(an): jeder Wechsel, für das Protokoll.
+// onChange(an): jeder Wechsel, für das Protokoll. onExit(auslöser): von aussen beendet. log(text): weitere Einträge fürs Protokoll.
+// Escape: Chrome beendet das Vollbild mit Escape selbst, die Seite bekommt die Taste nicht. Wo erlaubt, sperrt die App Escape
+// (navigator.keyboard.lock): Escape kommt dann zuerst zur App, beenden geht im Browser nur noch mit gehaltenem Escape.
+// storage (sessionStorage): merkt sich beim Entladen ein laufendes Vollbild, damit das nächste Laden «durch Neuladen beendet» meldet.
 // Was der Vollbildmodus der Lektion verbirgt (styles.css, «:root.focus-mode …»): liegt der Fokus darin, geht er beim Einschalten weiter (Prüfung 15).
 export const FOCUS_HIDDEN = ".topbar, #bands, #view > :not(.frame), .frame > .head, .frame > .meta, .frame > .steps, .frame > .ask, [data-act=\"research\"], [data-act=\"cards\"], #narration-hint, .frame > .voice-hint, .frame > .issues, .frame > .lesson-info, #intro, .research-progress, .research-fail";
 
-export function createFullscreen(doc, { onExit = () => {}, onChange = () => {} } = {}) {
+const RELOAD_KEY = "wandtafel.fullscreenReload";
+export function createFullscreen(doc, { onExit = () => {}, onChange = () => {}, log = () => {}, storage = null, clock = () => Date.now() } = {}) {
   const root = doc.documentElement;
   const request = root.requestFullscreen ?? root.webkitRequestFullscreen, leave = doc.exitFullscreen ?? doc.webkitExitFullscreen;
   const enabled = () => !!(doc.fullscreenEnabled ?? doc.webkitFullscreenEnabled) && typeof request === "function" && typeof leave === "function";
@@ -29,14 +33,31 @@ export function createFullscreen(doc, { onExit = () => {}, onChange = () => {} }
     draw();
   }));
   const draw = () => { if (!btn) return; btn.hidden = !enabled(); btn.setAttribute("aria-pressed", active() ? "true" : "false"); }; // fester Name, der Zustand steht in aria-pressed (und ist hervorgehoben)
+  const say = (t) => { try { log(t); } catch { /* das Protokoll darf nie stören */ } };
+  const kb = doc.defaultView?.navigator?.keyboard;
+  const lockEscape = (on) => {
+    if (typeof kb?.lock !== "function") return;
+    if (!on) { try { kb.unlock?.(); } catch { /* nichts gesperrt */ } return; }
+    Promise.resolve().then(() => kb.lock(["Escape"])).catch(() => say("Escape-Sperre nicht möglich: Escape beendet hier das Vollbild"));
+  };
+  // Auslöser fürs Protokoll: die zuletzt in der Seite gedrückte Taste (kurz davor) oder ein verborgenes Fenster.
+  let lastKey = null;
+  doc.addEventListener("keydown", (ev) => { lastKey = { key: String(ev.key ?? ""), at: clock() }; }, true);
+  const cause = () => {
+    if (lastKey && clock() - lastKey.at < 1500) return `Taste ${lastKey.key}`;
+    if (doc.visibilityState === "hidden") return "Fenster oder Tab verborgen";
+    return "ohne Taste in der Seite: Escape im Browser, Browser-Menü oder Fensterwechsel";
+  };
   let was = active();
   const changed = () => {
     draw(); waiting.splice(0).forEach((f) => f());
-    if (active() !== was) { was = active(); try { onChange(was); } catch { /* das Protokoll darf nie stören */ } }
+    if (active() !== was) { was = active(); lockEscape(was); try { onChange(was); } catch { /* das Protokoll darf nie stören */ } }
     // Von aussen beendet (Escape, Browser): die App zieht nach. Ein eigenes Beenden meldet sich nicht.
-    if (!active() && !own && goal) { goal = false; byLesson = false; onExit(); }
+    if (!active() && !own && goal) { goal = false; byLesson = false; onExit(cause()); }
   };
   for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) doc.addEventListener(ev, changed);
+  try { if (storage?.getItem(RELOAD_KEY)) { storage.removeItem(RELOAD_KEY); say("Browser-Vollbild durch Neuladen beendet"); } } catch { /* ohne Speicher kein Eintrag */ }
+  doc.defaultView?.addEventListener?.("pagehide", () => { try { if (active()) storage?.setItem(RELOAD_KEY, "1"); } catch { /* nur Protokoll */ } });
   return {
     enabled, active,
     // Knopf für die Kopfzeile: gilt in jeder Ansicht.
@@ -48,4 +69,15 @@ export function createFullscreen(doc, { onExit = () => {}, onChange = () => {} }
       else if (byLesson) { goal = false; byLesson = false; reconcile(); }
     },
   };
+}
+
+// Endet das Vollbild von aussen, hat Chrome das Escape verbraucht: was dieses Escape schliessen sollte, schliesst die App selbst
+// (Schnellsuche, Anleitung, Menü «Mehr», Vorschlagsliste, Begriffs-Dialog). Die Vollbild-Ansicht der Lektion bleibt stehen.
+export function closeEscapables(doc, { quick = null, closeIntro = () => {} } = {}) {
+  if (quick?.isOpen?.()) quick.hide();
+  if (doc.getElementById("intro")) closeIntro();
+  for (const m of doc.querySelectorAll("#lesson-more[open]")) { const inside = m.contains(doc.activeElement); m.open = false; if (inside) m.querySelector("summary")?.focus(); }
+  const Key = doc.defaultView?.KeyboardEvent;
+  if (Key) for (const i of doc.querySelectorAll('[role="combobox"][aria-expanded="true"]')) i.dispatchEvent(new Key("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  doc.querySelector('[data-act="verify-cancel"]')?.click();
 }

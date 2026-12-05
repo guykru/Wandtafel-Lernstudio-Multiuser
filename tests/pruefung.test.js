@@ -381,17 +381,19 @@ async function bootFs(opts) {
   await tick();
   return { win, fake, $: (s) => win.document.querySelector(s) };
 }
-test("Vollbild der Lektion schaltet auch das Browser-Vollbild ein; endet es von aussen, endet auch die Vollbild-Ansicht", async () => {
+test("Vollbild der Lektion schaltet auch das Browser-Vollbild ein; endet es von aussen, bleibt die Vollbild-Ansicht stehen (Prüfung 5.12.2026 Nachmittag)", async () => {
   const { win, fake, $ } = await bootFs();
   await openL1($, win);
   $('[data-act="focus"]').click(); await tick();
   assert.equal(fake.calls.enter, 1);
   assert.ok(win.document.documentElement.classList.contains("focus-mode"));
   fake.leave(); await tick();
+  assert.equal(win.document.documentElement.classList.contains("focus-mode"), true);
+  assert.equal($('[data-act="focus"]').textContent, "Vollbild beenden");
+  $('[data-act="focus"]').click(); await tick(); // beendet die Ansicht; das Browser-Vollbild ist schon aus
   assert.equal(win.document.documentElement.classList.contains("focus-mode"), false);
-  assert.equal($('[data-act="focus"]').textContent, "Vollbild");
   $('[data-act="focus"]').click(); await tick(); $('[data-act="focus"]').click(); await tick();
-  assert.equal(fake.calls.exit, 1);
+  assert.equal(fake.calls.enter, 2); assert.equal(fake.calls.exit, 1);
 });
 test("Kopfzeile: «Ganzer Bildschirm» gilt in jeder Ansicht; ohne Erlaubnis fehlt der Knopf und die Lektion verhält sich wie bisher", async () => {
   const a = await bootFs();
