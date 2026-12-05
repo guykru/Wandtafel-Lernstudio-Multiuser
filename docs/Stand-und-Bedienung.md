@@ -303,7 +303,7 @@ Einstellungen → «Daten und Technik» → «Verbrauch dieser App». Tabelle je
 
 - Version «Klar strukturiert» (Standard, für Lernende im Autismus-Spektrum) oder «Standard».
 - Bedienoberfläche Deutsch oder Englisch. Wer sie umstellt, stellt damit auch die Sprache neuer Lektionen um (seit PR 94); danach lässt sich diese getrennt wählen.
-- Designs: Automatisch (folgt dem System: Hell oder Kreidetafel), Kreidetafel, Schiefertafel, fleXunite (ohne Logo von fleXunite), Dunkel, Hell (Papier, dunkle Schrift, grüner Akzent).
+- Designs: Automatisch (folgt dem System: Hell oder Kreidetafel), Kreidetafel, Schiefertafel, fleXunite (ohne Logo von fleXunite), Dunkel und Hell (beide im Design «Klar»: viel Weissraum, Systemschrift, graue Flächen, weisse bzw. dunkelgraue Kästen mit weichem Schatten, runde Knöpfe, Blau als Akzent; seit PR 151).
 - Textgrösse (Einstellungen → Darstellung): Normal, Gross, Sehr gross. Wächst: Erklärtext, Reiter, Begriffe, Karteikarten, Info-Kasten. Tafel und Knöpfe bleiben.
 - «Ruhige Darstellung» schaltet alle Animationen ab.
 - Im Kontrastmodus des Systems zeigen die Symbolknöpfe ihren Text statt des Symbols.
