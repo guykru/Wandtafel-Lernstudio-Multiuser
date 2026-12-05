@@ -29,9 +29,10 @@ export function createUndoDelete({ h, bands, removeLesson, messageOf = () => "",
   }
   return {
     has: (id) => pending.has(id),
-    cancel(id) { const p = drop(id); if (!p) return false; timers.clear(p.timer); onChange(); return true; },
+    // Läuft das Löschen schon (busy), ist es zu spät: nichts melden, als bliebe die Lektion (Prüfung 5.12.2026 nachmittags)
+    cancel(id) { if (pending.get(id)?.busy) return false; const p = drop(id); if (!p) return false; timers.clear(p.timer); onChange(); return true; },
     // Alle vorgemerkten Lektionen bleiben (vor dem Einspielen einer Sicherung).
-    cancelAll() { const ids = [...pending.keys()]; for (const id of ids) { const p = drop(id); if (p) timers.clear(p.timer); } if (ids.length) onChange(); },
+    cancelAll() { const ids = [...pending.entries()].filter(([, p]) => !p.busy).map(([id]) => id); for (const id of ids) { const p = drop(id); if (p) timers.clear(p.timer); } if (ids.length) onChange(); },
     start(id, title) {
       if (pending.has(id)) return;
       const name = String(title ?? "Lektion");
