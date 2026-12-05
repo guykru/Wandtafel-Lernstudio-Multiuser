@@ -41,6 +41,8 @@ export function attachedText(labels, title) {
     ? `Die Antwort ist jetzt fester Teil der Lektion: Schritte ${labels.join(" und ")}, gleich nach Schritt ${after}. Du findest sie unter «Inhalt».`
     : `Die Antwort ist jetzt fester Teil der Lektion: Schritt ${labels[0]} «${title}», gleich nach Schritt ${after}. Du findest ihn unter «Inhalt».`;
 }
+// Während einer Unterlagen-Prüfung (verify) verschiebt keine Änderung die Schritte: ihre Ergebnisse nennen Schritte nach der jetzigen Zählung.
+export const VERIFY_BUSY = "Für diese Unterlage läuft eine Prüfung; ihre Ergebnisse gehören zu den jetzigen Schritten. Hänge die Antwort danach an oder speichere sie als Notiz.";
 export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null }) {
   const d = cur.draft;
   if (!d) return null;
@@ -50,7 +52,8 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
   const keep = h("button", { type: "button", class: "primary", "data-act": "branch-keep", text: "Als Abzweigung anhängen", onclick: async () => {
     if (keep.getAttribute("aria-disabled") === "true") return; // aria-disabled statt disabled: der Knopf behält den Fokus (Prüfung 5.12.2026 nachmittags)
     // Wartet eine Recherche, ersetzt der Task die ganze Lektion: die Abzweigung ginge verloren (wie beim Bild; Prüfung 16)
-    const wait = ctx.pendingFor?.(cur.id); if (wait && wait.type !== "check" && wait.type !== "verify") { say("Für diese Lektion läuft eine Recherche, sie ersetzt die Lektion. Speichere die Antwort stattdessen als Notiz."); return; }
+    const wait = ctx.pendingFor?.(cur.id); if (wait && wait.type !== "check") { say(wait.type === "verify" ? VERIFY_BUSY : "Für diese Lektion läuft eine Recherche, sie ersetzt die Lektion. Speichere die Antwort stattdessen als Notiz."); return; }
+    // Eine laufende Unterlagen-Prüfung liefert Schrittnummern nach der jetzigen Zählung: eine Abzweigung verschöbe sie (Prüfung 5.12. Abend, M2)
     keep.setAttribute("aria-disabled", "true"); cur.draft = null;
     // Solange gespeichert wird, gilt die Antwort als angehängt: «Verwerfen» und «Als Notiz speichern» sind gesperrt (Prüfung 13: sonst hiess es «verworfen», gespeichert war sie trotzdem).
     const others = [...keep.parentNode.querySelectorAll("button")].filter((b) => b !== keep && !b.disabled); for (const b of others) b.disabled = true;

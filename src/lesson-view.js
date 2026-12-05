@@ -17,7 +17,7 @@ import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } f
 import { notesPart } from "./notes-view.js";
 import { createTabs } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
 let offMenu = null, onResize = null, branchRun = null, liveView = null; // branchRun: Unterlektion, eine je Fenster, überlebt einen Neuaufbau (Prüfung 5.12. Nachmittag, Mittel 8)
 
@@ -293,6 +293,7 @@ export function showLesson(ctx) {
   // remap: alte → neue Nummer der Schritte dieser Ansicht; stored: dasselbe für den gespeicherten Fortschritt (bei einem Entwurf zählt die Ansicht schon mit den neuen Schritten).
   async function saveEdited(steps, startAt, remap = (i) => i, stored = remap) {
     if (cur.draft) throw { code: "draft", message: DRAFT_OPEN }; // «Anhängen» räumt den Entwurf vorher weg
+    if (pendingFor(cur.id)?.type === "verify" && [...Array(lesson.steps.length).keys()].some((k) => stored(k) !== k)) throw { code: "busy_verify", message: VERIFY_BUSY }; // Schritte verschieben sich: nicht während einer Unterlagen-Prüfung (M2)
     if (stale()) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." }; // andere Fassung als die hier gezeigte: nichts speichern (Markierungen, Schritt löschen, Bild)
     const moveOld = (list) => moveOutdated(list, stored), moveSup = (list) => moveSupports(list, stored), next = validateLesson({ ...lesson, steps, outdated: moveOld(lesson.outdated), sources: moveSup(lesson.sources) }).lesson; // veraltete Stellen wandern mit ihrem Schritt
     let full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
