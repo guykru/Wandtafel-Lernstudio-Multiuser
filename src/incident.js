@@ -40,7 +40,7 @@ export function buildIncidentPrompt({ lesson, language = "de", clear = false }) 
     ...(pr.pitfalls ?? []).map((p) => `Häufiger Fehler: ${flat(p.symptom)} – Ursache: ${flat(p.cause)} – Behebung: ${flat(p.fix)}`),
     ...(lesson.issues ?? []).map((x) => `Aktuelles Problem: ${flat(x.title)}: ${flat(x.text)}`),
     "Tafeln (Schritt, ids und Beschriftungen):",
-    ...boards(lesson).map(({ st, i, els }) => `Schritt ${i + 1} (${flat(st.title)}): ${els.filter((e) => e.type !== "arrow").map((e) => `${e.id} ${flat(e.type === "label" ? e.text : e.label)}`).join(", ")}${els.some((e) => e.type === "arrow") ? `; Pfeile: ${els.filter((e) => e.type === "arrow").map((e) => `${e.id} ${e.from}→${e.to}`).join(", ")}` : ""}`),
+    ...boards(lesson).map(({ st, i, els }) => `Schritt ${i + 1} (${flat(st.title)}): ${els.filter((e) => e.type !== "arrow").map((e) => `${flat(e.id)} ${flat(e.type === "label" ? e.text : e.label)}`).join(", ")}${els.some((e) => e.type === "arrow") ? `; Pfeile: ${els.filter((e) => e.type === "arrow").map((e) => `${flat(e.id)} ${flat(e.from)}→${flat(e.to)}`).join(", ")}` : ""}`),
     "LEKTION>>>",
     'Antworte nur mit JSON: { "step": 0, "situation": "…", "rounds": [ { "question": "…", "options": [ { "label": "…", "el": "id", "finding": "…", "verdict": "ok", "explain": "…" } ] } ], "cause": "…", "fix": "…" }',
     '- "step": Index (ab 0) der Tafel, an der sich der Fall zeigen lässt. "situation": die Lage in 1 bis 2 Sätzen, wie Benutzer sie melden (Symptom und seit wann), ohne die Ursache zu verraten.',

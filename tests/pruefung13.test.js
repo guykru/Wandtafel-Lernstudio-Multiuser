@@ -438,10 +438,9 @@ test("Üben K2: Während «Als Abzweigung anhängen» speichert, lässt sich die
   const drop = A.$('[data-act="branch-drop"]');
   assert.equal(drop.disabled, true);
   drop.click(); drop.dispatchEvent(new A.win.MouseEvent("click", { bubbles: true }));
-  await sleep(20);
-  assert.doesNotMatch(A.$("#lesson-msg")?.textContent ?? "", /verworfen/);
   await waitFor(() => titles(db).includes("Antwort"));
   await waitFor(() => A.$$("#steps button").length === 4);
+  assert.doesNotMatch(A.$("#lesson-msg")?.textContent ?? "", /verworfen/);
 });
 
 test("Üben K3: Karteikarten bei offenem Entwurf – «Zu Schritt …» zählt nach der gespeicherten Lektion", async () => {

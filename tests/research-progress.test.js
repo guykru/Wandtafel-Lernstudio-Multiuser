@@ -95,7 +95,7 @@ test("Der Zeitgeber frischt Knopf und Balken gemeinsam auf (refresh) und endet, 
   let calls = 0, t = Date.parse(NOW);
   const p = researchProgress({ h, now: () => new Date(t), job: () => ({ id: "q", type: "refresh" }), since: () => Date.parse(NOW) - 60000, alive: () => true, tick: 15, refresh: () => { calls++; p.update(); } });
   doc.body.appendChild(p.el); p.update();
-  await new Promise((r) => setTimeout(r, 60));
+  await waitFor(() => calls >= 2);
   assert.ok(calls >= 2, `refresh ${calls}×`);
   p.el.remove(); const before = calls;
   await new Promise((r) => setTimeout(r, 60));

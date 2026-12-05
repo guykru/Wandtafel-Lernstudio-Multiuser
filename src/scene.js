@@ -244,7 +244,10 @@ function placeArrowLabels(boxes, arrows) {
     const noBox = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !taken.some((t) => touches(r, t)); };
     const raw = boxes.filter((b) => b.type !== "group"), tight = (c) => { const r = labelRect(c, w); return r.x >= 0 && r.y >= 0 && r.x + r.w <= BOARD.w && r.y + r.h <= BOARD.h && !raw.some((t) => touches(r, t)) && !taken.slice(raw.length).some((t) => touches(r, t)); };
     const snug = [{ lx: mx, ly: Math.max(A.y + A.h, B.y + B.h) + 18, anchor: "middle" }, { lx: mx, ly: Math.min(A.y, B.y) - 6, anchor: "middle" }]; // dicht an den Kästen, in einer schmalen Lücke
-    const c = cands.find(ok) ?? cands.find(noBox) ?? snug.find(tight) ?? mid;
+    // Nie über den Rand (Prüfung 5.12.2026): auch die Grenzfälle «snug» und «mid» rücken waagrecht und senkrecht in die Tafel
+    const clampIn = (c0) => { const r = labelRect(c0, w), dx = r.x < 0 ? -r.x : r.x + r.w > BOARD.w ? BOARD.w - r.x - r.w : 0, dy = r.y < 0 ? -r.y : r.y + r.h > BOARD.h ? BOARD.h - r.y - r.h : 0;
+      return dx || dy ? { ...c0, lx: c0.lx + dx, ly: c0.ly + dy } : c0; };
+    const c = cands.find(ok) ?? cands.find(noBox) ?? cands.find(tight) ?? snug.map(clampIn).find(tight) ?? clampIn(mid);
     Object.assign(a, c);
     taken.push(labelRect(c, w));
   }

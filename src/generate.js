@@ -219,9 +219,10 @@ function readPart(reply) {
   let whole = reply?.truncated ? null : parseLessonText(reply?.text);
   // Manche Antworten packen die Lektion in ein weiteres Objekt.
   if (whole && !Array.isArray(whole.steps)) { const inner = Object.values(whole).find((v) => v && typeof v === "object" && Array.isArray(v.steps)); if (inner) whole = inner; }
-  if (whole) return { value: whole, cut: false, stepsClosed: true };
+  if (whole) return { value: whole, cut: false, stepsClosed: true, ...(Array.isArray(whole.steps) ? {} : { refused: true }) };
   const part = parsePartial(reply?.text);
-  return part ? { value: part, cut: true, stepsClosed: part.stepsClosed } : { value: {}, cut: true, stepsClosed: false };
+  // refused: vollständige Antwort ohne JSON (Absage) oder ein Objekt ohne Schritte. Die erste darf ein Ausrutscher sein (ein Versuch in Teilen), eine zweite beendet (Prüfung 5.12.2026)
+  return part ? { value: part, cut: true, stepsClosed: part.stepsClosed } : { value: {}, cut: true, stepsClosed: false, refused: !reply?.truncated };
 }
 
 // Text für die Anzeige beim Warten: welcher Schritt gerade entsteht, bei langen Lektionen mit dem Teil.
@@ -329,6 +330,7 @@ export async function generateQuick(sample, args) {
       one = readPart(await ask(sample, buildLessonPrompt({ ...a, part: 1 }), { onSteps: (n) => progress({ part: 1, of: null, steps: n }),
         onPartial: (text) => { const p = parsePartial(text); if (p) draft(p.steps, p, outlineIn(text) ?? []); } }));
     }
+    if (one.refused) throw { code: "failed", message: "" }; // zweite Absage (oder die erste bei einer langen Lektion): kein weiterer Teil (Prüfung 5.12.2026)
     const steps = Array.isArray(one.value.steps) ? one.value.steps.slice(0, MAX_STEPS) : [];
     const outline = (Array.isArray(one.value.outline) ? one.value.outline.filter((t) => typeof t === "string") : []).slice(0, MAX_STEPS);
     raw = { ...one.value, steps };

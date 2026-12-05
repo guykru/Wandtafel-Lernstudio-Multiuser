@@ -33,7 +33,7 @@ export function arrowBoxes(elements) {
     const strip = (p, q) => ({ x: Math.min(p.x, q.x) - 4, y: Math.min(p.y, q.y) - 4, w: Math.abs(q.x - p.x) + 8, h: Math.abs(q.y - p.y) + 8 });
     const n = a.qx === undefined ? 1 : 24, pts = Array.from({ length: n + 1 }, (_, i) => arrowPoint(a, i / n));
     const parts = pts.slice(1).map((q, i) => strip(pts[i], q));
-    if (a.label) { const w = String(a.label).length * 9 + 12, x = a.anchor === "start" ? a.lx - 6 : a.anchor === "end" ? a.lx - w + 6 : a.lx - w / 2; parts.push({ x, y: a.ly - 22, w, h: 28 }); } // wo die Beschriftung wirklich steht (scene.js, Teil 3)
+    if (a.label) { const w = String(a.label).slice(0, 24).length * 9 + 12, x = a.anchor === "start" ? a.lx - 6 : a.anchor === "end" ? a.lx - w + 6 : a.lx - w / 2; parts.push({ x, y: a.ly - 22, w, h: 28 }); } // wo die Beschriftung wirklich steht (scene.js, Teil 3)
     return [a.id, parts];
   }));
 }

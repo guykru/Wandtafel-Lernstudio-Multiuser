@@ -97,7 +97,8 @@ test("Schema: unmögliche und künftige Daten fallen weg, Zeitstempel und Jahres
 });
 test("«evtl. veraltet»: Grenzfälle festgehalten; nach einer Teil-Aktualisierung zählt deren Datum", () => {
   const o = { cloud: true, today: "2026-11-30" }; // seit Prüfung 10 gemessen an heute, nicht am Stand der Lektion
-  assert.doesNotMatch(sourceMeta({ date: "2025-11-01" }, o), /älter als 12 Monate/); // 12 Monate: noch nicht
+  assert.doesNotMatch(sourceMeta({ date: "2025-11-30" }, o), /älter als 12 Monate/); // genau 12 Monate: noch nicht (seit 5.12.2026 auf den Tag genau)
+  assert.match(sourceMeta({ date: "2025-11-01" }, o), /älter als 12 Monate/);
   assert.match(sourceMeta({ date: "2025-10-31" }, o), /älter als 12 Monate/);
   assert.doesNotMatch(sourceMeta({ date: "2026" }, o), /älter als 12 Monate/);        // nur Jahr: zählt als Januar
   assert.match(sourceMeta({ date: "2025" }, o), /älter als 12 Monate/);
