@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 2, PR 154). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: Vollbild-Hinweis, PR 155). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -388,3 +388,11 @@ In Claude Code: alle kleinen Befunde der vertieften Prüfung, je mit einem Test,
 **Unabhängiger Prüfer (Opus, Tafelbild im Chrome gemessen: 613 Szenen, keine Beschriftung ausserhalb, keine negativen Höhen):** 2 Nachbefunde mit Test behoben (queueText nie schreiben; alt gezählte Einträge nicht doppelt). Bewusst gelassen: Strg+Z in einem geleerten, wieder fokussierten Feld holt bei laufender Löschung die Lektion zurück statt des Feldtexts.
 
 Tests: zwei volle Läufe grün; Lint sauber; `src/app.js` 446 Zeilen. styles.css unverändert, keine neuen Berechtigungen.
+
+## Vollbild-Hinweis bei der Claude-Stimme (5.12.2026, PR 155)
+
+Guy (Edge): Das Vollbild der Lektion endete immer wieder von selbst. Protokoll: jedes Mal «von aussen beendet», ohne Taste, während die Claude-Stimme sprach; auf der Wandtafel hielt es. claude.ai beendet in der Einbettung das Browser-Vollbild, wenn die Claude-Stimme spricht; die App kann es nicht halten (die Escape-Sperre ist dort nicht erlaubt, Wiedereinschalten braucht einen Klick). Entscheid Guy: «F11 plus Hinweis in der App», Mockup mit beiden Tasten freigegeben (`/mnt/project-files/mockups/vollbild-hinweis/`).
+
+- Endet das Vollbild der Lektion ohne Taste, während die Claude-Stimme gewählt ist, steht einmal je Sitzung oben in der Lektion: «Das Vollbild wurde während der Claude-Stimme beendet; claude.ai erlaubt es hier nicht. Tipp: Das Vollbild des Browsers bleibt auch mit der Claude-Stimme – Windows: F11, macOS: Ctrl+Cmd+F. Die Ansicht der Lektion bleibt.» «Verstanden» schliesst ihn, der Fokus geht auf «Vollbild beenden». Englisch übersetzt, keine Bewegung.
+
+Tests: `tests/vollbild-hinweis.test.js`; zwei volle Läufe grün; Lint sauber; `src/app.js` 446 Zeilen. Task-Text und styles.css unverändert.
