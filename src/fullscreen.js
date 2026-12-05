@@ -40,11 +40,11 @@ export function createFullscreen(doc, { onExit = () => {}, onChange = () => {}, 
     if (!on) { try { kb.unlock?.(); } catch { /* nichts gesperrt */ } return; }
     Promise.resolve().then(() => kb.lock(["Escape"])).catch(() => say("Escape-Sperre nicht möglich: Escape beendet hier das Vollbild"));
   };
-  // Auslöser fürs Protokoll: die zuletzt in der Seite gedrückte Taste (kurz davor) oder ein verborgenes Fenster.
+  // Auslöser fürs Protokoll: Escape oder F11 kurz davor in der Seite (nur mit Escape-Sperre sieht die Seite Escape) oder ein verborgenes Fenster.
   let lastKey = null;
   doc.addEventListener("keydown", (ev) => { lastKey = { key: String(ev.key ?? ""), at: clock() }; }, true);
   const cause = () => {
-    if (lastKey && clock() - lastKey.at < 1500) return `Taste ${lastKey.key}`;
+    if (lastKey && ["Escape", "F11"].includes(lastKey.key) && clock() - lastKey.at < 500) return `Taste ${lastKey.key}`; // kurz davor (Chrome beendet beim Drücken); andere Tasten beenden das Vollbild nicht
     if (doc.visibilityState === "hidden") return "Fenster oder Tab verborgen";
     return "ohne Taste in der Seite: Escape im Browser, Browser-Menü oder Fensterwechsel";
   };
