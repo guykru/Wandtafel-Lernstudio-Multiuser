@@ -405,10 +405,10 @@ In Claude Code nach dem Bericht `pruefungen/pruefung-2026-12-05-abend.md` (Proje
 - **M1:** Der Vollbild-Hinweis zur Claude-Stimme erscheint nur noch, wenn die Claude-Stimme gerade spricht (oder vor höchstens 2 s gesprochen hat), nicht mehr bei pausierter oder stiller Stimme. Endet das Vollbild so (oder mit F11), bleiben Schnellsuche, Menü und Dialog offen.
 - **M2:** Während eine Unterlagen-Prüfung («Gründlich recherchieren» bzw. «Aktualisieren») wartet, lässt sich keine Abzweigung anhängen und keine Bearbeitung speichern, die Schritte verschiebt: «Für diese Unterlage läuft eine Prüfung; ihre Ergebnisse gehören zu den jetzigen Schritten. Hänge die Antwort danach an oder speichere sie als Notiz.»
 - **M3:** Eine eigene Änderung an einer Lektion mit einem kaputten Schritt verschiebt die Belege nicht mehr.
-- **M4:** Während Lektionen gelöscht werden, lässt sich keine Sicherung einlesen («Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.»).
+- **M4:** Während Lektionen gelöscht werden (auch solange ein hängendes Löschen nach dem Zeitlimit noch läuft), lässt sich keine Sicherung einlesen («Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.»).
 - **M5:** Eine PDF- oder Website-Lektion, die vor dem Aufräumen geöffnet und dann bearbeitet wird, bleibt eine PDF-/Website-Lektion.
 - **M6:** Eine Lektion aus «Gründlich recherchieren»/«Aktualisieren» des Tasks kann sich nicht als geprüfte eigene Unterlage ausgeben (Aufräumen auch für research/refresh).
-- **M7:** Wird nach dem Leeren dieselbe Task-ID wieder eingetragen, zeigt die App wieder den tatsächlichen Zeitplan des Tasks.
+- **M7:** Wird nach dem Leeren oder Wechseln dieselbe Task-ID wieder eingetragen, zeigt die App wieder den tatsächlichen Zeitplan des Tasks («Automatisch»), auch nach Neuladen und in einem zweiten Fenster (Merker `taskAutoLeft` in den Einstellungen, nicht in der Sicherung).
 - **M8:** Ein fehlerhafter Schritt legt im Modus «Lernen» Weiterlernen, Lernpfade und Fünf-Minuten-Runde nicht mehr lahm.
 - **M9:** Schnellsuche (Strg/Cmd+K) aus einer offenen Lektion: der Fokus landet auf der Wiedergabe der neuen Lektion.
 
@@ -430,7 +430,7 @@ In Claude Code nach dem Bericht `pruefungen/pruefung-2026-12-05-abend.md` (Proje
 - «Hinweis ausblenden» trifft bei verworfenen Einträgen den richtigen; ein leerer Eintrag in den veralteten Stellen blockiert kein Speichern mehr.
 - `downgraded` und das Video («watch») überleben eine zweite Prüfung und die Sicherung.
 - Eingelesene Aufträge tragen das Profil nach dem Einlesen.
-- Sperrliste (Entscheid Guy: nur falsch Gesperrtes): `survey.stackoverflow.co`, gross geschriebenes `HTTPS://` und Suchadressen mit `q=` werden nicht mehr gesperrt.
+- Sperrliste (Entscheid Guy: nur falsch Gesperrtes): `survey.stackoverflow.co`, gross geschriebenes `HTTPS://` und Suchseiten (`…/search?q=`) werden nicht mehr gesperrt; «Auf gut Glück» (`btnI`) bleibt gesperrt.
 
 **Ansichten und Englisch**
 - Fokus bleibt in Merkliste und Tipps, wenn die Wandtafel neu zeichnet, und auf «Mehr», wenn der Knopf im zugeklappten Menü liegt.
@@ -438,5 +438,7 @@ In Claude Code nach dem Bericht `pruefungen/pruefung-2026-12-05-abend.md` (Proje
 - Englisch: aria-label der Tafelbilder und «fehlt noch» übersetzt.
 - Tafelbild: Bei vielen sich kreuzenden Rahmen schrumpft kein Rahmen mehr unter 30 px; die Beschriftung weicht (nur Tooltip).
 - **Design «Klar»:** Eingabefelder und Auswahllisten haben einen feinen Rand in `--line`, auch «Länge» in «Neue Lektion» und die Auswahllisten im Menü «Mehr» (im Chrome gemessen, hell und dunkel; keine Übergänge).
+
+**Unabhängiger Prüfer (Opus):** 4 Nachbefunde, alle mit Test behoben: «Hinweis ausblenden» bei gleichlautenden Einträgen; M7 nach Neuladen; Auftrag blieb nach gescheitertem Aufräumen nicht stehen; Sperre fürs Einlesen fiel bei hängendem Löschen. Dazu: Suchseiten-Ausnahme enger (nur `…/search`, ohne `btnI`).
 
 **Offen (Entscheid Guy):** «Echt ansehen», der Link im Änderungsgrund und der Link einer veralteten Stelle laufen nicht durch die Sperrliste.

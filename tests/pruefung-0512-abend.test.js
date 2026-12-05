@@ -434,3 +434,64 @@ test("Klar (Entscheid Guy): Eingabefelder und Auswahllisten haben einen feinen R
   assert.doesNotMatch(rule, /transparent|transition/);
   assert.match(css, /data-theme="paper"\]\) #new-form > \.row > select \{ border: 1px solid var\(--line\)/, "Auswahl «Länge» in «Neue Lektion»");
 });
+
+// ---------- Nachbefunde des unabhängigen Prüfers ----------
+test("Prüfer 1: «Hinweis ausblenden» trifft bei zwei gleichlautenden Einträgen den angezeigten", async () => {
+  const { docLesson, NOW: N } = await import("./verify-helpers.js");
+  const { validateLesson } = await import("../src/schema.js");
+  const db = fakeDb(), store = createStore(db, { now: () => N });
+  const base = docLesson({ id: "d" });
+  const w = (i) => base.steps[i].lines[0].text.split(" ").slice(0, 2).join(" "), U = "https://learn.microsoft.com/a";
+  db.data.set("lessons/d", { ...base, outdated: [null, { step: 1, find: w(0), now: "Neu", note: "Umbenannt 2024.", url: U }, { step: 3, find: w(2), now: "Neu", note: "Umbenannt 2024.", url: U }] });
+  assert.equal(validateLesson(db.data.get("lessons/d")).lesson.outdated.length, 2);
+  assert.equal(await store.setOutdatedHidden("d", 1, true), true);
+  assert.deepEqual(db.data.get("lessons/d").outdated.map((x) => (x ? `${x.step}:${!!x.hidden}` : null)), [null, "1:false", "3:true"]);
+});
+test("Prüfer 3: pruneQueue behält den Auftrag, wenn das Aufräumen nicht gespeichert wurde", async () => {
+  const { sampleLesson } = await import("./helpers.js");
+  const db = fakeDb(), store = createStore(db, { now: () => new Date("2026-12-05T10:00:00Z") });
+  db.data.set("lessons/qp", { ...sampleLesson(), id: "qp", sourceType: "document", status: "researched", verifiedAt: "2026-12-01", sources: [{ title: "S", url: "https://learn.microsoft.com/a", kind: "vendor" }] });
+  db.data.set("queue/qp", { id: "qp", type: "pdf", status: "done" });
+  const doc0 = db.doc.bind(db);
+  db.doc = (p) => { const d = doc0(p); return p === "lessons/qp" ? { ...d, get: d.get.bind(d), set: d.set.bind(d), delete: d.delete.bind(d), update: () => Promise.reject(new Error("Schreibfehler")) } : d; };
+  await store.pruneQueue();
+  assert.equal(db.data.has("queue/qp"), true, "der Auftrag bleibt für den nächsten Versuch");
+});
+test("Prüfer 4: die Sperre fürs Einlesen bleibt, solange ein hängendes Löschen noch läuft", async () => {
+  const { createBulkDelete } = await import("../src/bulk-delete.js");
+  const win = makeDom('<!DOCTYPE html><body><div id="b"></div></body>'), doc = win.document;
+  const h = (tag, attrs = {}, ...kids) => { const e = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
+  let release; const hung = new Promise((r) => { release = r; }); let deleting = false;
+  const bulk = createBulkDelete({ h, box: doc.getElementById("b"), remove: (id) => (id === "x" ? hung : Promise.resolve()), onBusy: (on) => { deleting = on; },
+    limit: () => { let t; return Object.assign(new Promise((r) => { t = setTimeout(r, 20); }), { cancel: () => clearTimeout(t) }); } });
+  bulk.toggle("x");
+  doc.querySelector('[data-act="delete-picked"]').click(); await new Promise((r) => setTimeout(r, 15));
+  doc.querySelector('[data-act="delete-confirm"]').click();
+  await waitFor(() => /markiert/.test(doc.getElementById("b").textContent)); // das Zeitlimit ist abgelaufen, die Auswahl wieder da
+  assert.equal(deleting, true, "Löschen von x läuft noch");
+  release(); await waitFor(() => deleting === false);
+});
+test("Prüfer 2 (M7): dieselbe Task-ID nach Neuladen wieder eingetragen – sie läuft noch automatisch", async () => {
+  const { sampleLesson, startStepwise } = await import("./helpers.js");
+  const { fakeSample, noWait } = await import("./fakes.js");
+  const ID = "trig_01SsHqvTyHF6WwJgvdBoimss";
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true, queueTask: ID, taskAuto: true });
+  const mcp = { callTool: async () => ({ payload: {} }) };
+  const boot = async () => { const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>'); win.location.hash = "#profil";
+    await startStepwise(startApp, { claude: { use: async (n) => ({ db, sample: fakeSample([]), mcp })[n] ?? null }, document: win.document, now: () => new Date("2026-12-03T11:00:00Z"), wait: noWait });
+    const $ = (s) => win.document.querySelector(s); await waitFor(() => $("#set-queue-task"));
+    return { $, submit: () => $("#settings-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true })) }; };
+  const a = await boot();
+  a.$("#set-queue-task").value = ""; a.submit(); await waitFor(() => db.data.get("settings/main").taskAuto === false && db.data.get("settings/main").queueTask === "");
+  const b = await boot();
+  b.$("#set-queue-task").value = ID; b.submit();
+  await waitFor(() => db.data.get("settings/main").queueTask === ID);
+  await waitFor(() => db.data.get("settings/main").taskAuto === true);
+});
+test("Prüfer (Sperrliste): Sprung auf den ersten Treffer und Wurzel-Adressen mit q= bleiben gesperrt", async () => {
+  const { isProof } = await import("../src/schema.js");
+  for (const u of ["https://www.google.com/search?btnI=1&q=en.wikipedia.org/wiki/X", "https://duckduckgo.com/?q=!ducky+en.wikipedia.org/wiki/X", "https://example.com/?q=en.wikipedia.org/wiki/X"].concat([]))
+    assert.equal(isProof({ url: u }), false, u);
+  for (const u of ["https://learn.microsoft.com/en-us/search/?q=wikipedia.org", "https://docs.vendor.com/search?q=reddit.com"]) assert.equal(isProof({ url: u }), true, u);
+});

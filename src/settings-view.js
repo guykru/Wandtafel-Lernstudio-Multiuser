@@ -184,10 +184,10 @@ export async function showSettings(ctx) {
     if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
     const before = shown; shown = now;
     const oldTask = "queueTask" in patch && state.settings.taskAuto === true ? String(before.queueTask ?? "") : null;
-    if (oldTask !== null) { patch.taskAuto = false; if (oldTask) state.taskAutoLeft = oldTask; } // der neue Task läuft nur von Hand, bis er selbst umgestellt ist
-    const back = "queueTask" in patch && oldTask === null && !!patch.queueTask && patch.queueTask === state.taskAutoLeft; // derselbe Task wieder eingetragen: er läuft noch automatisch (Prüfung 5.12. Abend, M7)
-    if ("queueTask" in patch && oldTask === null) state.taskAutoLeft = back ? null : state.taskAutoLeft;
-    if (back) patch.taskAuto = true;
+    if (oldTask !== null) { patch.taskAuto = false; if (oldTask) patch.taskAutoLeft = oldTask; } // der neue Task läuft nur von Hand, bis er selbst umgestellt ist
+    // Derselbe Task wieder eingetragen: er läuft noch automatisch (Prüfung 5.12. Abend, M7). Der Merker steht in den Einstellungen: gilt auch nach Neuladen und in einem zweiten Fenster (Prüfer)
+    const back = "queueTask" in patch && oldTask === null && !!patch.queueTask && patch.queueTask === state.settings.taskAutoLeft;
+    if (back) { patch.taskAuto = true; patch.taskAutoLeft = ""; }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {

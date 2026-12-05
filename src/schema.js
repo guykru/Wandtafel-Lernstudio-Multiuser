@@ -67,7 +67,7 @@ function carried(url, asTexts = false) {
   for (const t of texts.slice(0, 1).concat(texts.slice(2))) {
     for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
     if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
-    const search = /(?:^|\/)search\/?$|^\/?$/i.test(t.split(/[?#]/)[0]); // Suchseite (…/search?q=, /?q=): q= ist die Suche, keine Umleitung (Prüfung 5.12. Abend)
+    const search = /(?:^|\/)search\/?$/i.test(t.split(/[?#]/)[0]) && !/[?&]btnI=/i.test(t); // Suchseite (…/search?q=): q= ist die Suche, keine Umleitung (Prüfung 5.12. Abend); «Auf gut Glück» (btnI) springt aber auf den Treffer (Prüfer)
     for (const m of t.matchAll(search ? /[?&](?:u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi : /[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
   }
   return hosts.map((x) => x.toLowerCase().replace(/^[^@]*@/, "").replace(/:\d+$/, "").replace(/\.+$/, "")).filter(Boolean);

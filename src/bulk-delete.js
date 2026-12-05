@@ -43,14 +43,14 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
           try { await Promise.race([job, timer.then(() => { throw { code: "timeout" }; })]); }
           catch (e) {
             // Wird der Auftrag später doch fertig, zieht die Anzeige nach; ein neuer Versuch wartet auf denselben Auftrag.
-            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { if (allBefore) { const before = allBefore; picked.clear(); for (const b of before) if (b !== id) picked.add(b); } const d = box.ownerDocument, had = box.contains(d.activeElement); draw(); after(); say("Eine Lektion, deren Löschen hing, ist jetzt gelöscht."); if (had && (!d.activeElement || d.activeElement === d.body)) returnFocus?.focus?.(); } }, () => { pending.delete(id); }); }
+            if (e?.code === "timeout" && !pending.has(id)) { pending.set(id, job); job.then(() => { pending.delete(id); picked.delete(id); if (!busy) { try { onBusy(pending.size > 0); } catch { /* nur Meldung */ } if (allBefore) { const before = allBefore; picked.clear(); for (const b of before) if (b !== id) picked.add(b); } const d = box.ownerDocument, had = box.contains(d.activeElement); draw(); after(); say("Eine Lektion, deren Löschen hing, ist jetzt gelöscht."); if (had && (!d.activeElement || d.activeElement === d.body)) returnFocus?.focus?.(); } }, () => { pending.delete(id); if (!busy) try { onBusy(pending.size > 0); } catch { /* nur Meldung */ } }); }
             throw e;
           } finally { timer.cancel?.(); }
           pending.delete(id); picked.delete(id); done++;
         } // limit: ein hängender Speicher blockiert nicht für immer
         say(many(done, "1 Lektion gelöscht.", "% Lektionen gelöscht."));
       } catch (e) { say([`${done} von ${n} gelöscht.`, messageOf(e)]); } // je Satz ein Stück: einzeln übersetzbar
-      finally { busy = false; try { onBusy(false); } catch { /* nur Meldung */ } draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
+      finally { busy = false; try { onBusy(pending.size > 0); /* ein hängendes Löschen läuft weiter: die Sperre bleibt (Prüfer) */ } catch { /* nur Meldung */ } draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
     });
     const what = all && n > 1 ? h("p", { text: `Alle ${n} Lektionen endgültig löschen? Das lässt sich nicht rückgängig machen.` }) : n === 1 ? h("p", { text: `«${titleOf(ids[0])}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` })
       : h("p", { text: `${n} Lektionen wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` });

@@ -9,7 +9,7 @@ import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "" };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
   purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
@@ -355,7 +355,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const mine = (await one("settings/main")) ?? {};
         const next = { ...DEFAULT_SETTINGS, ...mine };
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
-          if (["queueTask", "taskAuto", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
+          if (["queueTask", "taskAuto", "taskAutoLeft", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
           if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
           // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
@@ -693,7 +693,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
         // Website und PDF: die Art der Lektion hält die App fest, auch wenn der Task sie nicht angibt. Sonst gälte eine eigene Unterlage
         // als Claude-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026). Schon aufgeräumt (tidied): nichts mehr.
-        if (TIDY[q.type] && !q.tidied) await tidyTask(q);
+        if (TIDY[q.type] && !q.tidied && !(await tidyTask(q))) continue; // nicht gespeichert: der Auftrag bleibt für den nächsten Start (Prüfer)
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }
@@ -704,8 +704,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const l = await one(`lessons/${id}`);
       const list = Array.isArray(l?.outdated) ? l.outdated : [];
       // index zählt in der angezeigten (bereinigten) Liste: verworfene Einträge davor verschieben sie gegenüber der gespeicherten (Prüfung 5.12. Abend)
-      const shown = l ? validateLesson(l).lesson.outdated[index] : null, same = (x) => !!x && typeof x === "object" && x.url === shown.url && String(x.note ?? "").includes(shown.note) && String(x.find ?? "").includes(shown.find);
-      const at = shown ? list.findIndex(same) : -1;
+      // Jeder Roh-Eintrag trägt seine Nummer als Marke in der Adresse durch die Bereinigung: so zählt auch bei gleichlautenden Einträgen der angezeigte (Prüfer)
+      const marked = l ? { ...l, outdated: list.map((x, i) => (x && typeof x === "object" && typeof x.url === "string" ? { ...x, url: `${x.url}#~ot${i}` } : x)) } : null;
+      const shown = marked ? validateLesson(marked).lesson.outdated[index] : null, at = shown ? Number(/#~ot(\d+)$/.exec(shown.url)?.[1] ?? -1) : -1;
       if (at < 0) return false;
       const outdated = list.map((x, i) => { if (i !== at) return x; const { hidden: _, ...rest } = x; return hidden ? { ...rest, hidden: true } : rest; });
       await db.doc(`lessons/${id}`).update(clone({ outdated }));
