@@ -53,3 +53,11 @@ test("K4: saveEdit übernimmt confirmedAt und changedReason aus dem frisch geles
   assert.equal(l.confirmedAt, "2026-12-05");
   assert.deepEqual(l.changedReason, reason);
 });
+
+// ---------- K5: importAll begrenzt «seen» ----------
+test("K5: importAll übernimmt in «seen» nur Schritte, die es gibt, je einmal", async () => {
+  const db = fakeDb(), s = createStore(db, { now: () => new Date("2026-12-05T10:00:00Z") });
+  const seen = [0, 2, 2, 4, 5, 99, ...Array.from({ length: 3000 }, (_, i) => i + 1000)];
+  await s.importAll({ app: "wandtafel-lernstudio", lessons: [{ ...sampleLesson(), id: "l1" }], progress: [{ lessonId: "l1", seen }] });
+  assert.deepEqual(db.data.get("progress/l1").seen, [0, 2, 4]);
+});
