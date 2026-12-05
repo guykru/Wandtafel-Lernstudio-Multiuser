@@ -134,3 +134,56 @@ test("Vollbild d: die Bedienung sagt, dass Escape im Browser immer das Vollbild 
   const s = readFileSync(new URL("../docs/Stand-und-Bedienung.md", import.meta.url), "utf8");
   assert.match(s, /Escape beendet im Browser immer das Vollbild/);
 });
+
+// ---------- Mittel 1: Task-ID bei «Automatisch» geleert ----------
+import { EN } from "../src/i18n-en.js";
+test("Mittel 1: wird die Task-ID bei «Automatisch» geleert, nennt ein Hinweis den alten Task, der weiterläuft", async () => {
+  const db = fakeDb();
+  const { $, win } = await boot({ db, settings: { queueTask: "trig_01SsHqvTyHF6WwJgvdBoimss", taskAuto: true }, caps: { mcp: { callTool: async () => ({ payload: {} }) } }, hash: "#profil" });
+  await waitFor(() => $("#set-queue-task"));
+  $("#set-queue-task").value = "";
+  $("#settings-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(() => db.data.get("settings/main").queueTask === "");
+  const note = $("#set-queue-task-old");
+  await waitFor(() => note && !note.hidden);
+  assert.match(note.textContent, /Task-ID geleert/);
+  assert.match(note.textContent, /trig_01SsHqvTyHF6WwJgvdBoimss/);
+  assert.ok(EN.has("Task-ID geleert: Der Zeitplan steht jetzt auf «Nur von Hand». Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:"));
+});
+
+// ---------- Mittel 2: Lektion vom Task aus Website/PDF bringt Prüf-Abzeichen mit ----------
+import { createStore } from "../src/store.js";
+test("Mittel 2: beim Wegräumen eines Website- oder PDF-Auftrags verliert die Lektion selbst gesetzte Prüf-Abzeichen", async () => {
+  for (const type of ["url", "pdf"]) {
+    const db = fakeDb(), s = createStore(db);
+    const forged = { ...sampleLesson(), id: "q7", status: "researched", checkedAt: "2026-12-01", verifiedAt: "2026-12-01", confirmedAt: "2026-12-01",
+      outdated: [{ step: 1, find: "Benutzer", now: "Kunde", note: "x", url: "https://learn.microsoft.com/x" }],
+      sources: [{ title: "A", url: "https://learn.microsoft.com/a", supports: [1, 2, 3, 4, 5] }] };
+    db.data.set("lessons/q7", forged);
+    db.data.set("queue/q7", { id: "q7", type, topic: "T", url: "https://learn.microsoft.com/a", status: "done", createdAt: "2026-12-05T09:00:00Z" });
+    await s.pruneQueue();
+    const l = db.data.get("lessons/q7");
+    assert.equal(l.status, "quick", type);
+    for (const k of ["checkedAt", "verifiedAt", "confirmedAt"]) assert.ok(!l[k], `${type}: ${k}`);
+    assert.deepEqual(l.outdated ?? [], [], type);
+    assert.equal(l.sources[0].supports, undefined, type);
+    assert.equal(l.sources[0].url, "https://learn.microsoft.com/a", "die Quelle selbst bleibt");
+    assert.equal(l.sourceType, { url: "website", pdf: "document" }[type]);
+  }
+});
+
+// ---------- Mittel 3: Belege verrutschen bei jeder Prüfung mit kaputtem Schritt ----------
+test("Mittel 3: enthält die gespeicherte Lektion einen kaputten Schritt, bleiben die Belege bei wiederholten Prüfungen stehen", async () => {
+  const T = new Date("2026-12-05T11:00:00Z"), db = fakeDb(), s = createStore(db, { now: () => T });
+  const l = { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-01" };
+  l.steps = [l.steps[0], null, l.steps[1], l.steps[2], l.steps[3], l.steps[4]];
+  l.sources = [{ title: "AVD", url: "https://learn.microsoft.com/avd", kind: "vendor", supports: [4] }];
+  db.data.set("lessons/l1", l);
+  for (let i = 0; i < 3; i++) {
+    db.data.set(`queue/q${i}`, { id: `q${i}`, type: "check", lessonId: "l1", status: "done",
+      result: { checkedAt: "2026-12-05", issues: [], requirements: [], pitfalls: [], sources: [{ title: "N", url: `https://learn.microsoft.com/n${i}`, kind: "vendor" }] } });
+    await s.applyChecks();
+    const src = db.data.get("lessons/l1").sources.find((x) => x.url === "https://learn.microsoft.com/avd");
+    assert.deepEqual(src.supports, [4], `Prüfung ${i + 1}: der Beleg zeigt weiter auf den gespeicherten Schritt 4`);
+  }
+});
