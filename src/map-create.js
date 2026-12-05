@@ -8,15 +8,17 @@ import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
   const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue } = ctx;
   let creating = null; // die laufende Erstellung (ein eigenes Objekt je Aufruf): nur sie gibt das Formular wieder frei
+  let carry = { topic: "", text: "", error: false }; // Thema und letzte Meldung: für eine neu gezeichnete Wandtafel
   const spans = (list) => list.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })]); // je Satz ein Element
   async function createFromInput() {
     const p = parts();
     if (!p) return;
     if (creating) { p.msg.textContent = "Eine Lektion entsteht gerade. Einen Moment noch."; return; }
     // t: ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die englische Oberfläche jeden übersetzt)
-    const say = (t) => { if (Array.isArray(t)) p.msg.replaceChildren(...spans(t)); else p.msg.textContent = t; };
+    // Die Meldung geht an die gerade gezeigte Wandtafel; ist keine zu sehen, zeigt die nächste sie (Prüfung 5.12. Nachmittag, Mittel 7)
+    const say = (t) => { carry.text = t; const q = parts() ?? p; if (Array.isArray(t)) q.msg.replaceChildren(...spans(t)); else q.msg.textContent = t; };
     const me = {};
-    creating = me;
+    creating = me; carry = { topic: p.topic.value, text: "", error: false };
     try {
       const picked = Array.from(p.images?.files ?? []);
       if (picked.length && p.url.value.trim()) throw { code: "bad_files", message: "Bilder und eine Website-Adresse lassen sich nicht kombinieren. Leere eines der beiden Felder." };
@@ -102,7 +104,14 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         await openLesson(id, { play: true });
         if (result.incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
       } else if (parts()) refreshMap();
-    } catch (e) { say(messageOf(e)); } finally { if (creating === me) creating = null; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; } // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
+    } catch (e) { say(messageOf(e)); carry.error = !parts(); } finally { if (creating === me) creating = null; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; } // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
   }
+  // Neu gezeichnete Wandtafel: während des Erzeugens Thema und Stand wieder zeigen, danach einmal die verpasste Fehlermeldung.
+  createFromInput.restore = (q) => {
+    if (!q) return;
+    const show = (t) => { if (Array.isArray(t)) q.msg.replaceChildren(...spans(t)); else q.msg.textContent = t; };
+    if (creating) { if (!q.topic.value && carry.topic) q.topic.value = carry.topic; if (carry.text) show(carry.text); }
+    else if (carry.error) { carry.error = false; show(carry.text); }
+  };
   return createFromInput;
 }

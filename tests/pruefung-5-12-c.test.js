@@ -248,3 +248,26 @@ test("Mittel 6: «Überspringen» während des Speicherns einer Bewertung übers
   assert.match($("#round .meta").textContent, /Karte 2 von 3/, "Karte 2 ist zu sehen, nicht übersprungen");
   assert.match($("#round .round-big").textContent, /F2/);
 });
+
+// ---------- Mittel 7: Erzeugen läuft, Ansicht gewechselt ----------
+test("Mittel 7: wer während des Erzeugens weggeht, sieht beim Zurückkehren Thema und Stand, und eine Fehlermeldung geht nicht verloren", async () => {
+  let fail; const sample = async () => new Promise((_, rej) => { fail = () => rej({ code: "rate_limit", message: "Das Limit ist erreicht." }); });
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $("#new-topic"));
+  $("#new-topic").value = "Scaling Plan";
+  $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(() => fail);
+  win.location.hash = "#profil"; await waitFor(() => $("#settings-form"));
+  win.location.hash = "#karte"; await waitFor(() => $("#new-topic"));
+  assert.equal($("#new-topic").value, "Scaling Plan", "das Thema steht wieder im Feld");
+  assert.notEqual($("#new-msg").textContent, "", "der Stand ist zu sehen");
+  win.location.hash = "#profil"; await waitFor(() => $("#settings-form"));
+  fail(); await tick(20);
+  win.location.hash = "#karte"; await waitFor(() => $("#new-topic"));
+  await waitFor(() => /Limit|Kontingent|später/i.test($("#new-msg").textContent), { timeout: 1000 }).catch(() => {});
+  assert.ok($("#new-msg").textContent && !/Tafel wird vorbereitet|entsteht/.test($("#new-msg").textContent), `Fehlermeldung sichtbar: «${$("#new-msg").textContent}»`);
+});
