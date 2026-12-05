@@ -209,3 +209,26 @@ test("Klein: Vorlesen im einen Kartenkasten verstummt beim Aufdecken oder Blätt
   by("a", "Vorlesen").click(); by("b", "Weiter").click();
   assert.equal(speaking, false, "Vorlesen in der Wiederholung, Blättern unter «Alle Karten»");
 });
+
+// Klein (Runde): Kopf nach «Nochmals», gescheitertes Speichern, gesperrte Knöpfe beim Speichern.
+test("Klein: Runde – «Nochmals» zählt keine weitere Karte, gescheitertes Speichern zählt nicht als erledigt, Bewerten gesperrt", async () => {
+  const { showRound } = await import("../src/round.js");
+  const im = () => new Promise((r) => setImmediate(r));
+  const setup = (n, fail = false) => {
+    const win = makeDom('<!DOCTYPE html><body><div id="v"></div></body>'); const doc = win.document;
+    const h = (tag, attrs = {}, ...kids) => { const e = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v != null) e.setAttribute(k, v); } e.append(...kids.filter((x) => x != null && x !== "")); return e; };
+    const release = [];
+    const tasks = Array.from({ length: n }, (_, k) => ({ kind: "card", lessonId: "l1", title: "L", key: "c_0000000" + (k + 1), card: { front: { text: "F" + (k + 1) }, back: { text: "B" + (k + 1) } } }));
+    showRound({ h, view: doc.getElementById("v"), store: { rateCard: () => new Promise((res, rej) => { release.push(fail ? rej : res); }) }, now: () => new Date(0), doc }, tasks, { onExit() {} });
+    const $ = (q) => doc.querySelector(q);
+    return { $, rel: async () => { release.splice(0).forEach((r) => r(new Error("x"))); await im(); }, where: () => $("#round .meta").textContent, big: () => $("#round .round-big")?.textContent };
+  };
+  const a = setup(3); a.$('[data-act="round-start"]').click(); a.$('[data-act="round-flip"]').click(); a.$('[data-act="round-again"]').click();
+  assert.equal(a.$('[data-act="round-known"]').getAttribute("aria-disabled"), "true"); assert.equal(a.$('[data-act="round-again"]').getAttribute("aria-disabled"), "true");
+  await a.rel();
+  assert.match(a.where(), /^Karte 2 von 3/);
+  const b = setup(2, true); b.$('[data-act="round-start"]').click(); b.$('[data-act="round-flip"]').click(); b.$('[data-act="round-known"]').click(); await b.rel();
+  assert.match(b.$("#round .msg").textContent, /nicht gespeichert/);
+  b.$('[data-act="round-end"]').click();
+  assert.match(b.big(), /0 von 2 erledigt/);
+});
