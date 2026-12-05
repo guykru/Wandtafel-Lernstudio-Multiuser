@@ -357,3 +357,8 @@ test("12: die übrigen Knöpfe sperren sich beim Klick nicht mehr mit disabled",
   assert.doesNotMatch(src("renew-all.js"), /stopBtn\.disabled = true/);
   assert.doesNotMatch(src("map-view.js"), /moreTips\.disabled = true/);
 });
+test("10/12 Nachtrag: «Als Karteikarte merken» bei «Was wäre, wenn»: englische Karte mit “”, Knopf sperrt über aria-disabled", () => {
+  const src = readFileSync(new URL("../src/what-if.js", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /What if «/); assert.match(src, /What if “\$\{label\}” fails\?/);
+  assert.doesNotMatch(src, /card\.disabled = true/);
+});

@@ -128,8 +128,9 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
     const head = guessed ? (total ? `${got} von ${total} erkannt` : picked.size ? "Laut Claude ist kein anderer Kasten betroffen." : "Richtig: kein anderer Kasten ist betroffen.")
       : total ? `Betroffen: ${total} ${total === 1 ? "Kasten" : "Kästen"}` : "Kein anderer Kasten ist betroffen.";
     const card = ctx.changeExtras ? h("button", { type: "button", "data-act": "what-if-card", text: "Als Karteikarte merken", onclick: async () => {
-      card.disabled = true;
-      try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], languageOf(lesson) === "en" ? `What if «${label}» fails?` : `Was wäre, wenn «${label}» ausfällt?`, res.text)); card.textContent = "Karte gespeichert"; } catch (e) { card.disabled = false; out.textContent = messageOf(e); }
+      if (card.getAttribute("aria-disabled") === "true") return;
+      card.setAttribute("aria-disabled", "true"); // behält den Fokus
+      try { await ctx.changeExtras(cur.id, (x) => addCard(x, ctx.baseCardsOf?.(lesson) ?? [], languageOf(lesson) === "en" ? `What if “${label}” fails?` : `Was wäre, wenn «${label}» ausfällt?`, res.text)); card.textContent = "Karte gespeichert"; } catch (e) { card.setAttribute("aria-disabled", "false"); out.textContent = messageOf(e); }
     } }) : null;
     const out = h("p", { class: "msg", role: "status" });
     side.replaceChildren(...[h("p", { class: "hand", text: head }),
