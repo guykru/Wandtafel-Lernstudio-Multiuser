@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: dritte Prüfung vom 5.12.2026, PR 157). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: Sperrliste für weitere Links, PR 158). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -441,4 +441,14 @@ In Claude Code nach dem Bericht `pruefungen/pruefung-2026-12-05-abend.md` (Proje
 
 **Unabhängiger Prüfer (Opus):** 4 Nachbefunde, alle mit Test behoben: «Hinweis ausblenden» bei gleichlautenden Einträgen; M7 nach Neuladen; Auftrag blieb nach gescheitertem Aufräumen nicht stehen; Sperre fürs Einlesen fiel bei hängendem Löschen. Dazu: Suchseiten-Ausnahme enger (nur `…/search`, ohne `btnI`).
 
-**Offen (Entscheid Guy):** «Echt ansehen», der Link im Änderungsgrund und der Link einer veralteten Stelle laufen nicht durch die Sperrliste.
+**Offen (Entscheid Guy):** «Echt ansehen», der Link im Änderungsgrund und der Link einer veralteten Stelle laufen nicht durch die Sperrliste. Entschieden am 5.12.2026: ja, umgesetzt mit PR 158.
+
+## Sperrliste auch für «Echt ansehen», Änderungsgrund und veraltete Stellen (5.12.2026, PR 158)
+
+Entscheid Guy (5.12.2026, offener Punkt aus PR 157): Diese Links laufen jetzt durch dieselbe Sperrliste wie die Quellen (Wikipedia, Reddit, Stack Overflow / Stack Exchange, Quora samt Kopien und Umleitungen).
+
+- **«Echt ansehen»:** Ein Link auf eine gesperrte Seite fällt weg.
+- **Änderungsgrund** («Neu geschrieben am …»): Der Text bleibt, der Link auf eine gesperrte Seite fällt weg.
+- **Veraltete Stelle** (Prüfung einer Unterlage): Ein Hinweis, den nur eine gesperrte Seite belegt, fällt weg. «Hinweis ausblenden» trifft weiter den angezeigten.
+
+Tests: `tests/sperrliste-links.test.js`. Task-Text und styles.css unverändert.

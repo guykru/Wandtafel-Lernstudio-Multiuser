@@ -327,7 +327,7 @@ export const cleanTerms = (list) => { const seen = new Set(), out = [];
   for (const t of arr(list)) { if (termProblem(t)) continue; const s = normTerm(t), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
   return out; };
 // Form der veralteten Stellen an der Lektion (die Prüfung gegen Schritte und Quellen macht verify.js beim Übernehmen).
-const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && str(x.note).trim() && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000).slice(0, 12)
+const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && str(x.note).trim() && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000 && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 12)
   .map((x) => ({ step: x.step, find: plain(str(x.find)).trim().slice(0, 200), now: plain(str(x.now)).trim().slice(0, 200), note: plain(str(x.note)).trim().slice(0, 500), ...(typeof x.element === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.element) ? { element: x.element } : {}), url: x.url, ...(x.hidden === true ? { hidden: true } : {}) }));
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 // Auch auf ungeprüften Lektionen (Sicherung, Löschen): nur Kennungen, die cleanImage erlaubt (Sicherheit, Prüfung 7: kein "../../x?a=1")
@@ -458,7 +458,7 @@ function sourceDate(d, asOf) {
 const reasonLine = (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""); // ohne Steuer- und Richtungszeichen (Prüfer, Befund 6)
 export function cleanReason(x, asOf) {
   if (!isObj(x) || !realDay(x.at) || !asOf || x.asOf !== asOf) return null;
-  const changed = arr(x.changed).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
+  const changed = arr(x.changed).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) && !blockedSource(c.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */ ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
     .filter((c) => c.claim || c.finding).slice(0, 5);
   return changed.length ? { at: x.at, asOf, changed } : null;
 }
@@ -548,7 +548,7 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url)).slice(0, 3)
+    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
