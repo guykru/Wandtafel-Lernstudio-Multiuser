@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1, PR 152). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 5.12.2026 (zuletzt: vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 2, PR 154). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
@@ -359,3 +359,32 @@ Wunsch Guy: ein Design nach Art der Apple-Website (Stil aufgegriffen, nichts kop
 Tests: `tests/design-klar.test.js` (vorher rot): Tokens, Kontrast mindestens 4,5:1 für Schrift und Akzent auf allen Flächen, Kreidetafel unverändert, Nachbefunde. Volle Suite 2204 grün (nach Rebase auf PR 152); Lint sauber. Im echten Chrome nachgemessen (Landkarte, Lektion, Einstellungen; 1200 und 390 px; hell und dunkel; Schiefertafel unverändert): kein Überlauf.
 
 Unabhängiger Prüfer (Opus): 5 Nachbefunde mit Test behoben (Zustände der Kartenpunkte Treffer, gewählt und Aufräumen; klebende Leiste verdeckte das Sprungmenü der Einstellungen; Abzeichen «veraltet» bekam den Kastenstil; Umrandung «Schnellversion» zu blass; Halo der Mini-Tafeln).
+
+## Vertiefte Prüfung vom 5.12.2026 (Nachmittag), Paket 2: kleine Befunde (5.12.2026, PR 154)
+
+In Claude Code: alle kleinen Befunde der vertieften Prüfung, je mit einem Test, der zuerst rot war (`tests/pruefung-5-12-d.test.js`, `tests/pruefung-5-12-e.test.js`).
+
+**Daten, Schema, Task**
+- Veraltete Stellen (`outdated`) wandern mit, wenn ein kaputter Schritt wegfällt; Stellen zu Schritten, die es nicht gibt, fallen weg.
+- «check» belegt nie Schritte, auch nicht bei einer eigenen Unterlage. Eine Modell-Antwort kann keinen Schritt als Abzweigung markieren.
+- Bearbeiten verliert «unverändert bestätigt» und den Grund einer Neufassung nicht mehr im Wettlauf. Einlesen einer Sicherung begrenzt «gesehen» auf vorhandene Schritte.
+- «Neu erzeugen» fehlt bei Lektionen mit Abzweigungen (wie bei eigenen Bildern).
+- Verbrauchsanzeige: zählt jeden Lauf genau einmal, auch gescheiterte und zweite Läufe nach «Nochmals versuchen».
+- Geht die Geräteuhr mehr als 15 Minuten nach, meldet «Jetzt abarbeiten» keinen Stillstand mehr.
+- Zeitplan umstellen liest die Task-ID frisch.
+- «www.beispiel.ch» allein im Themenfeld gilt als Website (https:// ergänzt). Thema und Titel gehen höchstens mit 200 Zeichen an Claude.
+- **Task-Text** (neu, nichts gelockert): queueText nur zum eigenen Eintrag lesen und löschen, nie schreiben; der Schutz eigener Bilder und Abzweigungen gilt auch für «research» ohne lessonId; research, refresh und check nie auf eine eigene Unterlage (dafür gibt es «verify»).
+
+**Bedienung, Stimme, Barrierefreiheit**
+- «Rückgängig» meldet nicht mehr «bleibt», wenn das Löschen schon läuft.
+- Fünf-Minuten-Runde: «N von M erledigt» zählt Aufgaben, nicht Handlungen.
+- Eingebaute Stimme: Bleibt das Satzende aus, geht es nach erwarteter Dauer × 1,5 + 4 s weiter (vorher bis 70 s).
+- Das Mikrofon bei «Tafel erklären» hält die Wiedergabe an. «Vorlesen» einer Karte verstummt beim Umdrehen, Bewerten und Blättern. Eine nicht mehr vorhandene Lektion zu öffnen hält die laufende an.
+- Fokus bleibt: Warteschlange «Nochmals versuchen»/«Entfernen», «Auswahl aufheben», Doppelklick auf «Neue Lektion», «Jetzt abarbeiten» im kompakten Kopf. Sieben Knöpfe sperren mit aria-disabled statt disabled (Fokus bleibt auf dem Knopf).
+- Nach dem Löschen der letzten Lektion mit Entf holt Strg+Z sie auch dann zurück, wenn der Fokus im (leeren, unberührten) Themenfeld steht.
+- Tafelbild: 4–5 gleich grosse verschachtelte Rahmen quetschen keine Kästen mehr (Kästen mindestens 30 px, Symbole 50 px); innere Rahmen, für deren Titel kein Platz ist, zeigen ihn nur im Tooltip (Vorleseprogramme nennen ihn weiterhin). Symbole werden nie gespiegelt; kein Rahmentitel ausserhalb seines Rahmens.
+- Englisch: «– aus Website», Anführungszeichen im Rückgängig-Hinweis und «Was wäre, wenn» übersetzt. Element-ids mit Anführungszeichen werfen keinen Fehler mehr.
+
+**Unabhängiger Prüfer (Opus, Tafelbild im Chrome gemessen: 613 Szenen, keine Beschriftung ausserhalb, keine negativen Höhen):** 2 Nachbefunde mit Test behoben (queueText nie schreiben; alt gezählte Einträge nicht doppelt). Bewusst gelassen: Strg+Z in einem geleerten, wieder fokussierten Feld holt bei laufender Löschung die Lektion zurück statt des Feldtexts.
+
+Tests: zwei volle Läufe grün; Lint sauber; `src/app.js` 446 Zeilen. styles.css unverändert, keine neuen Berechtigungen.
