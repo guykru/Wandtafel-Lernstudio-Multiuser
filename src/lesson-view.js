@@ -120,7 +120,7 @@ export function showLesson(ctx) {
   const overviewBtn = h("button", { type: "button", "data-act": "overview", "aria-pressed": "false", text: "Gesamtbild zeigen", onclick: () => {
     if (overviewBox.firstChild) { overviewBox.replaceChildren(); overviewBtn.setAttribute("aria-pressed", "false"); overviewBtn.textContent = "Gesamtbild zeigen"; return; }
     const first = lesson.steps.findIndex((st) => !st.image);
-    const mini = doc.createElementNS(SVG_NS, "svg"); mini.setAttribute("class", "board mini"); mini.setAttribute("role", "img"); mini.setAttribute("aria-label", "Gesamtbild der Lektion"); mini.setAttribute("translate", "no");
+    const mini = doc.createElementNS(SVG_NS, "svg"); mini.setAttribute("class", "board mini"); mini.setAttribute("role", "img"); mini.setAttribute("aria-label", "Gesamtbild der Lektion"); mini.setAttribute("data-ui-label", ""); mini.setAttribute("translate", "no");
     renderScene(mini, sceneOf(lesson, first)); revealAll(mini); settle(mini, lesson, first);
     overviewBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "meta", text: `Gesamtbild aus Schritt ${stepLabel(lesson, first)}: ${lesson.steps[first].title}` }), mini));
     overviewBtn.setAttribute("aria-pressed", "true"); overviewBtn.textContent = "Gesamtbild ausblenden";

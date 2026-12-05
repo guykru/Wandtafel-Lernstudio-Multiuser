@@ -38,7 +38,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       say("");
       let drawing = null;
       if (answer.scene) { // die Antwort als kleines Tafelbild
-        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort"); drawing.setAttribute("translate", "no");
+        drawing = doc.createElementNS(SVG_NS, "svg"); drawing.setAttribute("class", "board mini"); drawing.setAttribute("role", "img"); drawing.setAttribute("aria-label", "Skizze zur Antwort"); drawing.setAttribute("data-ui-label", ""); drawing.setAttribute("translate", "no");
         renderScene(drawing, answer.scene); revealAll(drawing);
         const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
         drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);

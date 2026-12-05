@@ -42,8 +42,10 @@ export function createTranslator(root, dict = new Map(), patterns = []) {
     texts.set(n, { de: n.nodeValue, en });
     n.nodeValue = en;
   }
+  // data-ui-label: das aria-label ist Bedienung, auch auf einem Element mit translate="no" (Tafelbilder; Prüfung 5.12. Abend)
+  const uiLabel = (el, name) => name === "aria-label" && !!el?.hasAttribute?.("data-ui-label") && !skipped(el.parentElement);
   function attr(el, name) {
-    if (skipped(el) || !el.hasAttribute(name)) return;
+    if ((skipped(el) && !uiLabel(el, name)) || !el.hasAttribute(name)) return;
     const value = el.getAttribute(name);
     const known = attrs.get(el)?.get(name);
     if (known && value === known.en) return;
@@ -55,7 +57,8 @@ export function createTranslator(root, dict = new Map(), patterns = []) {
   }
   function walk(node) {
     if (node.nodeType === 3) { textNode(node); return; }
-    if (node.nodeType !== 1 || node.getAttribute("translate") === "no") return;
+    if (node.nodeType !== 1) return;
+    if (node.getAttribute("translate") === "no") { if (uiLabel(node, "aria-label")) attr(node, "aria-label"); return; }
     for (const a of ATTRS) attr(node, a);
     for (const c of [...node.childNodes]) walk(c);
   }

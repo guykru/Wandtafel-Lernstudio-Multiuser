@@ -396,3 +396,19 @@ test("Klein: Neuaufbau mit Fokus im Menü «Mehr» – der Fokus kommt auf den K
   win.location.hash = "#constructor"; await tick(60);
   assert.ok($("svg.map"), "die Wandtafel statt «Lade …»");
 });
+
+// Klein (Englisch): drei aria-label von Tafelbildern und «fehlt noch» blieben deutsch; neue Texte dieses Pakets sind übersetzt.
+test("Klein: Englisch – aria-label der Tafelbilder und «fehlt noch» übersetzt, neue Texte im Wörterbuch", async () => {
+  const { createTranslator } = await import("../src/i18n.js");
+  const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
+  const { VERIFY_BUSY } = await import("../src/branch-view.js");
+  const win = makeDom('<!DOCTYPE html><body><div id="r"></div></body>'); const doc = win.document, root = doc.getElementById("r");
+  const tr = createTranslator(root, EN, EN_PATTERNS); tr.start?.(); tr.set?.(true); tr.enable?.(true);
+  const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Gesamtbild der Lektion"); svg.setAttribute("translate", "no"); svg.setAttribute("data-ui-label", "");
+  const t = doc.createElementNS("http://www.w3.org/2000/svg", "text"); t.textContent = "Host Pool"; svg.appendChild(t);
+  const li = doc.createElement("li"); const nm = doc.createElement("span"); nm.setAttribute("translate", "no"); nm.textContent = "! A → B: "; const fm = doc.createElement("span"); fm.textContent = "fehlt noch"; li.append(nm, fm);
+  root.append(svg, li); await tick(20);
+  assert.equal(svg.getAttribute("aria-label"), "Overview of the lesson"); assert.equal(t.textContent, "Host Pool", "Inhalt bleibt");
+  assert.equal(fm.textContent, "still missing"); assert.equal(nm.textContent, "! A → B: ");
+  for (const k of [VERIFY_BUSY, "Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.", "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig.", "Tafelbild der Lektion", "Skizze zur Antwort", "Nochmals"]) assert.ok(EN.has(k), k);
+});
