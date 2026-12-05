@@ -44,6 +44,7 @@ export const blockedSource = (url) => {
         : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] : null; // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
   if (MIRROR_LABEL.test(host)) return true;
+  if (host.split(".").slice(0, -1).some((lbl) => BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"); return lbl === t || lbl.endsWith(`-${t}`); }))) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
   const [path, own, ...more] = carried(url, true);
   if (MENTION.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
   if (READERS.includes(host.replace(/^www\./, "")) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host)) if ([path, ...more].some((t) => MENTION.test(t))) return true; // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://

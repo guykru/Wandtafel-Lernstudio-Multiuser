@@ -358,3 +358,74 @@ test("Mittel 12: wird während der Verzögerung angehalten, beginnt die Claude-S
   assert.equal(tts.calls.length, 1, "nur der erste Satz");
   v.resume(); await waitFor(() => tts.calls.length === 2);
 });
+
+// ---------- Nachprüfung (unabhängiger Prüfer) ----------
+test("Prüfer 1: Website/PDF wird schon in der Sitzung aufgeräumt; eine spätere echte Prüfung übersteht den nächsten Start", async () => {
+  const T = new Date("2026-12-05T11:00:00Z"), db = fakeDb(), s = createStore(db, { now: () => T });
+  db.data.set("lessons/p1", { ...sampleLesson(), id: "p1", sourceType: "claude", status: "quick", verifiedAt: "2026-12-01", outdated: [{ step: 1, find: "Benutzer", now: "x", note: "x", url: "https://learn.microsoft.com/x" }] });
+  db.data.set("queue/p1", { id: "p1", type: "pdf", topic: "Handbuch", status: "done", createdAt: "2026-12-05T09:00:00Z" });
+  await s.tidyTaskLessons([db.data.get("queue/p1")]);
+  let l = db.data.get("lessons/p1");
+  assert.equal(l.sourceType, "document"); assert.ok(!l.verifiedAt); assert.deepEqual(l.outdated, []);
+  assert.equal(db.data.get("queue/p1").tidied, true);
+  // echte Prüfung in derselben Sitzung
+  db.data.set("queue/v1", { id: "v1", type: "verify", lessonId: "p1", terms: ["Azure Virtual Desktop"], status: "done",
+    result: { checkedAt: "2026-12-05", outdated: [], issues: [], requirements: [], pitfalls: [], sources: [{ title: "AVD", url: "https://learn.microsoft.com/avd", kind: "vendor", supports: [1, 2] }] } });
+  await s.applyChecks();
+  assert.equal(db.data.get("lessons/p1").verifiedAt, "2026-12-05");
+  await s.pruneQueue(); // nächster Start
+  l = db.data.get("lessons/p1");
+  assert.equal(l.verifiedAt, "2026-12-05", "das Abzeichen der echten Prüfung bleibt");
+  assert.deepEqual(l.sources.find((x) => x.url === "https://learn.microsoft.com/avd").supports, [1, 2]);
+  assert.equal(db.data.get("queue/p1"), undefined, "der Auftrag ist weggeräumt");
+});
+test("Prüfer 1: die App räumt einen erledigten Website-Auftrag auf, sobald er in der Warteschlange erscheint", async () => {
+  const db = fakeDb();
+  const { $ } = await boot({ db });
+  await waitFor(() => $("#new-topic"));
+  db.data.set("lessons/w1", { ...sampleLesson(), id: "w1", status: "researched", checkedAt: "2026-12-01" });
+  await db.doc("queue/w1").set({ id: "w1", type: "url", topic: "W", url: "https://learn.microsoft.com/w", status: "done", createdAt: "2026-12-05T09:00:00Z" });
+  await waitFor(() => db.data.get("queue/w1")?.tidied === true);
+  const l = db.data.get("lessons/w1");
+  assert.equal(l.status, "quick"); assert.ok(!l.checkedAt); assert.equal(l.sourceType, "website");
+});
+test("Prüfer 2: gelingt das Erzeugen nach einem Ansichtswechsel, bleiben Thema und «wird vorbereitet» nicht stehen", async () => {
+  let ok; const sample = async () => new Promise((r) => { ok = () => r({ text: JSON.stringify(sampleLesson()) }); });
+  const db = fakeDb(); db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $("#new-topic"));
+  $("#new-topic").value = "Scaling Plan";
+  $("#new-form").dispatchEvent(new win.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(() => ok);
+  win.location.hash = "#profil"; await waitFor(() => $("#settings-form"));
+  win.location.hash = "#karte"; await waitFor(() => $("#new-topic"));
+  assert.equal($("#new-topic").value, "Scaling Plan");
+  ok(); await waitFor(() => db.data.get("lessons") || [...db.data.keys()].some((k) => k.startsWith("lessons/"))); await tick(50);
+  assert.equal(win.location.hash, "#karte", "bleibt auf der Wandtafel");
+  assert.equal($("#new-topic").value, "", "Thema weg");
+  assert.ok(!/vorbereitet/.test($("#new-msg").textContent), `Meldung weg: «${$("#new-msg").textContent}»`);
+});
+test("Prüfer 3: gelingt «Begriff vertiefen» nach einem Neuaufbau der Lektion, öffnet sich die Unterlektion", async () => {
+  let ok; const sub = { ...sampleLesson(), title: "Scaling Plan" };
+  const sample = async () => new Promise((r) => { ok = () => r({ text: JSON.stringify(sub) }); });
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { voice: "off", autoPlay: false, autoChosen: true });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startStepwise(rawApp, { claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s), chip = () => [...win.document.querySelectorAll("button.chip")].find((b) => b.textContent === "Scaling Plan");
+  await openL1($, win);
+  chip().click(); await waitFor(() => ok);
+  win.location.hash = "#karte"; await waitFor(() => $("#new-topic"));
+  await openL1($, win);
+  ok();
+  await waitFor(() => /Scaling Plan/.test($(".frame h2, .frame .head")?.textContent ?? ""), { timeout: 2000 }).catch(() => {});
+  assert.ok(!/wird vorbereitet/.test($("#lesson-msg")?.textContent ?? ""), "keine hängende Meldung");
+  assert.match($(".frame")?.textContent ?? "", /Scaling Plan/);
+  assert.notEqual(win.document.querySelector(".frame h2")?.textContent, "Azure Virtual Desktop", "die Unterlektion ist offen");
+});
+test("Prüfer 4: EZproxy in der Bindestrich-Form zählt nicht als Beleg", () => {
+  for (const u of ["https://en-wikipedia-org.ezproxy.uni.edu/wiki/X", "https://en.wikipedia-org.ezproxy.uni.edu/wiki/X", "https://www-reddit-com.proxy.lib.example.edu/r/x"]) assert.equal(isProof({ url: u }), false, u);
+  assert.equal(isProof({ url: "https://learn-microsoft-com.ezproxy.uni.edu/x" }), true);
+});

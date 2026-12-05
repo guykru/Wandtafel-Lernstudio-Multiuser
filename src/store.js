@@ -155,6 +155,16 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     if (c && JSON.stringify(l.changedReason ?? null) !== JSON.stringify(c)) { try { await db.doc(`lessons/${q.lessonId}`).update(clone({ changedReason: c })); } catch (e) { if (!gone(e)) throw e; } }
     await db.doc(`queue/${q.id}`).delete().catch(() => {}); // nur einmal: sonst hinge er an einer späteren Fassung oder wechselte mit einem zweiten Grund ab (Prüfer, Befund 3)
   };
+  // Website und PDF: sobald der Auftrag erledigt ist (einmal, Marke tidied), Art festhalten und Prüf-Abzeichen entfernen, die die Lektion
+  // selbst mitbringt – eingeschleuster Text könnte sie setzen. Spätere echte Prüfungen bleiben so unberührt (Prüfung 5.12. Nachmittag, Mittel 2, Prüfer).
+  const tidyTask = async (q) => {
+    const kind = { pdf: "document", url: "website" }[q?.type];
+    if (!kind || q.status !== "done" || q.tidied || typeof q.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.id)) return false;
+    const l = await one(`lessons/${q.id}`).catch(() => null);
+    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${q.id}`).update(clone(fix)).catch(() => {}); }
+    await db.doc(`queue/${q.id}`).update({ tidied: true }).catch(() => {});
+    return true;
+  };
   const pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); // kurz und begrenzt (nicht unref: sonst endete ein Warten unter Node nie)
   // Sperre mit Zeitlimit (Nachprüfung 7): hängt acquire, geht es nach rund 2,5 s ohne Sperre weiter, statt alle Schreibvorgänge der Lektion aufzuhalten;
   // danach wird acquire 30 s lang nicht mehr gefragt (sonst wartete jedes weitere Schreiben wieder so lange).
@@ -640,6 +650,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (let i = 0; i < parts; i++) await db.doc(`queueText/${id}_${i}`).delete();
       await db.doc(`queue/${id}`).delete();
     },
+    // Während der Sitzung (watchQueue): erledigte Website- und PDF-Aufträge gleich aufräumen, nicht erst beim nächsten Start.
+    async tidyTaskLessons(list) { if (!ready) return; for (const q of Array.isArray(list) ? list : []) await tidyTask(q); },
     async retryQueue(id) {
       if (!ready) NO_DB();
       const q = await one(`queue/${id}`);
@@ -662,10 +674,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (const q of list) await keepReason(q); // der Grund einer Neufassung geht mit dem Eintrag nicht verloren (Punkt 1)
       for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
         // Website und PDF: die Art der Lektion hält die App fest, auch wenn der Task sie nicht angibt. Sonst gälte eine eigene Unterlage
-        // als Claude-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026).
+        // als Claude-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026). Schon aufgeräumt (tidied): nichts mehr.
         const kind = { pdf: "document", url: "website" }[q.type];
-        // Prüf-Abzeichen bringt eine Lektion aus Website oder PDF nie selbst mit: eingeschleuster Text könnte sie setzen (Prüfung 5.12. Nachmittag, Mittel 2).
-        if (kind && typeof q.id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.id)) { const l = await one(`lessons/${q.id}`).catch(() => null); if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${q.id}`).update(clone(fix)).catch(() => {}); } }
+        if (kind && !q.tidied) await tidyTask(q);
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();
       }

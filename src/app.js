@@ -243,7 +243,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
   const session = (() => { try { return win.sessionStorage; } catch { return null; } })(); const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: session, every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
-  const fullscreen = createFullscreen(doc, { storage: session, log: (t) => jumps.event(t), onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: (why) => { jumps.event(`Browser-Vollbild von aussen beendet (${why})`); closeEscapables(doc, { quick, closeIntro: () => infoBtn.click() }); } }); nav.appendChild(fullscreen.button(h)); // die Vollbild-Ansicht der Lektion bleibt stehen (Prüfung 5.12. Nachmittag)
+  const fullscreen = createFullscreen(doc, { storage: session, log: (t) => jumps.event(t), onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: (why) => { jumps.event(`Browser-Vollbild von aussen beendet (${why})`); if (doc.visibilityState !== "hidden") closeEscapables(doc, { quick, closeIntro: () => infoBtn.click() }); } }); nav.appendChild(fullscreen.button(h)); // die Vollbild-Ansicht der Lektion bleibt stehen (Prüfung 5.12. Nachmittag)
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
@@ -433,7 +433,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function watchFailed() { if (watchWarned) return; watchWarned = true; bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." })); }
   store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove() }), watchFailed);
   store.watchQueue((list) => {
-    state.queue = list; usage.recordQueue(list); // Verbrauchsanzeige: erledigte Aufträge des Recherche-Tasks
+    state.queue = list; usage.recordQueue(list); if (list.some((q) => q.status === "done" && ["url", "pdf"].includes(q.type) && !q.tidied)) store.tidyTaskLessons(list).catch(() => {}); // Verbrauchsanzeige; Website/PDF gleich aufräumen (Mittel 2)
     if (list.some((q) => q.status === "done" && (["check", "verify"].includes(q.type) || (q.type === "refresh" && q.result)))) store.applyChecks().catch(() => {});
     mapView.refreshQueue();
     drain.update();

@@ -409,7 +409,7 @@ export function showLesson(ctx) {
         const known = [...state.local.values()].find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key);
         targetId = known ? known.id : await keepLesson(await make());
       }
-      if (onLesson(cur)) await openLesson(targetId, { play: true, flash: partial ? INCOMPLETE : "" });
+      if (onLesson(cur) || seen()) await openLesson(targetId, { play: true, flash: partial ? INCOMPLETE : "" }); // auch nach einem Neuaufbau derselben Lektion (Prüfer)
       return true;
     } catch (e) { out(messageOf(e)); run.missed = !seen(); return false; } finally { run.busy = false; if (branchRun === run && !run.missed) branchRun = null; }
   }

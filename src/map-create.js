@@ -17,7 +17,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
     // t: ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die englische Oberfläche jeden übersetzt)
     // Die Meldung geht an die gerade gezeigte Wandtafel; ist keine zu sehen, zeigt die nächste sie (Prüfung 5.12. Nachmittag, Mittel 7)
     const say = (t) => { carry.text = t; const q = parts() ?? p; if (Array.isArray(t)) q.msg.replaceChildren(...spans(t)); else q.msg.textContent = t; };
-    const me = {};
+    const me = {}; let failed = false;
     creating = me; carry = { topic: p.topic.value, text: "", error: false };
     try {
       const picked = Array.from(p.images?.files ?? []);
@@ -40,7 +40,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
           const kept = new Set(imageAssetIds(result.lesson));
           await deleteImages(assets, ids.filter((x) => !kept.has(x)));
         } catch (e) { await deleteImages(assets, ids); throw e; }
-        p.images.value = ""; p.imageList.replaceChildren(); p.topic.value = "";
+        p.images.value = ""; p.imageList.replaceChildren(); p.topic.value = ""; if (parts() !== p) say("");
         if (parts() === p) {
           await openLesson(id, { play: true });
           const note = [...problems, ...(incomplete ? ["Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."] : [])]; // abgeschnittene Antwort (generateFromImages)
@@ -93,18 +93,18 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       } catch (e) {
         if (!session.hasDraft()) throw e;
         const id = await session.finish(null, { incomplete: true }); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion
-        if (parts() === p) { say(""); if (!session.opened()) await openLesson(id, { play: true }); } else if (parts()) refreshMap();
+        say(""); if (parts() === p) { if (!session.opened()) await openLesson(id, { play: true }); } else if (parts()) refreshMap();
         return;
       }
       const opened = session.opened();
       const id = await session.finish(result.lesson, { incomplete: result.incomplete, noAppendix: result.noAppendix });
-      if (parts() === p) say("");
+      say(""); // auch auf einer inzwischen neu gezeichneten Wandtafel (Prüfer)
       if (opened) { if (parts()) refreshMap(); return; }
       if (parts() === p) {
         await openLesson(id, { play: true });
         if (result.incomplete && state.current) { const m = doc.getElementById("lesson-msg"); if (m) m.textContent = "Die Lektion ist unvollständig, ein Teil kam nicht an. Lösch sie und erstell sie nochmals, wenn dir Schritte fehlen."; }
       } else if (parts()) refreshMap();
-    } catch (e) { say(messageOf(e)); carry.error = !parts(); } finally { if (creating === me) creating = null; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; } // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
+    } catch (e) { failed = true; say(messageOf(e)); carry.error = !parts(); } finally { if (creating === me) creating = null; const q = parts(); if (q && q !== p && /entsteht gerade/.test(q.msg.textContent)) q.msg.textContent = ""; if (q && q !== p && !failed && carry.topic && q.topic.value === carry.topic) q.topic.value = ""; } // gelungen: das wieder eingesetzte Thema geht weg wie im ursprünglichen Feld (Prüfer) // die Wartemeldung auf einer neu gezeichneten Karte gilt nicht mehr
   }
   // Neu gezeichnete Wandtafel: während des Erzeugens Thema und Stand wieder zeigen, danach einmal die verpasste Fehlermeldung.
   createFromInput.restore = (q) => {
