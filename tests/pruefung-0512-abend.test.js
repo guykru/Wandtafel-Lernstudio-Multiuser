@@ -247,3 +247,20 @@ test("Klein: keine Abzweigung vom Modell – Entwurf, Lektion aus Bildern und Bi
   const one = await generateImageStep(async () => ({ text: JSON.stringify({ title: "B", image: { alt: "a", spots: [] }, lines: [{ text: "x" }], branch: { question: "Q?" } }) }), { lesson: { title: "T", steps: [step("S1")] }, stepIndex: 0, image: { assetId: "asset_abcdefgh12345678", blob: {}, send: true } });
   assert.equal(one.branch, undefined, "Bildschritt");
 });
+
+// Klein (Warteschlange): «Ein Lauf wurde eben gestartet», obwohl der erste Start scheiterte; Folgestarts neben «Jetzt abarbeiten».
+test("Klein: gezielter Start – scheitert der erste Start, meldet der zweite Auftrag das; neben «Jetzt abarbeiten» keine Folgestarts", async () => {
+  const { createQueueRunner } = await import("../src/queue-run.js");
+  const flush = async () => { for (let i = 0; i < 30; i++) await new Promise((x) => setImmediate(x)); };
+  { let t = 0; const rejects = []; const timers = [];
+    const mcp = { callTool: () => new Promise((_, rej) => rejects.push(() => rej({ code: "approval_required" }))) };
+    const r = createQueueRunner({ mcp, task: { server: "s", tool: "t" }, taskId: () => "trig_x", now: () => t, later: (fn, ms) => timers.push({ fn, ms }), beforeMs: 1 });
+    const p1 = r.soon(); await flush(); t = 3000; const p2 = r.soon(); await flush(); t = 5000; rejects.shift()(); await flush();
+    assert.equal(await p1, "needs_approval"); assert.equal(await p2, "needs_approval"); assert.equal(timers.length, 0, "kein Folgestart geplant"); }
+  { let t = 0, calls = 0, draining = false; const timers = [];
+    const mcp = { callTool: async () => { calls++; return {}; } };
+    const r = createQueueRunner({ mcp, task: { server: "s", tool: "t" }, taskId: () => "trig_x", now: () => t, later: (fn, ms) => timers.push({ fn, ms }), beforeMs: 1, quiet: () => draining });
+    assert.equal(await r.soon(), "started"); t = 1000; assert.equal(await r.soon(), "queued");
+    draining = true; t = 200000; await timers.shift().fn(); await flush();
+    assert.equal(calls, 1, "während «Jetzt abarbeiten» kein Folgestart"); }
+});
