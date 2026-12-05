@@ -130,3 +130,29 @@ test("M7: dieselbe Task-ID wieder eingetragen: «Automatisch» gilt wieder, der 
   await waitFor(() => tools.length >= 1);
   assert.match(tools[0], /29 2/, "der Task wird wirklich auf «Nur von Hand» umgestellt");
 });
+
+// M8: Ein fehlerhafter Schritt (ohne scene, Satz null, Element null) legte im Modus «Lernen» Weiterlernen, Lernpfade und Runde lahm.
+test("M8: ein fehlerhafter Schritt einer begonnenen Lektion legt die Wandtafel im Modus «Lernen» nicht lahm", async () => {
+  const { planRound } = await import("../src/round.js");
+  const { rebuildOrder } = await import("../src/rebuild.js");
+  const s = sampleLesson();
+  const variants = [
+    s.steps.map((st, i) => (i === 3 ? (({ scene, ...r }) => r)(st) : st)),
+    s.steps.map((st, i) => (i === 3 ? { ...st, lines: [...st.lines, null] } : st)),
+    s.steps.map((st, i) => (i === 3 ? { ...st, scene: { elements: [...st.scene.elements, null] } } : st)),
+  ];
+  for (const steps of variants) {
+    const l = { ...s, id: "k", steps };
+    assert.doesNotThrow(() => planRound({ lessons: [l], progress: { k: { seen: [0, 1], lastVisit: "2026-12-04T10:00:00Z" } }, now: NOW, rnd: () => 0 }));
+    for (let i = 0; i < steps.length; i++) assert.doesNotThrow(() => rebuildOrder(l, i), `rebuildOrder ${i}`);
+    const db = fakeDb(); db.data.set("progress/k", { seen: [0, 1], lastVisit: "2026-12-04T10:00:00Z" });
+    db.data.set("lessons/k", { ...l, title: "Kaputt", topic: "Kaputt" }); db.data.set("lessons/a", { ...s, id: "a", title: "Andere", topic: "Andere" });
+    db.data.set("edges/k__a", { from: "k", to: "a", term: "Andere" }); db.data.set("settings/main", { purpose: "learn", autoPlay: false, voice: "off", autoChosen: true });
+    const errs = []; const on = (e) => errs.push(e); process.on("unhandledRejection", on);
+    const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+    await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+    await tick(150); process.off("unhandledRejection", on);
+    assert.deepEqual(errs.map(String), []);
+    assert.ok(win.document.querySelector("#paths") && !win.document.querySelector("#paths").hidden, "Lernpfade sichtbar");
+  }
+});
