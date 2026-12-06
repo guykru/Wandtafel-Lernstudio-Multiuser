@@ -9,7 +9,7 @@
 // rufen preventDefault), beendet das Vollbild (Entscheid Guy, 5.12.2026 Abend); gehaltenes Escape beendet es im Browser wie immer.
 // storage (sessionStorage): merkt sich beim Entladen ein laufendes Vollbild, damit das nächste Laden «durch Neuladen beendet» meldet.
 // Was der Vollbildmodus der Lektion verbirgt (styles.css, «:root.focus-mode …»): liegt der Fokus darin, geht er beim Einschalten weiter (Prüfung 15).
-export const FOCUS_HIDDEN = ".topbar, #bands, #view > :not(.frame), .frame > .head, .frame > .meta, .frame > .steps, .frame > .ask, [data-act=\"research\"], [data-act=\"cards\"], #narration-hint, .frame > .voice-hint, .frame > .issues, .frame > .lesson-info, #intro, .research-progress, .research-fail";
+export const FOCUS_HIDDEN = ".topbar, #bands, #view > :not(.frame), .frame > .head, .frame > .meta, .frame > .steps, .frame > .ask, [data-act=\"research\"], [data-act=\"cards\"], #narration-hint, #translate-hint, .frame > .voice-hint, .frame > .issues, .frame > .lesson-info, #intro, .research-progress, .research-fail";
 
 const RELOAD_KEY = "wandtafel.fullscreenReload";
 export function createFullscreen(doc, { onExit = () => {}, onChange = () => {}, log = () => {}, storage = null, clock = () => Date.now() } = {}) {

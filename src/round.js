@@ -19,7 +19,8 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   const drill = (l) => cleanExtras(extras[l.id]).drill;
   // schwach: beim letzten Aufbauen oder Erklären dieser Tafel fehlte etwas
   // Auf der bereinigten Lektion (wie die Lektion-Ansicht): ein roher, kaputter Schritt legt die Runde nicht lahm (Prüfung 5.12. Abend, M8)
-  const slots = started.map((l) => validateLesson(l).lesson).flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drillFor(drill(l), "rebuild", l, step), told: drillFor(drill(l), "explain", l, step) })));
+  const clean = new Map(started.map((l) => [l, validateLesson(l).lesson])); // einmal bereinigt, für Tafeln, Störfälle und Stolperfallen (Prüfung 6.12.2026)
+  const slots = [...clean.values()].flatMap((l) => rebuildSteps(l).map((step) => ({ lesson: l, step, last: drillFor(drill(l), "rebuild", l, step), told: drillFor(drill(l), "explain", l, step) })));
   const weak = slots.filter((x) => [x.last, x.told].some((r) => r && r.hits < r.total)), fresh = slots.filter((x) => !x.last);
   const tasks = [...cards];
   const board = weak.length ? pick(weak) : fresh.length ? pick(fresh) : slots.length ? pick(slots) : null;
@@ -27,10 +28,10 @@ export function planRound({ lessons, progress, extras = {}, now, rnd = Math.rand
   // Ein Störfall zu einer älteren Fassung kommt nicht in die Runde (Prüfung 12: Lage und Ursache passen vielleicht nicht mehr zur Tafel).
   // Die gespeicherte Kennung stammt von der gezeigten (geprüften) Fassung; ein Dokument des Recherche-Tasks ist nicht in dieser Form (Prüfung 16)
   const current = (l) => { const sig = cleanExtras(extras[l.id]).incidentSig; return !signature || !sig || sig === signature(l) || sig === signature(validateLesson(l).lesson); };
-  const all = started.filter(current).map((l) => ({ lesson: l, inc: fitIncident(cleanExtras(extras[l.id]).incident, l), wrong: drill(l)?.incident?.wrong ?? null })).filter((x) => x.inc);
+  const all = started.filter(current).map((l) => ({ lesson: l, inc: fitIncident(cleanExtras(extras[l.id]).incident, clean.get(l)), wrong: drill(l)?.incident?.wrong ?? null })).filter((x) => x.inc);
   const missed = all.filter((x) => x.wrong > 0), untried = all.filter((x) => x.wrong === null);
   const incidents = missed.length ? missed : untried.length ? untried : all;
-  const pits = started.flatMap((l) => (l.practice?.pitfalls ?? []).filter((p) => p?.symptom && (p.cause || p.fix)).map((p) => ({ lesson: l, pitfall: p })));
+  const pits = started.flatMap((l) => (clean.get(l).practice?.pitfalls ?? []).filter((p) => p?.symptom && (p.cause || p.fix)).map((p) => ({ lesson: l, pitfall: p })));
   if (incidents.length) tasks.push({ kind: "incident", ...pick(incidents) });
   else if (pits.length) tasks.push({ kind: "trouble", ...pick(pits) });
   return tasks.length >= 2 ? tasks : [];

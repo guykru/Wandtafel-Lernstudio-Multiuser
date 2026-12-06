@@ -20,12 +20,46 @@ export const toLabel = (to) => (to === "en" ? "Auf Englisch übersetzen" : "Auf 
 
 // Lektionen in der anderen Sprache als der für neue Lektionen
 export const foreignLessons = (lessons, to) => lessons.filter((l) => lessonLang(l) !== to);
+const T_RUNNING = "Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist.";
+const T_WAIT = "Die übersetzte Fassung erscheint, sobald du fertig bist.";
+
+// Die übersetzte Fassung zeigen, wo die Lektion gerade offen ist (auch nach erneutem Öffnen, in den Karteikarten oder hinter einer anderen Ansicht).
+// Wer zuhört, tippt oder Markierungen bearbeitet, verliert nichts: sie erscheint an der nächsten ruhigen Stelle (wie eine Änderung aus einem anderen Fenster).
+export function showTranslated(ctx, id, out, flash) {
+  const { state, store, openLesson, where = () => "#lektion", showCards } = ctx;
+  const open = state.current;
+  if (open?.id !== id) return;
+  const reopen = () => {
+    const cur = state.current; if (cur?.id !== id) return;
+    const at = cur.player?.position?.().index ?? cur.startAt;
+    if (where() !== "#lektion" || !openLesson) { // nicht sichtbar: nur den Stand ersetzen, damit nichts mehr mit den alten Texten (Kartenschlüssel) arbeitet
+      state.current = { id, lesson: { ...validateLesson(out).lesson, id }, play: false, player: null, seen: cur.seen, ...(Number.isInteger(at) ? { startAt: at } : {}) };
+      if (where() === "#karten") showCards?.();
+      return;
+    }
+    const kept = store?.ready ? [...(cur.heldSeen ?? [])] : []; // die Schritte bleiben dieselben: was beim Warten gesehen wurde, zählt
+    Promise.allSettled(kept.map((i) => store.markSeen(id, i))).then(() => { if (state.current === cur) openLesson(id, { play: false, startAt: at, flash }); });
+  };
+  if (where() === "#lektion" && open.canRefresh?.() === false && open.tryIdle) {
+    open.waitingEdit = true;
+    // Verlässt die Person die Lektion vorher (z. B. zu den Karteikarten), gilt dort schon die neue Fassung (app.js, route).
+    const mine = () => { open.onIdle = null; open.freshSwap = null; open.swapOnLeave = null; reopen(); };
+    open.swapOnLeave = () => {
+      if (open.onIdle !== mine) return open; // inzwischen wartet etwas Neueres (Task, anderes Fenster): das gilt
+      const held = [...(open.heldSeen ?? [])]; // beim Warten Gesehenes zählt: die Schritte sind dieselben
+      if (store?.ready) for (const i of held) store.markSeen(id, i).catch(() => {});
+      return { id, lesson: { ...validateLesson(out).lesson, id }, play: false, player: null, seen: new Set([...(open.seen ?? []), ...held]) };
+    };
+    open.freshSwap = open.onIdle = mine;
+    open.notice?.(`${flash} ${T_WAIT}`); open.tryIdle();
+  } else reopen();
+}
 
 // Übersetzt die gespeicherte Fassung und speichert sie, wenn sie unterwegs gleich geblieben ist. Gibt die neue Lektion zurück.
 // own: die Ansicht dieses Fensters baut selbst neu auf (eigene Signatur vorab); sonst gilt die Übersetzung im Abgleich als Bearbeitung.
 const STALE = 15 * 60000; // wie renew-all.js: ein Entwurf, der so lange «entsteht», ist hängengeblieben
 const canon = (l) => JSON.stringify(l);
-export async function translateAndSave(ctx, id, to, { onProgress, own = true } = {}) {
+export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   const { store, state, sample, signature, pendingFor, changeExtras, now = () => new Date() } = ctx;
   const readRaw = async () => (store.ready ? await store.getLesson(id) : state.local.get(id)) ?? null;
   const building = (raw) => !!ctx.live?.planOf?.(id) || (raw?.building && !(Date.parse(raw.buildingAt ?? "") < now().getTime() - STALE));
@@ -40,29 +74,33 @@ export async function translateAndSave(ctx, id, to, { onProgress, own = true } =
   catch (e) { throw e?.code === "no_sample" || e?.code === "not_granted" ? e : { code: e?.code === "rate_limited" ? "translate_limit" : "translate_failed", message: e?.code === "rate_limited" ? T_LIMIT : T_FAILED }; }
   // Frisch gelesen: inzwischen gelöscht, irgendwo geändert (auch Praxis, Probleme, Anleitung, Prüfung) oder ein Auftrag dazugekommen – dann nichts speichern
   const raw1 = await readRaw();
-  if (!raw1) throw { code: "gone", message: T_GONE };
+  if (!raw1 || state.deleting) throw { code: "gone", message: T_GONE }; // auch während «Alle Lektionen löschen»: nichts wiederbeleben
   if (raw1.editedAt !== raw0.editedAt || canon({ ...validateLesson(raw1).lesson, id }) !== canon(lesson)) throw { code: "changed", message: T_CHANGED };
   if (building(raw1)) throw { code: "building", message: T_BUILDING };
   if (pendingFor?.(id)) throw { code: "pending", message: T_PENDING };
   // Felder, die nur gespeichert und nicht geprüft werden, bleiben; ein neuer Stempel macht daraus eine Bearbeitung (der Fortschritt bleibt in allen Fenstern)
   const out = { ...raw1, ...r.lesson, id, editedAt: `${now().toISOString()}~t${Math.random().toString(36).slice(2, 8)}` };
   const had = state.signatures?.has(id), before = state.signatures?.get(id);
-  if (own) state.signatures?.set(id, signature(out)); // vor dem Schreiben, sonst hält der Abgleich die eigene Fassung für eine fremde
+  state.signatures?.set(id, signature(out)); // vor dem Schreiben: dieses Fenster zeigt die Fassung selbst (showTranslated), der Abgleich hält sie sonst für eine fremde
   if (store.ready) {
-    try { await store.saveLesson(out); } catch (e) { if (own) { if (had) state.signatures.set(id, before); else state.signatures?.delete(id); } throw e; }
+    try { await store.saveLesson(out); } catch (e) { if (had) state.signatures.set(id, before); else state.signatures?.delete(id); throw e; }
   } else state.local.set(id, out);
   state.lessons = (state.lessons ?? []).map((l) => (l.id === id ? out : l));
   // Karteikarten: der Stand hängt am Text der Vorderseite und zieht in einem Schreiben mit
   let lost = false;
   if (store.ready && r.cardMoves.length) { try { await store.moveCardStates(id, r.cardMoves); } catch { lost = true; } }
-  const moves = new Map(r.cardMoves);
-  if (moves.size && (state.extras?.[id]?.hidden ?? []).some((k) => moves.has(k))) { try { await changeExtras?.(id, (x) => ({ ...x, hidden: x.hidden.map((k) => moves.get(k) ?? k) })); } catch { lost = true; } }
+  // Eigene Kartenfassungen und ausgeblendete Karten verweisen über denselben Schlüssel auf die Karte der Lektion
+  const moves = new Map(r.cardMoves), x0 = state.extras?.[id];
+  if (moves.size && ((x0?.hidden ?? []).some((k) => moves.has(k)) || (x0?.cards ?? []).some((c) => moves.has(c?.from)))) {
+    try { await changeExtras?.(id, (x) => ({ ...x, hidden: (x.hidden ?? []).map((k) => moves.get(k) ?? k), cards: (x.cards ?? []).map((c) => (moves.has(c?.from) ? { ...c, from: moves.get(c.from) } : c)) })); } catch { lost = true; }
+  }
+  showTranslated(ctx, id, out, lost ? T_LOST : T_DONE);
   return { lesson: out, lost };
 }
 
 // In der Lektion: Hinweis (einmal pro Lektion, «… behalten» merkt es sich) und Knopf für das Menü «Mehr».
-export function translatePart(ctx, cur, lesson, { busy, busyOf, release, say, stop, at = () => undefined, focusAfter = () => {}, building = () => false }) {
-  const { h, sample, contentLanguage, state, keepSetting, openLesson, messageOf, onLesson } = ctx;
+export function translatePart(ctx, cur, lesson, { busy, busyOf, release, say, stop, focusAfter = () => {}, building = () => false }) {
+  const { h, sample, contentLanguage, state, keepSetting, messageOf, onLesson } = ctx;
   const to = contentLanguage(), from = lessonLang(lesson);
   const btn = h("button", { type: "button", "data-act": "translate", text: toLabel(from === "en" ? "de" : "en") });
   if (!sample) btn.hidden = true;
@@ -73,70 +111,95 @@ export function translatePart(ctx, cur, lesson, { busy, busyOf, release, say, st
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "translate-hint", text: toLabel(to), onclick: () => run(to) }),
         h("button", { type: "button", "data-act": "translate-keep", text: from === "en" ? "Englisch behalten" : "Deutsch behalten", onclick: () => {
+          if (busyOf() === "translate") { say("Die Lektion wird übersetzt …"); return; }
           keepSetting({ keepLang: [...(state.settings?.keepLang ?? []).filter((x) => x !== lesson.id), lesson.id].slice(-500) });
           hint.remove(); say(""); focusAfter();
         } })))
     : null;
+  // Gesperrt wird mit aria-disabled: ein Knopf mit «disabled» verliert im Browser den Fokus (Prüfung 6.12.2026)
+  const lock = (on) => [btn, ...(hint?.querySelectorAll("button") ?? [])].forEach((b) => { if (on) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled"); });
+  cur.unlockTranslate = () => lock(false);
+  // Läuft die Übersetzung schon (aus einer früheren Ansicht oder aus «Alle übersetzen»), zeigt es auch diese Ansicht.
+  if (busyOf() === "translate") { lock(true); say("Die Lektion wird übersetzt …"); }
   async function run(target) {
-    if (busyOf() || building()) { say(building() ? T_BUILDING : "Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist."); return; }
-    const mark = { kind: "translate" }; busy.set(cur.id, mark); btn.disabled = true;
-    hint?.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+    if (busyOf() || building()) { say(building() ? T_BUILDING : busyOf() === "translate" ? "Die Lektion wird übersetzt …" : T_RUNNING); return; }
+    const mark = { kind: "translate" }; busy.set(cur.id, mark); lock(true);
+    const seen = () => state.current?.id === cur.id; // auch nach erneutem Öffnen derselben Lektion
     stop(); say("Die Lektion wird übersetzt …");
     try {
-      const res = await translateAndSave(ctx, cur.id, target, { onProgress: ({ part, of }) => { if (of > 1 && onLesson(cur)) say(`Die Lektion wird übersetzt … Teil ${part} von ${of}`); } });
-      release(mark);
-      if (onLesson(cur)) await openLesson(cur.id, { play: false, startAt: at(), flash: res.lost ? T_LOST : T_DONE });
+      await translateAndSave(ctx, cur.id, target, { onProgress: ({ part, of }) => { if (of > 1) (onLesson(cur) ? say : (t) => state.current?.id === cur.id && state.current.notice?.(t))(`Die Lektion wird übersetzt … Teil ${part} von ${of}`); } });
     } catch (e) {
-      if (onLesson(cur)) say(translateMessage(e, messageOf)); btn.disabled = false;
-      hint?.querySelectorAll("button").forEach((b) => { b.disabled = false; });
-    } finally { release(mark); }
+      const t = translateMessage(e, messageOf);
+      if (onLesson(cur)) say(t); else if (seen()) state.current.notice?.(t);
+    } finally { release(mark); lock(false); if (seen()) state.current.unlockTranslate?.(); }
   }
   btn.addEventListener("click", () => run(from === "en" ? "de" : "en"));
   return { hint, btn };
 }
 
 // Einstellungen: alle Lektionen in die Sprache neuer Lektionen übersetzen, eine nach der anderen, solange das Fenster offen ist.
+// Der Lauf lebt im Zustand der App (state.translateRun): wer die Einstellungen verlässt und wiederkommt, sieht ihn weiter und kann ihn anhalten.
 export function translateAllBox(ctx) {
-  const { h, sample, contentLanguage, allLessons, messageOf, store } = ctx;
-  const list = () => foreignLessons(allLessons(), contentLanguage());
+  const { h, sample, contentLanguage, allLessons, messageOf, store, state } = ctx;
+  const keptIds = () => new Set(state.settings?.keepLang ?? []);
+  const foreign = () => foreignLessons(allLessons(), contentLanguage());
+  const list = () => { const k = keptIds(); return foreign().filter((l) => !k.has(l.id)); }; // «… behalten» gilt auch hier
   const box = h("div", { id: "translate-all", class: "note" });
-  let running = false, stopAsked = false;
   const msg = h("p", { class: "msg", role: "status", tabindex: "-1" });
   function draw() {
-    const n = list().length;
-    box.hidden = !sample || (!n && !running && !msg.textContent);
-    if (running) return;
-    const to = contentLanguage();
+    const run = state.translateRun;
+    if (run) {
+      run.show = (t) => { msg.textContent = t; };
+      msg.textContent = run.text;
+      const stopBtn = h("button", { type: "button", "data-act": "translate-stop", text: "Anhalten", onclick: () => { run.stopAsked = true; stopBtn.setAttribute("aria-disabled", "true"); } });
+      if (run.stopAsked) stopBtn.setAttribute("aria-disabled", "true");
+      run.done = () => { if (!box.isConnected) return; /* das Ergebnis wartet in state.translateNote auf die nächsten Einstellungen */ const had = box.contains(box.ownerDocument.activeElement); draw(); if (had) (box.querySelector('[data-act="translate-all"]') ?? msg).focus?.({ preventScroll: true }); };
+      box.hidden = !sample;
+      box.replaceChildren(h("p", {}, h("b", { text: "Sprache der Lektionen" })), msg, h("div", { class: "controls" }, stopBtn));
+      return stopBtn;
+    }
+    if (state.translateNote) { msg.textContent = state.translateNote; state.translateNote = ""; } // Ergebnis eines Laufs, der hinter einer anderen Ansicht fertig wurde
+    const n = list().length, keptN = foreign().length - n;
+    box.hidden = !sample || (!n && !keptN && !msg.textContent);
+    const to = contentLanguage(), other = to === "en" ? "Deutsch" : "Englisch";
     const lessonsText = n === 1 ? "1 Lektion ist" : `${n} Lektionen sind`;
     box.replaceChildren(
-      h("p", {}, h("b", { text: "Sprache der Lektionen" }), h("br"), n ? `${lessonsText} auf ${to === "en" ? "Deutsch" : "Englisch"}, neue Lektionen entstehen auf ${LANG[to]}.` : `Alle Lektionen sind auf ${LANG[to]}.`),
+      h("p", {}, h("b", { text: "Sprache der Lektionen" }), h("br"), n ? `${lessonsText} auf ${other}, neue Lektionen entstehen auf ${LANG[to]}.` : keptN ? `Neue Lektionen entstehen auf ${LANG[to]}.` : `Alle Lektionen sind auf ${LANG[to]}.`,
+        ...(keptN ? [" ", h("span", { text: keptN === 1 ? `1 Lektion bleibt auf ${other}, weil du es so gewählt hast.` : `${keptN} Lektionen bleiben auf ${other}, weil du es so gewählt hast.` })] : [])),
       ...(n ? [h("div", { class: "controls" }, h("button", { type: "button", class: "primary", "data-act": "translate-all", text: n === 1 ? `1 Lektion auf ${LANG[to]} übersetzen` : `${n} Lektionen auf ${LANG[to]} übersetzen`, onclick: runAll }))] : []),
       msg,
       ...(n ? [h("p", { class: "meta", text: "Braucht einen Claude-Aufruf pro Lektion und läuft, solange dieses Fenster offen ist. Eigene Bilder und Abzweigungen bleiben; übersetzt werden nur Texte." })] : []));
+    return null;
   }
   async function runAll() {
-    if (running || !store.ready && !ctx.state?.local) return;
-    running = true; stopAsked = false;
+    if (state.translateRun || !store.ready && !state.local) return;
+    const run = state.translateRun = { stopAsked: false, text: "", show: () => {}, done: () => {} };
+    const tell = (t) => { run.text = t; run.show(t); };
     const to = contentLanguage();
     const todo = list().map((l) => l.id);
-    let done = 0, failed = 0, lastError = "", lostCards = false;
-    const stopBtn = h("button", { type: "button", "data-act": "translate-stop", text: "Anhalten", onclick: () => { stopAsked = true; stopBtn.disabled = true; } });
-    box.replaceChildren(h("p", {}, h("b", { text: "Sprache der Lektionen" })), msg, h("div", { class: "controls" }, stopBtn));
-    stopBtn.focus?.({ preventScroll: true });
-    for (const [i, id] of todo.entries()) {
-      if (stopAsked) break;
-      msg.textContent = `Lektion ${i + 1} von ${todo.length} wird übersetzt …`;
-      const busy = ctx.state.busy ?? (ctx.state.busy = new Map());
-      if (busy.has(id)) { failed++; lastError = "Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist."; continue; }
-      const mark = { kind: "translate" }; busy.set(id, mark);
-      try { const res = await translateAndSave(ctx, id, to, { own: false }); done++; if (res.lost) lostCards = true; }
-      catch (e) { failed++; lastError = translateMessage(e, messageOf); if (["translate_limit", "no_sample", "not_granted"].includes(e?.code)) break; }
-      finally { if (busy.get(id) === mark) busy.delete(id); }
+    let done = 0, failed = 0, lastError = "", lostCards = false, inRow = 0;
+    draw()?.focus?.({ preventScroll: true });
+    try {
+      for (const [i, id] of todo.entries()) {
+        if (run.stopAsked) break;
+        tell(`Lektion ${i + 1} von ${todo.length} wird übersetzt …`);
+        const busy = state.busy ?? (state.busy = new Map());
+        if (busy.has(id)) { failed++; lastError = T_RUNNING; continue; }
+        const mark = { kind: "translate" }; busy.set(id, mark);
+        try { const res = await translateAndSave(ctx, id, to); done++; inRow = 0; if (res.lost) lostCards = true; }
+        catch (e) {
+          failed++; lastError = translateMessage(e, messageOf);
+          if (["translate_limit", "no_sample", "not_granted"].includes(e?.code)) break;
+          if (e?.code === "translate_failed" && ++inRow >= 2) break; // zweimal hintereinander gescheitert: nicht jede weitere Lektion einen Aufruf kosten lassen
+        }
+        finally { if (busy.get(id) === mark) busy.delete(id); if (state.current?.id === id) state.current.unlockTranslate?.(); }
+      }
+    } finally {
+      state.translateRun = null;
+      const rest = todo.length - done - failed;
+      state.translateNote = [`${run.stopAsked ? "Angehalten" : "Fertig"}: ${done === 1 ? "1 Lektion" : `${done} Lektionen`} übersetzt.`, failed ? `${failed === 1 ? "1 Lektion" : `${failed} Lektionen`} nicht: ${lastError}` : "", !run.stopAsked && rest > 0 ? (rest === 1 ? "1 Lektion wurde nicht mehr versucht." : `${rest} Lektionen wurden nicht mehr versucht.`) : "", lostCards ? "Der Stand einiger Karteikarten liess sich nicht übernehmen." : ""].filter(Boolean).join(" ");
+      run.done();
     }
-    running = false;
-    msg.textContent = [`${stopAsked ? "Angehalten" : "Fertig"}: ${done === 1 ? "1 Lektion" : `${done} Lektionen`} übersetzt.`, failed ? `${failed === 1 ? "1 Lektion" : `${failed} Lektionen`} nicht: ${lastError}` : "", lostCards ? "Der Stand einiger Karteikarten liess sich nicht übernehmen." : ""].filter(Boolean).join(" ");
-    draw();
-    (box.querySelector('[data-act="translate-all"]') ?? msg).focus?.({ preventScroll: true });
   }
   draw();
   return { box, refresh: draw };

@@ -37,7 +37,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       if (other === "draft") continue;
       // Teil-Aktualisierung der offenen Lektion: gleiche Schritte, neue Angaben zu Problemen und Praxis. Der Fortschritt bleibt.
       const open = state.current?.id === l.id ? state.current : null;
-      if (open && old === sig && !state.importing && !grown && !open.freshSwap) { // wartet eine neue Fassung, gehören die neuen Angaben zu ihr, nicht in die alte
+      if (open && old === sig && !state.importing && !grown && !open.freshSwap && state.busy?.get(l.id)?.kind !== "translate") { // eine eben übersetzte Fassung zeigt lesson-translate.js selbst; // wartet eine neue Fassung, gehören die neuen Angaben zu ihr, nicht in die alte
         const fresh = validateLesson(l).lesson;
         const ownGuide = !!open.guideSaving && sideOf({ ...fresh, practice: { ...fresh.practice, guide: open.lesson.practice?.guide, guideVia: open.lesson.practice?.guideVia } }) === sideOf(open.lesson); // die eigene Anleitung wird gerade gespeichert
         if (sideOf(fresh) !== sideOf(open.lesson) && !ownGuide) {
@@ -71,12 +71,13 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       // Wartet die neue Fassung, beginnt der Fortschritt trotzdem gleich neu (Prüfung 12: wer zuerst eine andere Lektion öffnet, behielte sonst den alten Stand) und beim Erscheinen nochmals.
       if (!edited) reset();
       if (edited && state.current?.id === l.id && where() === "#lektion") {
-        const open = state.current, flash = "Die Lektion wurde in einem anderen Fenster bearbeitet.";
+        const open = state.current, translated = (x) => (x?.language === "en" ? "en" : "de") !== (open.lesson?.language === "en" ? "en" : "de") && x.steps?.length === open.lesson?.steps?.length; // anderswo übersetzt: die Titel sind neu, die Schritte dieselben
+        const flash = translated(l) ? "Die Lektion wurde in einem anderen Fenster übersetzt." : "Die Lektion wurde in einem anderen Fenster bearbeitet.";
         // Position und Gesehenes bleiben. Die Schritte können sich verschoben haben (Abzweigung, Bildschritt aus dem anderen Fenster):
         // die Position wird in der neuen Fassung über Titel und Abzweigung gesucht, nicht über die alte Nummer (Prüfung 13).
         const reopen = () => {
           const cur = state.current; if (cur?.id !== l.id) return; // auch ein Entwurf ({...cur}) dieser Ansicht
-          const latest = state.lessons.find((x) => x.id === l.id) ?? l, map = stepMap(cur.lesson?.steps, latest.steps);
+          const latest = state.lessons.find((x) => x.id === l.id) ?? l, map = translated(latest) ? latest.steps.map((_, i) => i) : stepMap(cur.lesson?.steps, latest.steps);
           const at = cur.player?.position?.().index ?? cur.startAt;
           let startAt = Number.isInteger(at) ? map[at] ?? null : undefined;
           if (startAt === null) { startAt = 0; for (let i = at - 1; i >= 0; i--) if (Number.isInteger(map[i])) { startAt = map[i]; break; } } // den Schritt gibt es nicht mehr: der letzte davor

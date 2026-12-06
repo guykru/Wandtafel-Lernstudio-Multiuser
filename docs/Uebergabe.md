@@ -16,12 +16,14 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 ## Stand
 
-- `main` nach PR 158 (Sperrliste für weitere Links). Veröffentlicht ist Version `1796490139-8b59` (PR 157 und 158, 5.12.2026).
-- Tests: 2286 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 446 Zeilen (Grenze 450).
+- `main` nach PR 161; PR 162 (vierte unabhängige Prüfung, 6.12.2026) offen bzw. zu veröffentlichen. Veröffentlicht ist Version `1796557011-fd74` (PR 160, 6.12.2026).
+- Tests: 2336 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 448 Zeilen (Grenze 450).
 - Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 157 (seit 5.12.2026). Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
+
+- **PR 162 (vierte unabhängige Prüfung vom 6.12.2026: Übersetzen, Erneuern, Task-ID, Fokus, Vollbild, Daten). Noch nicht veröffentlicht; Merge und Veröffentlichen nur mit Guys Ja.** Geänderte App-Dateien: `src/app.js`, `src/fullscreen.js`, `src/generate.js`, `src/i18n-en.js`, `src/lesson-translate.js`, `src/lesson-view.js`, `src/renew-all.js`, `src/round.js`, `src/route.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/sync.js`, `src/translate.js`, `src/usage.js`, `src/verify.js`, `styles.css`. Task-Text unverändert, keine neuen Berechtigungen. Einzelheiten «Neuerungen 3», Abschnitt PR 162. Offener Entscheid: bisherige Fassung vor dem Übersetzen aufbewahren?
 
 - **PR 160 (Englisch vollständig: Lektionen übersetzen, Mockup von Guy freigegeben), am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796557011-fd74`).** Geänderte App-Dateien: `src/app.js`, `src/generate.js`, `src/i18n-en.js`, `src/lesson-translate.js` (neu), `src/lesson-view.js`, `src/map-tips.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/translate.js` (neu). Task-Text unverändert, keine neuen Berechtigungen, styles.css unverändert. Einzelheiten «Neuerungen 3», Abschnitt PR 160.
 - **PR 158 (Sperrliste für «Echt ansehen», Änderungsgrund und veraltete Stellen; Entscheid Guy), am 5.12.2026 zusammengeführt und veröffentlicht (Version `1796490139-8b59`).** Geänderte App-Datei: `src/schema.js`. Task-Text unverändert, keine neuen Berechtigungen. Einzelheiten «Neuerungen 3», PR 158.
