@@ -1,8 +1,8 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Fragebogen «Was du schon kannst», PR NN). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Fragebogen «Was du schon kannst», PR 179). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
-## Fragebogen «Was du schon kannst» (6.12.2026, PR NN)
+## Fragebogen «Was du schon kannst» (6.12.2026, PR 179)
 
 Guys Idee aus der zweiten Ideenrunde: ein kurzer Fragebogen zu Vorkenntnissen und Hobbies, der die Einstellungen füllt, wenn man das nach den Fragen will. Mockup von Guy freigegeben (https://claude.ai/artifact/5VN6AVXr6YcvUc5wSGHmQV). Kein Aufruf von Claude.
 
