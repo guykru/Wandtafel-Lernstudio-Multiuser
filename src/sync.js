@@ -3,16 +3,23 @@
 // Welcher Schritt der neuen Fassung entspricht welchem der alten? Gesucht über Titel und Abzweigung (Kennung, sonst Frage);
 // gleiche Schritte der Reihe nach. null: den Schritt gibt es nicht mehr.
 import { confirmText } from "./renew-policy.js";
+import { isResearched, isVerifiedDoc } from "./schema.js";
 const stepKey = (s) => `${s?.branch ? (s.branch.id ? `#${s.branch.id}` : `?${s.branch.question ?? ""}`) : ""}\u0001${s?.title ?? ""}\u0001${s?.image?.assetId ?? ""}`; // Bild: Bildschritte heissen oft gleich («Bild», Prüfung 15)
 export function stepMap(oldSteps, newSteps) {
   const used = new Set(), to = Array.isArray(newSteps) ? newSteps : [];
   return (Array.isArray(oldSteps) ? oldSteps : []).map((s) => { const k = stepKey(s), j = to.findIndex((n, x) => !used.has(x) && stepKey(n) === k); if (j < 0) return null; used.add(j); return j; });
 }
 const canonOf = (v) => JSON.stringify(v ?? null);
-export function createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
+export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
+  // Je Lektions-Objekt nur einmal rechnen (Prüfung 5, L1): der Abgleich liefert für unveränderte Lektionen dasselbe Objekt wieder (store.js, watch).
+  const once = (fn) => { const memo = new WeakMap(); return (l) => { if (!l || typeof l !== "object") return fn(l); let v = memo.get(l); if (v === undefined) { v = fn(l); memo.set(l, v); } return v; }; };
+  const signature = once(signatureOf);
   // Was die Wandtafel von einer Lektion zeigt (auch Begriffe und Tipps für «Wie weiter»); ändert sich nur der Inhalt eines Schritts, bleibt die Zeichnung stehen.
-  const mapKey = (list) => list.map((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001")).join("\u0002");
+  // Auch Art, Prüfstand und «nicht belegt» (Rahmen, Symbol, «N veraltet», Legende; Prüfung 5, F1).
+  const nodeKey = once((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", l.sourceType ?? "", isResearched(l) || isVerifiedDoc(l) ? 1 : 0, Array.isArray(l.outdated) ? l.outdated.filter((x) => x?.hidden !== true).length : 0,
+    hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001"));
+  const mapKey = (list) => list.map(nodeKey).join("\u0002");
   let lastKey = null;
   // kurzer Fingerabdruck (FNV-1a): erkennt auch Änderungen gleicher Länge
   const hashOf = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
@@ -114,6 +121,9 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
         else swap();
       }
     }
+    // Während des Sammel-Löschens zeichnet die Wandtafel nicht nach jedem Löschen neu (Prüfung 5, L2): am Schluss einmal (bulk-delete.js, after);
+    // der Stand von vorher bleibt gemerkt, damit der nächste Abgleich danach die Änderung noch sieht.
+    if (state.bulkRun) return;
     const key = mapKey(list), changed = key !== lastKey; lastKey = key;
     if (mapView.active() && changed) mapView.refresh();
   };

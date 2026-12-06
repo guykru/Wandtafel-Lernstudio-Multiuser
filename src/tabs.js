@@ -5,8 +5,11 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   let now = names[0]?.[0] ?? null;
   const usable = () => names.map(([id]) => id).filter((id) => !buttons.get(id).disabled);
   const draw = () => {
+    // Liegt der Fokus im Bereich, der gleich verschwindet, geht er auf den gewählten Reiter statt auf die Seite (Prüfung 5 vom 6.12.2026).
+    const a = buttons.get(now)?.ownerDocument?.activeElement, lost = !!a && [...panels].some(([id, p]) => id !== now && !p.hidden && p.contains(a));
     for (const [id, p] of panels) p.hidden = id !== now;
     for (const [id, b] of buttons) { b.setAttribute("aria-selected", String(id === now)); b.tabIndex = id === now ? 0 : -1; }
+    if (lost) buttons.get(now).focus?.({ preventScroll: true });
   };
   const pick = (id, { focus = false, silent = false } = {}) => {
     if (!buttons.has(id) || buttons.get(id).disabled) return false;
@@ -50,4 +53,14 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   const rename = (id, text) => { const b = buttons.get(id); if (!b || b.textContent === text) return; const had = b.classList.contains("has"); b.textContent = text; if (had) dot(id, true); };
   draw();
   return { bar, panel, pick, enable, dot, rename, current: () => now };
+}
+
+// Ein Knopf, der verschwindet, gibt den Fokus vorher an «to» ab (Prüfung 5 vom 6.12.2026).
+export function hideFocused(doc, b, off, to) { if (off && !b.hidden && doc.activeElement === b) to.focus({ preventScroll: true }); b.hidden = off; }
+
+// Eine Antwort ist da: zum Reiter «Fragen und Notizen» – ausser in einem anderen Bereich wird gerade getippt oder geübt (dann nur Punkt und Meldung).
+export function answerTab(tabs, doc, { busy, say }) {
+  const tab = tabs.current(), a = doc.activeElement, inside = !!doc.getElementById(`panel-${tab}`)?.contains(a);
+  if (tab !== "ask" && ((tab === "test" && (inside || busy())) || (inside && a.matches?.("input, textarea, select")))) { tabs.dot("ask", true); say("Die Antwort steht im Reiter «Fragen und Notizen»."); }
+  else tabs.pick("ask");
 }

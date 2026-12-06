@@ -533,3 +533,54 @@ Entscheid Guy (6.12.2026, offener Punkt aus PR 162): Beim Übersetzen bleibt der
 - **Grenzen:** Hat sich der Aufbau seither geändert (Schritt, Karte oder Text dazugekommen oder weggefallen), übersetzt Claude neu. Eine neue Fassung vom Recherche-Task oder «Neu erzeugen» verwirft das Aufbewahrte. Der Hinweis nennt weiterhin «Braucht einen Claude-Aufruf», auch wenn keiner nötig ist. Lektionen, die vor PR 164 übersetzt wurden, haben nichts Aufbewahrtes. Nach dem Einlesen einer Sicherung ist das Aufbewahrte weg.
 
 Tests: `tests/uebersetzung-zurueck.test.js`. Suite 2339 grün, Lint sauber. Geänderte App-Dateien: `src/translate.js`, `src/lesson-translate.js`, `src/i18n-en.js`. Task-Text und styles.css unverändert.
+
+## Fünfte unabhängige Prüfung vom 6.12.2026: Befunde behoben, Leistung (6.12.2026, PR 167)
+
+Vier unabhängige Prüfer (Fable 5.2) je Bereich, Ansichten im Chrome gemessen: 1 Befund hoch, 13 mittel, 13 klein. Alle mit Test behoben, dazu die bisher offene Leistung bei vielen Lektionen.
+
+**Hoch**
+- Eine eintreffende Antwort schaltete auf den Reiter «Fragen und Notizen» um, während anderswo getippt wurde: der Fokus fiel auf die Seite, weitere Tasten galten als Kürzel. Jetzt bleibt der Reiter; ein Punkt am Reiter und die Meldung «Die Antwort steht im Reiter «Fragen und Notizen».» zeigen die Antwort an.
+
+**Leistung (bisher bewusst offen)**
+- Abgleich: unveränderte Lektionen werden nicht mehr kopiert und neu gerechnet (`store.watch` verwendet Objekte wieder, Fingerabdruck je Objekt gemerkt). 500 Lektionen: 228 → 82 ms je Abgleich.
+- Einlesen einer Sicherung: ein Abgleich am Schluss statt nach jeder Lektion, Schreiben in Gruppen von 8. 500 Lektionen: 80 s → 1,6 s (Test-Datenbank).
+- Sammel-Löschen: Kanten und Warteschlange einmal gelesen, Aufräumen gleichzeitig, Karte einmal am Schluss gezeichnet. 500 Lektionen: 104 s → 0,13 s.
+- Karte ohne gespeicherte Plätze: Anordnen über ein Raster, gleiches Ergebnis (2000 Lektionen: 2,5 s → 0,12 s).
+- Regel für künftigen Code: Einträge von `state.lessons` nicht verändern (Test mit `WANDTAFEL_FREEZE=1` deckt es auf).
+
+**Übersetzen**
+- Die Texte gehen numeriert an Claude, höchstens 60 pro Aufruf; ein gescheiterter Teil wird einmal wiederholt (nicht bei Limit oder fehlender Erlaubnis); eine Antwort ohne Hülle `t` gilt.
+- «Mehr zu <Begriff>» legte nach dem Übersetzen eine zweite Vertiefung an: die Kanten kennen den Begriff jetzt in der neuen Sprache (`moveEdgeTerms`).
+- Stand und «Ausgeblendet» der Befehlskarten ziehen mit.
+- Bewertung in der 5-Minuten-Runde oder gemischten Wiederholung trifft die Karte auch, wenn die Lektion inzwischen übersetzt wurde.
+- Ältere englische Lektionen ohne Sprache an der Lektion gelten als englisch (nur wenn alle Zeilen mit Angabe englisch sind).
+- Scheitert die Übersetzung nach Verlassen der Lektion, steht die Meldung beim nächsten Öffnen.
+- Der aufbewahrte Wortlaut (`original`, PR 164) bleibt beim Einlesen einer Sicherung erhalten.
+
+**Erzeugen und Daten**
+- «Alle erneuern → Sofort»: ein Speicherfehler löscht den Fortschritt nicht mehr.
+- «Neu erzeugen» während einer Übersetzung: Rückfrage schliesst mit Meldung.
+- Tafel-Antwort übernimmt kein Feld `image` aus der Modellantwort.
+- Wandtafel zeichnet neu, wenn sich nur Art oder Prüfstand einer Lektion ändert.
+- Ein offener Website-, PDF- oder Recherche-Auftrag wird mit seiner Lektion gelöscht.
+- Einlesen bricht mittendrin ab: die Meldung nennt, wie viele Lektionen schon ersetzt sind.
+- Titel nur aus Steuerzeichen bei Videos und veralteten Stellen fällt weg.
+
+**Ansichten und Fokus**
+- Schrittwechsel (auch bei laufender Wiedergabe) nimmt den Fokus nicht mehr weg: Bereich «Ausprobieren»/«Befehle», «Ablauf abspielen», «Markierungen bearbeiten», Spul-Balken (`aria-disabled` statt gesperrt), Demo.
+- Im Reiter «Befehle» stand sichtbar «null».
+- 390 px: kleine Tafeln («Gesamtbild zeigen», «Tafel aufbauen», «Tafel erklären», «Weg zeigen») liefen seitlich über; sie sind jetzt 520 px breit und ihr Kasten rollt seitlich.
+- «Tafel erklären»: später Diktattext nach «Fertig» wirft die Auswertung nicht mehr weg. «Was wäre, wenn»: Fokus bleibt beim Auflösen, die Kästen der Vorhersage sind für Vorleseprogramme erreichbar.
+- Gemischte Wiederholung zeigt Karten mit Seiten als blossem Text.
+- Probehören verstummt beim Wechsel zu «Lektion» ohne offene Lektion. Link «Wandtafel» wirkt auch in der laufenden Runde.
+- Wochenrückblick zählt rund um die Zeitumstellung richtig. Suche findet «.ps1», «.net»; zerlegte Umlaute markieren richtig.
+
+**Unabhängiger Prüfer (Opus):** 4 Nachbefunde (1 mittel, 3 klein), alle mit Test behoben.
+
+**Nicht behoben (bewusst):** wie PR 162 (Claude-Aufrufe bei gelöschtem Entwurf, Tipp und Formular, Übungsstand nach Übersetzen, Schnellsuche bei Ansichtswechsel, Sperrliste `?q=`). Neu: `state.cardMoves` gilt nur im selben Fenster.
+
+**Nicht geprüft:** echte Datenbank, echte Stimmen, Safari/iPad, Einbettung in claude.ai, echte Claude-Antworten beim Übersetzen (neue numerierte Eingabe nur mit Attrappen).
+
+Tests: `tests/p5-*.test.js` (9 Dateien, 64 Tests). Suite 2403 grün (zwei volle Läufe), Lint sauber, `src/app.js` 448, `src/lesson-view.js` 479 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
+
+Veröffentlicht am 6.12.2026 (Version `1796573269-8dd2`).
