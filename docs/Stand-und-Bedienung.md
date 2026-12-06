@@ -33,7 +33,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 
 - Links das Logo der App (Holzrahmen, grüne Tafel, «W» in Kreide) und der Titel. Dasselbe Logo ist als Seitensymbol hinterlegt und steht im Dock der Mac-App. Das Symbol im Browser-Tab von claude.ai kann die App nicht ersetzen.
 - Rechts neben dem Umschalter der Modi: Symbol-Knopf **«Ganzer Bildschirm»** (Browser-Vollbild, gilt in jeder Ansicht). Er fehlt, wenn das Fenster kein Browser-Vollbild erlaubt.
-- **Cmd+K / Ctrl+K:** Auf der Landkarte springt es ins Suchfeld. In den anderen Ansichten öffnet es das schwebende Suchfenster (Pfeiltasten wählen, Enter öffnet, Escape schliesst; solange es offen ist, gehören alle Tasten ihm). Auf dem Mac bleibt Ctrl+K in Textfeldern beim System. Einen Knopf «Suchen» gibt es seit 30.11.2026 nicht mehr.
+- **Cmd+K / Ctrl+K** (seit PR 166 auch mit Aktionen wie «Vergleichen mit …», «Gesamtbild zeigen», «Modus Lernen» und zuletzt «Neue Lektion zu «…»», das nur einträgt): Auf der Landkarte springt es ins Suchfeld. In den anderen Ansichten öffnet es das schwebende Suchfenster (Pfeiltasten wählen, Enter öffnet, Escape schliesst; solange es offen ist, gehören alle Tasten ihm). Auf dem Mac bleibt Ctrl+K in Textfeldern beim System. Einen Knopf «Suchen» gibt es seit 30.11.2026 nicht mehr.
 - **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht die Anleitung «So funktioniert die App» ein, seit 30.11.2026 in sechs Abschnitten zum Aufklappen: Lektion erstellen, In der Lektion, Landkarte, Entdecken und Lernen, Einstellungen und Sicherung, Tastenkürzel. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
 - Darunter können schliessbare Hinweise stehen (z. B. das Ergebnis eines Einlesens, wenn du die Einstellungen inzwischen verlassen hast).
 
@@ -153,7 +153,9 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 | Üben (immer so benannt) | Fragen aus den Karteikarten; im Modus Lernen zusätzlich «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice» | Wenn die Lektion Karten oder Lernhilfen hat |
 
   Bei einem neuen Schritt (auch per Klick auf den Schritt-Knopf) gilt wieder «Erklärung» – ausser du tippst gerade im offenen Reiter oder hast dort Fragen angefangen; dann bleibt er stehen. Ein Punkt am Reiter zeigt Inhalt an. Pfeiltasten, Pos1 und Ende wechseln den Reiter.
-- Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16).
+- Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16), Als Geschichte (5–8; eine Person geht durch das Thema, seit PR 166).
+- **Denkfehler (seit PR 166):** Ein Schritt kann zuerst eine verbreitete falsche Vorstellung zeigen (Warnfarbe, «Viele denken: …») und dann umblenden; im Inhalt mit Abzeichen «Denkfehler». Nur bei neu erzeugten Lektionen.
+- **Rückblick beim Wiederöffnen (seit PR 166):** Nach mindestens 3 Tagen Pause zeigt eine angefangene Lektion über der Tafel «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N», «Schritt N nochmals» und «Schliessen» (Escape). Abschaltbar unter Einstellungen → «Stimme und Wiedergabe».
 - Themen anklicken: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». «Schliessen» gibt den Fokus an den angeklickten Begriff zurück.
 
 ## Ausprobieren (seit 30.11.2026, Variante A)

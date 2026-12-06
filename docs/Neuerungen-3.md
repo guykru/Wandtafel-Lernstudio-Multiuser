@@ -1,6 +1,17 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Englisch vollständig, Lektionen übersetzen, PR 160). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Ideen-Paket 1, PR 166). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Ideen-Paket 1: Geschichte, Denkfehler, Rückblick, Cmd+K mit Aktionen (6.12.2026, PR 166)
+
+Guy wollte neue Ideen für Lernen und Bedienung und hat alle 14 Vorschläge freigegeben (Mockup: https://claude.ai/artifact/272k1SZU7Bi9hKUCK7eQoV, vier Pakete). Paket 1:
+
+- **Lektion als Geschichte (Idee 5):** Länge «Als Geschichte (5–8 Schritte)» (`story`) auf der Wandtafel und in den Einstellungen. Eine erfundene Person mit Vornamen und Rolle geht durch das Thema, jeder Schritt ist ein Kapitel; Fachbegriffe bleiben genau. Gilt auch für Aufträge an den Recherche-Task (`length: "story"`).
+- **Typischer Denkfehler (Idee 6):** Neue Regel im Auftrag: Gibt es eine sichere, verbreitete falsche Vorstellung, zeigt ein Schritt (`myth: true`) zuerst das falsche Bild (Elemente mit `wrong: true`, Warnfarbe, Satz «Viele denken: …») und blendet mit «swap» zum richtigen um. Im Inhalt trägt der Schritt das Abzeichen «Denkfehler». `myth` gilt nur mit mindestens einem falschen Element. «Tafel aus dem Kopf aufbauen» zeigt die Warnfarbe nicht.
+- **Rückblick beim Wiederöffnen (Idee 8, `src/recap.js`):** Ab 3 Tagen seit dem letzten Besuch einer angefangenen, nicht fertigen Lektion steht über der Tafel «Letztes Mal (vor N Tagen)» mit dem zuletzt gesehenen Schritt; die Tafel zeigt dahinter dessen Bild. «Weiter bei Schritt N», «Schritt N nochmals», «Schliessen» (oder Escape). Ersetzt das sofortige Abspielen beim Klick auf der Wandtafel; verschwindet, sobald es anders weitergeht. Kurz vorgelesen, wenn eine Stimme an ist. Bei einem Bildschritt über dem Bild, schmal über der Tafel. Einstellungen → «Stimme und Wiedergabe» → Schalter (Standard: ein).
+- **Cmd+K mit Aktionen (Idee 9):** Die Schnellsuche findet auch Befehle, deren Knopf in der Ansicht gerade da ist (Wiedergabe, Vollbild, Vergleichen, Gesamtbild, Ablauf, Spickzettel, Am Stück anhören, Neu erzeugen, Modus, Anleitung, Ansichten), deutsch und englisch. Zuletzt steht «Neue Lektion zu «…»»: wechselt zur Wandtafel und trägt das Thema ein, erzeugt aber erst mit «Lektion erstellen».
+- Technik: Gesamtbild nach `src/overview-part.js` ausgelagert (`lesson-view.js` unter 480 Zeilen). Task-Text geändert (Geschichte, Denkfehler). Tests: `tests/ideen-paket-1.test.js`. Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px).
+- Unabhängiger Prüfer (Opus): 2 mittlere Befunde (Rückblick bei einem Bildschritt unsichtbar; Karte blieb beim Abspielen stehen) und 4 kleine (Warnfarbe in «Aufbauen» und über der Hervorhebung, Fokus nach der Schnellsuche, zwei gleich lautende englische Aktionen, Anführungszeichen englisch), alle mit Tests behoben.
 
 ## Englisch vollständig: Lektionen übersetzen (6.12.2026, PR 160)
 
