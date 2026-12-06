@@ -16,14 +16,15 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 ## Stand
 
-- `main` nach PR 167 (fünfte unabhängige Prüfung, 6.12.2026). Veröffentlicht ist Version `1796581111-a3cf` (PR 176, Sprachbefehle, 6.12.2026).
-- Tests: 2478 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 448 Zeilen (Grenze 450), `src/lesson-view.js` 455 (Grenze 480).
+- `main` nach PR 167 (fünfte unabhängige Prüfung, 6.12.2026). Veröffentlicht ist Version `1796582250-7c7a` (PR 179, Fragebogen «Was du schon kannst», 6.12.2026).
+- Tests: 2490 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 448 Zeilen (Grenze 450), `src/lesson-view.js` 455 (Grenze 480).
 - Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 166 (seit 6.12.2026). Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 178 («Wo bin ich?» als Abzeichen in der Kopfzeile, Wunsch Guy). Wartet auf Merge und Veröffentlichen (nur nach Guys Ja).** Geänderte App-Dateien: `src/poster-view.js`, `src/lesson-view.js`, `styles.css`, `src/i18n-en.js`.
+- **PR 178 («Wo bin ich?» als Abzeichen in der Kopfzeile, Wunsch Guy). Am 6.12.2026 zusammengeführt und veröffentlicht.** Geänderte App-Dateien: `src/poster-view.js`, `src/lesson-view.js`, `styles.css`, `src/i18n-en.js`.
+- **PR 179 (Fragebogen «Was du schon kannst»). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796582250-7c7a`).** Geänderte App-Dateien: `src/i18n-en.js`, `src/map-view.js`, `src/profile-quiz.js` (neu), `src/profile-quiz-view.js` (neu), `src/quick-open.js`, `src/settings-view.js`, `src/store.js`, `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen. Offen: PR 178 («Wo bin ich?» in der Kopfzeile) wartet auf Guys Ja.
 - **PR 176 (Sprachbefehle, Idee 13). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796581111-a3cf`).** Geänderte App-Dateien: `src/app.js`, `src/i18n-en.js`, `src/keys.js`, `src/lesson-view.js`, `src/settings-view.js`, `src/store.js`, `src/voice-commands.js` (neu), `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen. Nach dem Veröffentlichen im echten Chrome prüfen, ob das Diktat nach Stille ohne Klick weiterhört.
 - **PR 175 («Wo bin ich?»: zugeklappt ein Knopf wie die anderen). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796580671-9ae7`).** Nur `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen.
 - **PR 173 (Ideen-Paket 4: Hineinzoomen, Regler-Spielwiese, Wissensposter, «Wo bin ich?»). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796579604-0403`).** Geänderte App-Dateien: `src/branch-view.js`, `src/extras.js`, `src/i18n-en.js`, `src/lesson-view.js`, `src/map-view.js`, `src/playground.js` (neu), `src/poster-view.js` (neu), `src/poster.js` (neu), `src/usage.js`, `src/zoom-in.js` (neu), `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen. Danach fehlt von den 14 Ideen nur noch Idee 13 (Sprachbefehle).

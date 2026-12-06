@@ -2184,6 +2184,7 @@ test("Zeile «Heute»: Weiterlernen, fällige Karten und Sicherungs-Hinweis steh
   full.$('#new-form [data-source="url"]').click();
   assert.equal(full.$("#new-url").hidden, false);
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("settings/main", { profileAsk: false }); // ohne Einladung zum Fragebogen (die steht sonst auch in «Heute»)
   const empty = await boot({ caps: { db, sample: fakeSample([]) } });
   assert.ok(empty.$("#today").hidden);
 });

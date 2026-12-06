@@ -6,6 +6,19 @@ Stand: 6.12.2026 (zuletzt: «Wo bin ich?» in der Kopfzeile, PR 178). Fortsetzun
 
 Wunsch Guy: der Knopf soll nicht allein an der Tafel stehen. «Wo bin ich?» ist jetzt ein Abzeichen in der Kopfzeile der Lektion, direkt neben «Keine veraltete Stelle gefunden» (bzw. «N Stellen veraltet»), und klappt die kleine Karte oben rechts an der Tafel auf und zu (`aria-expanded`). Die Karte hat oben rechts «×» zum Zuklappen (auch im Vollbild, wo die Kopfzeile fehlt); Escape in der Karte klappt sie zu, der Fokus geht zurück auf den Knopf. Der Zustand bleibt gemerkt. Ohne Karte (weniger als 3 Kästen, Zoom-Entwurf) ist auch der Knopf weg. Dateien: `src/poster-view.js`, `src/lesson-view.js`, `styles.css`, `src/i18n-en.js`.
 
+## Fragebogen «Was du schon kannst» (6.12.2026, PR 179)
+
+Guys Idee aus der zweiten Ideenrunde: ein kurzer Fragebogen zu Vorkenntnissen und Hobbies, der die Einstellungen füllt, wenn man das nach den Fragen will. Mockup von Guy freigegeben (https://claude.ai/artifact/5VN6AVXr6YcvUc5wSGHmQV). Kein Aufruf von Claude.
+
+- **Fünf Fragen (`src/profile-quiz-view.js`):** Rolle (Auswahl oder eigene), Gebiete (Auswahl plus «Eigenes ergänzen», durch Komma getrennt), wie gut je Gebiet («Grundlagen», «Im Alltag», «Sehr gut»), Hobbies (Auswahl plus Freitext), Art der Erklärung («Mit Vergleichen aus meinem Wissen» oder «Rein technisch»). Eine Frage pro Seite mit «Zurück», «Abbrechen», «Überspringen» (löscht die Antwort dieser Frage) und «Weiter». Fenster mit Fokusfalle; Escape bricht ab; die Frage bekommt den Fokus, damit ein Vorleseprogramm sie liest.
+- **Zusammenfassung:** zeigt «Dein Vorwissen» und «Deine Interessen» änderbar, den Schalter «Vorwissen für Vergleiche verwenden» und darunter den bisherigen Wert. «In Einstellungen übernehmen» ersetzt die Felder, «Zum Bisherigen ergänzen» hängt nur Neues an (`mergeText`), «Verwerfen» speichert nichts ausser, dass nicht mehr eingeladen wird. «Rein technisch» schaltet den Schalter aus, «Mit Vergleichen» ein; ohne Antwort bleibt er. Text in der Sprache der Bedienoberfläche (englisch: «Very good: …», Namen der Auswahl übersetzt).
+- **Einladung auf der Wandtafel:** in der Zeile «Heute» («Fragebogen starten», «Später», «Nicht mehr fragen»), solange `settings.profileAsk` nicht `false` ist und die Einstellungen geladen sind. «Später» gilt bis zum nächsten Start (`state.profileLater`); Übernehmen, Ergänzen, Verwerfen und «Nicht mehr fragen» setzen `profileAsk: false`. Abbrechen lässt die Einladung stehen.
+- **Einstellungen:** Knopf «Fragebogen ausfüllen» unter «Deine Interessen» (Neue Lektionen). Übernehmen füllt die drei Felder und speichert wie jede Änderung dort. Der Fragebogen beginnt mit den letzten Antworten (`settings.profileQuiz`, nur in bekannter Form: `cleanAnswers`, auch beim Einlesen einer Sicherung). Cmd+K «Fragebogen ausfüllen», wo der Knopf da ist.
+- Neue Einstellungen: `profileAsk` (Standard `true`), `profileQuiz` (JSON-Text, Standard leer; flach, damit ein Speichern nicht das ganze Dokument der Einstellungen ersetzt). Reine Teile in `src/profile-quiz.js`. Tests: `tests/fragebogen.test.js`. Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px, englische Oberfläche): nichts läuft waagrecht über, keine Konsolenfehler.
+- Unabhängiger Prüfer (Opus): 2 mittlere Befunde (Übernehmen in den Einstellungen speicherte ausserhalb der Reihe; verschachtelte Antworten liessen jedes Speichern das ganze Dokument ersetzen) und 6 kleine («Ergänzen» verglich ganze Sätze statt Einträge, deutsche Gebietsnamen in der englischen dritten Frage, Neuzeichnen der verlassenen Wandtafel, keine Meldung nach dem Speichern, Knopf trotz nicht geladener Einstellungen; einer war schon abgedeckt). Alle behoben, mit Tests.
+
+Veröffentlicht am 6.12.2026 (Version `1796582250-7c7a`).
+
 ## Sprachbefehle (6.12.2026, PR 176)
 
 Idee 13, die letzte der 14 freigegebenen Ideen (Mockup https://claude.ai/artifact/272k1SZU7Bi9hKUCK7eQoV). Damit sind alle umgesetzt.
