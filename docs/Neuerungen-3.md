@@ -25,6 +25,10 @@ Guy verstand die kleine Karte nicht: bis 24 Begriffe des Themas im Raster, Namen
 - `openLesson` hat die Option `keep` (fehlt die Lektion, bleibt die offene).
 - Unabhängige Prüfung (Opus): 4 Befunde (2 mittel, 2 klein), alle mit Test behoben. Im Chrome gemessen: 5 Designs, 1280 und 390 px.
 
+## README mit Bildern (6.12.2026, PR 191)
+
+Wunsch Guy: alles im README dokumentieren, mit Bildern. Das README beschreibt jetzt alle Funktionen nach Ansicht (Wandtafel, Neue Lektion, Lektion mit Reitern und Werkzeugen, Mit Claude an der Tafel, Entdecken und Lernen, Stimme und Sprachbefehle, Recherche und Warteschlange, Einstellungen mit Designs, Sprache, Fragebogen und Sicherung, Handy) mit 23 aktuellen Bildern in `docs/bilder/`, auch «Wo bin ich?» als Liste (PR 187) und die Quellen-Ampel (PR 188). Die Bilder entstehen mit `tests/smoke/readme_bilder.py` aus frei erfundenen Beispieldaten (`tests/smoke/beispiel_daten.py`, nur IT-Themen); echte Lektionen kommen nie ins Repository. Die älteren Bilder in `docs/screenshots/` bleiben für Funktionen, die eine Antwort von Claude brauchen. Kein Code der App geändert.
+
 ## Sicherung: «Sicherung einlesen» als Knopf (6.12.2026, PR 184)
 
 Wunsch Guy: Das Dateifeld des Browsers («Datei auswählen / Keine Datei ausgewählt») passte nicht zum Rest. «Sicherung einlesen» ist jetzt ein Knopf neben «Sicherung herunterladen», gleich hoch und gleich gestaltet in allen fünf Designs. Das Dateifeld liegt unsichtbar im Knopf (`label.filebtn`, `#backup-file` mit `sr-only`): Klick öffnet die Dateiwahl, per Tastatur erreicht Tab das Feld, die Leertaste öffnet die Wahl, der Fokusring erscheint am Knopf. Test: `tests/sicherung-knopf.test.js`.

@@ -6,66 +6,190 @@ Die App läuft als Artifact innerhalb von Claude. Claude erzeugt die Lektionen, 
 
 **Einrichten:** siehe [EINRICHTUNG.md](EINRICHTUNG.md).
 
-## So sieht es aus
+![Lektion an der Wandtafel](docs/bilder/lektion.png)
 
-Bildschirmfotos mit Beispieldaten (1280 px breit, Design «Kreidetafel»). Alle Bilder liegen in [docs/screenshots](docs/screenshots).
+Alle Bilder zeigen die laufende App mit frei erfundenen Beispieldaten (IT-Themen), 1280 px breit, Design «Kreidetafel», wenn nichts anderes steht. Sie liegen in [docs/bilder](docs/bilder) und lassen sich neu erzeugen (siehe [Bilder neu erzeugen](#bilder-neu-erzeugen)). Die älteren Bilder in [docs/screenshots](docs/screenshots) zeigen Funktionen, die eine Antwort von Claude brauchen.
+
+## Inhalt
+
+- [Die Wandtafel](#die-wandtafel)
+- [Neue Lektion](#neue-lektion)
+- [In der Lektion](#in-der-lektion)
+- [Mit Claude an der Tafel](#mit-claude-an-der-tafel)
+- [Entdecken und Lernen](#entdecken-und-lernen)
+- [Stimme und Sprachbefehle](#stimme-und-sprachbefehle)
+- [Recherche und Warteschlange](#recherche-und-warteschlange)
+- [Einstellungen](#einstellungen)
+- [Auf dem Handy](#auf-dem-handy)
+- [Voraussetzungen und Grenzen](#voraussetzungen-und-grenzen)
+- [Aufbau](#aufbau) und [Entwickeln](#entwickeln)
+
+Oben in jeder Ansicht: die vier Ansichten (Wandtafel, Lektion, Karteikarten, Einstellungen), der Umschalter **Entdecken / Lernen**, der Knopf **«i»** für die Anleitung in der App und **«Ganzer Bildschirm»**.
+
+## Die Wandtafel
+
+Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen entstanden ist (über einen Begriff, eine Frage oder einen Tipp), hängt darunter.
+
+![Wandtafel mit allen Lektionen als Netz](docs/bilder/wandtafel.png)
+
+- **Kopfzeile:** «+ Neue Lektion», Suchfeld, Zoom, «Ganze Tafel», «Tafel aufräumen» (ordnet die Bäume neu, verwandte Themen nebeneinander), «Weg zeigen», «Als Liste», «Als Poster».
+- **Karte:** Fortschrittsbalken je Lektion, Häkchen für fertige, gelber Rahmen für recherchierte, gestrichelter für Schnellversionen. Lektionen lassen sich verschieben.
+- **Heute:** «Weiterlernen» bei der zuletzt offenen Lektion, im Modus Lernen die fälligen Karten, ein Hinweis, wenn eine Sicherung fällig ist.
+- **Darunter:** Lernpfade mit Fortschritt, «Letzte 7 Tage», «Für später gemerkt», «Meine Momente», Tipps «Das könntest du als Nächstes lernen» und die Warteschlange.
+- **Löschen:** Papierkorb an der Lektion (oder Entf), 10 Sekunden «Rückgängig» (auch Cmd+Z / Ctrl+Z). «Lektionen löschen» markiert mehrere oder alle; vor «Alle löschen» wird eine Sicherung angeboten.
 
 | | |
 |---|---|
-| ![Wandtafel mit allen Lektionen als Netz](docs/screenshots/01-landkarte.png) **Wandtafel:** alle Lektionen als Netz, Fortschritt und Herkunft auf einen Blick. | ![Lektion an der Wandtafel](docs/screenshots/02-lektion.png) **Lektion:** die Tafel zeichnet im Takt der Erklärung, der aktuelle Satz steht am Kasten. |
-| ![Frage wird zur Tafel](docs/screenshots/03-frage-an-der-tafel.png) **Frage wird zur Tafel:** Claude beantwortet eine Frage mit Zusatzschritten an der Tafel, als Abzweigung «1a» anhängbar. | ![Was wäre, wenn der Dateiserver ausfällt](docs/screenshots/04-was-waere-wenn.png) **Was wäre, wenn …:** ein Kasten fällt aus, die Tafel zeigt, was betroffen ist. |
-| ![Zwei Dinge nebeneinander](docs/screenshots/05-vergleich.png) **Vergleichen:** zwei Lektionen oder Begriffe in drei Spalten, nur Unterschiede auf Knopfdruck. | ![Roter Faden zwischen zwei Lektionen](docs/screenshots/06-roter-faden.png) **Roter Faden:** der Weg zwischen zwei Lektionen, fehlende Zwischenstücke werden sichtbar. |
-| ![Tafel aus dem Kopf aufbauen](docs/screenshots/07-tafel-aus-dem-kopf.png) **Tafel aus dem Kopf aufbauen:** die Kästen in der richtigen Reihenfolge setzen. | ![Erklär es mir](docs/screenshots/08-erklaer-es-mir.png) **Erklär es mir:** selbst erklären, die Tafel zeigt, was genannt und was ausgelassen wurde. |
-| ![Störfall üben](docs/screenshots/09-stoerfall.png) **Störfall üben:** eine Lage aus der Praxis Schritt für Schritt eingrenzen. | ![Fünf-Minuten-Runde](docs/screenshots/10-fuenf-minuten-runde.png) **Fünf-Minuten-Runde:** fällige Karten, eine Tafel und ein Fall, gemischt aus mehreren Lektionen. |
-| ![Menü «Mehr» als Kacheln](docs/screenshots/11-menue-mehr.png) **Menü «Mehr»:** Stimme und Tempo, Kacheln für Ansichten, Claude-Aufrufe getrennt. | |
+| ![Lektionen als Liste nach Thema](docs/bilder/wandtafel-liste.png) **Als Liste:** nach Thema geordnet, Unterthemen eingerückt und aufklappbar; sortierbar nach Titel, «Zuletzt gelernt» und Fortschritt. | ![Wissensposter eines Themas](docs/bilder/poster.png) **Als Poster:** alle Kästen eines Themas auf einem Bild, gleiche zusammengefasst, Begriffe ohne Lektion gestrichelt. Klick öffnet die Lektion beim Schritt; als Bild herunterladbar. |
 
-## Was die App kann
+**Suchen:** Das Suchfeld findet Titel und Inhalt aller Lektionen (Schritte, Befehle, Begriffe, Karten, Praxis, Notizen). **Cmd+K / Ctrl+K** öffnet in jeder Ansicht die Schnellsuche, mit Aktionen wie «Vergleichen mit …», «Gesamtbild zeigen», «Modus Lernen» oder «Neue Lektion zu …».
 
-**Lektionen**
-- Thema eingeben, Länge wählen (5–8, 5–16 oder 10–16 Schritte), Lektion entsteht in Sekunden bis Minuten.
-- Lektionen auch aus eigenen Screenshots, einer Website, eigenem Text oder einem PDF.
-- «Gründlich recherchieren» lässt einen geplanten Task die Lektion mit aktuellen Quellen neu schreiben.
-- Inhalte auf Deutsch (Schweizer Schreibweise) oder Englisch.
+![Schnellsuche mit Cmd+K](docs/bilder/schnellsuche.png)
 
-**An der Tafel**
-- Tafelbild mit Kästen, Symbolen, Pfeilen und Ablauf-Animation; ein Bild kann über mehrere Schritte wachsen.
-- Vorlesen mit der Claude-Stimme oder der eingebauten Stimme, Text zum Mitlesen, Zeiger auf das gerade Besprochene.
-- Spul-Balken von Satz zu Satz, Schrittübersicht, Sprechtempo, Vollbild, Tastatur (Pfeile, Leertaste).
-- Demos «Probier es aus»: Schalter umlegen und sehen, was passiert, oder ein vereinfachtes Einstellungsfenster durchklicken.
-- Befehle (cmd, PowerShell, CLI) pro Schritt in einer eigenen Liste mit Kopier-Knopf.
-- Bekannte aktuelle Probleme einer Technologie, mit «Troubleshooting-Weg erklären».
+## Neue Lektion
 
-**Vertiefen**
-- Kasten auf der Tafel oder Begriff im Text anklicken: kurz erklären, als Lektion vertiefen oder für später merken.
-- Fragen per Tastatur oder Mikrofon; die Antwort kommt mit einer kleinen Skizze.
-- Begriffe mit Erklärung, Tipps «Wie weiter?», Karteikarten.
+- Thema eintippen und «Lektion erstellen». Oder aus: **Bildern** (eigene Screenshots), einer **Website**, eigenem **Text** oder einem **PDF** (bis rund 300 Seiten).
+- **Länge:** Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16) oder **Als Geschichte** (eine Person geht durch das Thema).
+- Zuerst entsteht eine **Schnellversion** aus dem Wissen von Claude (gekennzeichnet als «Schnellversion: evtl. veraltet»). **«Gründlich recherchieren»** lässt den geplanten Task die Lektion mit aktuellen Quellen neu schreiben (siehe [Recherche](#recherche-und-warteschlange)).
+- Gibt es das Thema schon, fragt die App: «Vorhandene öffnen» oder «Trotzdem neu erzeugen».
+- Vorwissen und Interessen aus den Einstellungen fliessen in Vergleiche und Beispiele ein.
+- Lektionen auf Deutsch (Schweizer Schreibweise) oder Englisch.
 
-**Wandtafel**
-- Alle Lektionen als Netz, das mitwächst: Suche, Zoom, «Karte aufräumen», Merkliste, Warteschlange.
+## In der Lektion
 
-**Einstellungen**
-- Zwei Versionen: «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, Vorschau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) und «Standard».
-- Vier Designs: Kreidetafel, Schiefertafel, fleXunite, Dunkel.
-- Vorwissen und Interessen für passende Vergleiche und Beispiele.
-- Sicherung als Datei herunterladen und einlesen: Lektionen, eigene Bilder, Notizen, eigene Karten, Wandtafel, Fortschritt, offene Warteschlange, Tipps, Einstellungen.
-- Antworten auf eigene Fragen als Notiz am Schritt speichern; Notizen stehen auch auf dem Spickzettel.
-- Selbsttest am Ende der Lektion aus den vorhandenen Karteikarten (ohne Aufruf von Claude).
-- Eigene Karteikarten schreiben, Karten ändern oder ausblenden; das bleibt bei einer neuen Fassung der Lektion erhalten.
-- Rückblick auf die letzten 7 Tage auf der Wandtafel.
-- Lektion mit Reitern unter der Tafel (Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest); die Bedienleiste bleibt beim Scrollen sichtbar.
-- Lernhilfen nur im Modus «Lernen», einzeln abschaltbar: Fehlersuche üben (aus «In der Praxis»), gemischte Wiederholung über alle Lektionen, «Erklär es selbst» mit Rückmeldung von Claude, Liste schwieriger Karten.
-- Ein neuer Auftrag («Gründlich recherchieren», «Nur Probleme und Praxis prüfen», Website oder PDF) startet den geplanten Task sofort, statt auf den nächsten Lauf zu warten.
-- Suche im Inhalt aller Lektionen (Schritte, Befehle, Begriffe, Karten, Praxis, Notizen) über das Suchfeld der Wandtafel.
-- Stimme: Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute ein (abschaltbar); der Grund steht oben in der Lektion. Ein Tempowechsel startet die Lesung nicht neu.
-- Teil-Aktualisierung: nur «Aktuelle Probleme» und «In der Praxis» neu recherchieren; Schritte, Bilder und Fortschritt bleiben.
+**Kopf:** Abzeichen für Inhaltsverzeichnis, Stand, Dauer, Quellen (mit «N von M Schritten belegt»), «In der Praxis» (Voraussetzungen und häufige Fehler), «aktuelle Probleme», «Wo bin ich?» und «Gründlich recherchieren» bzw. «Aktualisieren».
+
+**Tafel:** Kästen, Symbole, Rahmen und Pfeile erscheinen genau bei dem Satz, der sie nennt; ein Zeiger zeigt auf das gerade Besprochene. Ein Bild kann über mehrere Schritte wachsen. Animationen erklären, was passiert: Datenfluss auf Pfeilen, Zustandswechsel, Vorher/Nachher, Hineinzoomen, Zähler und Balken. Ein Schritt kann einen **Denkfehler** zeigen («Viele denken: …») und dann zum richtigen Bild umblenden.
+
+**Bedienleiste** (bleibt beim Scrollen sichtbar): Satzleiste zum Spulen, «Schritt wiederholen», Zurück, Wiedergabe, Weiter, «Anders erklären», «☆ Merken», Stumm, Vollbild und «Mehr».
+
+**Tasten:** Leertaste Wiedergabe/Pause, ← → Schritt, R wiederholen, 1–9 zum Schritt, F Vollbild, M Stumm, B Moment merken, H Sprachbefehle, ? Hilfe. Auf Touch-Geräten wischen.
+
+### Reiter unter der Tafel
+
+| | |
+|---|---|
+| ![Reiter Befehle](docs/bilder/befehle.png) **Befehle:** cmd, PowerShell, CLI des Schritts wörtlich, mit «Kopieren» und einem Satz, was der Befehl tut. | ![Reiter Ausprobieren](docs/bilder/ausprobieren.png) **Ausprobieren:** Demo mit Schalter, Regler oder vereinfachtem Einstellungsfenster, darunter «Merke: …» und «Echt ansehen» (geprüfte Videos und Labs, YouTube-Suche). |
+| ![Reiter Fragen und Notizen](docs/bilder/fragen.png) **Fragen und Notizen:** fragen per Tastatur oder Mikrofon; die Antwort lässt sich als Notiz speichern oder als Unterlektion vertiefen. Lernbegleiter auf Wunsch: Denkanstoss statt fertiger Antwort. | ![Reiter Üben im Modus Lernen](docs/bilder/ueben.png) **Üben:** Selbsttest aus den Karteikarten; im Modus Lernen dazu Fehlersuche, «Erklär es selbst», Multiple Choice, «Tafel aus dem Kopf aufbauen», «Tafel erklären» und «Störfall üben». |
+
+Der erste Reiter, **Erklärung**, zeigt den gesprochenen Text zum Mitlesen. Fachbegriffe sind anklickbar: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». Unter der Tafel folgen «Begriffe zum Vertiefen», «Wie weiter?» (Tipps, die eine Lektion anlegen oder öffnen) und «Wird erwähnt in».
+
+### Wo bin ich?
+
+Das Abzeichen «Wo bin ich?» im Kopf klappt eine Liste an der Tafel auf: der Weg im Thema (Hauptthema › Lektion), «Lektion k von n im Thema · Schritt x von y», **Auf dieser Tafel** (die Kästen des Schritts) und **Hängt damit zusammen** (bis zu drei Nachbarn aus dem ganzen Thema; Klick springt zum Schritt oder öffnet die andere Lektion). «Ganzes Thema als Poster» wechselt zum Poster. «×» oder Escape klappt zu.
+
+<img src="docs/bilder/wo-bin-ich.png" alt="Wo bin ich? als Liste an der Tafel" width="640">
+
+### Mehr Werkzeuge
+
+| | |
+|---|---|
+| ![Menü Mehr](docs/bilder/menue-mehr.png) **Menü «Mehr»:** Stimme und Tempo; Kacheln für «Am Stück anhören», «Zeichnen», «Gesamtbild zeigen», Spickzettel, Karteikarten; darunter, was Claude aufruft (Vergleichen, Probleme und Praxis prüfen, Übersetzen, Regler-Spielwiese). Häufig Benutztes steht vorn. | ![Anders erklären](docs/bilder/anders-erklaeren.png) **Anders erklären:** «Mit Vergleich», «Einfacher» oder «Technischer». Die neue Tafel erscheint als Entwurf: als Abzweigung anhängen oder verwerfen. |
+| ![Selbst zeichnen](docs/bilder/zeichnen.png) **Zeichnen:** Stift, Pfeil, Notiz und Radierer auf der Tafel; bleibt je Schritt gespeichert und geht in die Sicherung. | ![Spickzettel](docs/bilder/spickzettel.png) **Spickzettel:** Gesamtbild, Schritte, Begriffe, Befehle und Notizen auf einer Seite; drucken oder als Datei herunterladen. |
+
+Ausserdem:
+
+- **Zeitregler:** Bei Schritten mit Ablauf den wandernden Punkt selbst von Station zu Station ziehen, mit dem Satz zur Station.
+- **Hineinzoomen:** Doppelklick auf einen Kasten zeigt sein Inneres auf einer neuen Tafel; «Als Abzweigung anhängen» behält sie.
+- **Regler-Spielwiese:** Claude schreibt einmal Regler und Formeln, danach rechnet die App selbst.
+- **Moment merken** (☆ oder B): den laufenden Satz merken; auf der Wandtafel unter «Meine Momente», auch als Diashow.
+- **Rückblick beim Wiederöffnen:** Nach mindestens 3 Tagen Pause zeigt eine angefangene Lektion «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N».
+- **Vollbild:** nur Tafel, Text und Bedienung, dazu das Browser-Vollbild, wenn das Fenster es erlaubt.
+- **Lektion fertig:** Rückblick auf die Schritte, «Kurz prüfen», nächstes Thema und das Angebot, die Karten in die Wiederholung zu nehmen.
+- **Eigene Bilder** als neuen Schritt anhängen, mit Markierungen; «Zeig mir, wo» fragt Stellen auf dem Bild ab.
+
+## Mit Claude an der Tafel
+
+Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [docs/screenshots](docs/screenshots)).
+
+| | |
+|---|---|
+| ![Frage wird zur Tafel](docs/screenshots/03-frage-an-der-tafel.png) **Frage wird zur Tafel:** Claude beantwortet eine Frage mit Zusatzschritten an der Tafel, als Abzweigung «1a» anhängbar. | ![Was wäre, wenn](docs/screenshots/04-was-waere-wenn.png) **Was wäre, wenn …:** ein Kasten fällt aus, die Tafel zeigt, was betroffen ist. |
+| ![Vergleichen](docs/screenshots/05-vergleich.png) **Vergleichen:** zwei Lektionen oder Begriffe in drei Spalten, nur Unterschiede auf Knopfdruck. | ![Roter Faden](docs/screenshots/06-roter-faden.png) **Weg zeigen:** der rote Faden zwischen zwei Lektionen, fehlende Zwischenstücke werden sichtbar. |
+| ![Tafel aus dem Kopf](docs/screenshots/07-tafel-aus-dem-kopf.png) **Tafel aus dem Kopf aufbauen:** die Kästen in der richtigen Reihenfolge setzen. | ![Erklär es mir](docs/screenshots/08-erklaer-es-mir.png) **Tafel erklären:** selbst erklären, die Tafel zeigt, was genannt und was ausgelassen wurde. |
+| ![Störfall üben](docs/screenshots/09-stoerfall.png) **Störfall üben:** eine Lage aus der Praxis Schritt für Schritt eingrenzen. | ![Fünf-Minuten-Runde](docs/screenshots/10-fuenf-minuten-runde.png) **Fünf-Minuten-Runde:** fällige Karten, eine Tafel und ein Fall, gemischt aus mehreren Lektionen; «Runde beenden» oder Escape. |
+
+## Entdecken und Lernen
+
+| Modus | Was er tut |
+|---|---|
+| **Entdecken** (Standard) | Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern. |
+| **Lernen** | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Wandtafel zeigt, was fällig ist. Dazu die Lernhilfen im Reiter «Üben», einzeln abschaltbar. |
+
+![Karteikarten](docs/bilder/karteikarten.png)
+
+- Eigene Karteikarten schreiben, Karten ändern oder ausblenden; das bleibt auch bei einer neuen Fassung der Lektion.
+- Liste der schwierigen Karten; gemischte Wiederholung über alle Lektionen; Multiple Choice wird von der App geprüft.
+- Umschalten oben rechts, in jeder Ansicht; gilt sofort.
+
+## Stimme und Sprachbefehle
+
+- **Claude-Stimme** (Weich, Luftig, Klar oder Rund) im Hauptfenster von Claude Desktop und in Chrome; sonst die **eingebaute Stimme** des Systems. Bei Limit oder Ausfall springt die eingebaute ein (abschaltbar); der Grund steht oben in der Lektion.
+- Sprechtempo, Stumm, «Am Stück anhören», Pause bei Demos; ein Tempowechsel startet die Lesung nicht neu.
+- **Satz und Tafel:** Erzählmodus (der Satz steht am Kasten, mit Bewegung), Ruhig oder wie bisher.
+- **Sprachbefehle** (Einstellungen → «Stimme und Wiedergabe», dann Knopf «Hören» oder Taste H): «weiter», «zurück», «nochmal», «stopp», «los», «langsamer», «schneller», «anders erklären», «einfacher», «merken», «stumm», «Ton an», «Was ist …?». Nur wo das Diktat geht (Chrome, Claude Desktop). Mit der Claude-Stimme hält das Vorlesen an, solange «Hören» an ist; freihändig geht es mit der eingebauten Stimme.
+
+## Recherche und Warteschlange
+
+Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert Aufträge aus der Warteschlange und schreibt die Lektion mit Quellen neu.
+
+- **Aufträge:** «Gründlich recherchieren», «Aktualisieren», «Nur Probleme und Praxis prüfen» (Schritte, Bilder und Fortschritt bleiben), Lektionen aus Website oder PDF, «Alle Lektionen erneuern» (mit «Wozu?»).
+- **Start:** Ein neuer Auftrag startet den Task sofort. Einstellungen → «Recherche-Task»: «Nur von Hand» (Standard) oder «Automatisch» (alle 3 Stunden von 7 bis 22 Uhr). «Jetzt abarbeiten» erledigt die ganze Warteschlange Lauf um Lauf, solange das Fenster offen ist. Jeder Lauf erledigt einen Auftrag.
+- **Quellen:** Hersteller, Wissenschaft und renommierte Fach-Blogs, mit Belegen pro Aussage («belegt Schritt 2, 5 · Probleme»). Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Beleg. Bei Cloud-Themen ist eine Quelle älter als 12 Monate markiert.
+- **Schutz vor Propaganda und Desinformation:**
+  - Eine feste Sperrliste staatlich gelenkter Propaganda-Medien und bekannter Desinformationsseiten zählt nie als Beleg, auch nicht als Unterseite, Übersetzung oder archivierte Kopie.
+  - Eigene Listen unter Einstellungen → «Quellen der Recherche»: «Immer vertrauen» und «Nie verwenden» (gilt sofort für alle Lektionen).
+  - **Zwei unabhängige Belege** für jede tragende Aussage, ausser bei einer Primärquelle (Hersteller, Norm, Behörde, Wissenschaft). Bei umstrittenen Themen braucht auch die Primärquelle eine zweite.
+  - **Warnzeichen:** Seiten mit zwei oder mehr Warnzeichen (alarmierende Sprache, Feindbilder, kein Impressum, einseitig, Kampagnen-Muster, Werbung als Bericht) schliesst der Task aus.
+  - **Ampel:** Unter «Quellen» steht «N belegt · N unsicher · N nicht belegt», vor jeder Quelle ein Punkt für die Glaubwürdigkeit, darunter «N Quellen ausgeschlossen» mit Grund (ohne Link auf die Seite).
+
+![Quellen mit Ampel und ausgeschlossenen Quellen](docs/bilder/quellen.png)
+- **Neufassung mit Grund:** Hat eine Änderungsprüfung die Lektion neu geschrieben, steht im Kopf «Neu geschrieben am … · N Gründe» mit bisheriger Aussage, neuer Aussage und Quelle.
+- **Eigene Unterlage prüfen:** Eine Lektion aus eigenem Text, PDF oder Screenshot lässt sich gegen Hersteller-Quellen prüfen. Ins Web gehen nur die Suchbegriffe, die du bestätigst. Ergebnis: «N Stellen veraltet» mit «In der Unterlage / Heute / Quelle», oder «Keine veraltete Stelle gefunden».
+- **Verbrauch dieser App:** Einstellungen → «Daten und Technik»: Claude-Aufrufe und ungefähre Tokens je Funktion, 7 oder 30 Tage, dazu die Aufträge des Tasks.
+
+## Einstellungen
+
+Kästen mit Sprungmarken: Aussehen, Neue Lektionen, Recherche-Task, Quellen der Recherche, Lernen, Stimme und Wiedergabe, Daten und Technik. Jede Änderung wird sofort gespeichert.
+
+<img src="docs/bilder/einstellungen.png" alt="Einstellungen" width="640">
+
+- **Aussehen:** Design, Textgrösse (Normal, Gross, Sehr gross), Kopf der Wandtafel (Kompakt oder Ausführlich), Sprache der Bedienoberfläche, «Ruhige Darstellung» (keinerlei Bewegung), Animationen einzeln.
+- **Neue Lektionen:** Vorwissen, Interessen, «Fragebogen ausfüllen», Länge, Sprache.
+- **Lernen:** Modus, Version «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) oder «Standard», Lernhilfen einzeln.
+- **Daten und Technik:** Sicherung, «Alle Lektionen erneuern», Lektionen übersetzen, «App aktualisieren», Verbrauch, Zustand des Fensters und Protokolle.
+
+**Designs:** Kreidetafel, Schiefertafel und fleXunite (oben), Dunkel und Hell im Stil «Klar» (unten); dazu «Automatisch» nach dem System.
+
+![Fünf Designs](docs/bilder/designs.png)
+
+**Sprache:** Bedienoberfläche Deutsch oder Englisch. Bestehende Lektionen lassen sich übersetzen (Hinweis in der Lektion, Menü «Mehr» oder alle auf einmal); Fortschritt, Karten, Bilder und Quellen bleiben.
+
+**Fragebogen «Was du schon kannst»:** fünf kurze Fragen (Rolle, Gebiete, wie gut, Hobbies, Art der Erklärung), jede überspringbar. Die Zusammenfassung lässt sich ändern und erst dann in «Vorwissen» und «Interessen» übernehmen. Die Einladung erscheint in der Zeile «Heute» («Später», «Nicht mehr fragen»).
+
+| | |
+|---|---|
+| ![Einladung zum Fragebogen](docs/bilder/fragebogen-einladung.png) | ![Fragebogen, erste Frage](docs/bilder/fragebogen.png) |
+
+**Sicherung:** «Sicherung herunterladen» und «Sicherung einlesen» (Knopf). Enthält Lektionen, eigene Bilder, Notizen, eigene Karten, Auswahlfragen, Wandtafel, Fortschritt samt Kartenstand, offene Warteschlange, Tipps und Einstellungen. Die Lektionen liegen in der Datenbank des Artifacts, nicht in diesem Repository; weitergeben geht nur über eine Sicherungsdatei.
+
+**Anleitung in der App:** Der Knopf «i» blendet «So funktioniert die App» ein, in sechs Abschnitten zum Aufklappen, mit allen Tastenkürzeln.
+
+<img src="docs/bilder/anleitung.png" alt="Anleitung in der App" width="640">
+
+## Auf dem Handy
+
+Auf schmalen Fenstern rückt alles in eine Spalte; die Bedienleiste bleibt niedrig, die Karte lässt sich verschieben.
+
+<img src="docs/bilder/handy-wandtafel.png" alt="Wandtafel auf dem Handy" width="300"> <img src="docs/bilder/handy-lektion.png" alt="Lektion auf dem Handy" width="300">
 
 ## Voraussetzungen und Grenzen
 
 - Läuft nur in Claude; jede Person braucht ein eigenes Claude-Konto mit bezahltem Plan und ihre eigene Kopie der App.
 - Die Claude-Stimme und das Mikrofon gibt es im Hauptfenster von Claude Desktop und in Chrome, nicht im Fenster der installierten Mac-App. Dort spricht die eingebaute Stimme von macOS.
+- In claude.ai beendet die Seite das Browser-Vollbild, während die Claude-Stimme spricht; dann hilft das Vollbild des Browsers selbst (Windows F11, macOS Ctrl+Cmd+F).
 - Bilder aus Hersteller-Dokumentationen lassen sich nicht automatisch holen; eigene Screenshots funktionieren.
 - Die Sicherung enthält eigene Bilder als Text in der Datei; mit vielen Bildern wird sie entsprechend gross.
-- Die Bedienoberfläche gibt es auf Deutsch und Englisch (umschaltbar in den Einstellungen).
 - Lektionen aus Claude-Wissen können veraltet sein. Die App kennzeichnet sie als «Schnellversion».
 
 ## Aufbau
@@ -116,11 +240,26 @@ npm test
 - `tests/smoke/` enthält Durchläufe im Browser (Playwright mit Chrome), mit nachgestellten Claude-Fähigkeiten.
 - Nach Änderungen an `src/generate.js` oder `task/build-prompt.js` den Task-Text neu erzeugen: `node task/build-prompt.js <slug> > task/queue-prompt.md`, dann den geplanten Task aktualisieren.
 
+
+### Bilder neu erzeugen
+
+```
+pip install playwright pillow
+python3 tests/smoke/readme_bilder.py            # alle Bilder nach docs/bilder
+python3 tests/smoke/readme_bilder.py /tmp/b lektion poster   # nur einzelne
+```
+
+Das Skript startet die App mit nachgestellten Claude-Fähigkeiten (Datenbank, Antworten, Stimme) und den Beispieldaten aus `tests/smoke/beispiel_daten.py`. Nur erfundene IT-Themen, keine echten Lektionen.
+
 ## Dokumente
 
 - [EINRICHTUNG.md](EINRICHTUNG.md): eigene Kopie einrichten
 - `docs/superpowers/specs/`: ursprüngliche Entwürfe (in Teilen überholt)
 - `docs/abnahme.md`: Abnahme der ersten Fassung
+- `docs/Stand-und-Bedienung.md`: Bedienung im Detail
+- `docs/Neuerungen-3.md`: alle Änderungen seit PR 99, mit PR-Nummer
+- `docs/Technik-und-Verlauf.md`: Technik, Veröffentlichen, Fehlersuche
+- `docs/Uebergabe.md`: Stand der Arbeit und offene Punkte
 
 ## Stand
 
