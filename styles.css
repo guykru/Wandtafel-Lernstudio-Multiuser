@@ -1349,3 +1349,8 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .pq-foot { flex-wrap: wrap; }
 #profile-invite p { margin: 0 0 8px; }
 .pq-chips .chip[aria-pressed="true"]::before { content: "✓ "; } /* nicht nur über die Farbe erkennbar */
+
+/* Sprachbefehle (Idee 13): Knopf «Hören» zeigt, dass zugehört wird */
+[data-act="listen"] { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
+[data-act="listen"] svg, [data-act="listen"] svg * { fill: none; }
+[data-act="listen"].listening { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }

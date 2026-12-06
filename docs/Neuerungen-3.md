@@ -13,9 +13,22 @@ Guys Idee aus der zweiten Ideenrunde: ein kurzer Fragebogen zu Vorkenntnissen un
 - Neue Einstellungen: `profileAsk` (Standard `true`), `profileQuiz` (JSON-Text, Standard leer; flach, damit ein Speichern nicht das ganze Dokument der Einstellungen ersetzt). Reine Teile in `src/profile-quiz.js`. Tests: `tests/fragebogen.test.js`. Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px, englische Oberfläche): nichts läuft waagrecht über, keine Konsolenfehler.
 - Unabhängiger Prüfer (Opus): 2 mittlere Befunde (Übernehmen in den Einstellungen speicherte ausserhalb der Reihe; verschachtelte Antworten liessen jedes Speichern das ganze Dokument ersetzen) und 6 kleine («Ergänzen» verglich ganze Sätze statt Einträge, deutsche Gebietsnamen in der englischen dritten Frage, Neuzeichnen der verlassenen Wandtafel, keine Meldung nach dem Speichern, Knopf trotz nicht geladener Einstellungen; einer war schon abgedeckt). Alle behoben, mit Tests.
 
+## Sprachbefehle (6.12.2026, PR 176)
+
+Idee 13, die letzte der 14 freigegebenen Ideen (Mockup https://claude.ai/artifact/272k1SZU7Bi9hKUCK7eQoV). Damit sind alle umgesetzt.
+
+- **Bedienung (`src/voice-commands.js`):** Einstellungen → «Stimme und Wiedergabe» → «Sprachbefehle» (Standard aus; nur wo das Diktat geht: Chrome, Claude-Desktop). Dann steht in der Lektion neben «Schritt wiederholen» ein Mikrofon-Knopf «Hören» (Taste H). Befehle: «weiter», «zurück», «nochmal», «stopp»/«Pause», «los»/«abspielen», «langsamer», «schneller», «anders erklären» (öffnet die Auswahl), «einfacher», «mit Vergleich», «technischer», «merken», «stumm», «nicht mehr zuhören» und Fragen wie «Was ist …?» (ein Satz, höchstens 12 Wörter; geht ans Fragefeld). Englisch ebenso («next», «back», «what is …»). Rückmeldung in der Statuszeile («Erkannt: «weiter»»).
+- **Dauerhaft zuhören (Machbarkeit):** Die Plattform startet das Diktat nur aus einem Klick oder Tastendruck. Endet es von selbst (Stille, Zeitablauf), versucht die App höchstens zweimal in 20 Sekunden weiterzuhören; geht das nicht, meldet sie «Zum Weiterhören «Hören» drücken (Taste H)». Nach Ablehnung, Fehler oder Wechsel der Ansicht kein Neustart. **Im echten Browser noch nicht geprüft**, ob der Neustart ohne Klick klappt.
+- **Eigene Stimme ist kein Befehl:** Während die Stimme spricht (Lektion oder vorgelesene Antwort) und 1,5 Sekunden danach zählen nur kurze Befehle (bis 3 Wörter), keine Fragen. «Nicht verstanden» nur bei kurzen Äusserungen und höchstens alle 10 Sekunden.
+- Nach einem Neuaufbau der Lektion (Antwort an der Tafel, anders erklärt) hört sie weiter. Läuft das Mikrofon des Fragefelds, übernimmt «Hören» es, und umgekehrt. Eine Frage per Sprache überschreibt Getipptes nicht.
+- Tests: `tests/sprachbefehle.test.js` (12). Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px; Bedienleiste bleibt gleich umbrochen). Kein neuer Task-Text, keine neuen Berechtigungen (Diktat war schon freigegeben).
+- Unabhängiger Prüfer (Opus): 2 hohe Befunde (nach einem Neuaufbau hörte das Mikrofon weiter, Befehle gingen aber ins Fragefeld; die eigene Stimme konnte als Frage gelten und Claude-Aufrufe auslösen), 4 mittlere (Statuszeile überschwemmt, Neustart nach Ablehnung, «Hört zu» ohne Erlaubnis, Absturz bei «anders erklären» ohne Claude) und kleine (zwei Mikrofone, Fragefeld überschrieben, «ton an/aus», «what's», Name des Knopfs). Alle mit Tests behoben.
+
+Veröffentlicht am 6.12.2026 (Version `1796581111-a3cf`).
+
 ## «Wo bin ich?»: Knopf wie die anderen (6.12.2026, PR 175)
 
-Guy: zugeklappt passte «Wo bin ich?» nicht zum übrigen Aussehen (dunkler Kasten mit Dreieck auf der Tafel). Jetzt ist es zugeklappt ein Knopf wie «Vollbild» oder «Mehr» des jeweiligen Designs (Kreide, Schiefer, fleXunite: Rahmen; Klar hell und dunkel: Pille), ohne Dreieck; aufgeklappt bleibt die kleine Karte im Kasten. Nur `styles.css`. Im Chrome in allen fünf Designs nachgemessen.
+Guy: zugeklappt passte «Wo bin ich?» nicht zum übrigen Aussehen (dunkler Kasten mit Dreieck auf der Tafel). Jetzt ist es zugeklappt ein Knopf wie «Vollbild» oder «Mehr» des jeweiligen Designs (Kreide, Schiefer, fleXunite: Rahmen; Klar hell und dunkel: Pille), ohne Dreieck; aufgeklappt bleibt die kleine Karte im Kasten. Nur `styles.css`. Im Chrome in allen fünf Designs nachgemessen. Veröffentlicht am 6.12.2026 (Version `1796580671-9ae7`).
 
 ## Ideen-Paket 4: Hineinzoomen, Regler-Spielwiese, Wissensposter, «Wo bin ich?» (6.12.2026, PR 173)
 

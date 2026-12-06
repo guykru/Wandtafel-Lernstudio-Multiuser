@@ -17,12 +17,13 @@ export function lessonAction(ev) {
   if (k === "r" || k === "R") return "replay";
   if (k === "f" || k === "F") return "focus";
   if (k === "m" || k === "M") return "mute";
+  if (k === "h" || k === "H") return "listen"; // Sprachbefehle (nur mit Schalter und Diktat)
   if (k === "b" || k === "B") return "mark";
   if (/^[1-9]$/.test(String(k))) return `step:${k}`;
   return null;
 }
 
-const KEYS = [["Leertaste", "Wiedergabe oder Pause"], ["← →", "Schritt zurück oder weiter"], ["R", "Schritt wiederholen"], ["1 bis 9", "zu diesem Schritt springen"], ["F", "Vollbild ein oder aus"], ["M", "Stimme aus oder ein"], ["B", "Satz als Moment merken"], ["Cmd+K oder Ctrl+K", "Suche"], ["Entf", "auf der Wandtafel: fokussierte Lektion löschen"], ["Cmd+Z oder Ctrl+Z", "nach dem Löschen: Rückgängig"], ["G / N", "beim Wiederholen der Karteikarten: Gewusst / Nochmals (Leertaste zeigt die Antwort)"], ["?", "diese Hilfe ein oder aus"]];
+const KEYS = [["Leertaste", "Wiedergabe oder Pause"], ["← →", "Schritt zurück oder weiter"], ["R", "Schritt wiederholen"], ["1 bis 9", "zu diesem Schritt springen"], ["F", "Vollbild ein oder aus"], ["M", "Stimme aus oder ein"], ["H", "Sprachbefehle: zuhören ein oder aus (wenn eingeschaltet)"], ["B", "Satz als Moment merken"], ["Cmd+K oder Ctrl+K", "Suche"], ["Entf", "auf der Wandtafel: fokussierte Lektion löschen"], ["Cmd+Z oder Ctrl+Z", "nach dem Löschen: Rückgängig"], ["G / N", "beim Wiederholen der Karteikarten: Gewusst / Nochmals (Leertaste zeigt die Antwort)"], ["?", "diese Hilfe ein oder aus"]];
 // Die Liste der Tastenkürzel, für den Info-Kasten (intro.js).
 export function keysList(h) {
   return h("div", { id: "keys-help", role: "group", "aria-label": "Tastenkürzel" }, h("h3", { class: "hand", text: "Tastenkürzel" }),
