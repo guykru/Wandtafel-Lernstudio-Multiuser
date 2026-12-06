@@ -1,8 +1,8 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Propaganda aus der Recherche ausschliessen, PR NNN). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Propaganda aus der Recherche ausschliessen, PR 188). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
-## Propaganda aus der Recherche ausschliessen (6.12.2026, PR NNN)
+## Propaganda aus der Recherche ausschliessen (6.12.2026, PR 188)
 
 Wunsch Guy: Gezielte Propaganda und Desinformation sollen nicht in die Recherche einfliessen. Vier Massnahmen, alle umgesetzt (Entscheid Guy: «Ja so einbauen»). Enthält auch PR 186 (Dauerfreigabe für alle Quellen im Task-Text).
 
