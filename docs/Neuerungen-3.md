@@ -502,3 +502,13 @@ Vier unabhängige Prüfer (Fable 5.2) je Bereich, Stand `main` nach PR 161. Kein
 **Offen (Entscheid Guy):** Soll vor dem Übersetzen die bisherige Fassung einmal aufbewahrt werden («Übersetzung rückgängig»)? Heute lässt sich nur zurückübersetzen.
 
 Tests: `tests/pruefung-06-12.test.js` (25). Suite 2336 grün, Lint sauber, `src/app.js` 448 Zeilen. Im Chrome nachgemessen: Fokus beim Übersetzen, Vollbild ohne Hinweis (1280 und 390 px), «Mehr zu …». Task-Text unverändert, keine neuen Berechtigungen.
+
+## Übersetzen: bisherige Fassung bleibt aufbewahrt (6.12.2026, PR 164)
+
+Entscheid Guy (6.12.2026, offener Punkt aus PR 162): Beim Übersetzen bleibt der bisherige Wortlaut in der Lektion aufbewahrt (`original: { language, texts }`).
+
+- **Zurückwechseln ohne Claude-Aufruf:** «Auf Deutsch übersetzen» (Hinweis, Menü «Mehr», «N Lektionen übersetzen») stellt den aufbewahrten Wortlaut genau wieder her; Meldung «Die frühere Fassung ist wieder da.» Danach ist die englische Fassung aufbewahrt, der Wechsel geht in beide Richtungen ohne Aufruf.
+- Fortschritt, Kartenstände, Quellen, Prüfstand, Bilder und Abzweigungen bleiben wie beim Übersetzen.
+- **Grenzen:** Hat sich der Aufbau seither geändert (Schritt, Karte oder Text dazugekommen oder weggefallen), übersetzt Claude neu. Eine neue Fassung vom Recherche-Task oder «Neu erzeugen» verwirft das Aufbewahrte. Der Hinweis nennt weiterhin «Braucht einen Claude-Aufruf», auch wenn keiner nötig ist. Lektionen, die vor PR 164 übersetzt wurden, haben nichts Aufbewahrtes. Nach dem Einlesen einer Sicherung ist das Aufbewahrte weg.
+
+Tests: `tests/uebersetzung-zurueck.test.js`. Suite 2339 grün, Lint sauber. Geänderte App-Dateien: `src/translate.js`, `src/lesson-translate.js`, `src/i18n-en.js`. Task-Text und styles.css unverändert.

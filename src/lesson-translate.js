@@ -9,6 +9,7 @@ export const T_CHANGED = "Die Lektion wurde inzwischen geändert. Die Übersetzu
 export const T_GONE = "Die Lektion gibt es nicht mehr.";
 export const T_BUILDING = "Die Lektion entsteht noch. Übersetze sie, wenn sie fertig ist.";
 export const T_DONE = "Die Lektion ist übersetzt.";
+const T_BACK = "Die frühere Fassung ist wieder da.";
 const T_LOST = "Die Lektion ist übersetzt. Der Stand einiger Karteikarten liess sich nicht übernehmen.";
 const T_FAILED = "Die Übersetzung hat nicht geklappt. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.";
 const T_LIMIT = "Claude hat gerade sein Limit erreicht. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.";
@@ -70,7 +71,7 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   const lesson = { ...validateLesson(raw0).lesson, id };
   if (lessonLang(lesson) === to) return { lesson, lost: false };
   let r;
-  try { r = await translateLesson(sample, lesson, to, { onProgress }); }
+  try { r = await translateLesson(sample, lesson, to, { onProgress, original: raw0.original }); }
   catch (e) { throw e?.code === "no_sample" || e?.code === "not_granted" ? e : { code: e?.code === "rate_limited" ? "translate_limit" : "translate_failed", message: e?.code === "rate_limited" ? T_LIMIT : T_FAILED }; }
   // Frisch gelesen: inzwischen gelöscht, irgendwo geändert (auch Praxis, Probleme, Anleitung, Prüfung) oder ein Auftrag dazugekommen – dann nichts speichern
   const raw1 = await readRaw();
@@ -79,7 +80,8 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   if (building(raw1)) throw { code: "building", message: T_BUILDING };
   if (pendingFor?.(id)) throw { code: "pending", message: T_PENDING };
   // Felder, die nur gespeichert und nicht geprüft werden, bleiben; ein neuer Stempel macht daraus eine Bearbeitung (der Fortschritt bleibt in allen Fenstern)
-  const out = { ...raw1, ...r.lesson, id, editedAt: `${now().toISOString()}~t${Math.random().toString(36).slice(2, 8)}` };
+  // original: der Wortlaut von eben bleibt aufbewahrt – zurückwechseln stellt ihn ohne Claude-Aufruf wieder her (Entscheid Guy, 6.12.2026)
+  const out = { ...raw1, ...r.lesson, id, original: { language: r.from, texts: r.texts }, editedAt: `${now().toISOString()}~t${Math.random().toString(36).slice(2, 8)}` };
   const had = state.signatures?.has(id), before = state.signatures?.get(id);
   state.signatures?.set(id, signature(out)); // vor dem Schreiben: dieses Fenster zeigt die Fassung selbst (showTranslated), der Abgleich hält sie sonst für eine fremde
   if (store.ready) {
@@ -94,8 +96,8 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   if (moves.size && ((x0?.hidden ?? []).some((k) => moves.has(k)) || (x0?.cards ?? []).some((c) => moves.has(c?.from)))) {
     try { await changeExtras?.(id, (x) => ({ ...x, hidden: (x.hidden ?? []).map((k) => moves.get(k) ?? k), cards: (x.cards ?? []).map((c) => (moves.has(c?.from) ? { ...c, from: moves.get(c.from) } : c)) })); } catch { lost = true; }
   }
-  showTranslated(ctx, id, out, lost ? T_LOST : T_DONE);
-  return { lesson: out, lost };
+  showTranslated(ctx, id, out, lost ? T_LOST : r.restored ? T_BACK : T_DONE);
+  return { lesson: out, lost, restored: r.restored };
 }
 
 // In der Lektion: Hinweis (einmal pro Lektion, «… behalten» merkt es sich) und Knopf für das Menü «Mehr».

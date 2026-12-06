@@ -23,6 +23,8 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 ## Zu veröffentlichen
 
+- **PR 164 (Übersetzen: bisherige Fassung bleibt aufbewahrt, Entscheid Guy 6.12.2026). Noch nicht veröffentlicht; Merge und Veröffentlichen nur mit Guys Ja.** Geänderte App-Dateien: `src/translate.js`, `src/lesson-translate.js`, `src/i18n-en.js`. Task-Text unverändert, keine neuen Berechtigungen. Einzelheiten «Neuerungen 3», Abschnitt PR 164.
+
 - **PR 162 (vierte unabhängige Prüfung vom 6.12.2026: Übersetzen, Erneuern, Task-ID, Fokus, Vollbild, Daten). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796560885-363c`).** Geänderte App-Dateien: `src/app.js`, `src/fullscreen.js`, `src/generate.js`, `src/i18n-en.js`, `src/lesson-translate.js`, `src/lesson-view.js`, `src/renew-all.js`, `src/round.js`, `src/route.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/sync.js`, `src/translate.js`, `src/usage.js`, `src/verify.js`, `styles.css`. Task-Text unverändert, keine neuen Berechtigungen. Einzelheiten «Neuerungen 3», Abschnitt PR 162. Offener Entscheid: bisherige Fassung vor dem Übersetzen aufbewahren?
 
 - **PR 160 (Englisch vollständig: Lektionen übersetzen, Mockup von Guy freigegeben), am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796557011-fd74`).** Geänderte App-Dateien: `src/app.js`, `src/generate.js`, `src/i18n-en.js`, `src/lesson-translate.js` (neu), `src/lesson-view.js`, `src/map-tips.js`, `src/schema.js`, `src/settings-view.js`, `src/store.js`, `src/translate.js` (neu). Task-Text unverändert, keine neuen Berechtigungen, styles.css unverändert. Einzelheiten «Neuerungen 3», Abschnitt PR 160.
