@@ -18,7 +18,7 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 - `main` nach PR 182 (sechste unabhängige Prüfung, 6.12.2026). Veröffentlicht ist Version `1796588196-5a8a` (PR 182, sechste Prüfung).
 - Tests: 2562 grün, 0 übersprungen (zwei volle Läufe), Lint sauber, `src/app.js` 448 Zeilen (Grenze 450), `src/lesson-view.js` 455 (Grenze 480).
-- Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 166 (seit 6.12.2026). Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
+- Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 166 plus Dauerfreigabe Guy (6.12.2026, abends direkt im Task eingetragen): jede Quelle, auch eine neue, darf ohne Rückfrage geprüft und abgerufen werden; die übrigen Regeln (pdf ohne Web, verify nur mit «terms», url nur öffentliche https-Adressen) gelten weiter. Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
