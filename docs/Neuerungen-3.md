@@ -1,6 +1,10 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Ideen-Paket 4, PR 173). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: «Wo bin ich?»-Knopf, PR 175). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## «Wo bin ich?»: Knopf wie die anderen (6.12.2026, PR 175)
+
+Guy: zugeklappt passte «Wo bin ich?» nicht zum übrigen Aussehen (dunkler Kasten mit Dreieck auf der Tafel). Jetzt ist es zugeklappt ein Knopf wie «Vollbild» oder «Mehr» des jeweiligen Designs (Kreide, Schiefer, fleXunite: Rahmen; Klar hell und dunkel: Pille), ohne Dreieck; aufgeklappt bleibt die kleine Karte im Kasten. Nur `styles.css`. Im Chrome in allen fünf Designs nachgemessen.
 
 ## Ideen-Paket 4: Hineinzoomen, Regler-Spielwiese, Wissensposter, «Wo bin ich?» (6.12.2026, PR 173)
 
@@ -12,6 +16,8 @@ Paket 4 der 14 freigegebenen Ideen (Mockup https://claude.ai/artifact/272k1SZU7B
 - **«Wo bin ich?» (Idee 14):** Kleines Poster des Themas oben rechts an der Tafel, der jetzige Schritt hell, darunter «Du bist hier: …». Steht oben rechts ein Kasten, rückt es nach unten; sind beide Ecken belegt oder wird gezeichnet, verschwindet es für diesen Schritt. Schmal unter der Tafel. Zuklappbar (gemerkt je Gerät); verborgen bei weniger als 3 Kästen und auf einer hineingezoomten Tafel. Ein Tab-Stopp, Pfeiltasten wechseln den Kasten.
 - Tests: `tests/ideen-paket-4.test.js` (21 Tests). Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px; Doppelklick mit der Maus). Kein neuer Task-Text, keine neuen Berechtigungen.
 - Unabhängiger Prüfer (Opus): 1 hoher Befund (die Formel `__proto__(…)` passierte die Prüfung und legte die Lektion beim Öffnen lahm), 6 mittlere (Doppelklick irgendwo nach einem Kastenklick löste einen Claude-Aufruf aus; Hineinzoomen auf einem Originalschritt im Entwurf beschriftete falsch; bis 24 Tab-Stopps in der kleinen Karte; die Karte verdeckte Kästen und Striche; Poster-Texte und Spielwiesen-Titel blieben auf Englisch deutsch) und 4 kleine (Startwert nicht auf einer Stufe, zweiter Aufruf nach einem Neuaufbau, Sprung in eine Abzweigung, hängende Lauscher). Alle mit Tests behoben, ausser einem bewusst nicht: beim Zusammenführen zweier Fenster kann eine Spielwiese einer älteren Fassung bleiben; sie wird dann beim nächsten Öffnen der Kachel neu geschrieben.
+
+Veröffentlicht am 6.12.2026 (Version `1796579604-0403`).
 
 ## Ideen-Paket 3: Zeitregler, Selbst zeichnen, Aufräumen nach Nutzung (6.12.2026, PR 171)
 

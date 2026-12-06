@@ -353,3 +353,11 @@ test("Prüfung P4: kein zweiter Claude-Aufruf, wenn sich die Lektion während de
   assert.match(app.$("#lesson-msg").textContent, /schon das Innere/);
   zoomBusy.delete("l1");
 });
+
+test("Darstellung P4: zugeklapptes «Wo bin ich?» sieht aus wie die anderen Knöpfe (in jedem Design)", async () => {
+  const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.where-mini:not\(\[open\]\) \{[^}]*background: transparent;[^}]*border: 0;/);
+  assert.match(css, /\.where-mini > summary \{[^}]*list-style: none;[^}]*border: 1px solid var\(--line\);[^}]*border-radius: 8px;[^}]*padding: 6px 12px;/);
+  assert.match(css, /\.where-mini > summary::-webkit-details-marker \{ display: none; \}/);
+  assert.match(css, /:root:is\(\[data-theme="modern"\], \[data-theme="paper"\]\) \.where-mini > summary \{[^}]*background: var\(--board-dark\);[^}]*border-radius: 999px;/);
+});
