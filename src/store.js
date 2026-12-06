@@ -3,14 +3,15 @@ import { readAnswers } from "./profile-quiz.js";
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
-import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
+import { setOwnLists, ownLists, parseHosts, mergeExcluded } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [] };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [] };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
   purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long", "story"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
@@ -22,6 +23,9 @@ const CHECKS = ["check", "verify"];
 const isReason = (r) => r.unchanged !== true && (r.unchanged === false || r.unchanged === "false" || "changed" in r); // Grund für «geändert» (Prüfer, Befund 7)
 const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.type === "refresh" && !!q.result && typeof q.result === "object" && !Array.isArray(q.result) && !isReason(q.result)));
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300 };
+// Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
+const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
+const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
 export const TEXT_PART = 20000;
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
 // Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
@@ -404,9 +408,12 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
           if (key === "profileQuiz") { const q = readAnswers(v); next[key] = q ? JSON.stringify(q) : ""; continue; } // Antworten des Fragebogens nur in bekannter Form
           if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set([...(Array.isArray(next.keepLang) ? next.keepLang : []), ...v].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
+          if (key === "blockHosts") { next[key] = parseHosts(`${mine.blockHosts ?? ""}\n${v}`).join("\n"); continue; } // «Nie verwenden» wird vereinigt: eine Datei hebt keine eigene Sperre auf
+          if (key === "trustHosts") { next[key] = parseHosts(v).join("\n"); continue; } // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
         await db.doc("settings/main").set(clone(next));
+        setOwnLists(next);
         ownProfile = profileOf(next); // eingelesene Aufträge tragen das Profil, das jetzt gilt (Prüfung 5.12. Abend)
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
@@ -446,6 +453,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (QUEUE_ALLOWED.language.includes(q.language)) item.language = q.language;
         if (QUEUE_ALLOWED.mode.includes(q.mode)) item.mode = q.mode;
         item.profile = ownProfile;
+        Object.assign(item, withLists({ type: item.type })); // die eigenen Quellenlisten, nie die aus der Datei
         if (q.type === "verify") item.terms = cleanTerms(q.terms); // nur gültige Begriffe gehen ins Web
         if (q.type === "refresh" && q.ifChanged === true) item.ifChanged = true; // Änderungsprüfung vor dem Neuschreiben
         item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";
@@ -633,7 +641,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         return settled;
       });
     },
-    async getSettings() { return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; },
+    async getSettings() { const got = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; setOwnLists(got); return got; },
     // Liest erst nach laufenden patchSettings dieses Fensters (gleiche Reihe): sonst überholt das Lesen ein eben begonnenes Speichern (Nachprüfung 7)
     readSettings() { return inTurn("settings", () => timed(this.getSettings(), 3000)); }, // hängt das Lesen, gibt es die Reihe nach 3 s frei: sonst warteten alle späteren Speicherungen (Prüfung 15)
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
@@ -644,7 +652,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async saveLater(items) { if (!ready) NO_DB(); await db.doc("settings/later").set({ items: [...new Set(items.map((t) => String(t).trim()).filter(Boolean))].slice(0, 30) }); },
     async getTips() { return cleanTips((await one("settings/tips"))?.items, 6); },
     async saveTips(items) { if (!ready) NO_DB(); await db.doc("settings/tips").set({ items: cleanTips(items, 6), asOf: now().toISOString() }); },
-    async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); },
+    async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); setOwnLists(s); },
     // Einzelne Felder ändern, auf dem frisch gelesenen Stand: so überschreiben sich zwei Fenster nicht gegenseitig.
     // Nacheinander (inTurn): zwei Änderungen kurz hintereinander lesen sonst denselben alten Stand und die zweite verschluckt die erste.
     // Zeitplan des Recherche-Tasks umstellen, ohne dass zwei Fenster es gleichzeitig tun (2.12.2026): kurze Sperre der db auf settings/main,
@@ -719,7 +727,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
             textParts++;
           }
         }
-        await db.doc(`queue/${id}`).set(clone({ ...item, ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+        await db.doc(`queue/${id}`).set(clone({ ...withLists(item), ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
       } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       // Ein neuer Auftrag löst gescheiterte derselben Lektion ab: sonst stünde ihr Fehler für immer in der Lektion (Prüfung 10).
       if (typeof item.lessonId === "string" && item.lessonId) for (const q of await all("queue").catch(() => [])) if (q.id !== id && q.lessonId === item.lessonId && q.status === "error" && !q.textParts) await db.doc(`queue/${q.id}`).delete().catch(() => {});
@@ -750,7 +758,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || st.branch))) throw { code: "own_parts", message: OWN_PARTS };
       }
       const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
-      await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
+      await db.doc(`queue/${id}`).set({ ...withLists(rest), status: "open" }); // mit den Quellenlisten von jetzt
     },
     // Erledigte Einträge bleiben nicht liegen.
     async pruneQueue(queue = null) {
@@ -834,7 +842,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Nur die geprüften Felder schreiben (Prüfung 12): eine gleichzeitige Änderung aus einem anderen Fenster (Bild, Markierung) bleibt.
           // practice nur mit den geprüften Feldern: update führt es mit dem Rest (z. B. der Anleitung) zusammen.
           // refresh «unverändert» ohne neue Probleme: die bisherigen bleiben (Prüfer, Befund 3)
-          const patch = { issues: q.type === "refresh" && !v.issues.length ? validateLesson(fresh).lesson.issues : v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}`, ...(fresh.building ? { building: false } : {}) };
+          const patch = { issues: q.type === "refresh" && !v.issues.length ? validateLesson(fresh).lesson.issues : v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, ...(Array.isArray(r.excluded) && r.excluded.length ? { excluded: mergeExcluded(r.excluded, fresh.excluded) } : {}), checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}`, ...(fresh.building ? { building: false } : {}) };
           // Prüfung einer eigenen Unterlage: die veralteten Stellen ersetzen alle bisherigen (auch ausgeblendete); Schritte, Stand und Art bleiben.
           if (q.type === "refresh") patch.confirmedAt = patch.checkedAt; // geprüft, unverändert: Stand, Schritte und Fortschritt bleiben
           if (q.type === "verify") Object.assign(patch, { outdated: cleanOutdated(r.outdated, fresh, r.sources), verifiedAt: patch.checkedAt, verifyTerms: cleanTerms(q.terms) });

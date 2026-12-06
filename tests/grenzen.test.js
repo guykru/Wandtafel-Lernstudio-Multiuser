@@ -82,7 +82,7 @@ test("Einstellungen: zwei Spalten ohne Lücke – links Aussehen, Neue Lektionen
   const { win } = await windowOn(db, async () => ({ payload: {} }));
   const cols = [...win.document.querySelectorAll("#settings-form > .set-col")];
   assert.equal(cols.length, 2);
-  assert.deepEqual([...cols[0].children].map((g) => g.id), ["set-look", "set-new", "set-task"]);
+  assert.deepEqual([...cols[0].children].map((g) => g.id), ["set-look", "set-new", "set-task", "set-sources"]);
   assert.deepEqual([...cols[1].children].map((g) => g.id), ["set-learn", "set-voice-group"]);
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /#task-msg:empty[^{]*\{[^}]*min-height:\s*0/); // Statuszeile bleibt im DOM (Vorleseprogramme)
