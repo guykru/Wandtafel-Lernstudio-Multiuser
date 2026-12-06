@@ -39,13 +39,22 @@ export function buildProfile(a, lang = "de") {
   return out;
 }
 
-// «Zum Bisherigen ergänzen»: Neues hinten anhängen; was schon drinsteht, nicht doppelt.
+// «Zum Bisherigen ergänzen»: Neues hinten anhängen; was schon drinsteht, nicht doppelt. Verglichen wird Eintrag für Eintrag
+// (ein Gebiet, das schon unter einer anderen Stufe steht, kommt nicht nochmals; «Musik» zählt neben «Musiktheorie» als neu).
 export function mergeText(old, add, sep) {
   const o = String(old ?? "").trim(), n = String(add ?? "").trim();
   if (!n) return o.slice(0, MAX_TEXT);
   if (!o) return n.slice(0, MAX_TEXT);
-  const have = o.toLowerCase();
-  const pieces = (sep === ", " ? splitList(n) : n.split(/\.\s+/).map((x) => x.trim()).filter(Boolean)).filter((x) => !have.includes(x.toLowerCase()));
+  const have = new Set(o.split(/[.,;:]\s*|\s*:\s*/).map((x) => x.trim().toLowerCase()).filter(Boolean));
+  have.add(o.toLowerCase());
+  let pieces;
+  if (sep === ", ") pieces = splitList(n).filter((x) => !have.has(x.toLowerCase()));
+  else pieces = n.split(/\.\s+/).map((x) => x.trim().replace(/\.$/, "")).filter(Boolean).map((p) => {
+    const at = p.indexOf(":");
+    if (at < 0) return have.has(p.toLowerCase()) ? "" : p;
+    const items = p.slice(at + 1).split(",").map((x) => x.trim()).filter((x) => x && !have.has(x.toLowerCase()));
+    return items.length ? `${p.slice(0, at)}: ${items.join(", ")}` : "";
+  }).filter(Boolean);
   if (!pieces.length) return o.slice(0, MAX_TEXT);
   return `${o.replace(/[.,;]\s*$/, "")}${sep}${pieces.join(sep)}`.slice(0, MAX_TEXT);
 }
@@ -64,6 +73,12 @@ export function cleanAnswers(x) {
   if (x.levels && typeof x.levels === "object" && !Array.isArray(x.levels)) for (const [k, v] of Object.entries(x.levels)) if (names.has(k) && ok.has(v)) a.levels[k] = v;
   a.style = STYLES.some(([k]) => k === x.style) ? x.style : "";
   return a;
+}
+
+// settings.profileQuiz ist ein JSON-Text (flach: ein Speichern ersetzt nicht das ganze Dokument der Einstellungen)
+export function readAnswers(text) {
+  if (typeof text !== "string" || !text || text.length > 20000) return null;
+  try { return cleanAnswers(JSON.parse(text)); } catch { return null; }
 }
 
 // Ist überhaupt etwas beantwortet?

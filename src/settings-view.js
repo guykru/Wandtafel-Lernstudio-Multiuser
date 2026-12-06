@@ -30,8 +30,9 @@ export async function showSettings(ctx) {
   const quizBtn = h("button", { type: "button", "data-act": "profile-quiz", text: "Fragebogen ausfüllen", onclick: () => openProfileQuiz(ctx, { from: quizBtn, apply: (patch) => {
     const { profileQuiz, profileAsk, ...fields } = patch;
     if ("profile" in fields) prof.value = fields.profile; if ("interests" in fields) interests.value = fields.interests; if ("profileOn" in fields) profOn.checked = fields.profileOn;
-    ctx.keepSetting({ profileAsk, ...(profileQuiz ? { profileQuiz } : {}) }); if (Object.keys(fields).length) saveNow();
+    ctx.keepSetting({ profileAsk, ...(profileQuiz ? { profileQuiz } : {}) }); if (Object.keys(fields).length) save(); // in der Reihe: ein laufendes Speichern überholt es nicht
   } }) });
+  if (store.ready && !settingsLoaded) quizBtn.disabled = true; // nicht geladen: nichts überschreiben (wie beim Speichern)
   const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
   const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = autoOn(); let autoChosen = !!s.autoChosen; auto.addEventListener("change", () => { autoChosen = true; });
   // Lernhilfen: nur im Modus «Lernen», jede für sich abschaltbar

@@ -352,7 +352,7 @@ export function createMapView(ctx) {
     let allPaths = false;
     const weekBox = h("div", { id: "week-box" }), momentsBox = h("section", { id: "moments", "aria-label": "Meine Momente" }); let allMoments = false; // Ideen-Paket 2
     // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
-    const invite = profileInvite({ ...ctx, h, settingsLoaded }, { onChange: () => refreshExtras() }); // Fragebogen «Was du schon kannst»
+    const invite = profileInvite({ ...ctx, h, settingsLoaded }, { onChange: (saved) => { refreshExtras(); if (saved) msg.textContent = "Gespeichert: Vorwissen und Interessen stehen jetzt in den Einstellungen."; } }); // Fragebogen «Was du schon kannst»
     const todayBox = h("div", { id: "today", class: "today" }, invite.box, dueBox, backupHint);
     todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).

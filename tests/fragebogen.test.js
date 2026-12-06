@@ -6,7 +6,7 @@ import { createStore } from "../src/store.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
 import { sampleLesson, waitFor } from "./helpers.js";
-import { buildProfile, mergeText, cleanAnswers, emptyAnswers, areasOf } from "../src/profile-quiz.js";
+import { buildProfile, mergeText, cleanAnswers, readAnswers, emptyAnswers, areasOf } from "../src/profile-quiz.js";
 import { findActions } from "../src/quick-open.js";
 import { lookup } from "../src/i18n.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
@@ -19,9 +19,10 @@ async function boot({ settings = {}, hash = "" } = {}) {
   db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", language: "de" });
   db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05", ...settings });
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: `https://x.test/${hash}` });
-  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, undoMs: 50 });
+  const sample = fakeSample([]);
+  await startApp({ claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, undoMs: 50 });
   await tick();
-  return { win, doc: win.document, db, $: (q) => win.document.querySelector(q), $$: (q) => [...win.document.querySelectorAll(q)], saved: () => db.data.get("settings/main") };
+  return { win, sample, doc: win.document, db, $: (q) => win.document.querySelector(q), $$: (q) => [...win.document.querySelectorAll(q)], saved: () => db.data.get("settings/main") };
 }
 const press = (app, key, opts = {}) => app.doc.activeElement.dispatchEvent(new app.win.KeyboardEvent("keydown", { key, bubbles: true, ...opts }));
 const pick = (app, name) => app.$$("#profile-quiz [data-pick]").find((b) => b.getAttribute("data-pick") === name).click();
@@ -56,6 +57,9 @@ test("Fragebogen: «Ergänzen» hängt nur Neues an; gekürzt auf 500 Zeichen", 
   assert.equal(mergeText("", "Wandern", ", "), "Wandern");
   assert.equal(mergeText("Lesen", "", ", "), "Lesen");
   assert.equal(mergeText("a".repeat(490), "Neues Gebiet", ". ").length, 500);
+  // Eintrag für Eintrag: ein Gebiet unter anderer Stufe kommt nicht doppelt; ein Wortteil zählt nicht als vorhanden
+  assert.equal(mergeText("Consultant. Sehr gut: Citrix, Azure", "Consultant. Im Alltag: Citrix, Azure, Linux. Kennt: FSLogix", ". "), "Consultant. Sehr gut: Citrix, Azure. Im Alltag: Linux. Kennt: FSLogix");
+  assert.equal(mergeText("Musiktheorie, Kochen", "Musik, kochen", ", "), "Musiktheorie, Kochen, Musik");
 });
 
 test("Fragebogen: gespeicherte Antworten gelten nur in bekannter Form (auch aus einer Sicherung)", async () => {
@@ -64,16 +68,18 @@ test("Fragebogen: gespeicherte Antworten gelten nur in bekannter Form (auch aus 
   assert.deepEqual(c, { ...emptyAnswers(), areas: ["Citrix", "<b>"], levels: { Citrix: "expert" } });
   // Sicherung einlesen: profileQuiz bereinigt, Unsinn verworfen
   const a = createStore(fakeDb());
-  await a.patchSettings({ profileQuiz: { role: "Consultant", areas: ["Citrix"], levels: { Citrix: "daily" }, junk: 1 }, profileAsk: false });
+  await a.patchSettings({ profileQuiz: JSON.stringify({ role: "Consultant", areas: ["Citrix"], levels: { Citrix: "daily" }, junk: 1 }), profileAsk: false });
   const dump = JSON.parse(JSON.stringify(await a.exportAll()));
   const b = createStore(fakeDb());
   await b.importAll(dump);
   const s = await b.getSettings();
-  assert.deepEqual(s.profileQuiz, { ...emptyAnswers(), role: "Consultant", areas: ["Citrix"], levels: { Citrix: "daily" } });
+  assert.deepEqual(readAnswers(s.profileQuiz), { ...emptyAnswers(), role: "Consultant", areas: ["Citrix"], levels: { Citrix: "daily" } });
+  assert.equal(JSON.parse(s.profileQuiz).junk, undefined);
   assert.equal(s.profileAsk, false);
   const c2 = createStore(fakeDb());
-  await c2.importAll({ ...dump, settings: { ...dump.settings, profileQuiz: ["kaputt"] } });
-  assert.equal((await c2.getSettings()).profileQuiz, null);
+  await c2.importAll({ ...dump, settings: { ...dump.settings, profileQuiz: "{kaputt" } });
+  assert.equal((await c2.getSettings()).profileQuiz, "");
+  assert.equal(readAnswers(["x"]), null); assert.equal(readAnswers("x".repeat(30000)), null);
 });
 
 // ---------- Einladung auf der Wandtafel ----------
@@ -129,7 +135,9 @@ test("Fragebogen: fünf Fragen, dann Zusammenfassung; «Übernehmen» speichert 
   assert.equal(s.profile, "Consultant. Sehr gut: Citrix. Grundlagen: Azure. Kennt: FSLogix");
   assert.equal(s.interests, "Kochen, Velofahren, Jassen");
   assert.equal(s.profileOn, false);
-  assert.deepEqual(s.profileQuiz.areas, ["Citrix", "Azure"]); assert.equal(s.profileQuiz.style, "technical");
+  assert.equal(typeof s.profileQuiz, "string"); // flach gespeichert
+  assert.deepEqual(readAnswers(s.profileQuiz).areas, ["Citrix", "Azure"]); assert.equal(readAnswers(s.profileQuiz).style, "technical");
+  assert.match(app.$("#new-msg").textContent, /^Gespeichert/); // Vorleseprogramm erfährt es
   assert.equal(app.$("#profile-quiz"), null);
   assert.ok(app.$("#profile-invite").hidden);
   assert.ok(app.doc.activeElement && app.doc.activeElement !== app.doc.body);
@@ -178,7 +186,7 @@ test("Fragebogen: Überspringen löscht die Antwort der Frage; Escape bricht ohn
 });
 
 test("Fragebogen in den Einstellungen: vorausgefüllt mit den letzten Antworten; «Übernehmen» füllt die Felder und speichert", async () => {
-  const app = await boot({ hash: "#profil", settings: { profileAsk: false, profileQuiz: { role: "Support", areas: ["Linux"], levels: { Linux: "daily" }, hobbies: ["Musik"] } } });
+  const app = await boot({ hash: "#profil", settings: { profileAsk: false, profileQuiz: JSON.stringify({ role: "Support", areas: ["Linux"], levels: { Linux: "daily" }, hobbies: ["Musik"] }) } });
   await waitFor(() => app.$('[data-act="profile-quiz"]'));
   app.$('[data-act="profile-quiz"]').click();
   assert.equal(app.$('#profile-quiz [aria-pressed="true"]').getAttribute("data-pick"), "Support");
@@ -201,4 +209,45 @@ test("Fragebogen: Cmd+K findet ihn, wo der Knopf da ist; alle Texte haben eine e
     "Erzählst du kurz, was du schon kannst? Dann überspringen Lektionen Bekanntes und knüpfen an deine Hobbies an. 5 Fragen, rund 2 Minuten.", "Fragebogen starten", "Später", "Nicht mehr fragen",
     ...app.$$("#profile-quiz button, #profile-quiz label, #profile-quiz .meta span, #profile-quiz h2").map((n) => [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join(" ").trim()).filter(Boolean)];
   for (const t of texts) if (!/^«/.test(t)) assert.ok(en(t), `ohne Englisch: ${t}`);
+});
+
+test("Fragebogen in den Einstellungen: Übernehmen wartet auf ein laufendes Speichern und überholt es nicht", async () => {
+  const app = await boot({ hash: "#profil", settings: { profileAsk: false } });
+  await waitFor(() => app.$('[data-act="profile-quiz"]'));
+  // ein langsames Speichern läuft noch (eigener Text im Feld)
+  const orig = app.db.doc;
+  let release; const gate = new Promise((r) => { release = r; });
+  app.db.doc = (path) => { const d = orig.call(app.db, path); if (path !== "settings/main") return d; return { ...d, set: async (v) => { await gate; return d.set(v); }, update: async (v) => { await gate; return d.update(v); } }; };
+  const field = app.$("#set-profile"); field.value = "Eigener Text"; field.dispatchEvent(new app.win.Event("change", { bubbles: true }));
+  await tick();
+  app.$('[data-act="profile-quiz"]').click();
+  app.$('#profile-quiz [data-pick="Support"]').click();
+  for (let i = 0; i < 5; i++) act(app, "pq-next");
+  act(app, "pq-take");
+  release();
+  await waitFor(() => app.saved().profile === "Support");
+  await tick(30);
+  assert.equal(app.saved().profile, "Support");
+  app.db.doc = orig;
+  // was ab jetzt an Claude geht, trägt den neuen Text (nicht den überholten aus dem langsamen Speichern)
+  app.win.location.hash = "#karte";
+  await waitFor(() => app.$("#new-topic"));
+  app.$("#new-topic").value = "Netzwerk";
+  app.$("#new-form").dispatchEvent(new app.win.Event("submit", { bubbles: true, cancelable: true }));
+  await waitFor(() => app.sample.calls.length > 0);
+  assert.match(app.sample.calls[0].input, /Vorwissen der lernenden Person: Support/);
+});
+
+test("Fragebogen: englische Oberfläche zeigt die Gebiete der dritten Frage englisch; ohne geladene Einstellungen ist der Knopf gesperrt", async () => {
+  const app = await boot({ settings: { uiLanguage: "en", profileAsk: true } });
+  app.$('[data-act="profile-invite-start"]').click();
+  act(app, "pq-next"); pick(app, "Netzwerke"); act(app, "pq-next");
+  assert.equal(app.$("#profile-quiz .pq-level legend").textContent, "Networking");
+  // Einstellungen nicht geladen: kein Fragebogen
+  const db = fakeDb(); db.doc = ((orig) => (path) => (path === "settings/main" ? { ...orig.call(db, path), get: async () => { throw { code: "unavailable" }; } } : orig.call(db, path)))(db.doc);
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/#profil" });
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  await waitFor(() => win.document.querySelector('[data-act="profile-quiz"]'));
+  assert.equal(win.document.querySelector('[data-act="profile-quiz"]').disabled, true);
+  assert.ok(!win.document.querySelector("#profile-invite") || win.document.querySelector("#profile-invite").hidden);
 });

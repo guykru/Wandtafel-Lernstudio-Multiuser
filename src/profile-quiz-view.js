@@ -1,6 +1,6 @@
 // Fragebogen «Was du schon kannst» (Ansicht): Einladung auf der Wandtafel und das Fenster mit fünf Fragen und Zusammenfassung.
 // Gespeichert wird nur über «In Einstellungen übernehmen» oder «Zum Bisherigen ergänzen» (Mockup von Guy, 6.12.2026).
-import { ROLES, AREAS, HOBBIES, LEVELS, STYLES, emptyAnswers, cleanAnswers, areasOf, buildProfile, mergeText, answered } from "./profile-quiz.js";
+import { ROLES, AREAS, HOBBIES, LEVELS, STYLES, NAMES_EN, emptyAnswers, readAnswers, areasOf, buildProfile, mergeText, answered } from "./profile-quiz.js";
 
 const QUESTIONS = ["Was ist deine Rolle?", "Welche Gebiete kennst du gut?", "Wie gut kennst du sie?", "Was machst du gerne in der Freizeit?", "Wie soll erklärt werden?"];
 const COUNT = QUESTIONS.length;
@@ -13,7 +13,7 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
   const save = apply ?? ((patch) => keepSetting(patch));
   const win = doc.defaultView, back = from ?? doc.activeElement; // Safari fokussiert angeklickte Knöpfe nicht: der Aufrufer nennt seinen
   const lang = state.settings?.uiLanguage === "en" ? "en" : "de";
-  const a = cleanAnswers(state.settings?.profileQuiz) ?? emptyAnswers(); // mit den bisherigen Antworten vorausgefüllt
+  const a = readAnswers(state.settings?.profileQuiz) ?? emptyAnswers(); // mit den bisherigen Antworten vorausgefüllt
   let step = 0;
   const title = h("h2", { class: "hand", id: "pq-title", tabindex: "-1" });
   const count = h("p", { class: "meta", id: "pq-count" });
@@ -38,7 +38,7 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
     if (step === 2) {
       const list = areasOf(a);
       if (!list.length) return [h("p", { class: "meta", text: "Du hast keine Gebiete gewählt. Diese Frage kannst du überspringen." })];
-      return list.map((x, i) => h("fieldset", { class: "modes pq-level" }, h("legend", { translate: "no", text: x }),
+      return list.map((x, i) => h("fieldset", { class: "modes pq-level" }, h("legend", { translate: "no", text: lang === "en" && Object.hasOwn(NAMES_EN, x) ? NAMES_EN[x] : x }),
         ...LEVELS.map(([k, label]) => { const r = h("input", { type: "radio", name: `pq-level-${i}`, value: k }); r.checked = a.levels[x] === k; r.addEventListener("change", () => { a.levels[x] = k; }); return h("label", { class: "check" }, r, label); })));
     }
     if (step === 3) return [chips(HOBBIES, (x) => a.hobbies.includes(x), (x) => { a.hobbies = flip(a.hobbies, x); }, "Hobbies"), field("Eigenes ergänzen (durch Komma getrennt)", a.hobbiesExtra, (v) => { a.hobbiesExtra = v; }, "pq-hobbies-extra")];
@@ -57,7 +57,7 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
     const likes = h("input", { type: "text", id: "pq-interests", maxlength: "500", value: made.interests });
     const on = h("input", { type: "checkbox", id: "pq-profile-on" }); on.checked = "profileOn" in made ? made.profileOn : s.profileOn !== false;
     const was = (v) => (String(v ?? "").trim() ? [h("span", { text: "Bisher:" }), " ", h("span", { translate: "no", text: `«${String(v).trim()}»` })] : [h("span", { text: "Bisher leer." })]);
-    const done = (patch) => { save({ ...patch, profileQuiz: a, profileAsk: false }); close(true); };
+    const done = (patch) => { save({ ...patch, profileQuiz: JSON.stringify(a), profileAsk: false }); close(true); };
     const take = () => done({ profile: prof.value.trim(), interests: likes.value.trim(), profileOn: on.checked });
     const add = () => done({ profile: mergeText(s.profile, prof.value, ". "), interests: mergeText(s.interests, likes.value, ", "), profileOn: on.checked });
     foot.replaceChildren(btn("Verwerfen", "pq-discard", () => { save({ profileAsk: false }); close(false); }), h("span", { class: "grow" }),
@@ -82,7 +82,7 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
     title.focus({ preventScroll: true }); // die Frage wird vorgelesen; Tab führt zur ersten Auswahl
   }
   const end = () => { layer.remove(); doc.removeEventListener("keydown", keys, true); win?.removeEventListener("hashchange", gone); };
-  const gone = () => { end(); onClose?.(false); };
+  const gone = () => end(); // Ansicht gewechselt: die alte Ansicht nicht mehr neu zeichnen
   // Fokus zuerst zurück auf den Knopf, dann onClose: verschwindet dabei die Einladung, setzt die Wandtafel den Fokus weiter (refreshExtras)
   function close(saved) { end(); (back?.isConnected ? back : doc.querySelector('[data-act="profile-quiz"]'))?.focus?.({ preventScroll: true }); onClose?.(saved); }
   function keys(ev) {
@@ -109,7 +109,7 @@ export function profileInvite(ctx, { onChange }) {
   const box = h("div", { id: "profile-invite", class: "note", role: "region", "aria-label": "Fragebogen zu deinem Vorwissen" },
     h("p", { text: "Erzählst du kurz, was du schon kannst? Dann überspringen Lektionen Bekanntes und knüpfen an deine Hobbies an. 5 Fragen, rund 2 Minuten." }),
     h("div", { class: "controls" },
-      h("button", { type: "button", class: "primary", "data-act": "profile-invite-start", text: "Fragebogen starten", onclick: (ev) => openProfileQuiz(ctx, { from: ev.currentTarget, onClose: () => onChange() }) }),
+      h("button", { type: "button", class: "primary", "data-act": "profile-invite-start", text: "Fragebogen starten", onclick: (ev) => openProfileQuiz(ctx, { from: ev.currentTarget, onClose: (saved) => onChange(saved) }) }),
       h("button", { type: "button", "data-act": "profile-invite-later", text: "Später", onclick: () => { state.profileLater = true; onChange(); } }),
       h("button", { type: "button", "data-act": "profile-invite-never", text: "Nicht mehr fragen", onclick: () => { keepSetting({ profileAsk: false }); onChange(); } })));
   const refresh = () => { box.hidden = !(store.ready && settingsLoaded && state.settings?.profileAsk !== false && !state.profileLater); };
