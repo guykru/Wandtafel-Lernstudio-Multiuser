@@ -736,3 +736,14 @@ Auftrag Guy: die App mit Fable 5.2 auf gängige Sicherheitslücken prüfen. Drei
 Neu: `docs/Sicherheit.md` (Bedrohungsbild, Checkliste nach OWASP, bewusst Offenes) und `tests/sicherheit.test.js` (15 Tests; eine Sperre über ganz `src/` gegen `innerHTML`, `eval`, Selektoren aus Daten, Fenster ohne `noopener`). Regel in CLAUDE.md: Sicherheitsfragen entscheidet Claude selbst (Entscheid Guy, 6.12.2026).
 
 Keine neue Bedienung, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-sicherheit.md` in den Projektdateien.
+
+## Neue Lektionen: schnell oder gründlich (6.12.2026, PR 193)
+
+Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich recherchiert wird oder Claude schnell antwortet.
+
+- Einstellungen → Neue Lektionen → «Neue Lektion zu einem Thema»: «Schnell: sofort als Schnellversion» (Standard) oder «Gründlich: gleich recherchieren».
+- Gründlich: ein Thema aus dem Feld «Neue Lektion» geht als Auftrag `research` mit Vorrang an den Recherche-Task, der gleich angestossen wird; keine Schnellversion, kein Claude-Aufruf in der App. Ohne eingetragenen Task entsteht die Schnellversion mit Hinweis.
+- Bilder, eigener Text, PDF, Tipps und Begriffe entstehen wie bisher. Rückfrage bei schon vorhandenem Thema gilt auch hier.
+- Einstellung `newLessons` (`quick` / `thorough`), beim Einlesen einer Sicherung geprüft. Task-Text unverändert.
+
+Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft.

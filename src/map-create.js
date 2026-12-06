@@ -5,11 +5,19 @@ import { generateQuick, generateFromImages, progressNote } from "./generate.js";
 import { deleteImages } from "./images.js";
 import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 
+const NO_TASK = "Kein Recherche-Task eingetragen: Es entsteht die Schnellversion.";
 export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
-  const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue } = ctx;
+  const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue, queueTaskId } = ctx;
   let creating = null; // die laufende Erstellung (ein eigenes Objekt je Aufruf): nur sie gibt das Formular wieder frei
   let carry = { topic: "", text: "", error: false }; // Thema und letzte Meldung: für eine neu gezeichnete Wandtafel
   const spans = (list) => list.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })]); // je Satz ein Element
+  // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.
+  function askTwin(p, twin, key) {
+    p.msg.replaceChildren(h("span", { text: "Zu diesem Thema gibt es schon eine Lektion." }), " ",
+      h("button", { type: "button", class: "primary", "data-act": "dup-open", text: "Vorhandene öffnen", onclick: () => { p.msg.replaceChildren(); p.topic.value = ""; openLesson(twin.id, { play: true }); } }), " ",
+      h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem neu erzeugen", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
+    p.msg.querySelector("button")?.focus?.();
+  }
   async function createFromInput() {
     const p = parts();
     if (!p) return;
@@ -58,8 +66,16 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       const body = pdfText ?? (p.text.value.trim() ? p.text.value : undefined);
       if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 120 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
-      if (route.route === "queue") {
-        const item = { type: route.queueType, first: true /* gezielter Start (4.12.2026) */, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
+      // Einstellung «Neue Lektion zu einem Thema: Gründlich» (6.12.2026): ein reines Thema geht gleich als Recherche an den Task. Ohne Task entsteht die Schnellversion.
+      const thorough = route.route === "quick" && !body && state.settings.newLessons === "thorough";
+      const noTask = thorough && !queueTaskId();
+      if (thorough && !noTask) {
+        const key = normalizeTitle(title), twin = p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
+        if (twin) { askTwin(p, twin, key); return; }
+        p.dupOk = null;
+      }
+      if (route.route === "queue" || (thorough && !noTask)) {
+        const item = { type: route.queueType ?? "research" /* «Gründlich» */, first: true /* gezielter Start (4.12.2026) */, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();
@@ -75,21 +91,15 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       }
       // Gibt es das Thema schon, zuerst fragen statt eine zweite Lektion zu erzeugen.
       const key = normalizeTitle(title), twin = !body && p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
-      if (twin) {
-        p.msg.replaceChildren(h("span", { text: "Zu diesem Thema gibt es schon eine Lektion." }), " ",
-          h("button", { type: "button", class: "primary", "data-act": "dup-open", text: "Vorhandene öffnen", onclick: () => { p.msg.replaceChildren(); p.topic.value = ""; openLesson(twin.id, { play: true }); } }), " ",
-          h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem neu erzeugen", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
-        p.msg.querySelector("button")?.focus?.();
-        return;
-      }
+      if (twin) { askTwin(p, twin, key); return; }
       p.dupOk = null;
-      say("Die Tafel wird vorbereitet …");
+      say(noTask ? [NO_TASK, "Die Tafel wird vorbereitet …"] : "Die Tafel wird vorbereitet …");
       // Sofort starten: beim ersten fertigen Schritt öffnet die Lektion, der Rest wächst hinein (live-create.js).
       const session = live.start({ mayOpen: () => parts() === p });
       let result;
       try {
         result = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-          onProgress: (pr) => say(`Die Tafel wird vorbereitet … ${progressNote(pr)}`), onDraft: (l, info) => { session.draft(l, info); } });
+          onProgress: (pr) => { const t = `Die Tafel wird vorbereitet … ${progressNote(pr)}`; say(noTask ? [NO_TASK, t] : t); }, onDraft: (l, info) => { session.draft(l, info); } });
       } catch (e) {
         if (!session.hasDraft()) throw e;
         const id = await session.finish(null, { incomplete: true }); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion
