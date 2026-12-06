@@ -714,7 +714,7 @@ Tests: `tests/p5-*.test.js` (9 Dateien, 64 Tests). Suite 2403 grün (zwei volle 
 
 Veröffentlicht am 6.12.2026 (Version `1796573269-8dd2`).
 
-## Sicherheitsprüfung vom 6.12.2026: Befunde behoben (6.12.2026, PR NNN)
+## Sicherheitsprüfung vom 6.12.2026: Befunde behoben (6.12.2026, PR 192)
 
 Auftrag Guy: die App mit Fable 5.2 auf gängige Sicherheitslücken prüfen. Drei unabhängige Prüfer (Darstellung fremder Inhalte; Daten, Import, Plattform; Prompt-Injection in App und Task). Kein Weg zu Skriptausführung und kein Link ohne https gefunden. Behoben:
 
