@@ -1,6 +1,17 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Knopf «Sicherung einlesen», PR 184). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: «Wo bin ich?» als Liste, PR 187). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## «Wo bin ich?» als Liste statt kleiner Karte (6.12.2026, PR 187)
+
+Guy verstand die kleine Karte nicht: bis 24 Begriffe des Themas im Raster, Namen nach 10 Zeichen abgeschnitten, gelb und Linien ohne Erklärung. Nach Mockup (zwei Varianten, alle Designs) wählte er Variante A.
+
+- Die Karte ist jetzt eine Liste: Weg im Thema (Hauptthema › … › Lektion), «Lektion k von n im Thema · Schritt x von y», **Auf dieser Tafel** (Kästen des Schritts, voller Name), **Hängt damit zusammen** (bis zu drei Nachbarn: Begriffe, die ein Pfeil auf irgendeiner Tafel des Themas mit diesem Schritt verbindet; Hinweis «Schritt 2» oder «Lektion «…»»), **Ganzes Thema als Poster** (wechselt zur Wandtafel, öffnet das Poster dieses Themas, Fokus auf «Thema des Posters»).
+- Ein Nachbar in dieser Lektion springt zum Schritt (nie neu laden, auch nicht im Entwurf); sonst öffnet er die andere Lektion. Ist sie inzwischen gelöscht, bleibt die offene Lektion und «Diese Lektion gibt es nicht mehr.» erscheint.
+- Nachbarn kommen aus allen Kästen des Themas, nicht nur aus den 24 des Posters.
+- Die Liste ist höher als eine Zeile der Tafel: im Browser wird aus dem Raster gemessen, ob sie oben rechts einen Kasten verdeckt (auch einen, den die Kreide erst noch zeichnet); dann unten rechts, sonst unter der Tafel. Breite höchstens 270 px bzw. ein Drittel der Tafel.
+- `openLesson` hat die Option `keep` (fehlt die Lektion, bleibt die offene).
+- Unabhängige Prüfung (Opus): 4 Befunde (2 mittel, 2 klein), alle mit Test behoben. Im Chrome gemessen: 5 Designs, 1280 und 390 px.
 
 ## Sicherung: «Sicherung einlesen» als Knopf (6.12.2026, PR 184)
 
