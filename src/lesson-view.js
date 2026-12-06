@@ -354,7 +354,7 @@ export function showLesson(ctx) {
     addBtn.addEventListener("click", async () => {
       const picked = Array.from(file.files ?? []).slice(0, 1);
       if (adding) return;
-      if (busyOf()) { say(busyOf() === "image" ? "Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist." : "Die Lektion wird gerade neu erzeugt. Füg das Bild danach hinzu."); return; }
+      if (busyOf()) { say(busyOf() === "image" ? "Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist." : busyOf() === "translate" ? "Die Lektion wird gerade übersetzt. Füg das Bild danach hinzu." : "Die Lektion wird gerade neu erzeugt. Füg das Bild danach hinzu."); return; }
       if (!picked.length) { say("Wähl zuerst ein Bild aus."); return; }
       const send = canSendImages && !hold.checked; // der Haken zählt in dem Moment, in dem du klickst
       adding = true; addBtn.setAttribute("aria-disabled", "true"); // behält den Fokus; «adding» sperrt
@@ -414,7 +414,7 @@ export function showLesson(ctx) {
     } catch (e) { out(messageOf(e)); run.missed = !seen(); return false; } finally { run.busy = false; if (branchRun === run && !run.missed) branchRun = null; }
   }
   // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (lesson-regen.js)
-  const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, sameStored, showNewer, stop: () => { player.stop(); updatePlay(); } }), trans = translatePart(ctx, cur, lesson, { busy, busyOf, release, say, stop: () => { player.stop(); updatePlay(); }, at: () => player.state().index });
+  const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, sameStored, showNewer, stop: () => { player.stop(); updatePlay(); } }), trans = translatePart(ctx, cur, lesson, { busy, busyOf, release, say, stop: () => { player.stop(); updatePlay(); }, at: () => player.state().index, focusAfter: () => focusTitle(), building: () => growth.building() });
   // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren. Eigene Bilder und Abzweigungen bleiben geschützt.
   const noRegen = !sample || hasImages(lesson) || lesson.steps.some((st) => st?.branch) || lesson.sourceType !== "claude" || lesson.status === "researched" || lesson.downgraded === true;
   // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.

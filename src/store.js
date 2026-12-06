@@ -361,7 +361,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
           if (ALLOWED[key] && !ALLOWED[key].includes(v)) continue;
           if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
-          if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set(v.filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
+          if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set([...(Array.isArray(next.keepLang) ? next.keepLang : []), ...v].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
         await db.doc("settings/main").set(clone(next));
@@ -497,6 +497,28 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) return;
       const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
       await writeProgress(lessonId, { seen: clean, lastVisit: now().toISOString() });
+    },
+    // Übersetzte Lektion (6.12.2026): alle Wiederholungsstände in einem Schreiben umziehen. Treffen zwei auf denselben neuen
+    // Schlüssel, gilt der erste; ein alter Stand am Ziel, der nicht umzieht, wird ersetzt. Gibt die Zahl der umgezogenen zurück.
+    moveCardStates(lessonId, pairs) {
+      return inTurn(lessonId, async () => {
+        const ok = (k) => /^c_[0-9a-f]{8}$/.test(String(k));
+        const list = (Array.isArray(pairs) ? pairs : []).filter(([a, b]) => ok(a) && ok(b) && a !== b);
+        if (!ready || !list.length) return 0;
+        const ref = db.doc(`progress/${lessonId}`);
+        return locked(ref, async (lease) => {
+          const p = await readDoc(ref);
+          const cards = cleanCards(p?.cards), from = new Map(), taken = new Set();
+          for (const [a, b] of list) if (cards[a] && !taken.has(b)) { from.set(a, b); taken.add(b); }
+          if (!from.size) return 0;
+          const next = { ...cards };
+          for (const a of from.keys()) delete next[a];
+          for (const [a, b] of from) next[b] = cards[a];
+          if (lease.valid()) await ref.set(clone({ ...p, lessonId, cards: next }));
+          else await ref.update(clone({ cards: { ...Object.fromEntries([...from.keys()].filter((a) => !taken.has(a)).map((a) => [a, null])), ...Object.fromEntries([...from].map(([a, b]) => [b, { misses: 0, ...cards[a] }])) } }));
+          return from.size;
+        });
+      });
     },
     // Wiederholen nach Abstand: Bewertung einer Karteikarte (Fach und nächster Termin)
     // Eine Karte hat eine neue Vorderseite bekommen: ihr Wiederholungsstand zieht auf den neuen Schlüssel um.

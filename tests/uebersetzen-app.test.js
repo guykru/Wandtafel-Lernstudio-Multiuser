@@ -116,6 +116,7 @@ test("Einstellungen: alle Lektionen in die Sprache neuer Lektionen übersetzen",
   for (const id of ["l1", "l2"]) assert.equal(db.data.get(`lessons/${id}`).language, "en");
   assert.equal(db.data.get("lessons/l3").title, "Already");
   assert.match($("#translate-all").textContent, /Alle Lektionen sind auf Englisch\./);
+  assert.doesNotMatch($("#translate-all").textContent, /null|undefined/);
 });
 
 test("Einstellungen: ohne fremdsprachige Lektionen kein Kasten", async () => {
@@ -137,4 +138,60 @@ test("Einstellungen: am Limit hört «Alle übersetzen» auf und sagt es", async
   await waitFor(() => /Fertig: 0 Lektionen übersetzt\. 1 Lektion nicht: Claude hat gerade sein Limit erreicht/.test($("#translate-all").textContent));
   assert.equal(sample.n, 1, "kein zweiter Versuch");
   assert.equal(db.data.get("lessons/l1").language, "de");
+});
+
+// ---------- Befunde des Prüfers ----------
+test("Prüfer 1: ein zweites Fenster behält den Fortschritt; gespeichert mit editedAt und den übrigen Feldern", async () => {
+  const db = db2({ extra: { custom: "bleibt" } }), sample = translator();
+  db.data.set("progress/l1", { lessonId: "l1", seen: [0, 1, 2], lastVisit: "2026-12-05" });
+  const a = await boot({ db, sample });
+  await boot({ db, sample: translator() }); // zweites Fenster
+  await open1(a.$, a.win);
+  a.$('[data-act="translate-hint"]').click();
+  await waitFor(() => db.data.get("lessons/l1").language === "en");
+  await tick(80);
+  const saved = db.data.get("lessons/l1");
+  assert.match(saved.editedAt, /^2026-12-06T/); assert.equal(saved.custom, "bleibt");
+  assert.ok([0, 1, 2].every((i) => db.data.get("progress/l1").seen.includes(i)), "Fortschritt bleibt auch im zweiten Fenster");
+  await waitFor(() => /Die Lektion ist übersetzt\./.test(a.$("#lesson-msg").textContent));
+});
+
+test("Prüfer 2 und 3: Änderung an Praxis unterwegs oder entstehende Lektion – nichts gespeichert", async () => {
+  let release; const hold = new Promise((r) => { release = r; });
+  const db = db2(), sample = translator({ hold });
+  const { $, win } = await boot({ db, sample });
+  await open1($, win);
+  $('[data-act="translate-hint"]').click();
+  await waitFor(() => sample.calls.length === 1);
+  db.data.set("lessons/l1", { ...db.data.get("lessons/l1"), practice: { requirements: ["Neu aus einem anderen Fenster."], pitfalls: [] } });
+  release();
+  await waitFor(() => /inzwischen geändert/.test($("#lesson-msg").textContent));
+  assert.equal(db.data.get("lessons/l1").language, "de");
+
+  const { translateAndSave } = await import("../src/lesson-translate.js");
+  const local = { store: { ready: false }, state: { local: new Map([["b1", { ...sampleLesson(), id: "b1", language: "de", building: true, buildingAt: "2026-12-06T10:58:00Z" }]]), lessons: [] }, sample: translator(), signature: () => "s", now: () => NOW };
+  await assert.rejects(translateAndSave(local, "b1", "en"), (e) => e.code === "building");
+  assert.equal(local.sample.calls.length, 0);
+});
+
+test("Prüfer 4: Kartenstände ziehen in einem Schreiben um; bei gleichem Ziel gilt der erste", async () => {
+  const { createStore } = await import("../src/store.js");
+  const db = fakeDb(), s = createStore(db, { now: () => NOW });
+  db.data.set("progress/x", { lessonId: "x", seen: [1], lastVisit: "", cards: { c_00000001: { box: 2, due: "2026-12-10T00:00:00.000Z" }, c_00000002: { box: 4, due: "2026-12-11T00:00:00.000Z" }, c_00000009: { box: 1, due: "2026-12-07T00:00:00.000Z" } } });
+  const n = await s.moveCardStates("x", [["c_00000001", "c_0000000a"], ["c_00000002", "c_0000000a"], ["c_00000009", "c_00000001"]]);
+  assert.equal(n, 2);
+  const c = db.data.get("progress/x").cards;
+  assert.equal(c.c_0000000a.box, 2); assert.equal(c.c_00000001.box, 1, "Tausch: der alte Schlüssel trägt jetzt den umgezogenen Stand");
+  assert.equal(c.c_00000009, undefined); assert.ok(c.c_00000002, "nicht umgezogen bleibt");
+  assert.deepEqual(db.data.get("progress/x").seen, [1]);
+});
+
+test("Prüfer 6: «Deutsch behalten» lässt den Fokus nicht fallen", async () => {
+  const db = db2();
+  const { $, win } = await boot({ db, sample: translator() });
+  await open1($, win);
+  $('[data-act="translate-keep"]').focus(); $('[data-act="translate-keep"]').click();
+  await tick(20);
+  assert.notEqual(win.document.activeElement, win.document.body);
+  assert.ok(win.document.activeElement?.isConnected);
 });
