@@ -20,7 +20,7 @@ export function posterPart(ctx, { create }) {
   const draw = (focusSel = null) => {
     const lessons = allLessons(), topics = posterTopics(lessons, state.edges ?? []);
     if (!topics.length) { box.replaceChildren(h("p", { text: "Noch keine Lektion mit Tafel für ein Poster." }), h("div", { class: "controls" }, h("button", { type: "button", "data-act": "poster-close", text: "Schliessen", onclick: close }))); return; }
-    if (!topics.some((l) => l.id === topicId)) topicId = topics[0].id;
+    if (!topics.some((l) => l.id === topicId)) { const up = topicMembers(lessons, state.edges ?? [], topicId).root?.id; topicId = topics.some((l) => l.id === up) ? up : topics[0].id; } // eine Unterlektion (aus «Wo bin ich?» vor dem Laden der Verbindungen): ihr Hauptthema, nicht das erste der Liste (Prüfung 7)
     const { root, members } = topicMembers(lessons, state.edges ?? [], topicId), poster = buildPoster(members, { known: lessons });
     const title = `${flat(root.title)} · ${members.length === 1 ? "1 Lektion" : `${members.length} Lektionen`}`;
     const sel = h("select", { "data-act": "poster-topic", "aria-label": "Thema des Posters" }, ...topics.map((l) => h("option", { value: l.id, text: flat(l.title) })));
@@ -34,7 +34,7 @@ export function posterPart(ctx, { create }) {
     svg.style.width = `${Math.round((POSTER.pad * 2 + POSTER.cols * POSTER.cellW) * scale)}px`;
     const zoomBy = (f) => { scale = Math.min(2, Math.max(0.5, scale * f)); svg.style.width = `${Math.round((POSTER.pad * 2 + POSTER.cols * POSTER.cellW) * scale)}px`; };
     const save = downloads ? h("button", { type: "button", "data-act": "poster-save", text: "Als Bild herunterladen", onclick: async () => {
-      const printable = renderPoster(doc, poster, { title, print: true });
+      const printable = renderPoster(doc, poster, { title: tr(title), label: tr("Wissensposter"), print: true }); // die Datei in der Sprache der Oberfläche (Prüfung 7)
       try { await downloads.save({ filename: `wandtafel-poster-${flat(root.title).toLowerCase().replace(/[^a-z0-9äöü]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "thema"}.svg`, data: new win.XMLSerializer().serializeToString(printable) }); msg.textContent = "Poster übergeben."; }
       catch (e) { msg.textContent = messageOf(e); }
     } }) : null;
@@ -71,13 +71,22 @@ export const NEAR_MAX = 3;
 export function wherePart(ctx, cur, lesson, { goStep }) {
   const { h, doc, win, state, allLessons, openLesson } = ctx;
   const id = cur.id, saved = cur.draft?.original ?? lesson;
-  const lessons = allLessons().map((l) => (l.id !== id || l === saved ? l : { ...saved, id })); // dasselbe Objekt behalten: seine Kästen sind gemerkt (poster.js)
-  const all = lessons.some((l) => l.id === id) ? lessons : [...lessons, { ...saved, id }];
-  const { root, members } = topicMembers(all, state.edges ?? [], id);
-  const poster = buildPoster(members.length ? members : [{ ...saved, id }]);
-  const path = topicPath(all, state.edges ?? [], id), titleOf = new Map(members.map((l) => [l.id, flat(l.title)]));
-  // Knopf als Abzeichen in der Kopfzeile (Wunsch Guy, 6.12.2026), die Karte oben rechts an der Tafel; «×» klappt sie auch im Vollbild zu
-  const usable = poster.nodes.length >= 3 && !cur.draft?.zoom; // im Zoom-Entwurf gehört der Schritt nicht zum Thema
+  // Thema, Weg und Nachbarn folgen den Daten (umbenannt, gelöscht, neu, neue Verbindung): neu gerechnet, sobald sich Lektionen oder Verbindungen ändern (Prüfung 7)
+  let root, members, poster, path, titleOf, usable, seenLessons, seenEdges, seenGone = "";
+  const fresh = () => {
+    const now = allLessons(), gone = now.length + ":" + (state.local?.size ?? 0);
+    if (poster && seenLessons === state.lessons && seenEdges === state.edges && seenGone === gone) return false;
+    seenLessons = state.lessons; seenEdges = state.edges; seenGone = gone;
+    const lessons = now.map((l) => (l.id !== id || l === saved ? l : { ...saved, id })); // dasselbe Objekt behalten: seine Kästen sind gemerkt (poster.js)
+    const all = lessons.some((l) => l.id === id) ? lessons : [...lessons, { ...saved, id }];
+    ({ root, members } = topicMembers(all, state.edges ?? [], id));
+    poster = buildPoster(members.length ? members : [{ ...saved, id }]);
+    path = topicPath(all, state.edges ?? [], id); titleOf = new Map(members.map((l) => [l.id, flat(l.title)]));
+    // Knopf als Abzeichen in der Kopfzeile (Wunsch Guy, 6.12.2026), die Karte oben rechts an der Tafel; «×» klappt sie auch im Vollbild zu
+    usable = poster.nodes.length >= 3 && !cur.draft?.zoom; // im Zoom-Entwurf gehört der Schritt nicht zum Thema
+    return true;
+  };
+  fresh();
   let open = store(win, MINI) !== "closed", last = 0;
   const button = h("button", { type: "button", class: "pill where-toggle", "data-act": "where", "aria-controls": "where-mini", text: "Wo bin ich?" });
   const el = h("div", { id: "where-mini", class: "where-mini", role: "group", "aria-label": "Wo bin ich?" },
@@ -105,6 +114,7 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   const toPoster = () => { posterNext = root?.id ?? id; store(win, KEY, posterNext); win.location.hash = "#karte"; };
   const show = (i) => {
     last = i;
+    if (fresh()) { button.hidden = !usable; el.hidden = !usable || !open; }
     if (el.hidden) return;
     el.setAttribute("data-spot", miniSpot(lesson, i)); msg.textContent = "";
     const at = body.contains(doc.activeElement) ? doc.activeElement : null, had = at?.getAttribute("data-key") ?? at?.getAttribute("data-act");
@@ -133,9 +143,10 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
     const s = svg.getBoundingClientRect(), k = Math.min(s.width / BOARD.w, s.height / BOARD.h), ox = s.left + (s.width - BOARD.w * k) / 2, oy = s.top + (s.height - BOARD.h * k) / 2;
     const cw = (BOARD.w / GRID.cols) * k, ch = (BOARD.h / GRID.rows) * k;
     const cells = els.map((e) => ({ getBoundingClientRect: () => { const left = ox + e.col * cw, top = oy + (e.row ?? 0) * ch, width = (e.colSpan ?? 1) * cw, height = (e.rowSpan ?? 1) * ch; return { left, top, width, height, right: left + width, bottom: top + height }; } }));
-    el.setAttribute("data-spot", placeMini(el, cells, el.getAttribute("data-spot")));
+    el.setAttribute("data-spot", placeMini(el, cells, el.getAttribute("data-spot"), el.parentElement));
   };
   button.setAttribute("aria-expanded", String(open)); button.hidden = !usable; el.hidden = !usable || !open;
+  cur.whereRefresh = () => { if (el.isConnected) show(last); }; // der Abgleich meldet geänderte Lektionen (sync.js)
   return { el, button, show };
 }
 // Wohin ein Nachbar führt: {step} in dieser Lektion, {lesson, step} in einer anderen, null wenn nirgends (nie die eigene neu laden)
@@ -145,13 +156,15 @@ export function targetOf(n, id, lesson) {
   return other === undefined ? null : { lesson: other, step: other === n.lesson ? n.step : undefined };
 }
 // Probiert die Stellen der Reihe nach, bis die Karte keinen Kasten verdeckt; "off" (unter der Tafel) verdeckt nie. Ohne Messung bleibt sie.
-export function placeMini(el, nodes, first) {
+// frame: der Rahmen der Tafel; ragt die Liste oben oder unten hinaus (höher als die Tafel), weicht sie ebenfalls aus (Prüfung 7).
+export function placeMini(el, nodes, first, frame = null) {
   const order = first === "off" ? ["off"] : first === "low" ? ["low", "off"] : ["top", "low", "off"];
   for (const s of order) {
     el.setAttribute("data-spot", s);
     const r = el.getBoundingClientRect();
     if (s === "off" || !r.width || el.ownerDocument.defaultView?.getComputedStyle?.(el)?.position !== "absolute") return s;
-    if (!nodes.some((n) => { const b = n.getBoundingClientRect(); return b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top; })) return s;
+    const f = frame?.getBoundingClientRect?.(), tall = !!f?.height && (r.top < f.top - 1 || r.bottom > f.bottom + 1);
+    if (!tall && !nodes.some((n) => { const b = n.getBoundingClientRect(); return b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top; })) return s;
   }
   return "off";
 }

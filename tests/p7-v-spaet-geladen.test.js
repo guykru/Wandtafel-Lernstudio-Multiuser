@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+const T = "./";
+const { boot, tick, waitFor, openLesson, box, lessonOf } = await import(T + "p6-c-helpers.js");
+const cards1 = [{ front: { text: "F1", language: "de" }, back: { text: "B1", language: "de" } }];
+const cards2 = [{ front: { text: "F2", language: "de" }, back: { text: "B2", language: "de" } }];
+const l1 = lessonOf("l1", "Alpha-Lektion", [[box("a", 0, 1, "A"), box("b", 1, 1, "B"), box("c", 2, 1, "C")]], { cards: cards1 });
+const l2 = lessonOf("l2", "Beta-Lektion", [[box("a", 0, 1, "A"), box("b", 1, 1, "B"), box("c", 2, 1, "C")]], { cards: cards2 });
+
+test("Lektion B lädt noch, Wechsel zu Karteikarten (zeigt A): danach bleibt die Kartenansicht bedienbar", async () => {
+  const app = await boot({ lessons: [l1, l2] });
+  await openLesson(app, "l1");
+  app.win.location.hash = "#karte";
+  await waitFor(() => app.$('svg.map [data-id="l2"]'));
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const doc0 = app.db.doc.bind(app.db);
+  app.db.doc = (p) => {
+    const d = doc0(p);
+    if (p !== "lessons/l2") return d;
+    return { ...d, get: async () => { await gate; return d.get(); } };
+  };
+  app.$('svg.map [data-id="l2"]').dispatchEvent(new app.win.MouseEvent("click", { bubbles: true }));
+  await tick(10);
+  app.win.location.hash = "#karten";
+  await waitFor(() => app.$$("h2").some((n) => n.textContent === "Karteikarten: Alpha-Lektion"));
+  release();
+  await tick(60);
+  assert.equal(app.win.location.hash, "#karten", "bleibt in der Kartenansicht");
+  console.log("Überschriften:", app.$$("h2").map((n) => n.textContent).join(" | "));
+  const form = app.$("form.card-new");
+  const fields = form.querySelectorAll("input");
+  fields[0].value = "Neue Frage";
+  fields[1].value = "Neue Antwort";
+  form.dispatchEvent(new app.win.Event("submit", { bubbles: true, cancelable: true }));
+  await tick(80);
+  const saved = JSON.stringify([...app.db.data.entries()].filter(([k]) => k.startsWith("extras/")));
+  console.log("gespeichert:", saved.slice(0, 200));
+  assert.ok(saved.includes("Neue Frage"), "Karte ist gespeichert");
+  assert.ok(app.$$(".card-row").some((r) => r.textContent.includes("Neue Frage")), "die neue Karte erscheint in der Liste (Ansicht neu gezeichnet)");
+});

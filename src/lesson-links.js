@@ -36,6 +36,9 @@ export function sourcesPart(h, sources, opts = {}) {
   sources = sources.map((s) => (!s.blocked && s.url && (opts.sourceType !== "website" || s.check === true) && blockedSource(s.url) ? { ...s, blocked: true } : s));
   const n = sources.length;
   if (!n) return null;
+  // Website-Lektion: die Seite ist selbst die Quelle, darum kein Punkt «Glaubwürdigkeit» (Quellen einer Prüfung behalten ihn);
+  // eine gesperrte Adresse (Propaganda, Wikipedia & Co.) heisst auch dort «zählt nicht als Beleg» (Prüfung 7)
+  const selfSource = opts.sourceType === "website";
   const meta = (s) => { const parts = sourceParts(s, opts); if (!parts.length) return null;
     const box = h("span", { class: "src-meta" });
     parts.forEach((p) => { box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { class: p === OLD || NO_PROOF.includes(p) ? "src-old" : null, text: p })); });
@@ -71,5 +74,6 @@ export function sourcesPart(h, sources, opts = {}) {
   const head = cov && cov.m ? h("p", { class: "src-cover" }, h("span", { class: "src-cover-text", text: `${cov.n} von ${cov.m} Schritten belegt` }),
     h("span", { class: "src-bar", "aria-hidden": "true" }, h("i", { style: `width: ${Math.round((cov.n / cov.m) * 100)}%` }))) : null;
   return h("details", { id: "sources", class: "sources" }, h("summary", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }),
-    head, levels(), h("ul", {}, ...sources.map((s) => { const lv = sourceLevel(s); return h("li", {}, dot(`trust-${lv === "high" ? "ok" : lv === "mid" ? "unsure" : "open"}`, LEVEL_TEXT[lv]), item(s), meta(s), supports(s)); })), excluded);
+    head, levels(), h("ul", {}, ...sources.map((s) => { const lv = selfSource && s.check !== true ? (s.blocked || (s.url && blockedSource(s.url)) ? "none" : "") : sourceLevel(s);
+      return h("li", {}, lv ? dot(`trust-${lv === "high" ? "ok" : lv === "mid" ? "unsure" : "open"}`, LEVEL_TEXT[lv]) : null, item(s), meta(s), supports(s)); })), excluded);
 }

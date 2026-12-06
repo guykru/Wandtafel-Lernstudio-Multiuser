@@ -1,6 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
-import { PROPAGANDA, ownLists, blockKind, propagandaHost, ownBlockedHost, cleanExcluded, stepLevels } from "./source-trust.js";
+import { PROPAGANDA, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels } from "./source-trust.js";
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
@@ -40,7 +40,7 @@ const every = () => { const own = ownLists().block, key = own.join(" "); if (kno
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
 const dashed = (host, tail) => host.endsWith(tail) && every().all.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
 // Dazu Propaganda- und Desinformationsseiten (feste Liste) und die eigene Liste «Nie verwenden» (source-trust.js, 6.12.2026)
-const blockedHost = (host) => propagandaHost(host) || ownBlockedHost(host) || [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
+const blockedHost = (host) => propagandaHost(host) || ownBlockedHost(host) || shortenerHost(host) /* Kurzlinks verbergen das Ziel (Prüfung 7) */ || [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
 export const blockedSource = (url) => {
   const host = hostOf(url);
   if (blockedHost(host)) return true;
@@ -85,10 +85,12 @@ export const BAD_URL = "Die Adresse muss öffentlich erreichbar sein (kein inter
 // Öffentliche https-Adresse für einen Website-Auftrag: kein Benutzerteil, keine IP, kein interner oder einteiliger Name.
 export function publicHttps(url) {
   if (typeof url !== "string" || url.length > 2000) return false;
+  // Backslash, Leerraum und Steuerzeichen liest nicht jedes Programm gleich (https://gut.ch\@192.168.1.1/): abgelehnt (Prüfung 7)
+  if (/[\\\s\u0000-\u001f\u007f-\u009f]/.test(url)) return false;
   let u; try { u = new URL(url); } catch { return false; }
   const host = u.hostname.toLowerCase().replace(/\.+$/, "");
   return u.protocol === "https:" && !u.username && !u.password && host.includes(".") && !host.includes(":") && !/^[\d.]+$/.test(host)
-    && !/\.(local|lokal|localhost|localdomain|internal|lan|home|arpa|corp|intranet|box|test|invalid)$/.test(host);
+    && !/\.(local|lokal|localhost|localdomain|internal|intern|priv|private|svc|cluster|onion|lan|home|arpa|corp|intranet|box|test|invalid)$/.test(host);
 }
 // Echter Kalendertag (JJJJ-MM-TT), höchstens einen Tag nach heute (Zeitzonen).
 export function realDay(v, { future = false } = {}) {
@@ -345,7 +347,7 @@ export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).map((st)
 // Befehle eines Schritts (cmd, PowerShell, CLI …): wörtlich, getrennt vom gesprochenen Text.
 export const MAX_COMMANDS = 6;
 export const MAX_COMMAND_LENGTH = 4000;
-export const visibleCode = (t) => String(t ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029]|\p{Cf}/gu, "").trim();
+export const visibleCode = (t) => String(t ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029\u034F\u115F\u1160\u3164\uFFA0\u2800\uFE00-\uFE0F]|\p{Cf}/gu, "").trim(); // auch Füllzeichen und Variantenwähler, wie normTerm (Prüfung 7)
 function cleanCommands(raw) {
   // Ein abgeschnittener Befehl wäre beim Kopieren falsch: überlange fallen ganz weg.
   // Unsichtbares (Steuerzeichen ausser Zeilenumbruch und Tabulator, Richtungs- und Null-Breite-Zeichen) fällt weg: kopiert wird genau, was man sieht (Sicherheitsprüfung 12.2026).
@@ -519,7 +521,9 @@ export function coverage(lesson) {
   const open = counted.filter((i) => !hit.has(i + 1));
   // levels: Ampel je gezähltem Schritt («belegt», «unsicher»: nur eine Quelle, «nicht belegt»), siehe source-trust.js
   if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel
-  return { n: counted.length - open.length, m: counted.length, open, levels: stepLevels(sources.filter((s) => proves(s, lesson)), counted, { contested: lesson?.contested === true }) };
+  // n zählt mit Ampel nur «belegt» (grün): die Kopfzeile nennt dieselbe Zahl wie die Ampel darunter (Prüfung 7); open bleibt «ohne jede Quelle»
+  const levels = stepLevels(sources.filter((s) => proves(s, lesson)), counted, { contested: lesson?.contested === true });
+  return { n: levels.filter((x) => x.level === "ok").length, m: counted.length, open, levels };
 }
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
 // newAt: alte → neue Schrittnummer (ab 1); fällt beim Einlesen ein Schritt weg, wandert der Beleg mit (Prüfung 5.12.2026)

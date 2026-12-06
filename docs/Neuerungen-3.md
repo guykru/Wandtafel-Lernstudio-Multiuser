@@ -747,3 +747,44 @@ Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich
 - Einstellung `newLessons` (`quick` / `thorough`), beim Einlesen einer Sicherung geprüft. Task-Text unverändert.
 
 Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft.
+
+## Siebte unabhängige Prüfung vom 7.12.2026: Befunde behoben (7.12.2026, PR 194)
+
+Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröffentlichen. Sieben unabhängige Prüfer (Fable 5.2: Daten und Sicherung; Recherche und Quellen; Sicherheit; Lektion und Stimme; Wandtafel und Ansichten; Erzeugen und Doku; Messung im Chrome mit 5 Designs, 1280 und 390 px, Touch, ruhige Modi). 46 Befunde: keiner hoch, 17 mittel, 29 klein. Unabhängige Nachprüfung (Opus): 10 Nachbefunde (1 hoch), alle behoben.
+
+**Quellen und Propaganda-Schutz**
+- **Quellenlisten gelten je Gerät erst nach Bestätigung (Sicherheit, sichtbar):** «Immer vertrauen» und «Nie verwenden» aus der Datenbank galten ungefragt; ein fehlgeleiteter Task hätte eine Seite glaubwürdig machen oder eine Sperre aufheben können. Jetzt merkt sich jedes Gerät die bestätigten Listen (`localStorage`, `wandtafel.sourceLists`). Weicht die Datenbank ab, gilt für «Immer vertrauen» nur, was beide nennen, für «Nie verwenden» alles aus beiden; die Einstellungen zeigen einen Hinweis mit «Übernehmen». Die Felder zeigen die Listen dieses Geräts; eine eigene Änderung bestätigt nur die geänderte Liste. Neue Sperren aus einer Sicherung gelten ebenfalls erst nach «Übernehmen». Der erste Start auf einem Gerät übernimmt den Stand der Datenbank.
+- Kopfzeile «N von M Schritten belegt» zählt wie die Ampel (nur «belegt»).
+- «Immer vertrauen» zeigt «Glaubwürdigkeit mittel · deine Vertrauensliste» (zählt wie ein Fachblog, nicht wie ein Hersteller). Wirkungslose Einträge (fest gesperrt, Sammeldienst, auch in «Nie verwenden») stehen unter dem Feld als «Gilt nicht …».
+- Umlaut- und kyrillische Adressen lassen sich sperren (Punycode); weggelassene Zeilen stehen unter dem Feld.
+- Archiv-, Lese-, Übersetzer- und AMP-Kopien zählen als dieselbe Seite, nicht als zweiter Beleg. Kurzlinks (t.co, bit.ly usw.) zählen nie als Beleg. Feste Sperrliste um Nebenadressen und Spiegel ergänzt.
+- Website-Lektionen zeigen keinen Glaubwürdigkeits-Punkt; eine gesperrte Adresse heisst dort «zählt nicht als Beleg».
+- Das Protokoll «Quellen ausgeschlossen» erscheint sofort in der offenen Lektion und überlebt eine eigene Änderung.
+- Eine eigene Sperre stuft eine Lektion nicht mehr dauerhaft herab (Einlesen einer Sicherung, Übersetzen, eigene Änderung). Aufträge tragen die frisch gelesenen Listen.
+
+**Sicherheit**
+- **Befehlswarnung:** fror bei einem präparierten Befehl die Seite ein (bis 21 s je Schritt); jetzt unter 200 ms. Erkennt Herunterladen und Starten in zwei Schritten (`-OutFile a.exe; Start-Process a.exe`, `curl -LO …; bash install.sh`, `msiexec /i https://…`, `| sudo -i` usw.), warnt aber nur, wenn die heruntergeladene Datei gestartet wird.
+- Bilder: die Art kommt aus dem Dateianfang; JPEG und WebP werden immer neu gezeichnet, sonst abgelehnt.
+- Adressen mit Backslash, Leerraum oder Steuerzeichen und interne Endungen (`.intern`, `.priv`, `.svc` …) gelten nicht als öffentlich. Unsichtbare Füllzeichen fallen aus Befehlen. Kennungen von Tafel-Elementen stehen in Claude-Aufträgen nur noch einzeilig.
+
+**Erzeugen und Übersetzen**
+- «Gründlich»: dasselbe Thema ein zweites Mal ergibt die Rückfrage «Zu diesem Thema läuft schon eine Recherche …». Lässt sich der Task in diesem Fenster nicht starten und steht er auf «Nur von Hand», entsteht die Schnellversion mit Hinweis.
+- Lektion in Teilen: ein Folge-Teil, der wieder bei Schritt 1 beginnt, verdoppelt keine Schritte mehr. «Unvollständig» wird auch bei zurückgehaltenen Bildern gemeldet. «Vergleichen» ruft Claude nicht zweimal auf.
+- Sprache zurück: der aufbewahrte Wortlaut kommt nur zurück, wenn seither nichts geändert wurde (Fingerabdruck `original.of`); sonst übersetzt Claude neu. Vor dieser Fassung übersetzte Lektionen brauchen für «zurück» einmal einen Claude-Aufruf.
+
+**Lektion, «Wo bin ich?», Poster**
+- «Wo bin ich?» kennt Hauptthema, Zählung und Nachbarn ohne vorherigen Besuch der Wandtafel und zieht bei Änderungen mit. Ist die Liste höher als die Tafel, steht sie darunter. Das «×» liegt nicht mehr auf dem Weg, sein Fokusring ist ganz sichtbar.
+- Poster: «Ganzes Thema als Poster» öffnet das richtige Thema; das offene Poster zeichnet mit den neuen Verbindungen; die heruntergeladene Datei folgt der Sprache der Oberfläche.
+- «Hören» bleibt an, wenn sich die Lektion durch den Abgleich neu aufbaut. «Fertig» bei «Tafel erklären» beendet kein fremdes Diktat. «stopp» hält auch eine vorgelesene Antwort an.
+- Frage, «Anders erklären» und Hineinschauen teilen eine Sperre: ein zweiter Aufruf meldet «Claude arbeitet schon an dieser Lektion. Bitte warte kurz.» statt ein Ergebnis still zu verlieren.
+- Eine spät geladene Lektion stört die Kartenansicht nicht mehr.
+
+**Darstellung (im Chrome gemessen):** Quellenliste bei 390 px ohne seitlichen Überlauf (vorher bis 725 px); «Sicherung einlesen» bei Touch 44 px; Abschnitts-Knöpfe der Einstellungen beim Überfahren 10,8:1 bzw. 12,6:1 (vorher 4,2 und 4,0); kleine Ziele mindestens 24 px.
+
+**Doku:** PDF-Grenze (rund 120 Seiten), Bilder der Sicherung (80 MB), «Wandtafel» statt «Landkarte», «Schnell / Gründlich» in README und Bedienung, Bild der Einstellungen neu.
+
+**Nicht behoben (bewusst):** Kanäle gesperrter Sender auf t.me, x.com, youtube.com (bräuchte eine Liste nach Pfad). Bilder aus einer eingelesenen Sicherung werden nicht neu gezeichnet. Ob `localStorage` im Artefakt dauerhaft bleibt, ist nicht geprüft; ohne ihn gilt bei jedem Start der Stand der Datenbank (wie vor dieser Prüfung). Verbindungen haben keinen eigenen Abgleich: «Wo bin ich?» liest sie nach einer Änderung der Lektionen frisch.
+
+**Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
+
+Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.

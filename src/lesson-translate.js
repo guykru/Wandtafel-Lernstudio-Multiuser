@@ -1,6 +1,7 @@
 // Lektion übersetzen (Mockup freigegeben von Guy, 6.12.2026): Hinweis in der Lektion, Eintrag im Menü «Mehr» und
 // «Alle übersetzen» in den Einstellungen. Ein Claude-Aufruf pro Lektion (bei langen Lektionen mehrere); Fortschritt und Karten bleiben.
 import { validateLesson } from "./schema.js";
+import { withoutOwnBlock } from "./source-trust.js";
 import { translateLesson } from "./translate.js";
 import { lessonLang, noteCardMoves } from "./content-lang.js";
 
@@ -81,7 +82,9 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   if (pendingFor?.(id)) throw { code: "pending", message: T_PENDING };
   // Felder, die nur gespeichert und nicht geprüft werden, bleiben; ein neuer Stempel macht daraus eine Bearbeitung (der Fortschritt bleibt in allen Fenstern)
   // original: der Wortlaut von eben bleibt aufbewahrt – zurückwechseln stellt ihn ohne Claude-Aufruf wieder her (Entscheid Guy, 6.12.2026)
-  const out = { ...raw1, ...r.lesson, id, original: { language: r.from, texts: r.texts }, editedAt: `${now().toISOString()}~t${Math.random().toString(36).slice(2, 8)}` };
+  // Eine Herabstufung, die nur von der eigenen Sperrliste kommt, wird nicht gespeichert: die Sperre bleibt umkehrbar (Nachprüfung 7)
+  const plain = withoutOwnBlock(() => validateLesson(raw1).lesson), kept = { status: plain.status, downgraded: plain.downgraded, ...(!r.lesson.watch?.length && plain.watch?.length ? { watch: plain.watch } : {}) };
+  const out = { ...raw1, ...r.lesson, ...kept, id, original: { language: r.from, texts: r.texts, of: r.of }, editedAt: `${now().toISOString()}~t${Math.random().toString(36).slice(2, 8)}` };
   const had = state.signatures?.has(id), before = state.signatures?.get(id);
   state.signatures?.set(id, signature(out)); // vor dem Schreiben: dieses Fenster zeigt die Fassung selbst (showTranslated), der Abgleich hält sie sonst für eine fremde
   if (store.ready) {

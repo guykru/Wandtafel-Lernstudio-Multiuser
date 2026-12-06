@@ -1,6 +1,6 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { openProfileQuiz } from "./profile-quiz-view.js";
-import { trustFields } from "./trust-settings.js"; import { setOwnLists } from "./source-trust.js";
+import { trustFields } from "./trust-settings.js"; import { setOwnLists, pendingLists, deviceLists } from "./source-trust.js";
 import { resetUse } from "./menu-tidy.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { restoreImages, saveBackup, backupSentences } from "./backup.js";
@@ -214,7 +214,7 @@ export async function showSettings(ctx) {
       patch.taskAutoLeft = [...left.filter((x) => x !== patch.queueTask && x !== oldTask), ...(oldTask ? [oldTask] : [])].slice(-5).join(" ");
     }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
-    state.settings = { ...state.settings, ...patch }; if ("trustHosts" in patch || "blockHosts" in patch) setOwnLists(state.settings); /* nur bei einer Änderung hier: sonst brächte ein zweites Fenster alte Listen zurück */ applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+    state.settings = { ...state.settings, ...patch }; if ("trustHosts" in patch || "blockHosts" in patch) { setOwnLists(state.settings, { confirm: [...("trustHosts" in patch ? ["trust"] : []), ...("blockHosts" in patch ? ["block"] : [])] }); trustBox.refresh(); } /* hier eingetragen = auf diesem Gerät bestätigt, aber nur die geänderte Liste: die andere bleibt beim bestätigten Stand (Nachprüfung 7) */ /* nur bei einer Änderung hier: sonst brächte ein zweites Fenster alte Listen zurück */ applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
       if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask, back); state.taskBox?.refresh?.(); } else if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
@@ -228,7 +228,12 @@ export async function showSettings(ctx) {
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
-  const trustBox = trustFields(h, s);
+  // «Übernehmen»: die Listen aus der Datenbank frisch lesen und auf diesem Gerät bestätigen (Prüfung 7)
+  // «Übernehmen»: die Listen frisch lesen und auf diesem Gerät bestätigen (Prüfung 7) – aber nur, wenn die Datenbank noch nennt, was der Hinweis zeigte; sonst zeigt der Hinweis den neuen Stand (again).
+  const acceptLists = async (seen) => { try { const got = await store.readSettings(); const lists = { trustHosts: got.trustHosts, blockHosts: got.blockHosts };
+    if (seen && JSON.stringify(pendingLists()) !== JSON.stringify(seen)) return { again: true };
+    setOwnLists(lists, { confirm: true }); state.settings = { ...state.settings, ...lists }; shown = { ...shown, ...lists }; return lists; } catch { return null; } };
+  const trustBox = trustFields(h, deviceLists(), { pending: pendingLists, accept: acceptLists }); // die Felder zeigen, was auf diesem Gerät gilt, nicht den Stand der Datenbank (Nachprüfung 7)
   const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });

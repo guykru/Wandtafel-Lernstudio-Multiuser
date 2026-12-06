@@ -97,16 +97,20 @@ function readReply(parsed, part, limits, cut = false) {
   return list;
 }
 
+// Fingerabdruck der Texte einer Fassung: der aufbewahrte Wortlaut kommt nur zurück, wenn die heutigen Texte genau die damals übersetzten sind (siebte Prüfung).
+export const textsPrint = (texts) => { const str = JSON.stringify(texts); let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return `${(x >>> 0).toString(36)}.${str.length}`; };
 // to: "de" | "en". Gibt { lesson, cardMoves: [[alterSchlüssel, neuerSchlüssel]] } zurück; die übergebene Lektion bleibt unverändert.
 // original: { language, texts } – der aufbewahrte Wortlaut vor der letzten Übersetzung (Entscheid Guy, 6.12.2026). Passt er zur Zielsprache und zum Aufbau
-// (gleich viele Textstellen), kommt er ohne Claude-Aufruf zurück (restored). texts im Ergebnis: der Wortlaut vor diesem Aufruf, zum Aufbewahren.
+// (gleich viele Textstellen) und wurde seither kein Text geändert (original.of = Fingerabdruck der damals übersetzten Texte), kommt er ohne Claude-Aufruf
+// zurück (restored). Ohne Fingerabdruck (aufbewahrt vor der siebten Prüfung) lässt sich das nicht beurteilen: dann übersetzt Claude neu, statt neuere Texte
+// (Anleitung neu erzeugt, Prüfergebnis) mit dem alten Wortlaut zu überschreiben. texts und of im Ergebnis: der Wortlaut vor diesem Aufruf und der Fingerabdruck danach, zum Aufbewahren.
 export async function translateLesson(sample, lesson, to, { onProgress, original } = {}) {
   const from = lesson?.language === "en" ? "en" : "de";
   if (from === to) return { lesson, cardMoves: [], termMoves: [] };
   const copy = JSON.parse(JSON.stringify(lesson));
   const slots = lessonTexts(copy, from, to);
   const all = slots.map((s) => s.get());
-  const kept = original && typeof original === "object" && original.language === to && Array.isArray(original.texts) && original.texts.length === all.length && all.length > 0 && original.texts.every((t) => typeof t === "string" && t.trim()) ? original.texts : null;
+  const kept = original && typeof original === "object" && original.language === to && Array.isArray(original.texts) && original.texts.length === all.length && all.length > 0 && original.texts.every((t) => typeof t === "string" && t.trim()) && typeof original.of === "string" && original.of === textsPrint(all) ? original.texts : null;
   const texts = kept ? [] : [...new Set(all)]; // gleiche Texte gehen nur einmal an Claude
   const done = [];
   if (!kept && !sample) throw { code: "no_sample", message: "Übersetzen ist in diesem Fenster nicht möglich." };
@@ -151,5 +155,5 @@ export async function translateLesson(sample, lesson, to, { onProgress, original
   // Begriffe: «Mehr zu …» findet die Vertiefung über den Begriff an der Kante; alt → neu (Prüfung 5)
   const t0 = Array.isArray(lesson.terms) ? lesson.terms : [], t1 = out.terms ?? [];
   const termMoves = t0.length === t1.length ? t0.map((t, i) => [String(t?.term ?? "").trim(), String(t1[i]?.term ?? "").trim()]).filter(([a, b]) => a && b && a !== b) : [];
-  return { lesson: { ...out, id: lesson.id }, cardMoves, termMoves, texts: all, from, restored: !!kept };
+  return { lesson: { ...out, id: lesson.id }, cardMoves, termMoves, texts: all, of: textsPrint(lessonTexts(out, to, from).map((x) => x.get())), from, restored: !!kept };
 }

@@ -8,7 +8,7 @@ import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
-import { setOwnLists, ownLists, parseHosts, mergeExcluded } from "./source-trust.js";
+import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
 export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [] };
@@ -96,7 +96,10 @@ function unbadged(l, kind) {
   if (Array.isArray(l.sources) && l.sources.some(badge)) fix.sources = l.sources.map((x) => { if (!badge(x)) return x; const { supports: _, check: __, kind: ___, ...rest } = x; return rest; });
   return Object.keys(fix).length ? fix : null;
 }
-export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); } } = {}) {
+// storage: Merkliste der bestätigten Quellenlisten je Gerät (localStorage des Fensters; in Tests ohne Fenster keine)
+const deviceStorage = () => { try { return globalThis.window?.localStorage ?? null; } catch { return null; } };
+export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); }, storage = deviceStorage() } = {}) {
+  setListStorage(storage);
   // Die Wandtafel fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
   // jeder eigene Schreibvorgang in eine Sammlung macht deren Liste sofort wieder frisch.
   const memo = new Map();
@@ -377,12 +380,12 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const fresh = new Map();
       for (const raw of dump.lessons) {
         if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
-        const { lesson, problems } = validateLesson(raw);
+        const { lesson, problems } = withoutOwnBlock(() => validateLesson(raw)); // ohne die eigene Sperrliste: sie gilt beim Anzeigen und bleibt umkehrbar, stuft aber nichts dauerhaft herab (Prüfung 7)
         // Eine unbrauchbare Lektion ersetzt die eigene nicht durch den Platzhalter «konnte nicht dargestellt werden» (Prüfung 12).
         if (problems.includes("Keine Schritte") || problems.includes("Lektion unbrauchbar")) { skipped++; continue; }
         // Aufbewahrter Wortlaut vor dem Übersetzen (PR 164) bleibt beim Einlesen erhalten, bereinigt und begrenzt (Prüfung 5)
         const o = raw.original, texts = Array.isArray(o?.texts) && o.texts.length <= 2000 && o.texts.every((t) => typeof t === "string" && t.length <= 20000) ? o.texts : null;
-        fresh.set(raw.id, texts && ["de", "en"].includes(o.language) ? { ...lesson, original: { language: o.language, texts: [...texts] } } : lesson);
+        fresh.set(raw.id, texts && ["de", "en"].includes(o.language) ? { ...lesson, original: { language: o.language, texts: [...texts], ...(typeof o.of === "string" && o.of.length <= 40 ? { of: o.of } : {}) } } : lesson);
       }
       await grouped([...fresh], async ([id, lesson]) => {
         // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
@@ -425,7 +428,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
           if (key === "profileQuiz") { const q = readAnswers(v); next[key] = q ? JSON.stringify(q) : ""; continue; } // Antworten des Fragebogens nur in bekannter Form
           if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set([...(Array.isArray(next.keepLang) ? next.keepLang : []), ...v].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
-          if (key === "blockHosts") { next[key] = parseHosts(`${mine.blockHosts ?? ""}\n${v}`).join("\n"); continue; } // «Nie verwenden» wird vereinigt: eine Datei hebt keine eigene Sperre auf
+          if (key === "blockHosts") { next[key] = parseHosts(`${mine.blockHosts ?? ""}\n${v}`).join("\n"); holdBlocks(parseHosts(v).filter((h) => !parseHosts(mine.blockHosts).includes(h))); /* neue Sperren aus der Datei gelten erst nach «Übernehmen» in den Einstellungen (Prüfung 7) */ continue; } // «Nie verwenden» wird vereinigt: eine Datei hebt keine eigene Sperre auf
           if (key === "trustHosts") { if (!parseHosts(mine.trustHosts).length) next[key] = parseHosts(v).join("\n"); continue; } // «Immer vertrauen» kommt nur aus der Datei, wenn hier noch nichts steht: eine fremde Datei macht keine Seite glaubwürdig (Sicherheitsprüfung 12.2026) // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
@@ -523,13 +526,14 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const fresh = await one(`lessons/${lesson.id}`), side = {};
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
       if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
-      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms", "confirmedAt", "changedReason"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k]; // auch das Ergebnis einer Änderungsprüfung (Prüfung 5.12. Nachmittag)
+      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms", "confirmedAt", "changedReason", "excluded", "watch"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k]; // excluded: Protokoll der ausgeschlossenen Quellen (Prüfung 7); watch: nicht die wegen einer eigenen Sperre geleerte Liste der Ansicht // auch das Ergebnis einer Änderungsprüfung (Prüfung 5.12. Nachmittag)
       for (const k of ["sourceType", "status", "unverified"]) if (fresh[k] !== undefined) side[k] = fresh[k]; // Art und Stand der Unterlage: vom Aufräumen inzwischen nachgetragen (Prüfung 5.12. Abend, M5)
       // Die Ansicht zählt Schritte bereinigt: hat der gespeicherte Stand einen kaputten Schritt, zuerst roh → bereinigt umrechnen (M3)
       const vf = validateLesson(fresh).lesson, clean = Array.isArray(fresh.steps) && vf.steps.length !== fresh.steps.length ? vf : fresh;
       if (Array.isArray(clean.sources)) side.sources = supports(clean.sources); // Belege wandern mit ihrem Schritt
       if (Array.isArray(clean.outdated)) side.outdated = outdated(clean.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
       const full = { ...lesson, ...side };
+      if (fresh.downgraded === true) full.downgraded = true; else delete full.downgraded; // «herabgestuft» folgt dem gespeicherten Stand, nicht der eigenen Sperrliste von jetzt (Prüfung 7)
       await saveLesson(full);
       return full;
     },
@@ -735,6 +739,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async enqueue(item, text) {
       if (!ready) NO_DB();
       if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
+      if (item?.type === "url") item = { ...item, url: new URL(item.url).href }; // eine Schreibweise für alle Programme (Prüfung 7)
+      if (RESEARCH_TYPES.includes(item?.type)) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
       const id = newId();
       let textParts = 0;
       try {
@@ -774,6 +780,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const l = /^[A-Za-z0-9_-]{1,80}$/.test(target) ? await one(`lessons/${target}`) : null;
         if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || st.branch))) throw { code: "own_parts", message: OWN_PARTS };
       }
+      if (RESEARCH_TYPES.includes(q.type)) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
       const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
       await db.doc(`queue/${id}`).set({ ...withLists(rest), status: "open" }); // mit den Quellenlisten von jetzt
     },

@@ -61,7 +61,7 @@ test("P6 D13: ein deutscher Satz mit Angabe «en» wird mitübersetzt; eine drit
   const mixed = lesson({ lines: [{ text: "The quick brown fox jumps over the lazy dog every day.", language: "en" }] });
   const fwd = await translateLesson(model(full), mixed, "en");
   let called = 0;
-  const back = await translateLesson(async () => { called++; return { text: "{}" }; }, fwd.lesson, "de", { original: { language: fwd.from, texts: fwd.texts } });
+  const back = await translateLesson(async () => { called++; return { text: "{}" }; }, fwd.lesson, "de", { original: { language: fwd.from, texts: fwd.texts, of: fwd.of } });
   assert.equal(called, 0); assert.equal(back.restored, true);
   assert.deepEqual(lessonTexts(back.lesson, "de").map((s) => s.get()), lessonTexts(mixed, "de").map((s) => s.get()));
 });
