@@ -1071,7 +1071,7 @@ export const EN = new Map([
 ,
 ["Erklärung", "Explanation"],
 ["Ausprobieren", "Try it"],
-["Fragen und Notizen", "Questions and notes"],
+["Fragen und Notizen", "Questions and notes"], ["Die Antwort steht im Reiter «Fragen und Notizen».", "The answer is in the “Questions and notes” tab."],
 ["Selbsttest", "Self-test"],
 ["Bereiche der Lektion", "Sections of the lesson"],
 ["Alle Schritte gesehen. Im Reiter «Selbsttest» warten Fragen zur Lektion.", "All steps seen. Questions about the lesson are waiting in the “Self-test” tab."]
@@ -1166,7 +1166,7 @@ export const EN = new Map([
 ["Notizen, eigene Karten und Auswahlfragen bleiben und werden ergänzt.", "Notes, your own cards and multiple-choice questions stay and are added to."],
 ["Einlesen", "Import"],
 ["Nichts eingelesen.", "Nothing imported."]
-,
+, ["Lies die Datei nochmals ein, damit alles vollständig ist.", "Restore the file again so that everything is complete."],
 ["mit Inhalt", "has content"],
 ["gesehen", "seen"],
 ["Zu diesem Thema gibt es schon eine Lektion.", "There is already a lesson on this topic."],
@@ -1539,6 +1539,8 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "^(\\d+) Lektion(?:en)? eingelesen\\. Einträge mit derselben Kennung wurden ersetzt\\.$",
 "$1 lessons restored. Entries with the same ID were replaced."
 ],
+["^1 von (\\d+) Lektionen ist schon ersetzt, der Rest fehlt noch\\.$", "1 of $1 lessons has already been replaced, the rest is still missing."],
+["^(\\d+) von (\\d+) Lektionen sind schon ersetzt, der Rest fehlt noch\\.$", "$1 of $2 lessons have already been replaced, the rest is still missing."],
 [
 "^Sicherung mit (\\d+) Lektion(?:en)? übergeben\\.$",
 "Backup with $1 lessons handed over."

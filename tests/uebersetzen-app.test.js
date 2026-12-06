@@ -21,7 +21,7 @@ function translator({ hold } = {}) {
   const fn = async (input) => {
     fn.calls.push(input);
     if (hold) await hold;
-    const t = JSON.parse(input.slice(input.indexOf("<<<TEXTE") + 8, input.indexOf("TEXTE>>>")));
+    const t = Object.values(JSON.parse(input.slice(input.indexOf("<<<TEXTE") + 8, input.indexOf("TEXTE>>>"))));
     return { text: JSON.stringify({ t: t.map((x) => `EN:${x}`) }) };
   };
   fn.calls = [];

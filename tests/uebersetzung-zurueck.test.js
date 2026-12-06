@@ -9,7 +9,7 @@ import { sampleLesson } from "./helpers.js";
 import { lookup } from "../src/i18n.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 
-const textsOf = (p) => JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>")));
+const textsOf = (p) => Object.values(JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>"))));
 function translator() {
   const fn = async (p) => { fn.calls++; return { text: JSON.stringify({ t: textsOf(p).map((x) => `EN:${x}`) }) }; };
   fn.calls = 0; return fn;
