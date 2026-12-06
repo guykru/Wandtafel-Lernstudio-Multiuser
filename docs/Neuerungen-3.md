@@ -1,6 +1,17 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 5.12.2026 (zuletzt: Sperrliste für weitere Links, PR 158). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Englisch vollständig, Lektionen übersetzen, PR 160). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Englisch vollständig: Lektionen übersetzen (6.12.2026, PR 160)
+
+Guy: «Englisch ist nicht komplett umgesetzt.» **Ursache:** Die Bedienoberfläche war fast vollständig übersetzt (geprüft im echten Chrome und mit einem Abgleich aller Texte im Code gegen `src/i18n-en.js`). Deutsch blieb, was als Inhalt gespeichert ist: bestehende Lektionen, gespeicherte Tipps und was der Sprache der Lektion folgt (Kartenseiten, Fragen der Lernhilfen). Die Sprache wirkte nur auf neue Lektionen, eine Übersetzung bestehender gab es nicht. Recherche-Task und Prompts arbeiteten schon in der gewählten Sprache.
+
+- **Lektionen übersetzen** (Mockup von Guy freigegeben): Ist eine Lektion nicht in der Sprache neuer Lektionen, zeigt sie einen Hinweis «Auf Englisch übersetzen» / «Deutsch behalten» («behalten» merkt sich die Lektion in `settings.keepLang`). Im Menü «Mehr» unter «Ruft Claude auf» steht «Auf Englisch übersetzen» bzw. «Auf Deutsch übersetzen» immer. Einstellungen → Daten und Technik: «N Lektionen auf Englisch übersetzen», eine nach der anderen, solange das Fenster offen ist, mit «Anhalten»; am Limit hört es auf.
+- Übersetzt werden nur Texte (`src/translate.js`): Titel, Sätze, Beschriftungen, Demos, Befehls-Notizen, Begriffe, Karten, Tipps, Probleme, Praxis, Anleitung, Bildmarkierungen. Es bleiben: Aufbau und Tafel-Kennungen, Befehle, Adressen, Quellen, «Echt ansehen», Änderungsgrund, Suchbegriffe, Bilder, Abzweigungen (Fragetext nur bei Abzweigungen ohne Kennung), Wortlaut veralteter Stellen («find», «now»), Zeilen in einer dritten Sprache. Ein Aufruf pro Lektion, lange Lektionen in Teilen; falsche Antworten ändern nichts.
+- Fortschritt bleibt (gespeichert mit neuem `editedAt`, andere Fenster werten es als Bearbeitung). Kartenstände ziehen in einem Schreiben auf die neuen Schlüssel um (`store.moveCardStates`), ausgeblendete Karten ebenso. Nicht gespeichert wird, wenn die Lektion unterwegs geändert, gelöscht, in die Warteschlange gestellt wurde oder noch entsteht.
+- Tipps «Das könntest du als Nächstes lernen» nur in der Sprache neuer Lektionen; erzeugte Tipps tragen ihre Sprache. Probehören der Claude-Stimme und die Ersatz-Lektion («konnte nicht dargestellt werden») in der Sprache.
+- **Grenzen:** Verbindungen auf der Wandtafel und das Wiederfinden einer Unterlektion hängen am Titel; nach dem Übersetzen kann ein Klick auf einen Begriff eine neue Unterlektion erzeugen, statt die übersetzte zu finden. Gespeicherte Quiz- und Störfall-Lernhilfen bleiben in der alten Sprache, bis sie neu erzeugt werden. Protokolle (Ansicht, Stimme) bleiben deutsch.
+- Unabhängiger Prüfer (Opus): 13 Befunde, alle behoben oder als Grenze dokumentiert.
 
 ## Prüfung 16 (3.12.2026, PR 102)
 
