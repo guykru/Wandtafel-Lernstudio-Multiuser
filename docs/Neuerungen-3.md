@@ -1,6 +1,10 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: sechste unabhängige Prüfung, PR 182). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Knopf «Sicherung einlesen», PR 184). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Sicherung: «Sicherung einlesen» als Knopf (6.12.2026, PR 184)
+
+Wunsch Guy: Das Dateifeld des Browsers («Datei auswählen / Keine Datei ausgewählt») passte nicht zum Rest. «Sicherung einlesen» ist jetzt ein Knopf neben «Sicherung herunterladen», gleich hoch und gleich gestaltet in allen fünf Designs. Das Dateifeld liegt unsichtbar im Knopf (`label.filebtn`, `#backup-file` mit `sr-only`): Klick öffnet die Dateiwahl, per Tastatur erreicht Tab das Feld, die Leertaste öffnet die Wahl, der Fokusring erscheint am Knopf. Test: `tests/sicherung-knopf.test.js`.
 
 ## Sechste unabhängige Prüfung vom 6.12.2026: Befunde behoben, optimiert (6.12.2026, PR 182)
 
