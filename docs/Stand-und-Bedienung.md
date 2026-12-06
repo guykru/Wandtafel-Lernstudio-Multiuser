@@ -83,6 +83,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - **Kreise:** Verbinden sich Lektionen im Kreis, wird der Kreis an einer Stelle aufgetrennt. Führt von ausserhalb eine Verbindung in den Kreis, wird dort getrennt: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
 - Die flachen Sortierungen Titel, «Zuletzt gelernt» und Fortschritt bleiben wählbar.
 - In der Liste stehen Sortierung und «Als Tafel» rechts, wie «Als Liste» auf der Karte (auch auf schmalen Fenstern).
+- **«Als Poster» (seit PR 173):** Alle Kästen eines Themas (mit Unterthemen) auf einem Bild, gleiche zusammengefasst, Begriffe ohne Lektion gestrichelt. Klick öffnet die Lektion beim Schritt, gestrichelt legt eine an. −/+ für die Grösse, «Als Bild herunterladen», Escape schliesst.
 - **«Tafel aufräumen»** ordnet Bäume neu an, Kinder unter den Eltern. Seit 30.11.2026 stehen verwandte Hauptthemen nebeneinander statt alphabetisch: verwandt sind Themen mit gemeinsamen Wörtern in Titel, Begriffen und Tipps oder mit einer Verbindung zwischen den Bäumen. Ohne Claude-Aufruf, bei gleichen Lektionen immer dieselbe Anordnung.
 - Auf schmalen Fenstern behält die Karte eine lesbare Mindestgrösse und lässt sich im Rahmen verschieben.
 
@@ -160,6 +161,9 @@ Trifft eine Antwort ein, während du in einem anderen Reiter tippst oder übst, 
 - **Anders erklären (seit PR 169):** Knopf in der Bedienleiste: «Mit Vergleich», «Einfacher» oder «Technischer». Die neue Tafel erscheint als Entwurf: «Als Abzweigung anhängen» behält beide, «Zurück zum Original» verwirft.
 - **Zeitregler (seit PR 171):** Bei Schritten mit Ablauf steht unter der Tafel ein Regler mit ◀ ▶: den Punkt selbst von Station zu Station ziehen, ohne Bewegung; darunter der Satz zur Station.
 - **Selbst zeichnen (seit PR 171):** Menü «Mehr» → «Zeichnen»: Stift, Pfeil, Notiz, Radierer, «Letzten rückgängig», «Alles löschen», «Meine Striche zeigen», «Fertig» (oder Escape). Bleibt je Schritt gespeichert und geht in die Sicherung.
+- **Hineinzoomen (seit PR 173):** Doppelklick auf einen Kasten (oder «Mehr zu …» → «Hineinschauen») zeigt sein Inneres auf einer neuen Tafel; dort geht es tiefer. «Herauszoomen» oder Escape zurück, «Als Abzweigung anhängen» behält sie.
+- **Regler-Spielwiese (seit PR 173):** Menü «Mehr» → «Regler-Spielwiese»: Claude schreibt einmal Regler und Formeln, danach rechnet die App ohne weiteren Aufruf. Im Reiter «Ausprobieren».
+- **«Wo bin ich?» (seit PR 173):** Kleines Poster des Themas an der Tafel, der jetzige Schritt hell. Klick auf einen Kasten springt dorthin; zuklappbar.
 - **Menü «Mehr» nach Nutzung (seit PR 171):** Häufig benutzte Kacheln stehen vorn, seit 30 Tagen unbenutzte unter «Seltener benutzt (N) anzeigen». Abschaltbar und zurücksetzbar in den Einstellungen.
 - **Moment merken (seit PR 169):** «☆ Merken» oder Taste B merkt den laufenden Satz. Auf der Wandtafel unter «Meine Momente»: Klick öffnet die Lektion bei diesem Satz, «Entfernen», «Als Diashow abspielen».
 - **Rückblick beim Wiederöffnen (seit PR 166):** Nach mindestens 3 Tagen Pause zeigt eine angefangene Lektion über der Tafel «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N», «Schritt N nochmals» und «Schliessen» (Escape). Abschaltbar unter Einstellungen → «Stimme und Wiedergabe».
