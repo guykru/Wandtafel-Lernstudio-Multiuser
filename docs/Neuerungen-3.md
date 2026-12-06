@@ -561,3 +561,5 @@ Vier unabhängige Prüfer (Fable 5.2) je Bereich, Ansichten im Chrome gemessen: 
 **Nicht geprüft:** echte Datenbank, echte Stimmen, Safari/iPad, Einbettung in claude.ai, echte Claude-Antworten beim Übersetzen (neue numerierte Eingabe nur mit Attrappen).
 
 Tests: `tests/p5-*.test.js` (9 Dateien, 64 Tests). Suite 2403 grün (zwei volle Läufe), Lint sauber, `src/app.js` 448, `src/lesson-view.js` 479 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
+
+Veröffentlicht am 6.12.2026 (Version `1796573269-8dd2`).
