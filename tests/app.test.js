@@ -436,7 +436,7 @@ test("«Neue Tipps holen» fragt Claude, zeigt die Tipps und speichert sie", asy
   assert.equal($$("#tips .tip").length, 0);
   $('[data-act="more-tips"]').click(); await tick(30);
   assert.deepEqual($$("#tips .tip-title").map((b) => b.textContent), ["Intune"]);
-  assert.deepEqual(db.data.get("settings/tips").items, [{ topic: "Intune", why: "Geräteverwaltung" }]);
+  assert.deepEqual(db.data.get("settings/tips").items, [{ topic: "Intune", why: "Geräteverwaltung", language: "de" }]);
 });
 test("ohne Lektionen oder ohne Claude gibt es keinen Tipps-Knopf", async () => {
   const a = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) } });

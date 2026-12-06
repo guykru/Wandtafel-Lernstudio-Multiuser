@@ -8,11 +8,14 @@ import { CLAUDE_VOICES, claudeVoiceOf } from "./voice.js";
 import { CLAUDE_VOICE_LABEL } from "./messages.js";
 import { jumpLogLines } from "./jump-log.js";
 import { renewBox } from "./renew-all.js";
+import { translateAllBox } from "./lesson-translate.js";
 import { taskBox } from "./task-box.js";
 import { usageBox } from "./usage-view.js";
 
 let offVoices = null;
 
+// Probehören der Claude-Stimme in der Sprache neuer Lektionen, mit Fachbegriffen (6.12.2026)
+export const probeLine = (lang) => (lang === "en" ? { text: "The host pool distributes the sessions across the session hosts.", language: "en" } : { text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" });
 export async function showSettings(ctx) {
   const { autoOn, fullscreen, reroute, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, band } = ctx;
   const again = () => showSettings(ctx);
@@ -77,6 +80,7 @@ export async function showSettings(ctx) {
   uiSel.addEventListener("change", () => { langSel.value = uiSel.value === "en" ? "en" : "de"; });
   const langSel = h("select", { id: "set-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
   langSel.value = contentLanguage();
+  const translateBox = translateAllBox(ctx); // bestehende Lektionen in die Sprache neuer Lektionen übersetzen (6.12.2026)
   // Version: Standard oder klar strukturiert (für Lernende im Autismus-Spektrum optimiert)
   const modeClear = h("input", { id: "mode-clear", type: "radio", name: "mode", value: "clear" });
   const modeNormal = h("input", { id: "mode-normal", type: "radio", name: "mode", value: "normal" });
@@ -157,13 +161,13 @@ export async function showSettings(ctx) {
       return voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" }).then(() => voice.setSystemVoice(state.settings.systemVoice)); });
     sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview, sysState));
   }
-  // Wahl der Claude-Stimme (Guy, 2.12.2026): vier Stimmen der Plattform; «Probehören» liest immer Deutsch, mit Fachbegriffen.
+  // Wahl der Claude-Stimme (Guy, 2.12.2026): vier Stimmen der Plattform; «Probehören» liest in der Sprache neuer Lektionen, mit Fachbegriffen.
   let claudeSel = null, claudeRow = null;
   if (voice.available().includes("claude")) {
     claudeSel = h("select", { id: "set-claude-voice" }, ...CLAUDE_VOICES.map((v) => h("option", { value: v, text: CLAUDE_VOICE_LABEL[v] })));
     claudeSel.value = claudeVoiceOf(s.claudeVoice);
     const [hear, hearState] = probeButton("preview-claude-voice", "claude-voice-state", () =>
-      voice.speak([{ text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" }], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate(), probe: true }));
+      voice.speak([probeLine(contentLanguage())], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate(), probe: true }));
     claudeRow = h("label", {}, "Claude-Stimme", h("span", { class: "controls" }, claudeSel, hear, hearState));
   }
   // Jede Änderung wird sofort gespeichert (kein Knopf): nacheinander, damit die letzte Eingabe gewinnt.
@@ -193,6 +197,7 @@ export async function showSettings(ctx) {
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
       if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask); state.taskBox?.refresh?.(); } if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
+      if ("language" in patch) translateBox.refresh();
       msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) {
       // Nicht gespeichert: diese Felder gelten weiter als geändert, die nächste Änderung nimmt sie wieder mit.
       shown = { ...shown, ...Object.fromEntries(Object.keys(patch).filter((k) => k in before).map((k) => [k, before[k]])) };
@@ -247,7 +252,7 @@ export async function showSettings(ctx) {
       h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote, h("label", {}, "Bewegung der Kreide (Erzählmodus)", chalkSel)),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)"))),
     group("set-tech", "Daten und Technik",
-      renewBox(ctx), extra));
+      translateBox.box, renewBox(ctx), extra));
   const NAV = [["set-look", "Aussehen"], ["set-new", "Neue Lektionen"], ["set-task", "Recherche-Task"], ["set-learn", "Lernen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]]; // in der Reihenfolge der Seite
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, msg, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
     onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));

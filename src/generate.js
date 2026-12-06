@@ -427,7 +427,8 @@ export async function generateTips(sample, { titles = [], profile, language, cle
   const raw = parseLessonText(reply?.text);
   if (!raw || !Array.isArray(raw.tips)) throw { code: "failed", message: "" };
   const have = new Set(titles.map(normalizeTitle));
-  return cleanTips(raw.tips, 12).filter((t) => !have.has(normalizeTitle(t.topic))).slice(0, 6);
+  const lang = cleanLanguage(language);
+  return cleanTips(raw.tips, 12).filter((t) => !have.has(normalizeTitle(t.topic))).slice(0, 6).map((t) => ({ ...t, language: lang }));
 }
 
 // ---------- Bilder ----------

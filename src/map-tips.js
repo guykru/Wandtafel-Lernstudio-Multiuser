@@ -2,6 +2,7 @@
 // parts(): die Teile der gerade gezeigten Wandtafel (oder null).
 import { normalizeTitle } from "./schema.js";
 import { generateQuick } from "./generate.js";
+import { lessonLang } from "./content-lang.js";
 
 export function createMapTips(ctx, parts) {
   const { INCOMPLETE, messageOf, allLessons, clearMode, contentLanguage, getLater, h, changeLater, keepLesson, lessonLength, openLesson, profile, safe, sample, state, store, today } = ctx;
@@ -14,8 +15,10 @@ export function createMapTips(ctx, parts) {
       if (!key || have.has(key) || seen.has(key)) return;
       seen.add(key); out.push({ topic: String(t.topic).trim(), why: String(t.why ?? ""), from });
     };
-    for (const l of [...lessons].sort((a, b) => String(b.asOf).localeCompare(String(a.asOf)))) for (const t of Array.isArray(l.next) ? l.next : []) add(t, l);
-    for (const t of state.tips) add(t, null);
+    // Nur Vorschläge in der Sprache neuer Lektionen: eine deutsche Lektion schlägt in Englisch nichts vor (6.12.2026)
+    const lang = contentLanguage();
+    for (const l of [...lessons].sort((a, b) => String(b.asOf).localeCompare(String(a.asOf)))) if (lessonLang(l) === lang) for (const t of Array.isArray(l.next) ? l.next : []) add(t, l);
+    for (const t of state.tips) if ((t.language ?? "de") === lang) add(t, null);
     return out.slice(0, 6);
   }
   let missed = ""; // Fehlermeldung von «Lektion erstellen», während eine andere Ansicht offen war (Prüfung 5.12. Abend)
