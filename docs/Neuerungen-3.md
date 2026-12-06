@@ -13,6 +13,8 @@ Idee 13, die letzte der 14 freigegebenen Ideen (Mockup https://claude.ai/artifac
 - Tests: `tests/sprachbefehle.test.js` (12). Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px; Bedienleiste bleibt gleich umbrochen). Kein neuer Task-Text, keine neuen Berechtigungen (Diktat war schon freigegeben).
 - Unabhängiger Prüfer (Opus): 2 hohe Befunde (nach einem Neuaufbau hörte das Mikrofon weiter, Befehle gingen aber ins Fragefeld; die eigene Stimme konnte als Frage gelten und Claude-Aufrufe auslösen), 4 mittlere (Statuszeile überschwemmt, Neustart nach Ablehnung, «Hört zu» ohne Erlaubnis, Absturz bei «anders erklären» ohne Claude) und kleine (zwei Mikrofone, Fragefeld überschrieben, «ton an/aus», «what's», Name des Knopfs). Alle mit Tests behoben.
 
+Veröffentlicht am 6.12.2026 (Version `1796581111-a3cf`).
+
 ## «Wo bin ich?»: Knopf wie die anderen (6.12.2026, PR 175)
 
 Guy: zugeklappt passte «Wo bin ich?» nicht zum übrigen Aussehen (dunkler Kasten mit Dreieck auf der Tafel). Jetzt ist es zugeklappt ein Knopf wie «Vollbild» oder «Mehr» des jeweiligen Designs (Kreide, Schiefer, fleXunite: Rahmen; Klar hell und dunkel: Pille), ohne Dreieck; aufgeklappt bleibt die kleine Karte im Kasten. Nur `styles.css`. Im Chrome in allen fünf Designs nachgemessen. Veröffentlicht am 6.12.2026 (Version `1796580671-9ae7`).
