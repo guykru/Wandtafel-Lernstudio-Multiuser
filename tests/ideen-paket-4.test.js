@@ -189,22 +189,38 @@ test("Poster auf der Wandtafel: Thema wählen, Kasten öffnet die Lektion beim S
 test("Wo bin ich?: kleines Poster an der Tafel, der Schritt ist hell; ein Kasten einer anderen Lektion öffnet sie; zuklappbar und gemerkt", async () => {
   const app = await boot({ more: true });
   await openLesson(app);
-  const mini = app.$(".boardwrap .where-mini");
-  assert.ok(mini && !mini.hidden && mini.open);
+  const mini = app.$(".boardwrap .where-mini"), toggle = app.$('.lesson-info [data-act="where"]');
+  assert.ok(mini && !mini.hidden);
+  assert.ok(toggle && !toggle.hidden && toggle.getAttribute("aria-expanded") === "true" && toggle.getAttribute("aria-controls") === mini.id);
   assert.deepEqual(app.$$(".where-mini .poster-box.here").map((g) => g.getAttribute("data-key")).sort(), ["benutzer", "host pool"]);
   assert.match(app.$(".where-here").textContent, /Du bist hier: Benutzer/);
   assert.ok(!app.$(".where-mini .missing"), "auf der kleinen Karte keine fehlenden Begriffe");
-  mini.open = false; mini.dispatchEvent(new app.win.Event("toggle"));
+  toggle.click();
+  assert.ok(mini.hidden && toggle.getAttribute("aria-expanded") === "false");
   assert.equal(app.win.localStorage.getItem("wandtafel.whereMini"), "closed");
-  app.$('.where-mini [data-key="profil"]').dispatchEvent(new app.win.MouseEvent("click", { bubbles: true }));
-  await waitFor(() => app.$(".where-mini .poster-box.here[data-key='profil']"));
-  assert.ok(!app.$(".where-mini").open, "bleibt zugeklappt");
+  app.$('.where-mini [data-key="profil"]').dispatchEvent(new app.win.MouseEvent("click", { bubbles: true })); // Sprung im geschlossenen Zustand (Knopf «Weiter» o. ä.)
+  await waitFor(() => app.$(".where-mini .poster-box.here[data-key='profil']") || app.$(".where-here")?.textContent !== "Du bist hier: Benutzer");
+  assert.ok(app.$(".where-mini").hidden, "bleibt zugeklappt");
+  assert.equal(app.$('.lesson-info [data-act="where"]').getAttribute("aria-expanded"), "false");
+  app.$('.lesson-info [data-act="where"]').click();
+  assert.ok(!app.$(".where-mini").hidden);
+  assert.equal(app.win.localStorage.getItem("wandtafel.whereMini"), "open");
+  assert.ok(app.$(".where-mini .poster-box.here[data-key='profil']"), "beim Aufklappen zeigt sie den jetzigen Schritt");
+  app.$('.where-mini [data-act="where-close"]').click(); // im Vollbild ist die Kopfzeile weg: zuklappen an der Karte selbst
+  assert.ok(app.$(".where-mini").hidden);
+  assert.equal(app.win.document.activeElement, app.$('.lesson-info [data-act="where"]'), "der Fokus geht nicht verloren");
+  app.$('.lesson-info [data-act="where"]').click();
+  app.$('.where-mini .poster-box[tabindex="0"]').focus();
+  app.$('.where-mini .poster-box[tabindex="0"]').dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  assert.ok(app.$(".where-mini").hidden, "Escape klappt zu");
+  assert.equal(app.win.document.activeElement, app.$('.lesson-info [data-act="where"]'));
 });
 
 test("Wo bin ich?: mit weniger als 3 Kästen im Thema verborgen", async () => {
   const app = await boot();
   await openLesson(app);
   assert.ok(app.$(".where-mini").hidden);
+  assert.ok(app.$('.lesson-info [data-act="where"]').hidden, "ohne Karte auch kein Knopf");
 });
 
 test("Darstellung P4: lange Beschriftungen gekürzt (Poster 16, kleine Karte 12 Zeichen), volle Bezeichnung im aria-label; im Zoom-Entwurf keine kleine Karte; schmal klebt sie links", async () => {
@@ -221,6 +237,7 @@ test("Darstellung P4: lange Beschriftungen gekürzt (Poster 16, kleine Karte 12 
   app.$('svg.board [data-el="b"]').dispatchEvent(new app.win.MouseEvent("dblclick", { bubbles: true }));
   await waitFor(() => app.$("#draft-bar"));
   assert.ok(app.$(".where-mini").hidden, "im Zoom-Entwurf verborgen");
+  assert.ok(app.$('.lesson-info [data-act="where"]').hidden, "auch der Knopf");
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /@media not \(min-width: 601px\) \{ \.where-mini \{[^}]*position: sticky; left: 0/);
 });
@@ -354,10 +371,9 @@ test("Prüfung P4: kein zweiter Claude-Aufruf, wenn sich die Lektion während de
   zoomBusy.delete("l1");
 });
 
-test("Darstellung P4: zugeklapptes «Wo bin ich?» sieht aus wie die anderen Knöpfe (in jedem Design)", async () => {
+test("Darstellung: «Wo bin ich?» steht als Abzeichen in der Kopfzeile neben den anderen (Wunsch Guy, 6.12.2026)", async () => {
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  assert.match(css, /\.where-mini:not\(\[open\]\) \{[^}]*background: transparent;[^}]*border: 0;/);
-  assert.match(css, /\.where-mini > summary \{[^}]*list-style: none;[^}]*border: 1px solid var\(--line\);[^}]*border-radius: 8px;[^}]*padding: 6px 12px;/);
-  assert.match(css, /\.where-mini > summary::-webkit-details-marker \{ display: none; \}/);
-  assert.match(css, /:root:is\(\[data-theme="modern"\], \[data-theme="paper"\]\) \.where-mini > summary \{[^}]*background: var\(--board-dark\);[^}]*border-radius: 999px;/);
+  assert.match(css, /\.lesson-info > \.pill,[^{]*\.lesson-info > button\.where-toggle[^{]*\{[^}]*border-radius: 999px;/);
+  assert.match(css, /\.where-toggle\[aria-expanded="true"\] \{[^}]*color: var\(--chalk\)/);
+  assert.doesNotMatch(css, /\.where-mini > summary/);
 });

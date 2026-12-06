@@ -1,6 +1,10 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Sprachbefehle, PR 176). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: «Wo bin ich?» in der Kopfzeile, PR 178). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## «Wo bin ich?» in der Kopfzeile (6.12.2026, PR 178)
+
+Wunsch Guy: der Knopf soll nicht allein an der Tafel stehen. «Wo bin ich?» ist jetzt ein Abzeichen in der Kopfzeile der Lektion, direkt neben «Keine veraltete Stelle gefunden» (bzw. «N Stellen veraltet»), und klappt die kleine Karte oben rechts an der Tafel auf und zu (`aria-expanded`). Die Karte hat oben rechts «×» zum Zuklappen (auch im Vollbild, wo die Kopfzeile fehlt); Escape in der Karte klappt sie zu, der Fokus geht zurück auf den Knopf. Der Zustand bleibt gemerkt. Ohne Karte (weniger als 3 Kästen, Zoom-Entwurf) ist auch der Knopf weg. Dateien: `src/poster-view.js`, `src/lesson-view.js`, `styles.css`, `src/i18n-en.js`.
 
 ## Sprachbefehle (6.12.2026, PR 176)
 

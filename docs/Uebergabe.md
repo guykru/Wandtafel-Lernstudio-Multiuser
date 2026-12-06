@@ -23,6 +23,7 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 ## Zu veröffentlichen
 
+- **PR 178 («Wo bin ich?» als Abzeichen in der Kopfzeile, Wunsch Guy). Wartet auf Merge und Veröffentlichen (nur nach Guys Ja).** Geänderte App-Dateien: `src/poster-view.js`, `src/lesson-view.js`, `styles.css`, `src/i18n-en.js`.
 - **PR 176 (Sprachbefehle, Idee 13). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796581111-a3cf`).** Geänderte App-Dateien: `src/app.js`, `src/i18n-en.js`, `src/keys.js`, `src/lesson-view.js`, `src/settings-view.js`, `src/store.js`, `src/voice-commands.js` (neu), `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen. Nach dem Veröffentlichen im echten Chrome prüfen, ob das Diktat nach Stille ohne Klick weiterhört.
 - **PR 175 («Wo bin ich?»: zugeklappt ein Knopf wie die anderen). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796580671-9ae7`).** Nur `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen.
 - **PR 173 (Ideen-Paket 4: Hineinzoomen, Regler-Spielwiese, Wissensposter, «Wo bin ich?»). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796579604-0403`).** Geänderte App-Dateien: `src/branch-view.js`, `src/extras.js`, `src/i18n-en.js`, `src/lesson-view.js`, `src/map-view.js`, `src/playground.js` (neu), `src/poster-view.js` (neu), `src/poster.js` (neu), `src/usage.js`, `src/zoom-in.js` (neu), `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen. Danach fehlt von den 14 Ideen nur noch Idee 13 (Sprachbefehle).
