@@ -143,6 +143,18 @@ def zeichnen(b):
 def anders_erklaeren(b):
     page = lesson(b); page.click('[data-act="other-menu"]'); page.wait_for_timeout(600); shot(page, "anders-erklaeren")
 @scene
+def wo_bin_ich(b):
+    page = lesson(b, step=2); page.click('[data-act="where"]'); page.wait_for_timeout(1500)
+    page.evaluate("() => { const r = document.getElementById('where-mini').getBoundingClientRect(); window.scrollBy(0, Math.max(0, r.bottom - (innerHeight - 200))); }"); page.wait_for_timeout(500); shot(page, "wo-bin-ich")
+@scene
+def quellen(b):
+    page = lesson(b); page.locator("summary", has_text="Quellen").first.click(); page.wait_for_timeout(500)
+    ex = page.locator(".src-excluded summary").first
+    if ex.count(): ex.click(); page.wait_for_timeout(300)
+    page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(300)
+    box = page.locator("details[open]", has=page.locator("summary", has_text="Quellen")).first.bounding_box()
+    page.screenshot(path=str(out / "quellen.png"), clip={"x": 106, "y": 0, "width": 1068, "height": box["y"] + box["height"] + 70}, full_page=True); print("bild quellen.png")
+@scene
 def spickzettel(b):
     page = lesson(b); more(page); page.click('[data-act="sheet"]'); page.wait_for_timeout(900)
     page.evaluate("() => { const r = document.querySelector('[data-act=sheet-print]').getBoundingClientRect(); window.scrollBy(0, r.top - 40); }"); page.wait_for_timeout(400); shot(page, "spickzettel")

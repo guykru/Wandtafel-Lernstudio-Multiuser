@@ -75,6 +75,15 @@ def fslogix():
                   {"requirements": ["SMB-Freigabe mit NTFS-Rechten pro Benutzer.", "FSLogix-Agent auf jedem Session Host."], "pitfalls": [{"symptom": "Temporäres Profil", "cause": "VHDX noch in einer anderen Sitzung gesperrt", "fix": "Alte Sitzung abmelden, Sperre lösen"}]},
                   researched=True)
 
+def fslogix_quellen(d):
+    d["sources"] = [{"title": "FSLogix Profile Containers", "url": "https://learn.microsoft.com/fslogix/concepts-container-types", "kind": "vendor", "date": "2026-10-14", "supports": [1, 2]},
+                    {"title": "Citrix Profile Management und FSLogix", "url": "https://docs.citrix.com/en-us/profile-management", "kind": "vendor", "date": "2026-09-02", "supports": [2, "requirements"]},
+                    {"title": "Profil-Container richtig dimensionieren", "url": "https://www.beispiel-fachblog.ch/fslogix-groesse", "kind": "expert", "date": "2026-05-11", "supports": [3, "pitfalls"]},
+                    {"title": "Analyse zu FSLogix", "url": "https://rt.com/tech/fslogix", "kind": "", "supports": [3]}]
+    d["excluded"] = [{"url": "https://vdi-insider-news.example/a", "reason": "ad", "note": "Als Bericht aufgemachte Werbung eines Anbieters, ohne Kennzeichnung."},
+                     {"url": "https://it-wahrheit.example/b", "reason": "emotional", "note": "Alarmierende Sprache, keine Autorin, keine Belege."}]
+    return d
+
 def simple(id_, title, labels, nxt, cloud=False):
     a, b, c = labels
     steps = [{"title": f"{title} im Überblick", "scene": {"elements": [box("a", 0, 1, a, icon="user"), box("b", 2, 1, b, icon="server", accent=True), box("c", 4, 1, c, icon="cloud"),
@@ -87,7 +96,7 @@ def simple(id_, title, labels, nxt, cloud=False):
     return lesson(id_, title, steps, [{"term": b, "hint": f"Kern von {title}"}], [(f"Was ist der Kern von {title}?", b)], nxt, cloud=cloud)
 
 def all_data():
-    ls = [avd(), fslogix(),
+    ls = [avd(), fslogix_quellen(fslogix()),
           simple("appattach", "App Attach", ("Benutzer", "MSIX-Paket", "Freigabe"), [("FSLogix Profile Container", "Gleiche Technik für Profile.")]),
           simple("w365", "Windows 365", ("Benutzer", "Cloud-PC", "Intune"), [("Intune", "Verwaltet die Cloud-PCs.")], cloud=True),
           simple("intune", "Intune", ("Gerät", "Richtlinie", "Entra ID"), [("Entra ID Join", "Grundlage der Verwaltung.")], cloud=True),
@@ -102,7 +111,7 @@ def all_data():
     today = "2026-12-06T09:00:00.000Z"
     prog = {"avd": [0, 1], "fslogix": [0, 1, 2], "appattach": [0], "w365": [0, 1, 2], "kerberos": [0, 1, 2], "citrix-dg": [0]}
     for k, seen in prog.items(): db[f"progress/{k}"] = {"lessonId": k, "seen": seen, "lastVisit": today}
-    db["settings/main"] = {"autoPlay": False, "autoChosen": True, "listenThrough": False, "profileAsk": False, "lastBackup": "2026-12-05T20:00:00.000Z", "calm": False}
+    db["settings/main"] = {"autoPlay": False, "autoChosen": True, "listenThrough": False, "profileAsk": False, "lastBackup": "2026-12-05T20:00:00.000Z", "calm": False, "trustHosts": "beispiel-fachblog.ch", "blockHosts": "it-wahrheit.example"}
     db["settings/later"] = {"items": ["Conditional Access", "Defender for Endpoint"]}
     return db
 

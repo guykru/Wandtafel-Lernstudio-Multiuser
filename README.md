@@ -74,6 +74,12 @@ Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen ent
 
 Der erste Reiter, **Erklärung**, zeigt den gesprochenen Text zum Mitlesen. Fachbegriffe sind anklickbar: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». Unter der Tafel folgen «Begriffe zum Vertiefen», «Wie weiter?» (Tipps, die eine Lektion anlegen oder öffnen) und «Wird erwähnt in».
 
+### Wo bin ich?
+
+Das Abzeichen «Wo bin ich?» im Kopf klappt eine Liste an der Tafel auf: der Weg im Thema (Hauptthema › Lektion), «Lektion k von n im Thema · Schritt x von y», **Auf dieser Tafel** (die Kästen des Schritts) und **Hängt damit zusammen** (bis zu drei Nachbarn aus dem ganzen Thema; Klick springt zum Schritt oder öffnet die andere Lektion). «Ganzes Thema als Poster» wechselt zum Poster. «×» oder Escape klappt zu.
+
+<img src="docs/bilder/wo-bin-ich.png" alt="Wo bin ich? als Liste an der Tafel" width="640">
+
 ### Mehr Werkzeuge
 
 | | |
@@ -88,7 +94,6 @@ Ausserdem:
 - **Regler-Spielwiese:** Claude schreibt einmal Regler und Formeln, danach rechnet die App selbst.
 - **Moment merken** (☆ oder B): den laufenden Satz merken; auf der Wandtafel unter «Meine Momente», auch als Diashow.
 - **Rückblick beim Wiederöffnen:** Nach mindestens 3 Tagen Pause zeigt eine angefangene Lektion «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N».
-- **Wo bin ich?:** Abzeichen im Kopf; zeigt, wo der jetzige Schritt im ganzen Thema steht, und springt zu anderen Stellen.
 - **Vollbild:** nur Tafel, Text und Bedienung, dazu das Browser-Vollbild, wenn das Fenster es erlaubt.
 - **Lektion fertig:** Rückblick auf die Schritte, «Kurz prüfen», nächstes Thema und das Angebot, die Karten in die Wiederholung zu nehmen.
 - **Eigene Bilder** als neuen Schritt anhängen, mit Markierungen; «Zeig mir, wo» fragt Stellen auf dem Bild ab.
@@ -131,13 +136,21 @@ Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert
 - **Aufträge:** «Gründlich recherchieren», «Aktualisieren», «Nur Probleme und Praxis prüfen» (Schritte, Bilder und Fortschritt bleiben), Lektionen aus Website oder PDF, «Alle Lektionen erneuern» (mit «Wozu?»).
 - **Start:** Ein neuer Auftrag startet den Task sofort. Einstellungen → «Recherche-Task»: «Nur von Hand» (Standard) oder «Automatisch» (alle 3 Stunden von 7 bis 22 Uhr). «Jetzt abarbeiten» erledigt die ganze Warteschlange Lauf um Lauf, solange das Fenster offen ist. Jeder Lauf erledigt einen Auftrag.
 - **Quellen:** Hersteller, Wissenschaft und renommierte Fach-Blogs, mit Belegen pro Aussage («belegt Schritt 2, 5 · Probleme»). Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Beleg. Bei Cloud-Themen ist eine Quelle älter als 12 Monate markiert.
+- **Schutz vor Propaganda und Desinformation:**
+  - Eine feste Sperrliste staatlich gelenkter Propaganda-Medien und bekannter Desinformationsseiten zählt nie als Beleg, auch nicht als Unterseite, Übersetzung oder archivierte Kopie.
+  - Eigene Listen unter Einstellungen → «Quellen der Recherche»: «Immer vertrauen» und «Nie verwenden» (gilt sofort für alle Lektionen).
+  - **Zwei unabhängige Belege** für jede tragende Aussage, ausser bei einer Primärquelle (Hersteller, Norm, Behörde, Wissenschaft). Bei umstrittenen Themen braucht auch die Primärquelle eine zweite.
+  - **Warnzeichen:** Seiten mit zwei oder mehr Warnzeichen (alarmierende Sprache, Feindbilder, kein Impressum, einseitig, Kampagnen-Muster, Werbung als Bericht) schliesst der Task aus.
+  - **Ampel:** Unter «Quellen» steht «N belegt · N unsicher · N nicht belegt», vor jeder Quelle ein Punkt für die Glaubwürdigkeit, darunter «N Quellen ausgeschlossen» mit Grund (ohne Link auf die Seite).
+
+![Quellen mit Ampel und ausgeschlossenen Quellen](docs/bilder/quellen.png)
 - **Neufassung mit Grund:** Hat eine Änderungsprüfung die Lektion neu geschrieben, steht im Kopf «Neu geschrieben am … · N Gründe» mit bisheriger Aussage, neuer Aussage und Quelle.
 - **Eigene Unterlage prüfen:** Eine Lektion aus eigenem Text, PDF oder Screenshot lässt sich gegen Hersteller-Quellen prüfen. Ins Web gehen nur die Suchbegriffe, die du bestätigst. Ergebnis: «N Stellen veraltet» mit «In der Unterlage / Heute / Quelle», oder «Keine veraltete Stelle gefunden».
 - **Verbrauch dieser App:** Einstellungen → «Daten und Technik»: Claude-Aufrufe und ungefähre Tokens je Funktion, 7 oder 30 Tage, dazu die Aufträge des Tasks.
 
 ## Einstellungen
 
-Sechs Kästen mit Sprungmarken: Aussehen, Neue Lektionen, Recherche-Task, Lernen, Stimme und Wiedergabe, Daten und Technik. Jede Änderung wird sofort gespeichert.
+Kästen mit Sprungmarken: Aussehen, Neue Lektionen, Recherche-Task, Quellen der Recherche, Lernen, Stimme und Wiedergabe, Daten und Technik. Jede Änderung wird sofort gespeichert.
 
 <img src="docs/bilder/einstellungen.png" alt="Einstellungen" width="640">
 
