@@ -8,7 +8,7 @@ const MAX = 8;
 // Aktionen (Idee 9, 6.12.2026): Cmd+K findet auch Befehle der App. Jede drückt einen Knopf, den es in der Ansicht gerade gibt,
 // oder wechselt die Ansicht. Was Claude aufruft, fragt wie bisher selbst nach (z. B. «Neu erzeugen»).
 export const ACTIONS = [
-  ["Wiedergabe oder Pause", '[data-act="play"]'], ["Vollbild", '[data-act="focus"]'], ["Ganzer Bildschirm", '[data-act="fullscreen"]'],
+  ["Wiedergabe oder Pause", '[data-act="play"]'], ["Vollbild der Lektion", '[data-act="focus"]'], ["Ganzer Bildschirm (Browser)", '[data-act="fullscreen"]'],
   ["Vergleichen mit …", '[data-act="compare"]'], ["Gesamtbild zeigen", '[data-act="overview"]'], ["Ablauf abspielen", '[data-act="flow"]'],
   ["Spickzettel", '[data-act="sheet"]'], ["Am Stück anhören", '[data-act="listen-all"]'], ["Neu erzeugen", '[data-act="regenerate"]'],
   ["Modus Lernen", '[data-purpose="learn"]'], ["Modus Entdecken", '[data-purpose="explore"]'], ["So funktioniert die App", '[data-act="intro"]'],
@@ -74,7 +74,7 @@ export function createQuickOpen({ h, doc, lessons, extras = () => ({}), open, cr
   const actionItem = (r, i) => h("li", { id: `quick-opt-${i}`, role: "option", class: "quick-action", onclick: () => choose(i) },
     i === 0 ? h("span", { class: "suggest-group", "aria-hidden": "true", text: "Aktionen" }) : null, h("span", { class: "quick-title", text: r.title }));
   const newItem = (r, i) => h("li", { id: `quick-opt-${i}`, role: "option", class: "quick-action quick-new", onclick: () => choose(i) },
-    h("span", { text: "Neue Lektion zu" }), " ", h("span", { class: "quick-title", translate: "no", text: `«${r.topic}»` }));
+    h("span", { class: "quick-title", text: `Neue Lektion zu «${r.topic}»` })); // übersetzt über ein Muster; das Thema bleibt, wie es ist
   function draw() {
     const acts = findActions(doc, input.value), q = input.value.trim();
     const found = find(input.value).slice(0, Math.max(3, MAX - acts.length));

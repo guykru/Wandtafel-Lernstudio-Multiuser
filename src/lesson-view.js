@@ -50,7 +50,7 @@ export function showLesson(ctx) {
   // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
   const practiceBox = practicePart(ctx, cur, lesson, quick);
   const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
-  const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; };
+  const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; if (cur.recap?.isOpen() && (cur.player?.state().playing || cur.player?.state().index !== cur.recap.at)) cur.recap.dismiss(); }; // Rückblick: weg, sobald es weitergeht
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
   const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed || shownConfirmed(lesson)) rb.offerRewrite(confirmed || lesson.confirmedAt === today() ? confirmText(lesson) : confirmLaterText(lesson)); // auch am Tag der Prüfung (Prüfer, Befund 5) und später, solange der Kopf «unverändert» zeigt (Punkt 4)
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
@@ -429,12 +429,12 @@ export function showLesson(ctx) {
   };
   cur.applyMode();
   const toPlay = () => playBtn.focus?.({ preventScroll: true });
-  const recapBox = recap ? recapCard(ctx, { lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
+  const recapBox = cur.recap = recap ? recapCard(ctx, { lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
   view.replaceChildren(...[
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg, recapBox?.box ?? null), imageEl, old.box, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null), imageEl, old.box, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
@@ -473,5 +473,5 @@ export function showLesson(ctx) {
   if (cur.endShown && startAt === total() - 1 && growth.pendingAfter(startAt) === null) end.show();
   updatePlay();
   if (recapBox) recapBox.show();
-  if (cur.focusPlay) { cur.focusPlay = false; playBtn.focus?.({ preventScroll: true }); } // nach «Anhängen» oder «Verwerfen» (branch-view.js)
+  if (cur.focusPlay) { cur.focusPlay = false; if (!recapBox) playBtn.focus?.({ preventScroll: true }); } // offener Rückblick: der Fokus bleibt auf ihm // nach «Anhängen» oder «Verwerfen» (branch-view.js)
 }

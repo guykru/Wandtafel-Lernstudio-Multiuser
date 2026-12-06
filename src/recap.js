@@ -27,18 +27,22 @@ export function recapCard(ctx, { lesson, info, lang, go, play, closed = () => {}
   const stop = () => { try { voice?.stop?.(); } catch { /* Stimme schon still */ } };
   const done = (fn) => () => { stop(); box.remove(); fn?.(); };
   const lastNo = stepLabel(lesson, info.last), nextNo = stepLabel(lesson, info.next);
+  // Ein Bildschritt hat keine Tafel (sie ist dann ausgeblendet): die Karte steht über dem Bild statt darauf (Prüfer, Befund 1).
+  const outside = !!lesson.steps[info.last]?.image;
   const head = h("h3", { id: "recap-head", class: "hand", text: info.days === 1 ? "Letztes Mal (vor 1 Tag)" : `Letztes Mal (vor ${info.days} Tagen)` });
   const goBtn = h("button", { type: "button", class: "primary", "data-act": "recap-next", text: `Weiter bei Schritt ${nextNo}`, onclick: done(() => go(info.next)) });
-  const box = h("section", { id: "recap", class: "recap", role: "dialog", "aria-modal": "false", "aria-labelledby": "recap-head" },
+  const box = h("section", { id: "recap", class: outside ? "recap outside" : "recap", role: "dialog", "aria-modal": "false", "aria-labelledby": "recap-head" },
     head,
     h("p", {}, h("span", { text: `Du warst bei Schritt ${lastNo}:` }), " ", h("span", { translate: "no", lang, text: String(lesson.steps[info.last]?.title ?? "") })),
-    h("p", { class: "meta", text: "Das Tafelbild dieses Schritts steht dahinter." }),
+    outside ? null : h("p", { class: "meta", text: "Das Tafelbild dieses Schritts steht dahinter." }),
     h("div", { class: "controls" }, goBtn,
       h("button", { type: "button", "data-act": "recap-again", text: `Schritt ${lastNo} nochmals`, onclick: done(() => play(info.last)) }),
       h("button", { type: "button", "data-act": "recap-close", text: "Schliessen", onclick: done(closed) })));
   box.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); done(closed)(); } });
   return {
-    box,
+    box, outside, at: info.last,
+    // Es geht anders weiter (Wiedergabe, anderer Schritt): still entfernen, ohne Stimme und Fokus anzufassen (Prüfer, Befund 2).
+    dismiss() { const had = box.contains(doc.activeElement); box.remove(); if (had) closed(); },
     // Zeigen und kurz vorlesen (nur mit eingeschalteter Stimme); der Fokus kommt auf «Weiter».
     show() {
       // Nach dem Ansichtswechsel (der setzt den Fokus auf die Ansicht): erst danach auf «Weiter», sofern niemand anderswo arbeitet.

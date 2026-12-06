@@ -178,5 +178,52 @@ test("Cmd+K: Aktion «Gesamtbild zeigen» drückt den Knopf; «Neue Lektion zu �
   await waitFor(() => !app.$("#new-form").hidden);
   assert.equal(app.$$("[data-id]").length >= 1, true);
   assert.equal(en("Aktionen"), "Actions");
-  assert.equal(en("Neue Lektion zu"), "New lesson on");
+});
+
+// ---------- Befunde der unabhängigen Prüfung (6.12.2026) ----------
+test("Prüfer 1: Rückblick bei einem Bildschritt steht über dem Bild, nicht in der (dann ausgeblendeten) Tafel", async () => {
+  const l = { ...sampleLesson(), id: "l1", language: "de" };
+  l.steps[1] = { title: "Bild", image: { assetId: "00000000-0000-4000-8000-000000000001", alt: "Portal", width: 10, height: 10, spots: [] }, lines: [{ text: "Ein Bild.", reveal: [] }] };
+  const app = await boot({ lessons: [l], extraDb: { "progress/l1": { lessonId: "l1", seen: [0, 1], lastVisit: "2026-12-01T09:00:00.000Z" } } });
+  await openLesson(app);
+  await waitFor(() => app.$("#recap"));
+  assert.ok(app.$("#recap").classList.contains("outside"));
+  assert.equal(app.$(".boardwrap #recap"), null);
+  assert.doesNotMatch(app.$("#recap").textContent, /Tafelbild dieses Schritts/);
+});
+
+test("Prüfer 2: Rückblick verschwindet, sobald es anders weitergeht (Wiedergabe in der Leiste); der Fokus bleibt nicht im Leeren", async () => {
+  const app = await boot({ extraDb: { "progress/l1": { lessonId: "l1", seen: [0, 1], lastVisit: "2026-12-01T09:00:00.000Z" } } });
+  await openLesson(app);
+  await waitFor(() => app.$("#recap"));
+  app.$('[data-act="play"]').click();
+  await waitFor(() => !app.$("#recap"));
+  assert.ok(app.doc.activeElement && app.doc.activeElement !== app.doc.body);
+  app.$('[data-act="next"]').click(); // kein Fehler ohne Karte
+  await tick();
+});
+
+test("Prüfer 3: «Tafel aus dem Kopf aufbauen» zeigt keine Denkfehler-Farbe; Hervorhebung beim Vorlesen schlägt die Warnfarbe", () => {
+  const src = readFileSync(new URL("../src/rebuild.js", import.meta.url), "utf8");
+  assert.match(src, /accent: undefined, wrong: undefined, label/);
+  assert.match(src, /\{ \.\.\.e, accent: undefined, wrong: undefined \}/);
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /svg\.board \.el\.wrong:not\(\.lit\) \.stroke \{ stroke: var\(--warn\)/);
+});
+
+test("Prüfer 4 bis 6: Schnellsuche lässt den Fokus auf dem Rückblick; eindeutige englische Aktionen; Anführungszeichen englisch", async () => {
+  const app = await boot({ extraDb: { "progress/l1": { lessonId: "l1", seen: [0, 1], lastVisit: "2026-12-01T09:00:00.000Z" } } });
+  app.win.location.hash = "#karten"; await tick(30); // auf der Wandtafel springt Cmd+K ins Suchfeld der Karte
+  app.doc.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "k", metaKey: true, ctrlKey: true, bubbles: true }));
+  await waitFor(() => !app.$("#quick-open").hidden);
+  const input = app.$("#quick-input");
+  input.value = "azure"; input.dispatchEvent(new app.win.Event("input", { bubbles: true }));
+  input.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  await waitFor(() => app.$("#recap"));
+  await tick(20);
+  assert.equal(app.doc.activeElement?.getAttribute("data-act"), "recap-next");
+  const { ACTIONS } = await import("../src/quick-open.js");
+  const names = ACTIONS.map(([l]) => en(l));
+  assert.equal(new Set(names).size, names.length, names.join(", "));
+  assert.equal(en("Neue Lektion zu «Nerdio»"), "New lesson on “Nerdio”");
 });
