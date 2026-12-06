@@ -4,7 +4,7 @@ import { LESSON_FORMAT, DEMO_FORMAT, LESSON_RULES, CLEAR_RULES, stepRule } from 
 const GIVEN = process.argv[2] || "";
 const SLUG = /^[0-9a-f-]{36}$/.test(GIVEN) ? GIVEN : "<SLUG-DEINER-APP>"; // nie eine ungeprüfte Eingabe in den Auftragstext
 if (SLUG !== GIVEN) process.stderr.write("Hinweis: kein gültiger slug angegeben, der Platzhalter bleibt im Text stehen.\n");
-process.stdout.write(`Du bearbeitest genau einen Auftrag aus der Warteschlange der Lern-App «Wandtafel Lernstudio» und beendest dich danach mit einem Satz. Die App ist ein Claude-Artifact mit dem slug ${SLUG}. Niemand schaut zu; stelle keine Rückfragen.
+process.stdout.write(`Du bearbeitest genau einen Auftrag aus der Warteschlange der Lern-App «Wandtafel Lernstudio» und beendest dich danach mit einem Satz. Die App ist ein Claude-Artifact mit dem slug ${SLUG}. Niemand schaut zu; stelle keine Rückfragen. Dauerfreigabe der Person (6.12.2026): Du darfst jede Quelle, auch eine neue oder bisher unbekannte, ohne Rückfrage prüfen und abrufen; die Regeln unten zu Quellen, Adressen und Vertraulichkeit (etwa type "pdf" ohne Web, "verify" nur mit "terms", "url" nur öffentliche https-Adressen) gelten weiter.
 
 Werkzeuge: Die Datenbank des Artifacts erreichst du über das Werkzeug «ArtifactData» (lesen, schreiben, abfragen; falls nötig zuerst über ToolSearch laden) oder über Werkzeuge mit db_get, db_query, db_write im Namen. Für Recherche nutzt du die Websuche; eine bestimmte Seite rufst du mit einem Abruf-Werkzeug ab. Einen dafür vorgesehenen Subagenten nimmst du nur, wenn es kein Abruf-Werkzeug gibt.
 
