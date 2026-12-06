@@ -717,3 +717,14 @@ Vier unabhängige Prüfer (Fable 5.2) je Bereich, Ansichten im Chrome gemessen: 
 Tests: `tests/p5-*.test.js` (9 Dateien, 64 Tests). Suite 2403 grün (zwei volle Läufe), Lint sauber, `src/app.js` 448, `src/lesson-view.js` 479 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
 
 Veröffentlicht am 6.12.2026 (Version `1796573269-8dd2`).
+
+## Neue Lektionen: schnell oder gründlich (6.12.2026, PR 193)
+
+Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich recherchiert wird oder Claude schnell antwortet.
+
+- Einstellungen → Neue Lektionen → «Neue Lektion zu einem Thema»: «Schnell: sofort als Schnellversion» (Standard) oder «Gründlich: gleich recherchieren».
+- Gründlich: ein Thema aus dem Feld «Neue Lektion» geht als Auftrag `research` mit Vorrang an den Recherche-Task, der gleich angestossen wird; keine Schnellversion, kein Claude-Aufruf in der App. Ohne eingetragenen Task entsteht die Schnellversion mit Hinweis.
+- Bilder, eigener Text, PDF, Tipps und Begriffe entstehen wie bisher. Rückfrage bei schon vorhandenem Thema gilt auch hier.
+- Einstellung `newLessons` (`quick` / `thorough`), beim Einlesen einer Sicherung geprüft. Task-Text unverändert.
+
+Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft.
