@@ -28,8 +28,9 @@ export const TEXT_PART = 20000;
 const normUrl = (u) => { try { const x = new URL(String(u)); x.hash = ""; if (x.pathname.length > 1) x.pathname = x.pathname.replace(/\/+$/, ""); return x.href.replace(/\/$/, ""); } catch { return String(u ?? ""); } };
 
 export function profileOf(settings) {
-  const known = settings?.profileOn ? String(settings.profile ?? "").trim() : "";
-  const likes = String(settings?.interests ?? "").trim();
+  const line = (v) => String(v ?? "").replace(/\s+/g, " ").trim(); // einzeilig: kein Zeilenumbruch aus den Feldern gelangt in einen Aufruf (Prüfung 6)
+  const known = settings?.profileOn ? line(settings.profile) : "";
+  const likes = line(settings?.interests);
   return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
 }
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };

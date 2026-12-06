@@ -14,12 +14,13 @@ export const ACTIONS = [
   ["Modus Lernen", '[data-purpose="learn"]'], ["Modus Entdecken", '[data-purpose="explore"]'], ["So funktioniert die App", '[data-act="intro"]'], ["Fragebogen ausfüllen", '[data-act="profile-quiz"], [data-act="profile-invite-start"]'],
   ["Wandtafel", "#karte"], ["Karteikarten", "#karten"], ["Einstellungen", "#profil"],
 ];
-const usable = (doc, sel) => { if (sel.startsWith("#")) return true; const n = doc.querySelector(sel); return !!n && !n.disabled && !n.closest("[hidden]") && n.getAttribute("aria-disabled") !== "true"; };
+// Nicht angeboten wird, was nichts täte: die Ansicht, in der man schon ist (ohne # ist es die Wandtafel), und der schon gewählte Modus (Prüfung 6).
+const usable = (doc, sel) => { if (sel.startsWith("#")) return (doc.defaultView?.location.hash || "#karte") !== sel; const n = doc.querySelector(sel); return !!n && !n.disabled && !n.closest("[hidden]") && n.getAttribute("aria-disabled") !== "true" && !(sel.startsWith("[data-purpose") && n.getAttribute("aria-pressed") === "true"); };
 // Passende Aktionen zu einer Eingabe (am Wortanfang wie die Suche); ohne Eingabe keine, damit die Lektionen oben bleiben.
 export function findActions(doc, query) {
   const q = String(query ?? "").trim().toLowerCase();
   if (!q) return [];
-  return ACTIONS.filter(([label, sel]) => (findAt(label, q) >= 0 || findAt(EN.get(label) ?? "", q) >= 0) && usable(doc, sel) && !(sel.startsWith("#") && doc.defaultView?.location.hash === sel))
+  return ACTIONS.filter(([label, sel]) => (findAt(label, q) >= 0 || findAt(EN.get(label) ?? "", q) >= 0) && usable(doc, sel)) // zuerst der Name, dann erst die Suche im Dokument
     .slice(0, 4).map(([label, sel]) => ({ action: sel, title: label }));
 }
 // Treffer für eine Eingabe: zuerst im Titel, dann im Inhalt; ohne Eingabe die ersten Lektionen nach Titel.

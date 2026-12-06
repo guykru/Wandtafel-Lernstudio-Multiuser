@@ -81,11 +81,35 @@ export function fakeDb() {
   return db;
 }
 
-export function fakeDictation(reject) {
-  const f = { started: 0, stopped: 0, registered: 0, cbs: {},
+// Diktat wie im Vertrag der Plattform (Prüfung 6): idle → starting → listening → finishing → idle(Grund); nur die Rückkehr zu idle trägt einen Grund.
+// reject: die Zustimmung scheitert mit diesem Grund. strict: start() ausserhalb von gesture(fn) scheitert mit no_gesture (ohne Zustandsmeldung).
+// Helfer für Tests: gesture(fn), hear(text) (fertiges Stück), partial(text), end(grund) (die Plattform beendet), state().
+export function fakeDictation(reject, { strict = false } = {}) {
+  let st = "idle", inGesture = false, session = 0;
+  const emit = (state, reason) => { st = state; f.log.push(reason ? `${state}:${reason}` : state); f.cbs.state?.(reason ? { state, reason } : { state }); };
+  const f = { started: 0, stopped: 0, registered: 0, cbs: {}, log: [], rejected: [],
     onPartial(c) { f.registered++; f.cbs.partial = c; }, onFinal(c) { f.cbs.final = c; }, onState(c) { f.cbs.state = c; },
-    start() { f.started++; return reject ? Promise.reject({ code: reject }) : Promise.resolve(); },
-    stop: async () => { f.stopped++; } };
+    gesture(fn) { inGesture = true; try { return fn(); } finally { inGesture = false; } },
+    state: () => st, active: () => st !== "idle",
+    start() {
+      f.started++;
+      const fail = (code) => { f.rejected.push(code); return Promise.reject({ code, message: code }); };
+      if (strict && !inGesture) return fail("no_gesture");
+      if (st === "listening" || st === "starting") return Promise.resolve();
+      const my = ++session;
+      return (async () => {
+        await null; while (st === "finishing") await new Promise((r) => setTimeout(r, 1));
+        if (my !== session) throw { code: "stopped", message: "" };
+        emit("starting"); await null;
+        if (st !== "starting" || my !== session) throw { code: "stopped", message: "" };
+        if (reject) { emit("idle", reject); f.rejected.push(reject); throw { code: reject, message: "" }; }
+        emit("listening");
+      })();
+    },
+    stop: async () => { f.stopped++; session++; if (st === "idle" || st === "finishing") return; if (st === "starting") { emit("idle", "stopped"); return; } emit("finishing"); await new Promise((r) => setTimeout(r, f.finishMs)); if (st === "finishing") emit("idle", "stopped"); },
+    finishMs: 0,
+    async end(reason) { if (st === "idle") return; if (st === "listening") { emit("finishing"); await null; } emit("idle", reason); },
+    hear(text) { f.cbs.final?.({ text }); }, partial(text) { f.cbs.partial?.({ text }); } };
   return f;
 }
 

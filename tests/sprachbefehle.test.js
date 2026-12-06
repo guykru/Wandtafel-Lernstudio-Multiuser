@@ -98,27 +98,26 @@ test("Sprachbefehle: «Was ist …?» stellt die Frage; während die Stimme spri
   assert.deepEqual(done, ["next"]);
 });
 
-test("Sprachbefehle: Taste H schaltet; endet das Diktat von selbst, hört es weiter, nach zwei Versuchen steht wieder «Hören»", async () => {
+test("Sprachbefehle: Taste H schaltet; es gibt keinen Neustart von selbst (Stille beendet das Diktat der Plattform nicht), nach einem Ende steht wieder «Hören»", async () => {
   const app = await boot();
   app.doc.body.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "h", bubbles: true }));
   assert.equal(app.dict.started, 1);
-  app.dict.cbs.state({ state: "listening" });
-  app.dict.cbs.state({ state: "idle", reason: "silence" });
-  assert.equal(app.dict.started, 2);
-  app.dict.cbs.state({ state: "idle", reason: "silence" });
-  assert.equal(app.dict.started, 3);
-  app.dict.cbs.state({ state: "idle", reason: "silence" });
-  assert.equal(app.dict.started, 3);
+  await waitFor(() => app.dict.state() === "listening");
+  assert.equal(app.$('[data-act="listen"]').getAttribute("aria-pressed"), "true");
+  await app.dict.end("hidden");
+  assert.equal(app.dict.started, 1);
   assert.match(app.$("#lesson-msg").textContent, /«Hören» drücken/);
+  assert.equal(app.$('[data-act="listen"]').getAttribute("aria-pressed"), "false");
   assert.equal(app.$('[data-act="listen"]').textContent, "Hören");
   // vom Betrachter beendet: kein Neustart
-  app.$('[data-act="listen"]').click(); app.dict.cbs.state({ state: "listening" });
-  app.dict.cbs.state({ state: "idle", reason: "viewer_stopped" });
-  assert.equal(app.dict.started, 4);
+  app.$('[data-act="listen"]').click(); await waitFor(() => app.dict.state() === "listening");
+  await app.dict.end("viewer_stopped");
+  assert.equal(app.dict.started, 2);
   // nach dem Verlassen der Lektion zählt nichts mehr
-  app.$('[data-act="listen"]').click(); app.dict.cbs.state({ state: "listening" });
+  app.$('[data-act="listen"]').click(); await waitFor(() => app.dict.state() === "listening");
   app.win.location.hash = "#karte"; await tick(30);
   assert.ok(app.dict.stopped >= 1);
+  assert.equal(app.dict.state(), "idle");
 });
 
 test("Sprachbefehle: Schalter in den Einstellungen und englische Texte", async () => {

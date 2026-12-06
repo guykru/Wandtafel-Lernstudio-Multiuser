@@ -10,6 +10,7 @@
 :root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#2A3620; --chalk:#F4F7EF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
   --page:#050704; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
 /* Design «Klar», hell (Entscheid Guy, 5.12.2026): weisse Seite, hellgraue Flächen, weisse Kästen mit weichem Schatten, Blau als Akzent */
+:root:not([data-theme]), :root[data-theme="chalk"], :root[data-theme="slate"] { --warn:#F0A092; } /* Kreide und Schiefer: Warnfarbe heller, mindestens 4.5:1 auf Tafel und Kästen (Prüfung 6) */
 :root[data-theme="paper"] { --board:#F4F5F7; --board-dark:#EDEEF1; --wood:#E3E5E9; --chalk:#16181D; --chalk-dim:#5F636A; --accent:#0B63CE; --accent-ink:#FFFFFF; --line:#C4C7CD; --warn:#B3261E;
   --page:#FFFFFF; --hand-font:-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; --frame-width:0px; --box-fill:#FFFFFF; --box-halo:#FFFFFF; --accent-soft:rgba(11, 99, 206, 0.10); --accent-mid:rgba(11, 99, 206, 0.26); --shadow:0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.07); --glass:rgba(255, 255, 255, 0.82); color-scheme: light; }
 * { box-sizing: border-box; }
@@ -725,7 +726,7 @@ svg.board .gone.now { transition: none; }
 .lesson-info { gap: 8px; align-items: center; margin: 8px 0 10px; }
 .lesson-info > .pill, .lesson-info > details > summary, .lesson-info > .outdated-wrap > .pill, .lesson-info > .outdated-wrap > details > summary, .lesson-info > button.where-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; color: var(--chalk-dim); border: 1px solid color-mix(in srgb, var(--line) 50%, transparent); border-radius: 999px; padding: 4px 12px; margin: 0; }
 .lesson-info > .pill.warn { color: var(--accent); }
-.lesson-info > button.where-toggle { background: none; font-family: inherit; cursor: pointer; min-height: 0; } /* «Wo bin ich?» als Abzeichen neben den anderen (Wunsch Guy, 6.12.2026) */
+.lesson-info > button.where-toggle { background: none; font-family: inherit; cursor: pointer; min-height: 0; } @media (pointer: coarse) { .lesson-info > button.where-toggle { min-height: 44px; } } /* Finger: so hoch wie die Abzeichen daneben (Prüfung 6) */ /* «Wo bin ich?» als Abzeichen neben den anderen (Wunsch Guy, 6.12.2026) */
 .lesson-info > button.where-toggle:hover, .where-toggle[aria-expanded="true"] { color: var(--chalk); border-color: var(--line); }
 .lesson-info > details, .lesson-info > .outdated-wrap > details { margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
 .lesson-info > details > summary, .lesson-info > .outdated-wrap > details > summary { cursor: pointer; color: var(--chalk); list-style: none; font-weight: 400; }
@@ -1009,6 +1010,7 @@ svg.map.tidy .node.picked text { fill: var(--chalk); text-decoration: line-throu
   .topiclist .topic-row > .topic-bar, .topiclist .topic-row > .topic-count, .topiclist .topic-row > .row-delete { order: 2; }
   /* Lektion: Kopf in einer Zeile zum Schieben, damit die Tafel gleich sichtbar ist */
   .lesson-info { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .lesson-info:not(:has(details[open])) :is(.pill, summary, button):focus-visible { outline-offset: -2px; } /* die Zeile zum Schieben schneidet oben und unten ab: Fokusring nach innen (Prüfung 6) */
   .lesson-info > *, .lesson-info > .outdated-wrap > * { flex: none; }
   .lesson-info:has(details[open]) { flex-wrap: wrap; overflow-x: visible; }
   .research-progress .text { font-size: .85em; }
@@ -1272,7 +1274,7 @@ svg.board .el.wrong:not(.lit) text { fill: var(--warn) !important; }
 .moment-open { display: grid; gap: 6px; text-align: left; padding: 8px; border-radius: 8px; background: color-mix(in srgb, var(--board-dark) 70%, transparent); }
 .moment-open .board.mini { width: 100%; height: auto; max-height: 110px; pointer-events: none; }
 .moment-text { font-size: 0.9rem; line-height: 1.35; overflow-wrap: anywhere; }
-.moment-del { justify-self: start; font-size: 0.8rem; padding: 4px 8px; }
+.moment-del { justify-self: start; font-size: 0.8rem; padding: 4px 8px; min-height: 32px; }
 .slideshow { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.72); }
 .slide-card { width: min(960px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 10px; padding: 16px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 12px; }
 .slide-stage .board.mini { width: 100%; height: auto; max-height: 60vh; }
@@ -1314,16 +1316,19 @@ svg.poster [role="button"]:hover rect { stroke: var(--accent); }
 svg.poster [role="button"]:focus { outline: none; }
 svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
 .boardwrap { position: relative; }
-.where-mini { position: absolute; top: 8px; right: 8px; width: min(240px, 34%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; }
+.where-mini { position: absolute; top: 8px; right: 8px; width: min(240px, 34%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; overflow: hidden; }
+.where-mini svg.poster { min-width: 0; width: 100%; } /* die Karte ist schmaler als 320 px: das Poster passt sich an statt herauszuragen (Prüfung 6) */
 .where-mini[hidden] { display: none; }
-.where-mini { padding-top: 22px; } /* Platz für «×» */
-.where-close { position: absolute; top: 2px; right: 4px; min-width: 0; padding: 0 6px; font-size: 16px; line-height: 20px; border: 0; background: none; color: var(--chalk-dim); cursor: pointer; }
+.where-mini { padding-top: 34px; } /* Platz für «×» */
+.where-close { position: absolute; top: 1px; right: 2px; min-width: 32px; min-height: 32px; padding: 0 6px; font-size: 16px; line-height: 20px; border: 0; background: none; color: var(--chalk-dim); cursor: pointer; }
 .where-close:hover { color: var(--chalk); }
 .where-mini svg.poster text { font-size: 30px; }
 .where-mini svg.poster .poster-box rect { stroke-width: 3; }
+.where-mini svg.poster [role="button"]:focus-visible rect { stroke: var(--chalk); stroke-width: 7; } /* Fokus klar anders als «du bist hier» (Prüfung 6) */
+@media (pointer: coarse) { .where-close { min-width: 44px; min-height: 44px; } .where-mini { padding-top: 46px; } }
 .where-here { margin: 2px 0 4px; color: var(--accent); }
-:root.focus-mode .where-mini { top: 4px; right: 4px; }
-@media (min-width: 601px) { .where-mini[data-spot="low"] { top: auto; bottom: 8px; } .where-mini[data-spot="off"], .boardwrap:has(> svg.board.inking) > .where-mini { display: none; } } /* auf der Tafel: verdeckt keine Kästen, stört beim Zeichnen nicht */
+:root.focus-mode .where-mini { right: 4px; } :root.focus-mode .where-mini:not([data-spot="low"]):not([data-spot="off"]) { top: 4px; } /* unten bleibt unten: sonst spannt sich die Karte über die Tafel (Prüfung 6) */
+@media (min-width: 601px) { .where-mini[data-spot="low"] { top: auto; bottom: 8px; } .where-mini[data-spot="off"] { position: sticky; top: auto; left: 0; width: min(340px, 100%); margin-top: 6px; } .boardwrap:has(> svg.board.inking) > .where-mini { display: none; } } /* auf der Tafel: verdeckt keine Kästen, stört beim Zeichnen nicht */
 @media not (min-width: 601px) { .where-mini { position: sticky; left: 0; width: auto; margin-top: 6px; } } /* schmal: unter der Tafel; klebt links, auch wenn die Tafel seitlich rollt */
 .playground { display: grid; gap: 10px; margin-top: 10px; }
 .playground[hidden] { display: none; }
@@ -1345,6 +1350,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .pq-chips .chip { min-height: 44px; background: none; color: inherit; cursor: pointer; }
 .pq-chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .pq-level { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.pq-body label.check, .ink-bar label.check { min-height: 32px; display: inline-flex; align-items: center; gap: 6px; } @media (pointer: coarse), (max-width: 600px) { .pq-body label.check, .ink-bar label.check { min-height: 44px; } } /* Zeilen zum Antippen (Prüfung 6) */
 .pq-foot { flex-wrap: wrap; }
 #profile-invite p { margin: 0 0 8px; }
 .pq-chips .chip[aria-pressed="true"]::before { content: "✓ "; } /* nicht nur über die Farbe erkennbar */

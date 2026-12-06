@@ -1,6 +1,6 @@
 // Fragebogen «Was du schon kannst» (Ansicht): Einladung auf der Wandtafel und das Fenster mit fünf Fragen und Zusammenfassung.
 // Gespeichert wird nur über «In Einstellungen übernehmen» oder «Zum Bisherigen ergänzen» (Mockup von Guy, 6.12.2026).
-import { ROLES, AREAS, HOBBIES, LEVELS, STYLES, NAMES_EN, emptyAnswers, readAnswers, areasOf, buildProfile, mergeText, answered } from "./profile-quiz.js";
+import { ROLES, AREAS, HOBBIES, LEVELS, STYLES, NAMES_EN, emptyAnswers, readAnswers, areasOf, buildProfile, mergeText, answered, oneLine } from "./profile-quiz.js";
 
 const QUESTIONS = ["Was ist deine Rolle?", "Welche Gebiete kennst du gut?", "Wie gut kennst du sie?", "Was machst du gerne in der Freizeit?", "Wie soll erklärt werden?"];
 const COUNT = QUESTIONS.length;
@@ -8,9 +8,13 @@ const PICK_KEYS = (ev) => ev.key === "Tab";
 
 // Fenster öffnen. apply(patch) speichert (Standard: keepSetting); onClose(saved) danach.
 export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
-  const { h, doc, state, keepSetting } = ctx;
+  const { h, doc, state, store, settingsLoaded, messageOf } = ctx;
   if (doc.getElementById("profile-quiz")) return null;
-  const save = apply ?? ((patch) => keepSetting(patch));
+  const live = !!store?.ready && settingsLoaded !== false;
+  // Ohne eigenes apply: schreiben und das Ergebnis abwarten; ein Fehler wird gemeldet statt verschluckt (Prüfung 6)
+  const save = apply ?? (async (patch) => { if (live) await store.patchSettings(patch); state.settings = { ...state.settings, ...patch }; });
+  // Was jetzt gespeichert ist: ein anderes Fenster kann die Felder seit dem Start geändert haben (Einstellungen gleichen sich nicht laufend ab)
+  const stored = async () => { try { if (live) return (await store.readSettings()) ?? state.settings ?? {}; } catch { /* dann gilt der Stand dieses Fensters */ } return state.settings ?? {}; };
   const win = doc.defaultView, back = from ?? doc.activeElement; // Safari fokussiert angeklickte Knöpfe nicht: der Aufrufer nennt seinen
   const lang = state.settings?.uiLanguage === "en" ? "en" : "de";
   const a = readAnswers(state.settings?.profileQuiz) ?? emptyAnswers(); // mit den bisherigen Antworten vorausgefüllt
@@ -52,20 +56,38 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
     else if (step === 2) a.levels = {}; else if (step === 3) { a.hobbies = []; a.hobbiesExtra = ""; } else a.style = "";
   };
   function summaryBody() {
-    const s = state.settings ?? {}, made = buildProfile(a, lang);
+    let s = state.settings ?? {}, busy = false;
+    const made = buildProfile(a, lang);
     const prof = h("textarea", { id: "pq-profile", rows: "3", maxlength: "500" }); prof.value = made.profile;
     const likes = h("input", { type: "text", id: "pq-interests", maxlength: "500", value: made.interests });
     const on = h("input", { type: "checkbox", id: "pq-profile-on" }); on.checked = "profileOn" in made ? made.profileOn : s.profileOn !== false;
-    const was = (v) => (String(v ?? "").trim() ? [h("span", { text: "Bisher:" }), " ", h("span", { translate: "no", text: `«${String(v).trim()}»` })] : [h("span", { text: "Bisher leer." })]);
-    const done = (patch) => { save({ ...patch, profileQuiz: JSON.stringify(a), profileAsk: false }); close(true); };
-    const take = () => done({ profile: prof.value.trim(), interests: likes.value.trim(), profileOn: on.checked });
-    const add = () => done({ profile: mergeText(s.profile, prof.value, ". "), interests: mergeText(s.interests, likes.value, ", "), profileOn: on.checked });
-    foot.replaceChildren(btn("Verwerfen", "pq-discard", () => { save({ profileAsk: false }); close(false); }), h("span", { class: "grow" }),
-      btn("Zum Bisherigen ergänzen", "pq-add", add), btn("In Einstellungen übernehmen", "pq-take", take, true));
-    return [h("label", {}, "Dein Vorwissen (änderbar)", prof), h("p", { class: "meta" }, ...was(s.profile)),
+    const quote = (t) => (lang === "en" ? `“${t}”` : `«${t}»`);
+    // Keine Antwort zu einem Feld: sein bisheriger Text bleibt stehen, statt geleert zu werden (Prüfung 6)
+    const was = (v, mine) => [...(oneLine(v) ? [h("span", { text: "Bisher:" }), " ", h("span", { translate: "no", text: quote(oneLine(v)) })] : [h("span", { text: "Bisher leer." })]),
+      ...(!mine && oneLine(v) ? [" ", h("span", { text: "Keine Antwort dazu: Das Bisherige bleibt." })] : [])];
+    const wasProf = h("p", { class: "meta" }), wasLikes = h("p", { class: "meta" }), err = h("p", { class: "msg", role: "alert" });
+    const showWas = () => { wasProf.replaceChildren(...was(s.profile, made.profile)); wasLikes.replaceChildren(...was(s.interests, made.interests)); };
+    showWas(); stored().then((f) => { if (layer.isConnected && wasProf.isConnected) { s = f; showWas(); } });
+    const done = async (merge) => {
+      if (busy) return; busy = true; err.textContent = "";
+      const lock = (v) => { for (const b of foot.querySelectorAll("button")) b.disabled = v; };
+      lock(true);
+      s = await stored();
+      const p = oneLine(prof.value), i = oneLine(likes.value);
+      const next = merge ? { profile: mergeText(s.profile, p, ". "), interests: mergeText(s.interests, i, ", ") }
+        : { profile: p || (made.profile ? "" : oneLine(s.profile)), interests: i || (made.interests ? "" : oneLine(s.interests)) };
+      next.profileOn = on.checked;
+      const patch = {}; for (const [k, v] of Object.entries(next)) if (v !== (k === "profileOn" ? s[k] : String(s[k] ?? ""))) patch[k] = v; // nur Geändertes
+      try { await save({ ...patch, profileQuiz: JSON.stringify(a), profileAsk: false }); }
+      catch (e) { busy = false; lock(false); err.textContent = messageOf?.(e) ?? "Speichern ist fehlgeschlagen."; return; }
+      close(true);
+    };
+    foot.replaceChildren(btn("Verwerfen", "pq-discard", () => { Promise.resolve(save({ profileAsk: false })).catch(() => {}); close(false); }), h("span", { class: "grow" }),
+      btn("Zum Bisherigen ergänzen", "pq-add", () => done(true)), btn("In Einstellungen übernehmen", "pq-take", () => done(false), true));
+    return [h("label", {}, "Dein Vorwissen (änderbar)", prof), wasProf,
       h("label", { class: "check" }, on, "Vorwissen für Vergleiche verwenden"),
-      h("label", {}, "Deine Interessen (änderbar)", likes), h("p", { class: "meta" }, ...was(s.interests)),
-      ...(answered(a) ? [] : [h("p", { class: "meta", text: "Du hast keine Frage beantwortet. «Übernehmen» leert die Felder." })])];
+      h("label", {}, "Deine Interessen (änderbar)", likes), wasLikes,
+      ...(answered(a) ? [] : [h("p", { class: "meta", text: "Du hast keine Frage beantwortet. Die Felder bleiben, wie sie sind." })]), err];
   }
   function show(k) {
     step = Math.max(0, Math.min(COUNT, k));

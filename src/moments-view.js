@@ -2,6 +2,7 @@
 // Ein Klick öffnet die Lektion bei diesem Satz; «Als Diashow abspielen» zeigt sie nacheinander gross und liest den Satz vor.
 import { sceneOf } from "./schema.js";
 import { miniBoard } from "./board-mini.js";
+import { settle } from "./anim.js";
 import { momentStep, momentLine, removeMoment } from "./extras.js";
 
 const SHOWN = 8;
@@ -15,7 +16,7 @@ export function collectMoments(lessons, extras) {
 const boardOf = (doc, m, label) => {
   const st = m.now === null ? null : m.lesson.steps[m.now];
   if (!st || st.image) return null;
-  try { return miniBoard(doc, sceneOf(m.lesson, m.now), label); } catch { return null; }
+  try { const svg = miniBoard(doc, sceneOf(m.lesson, m.now), label); settle(svg, m.lesson, m.now); return svg; } catch { return null; } // Endzustand wie das Gesamtbild: ein Denkfehler zeigt nur das richtige Bild (Prüfung 6)
 };
 // Anführungszeichen der Oberfläche (der Satz selbst wird nicht übersetzt)
 const quoted = (ctx, t) => (ctx.translator?.active?.() ? `“${t}”` : `«${t}»`);

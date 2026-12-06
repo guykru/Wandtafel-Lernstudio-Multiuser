@@ -39,8 +39,8 @@ test("E4: der Prompt nennt die Nummern in der Eingabe und schützt die Markierun
 test("E4: eine Antwort nach Nummern ohne Hülle «t» gilt; Lücken, doppelte Hülle und fremde Werte nicht", async () => {
   const ok = await translateLesson(async (p) => ({ text: JSON.stringify(byNo(between(p))) }), small(), "en");
   assert.equal(ok.lesson.steps[0].scene.elements[0].label, "EN:Benutzer");
-  const list = await translateLesson(async (p) => ({ text: JSON.stringify({ t: Object.values(between(p)).map((x) => `EN:${x}`) }) }), small(), "en");
-  assert.equal(list.lesson.title, "EN:Titel der Lektion");
+  // die Listenform gilt nicht mehr (Prüfung 6: eine verrutschte Liste fiele nicht auf)
+  await assert.rejects(translateLesson(async (p) => ({ text: JSON.stringify({ t: Object.values(between(p)).map((x) => `EN:${x}`) }) }), small(), "en"), { code: "failed" });
   const bad = {
     "eine Nummer fehlt": (o) => { const r = byNo(o); delete r["2"]; return r; },
     "eine Nummer fehlt, dafür n+1": (o) => { const r = byNo(o); delete r["2"]; r[String(Object.keys(o).length + 1)] = "EN:extra"; return r; },

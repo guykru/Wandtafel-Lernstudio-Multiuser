@@ -53,7 +53,7 @@ export function createMapView(ctx) {
     const mine = ++drawn;
     const [edges, positions, progress, extras] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {}), safe(() => store.listExtras(), null)]);
     if (!mapParts || mine !== drawn) return;
-    const lessons = allLessons(); // erst jetzt: der Stand nach dem Warten (gelöscht, zurückgeholt, neu)
+    const lessons = allLessons(); mapParts.posterRefresh?.(); // erst jetzt: der Stand nach dem Warten (gelöscht, zurückgeholt, neu); das offene Poster zieht mit
     state.progress = progress; state.edges = edges;
     if (extras && store.ready) state.extras = extras;
     mapParts.empty.hidden = lessons.length > 0;
@@ -434,7 +434,7 @@ export function createMapView(ctx) {
     createFromInput.restore?.(mapParts); // Erzeugen läuft noch oder ist inzwischen gescheitert (Prüfung 5.12. Nachmittag, Mittel 7)
     const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
     mapTools.appendChild(route.button);
-    const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); } }); // Wissensposter (Ideen-Paket 4)
+    const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); } }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
     mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn, poster.button)); // zusammen: in der Liste rechts, auch beim Umbruch
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt

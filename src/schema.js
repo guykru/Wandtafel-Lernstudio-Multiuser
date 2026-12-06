@@ -398,7 +398,13 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   // branch: als Abzweigung angehängte Antwort auf eine Frage (Idee 1, «Die Frage wird zur Tafel»); im Inhalt als «3a» numeriert.
   const branch = isObj(raw.branch) && plain(raw.branch.question).trim() ? { branch: { question: cut(plain(raw.branch.question).trim(), 300), ...(typeof raw.branch.id === "string" && /^[a-z0-9]{1,12}$/.test(raw.branch.id) ? { id: raw.branch.id } : {}) } } : {};
   // myth: der Schritt zeigt einen verbreiteten Denkfehler (Idee 6); nur mit einem falschen Element sinnvoll.
-  const myth = raw.myth === true && elements.some((e) => e.wrong) ? { myth: true } : {};
+  // Prüfung 6: «wrong» gilt nur in einem Denkfehler-Schritt, dessen swap alle falschen Elemente ausblendet. Blendet er nur einen Teil aus,
+  // kommt der Rest dazu; sonst fallen «wrong» und «myth» weg (keine bleibende Warnfarbe, kein falsches Bild in der geerbten Tafel).
+  const wrongIds = elements.filter((e) => e.wrong).map((e) => e.id), swapAt = lines.findIndex((l) => l.anim?.type === "swap" && l.anim.hide.some((id) => wrongIds.includes(id)));
+  const isMyth = raw.myth === true && wrongIds.length > 0 && swapAt >= 0;
+  if (isMyth) lines = lines.map((l, i) => (i === swapAt ? { ...l, anim: { ...l.anim, hide: [...new Set([...l.anim.hide, ...wrongIds])], show: l.anim.show.filter((id) => !wrongIds.includes(id)) } } : l));
+  else if (wrongIds.length) elements = elements.map(({ wrong: _w, ...e }) => e);
+  const myth = isMyth ? { myth: true } : {};
   return { title, scene: { elements }, lines, demo, ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands), ...branch, ...myth };
 }
 

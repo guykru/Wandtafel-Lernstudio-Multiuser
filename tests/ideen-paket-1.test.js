@@ -63,7 +63,7 @@ test("Denkfehler: Regel im Auftrag; myth und wrong bleiben beim Prüfen, Unsinn 
     { type: "box", id: "r", col: 2, row: 0, label: "Share" },
     { type: "box", id: "p", col: 4, row: 0, label: "Profil", wrong: "ja" },
     { type: "arrow", id: "wr", from: "w", to: "r", wrong: true },
-  ] }, lines: [{ text: "Viele denken: Host-Disk.", reveal: ["w", "wr"] }, { text: "Richtig ist der Share. Profil.", reveal: ["r", "p"] }] };
+  ] }, lines: [{ text: "Viele denken: Host-Disk.", reveal: ["w", "wr"] }, { text: "Richtig ist der Share. Profil.", reveal: ["r", "p"], anim: { type: "swap", hide: ["w", "wr"], show: ["r", "p"] } }] }; // seit Prüfung 6 gilt ein Denkfehler nur mit swap, der das falsche Bild ausblendet
   l.steps[2] = { ...l.steps[2], myth: true }; // ohne falsches Element: kein Denkfehler
   const { lesson } = validateLesson(l);
   assert.equal(lesson.steps[1].myth, true);
@@ -80,7 +80,7 @@ test("Denkfehler: falsche Elemente tragen die Klasse wrong; im Inhalt steht das 
   assert.ok(svg.querySelector('[data-el="a"]').classList.contains("wrong"));
   assert.ok(!svg.querySelector('[data-el="r"]').classList.contains("wrong"));
   const l = { ...sampleLesson(), id: "l1", language: "de" };
-  l.steps[1] = { ...l.steps[1], myth: true, scene: { elements: [{ type: "box", id: "a", col: 0, row: 0, label: "Benutzer", wrong: true }, { type: "box", id: "b", col: 2, row: 0, label: "Host Pool" }] } };
+  l.steps[1] = { ...l.steps[1], myth: true, scene: { elements: [{ type: "box", id: "a", col: 0, row: 0, label: "Benutzer", wrong: true }, { type: "box", id: "b", col: 2, row: 0, label: "Host Pool" }] }, lines: [{ text: "Viele denken: der Benutzer.", reveal: ["a"] }, { text: "Richtig ist der Host Pool.", reveal: ["b"], anim: { type: "swap", hide: ["a"], show: ["b"] } }] };
   const app = await boot({ lessons: [l] });
   await openLesson(app);
   const tags = app.$$("#steps .myth-tag");
