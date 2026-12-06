@@ -20,14 +20,14 @@ export function insertBranch(lesson, at, answer) {
 // Schritt i des Entwurfs in der gespeicherten Lektion (null: ein Schritt der Antwort).
 export const originalIndex = (cur, i) => { const d = cur?.draft; if (!d) return i; return i < d.at ? i : i >= d.at + d.n ? i - d.n : null; };
 
-export function previewBranch(ctx, cur, { at, base = at - 1, steps, question, other = false }) { // other: «Anders erklären» (Idee 1, Paket 2)
+export function previewBranch(ctx, cur, { at, base = at - 1, steps, question, other = false, zoom = null }) { // zoom: Weg beim Hineinzoomen (Paket 4) // other: «Anders erklären» (Idee 1, Paket 2)
   const { state, again } = ctx;
   cur.player?.stop?.();
   // Das Frage-Feld verschwindet mit dem Neuaufbau: der Fokus geht auf die Wiedergabe, wenn er in der Lektion lag (Prüfung 15)
   const doc = ctx.doc ?? ctx.view?.ownerDocument, inView = !!doc && (!doc.activeElement || doc.activeElement === doc.body || !!ctx.view?.contains(doc.activeElement));
   const shift = (i) => (i >= at ? i + steps.length : i);
   state.current = { ...cur, lesson: insertBranch(cur.lesson, at, steps), player: null, play: true, startAt: at, seen: new Set([...(cur.seen ?? [])].map(shift)),
-    draft: { at, base, n: steps.length, question, ...(other ? { other: true } : {}), original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "", focusPlay: inView };
+    draft: { at, base, n: steps.length, question, ...(other ? { other: true } : {}), ...(zoom ? { zoom } : {}), original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "", focusPlay: inView };
   again();
 }
 
@@ -62,17 +62,17 @@ export function draftBar(ctx, cur, lesson, { saveEdited, say, keepNote = null })
     try { await saveEdited(lesson.steps, d.at, (i) => i, (i) => (i >= d.at ? i + d.n : i)); } // gespeicherter Fortschritt: Schritte ab der Einfügestelle rücken nach hinten
     catch (e) { cur.draft = d; cur.flash = ""; cur.focusPlay = false; keep.setAttribute("aria-disabled", "false"); for (const b of others) b.disabled = false; say(messageOf(e)); }
   } });
-  const drop = h("button", { type: "button", "data-act": "branch-drop", text: d.other ? "Zurück zum Original" : "Verwerfen", onclick: () => {
+  const drop = h("button", { type: "button", "data-act": "branch-drop", text: d.zoom ? "Herauszoomen" : d.other ? "Zurück zum Original" : "Verwerfen", onclick: () => {
     if (keep.getAttribute("aria-disabled") === "true") return; // wird gerade angehängt
     cur.player?.stop?.();
     // Im Entwurf gesehene Schritte der Lektion bleiben gesehen (Prüfung 12: sonst löschte das nächste «Anhängen» sie auch im Speicher).
     const seen = new Set([...(d.originalSeen ?? []), ...[...(cur.seen ?? [])].map((i) => originalIndex(cur, i)).filter((i) => i !== null)]);
-    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: d.base ?? Math.max(0, d.at - 1), seen, flash: d.other ? "Wieder das Original." : "Die Antwort ist verworfen.", focusPlay: true };
+    state.current = { ...cur, lesson: d.original, draft: null, player: null, play: false, startAt: d.base ?? Math.max(0, d.at - 1), seen, flash: d.zoom ? "Wieder die ganze Tafel." : d.other ? "Wieder das Original." : "Die Antwort ist verworfen.", focusPlay: true };
     again();
   } });
   return h("div", { id: "draft-bar", class: "note draft-bar" },
     h("p", { class: "hand", translate: "no", text: d.question }),
-    h("p", { class: "meta", text: d.other ? `Anders erklärt: Schritt ${labels[0]}. Noch nicht gespeichert; «Als Abzweigung anhängen» behält beide Bilder.` : `Antwort auf deine Frage: ${labels.length > 1 ? `Schritte ${labels.join(" und ")}` : `Schritt ${labels[0]}`}. Noch nicht gespeichert.` }),
+    h("p", { class: "meta", text: d.zoom ? `Hineingeschaut: ${d.zoom.join(" › ")}. Noch nicht gespeichert; «Herauszoomen» oder Escape geht zurück, «Als Abzweigung anhängen» behält die Tafel.` : d.other ? `Anders erklärt: Schritt ${labels[0]}. Noch nicht gespeichert; «Als Abzweigung anhängen» behält beide Bilder.` : `Antwort auf deine Frage: ${labels.length > 1 ? `Schritte ${labels.join(" und ")}` : `Schritt ${labels[0]}`}. Noch nicht gespeichert.` }),
     h("div", { class: "controls" }, keep, drop, keepNote && !d.other ? keepNote(d.question, text) : null));
 }
 // Wohin eine neue Frage bei Schritt index kommt (Prüfung 12): sie gehört zum gewöhnlichen Schritt (base, auch wenn man gerade eine Abzweigung ansieht)

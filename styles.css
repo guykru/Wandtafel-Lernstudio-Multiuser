@@ -1095,6 +1095,7 @@ label.field select, label.field input { width: 100%; }
 .menu-rare > summary { cursor: pointer; padding: 6px 8px; font-size: 0.85rem; color: var(--chalk-dim); }
 .menu-claude > [data-act="compare"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%225%22 width=%227%22 height=%2214%22 rx=%221.5%22/%3E%3Crect x=%2214%22 y=%225%22 width=%227%22 height=%2214%22 rx=%221.5%22/%3E%3C/svg%3E"); }
 .menu-claude > [data-act="check"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%226%22/%3E%3Cpath d=%22M20 20l-4.5-4.5%22/%3E%3C/svg%3E"); }
+.menu-claude > [data-act="playground"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M4 7h16M4 17h16%22/%3E%3Ccircle cx=%229%22 cy=%227%22 r=%222.2%22 fill=%22white%22/%3E%3Ccircle cx=%2215%22 cy=%2217%22 r=%222.2%22 fill=%22white%22/%3E%3C/svg%3E"); } /* Regler-Spielwiese (Ideen-Paket 4) */
 .menu-claude > [data-act="regenerate"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 12a8 8 0 1 1-2.3-5.6%22/%3E%3Cpath d=%22M20 4v5h-5%22/%3E%3C/svg%3E"); }
 @media (max-width: 760px) { #lesson-more .moremenu-items { width: auto; } }
 .menu-tiles > a:focus-visible, .menu-tiles > button:focus-visible, .menu-claude > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1291,3 +1292,41 @@ svg.board.ink-erase g.ink polyline, svg.board.ink-erase g.ink line { stroke-widt
 .ink-bar { flex-wrap: wrap; margin: 6px 0; }
 .ink-bar[hidden] { display: none; }
 .ink-bar input[type=text] { min-width: 10ch; flex: 1 1 14ch; }
+
+/* Ideen-Paket 4: Wissensposter, «Wo bin ich?», Regler-Spielwiese */
+.poster-wrap { margin: 10px 0; }
+.poster-wrap[hidden] { display: none; }
+.poster-head { flex-wrap: wrap; align-items: center; }
+.poster-scroll { overflow: auto; max-height: 70vh; border-radius: 12px; background: var(--board); border: 1px solid var(--line); }
+svg.poster { display: block; min-width: 320px; height: auto; }
+svg.poster text { fill: var(--chalk); font-family: var(--hand-font); font-size: 17px; }
+svg.poster .poster-title { fill: var(--accent); font-size: 28px; }
+svg.poster .poster-link { stroke: var(--chalk-dim); stroke-width: 1.5; }
+svg.poster .poster-box rect { fill: var(--board); stroke: var(--chalk); stroke-width: 2; }
+svg.poster .poster-box.missing rect { stroke: var(--line); stroke-dasharray: 7 5; }
+svg.poster .poster-box.missing text { fill: var(--chalk-dim); }
+svg.poster .poster-box.here rect { stroke: var(--accent); stroke-width: 3; fill: color-mix(in srgb, var(--accent) 25%, var(--board)); }
+svg.poster .poster-box.here text { fill: var(--accent); }
+svg.poster [role="button"] { cursor: pointer; }
+svg.poster [role="button"]:hover rect { stroke: var(--accent); }
+svg.poster [role="button"]:focus { outline: none; }
+svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
+.boardwrap { position: relative; }
+.where-mini { position: absolute; top: 8px; right: 8px; width: min(240px, 34%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; }
+.where-mini[hidden] { display: none; }
+.where-mini:not([open]) { width: auto; }
+.where-mini > summary { cursor: pointer; color: var(--chalk-dim); padding: 2px 0; }
+.where-mini svg.poster text { font-size: 30px; }
+.where-mini svg.poster .poster-box rect { stroke-width: 3; }
+.where-here { margin: 2px 0 4px; color: var(--accent); }
+:root.focus-mode .where-mini { top: 4px; right: 4px; }
+@media not (min-width: 601px) { .where-mini { position: sticky; left: 0; width: auto; margin-top: 6px; } } /* schmal: unter der Tafel; klebt links, auch wenn die Tafel seitlich rollt */
+.playground { display: grid; gap: 10px; margin-top: 10px; }
+.playground[hidden] { display: none; }
+.play-slider { display: grid; gap: 4px; }
+.play-slider input[type=range] { width: 100%; accent-color: var(--accent); }
+.play-result { margin: 0; }
+.play-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.play-chip { border: 2px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 8px; font-family: var(--hand-font); }
+.play-chip.more { border-style: dashed; }
+.play-note { margin: 0; }

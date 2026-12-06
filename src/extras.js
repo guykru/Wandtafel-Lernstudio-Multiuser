@@ -1,5 +1,6 @@
 // Eigenes zu einer Lektion: Notizen aus Antworten, eigene Karteikarten, ausgeblendete Karten der Lektion.
 // Liegt getrennt von der Lektion (Sammlung «extras»), damit eine neue Fassung der Lektion es nicht überschreibt.
+import { cleanRules } from "./playground.js";
 import { cardKey } from "./review.js";
 import { cleanIncident } from "./incident.js";
 import { sceneOf } from "./schema.js";
@@ -88,21 +89,22 @@ export function cleanExtras(raw) {
   const quiz = cleanQuiz(r.quiz);
   const incident = cleanIncident(r.incident);
   const drill = cleanDrill(r.drill);
-  const moments = cleanMoments(r.moments), ink = cleanInk(r.ink);
-  return { ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
+  const moments = cleanMoments(r.moments), ink = cleanInk(r.ink), play = cleanPlay(r.play);
+  return { ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
   const a = cleanExtras(mine), b = cleanExtras(theirs);
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
+    play: a.play ?? b.play,
     ink: Object.fromEntries([...Object.entries(b.ink ?? {}).filter(([k]) => !(k in (a.ink ?? {}))), ...Object.entries(a.ink ?? {})]), // eigene Striche je Schritt: die vorhandenen gehen vor (am Ende, bleiben bei der Obergrenze)
     moments: [...(a.moments ?? []), ...(b.moments ?? []).filter((m) => !(a.moments ?? []).some((x) => x.id === m.id || momentKey(x) === momentKey(m)))].sort((x, y) => y.at.localeCompare(x.at)),
     quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig,
     // Übungsstand je Schritt zusammenführen: der eigene geht vor
     drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
-export const isEmpty = (x) => !x || (!x.ink && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
+export const isEmpty = (x) => !x || (!x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
@@ -202,6 +204,14 @@ export function momentStep(lesson, m) {
 
 // «Selbst zeichnen» (Ideen-Paket 3, Idee 11): eigene Striche je Schritt, gefunden über den Fingerabdruck des Schritts (stepSig).
 // Elemente in Tafel-Koordinaten: { t: "pen", p: [[x, y], …] }, { t: "arrow", a: [x, y], b: [x, y] }, { t: "note", x, y, text }.
+// Regler-Spielwiese (Paket 4): Regeln je Fassung der Lektion (sig), oder «keine Grössen» (none)
+function cleanPlay(p) {
+  if (!isObj(p) || typeof p.sig !== "string" || !p.sig) return null;
+  const sig = p.sig.slice(0, 120);
+  if (p.none === true) return { sig, none: true };
+  const rules = cleanRules(p.rules);
+  return rules ? { sig, rules } : null;
+}
 export const MAX_INK_STEPS = 40, MAX_INK_ITEMS = 120;
 const num = (v) => (Number.isFinite(v) ? Math.round(Math.max(-50, Math.min(2000, v))) : null);
 const pt = (v) => (Array.isArray(v) && num(v[0]) !== null && num(v[1]) !== null ? [num(v[0]), num(v[1])] : null);

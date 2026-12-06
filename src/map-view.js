@@ -1,5 +1,6 @@
 // Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { renderMoments } from "./moments-view.js";
+import { posterPart } from "./poster-view.js";
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
@@ -431,11 +432,12 @@ export function createMapView(ctx) {
     createFromInput.restore?.(mapParts); // Erzeugen läuft noch oder ist inzwischen gescheitert (Prüfung 5.12. Nachmittag, Mittel 7)
     const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
     mapTools.appendChild(route.button);
-    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn)); // zusammen: in der Liste rechts, auch beim Umbruch
+    const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); } }); // Wissensposter (Ideen-Paket 4)
+    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn, poster.button)); // zusammen: in der Liste rechts, auch beim Umbruch
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, momentsBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, momentsBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }
 

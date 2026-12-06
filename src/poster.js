@@ -1,0 +1,95 @@
+// Wissensposter (Ideen-Paket 4, Idee 10) und «Wo bin ich?» (Idee 14): alle Tafeln eines Hauptthemas auf einem Bild.
+// Gleiche Kästen aus allen Lektionen werden zu einem; jeder Kasten führt zur Lektion und zum Schritt, wo er zuerst steht.
+// Gestrichelt: Begriffe der Lektionen, zu denen es noch keine Lektion gibt. Ohne Claude, deterministisch.
+import { topicTree } from "./map.js";
+import { sceneOf } from "./schema.js";
+import { flat } from "./explain.js";
+
+export const POSTER = { cols: 6, cellW: 160, cellH: 74, boxW: 140, boxH: 46, pad: 20, head: 56, maxNodes: 24, maxMissing: 4 };
+const SVG_NS = "http://www.w3.org/2000/svg";
+export const posterKey = (s) => flat(s).toLowerCase().replace(/[«»"“”„'’()[\]{}.,:;!?]/g, " ").replace(/\s+/g, " ").trim();
+
+// Hauptthema einer Lektion: die Wurzel ihres Baums auf der Wandtafel und alle darunter (Wurzel zuerst).
+export function topicMembers(lessons, edges, id) {
+  const roots = topicTree(lessons, edges);
+  const all = (n) => [n.lesson, ...n.children.flatMap(all)];
+  const has = (n) => n.lesson.id === id || n.children.some(has);
+  const root = roots.find(has);
+  return root ? { root: root.lesson, members: all(root) } : { root: null, members: [] };
+}
+// Hauptthemen mit mindestens einer Tafel (für die Auswahl auf der Wandtafel)
+export const posterTopics = (lessons, edges) => topicTree(lessons, edges).map((n) => n.lesson).filter((l) => (l.steps ?? []).some((s) => !s?.image));
+
+export function buildPoster(members) {
+  const nodes = new Map(), links = new Map(), titles = new Set(members.map((l) => posterKey(l.title)));
+  let order = 0;
+  for (const l of members) {
+    const steps = Array.isArray(l.steps) ? l.steps : [];
+    steps.forEach((st, i) => {
+      if (!st || st.image || st.branch) return;
+      let els = []; try { els = sceneOf(l, i).elements; } catch { return; }
+      const keyOf = new Map();
+      for (const e of els) {
+        if ((e.type !== "box" && e.type !== "icon") || !posterKey(e.label)) continue;
+        const k = posterKey(e.label); keyOf.set(e.id, k);
+        const n = nodes.get(k);
+        if (n) { n.count++; if (!n.lessons.includes(l.id)) n.lessons.push(l.id); }
+        else nodes.set(k, { key: k, label: flat(e.label).slice(0, 40), count: 1, lesson: l.id, step: i, col: e.col ?? 0, row: e.row ?? 0, order: order++, lessons: [l.id] });
+      }
+      for (const e of els) if (e.type === "arrow" && keyOf.has(e.from) && keyOf.has(e.to) && keyOf.get(e.from) !== keyOf.get(e.to)) links.set(`${keyOf.get(e.from)}\u0000${keyOf.get(e.to)}`, [keyOf.get(e.from), keyOf.get(e.to)]);
+    });
+  }
+  // die häufigsten bleiben, in der Reihenfolge, in der sie zuerst vorkommen
+  const kept = [...nodes.values()].sort((a, b) => b.count - a.count || a.order - b.order).slice(0, POSTER.maxNodes).sort((a, b) => a.order - b.order);
+  const keys = new Set(kept.map((n) => n.key));
+  const terms = new Map();
+  for (const l of members) for (const t of Array.isArray(l.terms) ? l.terms : []) {
+    const label = flat(t?.term ?? "").slice(0, 40), k = posterKey(label);
+    if (!k || keys.has(k) || titles.has(k)) continue;
+    terms.set(k, { key: k, label, count: (terms.get(k)?.count ?? 0) + 1, missing: true });
+  }
+  const missing = [...terms.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, POSTER.maxMissing);
+  // Raster: jeder Kasten möglichst dort, wo er zuerst stand; besetzt → nächstes freies Feld
+  const used = new Set(), free = (c, r) => !used.has(`${c},${r}`), take = (n, c, r) => { used.add(`${c},${r}`); n.col = c; n.row = r; };
+  const scan = (n) => { for (let r = 0; ; r++) for (let c = 0; c < POSTER.cols; c++) if (free(c, r)) return take(n, c, r); };
+  for (const n of kept) { const c = Math.min(POSTER.cols - 1, Math.max(0, n.col)), r = Math.max(0, n.row); if (free(c, r)) take(n, c, r); else scan(n); }
+  const rows = kept.reduce((m, n) => Math.max(m, n.row + 1), 0);
+  missing.forEach((n, k) => take(n, k % POSTER.cols, rows + Math.floor(k / POSTER.cols)));
+  return { nodes: kept, missing, links: [...links.values()].filter(([a, b]) => keys.has(a) && keys.has(b)) };
+}
+
+// Zeichnet das Poster. here: Schlüssel, die hell erscheinen («Du bist hier»). onPick(node) beim Klick oder Enter.
+export function renderPoster(doc, poster, { title = "", here = new Set(), onPick = null, label = "Wissensposter", print = false, max = 16 } = {}) {
+  const P = POSTER, all = [...poster.nodes, ...poster.missing];
+  const rows = all.reduce((m, n) => Math.max(m, n.row + 1), 1);
+  const w = P.pad * 2 + P.cols * P.cellW, hgt = P.pad * 2 + (title ? P.head : 0) + rows * P.cellH;
+  const el = (tag, attrs = {}) => { const n = doc.createElementNS(SVG_NS, tag); for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) n.setAttribute(k, String(v)); return n; };
+  const svg = el("svg", { class: `poster${print ? " print" : ""}`, viewBox: `0 0 ${w} ${hgt}`, role: "group", "aria-label": label, xmlns: SVG_NS, translate: "no" });
+  if (print) svg.append(el("style", {}), el("rect", { x: 0, y: 0, width: w, height: hgt, fill: "#ffffff" }));
+  if (print) svg.firstChild.textContent = ".poster-box rect{fill:#fff;stroke:#222;stroke-width:2}.poster-box.missing rect{stroke-dasharray:6 4;stroke:#888}.poster-box.here rect{stroke:#C2410C;stroke-width:3}.poster-link{stroke:#555;stroke-width:1.5}text{font-family:sans-serif;font-size:17px;fill:#222}.poster-title{font-size:22px;font-weight:600}";
+  const top = P.pad + (title ? P.head : 0), at = (n) => [P.pad + n.col * P.cellW + (P.cellW - P.boxW) / 2, top + n.row * P.cellH + (P.cellH - P.boxH) / 2];
+  if (title) { const t = el("text", { x: P.pad, y: P.pad + 30, class: "poster-title" }); t.textContent = title; svg.appendChild(t); }
+  const byKey = new Map(poster.nodes.map((n) => [n.key, n]));
+  for (const [a, b] of poster.links) {
+    const [x1, y1] = at(byKey.get(a)), [x2, y2] = at(byKey.get(b));
+    svg.appendChild(el("line", { class: "poster-link", x1: x1 + P.boxW / 2, y1: y1 + P.boxH / 2, x2: x2 + P.boxW / 2, y2: y2 + P.boxH / 2, "aria-hidden": "true" }));
+  }
+  for (const n of all) {
+    const [x, y] = at(n), on = here.has(n.key);
+    const g = el("g", { class: `poster-box${n.missing ? " missing" : ""}${on ? " here" : ""}`, "data-key": n.key, ...(onPick && !print ? { tabindex: "0", role: "button" } : {}) });
+    g.setAttribute("aria-label", n.missing ? `${n.label} – noch keine Lektion` : on ? `${n.label} – du bist hier` : n.label);
+    g.append(el("rect", { x, y, width: P.boxW, height: P.boxH, rx: 8 }));
+    const t = el("text", { x: x + P.boxW / 2, y: y + P.boxH / 2 + 5, "text-anchor": "middle" }); t.textContent = n.label.length > max ? `${n.label.slice(0, max - 1).trimEnd()}…` : n.label;
+    g.append(t);
+    if (onPick && !print) {
+      g.addEventListener("click", () => onPick(n));
+      g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onPick(n); } });
+    }
+    svg.appendChild(g);
+  }
+  return svg;
+}
+// Kästen eines Schritts, die auf dem Poster stehen («Wo bin ich?»)
+export function hereKeys(lesson, i) {
+  try { return new Set(sceneOf(lesson, i).elements.filter((e) => e.type === "box" || e.type === "icon").map((e) => posterKey(e.label)).filter(Boolean)); } catch { return new Set(); }
+}
