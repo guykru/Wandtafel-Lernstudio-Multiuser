@@ -43,8 +43,14 @@ export function showTranslated(ctx, id, out, flash) {
   if (where() === "#lektion" && open.canRefresh?.() === false && open.tryIdle) {
     open.waitingEdit = true;
     // Verlässt die Person die Lektion vorher (z. B. zu den Karteikarten), gilt dort schon die neue Fassung (app.js, route).
-    open.swapOnLeave = () => ({ id, lesson: { ...validateLesson(out).lesson, id }, play: false, player: null, seen: open.seen });
-    open.freshSwap = open.onIdle = () => { open.onIdle = null; open.freshSwap = null; reopen(); };
+    const mine = () => { open.onIdle = null; open.freshSwap = null; open.swapOnLeave = null; reopen(); };
+    open.swapOnLeave = () => {
+      if (open.onIdle !== mine) return open; // inzwischen wartet etwas Neueres (Task, anderes Fenster): das gilt
+      const held = [...(open.heldSeen ?? [])]; // beim Warten Gesehenes zählt: die Schritte sind dieselben
+      if (store?.ready) for (const i of held) store.markSeen(id, i).catch(() => {});
+      return { id, lesson: { ...validateLesson(out).lesson, id }, play: false, player: null, seen: new Set([...(open.seen ?? []), ...held]) };
+    };
+    open.freshSwap = open.onIdle = mine;
     open.notice?.(`${flash} ${T_WAIT}`); open.tryIdle();
   } else reopen();
 }

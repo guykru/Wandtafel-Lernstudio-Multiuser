@@ -340,3 +340,49 @@ test("Englisch: neue Texte und «Gewusst … wieder.» ohne doppelten Punkt", ()
     "3 Lektionen bleiben auf Deutsch, weil du es so gewählt hast.", "1 Lektion bleibt auf Englisch, weil du es so gewählt hast.", "Fertig: 0 Lektionen übersetzt. 2 Lektionen nicht: Die Übersetzung hat nicht geklappt. Die Lektion bleibt, wie sie ist. Versuch es später nochmals. 2 Lektionen wurden nicht mehr versucht.",
     "Task-ID gewechselt: Dieser Task läuft schon automatisch alle 3 Stunden. Auch der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:", "Stell ihn in claude.ai auf «Nur von Hand» oder lösche ihn.", "Übersetzen"]) assert.ok(t(k), k);
 });
+
+// ---------- Nachprüfung ----------
+test("Nachprüfung: beim Warten auf die übersetzte Fassung Gesehenes bleibt, auch wenn die Person die Lektion verlässt", async () => {
+  const sample = translator();
+  const app = await boot({ settings: en, sample });
+  await openLesson(app);
+  app.$("#ask-input").value = "Meine angefangene Frage";
+  app.$('[data-act="translate-hint"]').click(); await tick();
+  sample.go(); await waitFor(() => /sobald du fertig bist/.test(app.$("#lesson-msg").textContent));
+  for (let i = 0; i < 3; i++) { app.$('[data-act="next"]').click(); await tick(30); }
+  app.win.location.hash = "#karte"; await waitFor(() => app.$("svg.map"));
+  await waitFor(() => [1, 2, 3].every((i) => (app.db.data.get("progress/l1")?.seen ?? []).includes(i)));
+});
+
+test("Nachprüfung: eine neuere Fassung (Task) schlägt die wartende Übersetzung, auch nach Verlassen und Rückkehr", async () => {
+  const sample = translator();
+  const app = await boot({ settings: en, sample });
+  await openLesson(app);
+  app.$("#ask-input").value = "Meine angefangene Frage";
+  app.$('[data-act="translate-hint"]').click(); await tick();
+  sample.go(); await waitFor(() => /sobald du fertig bist/.test(app.$("#lesson-msg").textContent));
+  await app.db.doc("lessons/l1").set({ ...sampleLesson(), id: "l1", language: "en", title: "NEUE FASSUNG AUS DEM TASK" });
+  await waitFor(() => /Die neue Fassung ist da/.test(app.$("#lesson-msg").textContent));
+  app.win.location.hash = "#karte"; await waitFor(() => app.$("svg.map"));
+  app.win.location.hash = "#lektion";
+  await waitFor(() => app.$(".frame h2")?.textContent === "NEUE FASSUNG AUS DEM TASK"); // ohne weiteren Klick
+});
+
+test("Nachprüfung: «Sofort» unterbricht niemanden beim Tippen – die neue Fassung wartet mit Hinweis", async () => {
+  const neu = { ...sampleLesson(), steps: sampleLesson().steps.map((s, i) => ({ ...s, title: "NEU " + (i + 1) })), next: [], issues: [], practice: { requirements: [], pitfalls: [] } };
+  let gate, asked = 0; const hold = new Promise((r) => { gate = r; });
+  const sample = async () => { asked++; await hold; return { text: JSON.stringify(neu), truncated: false }; };
+  const app = await boot({ lessons: [{ ...sampleLesson(), id: "l1" }], sample, hash: "#profil" });
+  await waitFor(() => app.$('[data-act="renew-now"]'));
+  const fr = app.$('input[name="renew-why"][value="fresh"]'); fr.checked = true; fr.dispatchEvent(new app.win.Event("change", { bubbles: true }));
+  app.$('[data-act="renew-now"]').click(); await tick(); app.$('[data-act="renew-confirm"]').click();
+  await waitFor(() => asked > 0);
+  await openLesson(app);
+  const ask = app.$("#ask-input"); ask.focus(); ask.value = "Meine halb getippte Frage";
+  gate(); await waitFor(() => app.db.data.get("lessons/l1").steps[0].title === "NEU 1");
+  await waitFor(() => /Die neue Fassung ist da/.test(app.$("#lesson-msg").textContent));
+  assert.equal(ask.isConnected, true); assert.equal(ask.value, "Meine halb getippte Frage"); assert.equal(app.doc.activeElement, ask);
+  ask.value = ""; ask.dispatchEvent(new app.win.Event("input", { bubbles: true })); ask.blur();
+  await waitFor(() => app.$$("#steps button")[0]?.textContent.includes("NEU 1"));
+  assert.equal(app.$("#lesson-msg").textContent, "Die Lektion wurde neu erzeugt.");
+});

@@ -187,7 +187,16 @@ export function renewBox(ctx) {
           onProgress: (x) => { mine.progress = `${mine.progress.split(" … ")[0]} … ${progressNote(x)}`; mine.onChange?.(); } }),
         save: async (l) => {
           state.signatures.set(l.id, signature(l)); await store.saveLesson(l); state.lessons = state.lessons.map((x) => (x.id === l.id ? l : x));
-          if (state.current?.id === l.id) { stopCurrent(); state.current = { id: l.id, lesson: l, play: false, player: null, flash: "Die Lektion wurde neu erzeugt." }; if (ctx.where?.() === "#lektion") ctx.reroute?.(); /* inzwischen geöffnet: die Ansicht zeigt die neue Fassung, statt still mit der alten weiterzuarbeiten (Prüfung 6.12.2026) */ } // die offene Lektion zeigt beim Zurückkehren die neue Fassung
+          const open = state.current;
+          if (open?.id === l.id) { // inzwischen geöffnet: die neue Fassung zeigen, statt still mit der alten weiterzuarbeiten – aber niemanden beim Tippen oder Zuhören unterbrechen (Prüfung 6.12.2026)
+            const fresh = { id: l.id, lesson: l, play: false, player: null, flash: "Die Lektion wurde neu erzeugt." }, shown = () => ctx.where?.() === "#lektion";
+            const swap = () => { if (state.current !== open) return; stopCurrent(); state.current = fresh; if (shown()) ctx.reroute?.(); };
+            if (shown() && open.canRefresh?.() === false && open.tryIdle) {
+              const mine = () => { open.onIdle = null; open.freshSwap = null; open.swapOnLeave = null; swap(); };
+              open.newVersion = true; open.freshSwap = open.onIdle = mine; open.swapOnLeave = () => (open.onIdle === mine ? fresh : open);
+              open.notice?.("Die neue Fassung ist da. Sie erscheint, sobald du fertig bist.");
+            } else swap();
+          }
         },
         resetProgress: (id) => store.resetProgress(id) });
     } catch (e) { r = { done: 0, kept: 0, skipped: 0, stopped: false, error: e }; }

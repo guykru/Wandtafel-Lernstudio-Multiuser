@@ -463,3 +463,42 @@ Entscheid Guy (5.12.2026, offener Punkt aus PR 157): Diese Links laufen jetzt du
 - **Veraltete Stelle** (Prüfung einer Unterlage): Ein Hinweis, den nur eine gesperrte Seite belegt, fällt weg. «Hinweis ausblenden» trifft weiter den angezeigten.
 
 Tests: `tests/sperrliste-links.test.js`. Task-Text und styles.css unverändert.
+
+## Vierte unabhängige Prüfung vom 6.12.2026: Befunde behoben (6.12.2026, PR 162)
+
+Vier unabhängige Prüfer (Fable 5.2) je Bereich, Stand `main` nach PR 161. Kein Befund «Hoch», 16 mittlere, rund 20 kleine. Bericht: Projekt-Dateien `pruefungen/pruefung-2026-12-06.md`.
+
+**Lektionen übersetzen (PR 160)**
+- **Nichts geht beim Abschluss verloren:** Wer tippt, zuhört oder Markierungen bearbeitet, wird nicht unterbrochen. Meldung «Die Lektion ist übersetzt. Die übersetzte Fassung erscheint, sobald du fertig bist.»; sie erscheint an der nächsten ruhigen Stelle (wie eine Änderung aus einem anderen Fenster). Beim Warten Gesehenes zählt.
+- **Lektion währenddessen neu geöffnet oder zu den Karteikarten gewechselt:** Die neue Ansicht zeigt «Die Lektion wird übersetzt …», danach die neue Fassung oder die Fehlermeldung. Bewertungen landen beim neuen Kartenschlüssel.
+- **Fokus:** Knöpfe werden mit `aria-disabled` gesperrt (ein Knopf mit `disabled` verliert im Chrome den Fokus).
+- **Vollbild:** Der Sprach-Hinweis ist im Vollbild der Lektion ausgeblendet (verdeckte die Tafel).
+- **«N Lektionen übersetzen»:** Der Lauf gehört der App (`state.translateRun`): nach Verlassen der Einstellungen bleibt «Anhalten», ein zweiter Lauf startet nicht, das Ergebnis wartet auf die nächsten Einstellungen. **«Deutsch behalten» / «Englisch behalten» gilt auch hier** (Zeile «N Lektionen bleiben auf …, weil du es so gewählt hast.»). Nach zwei Fehlern in Folge hört der Lauf auf («N Lektionen wurden nicht mehr versucht.»).
+- **Antwort geprüft:** Claude antwortet nach Nummern (`{"t": {"1": …}}`, die Liste gilt weiter); eine unveränderte Antwort (Echo) wird abgelehnt. Gleiche Texte gehen nur einmal an Claude.
+- **Eigene Kartenfassung** (`extras.cards[].from`) zieht mit um: keine «ausgeblendete Karte» mehr nach dem Übersetzen.
+- **In einem anderen Fenster übersetzt:** Position und Gesehenes bleiben (Schritte 1:1), Meldung «Die Lektion wurde in einem anderen Fenster übersetzt.»
+- Verbrauch: «Übersetzen» zählt unter eigenem Namen. Übersetzen speichert nichts, während «Alle Lektionen löschen» läuft.
+
+**Erzeugen, Erneuern, Task**
+- **Unbrauchbare Antwort ersetzt keine gute Lektion:** `generateQuick` scheitert, wenn kein brauchbarer Schritt ankam; Schritte ohne Sätze gelten als unvollständig. «Alle erneuern → Sofort»: die Lektion bleibt, der Lauf geht weiter; zwei unbrauchbare Antworten in Folge beenden ihn.
+- **«Sofort» und eine inzwischen geöffnete Lektion:** Die Ansicht zeigt die neue Fassung mit «Die Lektion wurde neu erzeugt.»; wer tippt oder zuhört, bekommt sie an der nächsten ruhigen Stelle.
+- **Task-ID A → B → B automatisch → zurück auf A:** «Automatisch» gilt wieder für A; der Hinweis nennt B, der weiterläuft. `taskAutoLeft` ist jetzt eine Liste (durch Leerzeichen getrennt, höchstens 5).
+- Anhang wird bei abgeschnittener erster Antwort nicht doppelt verlangt. Die Markierung `<unterlage>` lässt sich nicht durch Verschachteln einschleusen.
+- Verbrauch: Nach «Zähler zurücksetzen» zählen stehen gebliebene Aufträge nicht nochmals; ein Fehler-Lauf zählt am Tag seines Starts.
+
+**Ansichten und Daten**
+- «Mehr zu …» offen und Schrittwechsel per Taste: Fokus auf dem Schritttitel statt verloren.
+- Lektion angeklickt und vor Ende des Ladens die Ansicht gewechselt: die App springt nicht zurück.
+- Eine wartende neue Fassung erscheint nach Verlassen und Rückkehr sofort, nicht erst beim nächsten Klick.
+- Runde: «In der Praxis» mit Text statt Liste legt «Weiterlernen» und die 5-Minuten-Runde nicht lahm (Lücke von M8).
+- Aufräumen eines PDF-/Website-Auftrags gilt nicht als erledigt, wenn das Lesen der Lektion scheitert.
+- Feindliche Daten: `moveOutdated` und `cleanRoutes` werfen nicht; riesige Listen (`watch`, `changedReason.changed`) werden vor dem Prüfen gekürzt.
+- Englisch: «Gewusst … wieder.» ohne doppelten Punkt; alle neuen Texte übersetzt.
+
+**Unabhängiger Prüfer (Opus):** 3 Nachbefunde, alle mit Test behoben (Gesehenes beim Warten; neuere Fassung schlägt wartende Übersetzung; «Sofort» unterbricht nicht beim Tippen).
+
+**Nicht behoben (bewusst):** Leistung bei mehreren hundert Lektionen (jeder Abgleich kopiert und prüft alle Lektionen; bei 50 Lektionen rund 35 ms, erst ab einigen hundert spürbar). Claude-Aufrufe laufen weiter, wenn ein Entwurf während des Erzeugens gelöscht wird. Tipp und Formular «Neue Lektion» sperren sich nicht gegenseitig. Übungsstand «Aufbauen»/«Tafel erklären» geht beim Übersetzen verloren (hängt an den Beschriftungen). Ansichtswechsel bei offener Schnellsuche lässt den Dialog offen.
+
+**Offen (Entscheid Guy):** Soll vor dem Übersetzen die bisherige Fassung einmal aufbewahrt werden («Übersetzung rückgängig»)? Heute lässt sich nur zurückübersetzen.
+
+Tests: `tests/pruefung-06-12.test.js` (25). Suite 2336 grün, Lint sauber, `src/app.js` 448 Zeilen. Im Chrome nachgemessen: Fokus beim Übersetzen, Vollbild ohne Hinweis (1280 und 390 px), «Mehr zu …». Task-Text unverändert, keine neuen Berechtigungen.

@@ -244,7 +244,7 @@ export function showLesson(ctx) {
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); }, onFocusLost: () => focusTitle() });
   cur.player = player;
   // Wartet ein Neuaufbau (der Anhang ist da), läuft er, sobald er nichts wegnimmt (lesson-grow.js).
-  const tryIdle = watchIdle({ view, doc, alive: () => state.current === cur && cur.player === player, quiet: () => !player.state().playing && player.stepDone() && !moreBox.firstChild && cur.canRefresh?.() !== false, pending: () => cur.onIdle });
+  const tryIdle = watchIdle({ view, doc, alive: () => state.current === cur && cur.player === player, quiet: () => !player.state().playing && player.stepDone() && !moreBox.firstChild && cur.canRefresh?.() !== false, pending: () => cur.onIdle }); if (cur.onIdle) setTimeout(tryIdle, 0); // zurück in der Lektion: eine wartende Fassung erscheint gleich, nicht erst beim nächsten Klick (Prüfung 6.12.2026)
   cur.tryIdle = tryIdle;
   const afterGrowth = () => { const at = Math.min(player.state().index, lesson.steps.length - 1); if (at < total() - 1) end?.hide(); /* gewachsen: noch nicht fertig */ if (at !== player.state().index) player.show(at); showCount(at); showNextUp(at); showPlan(); };
   // Die Lektion wächst: neue Schritte anhängen, ohne die Ansicht neu aufzubauen. War die Wiedergabe von selbst am Ende, läuft sie weiter.
