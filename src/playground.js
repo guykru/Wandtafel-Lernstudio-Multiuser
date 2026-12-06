@@ -3,7 +3,7 @@
 import { flat } from "./explain.js";
 import { parseLessonText } from "./schema.js";
 
-const FNS = { min: Math.min, max: Math.max, ceil: Math.ceil, floor: Math.floor, round: Math.round, abs: Math.abs };
+const FNS = Object.assign(Object.create(null), { min: Math.min, max: Math.max, ceil: Math.ceil, floor: Math.floor, round: Math.round, abs: Math.abs }); // ohne Prototyp: «__proto__» oder «constructor» sind keine Funktionen (Prüfung P4)
 const ID = /^[a-z][a-z0-9_]{0,23}$/;
 // Übersetzt eine Formel in eine Funktion (env → Zahl). Unbekannte Namen oder Unsinn: null.
 export function compile(src, known) {
@@ -42,7 +42,7 @@ export function cleanRules(raw) {
   for (const x of raw.inputs) {
     const id = String(x?.id ?? "").toLowerCase(), label = txt(x?.label, 40), min = num(x?.min, NaN), max = num(x?.max, NaN);
     if (!ID.test(id) || known.has(id) || FNS[id] || !label || !(max > min) || inputs.length >= 3) continue;
-    const step = Math.max((max - min) / 1000, num(x?.step, (max - min) / 20)), start = Math.min(max, Math.max(min, num(x?.start, min)));
+    const step = Math.max((max - min) / 1000, num(x?.step, (max - min) / 20)), raw0 = Math.min(max, Math.max(min, num(x?.start, min))), snap = min + Math.round((raw0 - min) / step) * step, start = Number((snap > max ? snap - step : snap).toFixed(6)); // auf einer Stufe, wie der Regler im Browser (Prüfung P4)
     known.add(id); inputs.push({ id, label, min, max, step, start, unit: txt(x?.unit, 16) });
   }
   if (!inputs.length) return null;
@@ -59,8 +59,9 @@ export function cleanRules(raw) {
 export function evaluate(rules, values) {
   const env = {}, known = new Set();
   for (const x of rules.inputs) { env[x.id] = num(values?.[x.id], x.start); known.add(x.id); }
-  const out = rules.outputs.map((o) => { const v = compile(o.expr, known)?.(env); env[o.id] = Number.isFinite(v) ? v : NaN; known.add(o.id); return { ...o, value: Number.isFinite(v) ? v : null }; });
-  const notes = rules.notes.filter((n) => { const v = compile(n.when, known)?.(env); return Number.isFinite(v) && v !== 0; }).map((n) => n.text);
+  const run = (f) => { try { return f?.(env); } catch { return NaN; } }; // eingelesene Regeln dürfen die Lektion nicht lahmlegen
+  const out = rules.outputs.map((o) => { const v = run(compile(o.expr, known)); env[o.id] = Number.isFinite(v) ? v : NaN; known.add(o.id); return { ...o, value: Number.isFinite(v) ? v : null }; });
+  const notes = rules.notes.filter((n) => { const v = run(compile(n.when, known)); return Number.isFinite(v) && v !== 0; }).map((n) => n.text);
   return { outputs: out, notes };
 }
 
@@ -88,6 +89,7 @@ export async function makeRules(sample, { lesson, language, clear }) {
   return { rules };
 }
 
+export const playBusy = new Set(); // laufende Aufrufe je Lektion: auch nach einem Neuaufbau der Ansicht kein zweiter (Prüfung P4)
 const fmt = (v, lang) => (v === null ? "–" : new Intl.NumberFormat(lang === "en" ? "en" : "de-CH", { maximumFractionDigits: 2 }).format(v));
 // Kachel «Spielwiese» im Menü «Mehr» und Bereich im Reiter «Ausprobieren». opened(): zeigt den Reiter.
 export function playPart(ctx, cur, lesson, { say, opened }) {
@@ -112,24 +114,23 @@ export function playPart(ctx, cur, lesson, { say, opened }) {
       input.addEventListener("input", () => { values[x.id] = Number(input.value); val.textContent = `${fmt(values[x.id], lang)}${x.unit ? ` ${x.unit}` : ""}`; input.setAttribute("aria-valuetext", val.textContent); update(); });
       return h("label", { class: "play-slider" }, h("span", {}, `${x.label}: `, val), input);
     });
-    box.replaceChildren(h("h3", { class: "hand", translate: "no", text: rules.title || "Regler-Spielwiese" }), ...sliders, outBox, rules.takeaway ? h("p", { class: "meta", text: `Merke: ${rules.takeaway}` }) : null,
+    box.replaceChildren((rules.title ? h("h3", { class: "hand", translate: "no", text: rules.title }) : h("h3", { class: "hand", text: "Regler-Spielwiese" })), ...sliders, outBox, rules.takeaway ? h("p", { class: "meta", text: `Merke: ${rules.takeaway}` }) : null,
       h("p", { class: "meta", text: "Gerechnet wird in der App, nach Regeln, die Claude einmal für diese Lektion geschrieben hat." }));
     update();
   };
-  let busy = false;
   const tile = sample && changeExtras ? h("button", { type: "button", "data-act": "playground", text: "Regler-Spielwiese", onclick: async () => {
     const p = saved();
     if (p?.rules) { opened(); return; }
     if (p?.none) { say("Zu diesem Thema gibt es keine Grössen zum Ausprobieren."); return; }
-    if (busy) return;
-    busy = true; say("Claude baut die Spielwiese …");
+    if (playBusy.has(cur.id)) { say("Claude baut die Spielwiese …"); return; }
+    playBusy.add(cur.id); say("Claude baut die Spielwiese …");
     try {
       const r = await makeRules(sample, { lesson: cur.draft?.original ?? lesson, language: lang, clear: clearMode() });
       await changeExtras(cur.id, (x) => ({ ...x, play: { sig, ...r } }));
       if (!onLesson(cur)) return;
       if (r.none) { say("Zu diesem Thema gibt es keine Grössen zum Ausprobieren."); return; }
       draw(); opened(); say("Die Spielwiese steht im Reiter «Ausprobieren».");
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { busy = false; }
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { playBusy.delete(cur.id); }
   } }) : null;
   draw();
   return { box, tile, has: () => !!saved()?.rules };

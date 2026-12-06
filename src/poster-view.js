@@ -1,13 +1,14 @@
 // Wissensposter auf der Wandtafel (Ideen-Paket 4, Idee 10) und «Wo bin ich?» in der Lektion (Idee 14).
 import { buildPoster, renderPoster, posterTopics, topicMembers, hereKeys, POSTER } from "./poster.js";
 import { flat } from "./explain.js";
+import { sceneOf, GRID } from "./schema.js";
 
 const KEY = "wandtafel.posterTopic", MINI = "wandtafel.whereMini";
 const store = (win, k, v) => { try { if (v === undefined) return win.localStorage.getItem(k); win.localStorage.setItem(k, v); } catch { /* nur Komfort */ } return null; };
 
 // Knopf «Als Poster» und Bereich darunter. create(t): eine Lektion zu einem fehlenden Begriff anlegen (Eingabefeld der Wandtafel).
 export function posterPart(ctx, { create }) {
-  const { h, doc, win, state, allLessons, openLesson, downloads, messageOf } = ctx;
+  const { h, doc, win, state, allLessons, openLesson, downloads, messageOf } = ctx, tr = (t) => ctx.translator?.text(t) ?? t;
   let scale = 1, topicId = store(win, KEY);
   const box = h("section", { id: "poster", class: "note poster-wrap", "aria-label": "Wissensposter" }); box.hidden = true;
   const button = h("button", { type: "button", "data-act": "poster", "aria-expanded": "false", text: "Als Poster", onclick: () => (box.hidden ? open() : close()) });
@@ -22,7 +23,7 @@ export function posterPart(ctx, { create }) {
     const sel = h("select", { "data-act": "poster-topic", "aria-label": "Thema des Posters" }, ...topics.map((l) => h("option", { value: l.id, text: flat(l.title) })));
     sel.value = topicId; sel.addEventListener("change", () => { topicId = sel.value; store(win, KEY, topicId); draw('[data-act="poster-topic"]'); });
     const pick = (n) => { if (n.missing) { close(); create(n.label); } else openLesson(n.lesson, { play: false, startAt: n.step }); };
-    const svg = renderPoster(doc, poster, { title, onPick: pick, label: `Wissensposter: ${flat(root.title)}` });
+    const svg = renderPoster(doc, poster, { title, onPick: pick, label: `Wissensposter: ${flat(root.title)}`, tr });
     svg.style.width = `${Math.round((POSTER.pad * 2 + POSTER.cols * POSTER.cellW) * scale)}px`;
     const zoomBy = (f) => { scale = Math.min(2, Math.max(0.5, scale * f)); svg.style.width = `${Math.round((POSTER.pad * 2 + POSTER.cols * POSTER.cellW) * scale)}px`; };
     const save = downloads ? h("button", { type: "button", "data-act": "poster-save", text: "Als Bild herunterladen", onclick: async () => {
@@ -45,7 +46,7 @@ export function posterPart(ctx, { create }) {
 
 // «Wo bin ich?»: kleines Poster des Hauptthemas oben rechts an der Tafel, der jetzige Schritt hell. goStep(i): Schritt dieser Lektion.
 export function wherePart(ctx, cur, lesson, { goStep }) {
-  const { h, doc, win, state, allLessons, openLesson } = ctx;
+  const { h, doc, win, state, allLessons, openLesson } = ctx, tr = (t) => ctx.translator?.text(t) ?? t;
   const id = cur.id, saved = cur.draft?.original ?? lesson;
   const lessons = allLessons().map((l) => (l.id === id ? { ...saved, id } : l));
   const { members } = topicMembers(lessons.some((l) => l.id === id) ? lessons : [...lessons, { ...saved, id }], state.edges ?? [], id);
@@ -57,16 +58,30 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   const body = h("div", { class: "where-body" }); el.appendChild(body);
   const show = (i) => {
     if (el.hidden) return;
+    el.setAttribute("data-spot", miniSpot(lesson, i));
     const keys = hereKeys(lesson, i), here = new Set(poster.nodes.filter((n) => keys.has(n.key)).map((n) => n.key));
     const had = body.contains(doc.activeElement) ? doc.activeElement.getAttribute("data-key") : null;
     const pick = (n) => { // steht der Kasten auch in dieser Lektion, bleibt man in ihr
-      const k = n.lessons.includes(id) ? (lesson.steps ?? []).findIndex((st, j) => !st?.image && hereKeys(lesson, j).has(n.key)) : -1;
+      const k = n.lessons.includes(id) ? jumpIndex(lesson, n.key) : -1;
       if (k >= 0) goStep(k); else if (!n.missing) openLesson(n.lesson, { play: false, startAt: n.step });
     };
-    const svg = renderPoster(doc, { ...poster, missing: [] }, { here, onPick: pick, label: "Wo bin ich? Kleines Poster des Themas", max: 12 });
+    const svg = renderPoster(doc, { ...poster, missing: [] }, { here, onPick: pick, label: "Wo bin ich? Kleines Poster des Themas", max: 12, roving: true, tr });
     const first = poster.nodes.find((n) => here.has(n.key));
     body.replaceChildren(svg, h("p", { class: "where-here", text: first ? `Du bist hier: ${first.label}` : "Dieser Schritt steht nicht auf dem Poster." }));
-    if (had) body.querySelector(`[data-key="${win.CSS?.escape?.(had) ?? had.replace(/["\\]/g, "")}"]`)?.focus({ preventScroll: true });
+    const back = had ? body.querySelector(`[data-key="${win.CSS?.escape?.(had) ?? had.replace(/["\\]/g, "")}"]`) : null;
+    if (back) { for (const g of body.querySelectorAll(".poster-box")) g.setAttribute("tabindex", g === back ? "0" : "-1"); back.focus({ preventScroll: true }); }
   };
   return { el, show };
+}
+
+// Erster Schritt dieser Lektion (ohne Bilder und Abzweigungen), auf dem der Kasten steht
+export function jumpIndex(lesson, key) {
+  return (lesson.steps ?? []).findIndex((st, j) => !st?.image && !st?.branch && hereKeys(lesson, j).has(key));
+}
+// Wo die kleine Karte an der Tafel steht: oben rechts, sonst unten rechts, sonst gar nicht (sie verdeckt keine Kästen; Prüfung P4).
+// Sie ist bis ein Drittel der Tafel breit (Spalten 4 und 5) und eine Zeile hoch.
+export function miniSpot(lesson, i) {
+  let els = []; try { els = sceneOf(lesson, i).elements; } catch { return "top"; }
+  const hits = (row) => els.some((e) => e.type !== "group" && e.type !== "arrow" && Number.isFinite(e.col) && e.col + (e.colSpan ?? 1) - 1 >= GRID.cols - 2 && (e.row ?? 0) <= row && (e.row ?? 0) + (e.rowSpan ?? 1) - 1 >= row);
+  return !hits(0) ? "top" : !hits(GRID.rows - 1) ? "low" : "off";
 }

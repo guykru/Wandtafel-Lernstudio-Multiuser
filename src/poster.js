@@ -59,33 +59,42 @@ export function buildPoster(members) {
 }
 
 // Zeichnet das Poster. here: Schlüssel, die hell erscheinen («Du bist hier»). onPick(node) beim Klick oder Enter.
-export function renderPoster(doc, poster, { title = "", here = new Set(), onPick = null, label = "Wissensposter", print = false, max = 16 } = {}) {
+export function renderPoster(doc, poster, { title = "", here = new Set(), onPick = null, label = "Wissensposter", print = false, max = 16, roving = false, tr = (t) => t } = {}) {
   const P = POSTER, all = [...poster.nodes, ...poster.missing];
   const rows = all.reduce((m, n) => Math.max(m, n.row + 1), 1);
   const w = P.pad * 2 + P.cols * P.cellW, hgt = P.pad * 2 + (title ? P.head : 0) + rows * P.cellH;
   const el = (tag, attrs = {}) => { const n = doc.createElementNS(SVG_NS, tag); for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined) n.setAttribute(k, String(v)); return n; };
-  const svg = el("svg", { class: `poster${print ? " print" : ""}`, viewBox: `0 0 ${w} ${hgt}`, role: "group", "aria-label": label, xmlns: SVG_NS, translate: "no" });
+  const svg = el("svg", { class: `poster${print ? " print" : ""}`, viewBox: `0 0 ${w} ${hgt}`, role: "group", "aria-label": print ? label : tr(label), xmlns: SVG_NS, translate: "no", ...(print ? {} : { "data-ui-label": "" }) });
   if (print) svg.append(el("style", {}), el("rect", { x: 0, y: 0, width: w, height: hgt, fill: "#ffffff" }));
   if (print) svg.firstChild.textContent = ".poster-box rect{fill:#fff;stroke:#222;stroke-width:2}.poster-box.missing rect{stroke-dasharray:6 4;stroke:#888}.poster-box.here rect{stroke:#C2410C;stroke-width:3}.poster-link{stroke:#555;stroke-width:1.5}text{font-family:sans-serif;font-size:17px;fill:#222}.poster-title{font-size:22px;font-weight:600}";
   const top = P.pad + (title ? P.head : 0), at = (n) => [P.pad + n.col * P.cellW + (P.cellW - P.boxW) / 2, top + n.row * P.cellH + (P.cellH - P.boxH) / 2];
-  if (title) { const t = el("text", { x: P.pad, y: P.pad + 30, class: "poster-title" }); t.textContent = title; svg.appendChild(t); }
+  if (title) { const t = el("text", { x: P.pad, y: P.pad + 30, class: "poster-title" }); t.textContent = print ? title : tr(title); svg.appendChild(t); }
   const byKey = new Map(poster.nodes.map((n) => [n.key, n]));
   for (const [a, b] of poster.links) {
     const [x1, y1] = at(byKey.get(a)), [x2, y2] = at(byKey.get(b));
     svg.appendChild(el("line", { class: "poster-link", x1: x1 + P.boxW / 2, y1: y1 + P.boxH / 2, x2: x2 + P.boxW / 2, y2: y2 + P.boxH / 2, "aria-hidden": "true" }));
   }
+  // roving: nur ein Kasten ist ein Tab-Stopp, Pfeiltasten wechseln (die kleine Karte soll die Tab-Reihe nicht füllen; Prüfung P4)
+  const first = roving ? (all.find((n) => here.has(n.key)) ?? all[0])?.key : null, gs = [];
   for (const n of all) {
     const [x, y] = at(n), on = here.has(n.key);
-    const g = el("g", { class: `poster-box${n.missing ? " missing" : ""}${on ? " here" : ""}`, "data-key": n.key, ...(onPick && !print ? { tabindex: "0", role: "button" } : {}) });
-    g.setAttribute("aria-label", n.missing ? `${n.label} – noch keine Lektion` : on ? `${n.label} – du bist hier` : n.label);
+    const g = el("g", { class: `poster-box${n.missing ? " missing" : ""}${on ? " here" : ""}`, "data-key": n.key, ...(onPick && !print ? { tabindex: !roving || n.key === first ? "0" : "-1", role: "button" } : {}) });
+    g.setAttribute("aria-label", n.missing ? tr(`${n.label} – noch keine Lektion`) : on ? tr(`${n.label} – du bist hier`) : n.label);
     g.append(el("rect", { x, y, width: P.boxW, height: P.boxH, rx: 8 }));
     const t = el("text", { x: x + P.boxW / 2, y: y + P.boxH / 2 + 5, "text-anchor": "middle" }); t.textContent = n.label.length > max ? `${n.label.slice(0, max - 1).trimEnd()}…` : n.label;
     g.append(t);
     if (onPick && !print) {
       g.addEventListener("click", () => onPick(n));
-      g.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onPick(n); } });
+      g.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onPick(n); return; }
+        const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key], k = gs.indexOf(g);
+        if (!roving || !d) return;
+        ev.preventDefault(); ev.stopPropagation(); const to = gs[(k + d + gs.length) % gs.length];
+        for (const o of gs) o.setAttribute("tabindex", o === to ? "0" : "-1");
+        to.focus();
+      });
     }
-    svg.appendChild(g);
+    gs.push(g); svg.appendChild(g);
   }
   return svg;
 }

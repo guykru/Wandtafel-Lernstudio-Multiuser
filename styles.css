@@ -1320,6 +1320,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .where-mini svg.poster .poster-box rect { stroke-width: 3; }
 .where-here { margin: 2px 0 4px; color: var(--accent); }
 :root.focus-mode .where-mini { top: 4px; right: 4px; }
+@media (min-width: 601px) { .where-mini[data-spot="low"] { top: auto; bottom: 8px; } .where-mini[data-spot="off"], .boardwrap:has(> svg.board.inking) > .where-mini { display: none; } } /* auf der Tafel: verdeckt keine Kästen, stört beim Zeichnen nicht */
 @media not (min-width: 601px) { .where-mini { position: sticky; left: 0; width: auto; margin-top: 6px; } } /* schmal: unter der Tafel; klebt links, auch wenn die Tafel seitlich rollt */
 .playground { display: grid; gap: 10px; margin-top: 10px; }
 .playground[hidden] { display: none; }

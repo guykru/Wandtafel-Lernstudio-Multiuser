@@ -241,3 +241,115 @@ test("Paket 4: englische Oberfläche", () => {
   assert.ok(en("Host Pool – du bist hier"));
   assert.ok(en("Die Lektion ist voll (höchstens 16 Schritte). Eine weitere Tafel passt nicht mehr."));
 });
+
+// ---------- Prüfung P4: Befunde der unabhängigen Prüfung ----------
+test("Prüfung P4: Rechner kennt nur eigene Funktionen (kein __proto__, constructor); kaputte Regeln werfen nicht", () => {
+  for (const f of ["__proto__(1)", "constructor(1)", "tostring(1)", "hasownproperty(1)", "valueof(1)"]) assert.equal(compile(f, new Set()), null, f);
+  const raw = { inputs: [{ id: "a", label: "A", min: 0, max: 10 }], outputs: [{ id: "b", label: "B", expr: "__proto__(a)" }] };
+  assert.equal(cleanRules(raw), null);
+  assert.equal(cleanExtras({ play: { sig: "s", rules: raw } }).play, undefined);
+  const bad = { inputs: [{ id: "a", label: "A", min: 0, max: 10, step: 1, start: 1 }], outputs: [{ id: "b", label: "B", expr: "nix(a)" }], notes: [{ when: "nix(a)", text: "x" }] };
+  assert.doesNotThrow(() => evaluate(bad, {}));
+  assert.equal(evaluate(bad, {}).outputs[0].value, null);
+});
+
+test("Prüfung P4: Startwert der Regler rastet auf eine Stufe ein", () => {
+  const r = cleanRules({ inputs: [{ id: "a", label: "A", min: 0, max: 300, step: 10, start: 125 }, { id: "c", label: "C", min: 0, max: 7, step: 5, start: 7 }], outputs: [{ id: "b", label: "B", expr: "a" }] });
+  assert.equal(r.inputs[0].start, 130);
+  assert.equal(r.inputs[1].start, 5, "nicht über max");
+});
+
+test("Prüfung P4: ein Doppelklick auf «Weiter» nach einem Klick auf einen Kasten ruft Claude nicht und verschluckt nichts", async () => {
+  const app = await boot({ answers: [INSIDE("Host Pool")] });
+  await openLesson(app);
+  app.$('svg.board [data-el="b"]').dispatchEvent(new app.win.MouseEvent("click", { bubbles: true, detail: 1 }));
+  const next = app.$('[data-act="next"]');
+  next.dispatchEvent(new app.win.MouseEvent("click", { bubbles: true, detail: 1 }));
+  next.dispatchEvent(new app.win.MouseEvent("click", { bubbles: true, detail: 2 }));
+  next.dispatchEvent(new app.win.MouseEvent("dblclick", { bubbles: true }));
+  await tick(20);
+  assert.equal(app.sample.calls.length, 0);
+  assert.ok(!app.$("#draft-bar"));
+  assert.equal(app.$("h3.step-title").textContent, "Schritt 3");
+});
+
+test("Prüfung P4: im Zoom-Entwurf auf einem Originalschritt hineinzoomen beginnt dort neu (richtiger Weg und richtige Stelle)", async () => {
+  const app = await boot({ answers: [INSIDE("Host Pool"), INSIDE("Benutzer")] });
+  await openLesson(app);
+  app.$('[data-act="next"]').click();
+  await waitFor(() => app.$("h3.step-title").textContent === "Schritt 2");
+  app.$('svg.board [data-el="b"]').dispatchEvent(new app.win.MouseEvent("dblclick", { bubbles: true }));
+  await waitFor(() => app.$("#draft-bar .hand")?.textContent === "Hineingeschaut: Schritt 2 › Host Pool");
+  app.$$("#steps button")[0].click();
+  await waitFor(() => app.$("h3.step-title").textContent === "Schritt 1");
+  app.$('svg.board [data-el="a"]').dispatchEvent(new app.win.MouseEvent("dblclick", { bubbles: true }));
+  await waitFor(() => app.$("#draft-bar .hand")?.textContent === "Hineingeschaut: Schritt 1 › Benutzer");
+  assert.equal(app.$("h3.step-title").textContent, "Benutzer von innen");
+  assert.equal(app.$$("#steps button")[1].querySelector("b").textContent, "1a", "gleich nach Schritt 1");
+});
+
+test("Prüfung P4: «Wo bin ich?» ist ein Tab-Stopp, Pfeiltasten wechseln den Kasten; Sprung nie in eine Abzweigung", async () => {
+  const app = await boot({ more: true });
+  await openLesson(app);
+  const boxes = app.$$(".where-mini .poster-box");
+  assert.deepEqual(boxes.map((g) => g.getAttribute("tabindex")).filter((t) => t === "0").length, 1);
+  assert.equal(app.$('.where-mini .poster-box[tabindex="0"]').getAttribute("data-key"), "benutzer", "der erste helle Kasten");
+  app.$('.where-mini .poster-box[tabindex="0"]').focus();
+  app.doc.activeElement.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  assert.equal(app.doc.activeElement.getAttribute("data-key"), boxes[1].getAttribute("data-key"));
+  assert.equal(app.doc.activeElement.getAttribute("tabindex"), "0");
+  assert.equal(app.$$('.where-mini .poster-box[tabindex="0"]').length, 1);
+  const { jumpIndex } = await import("../src/poster-view.js");
+  const lesson = { ...sampleLesson(), steps: [{ ...sampleLesson().steps[0], scene: { elements: [{ type: "box", id: "x", col: 0, row: 0, label: "Rest" }] } }, { ...sampleLesson().steps[0], branch: { question: "q" } }, sampleLesson().steps[0]] };
+  assert.equal(jumpIndex(lesson, "host pool"), 2);
+});
+
+test("Prüfung P4: «Wo bin ich?» weicht Kästen oben rechts aus und verschwindet beim Zeichnen", async () => {
+  const { miniSpot } = await import("../src/poster-view.js");
+  const st = (els) => ({ steps: [{ title: "x", scene: { elements: els }, lines: [] }] });
+  assert.equal(miniSpot(st([{ type: "box", id: "a", col: 0, row: 0, label: "A" }]), 0), "top");
+  assert.equal(miniSpot(st([{ type: "box", id: "a", col: 5, row: 0, label: "A" }]), 0), "low");
+  assert.equal(miniSpot(st([{ type: "box", id: "a", col: 3, row: 0, colSpan: 2, label: "A" }]), 0), "low");
+  assert.equal(miniSpot(st([{ type: "box", id: "a", col: 5, row: 0, label: "A" }, { type: "box", id: "b", col: 4, row: 3, label: "B" }]), 0), "off");
+  assert.equal(miniSpot(st([{ type: "group", id: "g", col: 0, row: 0, colSpan: 6, rowSpan: 4, label: "G" }]), 0), "top", "Gruppenrahmen zählen nicht");
+  const app = await boot({ more: true });
+  await openLesson(app);
+  assert.equal(app.$(".where-mini").getAttribute("data-spot"), "top");
+  const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.where-mini\[data-spot="low"\] \{[^}]*bottom: 8px/);
+  assert.match(css, /\.where-mini\[data-spot="off"\][^{]*\{[^}]*display: none/);
+  assert.match(css, /\.boardwrap:has\(> svg\.board\.inking\) > \.where-mini[^{]*\{[^}]*display: none/);
+});
+
+test("Prüfung P4: englische Oberfläche übersetzt Poster, kleine Karte und Spielwiesen-Titel", async () => {
+  const app2 = await boot({ more: true, answers: [JSON.stringify({ ...RULES, title: "" })], extraDb: { "settings/main": { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05", uiLanguage: "en" } } });
+  await waitFor(() => app2.doc.documentElement.lang === "en" && app2.$('[data-act="poster"]')?.textContent === "As a poster");
+  app2.$('[data-act="poster"]').click();
+  await waitFor(() => app2.$("svg.poster .poster-title"));
+  await waitFor(() => /Knowledge poster: /.test(app2.$("svg.poster").getAttribute("aria-label")));
+  assert.match(app2.$("svg.poster .poster-title").textContent, /· 2 lessons$/);
+  assert.match(app2.$('svg.poster .poster-box.missing').getAttribute("aria-label"), / – no lesson yet$/);
+  await openLesson(app2);
+  await waitFor(() => app2.$(".where-mini svg")?.getAttribute("aria-label") === "Where am I? Small poster of the topic");
+  await waitFor(() => app2.$('.where-mini [data-key="benutzer"]')?.getAttribute("aria-label") === "Benutzer – you are here");
+  app2.$('[data-act="playground"]').click();
+  await waitFor(() => app2.$(".playground h3")?.textContent === "Slider playground");
+});
+
+test("Prüfung P4: kein zweiter Claude-Aufruf, wenn sich die Lektion während des Wartens neu aufbaut", async () => {
+  const app = await boot({ answers: [JSON.stringify(RULES)] });
+  await openLesson(app);
+  const { playBusy } = await import("../src/playground.js");
+  playBusy.add("l1");
+  app.$('[data-act="playground"]').click();
+  await tick(20);
+  assert.equal(app.sample.calls.length, 0, "läuft schon für diese Lektion");
+  playBusy.delete("l1");
+  const { zoomBusy } = await import("../src/zoom-in.js");
+  zoomBusy.add("l1");
+  app.$('svg.board [data-el="b"]').dispatchEvent(new app.win.MouseEvent("dblclick", { bubbles: true }));
+  await tick(20);
+  assert.equal(app.sample.calls.length, 0);
+  assert.match(app.$("#lesson-msg").textContent, /schon das Innere/);
+  zoomBusy.delete("l1");
+});

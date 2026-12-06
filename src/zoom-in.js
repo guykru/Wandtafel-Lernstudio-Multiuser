@@ -4,7 +4,7 @@
 import { ICON_NAMES, MAX_STEPS } from "./schema.js";
 import { flat } from "./explain.js";
 import { parseOther } from "./explain-other.js";
-import { branchAt, stepLabel } from "./branch-view.js";
+import { branchAt, stepLabel, originalIndex } from "./branch-view.js";
 
 export function buildZoomPrompt({ lesson, stepIndex, label, profile = "", language = "de", clear = false }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0];
@@ -38,41 +38,45 @@ export async function zoomIn(sample, { lesson, stepIndex, label, path, base, pro
 }
 
 let offZoom = null;
+export const zoomBusy = new Set(); // laufende Aufrufe je Lektion: auch nach einem Neuaufbau der Ansicht kein zweiter (Prüfung P4)
 // topicOf(id): Beschriftung eines Kastens oder Symbols des offenen Schritts. show(b, from): zeigt den Entwurf (previewBranch) auf der Lektion «from».
 export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, topicOf }) {
   const { h, sample, profile, languageOf, clearMode, messageOf, onLesson } = ctx;
+  const doc = ctx.doc ?? ctx.view?.ownerDocument;
+  if (offZoom) { offZoom.doc.removeEventListener("keydown", offZoom.fn); offZoom.doc.removeEventListener("dblclick", offZoom.dbl); offZoom.doc.removeEventListener("click", offZoom.second, true); offZoom = null; } // auch ohne Claude: die alte Lektion loslassen
   if (!sample) return null;
-  let busy = false;
   const zoom = async (label) => {
     const d = cur.draft;
-    if (busy) { say("Claude zeichnet schon das Innere. Einen Moment."); return; }
+    if (zoomBusy.has(cur.id)) { say("Claude zeichnet schon das Innere. Einen Moment."); return; }
     if (d && !d.zoom) { say("Häng die Antwort an der Tafel zuerst an oder verwirf sie."); return; }
-    const i = index(), from = d ? { ...cur, lesson: d.original, seen: d.originalSeen, draft: null } : cur; // im hineingezoomten Entwurf: tiefer, statt einen zweiten Entwurf zu stapeln
-    const { base, at } = d ? { base: d.base, at: d.at } : branchAt(lesson, i);
+    const i = index(), oi = d ? originalIndex(cur, i) : i, deeper = !!d && oi === null; // auf der hineingezoomten Tafel: tiefer; auf einem Originalschritt: dort neu (Prüfung P4)
+    const from = d ? { ...cur, lesson: d.original, seen: d.originalSeen, draft: null } : cur, src = d && !deeper ? d.original : lesson, si = deeper ? i : oi;
+    const { base, at } = deeper ? { base: d.base, at: d.at } : branchAt(src, si);
     if (lesson.steps[i]?.image) { say("In einem Bildschritt lässt sich nicht hineinzoomen."); return; }
     if (from.lesson.steps.length >= MAX_STEPS) { say(`Die Lektion ist voll (höchstens ${MAX_STEPS} Schritte). Eine weitere Tafel passt nicht mehr.`); return; }
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
-    const path = d?.zoom ? [...d.zoom, label] : [`${languageOf(lesson) === "en" ? "Step" : "Schritt"} ${stepLabel(lesson, base)}`, label];
-    busy = true; pause(); say(`Claude zeichnet das Innere von «${label}» …`);
+    const path = deeper ? [...d.zoom, label] : [`${languageOf(lesson) === "en" ? "Step" : "Schritt"} ${stepLabel(src, base)}`, label];
+    zoomBusy.add(cur.id); pause(); say(`Claude zeichnet das Innere von «${label}» …`);
     try {
-      const r = await zoomIn(sample, { lesson, stepIndex: i, label, path, base, profile: profile?.() ?? "", language: languageOf(lesson), clear: clearMode() });
+      const r = await zoomIn(sample, { lesson: src, stepIndex: si, label, path, base, profile: profile?.() ?? "", language: languageOf(lesson), clear: clearMode() });
       if (!onLesson(cur)) return;
       show({ at, base, steps: r.steps, question: r.question, other: true, zoom: path }, from);
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { busy = false; }
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { zoomBusy.delete(cur.id); }
   };
   // Doppelklick auf einen Kasten. Der erste Klick öffnet «Mehr zu …» und kann die Seite dorthin rollen: der zweite trifft dann etwas anderes.
-  // Darum zählt der Kasten des ersten Klicks, wenn der Doppelklick gleich danach kommt (irgendwo im Fenster).
+  // Darum zählt der Kasten des ersten Klicks, wenn der Doppelklick gleich danach kommt – aber nur, wenn sich die Tafel seither verschoben hat
+  // (sonst hat man wirklich anderswo doppelgeklickt, z. B. zweimal «Weiter»; Prüfung P4).
   let last = null;
-  svg.addEventListener("click", (ev) => { const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el"); last = id && ev.detail === 1 ? { id, at: Date.now() } : last; }, true);
+  const topOf = (id) => svg.querySelector(`[data-el="${id}"]`)?.getBoundingClientRect?.().top ?? 0;
+  const moved = () => !!last && Date.now() - last.at < 800 && Math.abs(topOf(last.id) - last.top) > 4;
+  svg.addEventListener("click", (ev) => { const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el"); last = id && ev.detail === 1 ? { id, at: Date.now(), top: topOf(id) } : last; }, true);
   const dbl = (ev) => {
-    const id = ev.target?.closest?.("[data-el]") && svg.contains(ev.target) ? ev.target.closest("[data-el]").getAttribute("data-el") : last && Date.now() - last.at < 800 ? last.id : null, t = id ? topicOf(id) : "";
+    const id = ev.target?.closest?.("[data-el]") && svg.contains(ev.target) ? ev.target.closest("[data-el]").getAttribute("data-el") : moved() ? last.id : null, t = id ? topicOf(id) : "";
     last = null; if (t) { ev.preventDefault(); zoom(t); }
   };
   // Der zweite Klick landet nach dem Rollen oft auf «Kurz erklären»: er darf dort nichts auslösen, er gehört zum Doppelklick
-  const second = (ev) => { if (ev.detail < 2 || !last || Date.now() - last.at > 800 || svg.contains(ev.target)) return; ev.preventDefault(); ev.stopPropagation(); dbl(ev); };
+  const second = (ev) => { if (ev.detail < 2 || svg.contains(ev.target) || !moved()) return; ev.preventDefault(); ev.stopPropagation(); dbl(ev); };
   // Escape im hineingezoomten Entwurf: herauszoomen (nicht in Feldern, Menüs und Dialogen)
-  const doc = ctx.doc ?? ctx.view?.ownerDocument;
-  if (offZoom) { offZoom.doc.removeEventListener("keydown", offZoom.fn); offZoom.doc.removeEventListener("dblclick", offZoom.dbl); offZoom.doc.removeEventListener("click", offZoom.second, true); }
   offZoom = doc ? { doc, fn: (ev) => {
     if (ev.key !== "Escape" || ev.defaultPrevented || !svg.isConnected || !ctx.state?.current?.draft?.zoom) return;
     if (ev.target?.closest?.("input, textarea, select, details[open], dialog, [role='dialog'], .ink-bar")) return;
