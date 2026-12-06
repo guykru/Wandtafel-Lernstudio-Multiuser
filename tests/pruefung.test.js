@@ -66,7 +66,7 @@ test("Sicherung einlesen scheitert mittendrin: Bilder schon geschriebener Lektio
   const doc = db.doc.bind(db);
   db.doc = (path) => { const d = doc(path); return path === "lessons/zwei" ? { ...d, async set() { throw { code: "unavailable" }; } } : d; };
   const { $, win } = await boot({ db, caps: { assets }, hash: "#profil" });
-  const data = "AQID"; // drei Bytes
+  const data = "iVBORw0KGgo="; // Anfang eines PNG
   pick(win, $("#backup-file"), fileOf(win, { app: "wandtafel-lernstudio", version: 2, lessons: [withImg("eins", "img1"), withImg("zwei", "img2")], images: [{ id: "img1", type: "image/png", data }, { id: "img2", type: "image/png", data }] })); await tick(200);
   assert.equal(assets.uploads.length, 2);
   const kept = db.data.get("lessons/eins").steps.at(-1).image.assetId;

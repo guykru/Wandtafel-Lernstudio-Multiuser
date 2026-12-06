@@ -73,7 +73,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   // Prüfung 5.12.2026 Abend (Klein): Satz zu queueText eindeutig («in queueText nur löschen»), rund 25 Bytes mehr (Grenze plus 3700).
   // Ideen-Paket 1 (6.12.2026, Entscheid Guy): Länge «story» (Geschichte) und die Regel zum Denkfehler, rund 1500 Bytes mehr (Grenze plus 5300).
   // Propaganda-Schutz (6.12.2026, Entscheid Guy): Ausschlussregeln, Warnzeichen, zwei unabhängige Belege, Protokoll, dazu die Dauerfreigabe (PR 186): rund 4400 Bytes mehr (Grenze plus 9800).
-  assert.ok(Buffer.byteLength(base) < 37207 + 9800 && base.length < 36823 + 9800, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Sicherheitsprüfung (6.12.2026): Seiten, die sich als Person oder App ausgeben, Selbstauskünfte, Abruf nur aus Suchergebnissen, settings tabu: rund 900 Bytes mehr (Grenze plus 10800).
+  assert.ok(Buffer.byteLength(base) < 37207 + 10800 && base.length < 36823 + 10800, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

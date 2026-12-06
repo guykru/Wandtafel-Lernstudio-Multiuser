@@ -336,7 +336,7 @@ export const cleanTerms = (list) => { const seen = new Set(), out = [];
   for (const t of arr(list)) { if (termProblem(t)) continue; const s = normTerm(t), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
   return out; };
 // Form der veralteten Stellen an der Lektion (die Prüfung gegen Schritte und Quellen macht verify.js beim Übernehmen).
-const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && plain(x.note).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000 && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 12)
+const cleanOutdatedShape = (v) => arr(v).slice(0, 200) /* Obergrenze vor der teuren Prüfung (Sicherheitsprüfung 12.2026) */.filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && plain(x.note).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000 && publicHttps(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 12)
   .map((x) => ({ step: x.step, find: plain(str(x.find)).trim().slice(0, 200), now: plain(str(x.now)).trim().slice(0, 200), note: plain(str(x.note)).trim().slice(0, 500), ...(typeof x.element === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.element) ? { element: x.element } : {}), url: x.url, ...(x.hidden === true ? { hidden: true } : {}) }));
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 // Auch auf ungeprüften Lektionen (Sicherung, Löschen): nur Kennungen, die cleanImage erlaubt (Sicherheit, Prüfung 7: kein "../../x?a=1")
@@ -345,10 +345,12 @@ export const imageAssetIds = (lesson) => [...new Set(arr(lesson?.steps).map((st)
 // Befehle eines Schritts (cmd, PowerShell, CLI …): wörtlich, getrennt vom gesprochenen Text.
 export const MAX_COMMANDS = 6;
 export const MAX_COMMAND_LENGTH = 4000;
+export const visibleCode = (t) => String(t ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029]|\p{Cf}/gu, "").trim();
 function cleanCommands(raw) {
   // Ein abgeschnittener Befehl wäre beim Kopieren falsch: überlange fallen ganz weg.
-  const list = arr(raw).filter((c) => isObj(c) && str(c.code).trim() && c.code.trim().length <= MAX_COMMAND_LENGTH).slice(0, MAX_COMMANDS)
-    .map((c) => ({ code: c.code.trim(), shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim().slice(0, 400) }));
+  // Unsichtbares (Steuerzeichen ausser Zeilenumbruch und Tabulator, Richtungs- und Null-Breite-Zeichen) fällt weg: kopiert wird genau, was man sieht (Sicherheitsprüfung 12.2026).
+  const list = arr(raw).slice(0, 200).filter(isObj).map((c) => ({ ...c, code: typeof c.code === "string" && c.code.length <= 5 * MAX_COMMAND_LENGTH ? visibleCode(c.code) : "" })).filter((c) => c.code && c.code.length <= MAX_COMMAND_LENGTH).slice(0, MAX_COMMANDS)
+    .map((c) => ({ code: c.code, shell: str(c.shell).trim().slice(0, 30), note: str(c.note).trim().slice(0, 400) }));
   return list.length ? { commands: list } : {};
 }
 
@@ -556,7 +558,7 @@ export function validateLesson(raw) {
     sourceType: ["claude", "document", "website", "research"].includes(r.sourceType) ? r.sourceType : "claude",
     // «nicht belegt» trägt keine Quellen. Gesperrte Adressen bleiben sichtbar, zählen aber nicht als Beleg (bei einer Website-Lektion ist die Seite selbst die Quelle).
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
-      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//i.test(s.url) && hostOf(s.url) ? s.url : "" /* auch HTTPS:// (Prüfung 5.12. Abend) */, blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
+      const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//i.test(s.url) && hostOf(s.url) && publicHttps(s.url) /* wie Belege: kein Benutzerteil, keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ ? s.url : "" /* auch HTTPS:// (Prüfung 5.12. Abend) */, blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
       return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: (!blocked || blockKind(url) === "own") /* eigene Sperrliste: die Art bleibt gespeichert, falls die Adresse wieder freigegeben wird; angezeigt wird sie nicht */ && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
     }),
@@ -574,7 +576,7 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && plain(x.title).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
+    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && plain(x.title).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && publicHttps(x.url) /* kein Benutzerteil (https://gut.ch@boese.ch), keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).

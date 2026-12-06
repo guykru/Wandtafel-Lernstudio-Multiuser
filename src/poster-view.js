@@ -122,7 +122,7 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
       h("button", { type: "button", class: "where-poster", "data-act": "where-poster", text: "Ganzes Thema als Poster", onclick: toPoster }), msg);
     if (el.isConnected) place(); else win.requestAnimationFrame?.(place); // erst eingehängt lässt sich messen
     // Fokus beim Wechsel des Schritts nicht verlieren: derselbe Eintrag, sonst der erste Nachbar, sonst «Ganzes Thema als Poster»
-    if (at) (body.querySelector(`[data-key="${win.CSS?.escape?.(had ?? "") ?? String(had).replace(/["\\]/g, "")}"]`) ?? body.querySelector(`[data-act="${had}"]`) ?? body.querySelector(".where-near button, .where-poster"))?.focus({ preventScroll: true });
+    if (at) (body.querySelector(`[data-key="${win.CSS?.escape?.(had ?? "") ?? String(had).replace(/["\\]/g, "")}"]`) ?? [...body.querySelectorAll("[data-act]")].find((n) => n.getAttribute("data-act") === had) ?? body.querySelector(".where-near button, .where-poster"))?.focus({ preventScroll: true });
   };
   // Die Liste ist höher als eine Zeile der Tafel: im Browser nachmessen und ausweichen (oben, unten, sonst unter der Tafel; Prüfung)
   const place = () => {
