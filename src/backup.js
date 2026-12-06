@@ -1,5 +1,6 @@
 // Bilder in der Sicherung: als Text (Base64) in die Datei und beim Einlesen zurück in den Bildspeicher der App.
 import { imageAssetIds } from "./schema.js";
+import { imageKind } from "./images.js";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_IMAGE = 20 * 1024 * 1024;
@@ -44,12 +45,13 @@ export async function restoreImages(dump, assets, known = {}) {
   if (!assets) return { dump, restored: 0, failed: usable.length, uploaded: [] };
   let have = new Set();
   try { have = new Set(((await assets.list())?.assets ?? []).map((a) => a.id)); } catch { /* dann wird alles neu hochgeladen */ }
-  const moved = new Map(); let failed = 0;
+  const moved = new Map(); let failed = 0, total = 0;
   const uploaded = [];
   for (const x of usable) {
     if (have.has(x.id) || moved.has(x.id)) continue;
     if (typeof known?.[x.id] === "string" && have.has(known[x.id])) { moved.set(x.id, known[x.id]); continue; }
-    try { const id = (await assets.upload(new Blob([fromBase64(x.data)], { type: x.type }))).id; moved.set(x.id, id); uploaded.push(id); } catch { failed++; }
+    // Nur echte Bilder der genannten Art, zusammen höchstens so viel, wie eine Sicherung trägt (Sicherheitsprüfung 12.2026)
+    try { const bytes = fromBase64(x.data), kind = imageKind(bytes); if (!kind || total + bytes.length > MAX_TOTAL) { failed++; continue; } total += bytes.length; const id = (await assets.upload(new Blob([bytes], { type: kind }))).id; moved.set(x.id, id); uploaded.push(id); } catch { failed++; }
   }
   if (!moved.size) return { dump, restored: 0, failed, uploaded: [] };
   const lessons = dump.lessons.map((l) => (l && Array.isArray(l.steps) && l.steps.some((st) => moved.has(st?.image?.assetId))

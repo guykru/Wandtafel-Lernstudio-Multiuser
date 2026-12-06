@@ -4,6 +4,20 @@ export const MAX_EDGE = 2000;
 export const MAX_BYTES = 20 * 1024 * 1024;
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 
+// Der Anfang der Datei muss zur genannten Art passen (Sicherheitsprüfung 12.2026): der Name oder die gemeldete Art allein genügt nicht.
+export function imageKind(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes ?? []), at = (i, ...v) => v.every((x, k) => b[i + k] === x);
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+  return "";
+}
+// Liefert die wirkliche Art ("" = kein Bild); null, wo sich nichts lesen lässt (alte Umgebung): dann gilt wie bisher die gemeldete Art.
+export async function realKind(blob) {
+  if (typeof blob?.slice !== "function" || typeof blob.arrayBuffer !== "function") return null;
+  try { return imageKind(await blob.slice(0, 12).arrayBuffer()); } catch { return ""; }
+}
+
 export function checkFiles(files, { maxCount, mediaTypes, maxInputBytes } = {}) {
   const maxBytes = Math.min(MAX_BYTES, Number.isFinite(maxInputBytes) && maxInputBytes > 0 ? maxInputBytes : MAX_BYTES);
   const allowed = Array.isArray(mediaTypes) && mediaTypes.length ? TYPES.filter((t) => mediaTypes.includes(t)) : TYPES;
@@ -30,7 +44,7 @@ export async function shrinkImage(file, doc = globalThis.document) {
   try {
     const bitmap = await globalThis.createImageBitmap(file);
     const t = targetSize(bitmap.width, bitmap.height);
-    if (!t.scaled) { bitmap.close?.(); return file; }
+    if (!t.scaled && file.type !== "image/jpeg") { bitmap.close?.(); return file; } // Fotos (JPEG) werden immer neu gezeichnet: Aufnahmeort und Gerätedaten (EXIF) bleiben so nicht im Bild (Sicherheitsprüfung 12.2026)
     const c = doc.createElement("canvas"); c.width = t.w; c.height = t.h;
     c.getContext("2d").drawImage(bitmap, 0, 0, t.w, t.h);
     bitmap.close?.();
@@ -42,6 +56,9 @@ export async function shrinkImage(file, doc = globalThis.document) {
 
 export async function uploadImage(assets, blob) {
   if (!assets) throw { code: "no_assets", message: "Bilder speichern ist hier nicht möglich." };
+  const kind = await realKind(blob);
+  if (kind === "") throw { code: "bad_image", message: "Diese Datei ist kein PNG-, JPEG- oder WebP-Bild." };
+  if (kind && kind !== blob.type) blob = new Blob([blob], { type: kind }); // ein echtes Bild mit falscher Endung behält seine wirkliche Art
   try {
     const r = await assets.upload(blob);
     return { assetId: r.id, url: r.url || "/_blob/" + r.id };

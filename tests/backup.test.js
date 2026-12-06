@@ -7,7 +7,7 @@ import { fakeDb, fakeAssets } from "./fakes.js";
 import { sampleLesson } from "./helpers.js";
 
 const withImage = (id, assetId) => { const l = { ...sampleLesson(), id }; l.steps = [...l.steps, { title: "Bild", image: { assetId, alt: "x", width: 10, height: 10, spots: [] }, lines: [{ text: "Ein Bild.", reveal: [] }] }]; return l; };
-const bytes = (n) => Uint8Array.from({ length: n }, (_, i) => (i * 7) % 256);
+const bytes = (n) => Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, ...Array.from({ length: n }, (_, i) => (i * 7) % 256)]); // beginnt wie ein echtes PNG
 
 test("toBase64 und fromBase64 sind verlustfrei, auch über Blockgrenzen", () => {
   for (const n of [0, 1, 2, 3, 50000]) assert.deepEqual([...fromBase64(toBase64(bytes(n).buffer))], [...bytes(n)]);
@@ -40,15 +40,15 @@ test("restoreImages: ein Bild, das es in der App noch gibt, wird nicht doppelt h
 });
 test("restoreImages: unbrauchbare Einträge und Bilder ohne Lektion werden übergangen, ein Fehler beim Hochladen gezählt", async () => {
   const assets = fakeAssets(); assets.upload = async () => { throw new Error("voll"); };
-  const r = await restoreImages({ lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "image/png", data: toBase64(bytes(4).buffer) }, { id: "frei", type: "image/png", data: "AAAA" }, { id: "x", type: "text/html", data: "AAAA" }, "kaputt"] }, assets);
+  const r = await restoreImages({ lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "image/png", data: toBase64(bytes(4).buffer) }, { id: "frei", type: "image/png", data: "iVBORw0KGgo=" }, { id: "x", type: "text/html", data: "iVBORw0KGgo=" }, "kaputt"] }, assets);
   assert.equal(r.failed, 1);
-  const none = await restoreImages({ lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "text/html", data: "AAAA" }] }, fakeAssets());
+  const none = await restoreImages({ lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "text/html", data: "iVBORw0KGgo=" }] }, fakeAssets());
   assert.equal(none.restored, 0);
 });
 test("restoreImages: ohne Bilder in der Datei oder ohne Bildspeicher bleibt alles, wie es ist", async () => {
   const dump = { lessons: [withImage("a", "old1")] };
   assert.equal((await restoreImages(dump, fakeAssets())).dump, dump);
-  const withPics = { lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "image/png", data: "AAAA" }] };
+  const withPics = { lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "image/png", data: "iVBORw0KGgo=" }] };
   const r = await restoreImages(withPics, null);
   assert.equal(r.failed, 1);
 });
@@ -122,9 +122,9 @@ test("collectImages: über der Gesamtgrenze kommen weitere Bilder nicht mehr in 
   assert.equal(r.images.length, 1); assert.equal(r.tooBig, 1); assert.equal(r.missing, 0); // Prüfung 12: «zu gross», nicht «nicht lesbar»
 });
 test("restoreImages: kaputte Lektionsliste wirft nicht; hochgeladene Kennungen werden gemeldet", async () => {
-  assert.equal((await restoreImages({ lessons: "x", images: [{ id: "a", type: "image/png", data: "AAAA" }] }, fakeAssets())).restored, 0);
+  assert.equal((await restoreImages({ lessons: "x", images: [{ id: "a", type: "image/png", data: "iVBORw0KGgo=" }] }, fakeAssets())).restored, 0);
   const assets = fakeAssets();
-  const r = await restoreImages({ lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "image/png", data: "AAAA" }] }, assets);
+  const r = await restoreImages({ lessons: [withImage("a", "old1")], images: [{ id: "old1", type: "image/png", data: "iVBORw0KGgo=" }] }, assets);
   assert.deepEqual(r.uploaded, [assets.uploads[0].id]);
 });
 test("importAll: Warteschlange aus der Datei ist begrenzt und geprüft (Adresse, Text nur bei PDF, Prüfauftrag nur mit Lektion)", async () => {
@@ -138,7 +138,7 @@ test("importAll: Warteschlange aus der Datei ist begrenzt und geprüft (Adresse,
 });
 test("restoreImages: ein Bild, das bei einem früheren Einlesen schon hochgeladen wurde, wird wiederverwendet statt nochmals hochgeladen", async () => {
   const assets = fakeAssets(); assets.list = async () => ({ assets: [{ id: "neu1" }], usage: {} });
-  const dump = { lessons: [withImage("a", "old1"), withImage("b", "old2")], images: [{ id: "old1", type: "image/png", data: "AAAA" }, { id: "old2", type: "image/png", data: "AAAA" }] };
+  const dump = { lessons: [withImage("a", "old1"), withImage("b", "old2")], images: [{ id: "old1", type: "image/png", data: "iVBORw0KGgo=" }, { id: "old2", type: "image/png", data: "iVBORw0KGgo=" }] };
   const r = await restoreImages(dump, assets, { old1: "neu1", old2: "gibtsnichtmehr" });
   assert.equal(assets.uploads.length, 1, "nur old2 wird hochgeladen");
   assert.equal(r.dump.lessons[0].steps.at(-1).image.assetId, "neu1");
