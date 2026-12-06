@@ -294,7 +294,7 @@ export async function showSettings(ctx) {
     backupMsg.append(" ", yes, " ", h("button", { type: "button", "data-act": "import-no", text: "Abbrechen", onclick: () => end(false) }));
     yes.focus?.();
   });
-  const backupFile = h("input", { id: "backup-file", type: "file", accept: "application/json,.json", "aria-label": "Sicherungsdatei auswählen" });
+  const backupFile = h("input", { id: "backup-file", class: "sr-only", type: "file", accept: "application/json,.json", "aria-label": "Sicherung einlesen: Datei auswählen" });
   backupFile.addEventListener("change", async () => {
     band("import-band", []); // ein Hinweis vom letzten Einlesen gilt nicht mehr
     const file = backupFile.files?.[0];
@@ -365,7 +365,7 @@ export async function showSettings(ctx) {
   if (store.ready) {
     extra.appendChild(h("h3", { text: "Sicherung" }));
     extra.appendChild(h("p", { class: "meta", text: "Eine Datei mit allem: Lektionen und eigene Bilder, Notizen und eigene Karten, Wandtafel, Fortschritt, offene Warteschlange, Tipps und Einstellungen." }));
-    extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filepick" }, "Sicherung einlesen: ", backupFile)));
+    extra.appendChild(h("div", { class: "controls" }, backupSave, h("label", { class: "filebtn" }, "Sicherung einlesen", backupFile)));
     extra.appendChild(backupMsg);
   }
   extra.appendChild(h("h3", { text: "App aktualisieren" }));

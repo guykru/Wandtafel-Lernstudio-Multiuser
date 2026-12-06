@@ -13,6 +13,10 @@ Guy verstand die kleine Karte nicht: bis 24 Begriffe des Themas im Raster, Namen
 - `openLesson` hat die Option `keep` (fehlt die Lektion, bleibt die offene).
 - Unabhängige Prüfung (Opus): 4 Befunde (2 mittel, 2 klein), alle mit Test behoben. Im Chrome gemessen: 5 Designs, 1280 und 390 px.
 
+## Sicherung: «Sicherung einlesen» als Knopf (6.12.2026, PR 184)
+
+Wunsch Guy: Das Dateifeld des Browsers («Datei auswählen / Keine Datei ausgewählt») passte nicht zum Rest. «Sicherung einlesen» ist jetzt ein Knopf neben «Sicherung herunterladen», gleich hoch und gleich gestaltet in allen fünf Designs. Das Dateifeld liegt unsichtbar im Knopf (`label.filebtn`, `#backup-file` mit `sr-only`): Klick öffnet die Dateiwahl, per Tastatur erreicht Tab das Feld, die Leertaste öffnet die Wahl, der Fokusring erscheint am Knopf. Test: `tests/sicherung-knopf.test.js`.
+
 ## Sechste unabhängige Prüfung vom 6.12.2026: Befunde behoben, optimiert (6.12.2026, PR 182)
 
 Fünf unabhängige Prüfer (Fable 5.2) über die Neuerungen von PR 166 bis 181; Darstellung im Chrome gemessen (5 Designs, 1280 und 390 px, Touch, ruhige Modi). 51 Befunde: 4 hoch, 20 mittel, 27 klein. Unabhängige Nachprüfung (Opus): 9 Nachbefunde, 8 behoben. Das Diktat wurde erstmals gegen den veröffentlichten Vertrag der Plattform geprüft (Zustände `idle`, `starting`, `listening`, `finishing`; ein Grund nur bei `idle`; kein Ende wegen Stille; Start nur aus Klick oder Taste; die Claude-Stimme lehnt mit `busy` ab, solange diktiert wird). `fakeDictation` in `tests/fakes.js` folgt jetzt diesem Vertrag.
