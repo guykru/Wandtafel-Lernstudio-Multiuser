@@ -88,18 +88,20 @@ export function cleanExtras(raw) {
   const quiz = cleanQuiz(r.quiz);
   const incident = cleanIncident(r.incident);
   const drill = cleanDrill(r.drill);
-  return { notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
+  const moments = cleanMoments(r.moments);
+  return { ...(moments.length ? { moments } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
   const a = cleanExtras(mine), b = cleanExtras(theirs);
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
+    moments: [...(a.moments ?? []), ...(b.moments ?? []).filter((m) => !(a.moments ?? []).some((x) => x.id === m.id || momentKey(x) === momentKey(m)))].sort((x, y) => y.at.localeCompare(x.at)),
     quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig,
     // Übungsstand je Schritt zusammenführen: der eigene geht vor
     drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
-export const isEmpty = (x) => !x || (!x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
+export const isEmpty = (x) => !x || (!x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
@@ -165,3 +167,33 @@ export const restoreHidden = (extras, baseCards) => {
   const x = cleanExtras(extras), back = new Set(restorable(x, baseCards)), base = new Set(arr(baseCards).map(cardKey));
   return { ...x, hidden: x.hidden.filter((k) => !back.has(k) && base.has(k)) };
 };
+
+// «Moment merken» (Idee 7): ein Satz einer Lektion, den man wiederfinden will. sig: Fingerabdruck des Schritts (stepSig), damit der Moment nach «Neu erzeugen» seinen Schritt wiederfindet.
+export const MAX_MOMENTS = 60;
+const momentKey = (m) => `${m.step}\u0000${m.line}\u0000${m.text}`;
+function cleanMoments(raw) {
+  const seen = new Set();
+  return arr(raw).filter((m) => isObj(m) && str(m.text).trim() && Number.isInteger(m.step) && m.step >= 0).map((m, i) => ({
+    id: /^[A-Za-z0-9_-]{1,40}$/.test(str(m.id)) ? m.id : `m${i}`,
+    step: m.step, line: Number.isInteger(m.line) && m.line >= 0 ? m.line : 0,
+    text: m.text.trim().slice(0, 600), stepTitle: str(m.stepTitle).trim().slice(0, 200), sig: str(m.sig).slice(0, 40),
+    at: Number.isFinite(Date.parse(str(m.at))) ? new Date(m.at).toISOString() : "",
+  })).filter((m) => { const k = momentKey(m); if (seen.has(k) || seen.has(m.id)) return false; seen.add(k); seen.add(m.id); return true; }).slice(0, MAX_MOMENTS);
+}
+// Neuer Moment vorne; derselbe Satz ein zweites Mal ändert nichts (added: false).
+export function addMoment(extras, m, now = new Date()) {
+  const x = cleanExtras(extras), have = x.moments ?? [];
+  const fresh = cleanMoments([{ ...m, id: `m${now.getTime().toString(36)}${have.length.toString(36)}`, at: now.toISOString() }])[0];
+  if (!fresh) return { extras: x, added: false };
+  if (have.some((o) => momentKey(o) === momentKey(fresh))) return { extras: x, added: false };
+  return { extras: cleanExtras({ ...x, moments: [fresh, ...have] }), added: true };
+}
+export const removeMoment = (extras, id) => { const x = cleanExtras(extras); return cleanExtras({ ...x, moments: (x.moments ?? []).filter((m) => m.id !== id) }); };
+// Wo steht der Moment heute? Derselbe Schritt (Fingerabdruck) an seiner oder an anderer Stelle; sonst null.
+export function momentStep(lesson, m) {
+  const n = lesson?.steps?.length ?? 0;
+  if (!m.sig) return m.step < n ? m.step : null;
+  if (m.step < n && stepSig(lesson, m.step) === m.sig) return m.step;
+  for (let i = 0; i < n; i++) if (stepSig(lesson, i) === m.sig) return i;
+  return null;
+}
