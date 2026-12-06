@@ -75,9 +75,10 @@ test("P6 D15: Höchstlängen stehen im Auftrag; ein zu langer Wert für ein begr
   assert.equal(r.lesson.steps[0].lines[0].anim.sub, "wird geleert");
   const key = Object.entries(inputOf(m.log[0])).find(([, v]) => v === "draining")[0];
   assert.match(m.log[0], new RegExp(`Höchstlängen[^\\n]*\\b${key}: 30\\b`));
-  // bleibt es zu lang, scheitert die Übersetzung, statt mitten im Wort abzuschneiden
+  // bleibt es auch im zweiten Versuch zu lang, wird an einer Wortgrenze gekürzt statt mitten im Wort (Nachprüfung 6: die Lektion scheitert daran nicht mehr)
   const always = model((o) => JSON.stringify({ t: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === "draining" ? LONGER : de(v)])) }));
-  await assert.rejects(translateLesson(always, src(), "de"), failed);
+  const cut = await translateLesson(always, src(), "de");
+  assert.equal(always.log.length, 2); assert.equal(cut.lesson.steps[0].lines[0].anim.sub, "wird geleert, keine neuen…");
   assert.doesNotMatch(buildTranslatePrompt(["a", "b"], "de", "en"), /Höchstlängen/);
 });
 

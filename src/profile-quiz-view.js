@@ -78,9 +78,11 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
         : { profile: p || (made.profile ? "" : oneLine(s.profile)), interests: i || (made.interests ? "" : oneLine(s.interests)) };
       next.profileOn = on.checked;
       const patch = {}; for (const [k, v] of Object.entries(next)) if (v !== (k === "profileOn" ? s[k] : String(s[k] ?? ""))) patch[k] = v; // nur Geändertes
+      if (closed) { busy = false; return; } // inzwischen abgebrochen: nichts mehr speichern
+      saving = true;
       try { await save({ ...patch, profileQuiz: JSON.stringify(a), profileAsk: false }); }
-      catch (e) { busy = false; lock(false); err.textContent = messageOf?.(e) ?? "Speichern ist fehlgeschlagen."; return; }
-      close(true);
+      catch (e) { saving = false; busy = false; lock(false); err.textContent = messageOf?.(e) ?? "Speichern ist fehlgeschlagen."; return; }
+      saving = false; close(true);
     };
     foot.replaceChildren(btn("Verwerfen", "pq-discard", () => { Promise.resolve(save({ profileAsk: false })).catch(() => {}); close(false); }), h("span", { class: "grow" }),
       btn("Zum Bisherigen ergänzen", "pq-add", () => done(true)), btn("In Einstellungen übernehmen", "pq-take", () => done(false), true));
@@ -106,11 +108,12 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
   const end = () => { layer.remove(); doc.removeEventListener("keydown", keys, true); win?.removeEventListener("hashchange", gone); };
   const gone = () => end(); // Ansicht gewechselt: die alte Ansicht nicht mehr neu zeichnen
   // Fokus zuerst zurück auf den Knopf, dann onClose: verschwindet dabei die Einladung, setzt die Wandtafel den Fokus weiter (refreshExtras)
-  function close(saved) { end(); (back?.isConnected ? back : doc.querySelector('[data-act="profile-quiz"]'))?.focus?.({ preventScroll: true }); onClose?.(saved); }
+  let closed = false, saving = false; // schliesst genau einmal; während geschrieben wird, bricht Escape nicht mehr ab (Nachprüfung 6)
+  function close(saved) { if (closed) return; closed = true; end(); (back?.isConnected ? back : doc.querySelector('[data-act="profile-quiz"]'))?.focus?.({ preventScroll: true }); onClose?.(saved); }
   function keys(ev) {
     if (!layer.isConnected) return;
     ev.stopPropagation(); // nichts dahinter (Lektion, Schnellsuche, Tasten der Wiedergabe) bekommt die Taste
-    if (ev.key === "Escape") { ev.preventDefault(); close(false); return; }
+    if (ev.key === "Escape") { ev.preventDefault(); if (!saving) close(false); return; }
     if ((ev.metaKey || ev.ctrlKey) && (ev.key === "k" || ev.key === "K")) { ev.preventDefault(); return; }
     if (!PICK_KEYS(ev)) return;
     const f = [...layer.querySelectorAll("button:not([disabled]), input, textarea")].filter((n) => !(n.type === "radio" && !n.checked && layer.querySelector(`input[name="${n.name}"]:checked`)));

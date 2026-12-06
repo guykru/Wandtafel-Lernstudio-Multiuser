@@ -70,13 +70,14 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       mic.textContent = st === "listening" && mine ? "Stopp" : "Mikrofon";
       mic.hidden = !dictation.available;
       if (reason === "not_granted") say("Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.");
-    } }); };
-  claim();
+    } }); if (dictation.listening) mic.textContent = "Stopp"; };
+  // Beim Neuaufbau derselben Lektion bleibt das Diktat bei den Sprachbefehlen, wenn sie zuhören (Nachprüfung 6)
+  if (!(cur.listening && dictation.active && !dictation.stopping)) claim();
   // Hört gerade ein anderes Ziel zu (Sprachbefehle, «Tafel erklären»), übernimmt das Fragefeld, statt das Diktat zu beenden (Prüfung 6)
   mic.addEventListener("click", () => {
     if (dictation.active && mine) { dictation.stop(); return; }
     pause(); cur.hushAnswer?.(); claim();
-    if (dictation.listening) mic.textContent = "Stopp"; else dictation.start();
+    if (!dictation.listening) dictation.start();
   });
   askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
   const askRow = h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() }));

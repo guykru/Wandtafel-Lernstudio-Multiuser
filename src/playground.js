@@ -134,7 +134,7 @@ export function playPart(ctx, cur, lesson, { say, opened }) {
     playBusy.add(cur.id); say("Claude baut die Spielwiese …");
     try {
       const r = await makeRules(sample, { lesson: cur.draft?.original ?? lesson, language: lang, clear: clearMode() });
-      if (ctx.allLessons && !ctx.allLessons().some((l) => l.id === cur.id)) return; // inzwischen gelöscht: nichts mehr für sie speichern
+      if (ctx.allLessons && !ctx.allLessons().some((l) => l.id === cur.id)) { const v = livePlay?.id === cur.id ? livePlay : me; if (onLesson(v.cur)) v.say(""); return; } // inzwischen gelöscht: nichts mehr für sie speichern, die Meldung «Claude baut …» räumen
       await changeExtras(cur.id, (x) => ({ ...x, play: { sig, ...r } }));
       const v = livePlay?.id === cur.id ? livePlay : me; // die Ansicht wurde inzwischen neu aufgebaut: dort zeigen und melden
       if (!onLesson(v.cur)) return;

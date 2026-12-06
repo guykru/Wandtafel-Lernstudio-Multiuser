@@ -63,13 +63,15 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
   const input = h("textarea", { id: "explain-board-input", rows: "3", maxlength: "2000", "aria-label": "Deine Erklärung", placeholder: "Erkläre den Schritt in deinen Worten: was läuft wohin, und wozu? …" });
   const mic = h("button", { type: "button", "data-act": "explain-board-mic", text: "Mikrofon" });
   mic.hidden = !dictation?.available;
+  let owner = 0; const mineNow = () => owner !== 0 && owner === take; // das Diktat schreibt gerade in dieses Feld
   mic.addEventListener("click", () => {
-    if (dictation.listening) { dictation.stop(); return; }
+    if (dictation.listening && mineNow()) { dictation.stop(); return; } // hört ein anderes Ziel zu (Sprachbefehle, Fragefeld), übernimmt dieses Feld (Nachprüfung 6)
     // Das Diktat schreibt in dieses Feld, bis ein anderes Mikrofon es wieder für sich nimmt.
     // «Fertig» löst das Ziel (take): der Schlusstext, den das Diktat nach dem Stoppen noch liefert, wirft die Auswertung nicht weg (Prüfung 5 vom 6.12.2026).
     const mine = ++take;
-    setDictTarget?.({ text: (t) => { if (mine !== take) return; input.value = t; done = false; feedback = null; update(); }, state: (st) => { mic.textContent = st === "listening" ? "Stopp" : "Mikrofon"; mic.hidden = !dictation.available; } });
-    pause(); dictation.start();
+    owner = mine;
+    setDictTarget?.({ text: (t) => { if (mine !== take) return; input.value = t; done = false; feedback = null; update(); }, state: (st, reason) => { if (reason === "taken") { if (owner === mine) owner = 0; mic.textContent = "Mikrofon"; return; } mic.textContent = st === "listening" ? "Stopp" : "Mikrofon"; mic.hidden = !dictation.available; } });
+    pause(); if (dictation.listening) mic.textContent = "Stopp"; else dictation.start();
   });
   input.addEventListener("input", () => { done = false; feedback = null; update(); });
   const pick = (i) => {

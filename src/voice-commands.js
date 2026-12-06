@@ -42,7 +42,7 @@ export function parseCommand(text) {
 export function commandsPart(ctx, cur, { acts, speaking, say }) {
   const { h, dictation, setDictTarget, state } = ctx;
   if (!dictation?.available || state.settings?.voiceCommands !== true) return null;
-  let on = false, lastBusy = 0, lastMiss = 0, tainted = false, skipIdle = false, greeted = false;
+  let on = false, lastBusy = 0, lastMiss = 0, tainted = false, greeted = false;
   // Schmal: ein Mikrofon-Zeichen; der Name bleibt «Hören», den Zustand sagt aria-pressed (die Bedienleiste hat keinen Platz für ein weiteres Wort)
   const button = h("button", { type: "button", "data-act": "listen", "aria-pressed": "false", title: "Sprachbefehle: weiter, zurück, nochmal, stopp, langsamer, schneller, anders erklären, merken, «Was ist …?» (Taste H)" }, h("span", { class: "sr-only", text: "Hören" }));
   const NS = "http://www.w3.org/2000/svg", doc = button.ownerDocument, mk = (t, a) => { const e = doc.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
@@ -83,9 +83,8 @@ export function commandsPart(ctx, cur, { acts, speaking, say }) {
       run(cmd, heard.slice(0, 60));
     },
     state: (st, reason) => {
-      if (reason === "taken") { on = false; show(false); if (button.isConnected) cur.listening = false; return; } // ein anderes Mikrofon hat übernommen (nicht: der Neuaufbau derselben Lektion)
+      if (reason === "taken") { on = false; show(false); cur.listening = false; return; } // ein anderes Mikrofon hat übernommen (beim Neuaufbau derselben Lektion setzt der neue Knopf es gleich wieder)
       if (st !== "idle") { show(st === "listening" && on); if (st === "listening" && on) greet(); return; } // «starting» und «finishing» sind kein Ende
-      if (skipIdle) { skipIdle = false; return; } // das Ende der vorigen Sitzung (aus und gleich wieder ein)
       show(false); if (!on) return;
       if (reason === "not_granted") { hide("Das Mikrofon wurde nicht erlaubt. Die Knöpfe gehen weiterhin."); return; }
       if (reason === "unavailable") { hide("Das Mikrofon ist hier nicht verfügbar. Die Knöpfe gehen weiterhin."); return; }
@@ -95,13 +94,13 @@ export function commandsPart(ctx, cur, { acts, speaking, say }) {
   function off() { on = false; cur.listening = false; show(false); }
   const start = () => {
     if (!dictation.available) { hide("Das Mikrofon wurde nicht erlaubt. Die Knöpfe gehen weiterhin."); return; }
-    on = true; cur.listening = true; greeted = false; tainted = false; skipIdle = !!dictation.stopping; setDictTarget?.(target);
+    on = true; cur.listening = true; greeted = false; tainted = false; setDictTarget?.(target); // das Ende einer vorigen Sitzung (aus und gleich wieder ein) hält ask.js zurück
     if (dictation.listening) { show(true); greet(); } else dictation.start(); // hört schon (z. B. das Fragefeld): übernehmen statt nochmals starten; sonst kommt «Hört zu» mit dem Zustand
   };
   function stop() { off(); if (dictation.active ?? dictation.listening) dictation.stop(); }
   const toggle = () => { if (on) { stop(); say("Hört nicht mehr zu."); } else start(); }; // direkt aus Klick oder Taste: nichts vorher abwarten
   button.addEventListener("click", toggle);
   // Neuaufbau der Lektion (Antwort an der Tafel, anders erklärt, Abgleich): hörte sie zu, hört sie weiter
-  if (cur.listening && (dictation.active ?? dictation.listening) && !dictation.stopping) { on = true; greeted = true; setDictTarget?.(target); show(!!dictation.listening); } else cur.listening = false;
+  if (cur.listening && (dictation.active ?? dictation.listening) && !dictation.stopping) { on = true; greeted = true; setDictTarget?.(target); cur.listening = true; show(!!dictation.listening); } else cur.listening = false;
   return { button, toggle };
 }

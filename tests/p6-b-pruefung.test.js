@@ -138,9 +138,8 @@ test("P6-B2 Hineinzoomen: Escape beim Zeichnen beendet das Zeichnen und behält 
   assert.ok(app.$("svg.board").classList.contains("inking"));
   app.doc.activeElement.blur();
   esc(app);
-  await tick(40);
+  await waitFor(() => !app.$("svg.board").classList.contains("inking"));
   assert.ok(app.$("#draft-bar"), "die Tafel bleibt");
-  assert.ok(!app.$("svg.board").classList.contains("inking"), "das Zeichnen endet");
   assert.ok(app.doc.activeElement !== app.doc.body, "Fokus nicht verloren");
   esc(app);
   await waitFor(() => !app.$("#draft-bar"));

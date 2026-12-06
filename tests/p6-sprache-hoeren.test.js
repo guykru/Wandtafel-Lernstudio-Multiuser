@@ -45,7 +45,8 @@ test("P6 D1: beendet der Betrachter das Mikrofon über die Plattform, startet di
   const app = await boot();
   app.press(app.btn());
   await waitFor(() => app.dict.state() === "listening");
-  await app.dict.end("viewer_stopped"); await tick(30);
+  await app.dict.end("viewer_stopped");
+  await waitFor(() => app.btn().getAttribute("aria-pressed") === "false" && /Hört nicht mehr zu/.test(app.msg()));
   assert.equal(app.dict.started, 1);
   assert.equal(app.dict.state(), "idle");
   assert.equal(app.btn().getAttribute("aria-pressed"), "false");
@@ -55,7 +56,7 @@ test("P6 D3: Lektion verlassen, während das Mikrofon noch öffnet: es wird been
   const app = await boot();
   app.press(app.btn());
   app.win.location.hash = "#karte";
-  await tick(40);
+  await waitFor(() => app.dict.stopped >= 1 && app.dict.state() === "idle");
   assert.equal(app.dict.state(), "idle");
   assert.ok(app.dict.stopped >= 1);
 });
@@ -66,9 +67,8 @@ test("P6 D4: aus und gleich wieder ein (noch in «finishing»): es hört zu, der
   app.press(app.btn());
   await waitFor(() => dict.state() === "listening");
   app.press(app.btn()); await tick(2); app.press(app.btn());
-  await tick(90);
+  await waitFor(() => dict.log.at(-1) === "listening" && dict.log.includes("idle:stopped") && app.btn().getAttribute("aria-pressed") === "true");
   assert.equal(dict.state(), "listening");
-  assert.equal(app.btn().getAttribute("aria-pressed"), "true");
   dict.hear("weiter");
   await waitFor(() => app.step() === "Schritt 2");
 });
@@ -123,8 +123,8 @@ test("P6 D7: «Mikrofon» übernimmt von «Hören», statt das Diktat zu beenden
   app.dict.hear("weiter bitte nicht");
   assert.equal(app.$("#ask-input").value, "weiter bitte nicht");
   assert.equal(app.step(), "Schritt 1");
-  app.press(app.$('[data-act="mic"]')); await tick(20);
-  assert.equal(app.dict.state(), "idle");
+  app.press(app.$('[data-act="mic"]'));
+  await waitFor(() => app.dict.state() === "idle");
 });
 
 test("P6 D8/D9: ohne Erlaubnis verschwindet der Knopf, der Fokus geht zu «Wiedergabe»; «Hört zu» erst beim Zuhören", async () => {
@@ -136,7 +136,7 @@ test("P6 D8/D9: ohne Erlaubnis verschwindet der Knopf, der Fokus geht zu «Wiede
   const said = [];
   const no = await boot({ dict: fakeDictation("dismissed") });
   new no.win.MutationObserver(() => said.push(no.msg())).observe(no.$("#lesson-msg"), { childList: true, characterData: true, subtree: true });
-  no.press(no.btn()); await tick(30);
+  no.press(no.btn()); await waitFor(() => no.dict.log.includes("idle:dismissed") && said.length > 0);
   assert.ok(!said.some((s) => /Hört zu\./.test(s)), said.join(" | "));
   assert.equal(no.btn().getAttribute("aria-pressed"), "false");
   assert.equal(no.dict.started, 1);
@@ -175,11 +175,11 @@ test("P6 D10: Befehle mit Auslassungspunkten, Strichen, «okay», «noch einmal�
 test("P6 D11: scheitert der Start, kommt «idle» genau einmal an; ohne Zustandsmeldung der Plattform meldet es die App", async () => {
   const got = [];
   const d = createDictation(fakeDictation("dismissed"), { onState: (s, r) => got.push(`${s}:${r ?? ""}`) });
-  d.start(); await tick(10);
+  d.start(); await waitFor(() => got.some((g) => g.startsWith("idle")));
   assert.deepEqual(got, ["starting:", "idle:dismissed"]);
   const got2 = [];
   const d2 = createDictation(fakeDictation(null, { strict: true }), { onState: (s, r) => got2.push(`${s}:${r ?? ""}`) });
-  d2.start(); await tick(10);
+  d2.start(); await waitFor(() => got2.length > 0);
   assert.deepEqual(got2, ["idle:no_gesture"]);
   assert.equal(d2.active, false);
 });
