@@ -59,7 +59,7 @@ export function routeScene(route, lessons, tr = (t) => t) {
   return { elements: els };
 }
 export function cleanRoutes(raw) {
-  return (Array.isArray(raw) ? raw : []).filter((r) => r && /^[A-Za-z0-9_-]{1,40}$/.test(String(r.id)) && Array.isArray(r.ids) && r.ids.length >= 2)
+  return (Array.isArray(raw) ? raw : []).filter((r) => r && typeof r.id === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(r.id) && Array.isArray(r.ids) && r.ids.length >= 2)
     .map((r) => ({ id: r.id, title: flat(r.title).slice(0, 160), ids: r.ids.filter((i) => typeof i === "string" && /^[\w-]{1,80}$/.test(i)).slice(0, MAX_ITEMS), at: Number.isFinite(Date.parse(r.at)) ? new Date(r.at).toISOString() : "" }))
     .filter((r) => r.ids.length >= 2).slice(-MAX_ROUTES); // zu viele: die zuletzt angefügten bleiben (beim Speichern und Einlesen)
 }

@@ -108,8 +108,8 @@ export async function showSettings(ctx) {
   const taskConfirm = h("p", { id: "set-queue-task-confirm", class: "note" });
   // Neue Task-ID bei «Automatisch» (Prüfung 5.12.2026, Befund 7): der neue Task hat den Zeitplan nie bekommen, der alte läuft weiter.
   const taskOld = h("p", { id: "set-queue-task-old", class: "note", role: "status" }); taskOld.hidden = true;
-  const showOld = (old, cleared = false) => { taskOld.hidden = false; taskOld.replaceChildren(h("span", { text: cleared ? "Task-ID geleert: Der Zeitplan steht jetzt auf «Nur von Hand». Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:" : "Neue Task-ID: Der Zeitplan steht jetzt auf «Nur von Hand», denn der neue Task hat ihn noch nicht. Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:" }), " ",
-    h("code", { translate: "no", text: old || "–" }), " ", h("span", { text: "Stell ihn in claude.ai auf «Nur von Hand» oder lösche ihn. Danach kannst du hier wieder «Automatisch» wählen." })); };
+  const showOld = (old, cleared = false, both = false) => { taskOld.hidden = false; taskOld.replaceChildren(h("span", { text: both ? "Task-ID gewechselt: Dieser Task läuft schon automatisch alle 3 Stunden. Auch der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:" : cleared ? "Task-ID geleert: Der Zeitplan steht jetzt auf «Nur von Hand». Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:" : "Neue Task-ID: Der Zeitplan steht jetzt auf «Nur von Hand», denn der neue Task hat ihn noch nicht. Der bisherige Task läuft weiter alle 3 Stunden und braucht Kontingent:" }), " ",
+    h("code", { translate: "no", text: old || "–" }), " ", h("span", { text: both ? "Stell ihn in claude.ai auf «Nur von Hand» oder lösche ihn." : "Stell ihn in claude.ai auf «Nur von Hand» oder lösche ihn. Danach kannst du hier wieder «Automatisch» wählen." })); };
   const showConfirm = () => {
     const id = ctx.queueTaskId?.() ?? "";
     if (!id || ctx.taskTrusted?.() !== false) { taskConfirm.replaceChildren(); taskConfirm.hidden = true; return; }
@@ -188,15 +188,19 @@ export async function showSettings(ctx) {
     if ("purpose" in patch) patch.tutor = null; // der Lernbegleiter folgt wieder dem Modus
     const before = shown; shown = now;
     const oldTask = "queueTask" in patch && state.settings.taskAuto === true ? String(before.queueTask ?? "") : null;
-    if (oldTask !== null) { patch.taskAuto = false; if (oldTask) patch.taskAutoLeft = oldTask; } // der neue Task läuft nur von Hand, bis er selbst umgestellt ist
-    // Derselbe Task wieder eingetragen: er läuft noch automatisch (Prüfung 5.12. Abend, M7). Der Merker steht in den Einstellungen: gilt auch nach Neuladen und in einem zweiten Fenster (Prüfer)
-    const back = "queueTask" in patch && oldTask === null && !!patch.queueTask && patch.queueTask === state.settings.taskAutoLeft;
-    if (back) { patch.taskAuto = true; patch.taskAutoLeft = ""; }
+    // Verlassene Tasks, die noch automatisch laufen, stehen als Liste in den Einstellungen (gilt nach Neuladen und im zweiten Fenster).
+    // Wird einer davon wieder eingetragen, gilt «Automatisch» wieder (Prüfung 5.12. Abend, M7) – auch nach mehreren Wechseln (A → B → A, Prüfung 6.12.2026).
+    const left = String(state.settings.taskAutoLeft ?? "").split(/\s+/).filter(Boolean);
+    const back = "queueTask" in patch && !!patch.queueTask && left.includes(patch.queueTask);
+    if ("queueTask" in patch && (oldTask !== null || back)) {
+      patch.taskAuto = back; // ein neuer Task läuft nur von Hand, bis er selbst umgestellt ist
+      patch.taskAutoLeft = [...left.filter((x) => x !== patch.queueTask && x !== oldTask), ...(oldTask ? [oldTask] : [])].slice(-5).join(" ");
+    }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
     state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
-      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask); state.taskBox?.refresh?.(); } if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
+      if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask, back); state.taskBox?.refresh?.(); } else if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
       if ("language" in patch) translateBox.refresh();
       msg.textContent = badTask && !Object.keys(patch).length ? "" : "Gespeichert"; } catch (e) {
       // Nicht gespeichert: diese Felder gelten weiter als geändert, die nächste Änderung nimmt sie wieder mit.

@@ -460,7 +460,7 @@ function sourceDate(d, asOf) {
 const reasonLine = (v) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300) : ""); // ohne Steuer- und Richtungszeichen (Prüfer, Befund 6)
 export function cleanReason(x, asOf) {
   if (!isObj(x) || !realDay(x.at) || !asOf || x.asOf !== asOf) return null;
-  const changed = arr(x.changed).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) && !blockedSource(c.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */ ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
+  const changed = arr(x.changed).slice(0, 200).filter(isObj).map((c) => ({ url: typeof c.url === "string" && c.url.length <= 2000 && publicHttps(c.url) && !blockedSource(c.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */ ? c.url : "", /* wie Aufträge mit Adresse: kein localhost, keine IP, kein interner Name (Prüfer, Befund 6) */ claim: reasonLine(c.claim), finding: reasonLine(c.finding) }))
     .filter((c) => c.claim || c.finding).slice(0, 5);
   return changed.length ? { at: x.at, asOf, changed } : null;
 }
@@ -550,7 +550,7 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
+    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).

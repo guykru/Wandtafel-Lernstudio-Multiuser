@@ -2,7 +2,7 @@
 // Gespeichert werden nur Summen je Tag und Funktion, höchstens 30 Tage, auf diesem Gerät (localStorage). Nie Inhalte: keine Prompts,
 // Antworten, Themen, Titel oder Lektions-IDs. Funktionsnamen und Stufen kommen aus festen Listen; alles andere wird «Andere».
 export const USAGE_KEY = "wandtafel.usage";
-export const USAGE_NAMES = ["Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Andere"];
+export const USAGE_NAMES = ["Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Übersetzen", "Andere"];
 export const TASK_TYPES = ["research", "refresh", "check", "verify", "url", "pdf"];
 const TIERS = ["quick", "default", "complex"];
 const KEEP_DAYS = 30, KEEP_IDS = 500;
@@ -91,7 +91,7 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
         if (seen.has(key) || seen.has(q.id)) continue; // nur die Kennung: von einer früheren Fassung schon gezählt (auch wenn der Eintrag inzwischen «error» ist; Prüfer)
         seen.add(key); data.seen.push(key); changed = true;
         const start = timeOf(q.startedAt), end = timeOf(q.finishedAt);
-        const day = end !== null ? dayOf(new Date(end)) : dayOf(now());
+        const day = end !== null ? dayOf(new Date(end)) : start !== null ? dayOf(new Date(start)) : dayOf(now()); // ein Fehler-Lauf trägt kein Ende: er zählt am Tag seines Starts
         if (day < cut) continue; // zu alt für die Anzeige
         const type = TASK_TYPES.includes(q.type) ? q.type : "other";
         const t = (dayEntry(data, day).task[type] ??= { n: 0, ms: 0, timed: 0, ...(type === "refresh" ? { unchanged: 0 } : {}) });
@@ -131,8 +131,9 @@ export function createUsage({ storage, now = () => new Date() } = {}) {
   }
 
   function reset() {
-    mem = empty();
-    if (storage) { try { storage.removeItem(USAGE_KEY); ok = true; } catch { try { storage.setItem(USAGE_KEY, JSON.stringify(mem)); ok = true; } catch { ok = false; } } } // ohne removeItem: leer überschreiben
+    const seen = load().seen ?? []; // schon gezählte Aufträge bleiben gemerkt: stehen sie noch in der Warteschlange, zählen sie nach dem Zurücksetzen nicht nochmals
+    mem = { ...empty(), seen };
+    save(mem);
   }
 
   return { record, recordQueue, summary, reset, persistent: () => !!storage && ok };

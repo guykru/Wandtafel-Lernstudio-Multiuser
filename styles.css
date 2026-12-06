@@ -205,7 +205,7 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 :root.focus-mode .topbar, :root.focus-mode #bands, :root.focus-mode #view > :not(.frame),
 :root.focus-mode .frame > .head, :root.focus-mode .frame > .meta, :root.focus-mode .frame > .steps,
 :root.focus-mode .frame > .ask, :root.focus-mode [data-act="research"], :root.focus-mode [data-act="cards"],
-:root.focus-mode #narration-hint, :root.focus-mode .frame > .voice-hint { display: none; } /* Hinweise nicht im Vollbild (Prüfung 12): die Breitenformel rechnet nur mit Tafel und Bedienung */
+:root.focus-mode #narration-hint, :root.focus-mode #translate-hint, :root.focus-mode .frame > .voice-hint { display: none; } /* Hinweise nicht im Vollbild (Prüfung 12): die Breitenformel rechnet nur mit Tafel und Bedienung */
 :root.focus-mode .app { max-width: none; padding: 8px 16px; }
 :root.focus-mode .frame { border-width: 0; padding: 0; background: none; box-shadow: none; }
 :root.focus-mode .boardwrap > svg.board { display: block; width: min(100%, calc((100vh - 190px) * 960 / 520)); margin-inline: auto; } /* Breite statt max-height: so deckt sich die Zeichnung mit dem Element (wichtig für den Zoom-Mittelpunkt) */

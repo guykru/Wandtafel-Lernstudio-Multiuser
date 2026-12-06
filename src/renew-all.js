@@ -62,7 +62,7 @@ const same = (old, cur) => !!cur && !hasImages(cur) && !hasBranches(cur) && !!cu
 // Nacheinander, eine Lektion nach der anderen. fresh(id): die Lektion, wie sie jetzt ist (vor dem Erzeugen und vor dem Speichern geprüft).
 // cancelled(): nach der laufenden Lektion aufhören. Ein Fehler (z. B. Limit oder Speichern) beendet den Lauf.
 export async function renewNow(lessons, { generate, save, resetProgress, fresh = async (id) => lessons.find((l) => l.id === id), say = () => {}, cancelled = () => false, skip = () => false }) {
-  let done = 0, kept = 0, skipped = 0;
+  let done = 0, kept = 0, skipped = 0, failedInRow = 0;
   const result = (extra) => ({ done, kept, skipped, stopped: false, error: null, ...extra });
   for (let i = 0; i < lessons.length; i++) {
     if (cancelled()) return result({ stopped: true });
@@ -70,7 +70,8 @@ export async function renewNow(lessons, { generate, save, resetProgress, fresh =
     say(`Lektion ${i + 1} von ${lessons.length} wird neu erzeugt: ${old.title}`);
     if (skip(old.id) || !same(old, await fresh(old.id))) { skipped++; continue; }
     let r;
-    try { r = await generate(old); } catch (e) { return result({ error: e }); }
+    // Eine unbrauchbare Antwort für eine Lektion beendet nicht den ganzen Lauf: sie bleibt, wie sie war. Zweimal hintereinander: Abbruch (Prüfung 6.12.2026).
+    try { r = await generate(old); failedInRow = 0; } catch (e) { if (e?.code === "failed" && ++failedInRow < 2) { kept++; continue; } return result({ error: e }); }
     // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht (wie bei «Neu erzeugen»).
     if (r.incomplete || (r.noAppendix && (old.cards?.length || old.terms?.length))) { kept++; continue; }
     const cur = await fresh(old.id);
@@ -186,7 +187,7 @@ export function renewBox(ctx) {
           onProgress: (x) => { mine.progress = `${mine.progress.split(" … ")[0]} … ${progressNote(x)}`; mine.onChange?.(); } }),
         save: async (l) => {
           state.signatures.set(l.id, signature(l)); await store.saveLesson(l); state.lessons = state.lessons.map((x) => (x.id === l.id ? l : x));
-          if (state.current?.id === l.id) { stopCurrent(); state.current = { id: l.id, lesson: l, play: false, player: null }; } // die offene Lektion zeigt beim Zurückkehren die neue Fassung
+          if (state.current?.id === l.id) { stopCurrent(); state.current = { id: l.id, lesson: l, play: false, player: null, flash: "Die Lektion wurde neu erzeugt." }; if (ctx.where?.() === "#lektion") ctx.reroute?.(); /* inzwischen geöffnet: die Ansicht zeigt die neue Fassung, statt still mit der alten weiterzuarbeiten (Prüfung 6.12.2026) */ } // die offene Lektion zeigt beim Zurückkehren die neue Fassung
         },
         resetProgress: (id) => store.resetProgress(id) });
     } catch (e) { r = { done: 0, kept: 0, skipped: 0, stopped: false, error: e }; }
