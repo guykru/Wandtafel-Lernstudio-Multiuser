@@ -4,6 +4,7 @@ import { topicTree } from "./map.js";
 import { stepLabel, mainCount } from "./branch-view.js";
 import { flat } from "./explain.js";
 import { sceneOf, GRID } from "./schema.js";
+import { BOARD } from "./scene.js";
 
 const KEY = "wandtafel.posterTopic", MINI = "wandtafel.whereMini";
 const store = (win, k, v) => { try { if (v === undefined) return win.localStorage.getItem(k); win.localStorage.setItem(k, v); } catch { /* nur Komfort */ } return null; };
@@ -24,7 +25,7 @@ export function posterPart(ctx, { create }) {
     const title = `${flat(root.title)} · ${members.length === 1 ? "1 Lektion" : `${members.length} Lektionen`}`;
     const sel = h("select", { "data-act": "poster-topic", "aria-label": "Thema des Posters" }, ...topics.map((l) => h("option", { value: l.id, text: flat(l.title) })));
     sel.value = topicId; sel.addEventListener("change", () => { topicId = sel.value; store(win, KEY, topicId); draw('[data-act="poster-topic"]'); });
-    const pick = (n) => {
+    const pick = async (n) => {
       if (n.missing) { close(); create(n.term ?? n.label); }
       else if (allLessons().some((l) => l.id === n.lesson)) openLesson(n.lesson, { play: false, startAt: n.step });
       else { draw(); msg.textContent = "Diese Lektion gibt es nicht mehr. Das Poster ist neu gezeichnet."; } // inzwischen gelöscht (Prüfung 6)
@@ -92,19 +93,24 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   button.addEventListener("click", () => set(!open));
   el.querySelector(".where-close").addEventListener("click", () => set(false, true));
   el.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); ev.stopPropagation(); set(false, true); } });
-  const pick = (n) => { // steht der Kasten auch in dieser Lektion, bleibt man in ihr
-    const k = n.lessons.includes(id) ? jumpIndex(lesson, n.key) : -1;
-    if (k >= 0) goStep(k); else openLesson(n.lesson, { play: false, startAt: n.step });
+  const msg = h("p", { class: "where-msg", role: "status" });
+  const pick = async (n) => { // steht der Kasten auch in dieser Lektion, bleibt man in ihr; die eigene Lektion wird nie neu geladen
+    const t = targetOf(n, id, lesson); msg.textContent = "";
+    if (!t) return;
+    if (t.lesson === undefined) { goStep(t.step); return; }
+    const gone = () => { msg.textContent = "Diese Lektion gibt es nicht mehr."; }; // inzwischen gelöscht (anderes Fenster): die offene Lektion bleibt
+    if (!allLessons().some((l) => l.id === t.lesson)) gone();
+    else if (await openLesson(t.lesson, { play: false, startAt: t.step, keep: true }) === false) gone();
   };
   const toPoster = () => { posterNext = root?.id ?? id; store(win, KEY, posterNext); win.location.hash = "#karte"; };
   const show = (i) => {
     last = i;
     if (el.hidden) return;
-    el.setAttribute("data-spot", miniSpot(lesson, i));
+    el.setAttribute("data-spot", miniSpot(lesson, i)); msg.textContent = "";
     const at = body.contains(doc.activeElement) ? doc.activeElement : null, had = at?.getAttribute("data-key") ?? at?.getAttribute("data-act");
     const keys = hereKeys(lesson, i), on = boardLabels(lesson, i), near = neighbours(poster, keys, NEAR_MAX);
     const pos = members.length > 1 ? `Lektion ${members.findIndex((l) => l.id === id) + 1} von ${members.length} im Thema · Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}` : `Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}`;
-    const hint = (n) => { const k = n.lessons.includes(id) ? jumpIndex(lesson, n.key) : -1; return k >= 0 ? `Schritt ${stepLabel(lesson, k)}` : `Lektion «${titleOf.get(n.lesson) ?? ""}»`; };
+    const hint = (n) => { const t = targetOf(n, id, lesson); return !t ? "" : t.lesson === undefined ? `Schritt ${stepLabel(lesson, t.step)}` : `Lektion «${titleOf.get(t.lesson) ?? ""}»`; };
     body.replaceChildren(
       h("p", { class: "where-path", translate: "no", text: path.join(" › ") }),
       h("p", { class: "where-pos", text: pos }),
@@ -113,12 +119,41 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
       near.length ? h("p", { class: "where-label", id: "where-near-label", text: "Hängt damit zusammen" }) : null,
       near.length ? h("ul", { class: "where-near", "aria-labelledby": "where-near-label" }, ...near.map((n) => h("li", {},
         h("button", { type: "button", "data-key": n.key, onclick: () => pick(n) }, h("span", { class: "where-name", translate: "no", text: n.label }), h("span", { class: "where-hint", text: hint(n) }))))) : null,
-      h("button", { type: "button", class: "where-poster", "data-act": "where-poster", text: "Ganzes Thema als Poster", onclick: toPoster }));
+      h("button", { type: "button", class: "where-poster", "data-act": "where-poster", text: "Ganzes Thema als Poster", onclick: toPoster }), msg);
+    if (el.isConnected) place(); else win.requestAnimationFrame?.(place); // erst eingehängt lässt sich messen
     // Fokus beim Wechsel des Schritts nicht verlieren: derselbe Eintrag, sonst der erste Nachbar, sonst «Ganzes Thema als Poster»
     if (at) (body.querySelector(`[data-key="${win.CSS?.escape?.(had ?? "") ?? String(had).replace(/["\\]/g, "")}"]`) ?? body.querySelector(`[data-act="${had}"]`) ?? body.querySelector(".where-near button, .where-poster"))?.focus({ preventScroll: true });
   };
+  // Die Liste ist höher als eine Zeile der Tafel: im Browser nachmessen und ausweichen (oben, unten, sonst unter der Tafel; Prüfung)
+  const place = () => {
+    const svg = el.parentElement?.querySelector("svg.board");
+    if (!svg || el.hidden) return;
+    let els = []; try { els = sceneOf(lesson, last).elements.filter((e) => e.type !== "group" && e.type !== "arrow" && Number.isFinite(e.col)); } catch { return; }
+    // aus dem Raster gerechnet, nicht aus den Knoten: während die Kreide zeichnet, gibt es spätere Kästen noch nicht
+    const s = svg.getBoundingClientRect(), k = Math.min(s.width / BOARD.w, s.height / BOARD.h), ox = s.left + (s.width - BOARD.w * k) / 2, oy = s.top + (s.height - BOARD.h * k) / 2;
+    const cw = (BOARD.w / GRID.cols) * k, ch = (BOARD.h / GRID.rows) * k;
+    const cells = els.map((e) => ({ getBoundingClientRect: () => { const left = ox + e.col * cw, top = oy + (e.row ?? 0) * ch, width = (e.colSpan ?? 1) * cw, height = (e.rowSpan ?? 1) * ch; return { left, top, width, height, right: left + width, bottom: top + height }; } }));
+    el.setAttribute("data-spot", placeMini(el, cells, el.getAttribute("data-spot")));
+  };
   button.setAttribute("aria-expanded", String(open)); button.hidden = !usable; el.hidden = !usable || !open;
   return { el, button, show };
+}
+// Wohin ein Nachbar führt: {step} in dieser Lektion, {lesson, step} in einer anderen, null wenn nirgends (nie die eigene neu laden)
+export function targetOf(n, id, lesson) {
+  if (n.lessons.includes(id)) { const k = jumpIndex(lesson, n.key); if (k >= 0) return { step: k }; const any = (lesson.steps ?? []).findIndex((st, j) => !st?.image && hereKeys(lesson, j).has(n.key)); if (any >= 0) return { step: any }; }
+  const other = n.lessons.find((l) => l !== id);
+  return other === undefined ? null : { lesson: other, step: other === n.lesson ? n.step : undefined };
+}
+// Probiert die Stellen der Reihe nach, bis die Karte keinen Kasten verdeckt; "off" (unter der Tafel) verdeckt nie. Ohne Messung bleibt sie.
+export function placeMini(el, nodes, first) {
+  const order = first === "off" ? ["off"] : first === "low" ? ["low", "off"] : ["top", "low", "off"];
+  for (const s of order) {
+    el.setAttribute("data-spot", s);
+    const r = el.getBoundingClientRect();
+    if (s === "off" || !r.width || el.ownerDocument.defaultView?.getComputedStyle?.(el)?.position !== "absolute") return s;
+    if (!nodes.some((n) => { const b = n.getBoundingClientRect(); return b.width && b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top; })) return s;
+  }
+  return "off";
 }
 // Wandtafel: wurde aus «Wo bin ich?» ein Poster verlangt? (einmal)
 export const takePosterRequest = () => { const t = posterNext; posterNext = null; return t; };
@@ -138,8 +173,8 @@ export function boardLabels(lesson, i) {
 }
 // Kästen, die ein Pfeil (auf irgendeiner Tafel des Themas) mit einem Kasten dieses Schritts verbindet; häufigste zuerst
 export function neighbours(poster, keys, max = NEAR_MAX) {
-  const byKey = new Map(poster.nodes.map((n) => [n.key, n])), hits = new Map();
-  for (const [a, b] of poster.links) for (const [x, y] of [[a, b], [b, a]]) if (keys.has(x) && !keys.has(y)) hits.set(y, (hits.get(y) ?? 0) + 1);
+  const all = poster.all ?? poster, byKey = new Map(all.nodes.map((n) => [n.key, n])), hits = new Map();
+  for (const [a, b] of all.links) for (const [x, y] of [[a, b], [b, a]]) if (keys.has(x) && !keys.has(y)) hits.set(y, (hits.get(y) ?? 0) + 1);
   return [...hits.entries()].map(([k, c]) => ({ n: byKey.get(k), c })).filter((e) => e.n)
     .sort((p, q) => q.c - p.c || q.n.count - p.n.count || p.n.order - q.n.order).slice(0, max).map((e) => e.n);
 }

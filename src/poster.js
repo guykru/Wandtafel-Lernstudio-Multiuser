@@ -70,7 +70,8 @@ export function buildPoster(members, { known = members } = {}) {
   for (const n of kept) { const c = Math.min(POSTER.cols - 1, Math.max(0, n.col)), r = Math.max(0, n.row); if (free(c, r)) take(n, c, r); else scan(n); }
   const rows = kept.reduce((m, n) => Math.max(m, n.row + 1), 0);
   missing.forEach((n, k) => take(n, k % POSTER.cols, rows + Math.floor(k / POSTER.cols)));
-  return { nodes: kept, missing, links: [...links.values()].filter(([a, b]) => keys.has(a) && keys.has(b)) };
+  // all: ungekürzt, für die Nachbarn in «Wo bin ich?» (in grossen Themen fallen seltene Kästen vom Poster; Prüfung)
+  return { nodes: kept, missing, links: [...links.values()].filter(([a, b]) => keys.has(a) && keys.has(b)), all: { nodes: [...nodes.values()], links: [...links.values()] } };
 }
 
 // Zeichnet das Poster. here: Schlüssel, die hell erscheinen («Du bist hier»). onPick(node) beim Klick oder Enter.

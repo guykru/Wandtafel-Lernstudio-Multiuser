@@ -340,11 +340,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
-  async function openLesson(id, { play = false, flash = "", startAt, startLine, focusPlay = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
+  async function openLesson(id, { play = false, flash = "", startAt, startLine, focusPlay = false, keep = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
     const mine = ++opening, from = where(); // bei zwei schnellen Klicks zählt der letzte
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
     if (mine !== opening) return;
+    if (!lesson && keep) return false; // keep: die offene Lektion bleibt, der Aufrufer meldet es («Wo bin ich?»)
     if (!lesson) { stopCurrent(); state.current = null; if (win.location.hash === "#lektion") showLesson(); return; } // weg: die laufende verstummt trotzdem
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });

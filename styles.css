@@ -1316,7 +1316,7 @@ svg.poster [role="button"]:hover rect { stroke: var(--accent); }
 svg.poster [role="button"]:focus { outline: none; }
 svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
 .boardwrap { position: relative; }
-.where-mini { position: absolute; top: 8px; right: 8px; width: min(270px, 40%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; overflow: hidden; }
+.where-mini { position: absolute; top: 8px; right: 8px; width: min(270px, 34%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; overflow: hidden; }
 .where-mini[hidden] { display: none; }
 .where-mini { padding: 6px 10px 10px; line-height: 1.35; } /* «Wo bin ich?» als Liste (Variante A, Entscheid Guy, 6.12.2026) */
 .where-mini p { margin: 0; }
@@ -1333,6 +1333,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .where-near button:focus-visible, .where-poster:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .where-name { min-width: 0; overflow-wrap: anywhere; }
 .where-hint { flex: none; max-width: 55%; color: var(--chalk-dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.where-msg:empty { display: none; } .where-msg { margin-top: 6px !important; font-size: 12px; color: var(--warn); }
 .where-poster { margin: 8px 0 0; padding: 0; min-height: 0; border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .where-close { position: absolute; top: 1px; right: 2px; min-width: 32px; min-height: 32px; padding: 0 6px; font-size: 16px; line-height: 20px; border: 0; background: none; color: var(--chalk-dim); cursor: pointer; }
 .where-close:hover { color: var(--chalk); }
