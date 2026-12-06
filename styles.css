@@ -1315,7 +1315,11 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .where-mini { position: absolute; top: 8px; right: 8px; width: min(240px, 34%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; }
 .where-mini[hidden] { display: none; }
 .where-mini:not([open]) { width: auto; }
-.where-mini > summary { cursor: pointer; color: var(--chalk-dim); padding: 2px 0; }
+.where-mini:not([open]) { background: transparent; border: 0; padding: 0; } /* zugeklappt: nur der Knopf, wie die anderen */
+.where-mini > summary { list-style: none; cursor: pointer; color: var(--chalk); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; background: var(--board); display: inline-block; margin: 4px 0; }
+.where-mini > summary::-webkit-details-marker { display: none; }
+.where-mini > summary:hover { border-color: var(--chalk); }
+:root:is([data-theme="modern"], [data-theme="paper"]) .where-mini > summary { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; }
 .where-mini svg.poster text { font-size: 30px; }
 .where-mini svg.poster .poster-box rect { stroke-width: 3; }
 .where-here { margin: 2px 0 4px; color: var(--accent); }

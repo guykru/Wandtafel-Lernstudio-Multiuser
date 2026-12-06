@@ -1,6 +1,10 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Ideen-Paket 4, PR 173). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: «Wo bin ich?»-Knopf, PR 175). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## «Wo bin ich?»: Knopf wie die anderen (6.12.2026, PR 175)
+
+Guy: zugeklappt passte «Wo bin ich?» nicht zum übrigen Aussehen (dunkler Kasten mit Dreieck auf der Tafel). Jetzt ist es zugeklappt ein Knopf wie «Vollbild» oder «Mehr» des jeweiligen Designs (Kreide, Schiefer, fleXunite: Rahmen; Klar hell und dunkel: Pille), ohne Dreieck; aufgeklappt bleibt die kleine Karte im Kasten. Nur `styles.css`. Im Chrome in allen fünf Designs nachgemessen.
 
 ## Ideen-Paket 4: Hineinzoomen, Regler-Spielwiese, Wissensposter, «Wo bin ich?» (6.12.2026, PR 173)
 
