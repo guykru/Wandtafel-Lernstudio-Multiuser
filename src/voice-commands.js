@@ -40,8 +40,13 @@ export function commandsPart(ctx, cur, { acts, speaking, say }) {
   const { h, dictation, setDictTarget, state } = ctx;
   if (!dictation?.available || state.settings?.voiceCommands !== true) return null;
   let on = false, restarts = [];
-  const button = h("button", { type: "button", "data-act": "listen", "aria-pressed": "false", title: "Sprachbefehle: weiter, zurück, nochmal, stopp, langsamer, schneller, anders erklären, merken, «Was ist …?» (Taste H)", text: "Hören" });
-  const show = (listening) => { button.textContent = listening ? "Hört zu" : "Hören"; button.setAttribute("aria-pressed", String(listening)); button.classList.toggle("listening", listening); };
+  // Schmal: ein Mikrofon-Zeichen, der Name für Vorleseprogramme (die Bedienleiste hat keinen Platz für ein weiteres Wort)
+  const label = h("span", { class: "sr-only", text: "Hören" });
+  const button = h("button", { type: "button", "data-act": "listen", "aria-pressed": "false", title: "Sprachbefehle: weiter, zurück, nochmal, stopp, langsamer, schneller, anders erklären, merken, «Was ist …?» (Taste H)" }, label);
+  const NS = "http://www.w3.org/2000/svg", doc = button.ownerDocument, mk = (t, a) => { const e = doc.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+  const mic = mk("svg", { viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "aria-hidden": "true" });
+  mic.append(mk("rect", { x: "9", y: "3", width: "6", height: "12", rx: "3" }), mk("path", { d: "M5 11a7 7 0 0 0 14 0M12 18v3" })); button.prepend(mic);
+  const show = (listening) => { label.textContent = listening ? "Hört zu" : "Hören"; button.setAttribute("aria-pressed", String(listening)); button.classList.toggle("listening", listening); };
   const run = (cmd, heard) => {
     const quote = `«${heard}»`;
     if (cmd.act === "end") { stop(); say("Sprachbefehle aus."); return; }
