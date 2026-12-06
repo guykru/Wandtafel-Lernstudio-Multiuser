@@ -157,7 +157,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     }
     return code === "probe" ? probeText(info?.voice) : VOICE_NOTES[code] ?? `Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig ${then}`; // Probehören: mit dem Namen der Stimme (Punkt 7d)
   };
-  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, claudeVoice: () => state.settings.claudeVoice, wait, micOn: () => !!state.current?.listening, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
+  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, claudeVoice: () => state.settings.claudeVoice, wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
     onNotice: (code, info) => {
       const t = voiceText(code, info);
       if (voiceNotice) { voiceNotice(t); return; }

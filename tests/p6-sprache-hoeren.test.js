@@ -156,7 +156,6 @@ test("P6 D9: «nicht verfügbar» blendet den Knopf aus, «Limit» sagt es; beid
   assert.doesNotMatch(b.msg(), /hat aufgehört/);
   const en = (t) => lookup(EN, EN_PATTERNS, t);
   assert.ok(en(a.msg()), a.msg()); assert.ok(en(b.msg()), b.msg());
-  assert.ok(en("Solange «Hören» an ist, liest die eingebaute Stimme."));
 });
 
 test("P6 D10: Befehle mit Auslassungspunkten, Strichen, «okay», «noch einmal», «mach weiter»; Frage ohne doppeltes Satzzeichen; «unmute» schaltet nie stumm", () => {
@@ -184,20 +183,15 @@ test("P6 D11: scheitert der Start, kommt «idle» genau einmal an; ohne Zustands
   assert.equal(d2.active, false);
 });
 
-test("P6 D2: mit der Claude-Stimme liest die eingebaute Stimme, solange «Hören» an ist; danach wieder die Claude-Stimme", async () => {
+test("P6 D2 (Entscheid Guy 6.12.2026): die Claude-Stimme bleibt, auch wenn «Hören» an ist; die eingebaute springt nicht ein", async () => {
   const dict = fakeDictation(), synth = fakeSynth();
-  const tts = { calls: 0, busy: 0, onLine() {}, onState() {}, onWord() {}, async speak() { tts.calls++; if (dict.active()) { tts.busy++; throw { code: "busy" }; } }, stop() {}, pause() {}, resume() {} };
+  const tts = { calls: 0, onLine() {}, onState() {}, onWord() {}, async speak() { tts.calls++; if (dict.active()) throw { code: "busy" }; }, stop() {}, pause() {}, resume() {} };
   const app = await boot({ dict, voice: "claude", tts, prepare: (win) => { synth.voices = VOICES; win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance; } });
   app.press(app.btn());
   await waitFor(() => dict.state() === "listening");
-  assert.match(app.msg(), /Solange «Hören» an ist, liest die eingebaute Stimme\./);
+  assert.doesNotMatch(app.msg(), /eingebaute Stimme/);
   app.$('[data-act="play"]').click();
-  await waitFor(() => synth.spoken.length > 0);
-  assert.equal(tts.busy, 0);
-  assert.doesNotMatch(app.doc.body.textContent, /Die Stimme wartet, bis das Mikrofon frei ist/);
-  app.press(app.btn()); await tick(20); // «Hören» aus
-  const before = tts.calls;
-  app.$('[data-act="replay"]')?.click();
-  if (app.$('[data-act="play"]').textContent === "Wiedergabe") app.$('[data-act="play"]').click();
-  await waitFor(() => tts.calls > before);
+  await waitFor(() => /Die Stimme wartet, bis das Mikrofon frei ist/.test(app.doc.body.textContent));
+  assert.ok(tts.calls > 0);
+  assert.equal(synth.spoken.length, 0, "die eingebaute Stimme liest nicht");
 });

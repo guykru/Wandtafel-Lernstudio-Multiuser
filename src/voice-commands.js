@@ -52,7 +52,7 @@ export function commandsPart(ctx, cur, { acts, speaking, say }) {
   const busy = () => { if (speaking()) lastBusy = Date.now(); return Date.now() - lastBusy < 3000; }; // die Erkennung liefert den Satz erst nach seinem Ende: Nachlaufsperre
   // Ohne Knopf darf der Fokus nicht auf dem verborgenen Knopf bleiben (Prüfung 6)
   const hide = (msg) => { const had = button.ownerDocument.activeElement === button; off(); if (had) button.closest(".playbar")?.querySelector('[data-act="play"]')?.focus({ preventScroll: true }); button.hidden = true; say(msg); };
-  const greet = () => { if (greeted) return; greeted = true; say(`Hört zu. Sag z. B. «weiter», «stopp», «langsamer» oder «Was ist …?».${ctx.voice?.wanted?.() === "claude" && ctx.voice.mode?.() === "system" ? " Solange «Hören» an ist, liest die eingebaute Stimme." : ""}`); };
+  const greet = () => { if (greeted) return; greeted = true; say(`Hört zu. Sag z. B. «weiter», «stopp», «langsamer» oder «Was ist …?».`); };
   const ENDED = { viewer_stopped: "Hört nicht mehr zu.", rate_limited: "Das Zuhören ist gerade am Limit. Später nochmals «Hören» drücken (Taste H).", dismissed: "Hört nicht zu. Zum Zuhören «Hören» drücken (Taste H)." };
   const run = (cmd, heard) => {
     const quote = `«${heard}»`;

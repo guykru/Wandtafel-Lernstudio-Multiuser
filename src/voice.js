@@ -45,7 +45,7 @@ export const CLAUDE_VOICES = ["buttery", "airy", "glassy", "rounded"];
 export const claudeVoiceOf = (v) => (CLAUDE_VOICES.includes(v) ? v : CLAUDE_VOICES[0]);
 
 // timer: Uhr für den geschätzten Wort-Takt (für Tests). claudeVoice(): die gewählte Claude-Stimme (Einstellungen), bei jeder Lesung frisch gelesen.
-export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer, claudeVoice = () => "", micOn = () => false } = {}) {
+export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer, claudeVoice = () => "" } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts, lastClaudeStart = -Infinity, claudeAt = -Infinity; // claudeAt: letzter Aufruf der Claude-Stimme (Beginn oder Ende)
   const systemOk = !!synth && typeof Utt === "function";
@@ -100,7 +100,6 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   const effective = () => {
     const a = available();
     if (wanted === "claude" && denied) return "off";
-    if (wanted === "claude" && systemOk && micOn()) return "system"; // «Hören» an: die Claude-Stimme lehnt neben dem Mikrofon ab (busy), die eingebaute liest (Prüfung 6)
     if (wanted === "claude" && claudeOk && clock() < blockedUntil) return fallback() && systemOk ? "system" : "off";
     if (a.includes(wanted)) return wanted;
     return wanted === "off" ? "off" : a[0];

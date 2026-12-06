@@ -8,7 +8,7 @@ Fünf unabhängige Prüfer (Fable 5.2) über die Neuerungen von PR 166 bis 181; 
 
 **Hoch**
 - **«Hören» startete doppelt:** `starting` und `finishing` galten als Ende, die App rief `start()` nochmals auf. Je nach Plattform schaltete sich «Hören» beim ersten Klick selbst aus oder öffnete das Mikrofon nach «Stopp» wieder. Jetzt zählt nur `idle`. Der Neustart ohne Klick (PR 176) ist entfernt: Stille beendet das Diktat nicht, und ohne Klick ist ein Start nicht erlaubt. Nach einem Ende (Fenster verdeckt, Zeitgrenze 60 Minuten, Stopp der Plattform) ist der Knopf aus, eine Meldung sagt warum.
-- **«Hören» und Claude-Stimme schliessen sich aus:** Solange «Hören» an ist, liest die eingebaute Stimme; die Startmeldung sagt es. Ohne eingebaute Stimme bleibt der Hinweis «Die Stimme wartet, bis das Mikrofon frei ist». (Entscheid Guy offen; zurücknehmbar in `effective()` in `src/voice.js` und `micOn` in `src/app.js`.)
+- **«Hören» und Claude-Stimme schliessen sich aus:** Die Plattform lässt die Claude-Stimme nicht sprechen, solange das Mikrofon hört. Entscheid Guy (6.12.2026): die Claude-Stimme bleibt; mit ihr hält das Vorlesen an, solange «Hören» an ist (Hinweis «Die Stimme wartet, bis das Mikrofon frei ist»). Freihändig geht es mit der eingebauten Stimme (Menü «Mehr»). Ein automatischer Wechsel war gebaut und ist wieder entfernt.
 - **Übersetzen speicherte Unübersetztes als übersetzt:** leere Werte oder zurückgegebener Ausgangstext wurden angenommen. Jetzt scheitert der Teil (eine Wiederholung), die Lektion bleibt unverändert. Als unverändert zählen nur satzartige Texte (ab 25 Zeichen); Namen und Befehle dürfen gleich bleiben.
 - **«Wo bin ich?» im Vollbild:** die Karte war 664 statt 89 px hoch und lag über der Tafel.
 
