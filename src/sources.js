@@ -87,6 +87,7 @@ function loadPdfjs(doc = globalThis.document) {
 // Obergrenzen für ein PDF (Sicherheit, Prüfung 7): geprüft, bevor die Datei ganz gelesen bzw. Seite um Seite ausgewertet wird
 export const MAX_PDF_BYTES = 50 * 1024 * 1024;
 export const MAX_PDF_PAGES = 500;
+export const MAX_PDF_CHARS = 2000000; // weit über der Grenze für eine Unterlage (MAX_SOURCE_CHARS): die genaue Meldung dazu kommt danach wie bisher
 export async function extractPdfText(file, { pdfjs, doc } = {}) {
   if (Number(file?.size) > MAX_PDF_BYTES) throw { code: "too_big", message: "Das PDF ist zu gross (mehr als 50 MB). Teile es auf und lies die Teile einzeln ein." };
   let text;
@@ -95,14 +96,22 @@ export async function extractPdfText(file, { pdfjs, doc } = {}) {
     // getDocument erst nach loadPdfjsFor: ohne gesetztes workerSrc holte pdf.js den Worker selbst (ohne Prüfsumme).
     const pdf = await lib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
     if (pdf.numPages > MAX_PDF_PAGES) { pdf.destroy?.(); throw { code: "too_many_pages", message: "Das PDF hat zu viele Seiten (mehr als 500). Teile es auf und lies die Teile einzeln ein." }; }
-    const pages = [];
-    for (let n = 1; n <= pdf.numPages; n++) {
-      const content = await (await pdf.getPage(n)).getTextContent();
-      pages.push(content.items.map((i) => i.str).join(" ").replace(/\s+/g, " ").trim());
-    }
+    // Die Textmenge zählt schon beim Lesen (Sicherheitsprüfung 12.2026): ein kleines PDF mit stark gepackten Seiten füllte sonst den Speicher.
+    const pages = []; let total = 0;
+    try {
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n), content = await page.getTextContent();
+        let s = "";
+        for (const i of content.items) { if (typeof i?.str !== "string") continue; s += i.str + " "; if (total + s.length > MAX_PDF_CHARS) throw { code: "too_long" }; }
+        page.cleanup?.();
+        s = s.replace(/\s+/g, " ").trim(); total += s.length;
+        pages.push(s);
+      }
+    } finally { try { await pdf.destroy?.(); } catch { /* schon weg */ } }
     text = pages.filter(Boolean).join("\n\n");
   } catch (e) {
     if (e?.code === "too_many_pages") throw e;
+    if (e?.code === "too_long") throw { code: "too_long", message: "Das PDF enthält zu viel Text. Teile es auf und lies die Teile einzeln ein." };
     if (e?.message === "pdfjs") throw { code: "no_pdfjs", message: "Die PDF-Bibliothek konnte nicht geladen werden. Lade die Seite neu und versuch es nochmals." };
     throw { code: "bad_pdf", message: "Dieses PDF konnte nicht gelesen werden." };
   }

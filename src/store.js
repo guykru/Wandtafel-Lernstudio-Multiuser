@@ -31,8 +31,25 @@ export const TEXT_PART = 20000;
 // Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
 const normUrl = (u) => { try { const x = new URL(String(u)); x.hash = ""; if (x.pathname.length > 1) x.pathname = x.pathname.replace(/\/+$/, ""); return x.href.replace(/\/$/, ""); } catch { return String(u ?? ""); } };
 
+// Einstellungen aus der Datenbank gelten nie ungeprüft (Sicherheitsprüfung 12.2026): dorthin könnte auch ein fehlgeleiteter Task schreiben.
+// Falscher Typ oder unbekannter Wert: der Standard; Freitexte gekürzt; Quellenlisten nur gültige Hostnamen. Unbekannte Felder bleiben, wie sie sind.
+export function cleanSettings(doc) {
+  const raw = doc && typeof doc === "object" && !Array.isArray(doc) ? doc : {}, out = { ...DEFAULT_SETTINGS, ...raw };
+  for (const key of Object.keys(DEFAULT_SETTINGS)) {
+    const v = out[key], d = DEFAULT_SETTINGS[key];
+    if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d)) { out[key] = Array.isArray(d) ? [] : d; continue; }
+    if (ALLOWED[key] && !ALLOWED[key].includes(v)) out[key] = d;
+    else if (key === "rate" && !(v >= 0.5 && v <= 2)) out[key] = d;
+    else if (key === "keepLang") out[key] = v.filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)).slice(-500);
+    else if (key === "trustHosts" || key === "blockHosts") out[key] = parseHosts(v).join("\n");
+    else if (key === "profileQuiz") out[key] = v.length <= 20000 ? v : "";
+    else if (typeof v === "string") out[key] = v.slice(0, LIMIT[key] ?? 4000);
+  }
+  return out;
+}
+
 export function profileOf(settings) {
-  const line = (v) => String(v ?? "").replace(/\s+/g, " ").trim(); // einzeilig: kein Zeilenumbruch aus den Feldern gelangt in einen Aufruf (Prüfung 6)
+  const line = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 500); // gekürzt auch beim Lesen (Sicherheitsprüfung 12.2026) // einzeilig: kein Zeilenumbruch aus den Feldern gelangt in einen Aufruf (Prüfung 6)
   const known = settings?.profileOn ? line(settings.profile) : "";
   const likes = line(settings?.interests);
   return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
@@ -409,7 +426,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           if (key === "profileQuiz") { const q = readAnswers(v); next[key] = q ? JSON.stringify(q) : ""; continue; } // Antworten des Fragebogens nur in bekannter Form
           if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set([...(Array.isArray(next.keepLang) ? next.keepLang : []), ...v].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
           if (key === "blockHosts") { next[key] = parseHosts(`${mine.blockHosts ?? ""}\n${v}`).join("\n"); continue; } // «Nie verwenden» wird vereinigt: eine Datei hebt keine eigene Sperre auf
-          if (key === "trustHosts") { next[key] = parseHosts(v).join("\n"); continue; } // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
+          if (key === "trustHosts") { if (!parseHosts(mine.trustHosts).length) next[key] = parseHosts(v).join("\n"); continue; } // «Immer vertrauen» kommt nur aus der Datei, wenn hier noch nichts steht: eine fremde Datei macht keine Seite glaubwürdig (Sicherheitsprüfung 12.2026) // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
         await db.doc("settings/main").set(clone(next));
@@ -641,7 +658,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         return settled;
       });
     },
-    async getSettings() { const got = { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }; setOwnLists(got); return got; },
+    async getSettings() { const got = cleanSettings(await one("settings/main")); setOwnLists(got); return got; },
     // Liest erst nach laufenden patchSettings dieses Fensters (gleiche Reihe): sonst überholt das Lesen ein eben begonnenes Speichern (Nachprüfung 7)
     readSettings() { return inTurn("settings", () => timed(this.getSettings(), 3000)); }, // hängt das Lesen, gibt es die Reihe nach 3 s frei: sonst warteten alle späteren Speicherungen (Prüfung 15)
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen

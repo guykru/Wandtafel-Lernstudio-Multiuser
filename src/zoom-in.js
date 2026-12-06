@@ -67,7 +67,7 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
   // Darum zählt der Kasten des ersten Klicks, wenn der Doppelklick gleich danach kommt – aber nur, wenn sich die Tafel seither verschoben hat
   // (sonst hat man wirklich anderswo doppelgeklickt, z. B. zweimal «Weiter»; Prüfung P4).
   let last = null;
-  const topOf = (id) => svg.querySelector(`[data-el="${id}"]`)?.getBoundingClientRect?.().top ?? 0;
+  const topOf = (id) => [...svg.querySelectorAll("[data-el]")].find((n) => n.getAttribute("data-el") === id) /* kein Selektor aus einer Kennung (Sicherheitsprüfung 12.2026) */?.getBoundingClientRect?.().top ?? 0;
   const moved = () => !!last && Date.now() - last.at < 800 && Math.abs(topOf(last.id) - last.top) > 4;
   svg.addEventListener("click", (ev) => { const id = ev.target?.closest?.("[data-el]")?.getAttribute("data-el"); last = id && ev.detail === 1 ? { id, at: Date.now(), top: topOf(id) } : last; }, true);
   const dbl = (ev) => {

@@ -30,7 +30,14 @@ function encoded(code) {
   // «/E» gehört meist einem anderen Programm (robocopy /E): mit Schrägstrich zählt erst /enc und länger.
   return [...code.slice(m.index).matchAll(/(?:^|[\s,'"(])([-/–—])([a-z]+)(?=$|[\s,'":)])/gi)].some((x) => ENC.test(x[2]) && (x[1] !== "/" || x[2].length >= 3));
 }
-export const riskyCommand = (code) => { const c = String(code ?? ""); return RISKY.some((re) => re.test(c)) || encoded(c); };
+// Verschleiert: Anführungszeichen, Zirkumflex und Backslash mitten im Namen (| "bash", | b""ash, | \bash, c""url) ändern für die Shell nichts.
+// Geprüft wird darum auch die Fassung ohne sie. Dazu: Pipe an $SHELL, exec, xargs oder & (…), und python -c, das selbst nachlädt (Sicherheitsprüfung 12.2026).
+const HIDDEN = [
+  new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n;]*\|&?\s*(?:\$\{?SHELL\b|exec\b|xargs\b[^\n|;]*?(?<![\w-])(?:ba|z|da|k)?sh(?![\w.-])|&\s*\()`, "i"),
+  /(?<![\w-])python[\d.]*\s+-c\b(?=[^\n]*(?:urlopen|urlretrieve|requests\.get|http\.client))[^\n]*(?:exec|eval)\s*\(/i,
+];
+const bare = (c) => c.replace(/["'`]/g, "").replace(/(?<=\w)\^(?=\w)/g, "").replace(/\\(?=[a-z])/gi, "");
+export const riskyCommand = (code) => { const c = String(code ?? ""), b = bare(c); return [c, b].some((x) => RISKY.some((re) => re.test(x)) || HIDDEN.some((re) => re.test(x)) || encoded(x)); };
 
 export const FROM_SOURCE = "Aus der Quelle übernommen – vor dem Ausführen prüfen.";
 export const RISK_NOTE = "Achtung: Dieser Befehl lädt oder startet Code, den du nicht siehst. Führ ihn nur aus, wenn du genau weisst, was er tut.";

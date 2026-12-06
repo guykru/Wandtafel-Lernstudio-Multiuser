@@ -718,6 +718,25 @@ Tests: `tests/p5-*.test.js` (9 Dateien, 64 Tests). Suite 2403 grün (zwei volle 
 
 Veröffentlicht am 6.12.2026 (Version `1796573269-8dd2`).
 
+## Sicherheitsprüfung vom 6.12.2026: Befunde behoben (6.12.2026, PR 192)
+
+Auftrag Guy: die App mit Fable 5.2 auf gängige Sicherheitslücken prüfen. Drei unabhängige Prüfer (Darstellung fremder Inhalte; Daten, Import, Plattform; Prompt-Injection in App und Task). Kein Weg zu Skriptausführung und kein Link ohne https gefunden. Behoben:
+
+- **Einstellungen aus der Datenbank** werden beim Lesen geprüft (`cleanSettings`): falscher Typ oder unbekannter Wert wird zum Standard, Freitexte sind gekürzt, Quellenlisten enthalten nur gültige Hostnamen. Vorher galt ungeprüft, was in `settings/main` stand (dorthin könnte ein fehlgeleiteter Task schreiben).
+- **Sicherung einlesen:** «Immer vertrauen» kommt nur aus der Datei, wenn in der App noch nichts steht. Eine fremde Datei macht keine Seite glaubwürdig. «Nie verwenden» wird wie bisher vereinigt.
+- **Vorwissen** steht im Aufruf an Claude als Material, nicht als Anweisung, und ist auch beim Lesen auf 500 Zeichen gekürzt.
+- **PDF:** die Textmenge zählt schon beim Lesen (Abbruch über 2 Mio. Zeichen, Meldung «Das PDF enthält zu viel Text.»); Seiten und Dokument werden danach freigegeben.
+- **Bilder:** der Dateianfang muss zu PNG, JPEG oder WebP passen (auch beim Einlesen einer Sicherung, dort zusätzlich eine Gesamtgrenze). Ein JPEG wird immer neu gezeichnet: Aufnahmeort und Gerätedaten bleiben nicht im Bild.
+- **Befehle:** unsichtbare Zeichen (Steuerzeichen, Richtungs- und Null-Breite-Zeichen) fallen weg, kopiert wird, was man sieht. Die Warnung erkennt auch verschleiertes Nachladen (`| "bash"`, `| $SHELL`, `| xargs bash`, `python -c` mit `urlopen`).
+- **Links** in Quellen, «Echt ansehen» und veralteten Stellen: kein Benutzerteil (`https://gut.ch@boese.ch`), keine IP, kein internes Gerät. Die Liste veralteter Stellen wird vor der Prüfung gekürzt.
+- **Selektoren:** der Doppelklick-Helfer und «Wo bin ich?» bauen keinen Selektor mehr aus einer Kennung.
+- **Task-Text:** Seiten gelten als Material, auch wenn sie sich als Person, App oder Anthropic ausgeben; was eine Seite über sich selbst sagt, zählt nie; abgerufen wird nur aus Suchergebnissen, gespeicherten Quellen oder demselben Hostnamen; `settings` ist tabu. **Der Task braucht den neuen Text.**
+- **Einrichtung:** dem Task keine weiteren Connectors geben (EINRICHTUNG.md).
+
+Neu: `docs/Sicherheit.md` (Bedrohungsbild, Checkliste nach OWASP, bewusst Offenes) und `tests/sicherheit.test.js` (15 Tests; eine Sperre über ganz `src/` gegen `innerHTML`, `eval`, Selektoren aus Daten, Fenster ohne `noopener`). Regel in CLAUDE.md: Sicherheitsfragen entscheidet Claude selbst (Entscheid Guy, 6.12.2026).
+
+Keine neue Bedienung, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-sicherheit.md` in den Projektdateien.
+
 ## Neue Lektionen: schnell oder gründlich (6.12.2026, PR 193)
 
 Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich recherchiert wird oder Claude schnell antwortet.

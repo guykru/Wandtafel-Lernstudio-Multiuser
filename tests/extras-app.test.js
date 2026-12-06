@@ -203,7 +203,7 @@ test("Sicherung enthält Bilder, Notizen und Warteschlange; nach dem Einlesen in
   const saved = [];
   const win1 = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
   win1.location.hash = "#profil";
-  win1.fetch = async (url) => ({ ok: url === "/_blob/img1", blob: async () => new Blob([Uint8Array.from([1, 2, 3])], { type: "image/png" }) });
+  win1.fetch = async (url) => ({ ok: url === "/_blob/img1", blob: async () => new Blob([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3])], { type: "image/png" }) });
   await startApp({ claude: { use: async (n) => ({ db, downloads: { save: async (f) => { saved.push(f); } } })[n] ?? null }, document: win1.document, now: () => NOW, wait: noWait });
   await tick();
   win1.document.querySelector('[data-act="backup-save"]').click(); await tick(60);

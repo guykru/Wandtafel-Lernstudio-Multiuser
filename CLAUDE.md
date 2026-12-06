@@ -53,6 +53,12 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 - **Texte:** Deutsch, Schweizer Schreibweise (ss statt ß), knapp. Englisch über `src/i18n-en.js` (neue Texte dort ergänzen, “” statt «»).
 - **Barrierefreiheit:** Tastatur und Vorleseprogramme müssen funktionieren; der Fokus geht nach Aktionen nicht verloren.
 
+## Sicherheit (Entscheid Guy, 6.12.2026)
+
+- Sicherheitsfragen prüft und entscheidet Claude selbst, ohne Rückfrage; im Zweifel die sicherere Variante. Gemeldet wird nur das Ergebnis. Rückfrage bleibt bei: sichtbar anderer Bedienung, Datenverlust, neuen Berechtigungen.
+- Checkliste und Bedrohungsbild: `docs/Sicherheit.md`. Bei jeder Änderung, die fremde Inhalte anzeigt, speichert, einliest oder an Claude gibt, die Liste durchgehen und einen Test in `tests/sicherheit.test.js` ergänzen.
+- `tests/sicherheit.test.js` läuft in der Suite mit und sperrt u. a. `innerHTML`, `eval` und Selektoren aus Daten im ganzen `src/`.
+
 ## Dokumentation
 
 - Nach jeder Änderung `docs/Neuerungen-3.md` nachführen (neuer Abschnitt mit PR-Nummer), bei geänderter Bedienung auch `docs/Stand-und-Bedienung.md`.
