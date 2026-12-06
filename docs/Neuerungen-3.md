@@ -1,6 +1,16 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Ideen-Paket 2, PR 169). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Ideen-Paket 3, PR 171). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Ideen-Paket 3: Zeitregler, Selbst zeichnen, Aufräumen nach Nutzung (6.12.2026, PR 171)
+
+Paket 3 der 14 freigegebenen Ideen (Mockup https://claude.ai/artifact/272k1SZU7Bi9hKUCK7eQoV).
+
+- **Zeitregler (Idee 3, `src/flow-scrub.js`):** Hat ein Schritt einen Ablauf («flow»), steht unter der Tafel ein Regler mit ◀ ▶. Ziehen setzt den Punkt Station für Station, ohne Bewegung (auch in der ruhigen Darstellung), hält die Wiedergabe an, zeigt die ganze Tafel und darunter den Satz zur Station. Vorleseprogramme hören «Station N von M: …».
+- **Selbst zeichnen (Idee 11, `src/ink-part.js`):** Kachel «Zeichnen» im Menü «Mehr». Werkzeuge Stift, Pfeil, Notiz (auch nur mit der Tastatur: Text, Enter), Radierer, «Letzten rückgängig», «Alles löschen», «Meine Striche zeigen», «Fertig» (oder Escape). Eigene Farbe je Design. Gespeichert je Lektion und Schritt in den Extras (`ink`, über den Fingerabdruck des Schritts; höchstens 120 Striche und Notizen je Schritt und 40 Schritte je Lektion, die zuletzt bearbeiteten bleiben); geht in die Sicherung. Nicht auf Bildschritten. Einstellung «Meine Striche zeigen» (`inkShow`).
+- **Aufräumen nach Nutzung (Idee 12, `src/menu-tidy.js`):** Das Menü «Mehr» zählt je Gerät, welche Kacheln benutzt werden (`localStorage`), stellt häufige nach vorn und legt Kacheln, die seit 30 Tagen nicht benutzt wurden, unter «Seltener benutzt (N) anzeigen». Neue Kacheln zählen ab ihrem ersten Erscheinen. Einstellungen: Schalter «Menü «Mehr» nach Nutzung ordnen» (`menuTidy`) und «Zählung zurücksetzen».
+- Technik: Bearbeiten der Bildpunkte nach `src/spot-edit.js` ausgelagert (`lesson-view.js` unter 480 Zeilen). Symbole für die Kacheln «Zeichnen» und «Übersetzen». Tests: `tests/ideen-paket-3.test.js`. Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px; Fokus und Zeichnen mit der Maus). Kein neuer Task-Text.
+- Unabhängiger Prüfer (Opus): 1 hoher Befund (ein noch nicht gespeicherter Strich ging beim Wiederholen des Schritts verloren), 2 mittlere (Obergrenzen verwarfen still die neuesten Striche; Fokus fiel ins Leere, wenn der Zeitregler beim Schrittwechsel verschwand) und 4 kleine (englischer Vorlesetext, Tippen zählte als Strich, zweiter Finger und Abbruch auf dem iPad, Notizen für Vorleseprogramme verborgen, kein Löschen per Tastatur). Alle mit Tests behoben.
 
 ## Ideen-Paket 2: Anders erklären, Moment merken (6.12.2026, PR 169)
 

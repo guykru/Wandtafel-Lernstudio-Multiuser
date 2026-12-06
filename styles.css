@@ -166,6 +166,7 @@ svg.board .focus .stroke { stroke: var(--accent); stroke-width: 4; }
 svg.board .focus text { fill: var(--accent); }
 svg.board .focus .icon * { stroke: var(--accent); }
 svg.board .flowdot { fill: var(--accent); stroke: var(--board); stroke-width: 3; transition: transform .6s ease-in-out; }
+svg.board .flowdot.still { transition: none; } /* Zeitregler: springt an die Station, ohne Bewegung */
 svg.board .station .stroke { stroke: var(--accent); stroke-width: 4; }
 @media (prefers-reduced-motion: reduce) { svg.board .pointer, svg.board .flowdot { transition: none; } }
 svg.board.mini { max-width: 640px; }
@@ -1089,6 +1090,9 @@ label.field select, label.field input { width: 100%; }
 .menu-tiles > [data-act="sheet"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 3h9l3 3v15H6z%22/%3E%3Cpath d=%22M9 9h6M9 13h6M9 17h4%22/%3E%3C/svg%3E"); }
 .menu-tiles > [data-act="step-wise"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 20h5v-5h5v-5h5V5h3%22/%3E%3C/svg%3E"); }
 .menu-tiles > [data-act="cards"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%224%22 y=%226%22 width=%2214%22 height=%2212%22 rx=%222%22/%3E%3Cpath d=%22M8 3h12v12%22/%3E%3C/svg%3E"); }
+.menu-tiles > [data-act="ink"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20l4-1 11-11-3-3L5 16z%22/%3E%3Cpath d=%22M14 7l3 3%22/%3E%3C/svg%3E"); } /* Zeichnen (Ideen-Paket 3) */
+.menu-claude > [data-act="translate"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 5h10M8 3v2M5 5c1 4 4 7 7 8M11 5c-1 4-4 7-7 8%22/%3E%3Cpath d=%22M13 21l4-9 4 9M14.5 18h5%22/%3E%3C/svg%3E"); } /* bisher ohne Symbol (schwarzes Quadrat) */
+.menu-rare > summary { cursor: pointer; padding: 6px 8px; font-size: 0.85rem; color: var(--chalk-dim); }
 .menu-claude > [data-act="compare"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%225%22 width=%227%22 height=%2214%22 rx=%221.5%22/%3E%3Crect x=%2214%22 y=%225%22 width=%227%22 height=%2214%22 rx=%221.5%22/%3E%3C/svg%3E"); }
 .menu-claude > [data-act="check"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2211%22 cy=%2211%22 r=%226%22/%3E%3Cpath d=%22M20 20l-4.5-4.5%22/%3E%3C/svg%3E"); }
 .menu-claude > [data-act="regenerate"]::before { --ico: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 12a8 8 0 1 1-2.3-5.6%22/%3E%3Cpath d=%22M20 4v5h-5%22/%3E%3C/svg%3E"); }
@@ -1270,3 +1274,20 @@ svg.board .el.wrong:not(.lit) text { fill: var(--warn) !important; }
 .slide-card { width: min(960px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 10px; padding: 16px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 12px; }
 .slide-stage .board.mini { width: 100%; height: auto; max-height: 60vh; }
 .slide-text { font-size: 1.6rem; margin: 0; overflow-wrap: anywhere; }
+.flow-scrub { display: grid; gap: 4px; margin: 6px 0 2px; }
+.flow-scrub[hidden] { display: none; }
+.flow-scrub .scrub-row { display: flex; gap: 10px; align-items: center; }
+.flow-scrub input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.flow-scrub .scrub-label { margin: 0; font-size: 0.9rem; }
+/* Selbst zeichnen (ink-part.js): eigene Farbe, über allem; die Fangfläche nur beim Zeichnen */
+svg.board g.ink { pointer-events: none; }
+svg.board g.ink polyline, svg.board g.ink line { fill: none; stroke: var(--ink, #8EC9FF); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+svg.board g.ink .ink-note { fill: var(--ink, #8EC9FF); font-size: 26px; font-family: var(--hand, inherit); }
+:root[data-theme="paper"] { --ink: #C2410C; } :root[data-theme="modern"] { --ink: #FB923C; } /* Klar hell und dunkel: Akzent ist Blau, die eigenen Striche orange */
+svg.board rect.ink-pad { fill: transparent; cursor: crosshair; touch-action: none; }
+svg.board.inking { touch-action: none; }
+svg.board.ink-erase g.ink, svg.board.ink-erase g.ink * { pointer-events: visiblePainted; cursor: pointer; }
+svg.board.ink-erase g.ink polyline, svg.board.ink-erase g.ink line { stroke-width: 10; }
+.ink-bar { flex-wrap: wrap; margin: 6px 0; }
+.ink-bar[hidden] { display: none; }
+.ink-bar input[type=text] { min-width: 10ch; flex: 1 1 14ch; }

@@ -88,20 +88,21 @@ export function cleanExtras(raw) {
   const quiz = cleanQuiz(r.quiz);
   const incident = cleanIncident(r.incident);
   const drill = cleanDrill(r.drill);
-  const moments = cleanMoments(r.moments);
-  return { ...(moments.length ? { moments } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
+  const moments = cleanMoments(r.moments), ink = cleanInk(r.ink);
+  return { ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
   const a = cleanExtras(mine), b = cleanExtras(theirs);
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
+    ink: Object.fromEntries([...Object.entries(b.ink ?? {}).filter(([k]) => !(k in (a.ink ?? {}))), ...Object.entries(a.ink ?? {})]), // eigene Striche je Schritt: die vorhandenen gehen vor (am Ende, bleiben bei der Obergrenze)
     moments: [...(a.moments ?? []), ...(b.moments ?? []).filter((m) => !(a.moments ?? []).some((x) => x.id === m.id || momentKey(x) === momentKey(m)))].sort((x, y) => y.at.localeCompare(x.at)),
     quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig,
     // Übungsstand je Schritt zusammenführen: der eigene geht vor
     drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
-export const isEmpty = (x) => !x || (!x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
+export const isEmpty = (x) => !x || (!x.ink && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
@@ -197,4 +198,28 @@ export function momentStep(lesson, m) {
   if (fits(m.step)) return m.step;
   for (let i = 0; i < n; i++) if (m.sig && fits(i)) return i;
   return null;
+}
+
+// «Selbst zeichnen» (Ideen-Paket 3, Idee 11): eigene Striche je Schritt, gefunden über den Fingerabdruck des Schritts (stepSig).
+// Elemente in Tafel-Koordinaten: { t: "pen", p: [[x, y], …] }, { t: "arrow", a: [x, y], b: [x, y] }, { t: "note", x, y, text }.
+export const MAX_INK_STEPS = 40, MAX_INK_ITEMS = 120;
+const num = (v) => (Number.isFinite(v) ? Math.round(Math.max(-50, Math.min(2000, v))) : null);
+const pt = (v) => (Array.isArray(v) && num(v[0]) !== null && num(v[1]) !== null ? [num(v[0]), num(v[1])] : null);
+function cleanInkItem(it) {
+  if (!isObj(it)) return null;
+  if (it.t === "pen") { const p = arr(it.p).map(pt).filter(Boolean).slice(0, 400); return p.some(([x, y]) => x !== p[0][0] || y !== p[0][1]) ? { t: "pen", p } : null; } // ein Tippen (nur ein Ort) ist kein Strich
+  if (it.t === "arrow") { const a = pt(it.a), b = pt(it.b); return a && b ? { t: "arrow", a, b } : null; }
+  if (it.t === "note") { const x = num(it.x), y = num(it.y), text = str(it.text).trim().slice(0, 120); return x !== null && y !== null && text ? { t: "note", x, y, text } : null; }
+  return null;
+}
+function cleanInk(raw) {
+  if (!isObj(raw)) return null;
+  const out = Object.entries(raw).filter(([k]) => /^[0-9a-z.]{1,40}$/.test(k)).map(([k, v]) => [k, arr(v).map(cleanInkItem).filter(Boolean).slice(0, MAX_INK_ITEMS)]).filter(([, v]) => v.length).slice(-MAX_INK_STEPS); // zu viele Schritte: die zuletzt bearbeiteten bleiben
+  return out.length ? Object.fromEntries(out) : null;
+}
+export const inkOf = (extras, sig) => (sig && extras?.ink?.[sig]) || [];
+export function setInk(extras, sig, items) {
+  const x = cleanExtras(extras), ink = { ...(x.ink ?? {}) };
+  delete ink[sig]; if (items?.length) ink[sig] = items; // ans Ende: zuletzt bearbeitet
+  return cleanExtras({ ...x, ink });
 }
