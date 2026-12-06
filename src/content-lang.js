@@ -14,5 +14,17 @@ export function keepLang(root, lang) {
   const Observer = root.ownerDocument?.defaultView?.MutationObserver;
   if (Observer) new Observer((list) => { for (const m of list) for (const n of m.addedNodes) mark(n); }).observe(root, { childList: true, subtree: true });
 }
+// Übersetzte Lektion (Prüfung 5): eine laufende Runde oder gemischte Wiederholung zeigt noch die Karte mit dem alten Text.
+// state.cardMoves: Map Lektion → Map alter Schlüssel → heutiger Schlüssel (verkettet über mehrere Übersetzungen); die Bewertung landet so beim richtigen Stand.
+export function noteCardMoves(state, lessonId, pairs) {
+  const list = (Array.isArray(pairs) ? pairs : []).filter(([a, b]) => a && b && a !== b);
+  if (!state || !list.length) return;
+  const all = state.cardMoves ?? (state.cardMoves = new Map()), m = all.get(lessonId) ?? new Map(), now = new Map(list);
+  for (const [a, b] of m) if (now.has(b)) m.set(a, now.get(b));
+  for (const [a, b] of now) m.set(a, b);
+  for (const [a, b] of [...m]) if (a === b) m.delete(a);
+  all.set(lessonId, m);
+}
+export const movedCardKey = (state, lessonId, key) => state?.cardMoves?.get(lessonId)?.get(key) ?? key;
 // Sprache einer Lektion wie in app.js (languageOf): "en" oder "de"
 export const lessonLang = (lesson) => ((lesson?.language ?? lesson?.steps?.[0]?.lines?.[0]?.language) === "en" ? "en" : "de");

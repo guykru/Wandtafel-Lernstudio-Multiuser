@@ -47,7 +47,7 @@ function translator({ held = true, map = (x) => `EN:${x}` } = {}) {
   let go; const hold = held ? new Promise((r) => { go = r; }) : null;
   const fn = async (input) => {
     fn.calls.push(input); fn.open++; fn.max = Math.max(fn.max, fn.open);
-    try { if (hold) await hold; if (fn.fail) return { text: "nein" }; const t = JSON.parse(input.slice(input.indexOf("<<<TEXTE") + 8, input.indexOf("TEXTE>>>"))); return { text: JSON.stringify({ t: t.map(map) }) }; }
+    try { if (hold) await hold; if (fn.fail) return { text: "nein" }; const t = Object.values(JSON.parse(input.slice(input.indexOf("<<<TEXTE") + 8, input.indexOf("TEXTE>>>")))); return { text: JSON.stringify({ t: t.map(map) }) }; }
     finally { fn.open--; }
   };
   fn.calls = []; fn.open = 0; fn.max = 0; fn.go = () => go?.();
@@ -164,13 +164,13 @@ test("Alle übersetzen: «Deutsch behalten» gilt; nach zwei Fehlern in Folge h�
   await waitFor(() => app2.$('[data-act="translate-all"]'));
   app2.$('[data-act="translate-all"]').click();
   await waitFor(() => /^Fertig: 0 Lektionen übersetzt\./.test(app2.$("#translate-all .msg")?.textContent ?? ""));
-  assert.equal(bad.calls.length, 2, "nicht jede Lektion kostet einen vergeblichen Aufruf");
+  assert.equal(bad.calls.length, 4, "nicht jede Lektion kostet vergebliche Aufrufe (zwei Lektionen, je ein Versuch und eine Wiederholung – Prüfung 5)");
   assert.match(app2.$("#translate-all .msg").textContent, /2 Lektionen nicht: .* 2 Lektionen wurden nicht mehr versucht\./);
 });
 
 test("translateLesson: Antwort nach Nummern, Echo abgelehnt, gleiche Texte nur einmal gesendet", async () => {
   const lesson = { ...validateLesson({ ...sampleLesson(), language: "de" }).lesson, id: "l1" };
-  const texts = (p) => JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>")));
+  const texts = (p) => Object.values(JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>"))));
   assert.match(buildTranslatePrompt(["a", "b"], "de", "en"), /\{ "t": \{ "1": "…", "2": "…" \} \} mit genau 2 Einträgen/);
   let sent;
   const keyed = async (p) => { sent = texts(p); return { text: JSON.stringify({ t: Object.fromEntries(sent.map((x, i) => [i + 1, `EN:${x}`])) }) }; };

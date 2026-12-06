@@ -186,7 +186,11 @@ export function renewBox(ctx) {
         generate: (old) => generateQuick(sample, { topic: old.topic || old.title, title: old.title, profile: profile(), today: today(), length: lessonLength(), language: languageOf(old), clear: clearMode(),
           onProgress: (x) => { mine.progress = `${mine.progress.split(" … ")[0]} … ${progressNote(x)}`; mine.onChange?.(); } }),
         save: async (l) => {
-          state.signatures.set(l.id, signature(l)); await store.saveLesson(l); state.lessons = state.lessons.map((x) => (x.id === l.id ? l : x));
+          // Scheitert das Speichern, gilt wieder die bisherige Kennung (wie lesson-regen.js): sonst hielte der nächste Abgleich die alte Fassung für neu und löschte den Fortschritt (Prüfung 5)
+          const had = state.signatures.has(l.id), before = state.signatures.get(l.id);
+          state.signatures.set(l.id, signature(l));
+          try { await store.saveLesson(l); } catch (e) { if (had) state.signatures.set(l.id, before); else state.signatures.delete(l.id); throw e; }
+          state.lessons = state.lessons.map((x) => (x.id === l.id ? l : x));
           const open = state.current;
           if (open?.id === l.id) { // inzwischen geöffnet: die neue Fassung zeigen, statt still mit der alten weiterzuarbeiten – aber niemanden beim Tippen oder Zuhören unterbrechen (Prüfung 6.12.2026)
             const fresh = { id: l.id, lesson: l, play: false, player: null, flash: "Die Lektion wurde neu erzeugt." }, shown = () => ctx.where?.() === "#lektion";

@@ -301,15 +301,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
 
   // Löscht eine Lektion überall (Datenbank oder Sitzung) und räumt den Zustand auf.
-  async function removeLesson(id) {
+  async function removeLesson(id, known = null) { // known: Kanten und Warteschlange, im Sammel-Lauf einmal gelesen
     const wasCurrent = state.current?.id === id;
     if (wasCurrent) stopCurrent();
     const pictures = imageAssetIds(everyLesson().find((l) => l.id === id));
     await live.cancel(id); // entsteht sie noch: nichts mehr nachspeichern und ein laufendes Speichern abwarten
-    try { if (store.ready) await store.deleteLesson(id); else state.local.delete(id); } catch (e) { live.resume(id); throw e; }
+    try { if (store.ready) await store.deleteLesson(id, known); else state.local.delete(id); } catch (e) { live.resume(id); throw e; }
     await deleteImages(assets, pictures);
     state.lessons = state.lessons.filter((l) => l.id !== id);
-    state.queue = state.queue.filter((q) => q.lessonId !== id);
+    state.queue = state.queue.filter((q) => (q.lessonId || q.id) !== id); // auch der Auftrag mit der Kennung der Lektion (Website, PDF)
     state.signatures.delete(id);
     state.extras = Object.fromEntries(Object.entries(state.extras).filter(([k]) => k !== id));
     if (wasCurrent) state.current = null;
@@ -410,7 +410,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   }
   let routed = false;
   view.setAttribute("tabindex", "-1");
-  win.addEventListener("hashchange", route);
+  win.addEventListener("hashchange", route); navLinks.karte.addEventListener("click", () => { if (routed && where() === "#karte" && !mapView.active()) route(); }); // z. B. aus der laufenden Runde: gleiche Adresse, kein hashchange
 
   // ---------- Daten ----------
   // Alles Unabhängige gleichzeitig laden; die Warteschlange einmal lesen und für Prüfen und Aufräumen weitergeben.

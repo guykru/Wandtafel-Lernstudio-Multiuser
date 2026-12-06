@@ -2,7 +2,7 @@
 // «Alle übersetzen» in den Einstellungen. Ein Claude-Aufruf pro Lektion (bei langen Lektionen mehrere); Fortschritt und Karten bleiben.
 import { validateLesson } from "./schema.js";
 import { translateLesson } from "./translate.js";
-import { lessonLang } from "./content-lang.js";
+import { lessonLang, noteCardMoves } from "./content-lang.js";
 
 export const T_PENDING = "Für diese Lektion wartet ein Auftrag in der Warteschlange. Übersetze sie, wenn er fertig ist.";
 export const T_CHANGED = "Die Lektion wurde inzwischen geändert. Die Übersetzung wird nicht gespeichert.";
@@ -21,7 +21,7 @@ export const toLabel = (to) => (to === "en" ? "Auf Englisch übersetzen" : "Auf 
 
 // Lektionen in der anderen Sprache als der für neue Lektionen
 export const foreignLessons = (lessons, to) => lessons.filter((l) => lessonLang(l) !== to);
-const T_RUNNING = "Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist.";
+export const T_RUNNING = "Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist.";
 const T_WAIT = "Die übersetzte Fassung erscheint, sobald du fertig bist.";
 
 // Die übersetzte Fassung zeigen, wo die Lektion gerade offen ist (auch nach erneutem Öffnen, in den Karteikarten oder hinter einer anderen Ansicht).
@@ -90,7 +90,12 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   state.lessons = (state.lessons ?? []).map((l) => (l.id === id ? out : l));
   // Karteikarten: der Stand hängt am Text der Vorderseite und zieht in einem Schreiben mit
   let lost = false;
+  // Vor dem Umziehen merken (Prüfung 5): eine laufende Runde oder gemischte Wiederholung zeigt noch die alte Karte; ihre Bewertung reiht sich hinter dem Umzug ein und trifft den neuen Schlüssel.
+  state.regenFlash?.delete(id); // eine ältere Fehlermeldung zu dieser Lektion gilt nicht mehr (Nachprüfung)
+  noteCardMoves(state, id, r.cardMoves);
   if (store.ready && r.cardMoves.length) { try { await store.moveCardStates(id, r.cardMoves); } catch { lost = true; } }
+  // «Mehr zu <Begriff>»: die Kanten dieser Lektion kennen den Begriff jetzt in der neuen Sprache (sonst entstünde eine zweite Vertiefung)
+  if (store.ready && r.termMoves?.length) await store.moveEdgeTerms?.(id, r.termMoves)?.catch?.(() => {});
   // Eigene Kartenfassungen und ausgeblendete Karten verweisen über denselben Schlüssel auf die Karte der Lektion
   const moves = new Map(r.cardMoves), x0 = state.extras?.[id];
   if (moves.size && ((x0?.hidden ?? []).some((k) => moves.has(k)) || (x0?.cards ?? []).some((c) => moves.has(c?.from)))) {
@@ -132,7 +137,9 @@ export function translatePart(ctx, cur, lesson, { busy, busyOf, release, say, st
       await translateAndSave(ctx, cur.id, target, { onProgress: ({ part, of }) => { if (of > 1) (onLesson(cur) ? say : (t) => state.current?.id === cur.id && state.current.notice?.(t))(`Die Lektion wird übersetzt … Teil ${part} von ${of}`); } });
     } catch (e) {
       const t = translateMessage(e, messageOf);
-      if (onLesson(cur)) say(t); else if (seen()) state.current.notice?.(t);
+      const shown = seen() && (ctx.where?.() ?? ctx.win?.location?.hash) === "#lektion" && state.current.notice;
+      if (onLesson(cur)) say(t); else if (shown) state.current.notice(t);
+      else (state.regenFlash ?? (state.regenFlash = new Map())).set(cur.id, t); // Lektion verlassen (Prüfung 5): beim nächsten Öffnen zeigen (takeFlash in lesson-regen.js)
     } finally { release(mark); lock(false); if (seen()) state.current.unlockTranslate?.(); }
   }
   btn.addEventListener("click", () => run(from === "en" ? "de" : "en"));

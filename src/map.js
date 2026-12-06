@@ -122,16 +122,23 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   const { list, links, parentOf } = tree(lessons, edges);
   const pos = new Map();
   // Ein neuer Punkt weicht aus, bis er keinen anderen mehr berührt: zuerst nach unten, dann eine Spalte weiter.
+  // Belegte Plätze in einem Raster (Prüfung 5, L4): eine Zelle ist so gross wie der Abstand, ab dem sich zwei Punkte nicht mehr berühren –
+  // ein neuer Punkt wird nur gegen die Punkte seiner und der acht Nachbarzellen geprüft statt gegen alle. Das Ergebnis ist dasselbe.
+  const CW = MAP.nodeW + MAP.gapX / 2, CH = MAP.nodeH + MAP.gapY / 2, grid = new Map();
+  const put = (id, p) => { pos.set(id, p); const k = `${Math.floor(p.x / CW)},${Math.floor(p.y / CH)}`, cell = grid.get(k); if (cell) cell.push(p); else grid.set(k, [p]); };
+  const taken = (p) => { const cx = Math.floor(p.x / CW), cy = Math.floor(p.y / CH); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (grid.get(`${cx + i},${cy + j}`)?.some((q) => hits(p, q))) return true; return false; };
   const place = (id, x, y) => {
     let p = { x: clampX(x), y: clampY(y) };
     const startY = p.y;
-    for (let tries = 0; tries < 400 && [...pos.values()].some((q) => hits(p, q)); tries++) {
+    for (let tries = 0; tries < 400 && taken(p); tries++) {
       p = { x: p.x, y: p.y + MAP.nodeH + MAP.gapY };
       if (p.y > startY + 6 * (MAP.nodeH + MAP.gapY)) p = { x: p.x + MAP.nodeW + MAP.gapX, y: startY };
     }
-    pos.set(id, p);
+    put(id, p);
   };
-  for (const l of list) { const p = positions[l.id]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) pos.set(l.id, { x: clampX(p.x), y: clampY(p.y) }); }
+  for (const l of list) { const p = positions[l.id]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) put(l.id, { x: clampX(p.x), y: clampY(p.y) }); }
+  const kids = new Map(); // Geschwister je Elternthema, in der Reihenfolge der Liste (einmal gerechnet statt je Punkt)
+  for (const l of list) { const up = parentOf.get(l.id); if (up !== undefined) { const row = kids.get(up); if (row) row.push(l.id); else kids.set(up, [l.id]); } }
   const roots = list.filter((l) => !parentOf.has(l.id));
   const cols = Math.max(1, Math.min(3, roots.length));
   roots.forEach((l, i) => {
@@ -144,8 +151,8 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
     for (const l of pendingNodes) {
       const parent = pos.get(parentOf.get(l.id));
       if (!parent) continue;
-      const siblings = list.filter((s) => parentOf.get(s.id) === parentOf.get(l.id));
-      const k = siblings.findIndex((s) => s.id === l.id), n = siblings.length;
+      const siblings = kids.get(parentOf.get(l.id)) ?? [];
+      const k = siblings.indexOf(l.id), n = siblings.length;
       const angle = Math.PI * (0.15 + (0.7 * (k + 0.5)) / n);
       place(l.id, parent.x + Math.cos(angle) * 250, parent.y + Math.sin(angle) * 130);
     }

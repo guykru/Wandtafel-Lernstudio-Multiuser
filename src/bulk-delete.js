@@ -2,8 +2,9 @@
 // box: hier stehen Zahl, Knöpfe und die Rückfrage. remove(id) löscht eine Lektion; after() zeichnet danach neu.
 // say(t): t ist ein Satz oder eine Liste von Sätzen (dann je Satz ein Element, damit die Übersetzung greift).
 // onBusy(an): das Löschen beginnt oder endet (die Einstellungen lesen solange keine Sicherung ein, Prüfung 5.12. Abend M4).
+// begin() / end(): um den bestätigten Lauf herum, end() auch im Fehlerfall (Prüfung 5, L2: Abgleich anhalten, Kanten und Warteschlange einmal lesen).
 // onChange(): die Auswahl hat sich geändert (die Karte zeichnet die Markierung nach). returnFocus: dorthin geht der Fokus, wenn alles gelöscht ist.
-export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, onBusy = () => {}, clock = () => Date.now(), limit = () => { let t; return Object.assign(new Promise((r) => { t = globalThis.setTimeout(r, 30000); t.unref?.(); }), { cancel: () => globalThis.clearTimeout(t) }); } }) {
+export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = () => {}, after = () => {}, onChange = () => {}, messageOf = () => "Der Rest hat nicht geklappt. Versuch es nochmals.", returnFocus = null, backup = null, onBusy = () => {}, begin = null, end = () => {}, clock = () => Date.now(), limit = () => { let t; return Object.assign(new Promise((r) => { t = globalThis.setTimeout(r, 30000); t.unref?.(); }), { cancel: () => globalThis.clearTimeout(t) }); } }) {
   const picked = new Set();
   const many = (n, one, more) => (n === 1 ? one : more.replace("%", String(n)));
   const pending = new Map(); // Löschaufträge, die das Zeitlimit überschritten haben und noch laufen
@@ -35,10 +36,12 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
     confirmBtn.addEventListener("click", async (ev) => {
       if (busy || confirmBtn.disabled || twice(ev)) return; // der zweite Klick eines Doppelklicks ist keine Bestätigung
       busy = true; try { onBusy(true); } catch { /* nur Meldung */ } draw();
-      let done = 0;
+      let done = 0, known = null;
+      // begin(): einmal vor dem Lauf (Abgleich anhalten, Kanten und Warteschlange lesen); was es liefert, geht an jedes remove(id, known). Scheitert oder hängt es, liest jedes Löschen selbst.
+      if (begin) { const wait = limit(); try { known = (await Promise.race([Promise.resolve().then(begin), wait.then(() => null)])) ?? null; } catch { known = null; } finally { wait.cancel?.(); } }
       try {
         for (const id of ids) {
-          const job = pending.get(id) ?? remove(id);
+          const job = pending.get(id) ?? remove(id, known);
           const timer = limit();
           try { await Promise.race([job, timer.then(() => { throw { code: "timeout" }; })]); }
           catch (e) {
@@ -50,7 +53,7 @@ export function createBulkDelete({ h, box, titleOf = (id) => id, remove, say = (
         } // limit: ein hängender Speicher blockiert nicht für immer
         say(many(done, "1 Lektion gelöscht.", "% Lektionen gelöscht."));
       } catch (e) { say([`${done} von ${n} gelöscht.`, messageOf(e)]); } // je Satz ein Stück: einzeln übersetzbar
-      finally { busy = false; try { onBusy(pending.size > 0); /* ein hängendes Löschen läuft weiter: die Sperre bleibt (Prüfer) */ } catch { /* nur Meldung */ } draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
+      finally { busy = false; try { end(); } catch { /* nur Aufräumen */ } try { onBusy(pending.size > 0); /* ein hängendes Löschen läuft weiter: die Sperre bleibt (Prüfer) */ } catch { /* nur Meldung */ } draw(); after(); (box.querySelector('[data-act="delete-picked"]') ?? returnFocus)?.focus?.(); }
     });
     const what = all && n > 1 ? h("p", { text: `Alle ${n} Lektionen endgültig löschen? Das lässt sich nicht rückgängig machen.` }) : n === 1 ? h("p", { text: `«${titleOf(ids[0])}» wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` })
       : h("p", { text: `${n} Lektionen wirklich löschen? Das lässt sich nicht rückgängig machen. Unterlektionen bleiben erhalten.` });
