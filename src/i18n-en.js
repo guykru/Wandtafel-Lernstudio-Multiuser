@@ -1364,7 +1364,7 @@ export const EN = new Map([
 ["Die Lektion ist übersetzt. Der Stand einiger Karteikarten liess sich nicht übernehmen.", "The lesson has been translated. The progress of some flashcards could not be carried over."],
 ["Der Stand einiger Karteikarten liess sich nicht übernehmen.", "The progress of some flashcards could not be carried over."],
 ["Die Lektion wird gerade übersetzt. Füg das Bild danach hinzu.", "The lesson is being translated right now. Add the image afterwards."],
-["Die übersetzte Fassung erscheint, sobald du fertig bist.", "The translated version appears as soon as you are done."], ["Die Lektion wurde in einem anderen Fenster übersetzt.", "The lesson was translated in another window."], ["Die Lektion wurde neu erzeugt.", "The lesson was created again."],
+["Die übersetzte Fassung erscheint, sobald du fertig bist.", "The translated version appears as soon as you are done."], ["Die Lektion wurde in einem anderen Fenster übersetzt.", "The lesson was translated in another window."], ["Die Lektion wurde neu erzeugt.", "The lesson was created again."], ["Die frühere Fassung ist wieder da.", "The earlier version is back."],
 ["Neue Lektionen entstehen auf Englisch.", "New lessons are created in English."], ["Neue Lektionen entstehen auf Deutsch.", "New lessons are created in German."],
 ["1 Lektion bleibt auf Deutsch, weil du es so gewählt hast.", "1 lesson stays in German because you chose so."], ["1 Lektion bleibt auf Englisch, weil du es so gewählt hast.", "1 lesson stays in English because you chose so."],
 ["1 Lektion wurde nicht mehr versucht.", "1 lesson was not attempted any more."], ["Übersetzen", "Translating"],

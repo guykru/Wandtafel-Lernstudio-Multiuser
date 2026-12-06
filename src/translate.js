@@ -64,15 +64,18 @@ function readReply(t, n) {
 }
 
 // to: "de" | "en". Gibt { lesson, cardMoves: [[alterSchlüssel, neuerSchlüssel]] } zurück; die übergebene Lektion bleibt unverändert.
-export async function translateLesson(sample, lesson, to, { onProgress } = {}) {
-  if (!sample) throw { code: "no_sample", message: "Übersetzen ist in diesem Fenster nicht möglich." };
+// original: { language, texts } – der aufbewahrte Wortlaut vor der letzten Übersetzung (Entscheid Guy, 6.12.2026). Passt er zur Zielsprache und zum Aufbau
+// (gleich viele Textstellen), kommt er ohne Claude-Aufruf zurück (restored). texts im Ergebnis: der Wortlaut vor diesem Aufruf, zum Aufbewahren.
+export async function translateLesson(sample, lesson, to, { onProgress, original } = {}) {
   const from = lesson?.language === "en" ? "en" : "de";
   if (from === to) return { lesson, cardMoves: [] };
   const copy = JSON.parse(JSON.stringify(lesson));
   const slots = lessonTexts(copy, from);
   const all = slots.map((s) => s.get());
-  const texts = [...new Set(all)]; // gleiche Texte gehen nur einmal an Claude
+  const kept = original && typeof original === "object" && original.language === to && Array.isArray(original.texts) && original.texts.length === all.length && all.length > 0 && original.texts.every((t) => typeof t === "string" && t.trim()) ? original.texts : null;
+  const texts = kept ? [] : [...new Set(all)]; // gleiche Texte gehen nur einmal an Claude
   const done = [];
+  if (!kept && !sample) throw { code: "no_sample", message: "Übersetzen ist in diesem Fenster nicht möglich." };
   const parts = chunks(texts);
   for (const [i, part] of parts.entries()) {
     onProgress?.({ part: i + 1, of: parts.length });
@@ -83,9 +86,10 @@ export async function translateLesson(sample, lesson, to, { onProgress } = {}) {
   }
   // Unverändert zurückgegeben (kein längerer Text ist anders): das ist keine Übersetzung, die Lektion bleibt
   const long = texts.map((t, i) => [t, done[i]]).filter(([t]) => t.trim().length >= 25);
-  if (long.length && long.every(([t, d]) => t.trim() === d.trim())) throw { code: "failed", message: "" };
+  if (!kept && long.length && long.every(([t, d]) => t.trim() === d.trim())) throw { code: "failed", message: "" };
   const byText = new Map(texts.map((t, i) => [t, done[i]]));
-  slots.forEach((s, i) => { const v = byText.get(all[i]).trim(); if (v) s.set(v); });
+  if (kept) slots.forEach((s, i) => s.set(kept[i]));
+  else slots.forEach((s, i) => { const v = byText.get(all[i]).trim(); if (v) s.set(v); });
   // Sprache: die Lektion und jede Zeile oder Kartenseite in der alten Sprache (oder ohne Angabe)
   const relang = (o) => { if (o && typeof o === "object" && (o.language === undefined || o.language === from)) o.language = to; };
   copy.language = to;
@@ -93,5 +97,5 @@ export async function translateLesson(sample, lesson, to, { onProgress } = {}) {
   for (const c of copy.cards ?? []) { relang(c.front); relang(c.back); }
   const out = validateLesson(copy).lesson;
   const cardMoves = (lesson.cards ?? []).map((c, i) => [cardKey(c), out.cards[i] ? cardKey(out.cards[i]) : null]).filter(([a, b]) => b && a !== b);
-  return { lesson: { ...out, id: lesson.id }, cardMoves };
+  return { lesson: { ...out, id: lesson.id }, cardMoves, texts: all, from, restored: !!kept };
 }
