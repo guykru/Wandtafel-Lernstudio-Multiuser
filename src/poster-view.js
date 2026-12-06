@@ -1,5 +1,7 @@
 // Wissensposter auf der Wandtafel (Ideen-Paket 4, Idee 10) und «Wo bin ich?» in der Lektion (Idee 14).
-import { buildPoster, renderPoster, posterTopics, topicMembers, hereKeys, fitLabels, POSTER } from "./poster.js";
+import { buildPoster, renderPoster, posterTopics, topicMembers, hereKeys, posterKey, fitLabels, POSTER } from "./poster.js";
+import { topicTree } from "./map.js";
+import { stepLabel, mainCount } from "./branch-view.js";
 import { flat } from "./explain.js";
 import { sceneOf, GRID } from "./schema.js";
 
@@ -54,21 +56,31 @@ export function posterPart(ctx, { create }) {
   };
   const open = () => { box.hidden = false; button.setAttribute("aria-expanded", "true"); draw('[data-act="poster-topic"], [data-act="poster-close"]'); };
   box.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); close(); } });
+  const asked = takePosterRequest(); // aus «Wo bin ich?»: «Ganzes Thema als Poster»
+  if (asked) { topicId = asked; win.setTimeout(() => { if (!box.isConnected || !box.hidden) return; open(); box.scrollIntoView?.({ block: "nearest" }); }, 0); }
   return { button, box, refresh };
 }
 
-// «Wo bin ich?»: kleines Poster des Hauptthemas oben rechts an der Tafel, der jetzige Schritt hell. goStep(i): Schritt dieser Lektion.
+// «Wo bin ich?» (Variante A, Entscheid Guy, 6.12.2026): oben rechts an der Tafel eine kurze Liste statt einer kleinen Rasterkarte.
+// Weg im Thema, Lektion und Schritt, die Kästen dieser Tafel mit vollem Namen und bis zu drei Nachbarn (durch einen Pfeil auf
+// irgendeiner Tafel des Themas verbunden); ein Nachbar springt zum Schritt oder öffnet die Lektion. «Ganzes Thema als Poster»
+// öffnet das grosse Poster auf der Wandtafel. goStep(i): Schritt dieser Lektion.
+let posterNext = null; // Thema, dessen Poster die Wandtafel beim nächsten Aufbau öffnet
+export const NEAR_MAX = 3;
 export function wherePart(ctx, cur, lesson, { goStep }) {
-  const { h, doc, win, state, allLessons, openLesson } = ctx, tr = (t) => ctx.translator?.text(t) ?? t;
+  const { h, doc, win, state, allLessons, openLesson } = ctx;
   const id = cur.id, saved = cur.draft?.original ?? lesson;
   const lessons = allLessons().map((l) => (l.id !== id || l === saved ? l : { ...saved, id })); // dasselbe Objekt behalten: seine Kästen sind gemerkt (poster.js)
-  const { members } = topicMembers(lessons.some((l) => l.id === id) ? lessons : [...lessons, { ...saved, id }], state.edges ?? [], id);
+  const all = lessons.some((l) => l.id === id) ? lessons : [...lessons, { ...saved, id }];
+  const { root, members } = topicMembers(all, state.edges ?? [], id);
   const poster = buildPoster(members.length ? members : [{ ...saved, id }]);
+  const path = topicPath(all, state.edges ?? [], id), titleOf = new Map(members.map((l) => [l.id, flat(l.title)]));
   // Knopf als Abzeichen in der Kopfzeile (Wunsch Guy, 6.12.2026), die Karte oben rechts an der Tafel; «×» klappt sie auch im Vollbild zu
   const usable = poster.nodes.length >= 3 && !cur.draft?.zoom; // im Zoom-Entwurf gehört der Schritt nicht zum Thema
   let open = store(win, MINI) !== "closed", last = 0;
   const button = h("button", { type: "button", class: "pill where-toggle", "data-act": "where", "aria-controls": "where-mini", text: "Wo bin ich?" });
   const el = h("div", { id: "where-mini", class: "where-mini", role: "group", "aria-label": "Wo bin ich?" },
+    h("p", { class: "where-title", text: "Wo bin ich?" }),
     h("button", { type: "button", class: "where-close", "data-act": "where-close", "aria-label": "Wo bin ich? zuklappen", text: "×" }));
   const body = h("div", { class: "where-body" }); el.appendChild(body);
   const set = (v, focus) => {
@@ -80,25 +92,56 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   button.addEventListener("click", () => set(!open));
   el.querySelector(".where-close").addEventListener("click", () => set(false, true));
   el.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); ev.stopPropagation(); set(false, true); } });
+  const pick = (n) => { // steht der Kasten auch in dieser Lektion, bleibt man in ihr
+    const k = n.lessons.includes(id) ? jumpIndex(lesson, n.key) : -1;
+    if (k >= 0) goStep(k); else openLesson(n.lesson, { play: false, startAt: n.step });
+  };
+  const toPoster = () => { posterNext = root?.id ?? id; store(win, KEY, posterNext); win.location.hash = "#karte"; };
   const show = (i) => {
     last = i;
     if (el.hidden) return;
     el.setAttribute("data-spot", miniSpot(lesson, i));
-    const keys = hereKeys(lesson, i), here = new Set(poster.nodes.filter((n) => keys.has(n.key)).map((n) => n.key));
-    const had = body.contains(doc.activeElement) ? doc.activeElement.getAttribute("data-key") : null;
-    const pick = (n) => { // steht der Kasten auch in dieser Lektion, bleibt man in ihr
-      const k = n.lessons.includes(id) ? jumpIndex(lesson, n.key) : -1;
-      if (k >= 0) goStep(k); else if (!n.missing) openLesson(n.lesson, { play: false, startAt: n.step });
-    };
-    const svg = renderPoster(doc, { ...poster, missing: [] }, { here, onPick: pick, label: "Wo bin ich? Kleines Poster des Themas", max: 10, roving: true, tr });
-    const first = poster.nodes.find((n) => here.has(n.key));
-    body.replaceChildren(svg, h("p", { class: "where-here", text: first ? `Du bist hier: ${first.label}` : "Dieser Schritt steht nicht auf dem Poster." }));
-    if (el.isConnected) fitLabels(svg); else win.requestAnimationFrame?.(() => fitLabels(svg)); // erst eingehängt lässt sich die Breite messen
-    const back = had ? body.querySelector(`[data-key="${win.CSS?.escape?.(had) ?? had.replace(/["\\]/g, "")}"]`) : null;
-    if (back) { for (const g of body.querySelectorAll(".poster-box")) g.setAttribute("tabindex", g === back ? "0" : "-1"); back.focus({ preventScroll: true }); }
+    const at = body.contains(doc.activeElement) ? doc.activeElement : null, had = at?.getAttribute("data-key") ?? at?.getAttribute("data-act");
+    const keys = hereKeys(lesson, i), on = boardLabels(lesson, i), near = neighbours(poster, keys, NEAR_MAX);
+    const pos = members.length > 1 ? `Lektion ${members.findIndex((l) => l.id === id) + 1} von ${members.length} im Thema · Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}` : `Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}`;
+    const hint = (n) => { const k = n.lessons.includes(id) ? jumpIndex(lesson, n.key) : -1; return k >= 0 ? `Schritt ${stepLabel(lesson, k)}` : `Lektion «${titleOf.get(n.lesson) ?? ""}»`; };
+    body.replaceChildren(
+      h("p", { class: "where-path", translate: "no", text: path.join(" › ") }),
+      h("p", { class: "where-pos", text: pos }),
+      on.length ? h("p", { class: "where-label", id: "where-on-label", text: "Auf dieser Tafel" }) : h("p", { class: "where-label", text: "Dieser Schritt steht nicht auf dem Poster." }),
+      on.length ? h("ul", { class: "where-on", "aria-labelledby": "where-on-label", translate: "no" }, ...on.map((t) => h("li", { text: t }))) : null,
+      near.length ? h("p", { class: "where-label", id: "where-near-label", text: "Hängt damit zusammen" }) : null,
+      near.length ? h("ul", { class: "where-near", "aria-labelledby": "where-near-label" }, ...near.map((n) => h("li", {},
+        h("button", { type: "button", "data-key": n.key, onclick: () => pick(n) }, h("span", { class: "where-name", translate: "no", text: n.label }), h("span", { class: "where-hint", text: hint(n) }))))) : null,
+      h("button", { type: "button", class: "where-poster", "data-act": "where-poster", text: "Ganzes Thema als Poster", onclick: toPoster }));
+    // Fokus beim Wechsel des Schritts nicht verlieren: derselbe Eintrag, sonst der erste Nachbar, sonst «Ganzes Thema als Poster»
+    if (at) (body.querySelector(`[data-key="${win.CSS?.escape?.(had ?? "") ?? String(had).replace(/["\\]/g, "")}"]`) ?? body.querySelector(`[data-act="${had}"]`) ?? body.querySelector(".where-near button, .where-poster"))?.focus({ preventScroll: true });
   };
   button.setAttribute("aria-expanded", String(open)); button.hidden = !usable; el.hidden = !usable || !open;
   return { el, button, show };
+}
+// Wandtafel: wurde aus «Wo bin ich?» ein Poster verlangt? (einmal)
+export const takePosterRequest = () => { const t = posterNext; posterNext = null; return t; };
+// Titel vom Hauptthema bis zur Lektion; tiefer als drei Ebenen: Hauptthema › … › Elternlektion › Lektion
+export function topicPath(lessons, edges, id) {
+  const find = (n, trail) => { const t = [...trail, flat(n.lesson.title)]; if (n.lesson.id === id) return t; for (const c of n.children) { const r = find(c, t); if (r) return r; } return null; };
+  let out = null; for (const r of topicTree(lessons, edges)) { out = find(r, []); if (out) break; }
+  out ??= [flat(lessons.find((l) => l.id === id)?.title ?? "")];
+  return out.length > 3 ? [out[0], "…", ...out.slice(-2)] : out;
+}
+// Beschriftungen der Kästen dieses Schritts, ungekürzt, ohne doppelte
+export function boardLabels(lesson, i) {
+  let els = []; try { els = sceneOf(lesson, i).elements; } catch { return []; }
+  const seen = new Set(), out = [];
+  for (const e of els) { if (e.type !== "box" && e.type !== "icon") continue; const k = posterKey(e.label); if (!k || seen.has(k)) continue; seen.add(k); out.push(flat(e.label)); }
+  return out;
+}
+// Kästen, die ein Pfeil (auf irgendeiner Tafel des Themas) mit einem Kasten dieses Schritts verbindet; häufigste zuerst
+export function neighbours(poster, keys, max = NEAR_MAX) {
+  const byKey = new Map(poster.nodes.map((n) => [n.key, n])), hits = new Map();
+  for (const [a, b] of poster.links) for (const [x, y] of [[a, b], [b, a]]) if (keys.has(x) && !keys.has(y)) hits.set(y, (hits.get(y) ?? 0) + 1);
+  return [...hits.entries()].map(([k, c]) => ({ n: byKey.get(k), c })).filter((e) => e.n)
+    .sort((p, q) => q.c - p.c || q.n.count - p.n.count || p.n.order - q.n.order).slice(0, max).map((e) => e.n);
 }
 
 // Erster Schritt dieser Lektion (ohne Bilder und Abzweigungen), auf dem der Kasten steht
