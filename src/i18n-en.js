@@ -1349,6 +1349,20 @@ export const EN = new Map([
 ["Für diese Unterlage läuft eine Prüfung; ihre Ergebnisse gehören zu den jetzigen Schritten. Hänge die Antwort danach an oder speichere sie als Notiz.", "A check is running for this document; its results belong to the current steps. Attach the answer afterwards or save it as a note."],
 ["Es werden gerade Lektionen gelöscht. Lies die Sicherung ein, sobald das fertig ist.", "Lessons are being deleted right now. Load the backup once that is done."],
 ["Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig.", "The rating was not saved. The card stays due."],
+// Lektionen übersetzen (6.12.2026)
+["Auf Englisch übersetzen", "Translate into English"], ["Auf Deutsch übersetzen", "Translate into German"], ["Englisch behalten", "Keep English"], ["Deutsch behalten", "Keep German"],
+["Diese Lektion ist auf Deutsch. Auf Englisch übersetzen? Schritte, Quellen, Fortschritt und Karten bleiben. Braucht einen Claude-Aufruf.", "This lesson is in German. Translate it into English? Steps, sources, progress and cards stay. Uses one Claude call."],
+["Diese Lektion ist auf Englisch. Auf Deutsch übersetzen? Schritte, Quellen, Fortschritt und Karten bleiben. Braucht einen Claude-Aufruf.", "This lesson is in English. Translate it into German? Steps, sources, progress and cards stay. Uses one Claude call."],
+["Hinweis zur Sprache der Lektion", "Note on the lesson language"], ["Sprache der Lektionen", "Lesson language"], ["Anhalten", "Stop"],
+["Für diese Lektion wartet ein Auftrag in der Warteschlange. Übersetze sie, wenn er fertig ist.", "A job for this lesson is waiting in the queue. Translate it once that is done."],
+["Die Lektion wurde inzwischen geändert. Die Übersetzung wird nicht gespeichert.", "The lesson has changed in the meantime. The translation is not saved."],
+["Die Übersetzung hat nicht geklappt. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.", "The translation did not work. The lesson stays as it is. Try again later."],
+["Claude hat gerade sein Limit erreicht. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.", "Claude has reached its limit right now. The lesson stays as it is. Try again later."],
+["Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist.", "Something is already running for this lesson. Wait until it is done."],
+["Die Lektion wird übersetzt …", "The lesson is being translated …"], ["Übersetzen ist in diesem Fenster nicht möglich.", "Translating is not possible in this window."],
+["Alle Lektionen sind auf Englisch.", "All lessons are in English."], ["Alle Lektionen sind auf Deutsch.", "All lessons are in German."],
+["1 Lektion auf Englisch übersetzen", "Translate 1 lesson into English"], ["1 Lektion auf Deutsch übersetzen", "Translate 1 lesson into German"],
+["Braucht einen Claude-Aufruf pro Lektion und läuft, solange dieses Fenster offen ist. Eigene Bilder und Abzweigungen bleiben; übersetzt werden nur Texte.", "Uses one Claude call per lesson and runs while this window is open. Your own images and branches stay; only the text is translated."],
 ]);
 
 // Texte mit wechselnden Teilen: [Muster, Ersatz mit $1, $2 …]
@@ -1720,4 +1734,11 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
   ["^(\\d+) übersprungen:$", "$1 skipped:"], ["^(\\d+) kürzlich geprüft$", "$1 recently checked"], ["^(\\d+) ohne Recherche$", "$1 without research"], ["^(\\d+) ohne Hersteller- oder Wissenschaftsquelle$", "$1 without a vendor or scientific source"],
   ["^1 aus einer eigenen Unterlage oder Website$", "1 from your own document or a website"], ["^(\\d+) aus eigenen Unterlagen oder Websites$", "$1 from your own documents or websites"], ["^(\\d+) mit eigenen Bildern$", "$1 with your own images"], ["^(\\d+) mit eigenen Abzweigungen$", "$1 with your own branches"],
   ["^(\\d+) schon in der Warteschlange$", "$1 already in the queue"], ["^1 entsteht gerade$", "1 is being created"], ["^(\\d+) entstehen gerade$", "$1 are being created"],
+  // Lektionen übersetzen (6.12.2026)
+  ["^Die Lektion wird übersetzt … Teil (\\d+) von (\\d+)$", "The lesson is being translated … part $1 of $2"], ["^Lektion (\\d+) von (\\d+) wird übersetzt …$", "Translating lesson $1 of $2 …"],
+  ["^1 Lektion ist auf Deutsch, neue Lektionen entstehen auf Englisch\\.$", "1 lesson is in German, new lessons are created in English."], ["^(\\d+) Lektionen sind auf Deutsch, neue Lektionen entstehen auf Englisch\\.$", "$1 lessons are in German, new lessons are created in English."],
+  ["^1 Lektion ist auf Englisch, neue Lektionen entstehen auf Deutsch\\.$", "1 lesson is in English, new lessons are created in German."], ["^(\\d+) Lektionen sind auf Englisch, neue Lektionen entstehen auf Deutsch\\.$", "$1 lessons are in English, new lessons are created in German."],
+  ["^(\\d+) Lektionen auf Englisch übersetzen$", "Translate $1 lessons into English"], ["^(\\d+) Lektionen auf Deutsch übersetzen$", "Translate $1 lessons into German"],
+  ["^(Fertig|Angehalten): 1 Lektion übersetzt\\.$", "$1: 1 lesson translated."], ["^(Fertig|Angehalten): (\\d+) Lektionen übersetzt\\.$", "$1: $2 lessons translated."],
+  ["^1 Lektion nicht: (.+)$", "1 lesson not: $1", [1]], ["^(\\d+) Lektionen nicht: (.+)$", "$1 lessons not: $2", [2]],
 ]).map(([re, to, inner]) => [new RegExp(re, "u"), to, inner]);

@@ -424,11 +424,13 @@ export function sceneOf(lesson, index) {
   return { elements: [...before, ...step.scene.elements], inherited: before.map((e) => e.id), carried: chain.flatMap((st) => arr(st.lines).map((l) => ({ reveal: arr(l.reveal), anim: l.anim }))) };
 }
 
+// Ersatz in der Sprache der Lektion: der Satz ist Inhalt und wird so auch vorgelesen (6.12.2026)
 function fallbackLesson(base = {}) {
+  const en = base.language === "en";
   return {
     ...base,
-    steps: [{ title: "Hinweis", scene: { elements: [] }, demo: null,
-      lines: [{ text: "Diese Lektion konnte nicht dargestellt werden. Versuch es noch einmal.", language: "de", reveal: [] }] }],
+    steps: [{ title: en ? "Note" : "Hinweis", scene: { elements: [] }, demo: null,
+      lines: [{ text: en ? "This lesson could not be shown. Please try again." : "Diese Lektion konnte nicht dargestellt werden. Versuch es noch einmal.", language: en ? "en" : "de", reveal: [] }] }],
   };
 }
 
@@ -438,7 +440,7 @@ const side = (v, lang = "de") => ({ text: cut(isObj(v) ? v.text : v, 1000), lang
 // Tipps zum Weiterlernen: [{ topic, why }]
 export function cleanTips(raw, max = 6) {
   return arr(raw).filter((t) => isObj(t) && str(t.topic).trim()).slice(0, max)
-    .map((t) => ({ topic: t.topic.trim().slice(0, 200), why: str(t.why).trim().slice(0, 400) }));
+    .map((t) => ({ topic: t.topic.trim().slice(0, 200), why: str(t.why).trim().slice(0, 400), ...(t.language === "en" || t.language === "de" ? { language: t.language } : {}) })); // Sprache der Tipps (6.12.2026)
 }
 
 // Datum einer Quelle: JJJJ, JJJJ-MM oder JJJJ-MM-TT; Zeitstempel werden gekürzt, eine Jahreszahl angenommen.
