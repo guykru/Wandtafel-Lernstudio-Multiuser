@@ -1,6 +1,17 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Sprachbefehle, PR 176). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Fragebogen «Was du schon kannst», PR 179). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Fragebogen «Was du schon kannst» (6.12.2026, PR 179)
+
+Guys Idee aus der zweiten Ideenrunde: ein kurzer Fragebogen zu Vorkenntnissen und Hobbies, der die Einstellungen füllt, wenn man das nach den Fragen will. Mockup von Guy freigegeben (https://claude.ai/artifact/5VN6AVXr6YcvUc5wSGHmQV). Kein Aufruf von Claude.
+
+- **Fünf Fragen (`src/profile-quiz-view.js`):** Rolle (Auswahl oder eigene), Gebiete (Auswahl plus «Eigenes ergänzen», durch Komma getrennt), wie gut je Gebiet («Grundlagen», «Im Alltag», «Sehr gut»), Hobbies (Auswahl plus Freitext), Art der Erklärung («Mit Vergleichen aus meinem Wissen» oder «Rein technisch»). Eine Frage pro Seite mit «Zurück», «Abbrechen», «Überspringen» (löscht die Antwort dieser Frage) und «Weiter». Fenster mit Fokusfalle; Escape bricht ab; die Frage bekommt den Fokus, damit ein Vorleseprogramm sie liest.
+- **Zusammenfassung:** zeigt «Dein Vorwissen» und «Deine Interessen» änderbar, den Schalter «Vorwissen für Vergleiche verwenden» und darunter den bisherigen Wert. «In Einstellungen übernehmen» ersetzt die Felder, «Zum Bisherigen ergänzen» hängt nur Neues an (`mergeText`), «Verwerfen» speichert nichts ausser, dass nicht mehr eingeladen wird. «Rein technisch» schaltet den Schalter aus, «Mit Vergleichen» ein; ohne Antwort bleibt er. Text in der Sprache der Bedienoberfläche (englisch: «Very good: …», Namen der Auswahl übersetzt).
+- **Einladung auf der Wandtafel:** in der Zeile «Heute» («Fragebogen starten», «Später», «Nicht mehr fragen»), solange `settings.profileAsk` nicht `false` ist und die Einstellungen geladen sind. «Später» gilt bis zum nächsten Start (`state.profileLater`); Übernehmen, Ergänzen, Verwerfen und «Nicht mehr fragen» setzen `profileAsk: false`. Abbrechen lässt die Einladung stehen.
+- **Einstellungen:** Knopf «Fragebogen ausfüllen» unter «Deine Interessen» (Neue Lektionen). Übernehmen füllt die drei Felder und speichert wie jede Änderung dort. Der Fragebogen beginnt mit den letzten Antworten (`settings.profileQuiz`, nur in bekannter Form: `cleanAnswers`, auch beim Einlesen einer Sicherung). Cmd+K «Fragebogen ausfüllen», wo der Knopf da ist.
+- Neue Einstellungen: `profileAsk` (Standard `true`), `profileQuiz` (JSON-Text, Standard leer; flach, damit ein Speichern nicht das ganze Dokument der Einstellungen ersetzt). Reine Teile in `src/profile-quiz.js`. Tests: `tests/fragebogen.test.js`. Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px, englische Oberfläche): nichts läuft waagrecht über, keine Konsolenfehler.
+- Unabhängiger Prüfer (Opus): 2 mittlere Befunde (Übernehmen in den Einstellungen speicherte ausserhalb der Reihe; verschachtelte Antworten liessen jedes Speichern das ganze Dokument ersetzen) und 6 kleine («Ergänzen» verglich ganze Sätze statt Einträge, deutsche Gebietsnamen in der englischen dritten Frage, Neuzeichnen der verlassenen Wandtafel, keine Meldung nach dem Speichern, Knopf trotz nicht geladener Einstellungen; einer war schon abgedeckt). Alle behoben, mit Tests.
 
 ## Sprachbefehle (6.12.2026, PR 176)
 
