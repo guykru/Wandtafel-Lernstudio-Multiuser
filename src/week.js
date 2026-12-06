@@ -4,7 +4,8 @@ import { INTERVALS, dueSummary, cardKey } from "./review.js";
 const DAY = 86400000;
 const allSeen = (l, p) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return n > 0 && new Set((p?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size >= n; };
 // Zeitpunkt der letzten Bewertung einer Karte: der Termin minus der Abstand ihres Fachs (Fach 0: gleich bewertet wie fällig).
-const ratedAt = (st) => { const due = Date.parse(st?.due ?? ""); if (!Number.isFinite(due)) return NaN; return st.box >= 1 ? due - (INTERVALS[st.box - 1] ?? 0) * DAY : due; };
+// In Kalendertagen zurück, so wie review.js den Termin setzt: mit festen 24 Stunden läge die Bewertung rund um die Zeitumstellung eine Stunde in der Zukunft.
+const ratedAt = (st) => { const due = new Date(st?.due ?? ""); if (!Number.isFinite(due.getTime())) return NaN; if (st.box >= 1) due.setDate(due.getDate() - (INTERVALS[st.box - 1] ?? 0)); return due.getTime(); };
 
 export function weekSummary(lessons, progress = {}, paths = [], now = new Date()) {
   const t = now.getTime(), from = t - 7 * DAY;

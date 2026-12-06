@@ -299,11 +299,14 @@ export async function showSettings(ctx) {
       try {
         pics = await restoreImages(dump, assets, await store.getImageMap().catch(() => ({}))); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
         ctx.keepPending?.(); // vorgemerkte Löschungen gelten nicht für frisch eingelesene Lektionen
-        try { res = await store.importAll(pics.dump); } catch (e) {
+        let replaced = 0, total = 0;
+        store.pauseWatch(); // ein Abgleich am Schluss statt nach jeder geschriebenen Lektion (Prüfung 5, L1)
+        try { res = await store.importAll(pics.dump, { onLesson: (n, of) => { replaced = n; total = of; } }); } catch (e) {
           // Nichts Verwaistes zurücklassen – aber Bilder behalten, auf die schon geschriebene Lektionen zeigen.
           const used = new Set((await store.listLessons().catch(() => pics.dump.lessons)).flatMap(imageAssetIds));
-          await deleteImages(assets, pics.uploaded.filter((id) => !used.has(id))); throw e;
-        }
+          await deleteImages(assets, pics.uploaded.filter((id) => !used.has(id)));
+          throw replaced ? { code: e?.code, message: e?.message, replaced, total } : e; // mittendrin abgebrochen: die Meldung nennt den Stand (F4)
+        } finally { store.resumeWatch(); }
         if (pics.moved) await store.saveImageMap(pics.moved).catch(() => {}); // beim nächsten Einlesen derselben Datei nichts doppelt hochladen
         state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();
         state.lessons = await store.listLessons();
@@ -325,7 +328,12 @@ export async function showSettings(ctx) {
       if (m) sentences(m, done);
       doc.getElementById("backup-file")?.focus?.(); // die Ansicht ist neu gezeichnet: Fokus wieder beim Feld der Sicherung (Prüfung 15)
       return;
-    } catch (e) { backupMsg.textContent = e?.code === "bad_backup" ? e.message : messageOf(e); }
+    } catch (e) {
+      const why = e?.code === "bad_backup" ? e.message : messageOf(e);
+      // Mittendrin abgebrochen (Prüfung 5, F4): sagen, wie weit es kam und was zu tun ist – ein Teil der Lektionen ist schon ersetzt, Fortschritt und Notizen dazu fehlen noch.
+      if (e?.replaced > 0) sentences(backupMsg, [why, `${e.replaced} von ${e.total} Lektionen ${e.replaced === 1 ? "ist" : "sind"} schon ersetzt, der Rest fehlt noch.`, "Lies die Datei nochmals ein, damit alles vollständig ist."]);
+      else backupMsg.textContent = why;
+    }
     try { backupFile.value = ""; } catch { /* egal */ }
   });
   const backupSave = h("button", { type: "button", "data-act": "backup-save", text: "Sicherung herunterladen", onclick: async () => {

@@ -152,6 +152,8 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 | Fragen und Notizen | Fragefeld, Lernbegleiter, Antwort, «Meine Notizen» | Immer |
 | Üben (immer so benannt) | Fragen aus den Karteikarten; im Modus Lernen zusätzlich «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice» | Wenn die Lektion Karten oder Lernhilfen hat |
 
+Trifft eine Antwort ein, während du in einem anderen Reiter tippst oder übst, bleibt der Reiter stehen: ein Punkt am Reiter «Fragen und Notizen» und eine Meldung zeigen die Antwort an (PR 167). Auf schmalen Bildschirmen rollen kleine Tafeln («Gesamtbild zeigen», «Tafel aufbauen», «Tafel erklären», «Weg zeigen») seitlich in ihrem Kasten.
+
   Bei einem neuen Schritt (auch per Klick auf den Schritt-Knopf) gilt wieder «Erklärung» – ausser du tippst gerade im offenen Reiter oder hast dort Fragen angefangen; dann bleibt er stehen. Ein Punkt am Reiter zeigt Inhalt an. Pfeiltasten, Pos1 und Ende wechseln den Reiter.
 - Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16).
 - Themen anklicken: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». «Schliessen» gibt den Fokus an den angeklickten Begriff zurück.

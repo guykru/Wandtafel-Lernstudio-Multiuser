@@ -5,6 +5,9 @@
 // «Vorlesen» gilt für alle Kartenkästen einer Seite (Wiederholung und «Alle Karten» nebeneinander): Blättern im einen bringt auch
 // das Vorlesen im anderen zum Schweigen (Prüfung 5.12. Abend).
 const SPOKE = new WeakSet();
+// Eine Kartenseite ist { text, language } oder (ältere und rohe Lektionen) ein blosser Text – beides gilt (Prüfung 5: die gemischte Wiederholung zeigte sonst leere Karten).
+const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
+const langOf = (s) => (s && typeof s === "object" && s.language) || "de";
 export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hush = () => {}, after = "", onDone = () => {}, onShow = () => {} } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
@@ -35,8 +38,8 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hu
   const btn = (label, fn) => { const b = mk("button", "", label); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; };
   const side = () => (back ? list[queue[0]].back : list[queue[0]].front);
   const show = () => {
-    face.textContent = side().text; card.lang = face.lang = side().language || "de";
-    card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
+    face.textContent = textOf(side()); card.lang = face.lang = langOf(side());
+    card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + textOf(side()));
     count.textContent = `Noch ${queue.length} fällig`;
     if (doc.activeElement === card) live.say(back, side()); // nur wenn der Fokus schon auf der Karte liegt: sonst liest das Vorleseprogramm die Karte beim Fokuswechsel ohnehin (Nachprüfung 16)
     onShow(queue[0]);
@@ -66,7 +69,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hu
     const mine = typed.value.trim();
     compareBox.hidden = !mine;
     if (!mine) return;
-    const right = String(list[queue[0]].back.text ?? "");
+    const right = textOf(list[queue[0]].back);
     // Feste Wörter übersetzbar, die Antwort selbst nicht.
     const own = (...kids) => { const s = mk("span"); s.setAttribute("translate", "no"); s.append(...kids); return s; };
     if (norm(mine) === norm(right)) { compareBox.replaceChildren(mk("span", "", "Deine Antwort:"), " ", own(mine), " ", mk("span", "", "– stimmt überein.")); return; }
@@ -77,7 +80,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, speak, hu
   const reveal = btn("Antwort zeigen", (ev) => { if (ev?.detail > 1) return; /* Doppelklick auf «Gewusst»: die nächste Antwort bleibt zu (Prüfung 13) */ quiet(); back = true; show(); card.focus(); }); reveal.dataset.act = "review-reveal"; reveal.setAttribute("aria-keyshortcuts", "Space");
   const known = btn("Gewusst", (ev) => { if (ev?.detail > 1) return; answer(true); }); /* der zweite Klick eines Doppelklicks auf «Antwort zeigen» zählt nicht (Prüfung 12) */ known.dataset.act = "review-known"; known.setAttribute("aria-keyshortcuts", "G");
   const again = btn("Nochmals", (ev) => { if (ev?.detail > 1) return; answer(false); }); again.dataset.act = "review-again"; again.setAttribute("aria-keyshortcuts", "N");
-  if (speak) btn("Vorlesen", () => { SPOKE.add(doc); speak({ text: side().text, language: side().language || "de" }); });
+  if (speak) btn("Vorlesen", () => { SPOKE.add(doc); speak({ text: textOf(side()), language: langOf(side()) }); });
   bar.appendChild(count);
   const hint = mk("p", "meta", "Überleg dir die Antwort, dann «Antwort zeigen».");
   const keys = mk("p", "meta review-keys", "Tasten: Leertaste: Antwort zeigen · G: Gewusst · N: Nochmals");
@@ -116,9 +119,9 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
   const mk = (label, fn) => { const b = doc.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", fn); bar.appendChild(b); return b; };
   const side = () => (back ? list[i].back : list[i].front);
   const show = () => {
-    face.textContent = side().text;
-    card.lang = face.lang = side().language || "de";
-    card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + side().text);
+    face.textContent = textOf(side());
+    card.lang = face.lang = langOf(side());
+    card.setAttribute("aria-label", (back ? "Rückseite: " : "Vorderseite: ") + textOf(side()));
     count.textContent = `Karte ${i + 1} von ${list.length}`;
     prevBtn.setAttribute("aria-disabled", i === 0 ? "true" : "false"); nextBtn.setAttribute("aria-disabled", i >= list.length - 1 ? "true" : "false"); // an den Enden gesperrt, der Fokus bleibt (Punkt 7a)
     if (shown) live.say(back, side(), count.textContent); shown = true; // beim ersten Zeigen nichts ansagen
@@ -127,7 +130,7 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
   card.addEventListener("click", () => { quiet(); back = !back; show(); });
   const prevBtn = mk("Zurück", () => { if (i > 0) { quiet(); i--; back = false; show(); } });
   const nextBtn = mk("Weiter", () => { if (i < list.length - 1) { quiet(); i++; back = false; show(); } });
-  if (speak) mk("Vorlesen", () => { SPOKE.add(doc); speak({ text: side().text, language: side().language || "de" }); });
+  if (speak) mk("Vorlesen", () => { SPOKE.add(doc); speak({ text: textOf(side()), language: langOf(side()) }); });
   bar.appendChild(count);
   el.appendChild(card); el.appendChild(bar); el.appendChild(live.el);
   show();
@@ -138,7 +141,7 @@ function announcer(doc) {
   const el = doc.createElement("p"); el.className = "sr-only"; el.setAttribute("role", "status");
   const span = (t) => { const s = doc.createElement("span"); s.textContent = t; return s; };
   const say = (back, side, where = "") => {
-    const text = span(side.text); text.setAttribute("translate", "no"); text.lang = side.language || "de";
+    const text = span(textOf(side)); text.setAttribute("translate", "no"); text.lang = langOf(side);
     el.replaceChildren(...(where ? [span(where), doc.createTextNode(" ")] : []), span(back ? "Rückseite:" : "Vorderseite:"), doc.createTextNode(" "), text);
   };
   return { el, say };
