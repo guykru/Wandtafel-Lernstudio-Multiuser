@@ -547,6 +547,17 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 // Lässt einen Punkt die Stationen der Reihe nach besuchen. "done" oder "stopped".
 // Hält einen laufenden Ablauf an und räumt Punkt und Hervorhebung weg.
 export function stopFlow(svg) { bump(svg); for (const n of svg.querySelectorAll(".flowdot")) n.remove(); for (const n of svg.querySelectorAll(".station")) n.classList.remove("station"); }
+// Zeitregler (Ideen-Paket 3): den Punkt von Hand an Station k setzen, ohne Bewegung (ein laufender Ablauf hält an). k < 0: aufräumen.
+export function placeFlow(svg, ids, k) {
+  stopFlow(svg);
+  const list = Array.isArray(ids) ? ids : [], target = k >= 0 ? byId(svg, list[k]) : null;
+  if (!target) return false;
+  target.classList.add("station");
+  const dot = el(svg.ownerDocument, "circle", { class: "flowdot still", r: 10, cx: 0, cy: 0, "aria-hidden": "true" });
+  dot.style.transform = `translate(${target.getAttribute("data-cx")}px, ${target.getAttribute("data-cy")}px)`;
+  svg.appendChild(dot);
+  return true;
+}
 export async function playFlow(svg, ids, { wait = () => pause(750) } = {}) {
   const doc = svg.ownerDocument;
   const my = bump(svg);
