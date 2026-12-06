@@ -1,5 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
+import { propagandaHost, ownBlockedHost, cleanExcluded, stepLevels } from "./source-trust.js";
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
@@ -33,7 +34,8 @@ const MENTION = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${BLOCKED_ALL.m
 const MENTION_OWN = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${BLOCKED_ALL.map(esc).join("|")})(?=\\.[a-z0-9])`, "i");
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
 const dashed = (host, tail) => host.endsWith(tail) && BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
-const blockedHost = (host) => [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
+// Dazu Propaganda- und Desinformationsseiten (feste Liste) und die eigene Liste «Nie verwenden» (source-trust.js, 6.12.2026)
+const blockedHost = (host) => propagandaHost(host) || ownBlockedHost(host) || [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
 export const blockedSource = (url) => {
   const host = hostOf(url);
   if (blockedHost(host)) return true;
@@ -508,7 +510,8 @@ export function coverage(lesson) {
   const hit = new Set(sources.filter((s) => proves(s, lesson)).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
   const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s]) => isObj(s) && !s.image && !s.branch).map(([, i]) => i);
   const open = counted.filter((i) => !hit.has(i + 1));
-  return { n: counted.length - open.length, m: counted.length, open };
+  // levels: Ampel je gezähltem Schritt («belegt», «unsicher»: nur eine Quelle, «nicht belegt»), siehe source-trust.js
+  return { n: counted.length - open.length, m: counted.length, open, levels: stepLevels(sources.filter((s) => proves(s, lesson)), counted, { contested: lesson?.contested === true }) };
 }
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
 // newAt: alte → neue Schrittnummer (ab 1); fällt beim Einlesen ein Schritt weg, wandert der Beleg mit (Prüfung 5.12.2026)
@@ -552,6 +555,8 @@ export function validateLesson(raw) {
       return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
     }),
     usedProfile: r.usedProfile === true,
+    // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema, auch die Primärquelle braucht eine zweite, unabhängige
+    ...((e) => (e.length ? { excluded: e } : {}))(r.unverified === true ? [] : cleanExcluded(r.excluded)), ...(r.contested === true ? { contested: true } : {}),
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus Claude-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
     ...(r.unverified === true ? { unverified: true } : {}),
     cloud: r.cloud === true,

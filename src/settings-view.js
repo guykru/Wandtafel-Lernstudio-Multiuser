@@ -1,5 +1,6 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { openProfileQuiz } from "./profile-quiz-view.js";
+import { trustFields } from "./trust-settings.js"; import { setOwnLists } from "./source-trust.js";
 import { resetUse } from "./menu-tidy.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { restoreImages, saveBackup, backupSentences } from "./backup.js";
@@ -210,7 +211,7 @@ export async function showSettings(ctx) {
       patch.taskAutoLeft = [...left.filter((x) => x !== patch.queueTask && x !== oldTask), ...(oldTask ? [oldTask] : [])].slice(-5).join(" ");
     }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
-    state.settings = { ...state.settings, ...patch }; applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+    state.settings = { ...state.settings, ...patch }; setOwnLists(state.settings); applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
       if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask, back); state.taskBox?.refresh?.(); } else if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
@@ -224,7 +225,8 @@ export async function showSettings(ctx) {
   // Was das Formular gerade zeigt (ohne das Design: das speichert sein eigener Knopf).
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
-  const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
+  const trustBox = trustFields(h, s);
+  const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
@@ -255,7 +257,8 @@ export async function showSettings(ctx) {
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
       h("p", {}, quizBtn),
       h("div", { class: "set-pair" }, h("label", {}, "Länge", lenSel), h("label", {}, "Sprache", langSel))),
-    ctx.scheduler ? taskBox(ctx, { idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld])),
+    ctx.scheduler ? taskBox(ctx, { idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld]),
+    trustBox.box),
     h("div", { class: "set-col" },
     group("set-learn", "Lernen",
       purposeBox, modeBox,
@@ -274,7 +277,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)"))),
     group("set-tech", "Daten und Technik",
       translateBox.box, renewBox(ctx), extra));
-  const NAV = [["set-look", "Aussehen"], ["set-new", "Neue Lektionen"], ["set-task", "Recherche-Task"], ["set-learn", "Lernen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]]; // in der Reihenfolge der Seite
+  const NAV = [["set-look", "Aussehen"], ["set-new", "Neue Lektionen"], ["set-task", "Recherche-Task"], ["set-sources", "Quellen"], ["set-learn", "Lernen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]]; // in der Reihenfolge der Seite
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, msg, ...NAV.map(([id, t]) => h("button", { type: "button", text: t,
     onclick: () => { const g = doc.getElementById(id); g?.scrollIntoView?.({ block: "start" }); g?.focus?.({ preventScroll: true }); /* der Abschnitt, nicht das erste Feld: keine Bildschirmtastatur */ } })));
   view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Einstellungen" }), h("p", { class: "meta", text: "Änderungen werden sofort gespeichert." }), nav, form));

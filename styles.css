@@ -1363,3 +1363,15 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 [data-act="listen"] { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
 [data-act="listen"] svg, [data-act="listen"] svg * { fill: none; }
 [data-act="listen"].listening { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* Propaganda-Schutz (6.12.2026): Ampel je Schritt und Quelle. Form und Text tragen die Aussage, die Farbe unterstützt nur. */
+:root { --trust-ok:#8FD694; --trust-unsure:#F2C14E; }
+:root[data-theme="paper"] { --trust-ok:#1E7B34; --trust-unsure:#8A5A00; }
+.trust-dot { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; margin-right: 0.4em; vertical-align: baseline; box-sizing: border-box; border: 2px solid var(--trust-ok); background: var(--trust-ok); }
+.trust-dot.trust-unsure { border-color: var(--trust-unsure); background: linear-gradient(90deg, var(--trust-unsure) 50%, transparent 50%); }
+.trust-dot.trust-open { border-color: var(--warn); background: transparent; }
+.sources .src-levels { margin: 2px 0 6px; }
+.sources .src-levels p { margin: 2px 0; font-size: max(12px, 0.9em); color: var(--chalk); }
+.sources .src-excluded { margin-top: 8px; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); padding-top: 6px; }
+.sources .src-excluded > summary { cursor: pointer; font-size: max(12px, 0.9em); }
+#settings-form #set-sources textarea { display: block; min-height: 4.5em; resize: vertical; }
+#settings-form .host-list { overflow-wrap: anywhere; }

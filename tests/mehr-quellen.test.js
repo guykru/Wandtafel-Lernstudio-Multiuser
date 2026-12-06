@@ -12,6 +12,7 @@ import { sampleLesson, waitFor } from "./helpers.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 import { lookup } from "../src/i18n.js";
 import { bootDoc, docLesson } from "./verify-helpers.js";
+const noLv = ({ levels: _levels, ...rest }) => rest; // die Ampel je Schritt prüft tests/propaganda.test.js
 
 const prompt = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
 const flat = prompt.replace(/\s+/g, " ");
@@ -80,9 +81,9 @@ test("coverage: N von M ohne Bild- und Abzweigungsschritte; gesperrte Quellen be
   l.steps[1] = { ...l.steps[1], image: { assetId: "asset1", alt: "x", spots: [] } };
   l.steps[3] = { ...l.steps[3], branch: { question: "Was, wenn?" } };
   l.sources = [{ url: "https://learn.microsoft.com/a", supports: [1, 2, 4] }, { url: "https://www.reddit.com/r/x", blocked: true, supports: [3, 5] }];
-  assert.deepEqual(coverage(l), { n: 1, m: 3, open: [2, 4] }); // Schritte 1, 3, 5 zählen; belegt nur 1 (3 und 5 nur von einer gesperrten Quelle)
+  assert.deepEqual(noLv(coverage(l)), { n: 1, m: 3, open: [2, 4] }); // Schritte 1, 3, 5 zählen; belegt nur 1 (3 und 5 nur von einer gesperrten Quelle)
   l.sources.push({ url: "https://learn.microsoft.com/b", supports: [5, "issues"] });
-  assert.deepEqual(coverage(l), { n: 2, m: 3, open: [2] });
+  assert.deepEqual(noLv(coverage(l)), { n: 2, m: 3, open: [2] });
   assert.equal(coverage({ ...l, sources: [{ url: "https://learn.microsoft.com/a" }] }), null);
 });
 test("moveSupports: Schrittnummern wandern mit ihrem Schritt, weggefallene fallen weg, Wörter bleiben", () => {
@@ -182,8 +183,8 @@ test("Befund 1: verify mit leeren \"supports\" zeigt «5 Schritte nicht geprüft
 });
 test("Befund 2: Quellen einer Teil-Aktualisierung («check») belegen bei einer recherchierten Lektion keine Schritte; bei einer Unterlage schon", () => {
   const l = { ...sampleLesson(), sourceType: "research", sources: [{ url: "https://learn.microsoft.com/a", supports: [1] }, { url: "https://learn.microsoft.com/c", check: true, supports: [1, 2, 3, 4, 5] }] };
-  assert.deepEqual(coverage(l), { n: 1, m: 5, open: [1, 2, 3, 4] });
-  assert.deepEqual(coverage({ ...l, sourceType: "document" }), { n: 5, m: 5, open: [] });
+  assert.deepEqual(noLv(coverage(l)), { n: 1, m: 5, open: [1, 2, 3, 4] });
+  assert.deepEqual(noLv(coverage({ ...l, sourceType: "document" })), { n: 5, m: 5, open: [] });
   const w = makeDom(), box = sourcesPart(h(w.document), l.sources, { steps: l.steps, sourceType: "research" });
   assert.equal(box.querySelector(".src-cover-text").textContent, "1 von 5 Schritten belegt");
   assert.match(flat, /Bei "check" stehen in "supports" nur "issues", "requirements" und "pitfalls"/);
