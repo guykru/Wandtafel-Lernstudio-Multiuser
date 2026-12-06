@@ -18,7 +18,7 @@ import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } f
 import { notesPart } from "./notes-view.js";
 import { createTabs, hideFocused, answerTab } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js"; import { otherPart, momentButton } from "./explain-other.js";
 
 let offMenu = null, onResize = null, branchRun = null, liveView = null; // branchRun: Unterlektion, eine je Fenster, überlebt einen Neuaufbau (Prüfung 5.12. Nachmittag, Mittel 8)
 
@@ -250,7 +250,7 @@ export function showLesson(ctx) {
     next: () => { if (!editing()) { player.next(); updatePlay(); } },
     prev: () => { if (!editing()) { player.prev(); updatePlay(); } },
     toggle: () => { if (editing()) return; if (player.state().playing) player.pause(); else player.play(); updatePlay(); },
-    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, step: (i) => { const j = lesson.steps.findIndex((_, k) => lab(k) === String(i + 1)); if (j >= 0) toStep(j); }, // die Taste meint die Nummer im Inhalt: Abzweigungen («2a») zählen nicht mit (Prüfung 13)
+    replay: () => replayBtn.click(), focus: () => focusBtn.click(), mute: () => { if (!muteBtn.hidden) muteBtn.click(); }, mark: () => markBtn.click(), step: (i) => { const j = lesson.steps.findIndex((_, k) => lab(k) === String(i + 1)); if (j >= 0) toStep(j); }, // die Taste meint die Nummer im Inhalt: Abzweigungen («2a») zählen nicht mit (Prüfung 13)
   };
   onSwipe(spoken, { left: () => cur.keys.next(), right: () => cur.keys.prev() }); // Handy: über den Text wischen
   const stepTitle = h("h3", { class: "hand step-title", translate: "no", tabindex: "-1" }); // Ziel für den Fokus, wenn ein Schrittwechsel den fokussierten Knopf ersetzt
@@ -263,6 +263,7 @@ export function showLesson(ctx) {
   const selfBox = selftestPart(ctx, cur, lesson);
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: (report) => { const t = lesson.next?.[0]?.topic; return t ? branch(t, report) : false; } });
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => answerTab(tabs, doc, { busy: () => !!cur.aidBusy?.(), say }) /* nicht umschalten, wenn anderswo getippt oder geübt wird (Prüfung 5) */, branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, branchAt(lesson, player.state().index).base), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
+  const other = otherPart(ctx, cur, lesson, { say, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, ok: () => !growth.building() && !editing(), show: (b) => previewBranch(ctx, cur, b) }), markBtn = momentButton(ctx, cur, lesson, { say, at: () => player.position() }); // Ideen-Paket 2
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick
@@ -437,7 +438,7 @@ export function showLesson(ctx) {
       h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null), imageEl, old.box, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
-        h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
+        h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }), other, markBtn,
         muteBtn, count, h("span", { class: "grow" }), editBtn, focusBtn,
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
@@ -468,7 +469,7 @@ export function showLesson(ctx) {
     onResize = placeMenu; win0?.addEventListener("resize", onResize);
   }
   updateResearch(); old.show(startAt);
-  if (cur.play) { cur.play = false; player.go(startAt); } else player.show(startAt);
+  if (cur.play) { cur.play = false; player.go(startAt, cur.startLine ?? 0); cur.startLine = undefined; } else player.show(startAt); // startLine: ein gemerkter Moment (Paket 2)
   // Neuaufbau am Lektionsende (z. B. der Anhang einer neuen Lektion kam an): die Abschlusskarte bleibt stehen (Prüfung 8).
   if (cur.endShown && startAt === total() - 1 && growth.pendingAfter(startAt) === null) end.show();
   updatePlay();

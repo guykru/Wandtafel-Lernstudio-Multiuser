@@ -340,7 +340,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
-  async function openLesson(id, { play = false, flash = "", startAt, focusPlay = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
+  async function openLesson(id, { play = false, flash = "", startAt, startLine, focusPlay = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
     const mine = ++opening, from = where(); // bei zwei schnellen Klicks zählt der letzte
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
@@ -349,7 +349,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
     if (mine !== opening) return;
-    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, lastVisit: progress.lastVisit ?? "", seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
+    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt, ...(Number.isInteger(startLine) ? { startLine } : {}) } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, lastVisit: progress.lastVisit ?? "", seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (where() !== from && where() !== "#lektion") return; // während des Ladens zu einer anderen Ansicht gewechselt: dort bleiben (Prüfung 6.12.2026)
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
@@ -389,7 +389,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     await show(settingsCtx);
   }
 
-  const mapCtx = { translator, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
+  const mapCtx = { translator, voice, languageOf, speechRate, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------

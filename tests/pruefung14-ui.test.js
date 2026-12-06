@@ -81,7 +81,7 @@ test("P14-C4: die Schlusskarte zählt die Schritte ohne Abzweigungen und nennt d
 
 test("P14-C1: nach einer Aktion im Menü «Mehr» bleibt der Fokus beim Menü", async () => {
   const a = await boot(); await openLesson(a);
-  const more = a.$(".moremenu"); more.open = true;
+  const more = a.$("#lesson-more"); more.open = true;
   const b = a.$('[data-act="overview"]'); b.focus(); b.click();
   assert.equal(more.open, false);
   assert.notEqual(a.doc.activeElement, a.doc.body);

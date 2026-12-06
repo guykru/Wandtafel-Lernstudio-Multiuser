@@ -1,4 +1,5 @@
 // Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
+import { renderMoments } from "./moments-view.js";
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
@@ -347,13 +348,13 @@ export function createMapView(ctx) {
     const pathsBox = h("section", { id: "paths", "aria-label": "Lernpfade" });
     pathsBox.hidden = true;
     let allPaths = false;
-    const weekBox = h("div", { id: "week-box" });
+    const weekBox = h("div", { id: "week-box" }), momentsBox = h("section", { id: "moments", "aria-label": "Meine Momente" }); let allMoments = false; // Ideen-Paket 2
     // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
     const todayBox = h("div", { id: "today", class: "today" }, dueBox, backupHint);
     todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
-      const at = doc.activeElement, home = at?.closest?.("#resume, #due, #paths, #week, #lesson-list, #backup-hint");
+      const at = doc.activeElement, home = at?.closest?.("#resume, #due, #paths, #week, #moments, #lesson-list, #backup-hint");
       // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten).
       // Ohne data-id: gleiche data-act an gleicher Stelle unter ihresgleichen – nicht über den Text, der ist auf Englisch schon übersetzt,
       // der neu gezeichnete noch nicht (Nachprüfung 16).
@@ -387,6 +388,7 @@ export function createMapView(ctx) {
       renderPaths(h, pathsBox, paths, { open: (id) => openLesson(id, { play: true }), all: allPaths, onToggle: () => { allPaths = !allPaths; refreshExtras(); pathsBox.querySelector('[data-act="paths-all"]')?.focus({ preventScroll: true }); } });
       // Rückblick auf die letzten 7 Tage
       weekBox.replaceChildren(...(lessons.length ? [renderWeek(doc, weekSummary(lessons, state.progress, paths, now()), { learn: learnMode(), open: (id) => openLesson(id, { play: false }) })] : []));
+      renderMoments({ ...ctx, h, doc }, momentsBox, { all: allMoments, onToggle: () => { allMoments = !allMoments; refreshExtras(); momentsBox.querySelector('[data-act="moments-all"]')?.focus({ preventScroll: true }); }, onChange: () => refreshExtras() });
       const r = resumeLesson();
       resumeBox.hidden = !r;
       if (r) {
@@ -433,7 +435,7 @@ export function createMapView(ctx) {
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, momentsBox, laterBox, tipsBox, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }
 

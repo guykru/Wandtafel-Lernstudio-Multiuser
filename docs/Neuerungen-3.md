@@ -1,6 +1,16 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Ideen-Paket 1, PR 166). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: Ideen-Paket 2, PR 169). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Ideen-Paket 2: Anders erklären, Moment merken (6.12.2026, PR 169)
+
+Paket 2 der 14 freigegebenen Ideen (Mockup https://claude.ai/artifact/272k1SZU7Bi9hKUCK7eQoV). Baut auf PR 166 auf.
+
+- **Anders erklären (Idee 1, `src/explain-other.js`):** Knopf «Anders erklären» in der Bedienleiste mit «Mit Vergleich», «Einfacher», «Technischer». Claude zeichnet den Schritt auf einer neuen Tafel nochmals (ein Schritt, 2–4 Sätze). Mit Vergleich: Kästen als Alltagsding mit «= Fachbegriff», der letzte Satz sagt «Wo der Vergleich hinkt: …»; das Vorwissen (z. B. Citrix) darf den Vergleich liefern. Erscheint als Entwurf wie eine Tafel-Antwort: «Als Abzweigung anhängen» behält beide Bilder (z. B. 2a), «Zurück zum Original» verwirft. Bei einer Abzweigung wird ihr Schritt erklärt; nicht bei Bildschritten, offenem Entwurf oder voller Lektion (eigene Meldung).
+- **Moment merken (Idee 7):** «☆ Merken» oder Taste **B** merkt den laufenden Satz (M bleibt «Stumm»). Gespeichert in den Extras der Lektion (`moments`, höchstens 60, gehen in die Sicherung). Wiedergefunden über den Fingerabdruck des Schritts und den Satz; fehlt einer, steht «Die Lektion wurde seither geändert».
+- **Meine Momente (`src/moments-view.js`):** Bereich auf der Wandtafel, neueste zuerst (8, dann «Alle zeigen»), je mit kleiner Tafel. Klick öffnet die Lektion und spielt ab diesem Satz. «Entfernen». «Als Diashow abspielen»: Dialog, Satz gross und vorgelesen (im gewählten Tempo), blättert selbst weiter; Pfeiltasten, Escape; schliesst beim Wechsel der Ansicht.
+- Tests: `tests/ideen-paket-2.test.js`. Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px). Kein neuer Task-Text.
+- Unabhängiger Prüfer (Opus): 3 mittlere Befunde (Moment nach «Neu erzeugen» mit neuem Text auf falschem Satz, Diashow blieb beim Ansichtswechsel offen und hielt Tasten fest, Doku) und 12 kleine (u. a. Meldung bei voller Lektion, englischer Vergleichssatz, «schon gemerkt» beim Abgleich zweier Fenster, Fokus und Meldungen beim Entfernen, Sprechtempo, Lauscher), alle behoben.
 
 ## Ideen-Paket 1: Geschichte, Denkfehler, Rückblick, Cmd+K mit Aktionen (6.12.2026, PR 166)
 

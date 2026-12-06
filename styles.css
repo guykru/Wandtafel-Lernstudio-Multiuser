@@ -1252,3 +1252,21 @@ svg.board .el.wrong:not(.lit) text { fill: var(--warn) !important; }
 .recap button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .recap.outside { position: static; transform: none; width: auto; margin: 8px 0; }
 @media (width <= 600px) { .boardwrap:has(> .recap) { display: flex; flex-direction: column; } .recap { position: static; transform: none; width: auto; order: -1; margin: 0 0 8px; } } /* schmal: über der Tafel statt darauf (die Tafel ist zu niedrig) */
+
+/* Ideen-Paket 2: «Anders erklären», «Merken» und «Meine Momente» (explain-other.js, moments-view.js) */
+.other-menu .other-items { left: 0; right: auto; min-width: 200px; }
+.other-menu .other-items.open-left { left: auto; right: 0; }
+.other-menu > summary { border-color: var(--accent); color: var(--accent); }
+#moments { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+#moments[hidden] { display: none; }
+#moments .box-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.moments { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.moment { display: grid; gap: 4px; align-content: start; }
+.moment-open { display: grid; gap: 6px; text-align: left; padding: 8px; border-radius: 8px; background: color-mix(in srgb, var(--board-dark) 70%, transparent); }
+.moment-open .board.mini { width: 100%; height: auto; max-height: 110px; pointer-events: none; }
+.moment-text { font-size: 0.9rem; line-height: 1.35; overflow-wrap: anywhere; }
+.moment-del { justify-self: start; font-size: 0.8rem; padding: 4px 8px; }
+.slideshow { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.72); }
+.slide-card { width: min(960px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 10px; padding: 16px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 12px; }
+.slide-stage .board.mini { width: 100%; height: auto; max-height: 60vh; }
+.slide-text { font-size: 1.6rem; margin: 0; overflow-wrap: anywhere; }
