@@ -33,10 +33,10 @@ function encoded(code) {
 // Verschleiert: Anführungszeichen, Zirkumflex und Backslash mitten im Namen (| "bash", | b""ash, | \bash, c""url) ändern für die Shell nichts.
 // Geprüft wird darum auch die Fassung ohne sie. Dazu: Pipe an $SHELL, exec, xargs oder & (…), und python -c, das selbst nachlädt (Sicherheitsprüfung 12.2026).
 const HIDDEN = [
-  new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n]*\|&?\s*(?:\$\{?SHELL\b|exec\b|xargs\b|&\s*\()`, "i"),
-  /(?<![\w-])python[\d.]*\s+-c\b[^\n]*(?:urlopen|urlretrieve|requests\.get|exec\s*\()/i,
+  new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n;]*\|&?\s*(?:\$\{?SHELL\b|exec\b|xargs\b[^\n|;]*?(?<![\w-])(?:ba|z|da|k)?sh(?![\w.-])|&\s*\()`, "i"),
+  /(?<![\w-])python[\d.]*\s+-c\b(?=[^\n]*(?:urlopen|urlretrieve|requests\.get|http\.client))[^\n]*(?:exec|eval)\s*\(/i,
 ];
-const bare = (c) => c.replace(/["'^`]/g, "").replace(/\\(?=[a-z])/gi, "");
+const bare = (c) => c.replace(/["'`]/g, "").replace(/(?<=\w)\^(?=\w)/g, "").replace(/\\(?=[a-z])/gi, "");
 export const riskyCommand = (code) => { const c = String(code ?? ""), b = bare(c); return [c, b].some((x) => RISKY.some((re) => re.test(x)) || HIDDEN.some((re) => re.test(x)) || encoded(x)); };
 
 export const FROM_SOURCE = "Aus der Quelle übernommen – vor dem Ausführen prüfen.";

@@ -51,7 +51,7 @@ export async function restoreImages(dump, assets, known = {}) {
     if (have.has(x.id) || moved.has(x.id)) continue;
     if (typeof known?.[x.id] === "string" && have.has(known[x.id])) { moved.set(x.id, known[x.id]); continue; }
     // Nur echte Bilder der genannten Art, zusammen höchstens so viel, wie eine Sicherung trägt (Sicherheitsprüfung 12.2026)
-    try { const bytes = fromBase64(x.data); if (imageKind(bytes) !== x.type || (total += bytes.length) > MAX_TOTAL) { failed++; continue; } const id = (await assets.upload(new Blob([bytes], { type: x.type }))).id; moved.set(x.id, id); uploaded.push(id); } catch { failed++; }
+    try { const bytes = fromBase64(x.data), kind = imageKind(bytes); if (!kind || total + bytes.length > MAX_TOTAL) { failed++; continue; } total += bytes.length; const id = (await assets.upload(new Blob([bytes], { type: kind }))).id; moved.set(x.id, id); uploaded.push(id); } catch { failed++; }
   }
   if (!moved.size) return { dump, restored: 0, failed, uploaded: [] };
   const lessons = dump.lessons.map((l) => (l && Array.isArray(l.steps) && l.steps.some((st) => moved.has(st?.image?.assetId))

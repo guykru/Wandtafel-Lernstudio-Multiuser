@@ -12,9 +12,10 @@ export function imageKind(bytes) {
   if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
   return "";
 }
-export async function realImage(blob) {
-  if (typeof blob?.slice !== "function" || typeof blob.arrayBuffer !== "function") return true; // ohne Lesezugriff (alte Umgebung) lässt sich nichts prüfen: wie bisher
-  try { return imageKind(await blob.slice(0, 12).arrayBuffer()) === blob.type; } catch { return false; }
+// Liefert die wirkliche Art ("" = kein Bild); null, wo sich nichts lesen lässt (alte Umgebung): dann gilt wie bisher die gemeldete Art.
+export async function realKind(blob) {
+  if (typeof blob?.slice !== "function" || typeof blob.arrayBuffer !== "function") return null;
+  try { return imageKind(await blob.slice(0, 12).arrayBuffer()); } catch { return ""; }
 }
 
 export function checkFiles(files, { maxCount, mediaTypes, maxInputBytes } = {}) {
@@ -55,7 +56,9 @@ export async function shrinkImage(file, doc = globalThis.document) {
 
 export async function uploadImage(assets, blob) {
   if (!assets) throw { code: "no_assets", message: "Bilder speichern ist hier nicht möglich." };
-  if (!(await realImage(blob))) throw { code: "bad_image", message: "Diese Datei ist kein PNG-, JPEG- oder WebP-Bild." };
+  const kind = await realKind(blob);
+  if (kind === "") throw { code: "bad_image", message: "Diese Datei ist kein PNG-, JPEG- oder WebP-Bild." };
+  if (kind && kind !== blob.type) blob = new Blob([blob], { type: kind }); // ein echtes Bild mit falscher Endung behält seine wirkliche Art
   try {
     const r = await assets.upload(blob);
     return { assetId: r.id, url: r.url || "/_blob/" + r.id };
