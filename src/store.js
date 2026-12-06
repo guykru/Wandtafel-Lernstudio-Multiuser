@@ -123,9 +123,31 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   function watch(name, cb, onError = () => {}) {
     if (!ready) return () => {};
     // Wirft schon das Anmelden, gilt das wie ein Fehler des Abgleichs – die App läuft mit dem geladenen Stand weiter.
-    try { return db.collection(name).onSnapshot((snap) => cb(snap.docs.map((d) => ({ ...clone(d.data()), id: d.id }))), onError); }
-    catch (e) { onError(e); return () => {}; }
+    // Je Dokument bleibt der Roh-Text: ist er gleich geblieben, bekommt der Aufrufer dasselbe Objekt wie beim letzten Mal (Prüfung 5, L1).
+    // Der Abgleich rechnet dann nur für geänderte Lektionen neu. Diese Objekte dürfen nicht verändert werden (in den Tests sind sie eingefroren).
+    let kept = new Map(), waiting = null;
+    const deliver = (snap) => {
+      const next = new Map();
+      const list = snap.docs.map((d) => { const raw = JSON.stringify(d.data()), hit = kept.get(d.id), v = hit && hit.raw === raw ? hit.v : sealed({ ...JSON.parse(raw), id: d.id }); next.set(d.id, { raw, v }); return v; });
+      kept = next; cb(list);
+    };
+    // Angehalten (pauseWatch, beim Einlesen und Sammel-Löschen): nur der letzte Stand wird gemerkt und danach einmal zugestellt.
+    const w = { flush() { if (!waiting) return; const snap = waiting; waiting = null; deliver(snap); } };
+    try {
+      const off = db.collection(name).onSnapshot((snap) => { if (held > 0) waiting = snap; else deliver(snap); }, onError);
+      watchers.add(w);
+      return () => { watchers.delete(w); waiting = null; return typeof off === "function" ? off() : undefined; };
+    } catch (e) { onError(e); return () => {}; }
   }
+  const watchers = new Set(); let held = 0;
+  const FREEZE = !!globalThis.process?.env?.WANDTAFEL_FREEZE; // nur für Tests: wer ein Objekt aus dem Abgleich verändert, bekommt einen Fehler
+  const sealed = (v) => { if (FREEZE && v && typeof v === "object" && !Object.isFrozen(v)) { Object.freeze(v); for (const x of Object.values(v)) sealed(x); } return v; };
+  const pauseWatch = () => { held++; };
+  const resumeWatch = () => { if (held > 0 && --held === 0) for (const w of [...watchers]) { try { w.flush(); } catch { /* der nächste Snapshot bringt den Stand wieder */ } } };
+  // In Gruppen gleichzeitig schreiben (Einlesen, Prüfung 5, L3). Eine angefangene Gruppe läuft zu Ende; danach geht der erste Fehler an den Aufrufer.
+  const grouped = async (items, fn, size = 8) => {
+    for (let i = 0; i < items.length; i += size) { const bad = (await Promise.allSettled(items.slice(i, i + size).map((x) => fn(x)))).find((r) => r.status === "rejected"); if (bad) throw bad.reason; }
+  };
 
   async function saveLesson(lesson) {
     if (!ready) NO_DB();
@@ -281,19 +303,25 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Löscht die Lektion mit allem, was nur zu ihr gehört. Andere Lektionen bleiben unberührt.
     // Zuerst die Lektion selbst (Prüfung 16): scheitert das, ist nichts weg – vorher waren Notizen, eigene Karten und Fortschritt schon gelöscht.
     // Das Aufräumen danach ist bestmöglich; was liegen bleibt, gehört zu keiner Lektion mehr und wird übergangen.
-    async deleteLesson(id) {
+    // known: [Kanten, Warteschlange] aus deleteContext() – das Sammel-Löschen liest beides einmal statt je Lektion (Prüfung 5, L2); was gelöscht ist, fällt aus known.
+    async deleteLesson(id, known = null) {
       if (!ready) NO_DB();
-      const [edges, queue] = await Promise.all([all("edges"), all("queue")]);
+      const [edges, queue] = Array.isArray(known) ? known : await Promise.all([all("edges"), all("queue")]);
+      // Aufträge der Lektion: mit lessonId, oder (Website, PDF, neues Thema) mit der Kennung der Lektion selbst (Prüfung 5, F2)
+      const own = (q) => (typeof q.lessonId === "string" && q.lessonId ? q.lessonId : q.id) === id, touches = (e) => e.from === id || e.to === id;
+      const jobs = queue.filter(own);
       // Wartende Aufträge vorher (Nachprüfung 16): sonst verbrauchte der Task für eine gelöschte Lektion einen ganzen Lauf. Scheitert das, ist nichts gelöscht.
-      for (const q of queue.filter((x) => x.lessonId === id)) await db.doc(`queue/${q.id}`).delete();
+      for (const q of jobs) await db.doc(`queue/${q.id}`).delete();
+      if (Array.isArray(known)) known[1] = queue.filter((q) => !own(q));
       await db.doc(`lessons/${id}`).delete();
+      if (Array.isArray(known)) known[0] = edges.filter((e) => !touches(e)); // jede Verbindung nur einmal löschen, auch wenn beide Enden gehen
       const tidy = async (path) => { try { await db.doc(path).delete(); } catch { /* bleibt liegen, gehört zu keiner Lektion */ } };
-      for (const q of queue.filter((x) => x.lessonId === id)) for (let i = 0; i < (Number.isInteger(q.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0); i++) await tidy(`queueText/${q.id}_${i}`); // begrenzt wie in removeQueue
-      for (const e of edges.filter((x) => x.from === id || x.to === id)) await tidy(`edges/${e.id}`);
-      await tidy(`map/${id}`);
-      await tidy(`progress/${id}`);
-      await tidy(`extras/${id}`);
+      // Aufräumen gleichzeitig (Prüfung 5, L2). Text der Aufträge begrenzt wie in removeQueue.
+      await Promise.all([...jobs.flatMap((q) => Array.from({ length: Number.isInteger(q.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0 }, (_, i) => tidy(`queueText/${q.id}_${i}`))),
+        ...edges.filter(touches).map((e) => tidy(`edges/${e.id}`)), tidy(`map/${id}`), tidy(`progress/${id}`), tidy(`extras/${id}`)]);
     },
+    deleteContext: () => (ready ? Promise.all([all("edges"), all("queue")]) : Promise.resolve(null)),
+    pauseWatch, resumeWatch,
     // fresh: true liest sicher neu (vor Schritten, die auf dem Stand aufbauen und ihn überschreiben)
     listEdges: ({ fresh = false } = {}) => { if (fresh) memo.delete("edges"); return remembered("edges", () => all("edges")); },
     async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
@@ -309,7 +337,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
         tips: await this.getTips(), settings: (await one("settings/main")) ?? null, later: await this.getLater(), routes: await this.getRoutes() };
     },
-    async importAll(dump) {
+    async importAll(dump, { onLesson = () => {} } = {}) {
       if (!ready) NO_DB();
       if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." };
       // Obergrenzen (Sicherheit, Prüfung 7): eine riesige Datei soll die App nicht minutenlang blockieren; geprüft, bevor etwas geschrieben wird
@@ -320,37 +348,45 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
       let ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
       const ids = new Set(), stepsOf = new Map(); // stepsOf: Zahl der Schritte je Lektion (begrenzt «seen», Prüfung 5.12. Nachmittag)
-      let skipped = 0;
+      // Geschrieben wird in Gruppen von 8 gleichzeitig (Prüfung 5, L3); die Sammlungen kommen nacheinander wie bisher.
+      // Kommt eine Kennung in der Datei mehrfach vor, gilt wie beim Schreiben nacheinander der letzte brauchbare Eintrag.
+      let skipped = 0, written = 0;
+      const fresh = new Map();
       for (const raw of dump.lessons) {
         if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
         const { lesson, problems } = validateLesson(raw);
         // Eine unbrauchbare Lektion ersetzt die eigene nicht durch den Platzhalter «konnte nicht dargestellt werden» (Prüfung 12).
         if (problems.includes("Keine Schritte") || problems.includes("Lektion unbrauchbar")) { skipped++; continue; }
-        // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
-        await saveLesson({ ...lesson, id: raw.id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
-        ids.add(raw.id); stepsOf.set(raw.id, lesson.steps.length);
+        fresh.set(raw.id, lesson);
       }
+      await grouped([...fresh], async ([id, lesson]) => {
+        // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
+        await saveLesson({ ...lesson, id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
+        ids.add(id); stepsOf.set(id, lesson.steps.length);
+        try { onLesson(++written); } catch { /* nur Anzeige */ } // so viele Lektionen sind schon ersetzt (Meldung nach einem Abbruch, F4)
+      });
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
-      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) await db.doc(`edges/${e.from}_${e.to}`).set({ from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
+      const links = new Map();
+      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) links.set(`${e.from}_${e.to}`, { from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
+      await grouped([...links], ([key, e]) => db.doc(`edges/${key}`).set(e));
       // Je ID nur einmal und höchstens 2000 (Nachprüfung 7): eine Datei mit Tausenden Wiederholungen schreibt nicht tausendfach
       const once = (arr, key) => { const seen = new Set(); return arr.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 2000); };
-      for (const m of once(list(dump.map), (m) => m.id)) if (ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)) await db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) });
+      await grouped(once(list(dump.map), (m) => m.id).filter((m) => ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)), (m) => db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) }));
       const withProgress = new Set();
-      for (const pr of once(list(dump.progress), (pr) => (okId(pr.lessonId) ? pr.lessonId : pr.id))) {
+      await grouped(once(list(dump.progress), (pr) => (okId(pr.lessonId) ? pr.lessonId : pr.id)), async (pr) => {
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
         // Ohne Kartenstand in der Datei bleibt der eigene (Prüfung 12: eine ältere Sicherung löschte sonst alle Wiederholungstermine).
         if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { const cards = keep(pr).cards ? keep(pr) : keep(await one(`progress/${id}`));
           await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...cards }); withProgress.add(id); }
-      }
+      });
       // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
-      for (const id of ids) {
-        if (withProgress.has(id)) continue;
+      await grouped([...ids].filter((id) => !withProgress.has(id)), async (id) => {
         const old = await one(`progress/${id}`);
-        if (!old) continue;
+        if (!old) return;
         if (keep(old).cards) await db.doc(`progress/${id}`).set({ lessonId: id, seen: [], lastVisit: "", ...keep(old) });
         else await db.doc(`progress/${id}`).delete();
-      }
+      });
       // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
       if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
         const mine = (await one("settings/main")) ?? {};
@@ -372,11 +408,14 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (Array.isArray(dump.routes)) { const mine = await this.getRoutes(), have = new Set(mine.map((r) => r.ids.join())); await this.saveRoutes([...mine, ...cleanRoutes(dump.routes).filter((r) => !have.has(r.ids.join()))]); }
       if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string").map((t) => t.slice(0, 200))]);
       // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
-      for (const x of list(dump.extras)) {
-        if (!ids.has(x.id)) continue;
-        const next = mergeExtras(await one(`extras/${x.id}`), x); // Vorhandenes bleibt, die Datei ergänzt
-        if (!isEmpty(next)) await db.doc(`extras/${x.id}`).set({ lessonId: x.id, ...next });
-      }
+      const notes = new Map(); // je Lektion nacheinander (mehrere Einträge bauen aufeinander auf), die Lektionen in Gruppen
+      for (const x of list(dump.extras)) if (ids.has(x.id)) notes.set(x.id, [...(notes.get(x.id) ?? []), x]);
+      await grouped([...notes], async ([id, items]) => {
+        for (const x of items) {
+          const next = mergeExtras(await one(`extras/${id}`), x); // Vorhandenes bleibt, die Datei ergänzt
+          if (!isEmpty(next)) await db.doc(`extras/${id}`).set({ lessonId: id, ...next });
+        }
+      });
       // Warteschlange: was beim Sichern offen war, ist wieder offen. Ein neues Thema, dessen Lektion es schon gibt, wurde inzwischen erledigt.
       const have = new Set((await all("lessons")).map((l) => l.id));
       const localQueue = new Set((await all("queue")).map((q) => q.id)); // ein bestehender lokaler Eintrag gleicher ID bleibt, wie er ist (Nachprüfung 7)
@@ -803,5 +842,18 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     },
     watchLessons: (cb, onError) => watch("lessons", cb, onError),
     watchQueue: (cb, onError) => watch("queue", cb, onError),
+    // Übersetzte Lektion (Prüfung 5): die Kanten dieser Lektion merken sich den Begriff, über den «Mehr zu …» die Vertiefung
+    // wiederfindet (findByTitle). pairs: [[alterBegriff, neuerBegriff]]. Gibt die Zahl der umgeschriebenen Kanten zurück.
+    async moveEdgeTerms(fromId, pairs) {
+      const moves = new Map((Array.isArray(pairs) ? pairs : []).map(([a, b]) => [normalizeTitle(a), String(b ?? "").trim()]).filter(([a, b]) => a && b));
+      if (!ready || !fromId || !moves.size) return 0;
+      let n = 0;
+      for (const e of await all("edges")) {
+        const next = e.from === fromId ? moves.get(normalizeTitle(e.term)) : undefined;
+        if (!next || next === e.term) continue;
+        try { await db.doc(`edges/${e.id}`).update({ term: next }); n++; } catch (err) { if (!gone(err)) throw err; } // inzwischen gelöscht: nichts anlegen
+      }
+      return n;
+    },
   };
 }

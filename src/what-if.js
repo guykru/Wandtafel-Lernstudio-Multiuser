@@ -97,6 +97,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
   const toggle = (k) => { if (phase !== "predict") return; if (picked.has(k)) picked.delete(k); else picked.add(k); draw(); elementNode(boardBox, k)?.focus?.(); }; // ohne Selektor: eine id mit " wirft nicht
   function draw() {
     const mini = miniBoard(doc, { elements }, tr("Tafel zum Ausfall"));
+    if (phase === "predict") mini.setAttribute("role", "group"); // mit antippbaren Kästen kein Bild: ein Vorleseprogramm ginge sonst nicht hinein
     elementNode(mini, id)?.classList.add("what-down");
     const hit = new Set(phase === "done" ? res.effects.map((e) => e.id) : []);
     for (const e of elements.filter(named)) {
@@ -121,7 +122,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
           h("button", { type: "button", "data-act": "what-if-skip", text: "Ohne Tipp auflösen", onclick: () => { picked.clear(); solve(true); } })));
       return;
     }
-    if (phase === "wait") { side.replaceChildren(h("p", { class: "meta", text: "Claude denkt die Folgen durch …" })); return; }
+    if (phase === "wait") { side.replaceChildren(h("p", { class: "meta", role: "status", tabindex: "-1", text: "Claude denkt die Folgen durch …" })); return; }
     const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { applyWhatIf(svg, null); close(); back()?.focus?.({ preventScroll: true }); } });
     if (phase === "error") { side.replaceChildren(h("p", { class: "msg", role: "status", text: res }), h("div", { class: "controls" }, reset)); return; }
     const total = res.effects.length, got = res.effects.filter((e) => picked.has(e.id)).length, how = { direct: "direkt", indirect: "indirekt" };
@@ -142,14 +143,18 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
   }
   let guessed = false;
   async function solve(skip = false) {
-    guessed = !skip; phase = "wait"; draw();
+    // Fokus nur setzen, wenn er hier liegt oder verloren ging (der Knopf, der ihn hatte, ist weg) – nie jemandem wegnehmen, der anderswo tippt.
+    const mayFocus = () => !doc.activeElement || doc.activeElement === doc.body || !doc.activeElement.isConnected || side.contains(doc.activeElement);
+    const here = mayFocus(); guessed = !skip; phase = "wait"; draw();
+    if (here || mayFocus()) side.firstChild?.focus?.({ preventScroll: true }); // «Auflösen» ist weg: der Fokus liegt auf der Wartemeldung
+    let may = false; const ask = () => { may = mayFocus(); }; // vor dem Neuzeichnen fragen: danach ist die Wartemeldung weg
     try {
       res = await job;
       if (!onLesson(cur) || !note.isConnected) return;
-      phase = "done"; applyWhatIf(svg, res, elements); draw();
+      ask(); phase = "done"; applyWhatIf(svg, res, elements); draw();
       voice?.speak?.([{ text: res.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate?.() });
-    } catch (e) { if (onLesson(cur) && note.isConnected) { phase = "error"; res = messageOf(e); draw(); } }
-    side.querySelector("button")?.focus?.();
+    } catch (e) { if (onLesson(cur) && note.isConnected) { ask(); phase = "error"; res = messageOf(e); draw(); } }
+    if (may) side.querySelector("button")?.focus?.();
   }
   draw();
   return note;

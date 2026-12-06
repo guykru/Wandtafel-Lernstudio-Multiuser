@@ -1,5 +1,6 @@
 // «Neu erzeugen» einer Lektion (aus lesson-view.js ausgelagert): Rückfrage, Erzeugen, Prüfen und Speichern.
 import { generateQuick, progressNote } from "./generate.js";
+import { T_RUNNING } from "./lesson-translate.js";
 
 export const REGEN_CHANGED = "Die Lektion wurde inzwischen geändert. Die neu erzeugte Fassung wird nicht gespeichert.";
 export const REGEN_RESEARCH = "Für diese Lektion wartet eine Recherche. Erzeuge sie danach neu.";
@@ -31,7 +32,8 @@ export function regenPart(ctx, cur, lesson, v) {
         h("button", { type: "button", text: "Abbrechen", onclick: () => { regenBox.replaceChildren(); regenBtn.focus?.(); } }))));
   } });
   async function confirm() {
-    if (busyOf()) { if (busyOf() === "image") { regenBox.replaceChildren(); say("Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist."); } return; }
+    // Läuft schon etwas (Bild, Übersetzung): Rückfrage schliessen und sagen, warum nichts geschieht (Prüfung 5); der Fokus geht zurück auf «Neu erzeugen».
+    if (busyOf()) { regenBox.replaceChildren(); say(busyOf() === "image" ? "Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist." : T_RUNNING); regenBtn.focus?.(); return; }
     // Wie bei «Bild hinzufügen»: eine wartende Recherche würde die neue Fassung ohnehin ersetzen.
     if (pendingFor(cur.id)) { regenBox.replaceChildren(); say(waitingText(pendingFor(cur.id))); regenBtn.focus?.(); return; }
     const mark = { kind: "regenerate" }; regenBtn.disabled = true; busy.set(cur.id, mark); cur.busy = "regenerate";

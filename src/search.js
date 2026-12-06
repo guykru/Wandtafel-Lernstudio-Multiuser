@@ -22,6 +22,7 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function findAt(text, query) {
   const t = String(text ?? "").normalize("NFC"), q = String(query ?? "").trim().normalize("NFC");
   if (!q) return -1;
+  if (!/^[\p{L}\p{N}]/u.test(q)) return t.search(new RegExp(escape(q), "iu")); // «.ps1», «.net»: vor einem Punkt gibt es keinen Wortanfang
   const m = new RegExp(`(^|[^\\p{L}\\p{N}])${escape(q)}`, "iu").exec(t);
   if (m) return m.index + m[1].length;
   return q.length >= 5 ? t.search(new RegExp(escape(q), "iu")) : -1;
@@ -29,7 +30,7 @@ export function findAt(text, query) {
 
 // Liefert pro Lektion mit Treffer: { id, title, hits: [{ where, step, text }], more }. step: Schritt, zu dem der Treffer führt (oder null).
 export function searchContent(lessons, extras, query) {
-  const q = String(query ?? "").trim().toLowerCase();
+  const q = String(query ?? "").trim().normalize("NFC").toLowerCase(); // NFC: ein zerlegter Umlaut zählt als ein Zeichen (Länge der Markierung)
   if (q.length < 3) return []; // kürzer: nur Titel (zu viele Zufallstreffer im Inhalt)
   const out = [];
   for (const l of arr(lessons)) {

@@ -5,8 +5,11 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   let now = names[0]?.[0] ?? null;
   const usable = () => names.map(([id]) => id).filter((id) => !buttons.get(id).disabled);
   const draw = () => {
+    // Liegt der Fokus im Bereich, der gleich verschwindet, geht er auf den gewählten Reiter statt auf die Seite (Prüfung 5 vom 6.12.2026).
+    const a = buttons.get(now)?.ownerDocument?.activeElement, lost = !!a && [...panels].some(([id, p]) => id !== now && !p.hidden && p.contains(a));
     for (const [id, p] of panels) p.hidden = id !== now;
     for (const [id, b] of buttons) { b.setAttribute("aria-selected", String(id === now)); b.tabIndex = id === now ? 0 : -1; }
+    if (lost) buttons.get(now).focus?.({ preventScroll: true });
   };
   const pick = (id, { focus = false, silent = false } = {}) => {
     if (!buttons.has(id) || buttons.get(id).disabled) return false;

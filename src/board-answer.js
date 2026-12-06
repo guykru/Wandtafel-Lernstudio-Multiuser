@@ -53,7 +53,7 @@ export function parseBoardAnswer(text, lesson, stepIndex, question) {
   const onFree = (e) => { if (!e || typeof e !== "object" || e.type === "arrow") return true; const c = Number(e.col), r = Number(e.row);
     for (let x = c; x < c + (Number(e.colSpan) || 1); x++) for (let y = r; y < r + (Number(e.rowSpan) || 1); y++) if (!free.has(`${x},${y}`)) return false; return true; };
   const placed = raw.filter((s) => Array.isArray(s.lines) && s.lines.some((l) => String(l?.text ?? "").trim()))
-    .map((s) => ({ ...s, scene: { ...(s.scene ?? {}), elements: (Array.isArray(s.scene?.elements) ? s.scene.elements : []).filter(onFree) } }));
+    .map((s) => ({ ...s, image: undefined, /* ein Bild aus der Modellantwort zeigte auf ein fremdes Bild und machte aus der Abzweigung einen Bildschritt (Prüfung 5) */ scene: { ...(s.scene ?? {}), elements: (Array.isArray(s.scene?.elements) ? s.scene.elements : []).filter(onFree) } }));
   if (!placed.length) return [];
   const tag = Math.random().toString(36).slice(2, 10); // eine Kennung je Antwort: zweimal dieselbe Frage sind zwei Abzweigungen (Nachprüfung 12)
   const v = validateLesson({ ...lesson, steps: [...before, ...placed.map((s) => ({ ...s, builds: build, branch: { question, id: tag } }))] }).lesson;

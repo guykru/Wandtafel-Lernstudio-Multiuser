@@ -327,7 +327,7 @@ export const cleanTerms = (list) => { const seen = new Set(), out = [];
   for (const t of arr(list)) { if (termProblem(t)) continue; const s = normTerm(t), k = s.toLowerCase(); if (seen.has(k)) continue; seen.add(k); out.push(s); if (out.length === 8) break; }
   return out; };
 // Form der veralteten Stellen an der Lektion (die Prüfung gegen Schritte und Quellen macht verify.js beim Übernehmen).
-const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && str(x.note).trim() && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000 && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 12)
+const cleanOutdatedShape = (v) => arr(v).filter((x) => isObj(x) && Number.isInteger(x.step) && x.step >= 1 && plain(x.note).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && /^https:\/\//.test(x.url) && x.url.length <= 2000 && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 12)
   .map((x) => ({ step: x.step, find: plain(str(x.find)).trim().slice(0, 200), now: plain(str(x.now)).trim().slice(0, 200), note: plain(str(x.note)).trim().slice(0, 500), ...(typeof x.element === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.element) ? { element: x.element } : {}), url: x.url, ...(x.hidden === true ? { hidden: true } : {}) }));
 export const hasImages = (lesson) => arr(lesson?.steps).some((st) => !!st?.image);
 // Auch auf ungeprüften Lektionen (Sicherung, Löschen): nur Kennungen, die cleanImage erlaubt (Sicherheit, Prüfung 7: kein "../../x?a=1")
@@ -515,7 +515,9 @@ export function validateLesson(raw) {
   // Sonst fiele das Datum jeder neuen Prüf-Quelle weg, die jünger ist als der Stand (Prüfung 5.12.2026, Befund 2).
   const readAt = [r.asOf, r.checkedAt, r.confirmedAt, r.verifiedAt].filter((d) => realDay(d)).sort().at(-1) ?? "";
   // Sprache der Lektion: gilt für jede Zeile und Kartenseite, die keine eigene nennt.
-  const lang = /^[a-z]{2}(-[A-Za-z]{2})?$/.test(str(r.language)) ? r.language : "de";
+  // Ältere Lektionen tragen die Sprache nur an den Zeilen: fehlt sie an der Lektion, gilt die der ersten Zeile (Prüfung 5, E3) – sonst gälte eine englische Lektion als deutsch.
+  const okLang = (v) => /^[a-z]{2}(-[A-Za-z]{2})?$/.test(str(v)), firstLine = arr(arr(r.steps)[0]?.lines)[0]?.language;
+  const lang = okLang(r.language) ? r.language : r.language == null && okLang(firstLine) ? firstLine : "de";
   const base = {
     schemaVersion: 1,
     id: str(r.id),
@@ -550,7 +552,7 @@ export function validateLesson(raw) {
       .filter((c) => c.front.text && c.back.text),
     ...cleanPractice(r.practice),
     // «Echt ansehen»: Videos, Hersteller-Demos, Labs. Nur aus der gründlichen Recherche (geprüft); die Schnellversion würde Adressen erfinden.
-    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && str(x.title).trim() && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
+    watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && plain(x.title).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).

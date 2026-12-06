@@ -23,7 +23,7 @@ const lesson = () => validateLesson({
 // Übersetzung zum Testen: jedem Text ein «EN:» voran
 const fakeSample = (calls = []) => async (prompt) => {
   calls.push(prompt);
-  const texts = JSON.parse(prompt.slice(prompt.indexOf("<<<TEXTE") + 8, prompt.indexOf("TEXTE>>>")));
+  const texts = Object.values(JSON.parse(prompt.slice(prompt.indexOf("<<<TEXTE") + 8, prompt.indexOf("TEXTE>>>"))));
   return { text: JSON.stringify({ t: texts.map((t) => `EN:${t}`) }) };
 };
 
@@ -48,7 +48,8 @@ test("translateLesson: übersetzt, setzt die Sprache, behält Aufbau und meldet 
   assert.deepEqual(out.sources, before.sources);
   assert.equal(out.cards[0].front.language, "en"); assert.equal(out.cards[0].front.text, "EN:Was ist ein Host Pool?");
   assert.deepEqual(out.practice.requirements, ["EN:Eine Lizenz."]);
-  assert.deepEqual(cardMoves, [[cardKey(before.cards[0]), cardKey(out.cards[0])]]);
+  assert.deepEqual(cardMoves[0], [cardKey(before.cards[0]), cardKey(out.cards[0])]);
+  assert.equal(cardMoves.length, 2, "dazu die Karte aus dem Befehl (Prüfung 5, tests/p5-erzeugen-einheiten.test.js)");
 });
 
 test("translateLesson: falsche Anzahl oder unbrauchbare Antwort ändert nichts", async () => {
@@ -61,7 +62,7 @@ test("translateLesson: falsche Anzahl oder unbrauchbare Antwort ändert nichts",
 
 test("translateLesson: eine leere Übersetzung behält den Text, schon übersetzte Lektion ohne Aufruf", async () => {
   const before = lesson();
-  const { lesson: out } = await translateLesson(async (p) => { const n = JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>"))).length; return { text: JSON.stringify({ t: Array(n).fill("") }) }; }, before, "en");
+  const { lesson: out } = await translateLesson(async (p) => { const n = Object.values(JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>")))).length; return { text: JSON.stringify({ t: Array(n).fill("") }) }; }, before, "en");
   assert.equal(out.title, "Azure Virtual Desktop");
   let called = false;
   const same = await translateLesson(async () => { called = true; return { text: "" }; }, { ...before, language: "en" }, "en");

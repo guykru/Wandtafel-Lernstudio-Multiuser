@@ -39,8 +39,8 @@ export const RISK_NOTE = "Achtung: Dieser Befehl lädt oder startet Code, den du
 export function renderCommands(box, list, { h, win, lesson }) {
   if (!list.length) { box.replaceChildren(); return false; }
   const fromSource = ["website", "document"].includes(lesson.sourceType); // nicht von Claude geschrieben, sondern aus der Quelle übernommen
-  box.replaceChildren(h("h4", { text: list.length > 1 ? "Befehle in diesem Schritt" : "Befehl in diesem Schritt" }),
-    fromSource ? h("p", { class: "meta source-note", text: FROM_SOURCE }) : null,
+  box.replaceChildren(...[h("h4", { text: list.length > 1 ? "Befehle in diesem Schritt" : "Befehl in diesem Schritt" }),
+    fromSource ? h("p", { class: "meta source-note", text: FROM_SOURCE }) : null, // replaceChildren schriebe null als Text «null»: darum gefiltert
     ...list.map((c) => {
       const copied = h("span", { class: "meta", role: "status" });
       const copy = h("button", { type: "button", "data-act": "copy", text: "Kopieren", onclick: async () => {
@@ -52,6 +52,6 @@ export function renderCommands(box, list, { h, win, lesson }) {
         h("div", { class: "command-head" }, h("span", { class: "shell", translate: c.shell ? "no" : null, text: c.shell || "Befehl" }), copy, copied),
         risky ? h("p", { class: "risk-note", role: "note", text: RISK_NOTE }) : null, // Warnung als Text, nicht nur als Farbe
         h("pre", { translate: "no" }, h("code", { text: c.code })), c.note ? h("p", { class: "meta", translate: "no", text: c.note }) : null);
-    }));
+    })].filter(Boolean));
   return true;
 }
