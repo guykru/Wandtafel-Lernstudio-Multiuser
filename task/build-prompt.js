@@ -66,6 +66,7 @@ ${DEMO_FORMAT}
 ${LESSON_RULES.replaceAll("Nenne nur, was du sicher weisst;", 'Nenne nur, was eine Quelle aus "sources" belegt (bei type "url" und "pdf": was in der Seite bzw. in der Unterlage steht; bei "unverified": true: was du sicher weisst);').replace(stepRule("normal") + " ", `- Die Zahl der Schritte richtet sich nach dem Feld "length" des Warteschlangen-Eintrags:
   - "long": ${stepRule("long").slice(2)}
   - "auto": ${stepRule("auto").slice(2)}
+  - "story": ${stepRule("story").slice(2)}
   - sonst oder wenn das Feld fehlt: ${stepRule("normal").slice(2)}
 - Hat der Warteschlangen-Eintrag das Feld "language": "en", sind alle Inhalte der Lektion auf Englisch (Erklärtext, Beschriftungen, Begriffe, Karteikarten, Tipps, Hinweise) und "language" ist überall "en"; die Regel zur deutschen Schreibweise weiter unten gilt dann nicht.
 - `).replace(/^- Antworte nur mit dem JSON-Objekt.*$/m, `Hat der Warteschlangen-Eintrag das Feld "mode": "clear", gelten zusätzlich diese Regeln, vor allen anderen Stilregeln:\n${CLEAR_RULES}\nIn jedem Fall: Prüfe vor dem Speichern, dass das Dokument diesem Format und allen Regeln entspricht.`)}

@@ -47,7 +47,7 @@ function quick(extra = {}) {
   d.doc.body.appendChild(q.node);
   const type = (v) => { const i = q.node.querySelector("input"); i.value = v; i.dispatchEvent(new d.win.Event("input", { bubbles: true })); };
   const key = (k) => q.node.querySelector("input").dispatchEvent(new d.win.KeyboardEvent("keydown", { key: k, bubbles: true }));
-  return { ...d, q, opened, back, type, key, options: () => [...q.node.querySelectorAll('[role="option"]')] };
+  return { ...d, q, opened, back, type, key, options: () => [...q.node.querySelectorAll('[role="option"]:not(.quick-new)')] }; // «Neue Lektion zu …» (Idee 9) steht immer zuletzt: eigener Test in ideen-paket-1
 }
 test("Schnellsuche: zu, bis sie geöffnet wird; dann Feld im Fokus und alle Lektionen als Vorschlag", () => {
   const s = quick();

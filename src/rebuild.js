@@ -75,7 +75,7 @@ export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.r
     const slot = new Map(order.map((o, k) => [o.id, k])), fill = assignRebuild(order, placed), next = new Set(checked ? [] : nextSlots(order, placed));
     const all = sceneOf(lesson, index).elements.filter((e) => e.type !== "label"); // Notizen verrieten die Lösung
     // ohne Hervorhebung (accent): sie verriete den Platz und färbte richtige Kästen gelb wie falsche
-    const scene = { elements: all.map((e) => (slot.has(e.id) ? { ...e, accent: undefined, label: fill.get(e.id) ?? "?", sub: undefined, ...(e.type === "box" ? { icon: undefined } : {}) } : { ...e, accent: undefined })) };
+    const scene = { elements: all.map((e) => (slot.has(e.id) ? { ...e, accent: undefined, wrong: undefined, label: fill.get(e.id) ?? "?", sub: undefined, ...(e.type === "box" ? { icon: undefined } : {}) } : { ...e, accent: undefined, wrong: undefined })) };
     const svg = miniBoard(doc, scene, tr("Tafel zum Aufbauen"), { extra: checked ? 34 : 0 });
     const res = checked ? checkRebuild(order, placed) : [];
     const boxes = new Map(layoutScene(scene).boxes.map((b) => [b.id, b]));

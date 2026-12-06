@@ -889,7 +889,7 @@ test("Länge wählen: gilt für die neue Lektion und wird gespeichert", async ()
   const db = fakeDb(); const sample = fakeSample([JSON.stringify({ ...sampleLesson(), outline: [] }), "x", "x", "x"]);
   const { $, win, submit } = await boot({ caps: { db, sample } });
   const sel = $("#new-length");
-  assert.deepEqual([...sel.options].map((o) => o.value), ["normal", "auto", "long"]);
+  assert.deepEqual([...sel.options].map((o) => o.value), ["normal", "auto", "long", "story"]); // «Als Geschichte» seit Idee 5 (6.12.2026)
   assert.equal(sel.value, "auto");
   sel.value = "long"; sel.dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
   assert.equal(db.data.get("settings/main").lessonLength, "long");
