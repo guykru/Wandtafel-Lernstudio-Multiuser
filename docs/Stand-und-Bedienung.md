@@ -158,6 +158,9 @@ Trifft eine Antwort ein, während du in einem anderen Reiter tippst oder übst, 
 - Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16), Als Geschichte (5–8; eine Person geht durch das Thema, seit PR 166).
 - **Denkfehler (seit PR 166):** Ein Schritt kann zuerst eine verbreitete falsche Vorstellung zeigen (Warnfarbe, «Viele denken: …») und dann umblenden; im Inhalt mit Abzeichen «Denkfehler». Nur bei neu erzeugten Lektionen.
 - **Anders erklären (seit PR 169):** Knopf in der Bedienleiste: «Mit Vergleich», «Einfacher» oder «Technischer». Die neue Tafel erscheint als Entwurf: «Als Abzweigung anhängen» behält beide, «Zurück zum Original» verwirft.
+- **Zeitregler (seit PR 171):** Bei Schritten mit Ablauf steht unter der Tafel ein Regler mit ◀ ▶: den Punkt selbst von Station zu Station ziehen, ohne Bewegung; darunter der Satz zur Station.
+- **Selbst zeichnen (seit PR 171):** Menü «Mehr» → «Zeichnen»: Stift, Pfeil, Notiz, Radierer, «Letzten rückgängig», «Alles löschen», «Meine Striche zeigen», «Fertig» (oder Escape). Bleibt je Schritt gespeichert und geht in die Sicherung.
+- **Menü «Mehr» nach Nutzung (seit PR 171):** Häufig benutzte Kacheln stehen vorn, seit 30 Tagen unbenutzte unter «Seltener benutzt (N) anzeigen». Abschaltbar und zurücksetzbar in den Einstellungen.
 - **Moment merken (seit PR 169):** «☆ Merken» oder Taste B merkt den laufenden Satz. Auf der Wandtafel unter «Meine Momente»: Klick öffnet die Lektion bei diesem Satz, «Entfernen», «Als Diashow abspielen».
 - **Rückblick beim Wiederöffnen (seit PR 166):** Nach mindestens 3 Tagen Pause zeigt eine angefangene Lektion über der Tafel «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N», «Schritt N nochmals» und «Schliessen» (Escape). Abschaltbar unter Einstellungen → «Stimme und Wiedergabe».
 - Themen anklicken: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». «Schliessen» gibt den Fokus an den angeklickten Begriff zurück.
