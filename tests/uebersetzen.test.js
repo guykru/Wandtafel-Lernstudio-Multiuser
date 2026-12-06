@@ -24,7 +24,7 @@ const lesson = () => validateLesson({
 const fakeSample = (calls = []) => async (prompt) => {
   calls.push(prompt);
   const texts = Object.values(JSON.parse(prompt.slice(prompt.indexOf("<<<TEXTE") + 8, prompt.indexOf("TEXTE>>>"))));
-  return { text: JSON.stringify({ t: texts.map((t) => `EN:${t}`) }) };
+  return { text: JSON.stringify({ t: Object.fromEntries(texts.map((t, i) => [i + 1, `EN:${t}`])) }) };
 };
 
 test("lessonTexts: nur Texte, keine Befehle, Adressen, Quellen oder Kennungen", () => {
@@ -60,10 +60,9 @@ test("translateLesson: falsche Anzahl oder unbrauchbare Antwort ändert nichts",
   assert.equal(JSON.stringify(before), copy);
 });
 
-test("translateLesson: eine leere Übersetzung behält den Text, schon übersetzte Lektion ohne Aufruf", async () => {
+test("translateLesson: eine leere Übersetzung gilt als gescheitert (Prüfung 6), schon übersetzte Lektion ohne Aufruf", async () => {
   const before = lesson();
-  const { lesson: out } = await translateLesson(async (p) => { const n = Object.values(JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>")))).length; return { text: JSON.stringify({ t: Array(n).fill("") }) }; }, before, "en");
-  assert.equal(out.title, "Azure Virtual Desktop");
+  await assert.rejects(translateLesson(async (p) => { const n = Object.values(JSON.parse(p.slice(p.indexOf("<<<TEXTE") + 8, p.indexOf("TEXTE>>>")))).length; return { text: JSON.stringify({ t: Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, ""])) }) }; }, before, "en"), (e) => e.code === "failed");
   let called = false;
   const same = await translateLesson(async () => { called = true; return { text: "" }; }, { ...before, language: "en" }, "en");
   assert.equal(called, false); assert.equal(same.lesson.language, "en");

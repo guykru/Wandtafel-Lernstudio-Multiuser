@@ -25,9 +25,11 @@ export function previewBranch(ctx, cur, { at, base = at - 1, steps, question, ot
   cur.player?.stop?.();
   // Das Frage-Feld verschwindet mit dem Neuaufbau: der Fokus geht auf die Wiedergabe, wenn er in der Lektion lag (Prüfung 15)
   const doc = ctx.doc ?? ctx.view?.ownerDocument, inView = !!doc && (!doc.activeElement || doc.activeElement === doc.body || !!ctx.view?.contains(doc.activeElement));
+  // Eine inzwischen getippte Frage zieht in die neue Ansicht mit (Prüfung 6); lag der Fokus im Feld, bleibt er dort.
+  const askEl = doc?.getElementById("ask-input"), askText = askEl && ctx.view?.contains(askEl) && askEl.value.trim() ? askEl.value : "", askFocus = !!askText && doc.activeElement === askEl;
   const shift = (i) => (i >= at ? i + steps.length : i);
   state.current = { ...cur, lesson: insertBranch(cur.lesson, at, steps), player: null, play: true, startAt: at, seen: new Set([...(cur.seen ?? [])].map(shift)),
-    draft: { at, base, n: steps.length, question, ...(other ? { other: true } : {}), ...(zoom ? { zoom } : {}), original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "", focusPlay: inView };
+    draft: { at, base, n: steps.length, question, ...(other ? { other: true } : {}), ...(zoom ? { zoom } : {}), original: cur.lesson, originalSeen: new Set(cur.seen ?? []) }, flash: "", focusPlay: inView && !askFocus, askText, askFocus };
   again();
 }
 

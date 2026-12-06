@@ -47,7 +47,7 @@ function translator({ held = true, map = (x) => `EN:${x}` } = {}) {
   let go; const hold = held ? new Promise((r) => { go = r; }) : null;
   const fn = async (input) => {
     fn.calls.push(input); fn.open++; fn.max = Math.max(fn.max, fn.open);
-    try { if (hold) await hold; if (fn.fail) return { text: "nein" }; const t = Object.values(JSON.parse(input.slice(input.indexOf("<<<TEXTE") + 8, input.indexOf("TEXTE>>>")))); return { text: JSON.stringify({ t: t.map(map) }) }; }
+    try { if (hold) await hold; if (fn.fail) return { text: "nein" }; const t = Object.values(JSON.parse(input.slice(input.indexOf("<<<TEXTE") + 8, input.indexOf("TEXTE>>>")))); return { text: JSON.stringify({ t: Object.fromEntries(t.map(map).map((x, i) => [i + 1, x])) }) }; }
     finally { fn.open--; }
   };
   fn.calls = []; fn.open = 0; fn.max = 0; fn.go = () => go?.();

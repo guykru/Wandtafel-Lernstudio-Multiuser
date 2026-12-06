@@ -334,7 +334,7 @@ test("Prüfung P4: «Wo bin ich?» weicht Kästen oben rechts aus und verschwind
   assert.equal(app.$(".where-mini").getAttribute("data-spot"), "top");
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.where-mini\[data-spot="low"\] \{[^}]*bottom: 8px/);
-  assert.match(css, /\.where-mini\[data-spot="off"\][^{]*\{[^}]*display: none/);
+  assert.match(css, /\.where-mini\[data-spot="off"\][^{]*\{[^}]*position: sticky/); // unter der Tafel statt unsichtbar (Prüfung 6)
   assert.match(css, /\.boardwrap:has\(> svg\.board\.inking\) > \.where-mini[^{]*\{[^}]*display: none/);
 });
 

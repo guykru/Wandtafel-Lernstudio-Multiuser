@@ -17,7 +17,7 @@ export function rebuildOrder(lesson, index) {
   if (!step || step.image || !Array.isArray(step.scene?.elements)) return [];
   // Defensiv (Prüfung 5.12. Abend, M8): ein roher, kaputter Schritt (Satz oder Element null) bricht nichts ab
   let sc; try { sc = sceneOf(lesson, index); } catch { return []; }
-  const byId = new Map(sc.elements.filter(named).map((e) => [e.id, e]));
+  const byId = new Map(sc.elements.filter((e) => named(e) && !e.wrong).map((e) => [e.id, e])); // ohne das falsche Bild eines Denkfehlers (Prüfung 6)
   // group: Kästen, die im selben Satz erscheinen, dürfen in beliebiger Reihenfolge gesetzt werden (Lerntest 1.12.2026)
   const ids = [], group = new Map(), push = (id, g) => { if (byId.has(id) && !ids.includes(id)) { ids.push(id); group.set(id, g); } };
   sc.carried.forEach((l, k) => { for (const id of l?.reveal ?? []) push(id, `c${k}`); });
@@ -73,7 +73,8 @@ export function renderRebuild(el, ctx, lesson, { goStep = () => {}, rnd = Math.r
   const start = (i) => { index = i; order = rebuildOrder(lesson, i); stack = shuffled(order.map((o) => o.label), rnd); placed = []; checked = false; draw(); };
   function draw() {
     const slot = new Map(order.map((o, k) => [o.id, k])), fill = assignRebuild(order, placed), next = new Set(checked ? [] : nextSlots(order, placed));
-    const all = sceneOf(lesson, index).elements.filter((e) => e.type !== "label"); // Notizen verrieten die Lösung
+    const gone = new Set(sceneOf(lesson, index).elements.filter((e) => e.wrong).map((e) => e.id)); // das falsche Bild eines Denkfehlers samt seinen Pfeilen bleibt weg
+    const all = sceneOf(lesson, index).elements.filter((e) => e.type !== "label" && !gone.has(e.id) && !(e.type === "arrow" && (gone.has(e.from) || gone.has(e.to)))); // Notizen verrieten die Lösung
     // ohne Hervorhebung (accent): sie verriete den Platz und färbte richtige Kästen gelb wie falsche
     const scene = { elements: all.map((e) => (slot.has(e.id) ? { ...e, accent: undefined, wrong: undefined, label: fill.get(e.id) ?? "?", sub: undefined, ...(e.type === "box" ? { icon: undefined } : {}) } : { ...e, accent: undefined, wrong: undefined })) };
     const svg = miniBoard(doc, scene, tr("Tafel zum Aufbauen"), { extra: checked ? 34 : 0 });

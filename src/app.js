@@ -168,8 +168,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein (setDictTarget meldet dem vorigen Ziel «taken»).
   let dictTarget = null;
   const dictation = createDictation(dictationCap, {
-    onPartial: (t) => dictTarget?.text(t), onFinal: (t) => { dictTarget?.text(t); dictTarget?.final?.(t); }, // final: Sprachbefehle zählen nur fertige Äusserungen
-    onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
+    onPartial: (t) => dictTarget?.text(t), onFinal: (t, piece) => { dictTarget?.text(t); dictTarget?.final?.(piece); }, // t: alles seit dem Ziel; final: Sprachbefehle zählen nur fertige Stücke
+    onState: (st, reason) => dictTarget?.state(st, reason) });
   applyTheme(settingsLoaded ? state.settings.theme : startTheme);
   // Sprache der Bedienoberfläche: Deutsch im Code, Englisch als Übersetzung an Ort und Stelle
   // Das englische Wörterbuch (rund 86 KB) lädt erst, wenn Englisch gewählt ist.
@@ -333,7 +333,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function stopCurrent() {
     voiceNotice = null;
     if (state.current?.player) state.current.player.stop(); else voice.stop(); // auch ohne offene Lektion (Karteikarten, gemischte Wiederholung) verstummt die Stimme
-    if (dictation.listening) { dictation.listening = false; dictation.stop(); }
+    if (dictation.active) dictation.stop(); // auch, während das Mikrofon erst öffnet (Prüfung 6)
     dictTarget = null;
   }
   const onLesson = (cur) => state.current === cur && where() === "#lektion";
@@ -359,7 +359,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   function pendingFor(id) { return state.queue.find((q) => q.lessonId === id && ["open", "working"].includes(effectiveStatus(q, now()))); }
 
   // Die Ansicht liegt in lesson-view.js; hier nur das Paket mit allem, was sie braucht.
-  const lessonCtx = { where, showCards: () => showCards(), baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { if (dictTarget && dictTarget !== t && dictation.listening) dictTarget.state?.("idle", "taken"); dictTarget = t; }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
+  const lessonCtx = { where, showCards: () => showCards(), baseCardsOf, applyCalm, calmOn, autoOn, changeLater, planOf: live.planOf, markJump: (n) => jumps.mark(n), setVoiceNotice: (fn) => { voiceNotice = fn; }, again: () => showLesson(), INCOMPLETE, RATES, SOURCE_LABEL, VOICE_LABEL, SVG_NS, formatDate, messageOf, allLessons, assets, canSendImages, clearMode, deleteLesson, contentLanguage, dictation, doc, downloads, getLater: () => later, h, keepLater, keepLesson, keepSetting, languageOf, lessonLength, now, onLesson, openLesson, pendingFor, profile, safe, sample, setDictTarget: (t) => { if (dictTarget && dictTarget !== t) dictTarget.state?.("idle", "taken"); dictTarget = t; dictation.fresh?.(); }, setFocusBtn: (b) => { focusBtn = b; }, setFocusMode, signature, speechRate, state, store, storeImages, today, translator, tutorOn, view, voice, wait, win, cardsOf, changeExtras, extrasOf, learnMode, aid, startQueue };
   function showLesson() { const a = doc.activeElement, had = view.contains(a), key = had && a.getAttribute?.("data-act"); mapView.clear(); showLessonView(lessonCtx); if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) { const n = [...view.querySelectorAll(`[data-act="${String(key).replace(/["\\]/g, "")}"]`)].find((x) => !x.closest("[hidden]")) ?? view, d = n.closest?.("details:not([open])"), sum = d?.querySelector("summary"); (sum && n !== sum ? sum : n).focus({ preventScroll: true }); } } // Neuaufbau von aussen (Task, anderes Fenster): Fokus auf denselben Knopf, sonst in die Ansicht (Prüfung 5.12. Nachmittag, Mittel 9)
 
   // ---------- Karteikarten ----------
@@ -426,7 +426,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     const lesson = lastId ? await safe(() => loadLesson(lastId), null) : null;
     if (lesson) {
       const progress = await safe(() => store.getProgress(lastId), { seen: [] });
-      state.current = { id: lastId, lesson, play: false, player: null, seen: new Set((progress?.seen ?? []).filter((i) => i < lesson.steps.length)) };
+      state.current = { id: lastId, lesson, play: false, player: null, lastVisit: progress?.lastVisit ?? "", seen: new Set((progress?.seen ?? []).filter((i) => i < lesson.steps.length)) };
     }
   }
   route();

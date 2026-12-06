@@ -36,9 +36,16 @@ export const setQuiz = (extras, quiz, sig = "") => cleanExtras({ ...cleanExtras(
 
 // Fingerabdruck eines Schritts (Titel und Beschriftungen seiner Tafel): Ein Übungsergebnis gilt nur für dieselbe Tafel.
 // Nach «Neu erzeugen» passt es nicht mehr oder gehört zu einem Schritt an anderer Stelle.
+const sigMemo = new WeakMap(); // je Lektions-Objekt (sie werden nie verändert): «Meine Momente» fragt bei jedem Zeichnen jeden Schritt ab (Prüfung 6)
 export function stepSig(lesson, i) {
   const step = lesson?.steps?.[i];
   if (!step) return "";
+  let memo = sigMemo.get(lesson);
+  if (!memo || memo.steps !== lesson.steps) sigMemo.set(lesson, memo = { steps: lesson.steps, sigs: new Map() });
+  if (!memo.sigs.has(i)) memo.sigs.set(i, computeSig(lesson, i, step));
+  return memo.sigs.get(i);
+}
+function computeSig(lesson, i, step) {
   let labels = [];
   try { labels = sceneOf(lesson, i).elements.filter((e) => e.type === "box" || e.type === "icon").map((e) => String(e.label ?? "").trim().toLowerCase()).sort(); } catch { /* Schritt ohne Tafel */ }
   const t = JSON.stringify([String(step.title ?? "").trim().toLowerCase(), labels]);
@@ -188,7 +195,9 @@ export function addMoment(extras, m, now = new Date()) {
   const x = cleanExtras(extras), have = x.moments ?? [];
   const fresh = cleanMoments([{ ...m, id: `m${now.getTime().toString(36)}${have.length.toString(36)}`, at: now.toISOString() }])[0];
   if (!fresh) return { extras: x, added: false };
-  if (have.some((o) => momentKey(o) === momentKey(fresh))) return { extras: x, added: false };
+  // derselbe Satz desselben Schritts, auch wenn der Schritt inzwischen an anderer Stelle steht (Prüfung 6)
+  if (have.some((o) => momentKey(o) === momentKey(fresh) || (!!fresh.sig && o.sig === fresh.sig && o.text === fresh.text))) return { extras: x, added: false };
+  if (have.length >= MAX_MOMENTS) fail("too_many_moments", `Es sind schon ${MAX_MOMENTS} Momente gemerkt. Entferne zuerst einen.`); // sonst fiele der älteste still weg
   return { extras: cleanExtras({ ...x, moments: [fresh, ...have] }), added: true };
 }
 export const removeMoment = (extras, id) => { const x = cleanExtras(extras); return cleanExtras({ ...x, moments: (x.moments ?? []).filter((m) => m.id !== id) }); };

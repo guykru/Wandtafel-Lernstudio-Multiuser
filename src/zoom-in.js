@@ -76,13 +76,19 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
   };
   // Der zweite Klick landet nach dem Rollen oft auf «Kurz erklären»: er darf dort nichts auslösen, er gehört zum Doppelklick
   const second = (ev) => { if (ev.detail < 2 || svg.contains(ev.target) || !moved()) return; ev.preventDefault(); ev.stopPropagation(); dbl(ev); };
+  // Ist die Ansicht weg (Lektion verlassen), lassen die Lauscher am Dokument sie los (Prüfung 6)
+  let wasLive = false;
+  const live = () => { if (svg.isConnected) return (wasLive = true); if (wasLive && offZoom?.fn === mine?.fn) { drop(); } return false; };
+  const drop = () => { if (!offZoom) return; offZoom.doc.removeEventListener("keydown", offZoom.fn); offZoom.doc.removeEventListener("dblclick", offZoom.dbl); offZoom.doc.removeEventListener("click", offZoom.second, true); offZoom = null; };
+  let mine = null;
   // Escape im hineingezoomten Entwurf: herauszoomen (nicht in Feldern, Menüs und Dialogen)
   offZoom = doc ? { doc, fn: (ev) => {
-    if (ev.key !== "Escape" || ev.defaultPrevented || !svg.isConnected || !ctx.state?.current?.draft?.zoom) return;
+    if (!live()) return;
+    if (ev.key !== "Escape" || ev.defaultPrevented || !ctx.state?.current?.draft?.zoom || svg.classList.contains("inking")) return; // beim Zeichnen gehört Escape dem Zeichnen (Prüfung 6)
     if (ev.target?.closest?.("input, textarea, select, details[open], dialog, [role='dialog'], .ink-bar")) return;
     const drop = doc.querySelector('#draft-bar [data-act="branch-drop"]'); if (!drop) return;
     ev.preventDefault(); drop.click();
-  }, dbl: (ev) => { if (svg.isConnected) dbl(ev); }, second: (ev) => { if (svg.isConnected) second(ev); } } : null;
-  offZoom?.doc.addEventListener("keydown", offZoom.fn); offZoom?.doc.addEventListener("dblclick", offZoom.dbl); offZoom?.doc.addEventListener("click", offZoom.second, true);
+  }, dbl: (ev) => { if (live()) dbl(ev); }, second: (ev) => { if (live()) second(ev); } } : null;
+  mine = offZoom; offZoom?.doc.addEventListener("keydown", offZoom.fn); offZoom?.doc.addEventListener("dblclick", offZoom.dbl); offZoom?.doc.addEventListener("click", offZoom.second, true);
   return { zoom, button: (t, close) => h("button", { type: "button", "data-act": "zoom-in", text: "Hineinschauen", onclick: () => { close(); zoom(t); } }) };
 }

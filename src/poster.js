@@ -18,35 +18,50 @@ export function topicMembers(lessons, edges, id) {
   return root ? { root: root.lesson, members: all(root) } : { root: null, members: [] };
 }
 // Hauptthemen mit mindestens einer Tafel (für die Auswahl auf der Wandtafel)
-export const posterTopics = (lessons, edges) => topicTree(lessons, edges).map((n) => n.lesson).filter((l) => (l.steps ?? []).some((s) => !s?.image));
+// Es zählt die ganze Familie: ein Hauptthema nur aus Bildern, dessen Unterlektionen Tafeln haben, ist wählbar (Prüfung 6).
+export const posterTopics = (lessons, edges) => { const board = (n) => (n.lesson.steps ?? []).some((s) => s && !s.image) || n.children.some(board); return topicTree(lessons, edges).filter(board).map((n) => n.lesson); };
 
-export function buildPoster(members) {
-  const nodes = new Map(), links = new Map(), titles = new Set(members.map((l) => posterKey(l.title)));
+// Kästen und Pfeile je Schritt einer Lektion. Gemerkt je Lektionsobjekt: Lektionen werden nie verändert, der Abgleich gibt
+// unveränderte als dasselbe Objekt zurück; so rechnet «Wo bin ich?» beim Zeichnen der Lektion nicht alles neu (Prüfung 6).
+const BOXES = new WeakMap();
+function stepBoxes(l) {
+  const hit = BOXES.get(l); if (hit) return hit;
+  const out = [];
+  (Array.isArray(l.steps) ? l.steps : []).forEach((st, i) => {
+    if (!st || st.image || st.branch) return;
+    let els = []; try { els = sceneOf(l, i).elements; } catch { return; }
+    const keyOf = new Map(), boxes = [], arrows = [];
+    for (const e of els) {
+      const k = e.type === "box" || e.type === "icon" ? posterKey(e.label) : "";
+      if (k) { keyOf.set(e.id, k); boxes.push({ key: k, label: flat(e.label).slice(0, 40), col: e.col ?? 0, row: e.row ?? 0 }); }
+    }
+    for (const e of els) if (e.type === "arrow" && keyOf.has(e.from) && keyOf.has(e.to) && keyOf.get(e.from) !== keyOf.get(e.to)) arrows.push([keyOf.get(e.from), keyOf.get(e.to)]);
+    out.push({ i, boxes, arrows });
+  });
+  BOXES.set(l, out);
+  return out;
+}
+
+// known: alle Lektionen der Wandtafel. Ein Begriff, zu dem es irgendwo eine Lektion gibt, gilt nicht als fehlend (Prüfung 6).
+export function buildPoster(members, { known = members } = {}) {
+  const nodes = new Map(), links = new Map(), titles = new Set([...members, ...known].map((l) => posterKey(l.title)));
   let order = 0;
-  for (const l of members) {
-    const steps = Array.isArray(l.steps) ? l.steps : [];
-    steps.forEach((st, i) => {
-      if (!st || st.image || st.branch) return;
-      let els = []; try { els = sceneOf(l, i).elements; } catch { return; }
-      const keyOf = new Map();
-      for (const e of els) {
-        if ((e.type !== "box" && e.type !== "icon") || !posterKey(e.label)) continue;
-        const k = posterKey(e.label); keyOf.set(e.id, k);
-        const n = nodes.get(k);
-        if (n) { n.count++; if (!n.lessons.includes(l.id)) n.lessons.push(l.id); }
-        else nodes.set(k, { key: k, label: flat(e.label).slice(0, 40), count: 1, lesson: l.id, step: i, col: e.col ?? 0, row: e.row ?? 0, order: order++, lessons: [l.id] });
-      }
-      for (const e of els) if (e.type === "arrow" && keyOf.has(e.from) && keyOf.has(e.to) && keyOf.get(e.from) !== keyOf.get(e.to)) links.set(`${keyOf.get(e.from)}\u0000${keyOf.get(e.to)}`, [keyOf.get(e.from), keyOf.get(e.to)]);
-    });
+  for (const l of members) for (const { i, boxes, arrows } of stepBoxes(l)) {
+    for (const b of boxes) {
+      const n = nodes.get(b.key);
+      if (n) { n.count++; if (!n.lessons.includes(l.id)) n.lessons.push(l.id); }
+      else nodes.set(b.key, { ...b, count: 1, lesson: l.id, step: i, order: order++, lessons: [l.id] });
+    }
+    for (const [a, b] of arrows) links.set(`${a}\u0000${b}`, [a, b]);
   }
   // die häufigsten bleiben, in der Reihenfolge, in der sie zuerst vorkommen
   const kept = [...nodes.values()].sort((a, b) => b.count - a.count || a.order - b.order).slice(0, POSTER.maxNodes).sort((a, b) => a.order - b.order);
   const keys = new Set(kept.map((n) => n.key));
   const terms = new Map();
   for (const l of members) for (const t of Array.isArray(l.terms) ? l.terms : []) {
-    const label = flat(t?.term ?? "").slice(0, 40), k = posterKey(label);
+    const term = flat(t?.term ?? "").slice(0, 120), label = term.slice(0, 40), k = posterKey(term);
     if (!k || keys.has(k) || titles.has(k)) continue;
-    terms.set(k, { key: k, label, count: (terms.get(k)?.count ?? 0) + 1, missing: true });
+    terms.set(k, { key: k, label, term, count: (terms.get(k)?.count ?? 0) + 1, missing: true }); // term: ungekürzt für «Neue Lektion»
   }
   const missing = [...terms.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, POSTER.maxMissing);
   // Raster: jeder Kasten möglichst dort, wo er zuerst stand; besetzt → nächstes freies Feld
@@ -68,7 +83,11 @@ export function renderPoster(doc, poster, { title = "", here = new Set(), onPick
   if (print) svg.append(el("style", {}), el("rect", { x: 0, y: 0, width: w, height: hgt, fill: "#ffffff" }));
   if (print) svg.firstChild.textContent = ".poster-box rect{fill:#fff;stroke:#222;stroke-width:2}.poster-box.missing rect{stroke-dasharray:6 4;stroke:#888}.poster-box.here rect{stroke:#C2410C;stroke-width:3}.poster-link{stroke:#555;stroke-width:1.5}text{font-family:sans-serif;font-size:17px;fill:#222}.poster-title{font-size:22px;font-weight:600}";
   const top = P.pad + (title ? P.head : 0), at = (n) => [P.pad + n.col * P.cellW + (P.cellW - P.boxW) / 2, top + n.row * P.cellH + (P.cellH - P.boxH) / 2];
-  if (title) { const t = el("text", { x: P.pad, y: P.pad + 30, class: "poster-title" }); t.textContent = print ? title : tr(title); svg.appendChild(t); }
+  if (title) { // lange Titel gekürzt (das Bild ist 1000 breit), der ganze steht als <title> (Prüfung 6)
+    const full = print ? title : tr(title), at = full.lastIndexOf(" · "), tail = at > 0 ? full.slice(at) : "", head = at > 0 ? full.slice(0, at) : full, room = 62 - tail.length;
+    const tip = el("title"); tip.textContent = full; svg.appendChild(tip);
+    const t = el("text", { x: P.pad, y: P.pad + 30, class: "poster-title" }); t.textContent = head.length > room ? `${head.slice(0, room - 1).trimEnd()}…${tail}` : full; svg.appendChild(t);
+  }
   const byKey = new Map(poster.nodes.map((n) => [n.key, n]));
   for (const [a, b] of poster.links) {
     const [x1, y1] = at(byKey.get(a)), [x2, y2] = at(byKey.get(b));
@@ -97,6 +116,14 @@ export function renderPoster(doc, poster, { title = "", here = new Set(), onPick
     gs.push(g); svg.appendChild(g);
   }
   return svg;
+}
+// Im Browser nachmessen: eine Beschriftung, die breiter ist als ihr Kasten, wird auf dessen Breite gestaucht (Prüfung 6;
+// die Schrift ist je Design verschieden breit). Ohne Messung (nicht eingehängt, Test-DOM) bleibt sie, wie sie ist.
+export function fitLabels(svg, room = POSTER.boxW - 12) {
+  for (const t of svg.querySelectorAll(".poster-box text")) {
+    let w = 0; try { w = t.getComputedTextLength?.() ?? 0; } catch { w = 0; }
+    if (w > room) { t.setAttribute("textLength", String(room)); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+  }
 }
 // Kästen eines Schritts, die auf dem Poster stehen («Wo bin ich?»)
 export function hereKeys(lesson, i) {

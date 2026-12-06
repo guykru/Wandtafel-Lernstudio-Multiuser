@@ -43,7 +43,7 @@ export function parseOther(text, lesson, base, question) {
   const raw = (Array.isArray(parsed?.steps) ? parsed.steps : []).find((s) => s && typeof s === "object" && Array.isArray(s.lines) && s.lines.some((l) => String(l?.text ?? "").trim()));
   if (!raw) return [];
   const before = lesson.steps.slice(0, base + 1), tag = Math.random().toString(36).slice(2, 10);
-  const v = validateLesson({ ...lesson, steps: [...before, { ...raw, builds: false, branch: { question, id: tag } }] }).lesson;
+  const v = validateLesson({ ...lesson, steps: [...before, { ...raw, builds: false, myth: false, branch: { question, id: tag } }] }).lesson;
   return v.steps.slice(before.length, before.length + 1);
 }
 
@@ -60,25 +60,25 @@ export async function explainOther(sample, { lesson, stepIndex, kind, profile, l
 }
 
 let offOther = null;
+const otherBusy = new Set(); // je Lektion, über den Neuaufbau der Ansicht hinweg (wie zoomBusy): kein zweiter Aufruf nach Verlassen und Zurückkehren (Prüfung 6)
 // Knopf «Anders erklären» mit den drei Arten. ok(): darf jetzt ein Entwurf entstehen? index(): offener Schritt. show(b): zeigt den Entwurf (previewBranch).
 export function otherPart(ctx, cur, lesson, { say, index, pause, ok, show }) {
   const { h, sample, profile, languageOf, clearMode, messageOf, onLesson } = ctx;
   if (!sample) return null;
-  let busy = false;
   const pick = async (kind) => {
     menu.open = false; menu.querySelector("summary")?.focus(); // der gewählte Knopf ist nun verborgen
     const { base, at } = branchAt(lesson, index()), step = lesson.steps[base]; // bei einer Abzweigung («2a») wird ihr Schritt («2») anders erklärt
-    if (busy) { say("Claude erklärt schon anders. Einen Moment."); return; }
+    if (otherBusy.has(cur.id)) { say("Claude erklärt schon anders. Einen Moment."); return; }
     if (cur.draft) { say("Häng die Antwort an der Tafel zuerst an oder verwirf sie."); return; }
     if (!step || step.image) { say("Ein Bildschritt lässt sich nicht anders erklären."); return; }
     if (lesson.steps.length >= MAX_STEPS) { say(`Die Lektion ist voll (höchstens ${MAX_STEPS} Schritte). Eine weitere Erklärung passt nicht mehr.`); return; }
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
-    busy = true; pause(); say("Claude erklärt den Schritt anders …");
+    otherBusy.add(cur.id); pause(); say("Claude erklärt den Schritt anders …");
     try {
       const { steps, question } = await explainOther(sample, { lesson, stepIndex: base, kind, profile: profile?.() ?? "", language: languageOf(lesson), clear: clearMode() });
       if (!onLesson(cur)) return;
       show({ at, base, steps, question, other: true });
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { busy = false; }
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { otherBusy.delete(cur.id); }
   };
   const menu = h("details", { class: "moremenu other-menu", "data-act": "other-menu" }, h("summary", { "data-act": "other", text: "Anders erklären" }),
     h("div", { class: "moremenu-items other-items", role: "group", "aria-label": "Wie anders erklären?" },
@@ -106,7 +106,7 @@ export function momentButton(ctx, cur, lesson, { say, at }) {
     try {
       await changeExtras(cur.id, (x) => { const r = addMoment(x, { step: index, line: step.lines?.[line] ? line : 0, text, stepTitle: step.title, sig: stepSig(lesson, index) }, now?.() ?? new Date()); added ||= r.added; return r.extras; }); // läuft bei einem Abgleich mit einem anderen Fenster zweimal (store.js)
       say(added ? "Moment gemerkt. Du findest ihn auf der Wandtafel unter «Meine Momente»." : "Diesen Satz hast du schon gemerkt.");
-    } catch (e) { say(ctx.messageOf(e)); }
+    } catch (e) { say(e?.code === "too_many_moments" ? e.message : ctx.messageOf(e)); }
   };
   return h("button", { type: "button", "data-act": "moment", title: "Diesen Satz merken (Taste B)", "aria-label": "Moment merken", text: "☆ Merken", onclick: mark });
 }

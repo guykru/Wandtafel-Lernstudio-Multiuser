@@ -48,7 +48,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
           notes.keepButton(question.trim(), answer.text, noteStep()))));
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
-      if (askInput.value === question) askInput.value = ""; // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes
+      if (askInput.value === question) { askInput.value = ""; if (mine) dictation.fresh?.(); } // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes; ein weiteres Diktat beginnt von vorn
       const reading = voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate() }); // im gewählten Sprechtempo
       // Ein Mikrofon (hier, «Tafel erklären», «Aufbauen») bringt die vorgelesene Antwort zum Schweigen (Prüfung 5.12. Abend, Klein)
       cur.hushAnswer = () => { if (cur.hushAnswer === hush) { cur.hushAnswer = null; voice.stop(); } }; const hush = cur.hushAnswer;
@@ -62,15 +62,23 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   const mic = h("button", { type: "button", "data-act": "mic", text: "Mikrofon" });
   mic.hidden = !dictation.available;
   // Das Diktat schreibt hierher; ein anderes Mikrofon (z. B. «Tafel erklären») kann es zwischendurch für sich nehmen, ein Klick hier holt es zurück.
-  const claim = () => setDictTarget({
+  let mine = false; // das Diktat schreibt gerade in dieses Feld
+  const claim = () => { const me = {}; mine = me; setDictTarget({
     text: (t) => { askInput.value = t; },
     state: (st, reason) => {
-      mic.textContent = st === "listening" ? "Stopp" : "Mikrofon";
+      if (reason === "taken") { if (mine === me) { mine = false; mic.textContent = "Mikrofon"; } return; }
+      mic.textContent = st === "listening" && mine ? "Stopp" : "Mikrofon";
       mic.hidden = !dictation.available;
       if (reason === "not_granted") say("Das Mikrofon wurde nicht erlaubt. Tippe deine Frage ein.");
-    } });
-  claim();
-  mic.addEventListener("click", () => { if (dictation.listening) dictation.stop(); else { pause(); cur.hushAnswer?.(); claim(); dictation.start(); } });
+    } }); if (dictation.listening) mic.textContent = "Stopp"; };
+  // Beim Neuaufbau derselben Lektion bleibt das Diktat bei den Sprachbefehlen, wenn sie zuhören (Nachprüfung 6)
+  if (!(cur.listening && dictation.active && !dictation.stopping)) claim();
+  // Hört gerade ein anderes Ziel zu (Sprachbefehle, «Tafel erklären»), übernimmt das Fragefeld, statt das Diktat zu beenden (Prüfung 6)
+  mic.addEventListener("click", () => {
+    if (dictation.active && mine) { dictation.stop(); return; }
+    pause(); cur.hushAnswer?.(); claim();
+    if (!dictation.listening) dictation.start();
+  });
   askInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendQuestion(); } });
   const askRow = h("div", { class: "ask" }, askInput, mic, h("button", { type: "button", "data-act": "ask-send", text: "Fragen", onclick: () => sendQuestion() }));
   return { askInput, noteBox, askRow, tutorRow, sendQuestion };

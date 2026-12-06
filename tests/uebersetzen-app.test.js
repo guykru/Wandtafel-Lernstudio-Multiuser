@@ -22,7 +22,7 @@ function translator({ hold } = {}) {
     fn.calls.push(input);
     if (hold) await hold;
     const t = Object.values(JSON.parse(input.slice(input.indexOf("<<<TEXTE") + 8, input.indexOf("TEXTE>>>"))));
-    return { text: JSON.stringify({ t: t.map((x) => `EN:${x}`) }) };
+    return { text: JSON.stringify({ t: Object.fromEntries(t.map((x, i) => [i + 1, `EN:${x}`])) }) };
   };
   fn.calls = [];
   return fn;

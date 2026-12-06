@@ -193,7 +193,7 @@ test("Fragebogen in den Einstellungen: vorausgefüllt mit den letzten Antworten;
   for (let i = 0; i < 5; i++) act(app, "pq-next");
   assert.equal(app.$("#pq-profile").value, "Support. Im Alltag: Linux");
   act(app, "pq-take");
-  assert.equal(app.$("#set-profile").value, "Support. Im Alltag: Linux");
+  await waitFor(() => app.$("#set-profile").value === "Support. Im Alltag: Linux"); // liest zuerst, was gespeichert ist (Prüfung 6)
   assert.equal(app.$("#set-interests").value, "Musik");
   await waitFor(() => app.saved().profile === "Support. Im Alltag: Linux" && app.saved().interests === "Musik");
   assert.equal(app.doc.activeElement, app.$('[data-act="profile-quiz"]'));

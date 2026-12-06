@@ -209,7 +209,7 @@ export function showLesson(ctx) {
   const editBox = h("div", { id: "edit-box" });
   const editBtn = h("button", { type: "button", "data-act": "edit-spots", text: "Markierungen bearbeiten" });
   editBtn.hidden = true;
-  const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
+  const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.recap?.dismiss(); cur.player?.replayFlow(); } }); // der Rückblick verdeckte sonst den Ablauf (Prüfung 6)
   flowBtn.hidden = true;
   const scrub = scrubPart(ctx, { svg, lesson, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, away: () => stepTitle.focus({ preventScroll: true }) }), ink = inkPart(ctx, cur, lesson, { svg, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, say }); // Zeitregler, Selbst zeichnen (Ideen-Paket 3)
   // Reiter unter der Tafel: Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest. Bei jedem Schritt gilt wieder «Erklärung».
@@ -266,6 +266,7 @@ export function showLesson(ctx) {
   const selfBox = selftestPart(ctx, cur, lesson);
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: (report) => { const t = lesson.next?.[0]?.topic; return t ? branch(t, report) : false; } });
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => answerTab(tabs, doc, { busy: () => !!cur.aidBusy?.(), say }) /* nicht umschalten, wenn anderswo getippt oder geübt wird (Prüfung 5) */, branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, branchAt(lesson, player.state().index).base), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
+  if (cur.askText) { askInput.value = cur.askText; if (ctx.dictation?.listening && !cur.listening) ctx.dictation.fresh?.(cur.askText); } // vor dem Entwurf getippt oder diktiert (branch-view.js): das Diktat hängt daran an
   const other = otherPart(ctx, cur, lesson, { say, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, ok: () => !growth.building() && !editing(), show: (b) => previewBranch(ctx, cur, b) }), markBtn = momentButton(ctx, cur, lesson, { say, at: () => player.position() }); // Ideen-Paket 2
   const rateBy = (d) => { const j = rateSel.selectedIndex + d; if (j < 0 || j >= rateSel.options.length) return ""; rateSel.selectedIndex = j; rateSel.dispatchEvent(new win.Event("change", { bubbles: true })); return rateSel.options[j].textContent; };
   const cmds = commandsPart(ctx, cur, { say, speaking: () => voice.mode() !== "off" && ((player.state().playing && !!player.isSpeaking?.()) || !!cur.hushAnswer), /* nur eine hörbare Stimme kann sich selbst als Befehl hören (auch die vorgelesene Antwort) */ acts: { ...cur.keys, stop: () => { if (player.state().playing) cur.keys.toggle(); }, play: () => { if (!player.state().playing) cur.keys.toggle(); }, rate: rateBy, ask: (q) => sendQuestion(q), mute: () => { if (muteBtn.hidden) { say("Hier gibt es keine Stimme zum Stummschalten."); return false; } muteBtn.click(); return true; },
@@ -454,5 +455,6 @@ export function showLesson(ctx) {
   if (cur.endShown && startAt === total() - 1 && growth.pendingAfter(startAt) === null) end.show();
   updatePlay();
   if (recapBox) recapBox.show();
+  if (cur.askText) { if (cur.askFocus) { tabs.pick("ask", { silent: true }); askInput.focus({ preventScroll: true }); } cur.askText = ""; cur.askFocus = false; }
   if (cur.focusPlay) { cur.focusPlay = false; if (!recapBox) playBtn.focus?.({ preventScroll: true }); } // offener Rückblick: der Fokus bleibt auf ihm // nach «Anhängen» oder «Verwerfen» (branch-view.js)
 }

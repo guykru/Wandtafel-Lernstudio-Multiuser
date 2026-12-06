@@ -15,6 +15,8 @@ export const NAMES_EN = { "IT-Admin": "IT admin", Consultant: "Consultant", Entw
   Velofahren: "Cycling", Wandern: "Hiking", Kochen: "Cooking", Fotografie: "Photography", Musik: "Music", Fussball: "Football", Modellbau: "Model building", Gamen: "Gaming", Lesen: "Reading", Reisen: "Travel" };
 const MAX_TEXT = 500, MAX_ITEM = 80, MAX_ITEMS = 20;
 
+// Felder der Einstellungen sind einzeilig: Zeilenumbrüche und Tabulatoren werden zu einem Leerzeichen (Prüfung 6)
+export const oneLine = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
 const clip = (v, n = MAX_ITEM) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 // Freitext «Eigenes ergänzen»: durch Komma, Strichpunkt oder Zeilenumbruch getrennt
 export const splitList = (text) => String(text ?? "").split(/[,;\n]/).map((x) => clip(x)).filter(Boolean);
@@ -41,12 +43,15 @@ export function buildProfile(a, lang = "de") {
 
 // «Zum Bisherigen ergänzen»: Neues hinten anhängen; was schon drinsteht, nicht doppelt. Verglichen wird Eintrag für Eintrag
 // (ein Gebiet, das schon unter einer anderen Stufe steht, kommt nicht nochmals; «Musik» zählt neben «Musiktheorie» als neu).
+// Derselbe Eintrag in der anderen Sprache der Bedienoberfläche («Netzwerke» / «Networking») zählt als vorhanden (Prüfung 6).
+const OTHER = new Map([...Object.entries(NAMES_EN), ...["expert", "daily", "basic", "none"].map((k) => [WORDS.de[k], WORDS.en[k]])].flatMap(([de, en]) => [[de.toLowerCase(), en.toLowerCase()], [en.toLowerCase(), de.toLowerCase()]]));
 export function mergeText(old, add, sep) {
-  const o = String(old ?? "").trim(), n = String(add ?? "").trim();
+  const o = oneLine(old), n = oneLine(add);
   if (!n) return o.slice(0, MAX_TEXT);
   if (!o) return n.slice(0, MAX_TEXT);
   const have = new Set(o.split(/[.,;:]\s*|\s*:\s*/).map((x) => x.trim().toLowerCase()).filter(Boolean));
   have.add(o.toLowerCase());
+  for (const x of [...have]) if (OTHER.has(x)) have.add(OTHER.get(x));
   let pieces;
   if (sep === ", ") pieces = splitList(n).filter((x) => !have.has(x.toLowerCase()));
   else pieces = n.split(/\.\s+/).map((x) => x.trim().replace(/\.$/, "")).filter(Boolean).map((p) => {

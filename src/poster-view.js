@@ -1,5 +1,5 @@
 // Wissensposter auf der Wandtafel (Ideen-Paket 4, Idee 10) und «Wo bin ich?» in der Lektion (Idee 14).
-import { buildPoster, renderPoster, posterTopics, topicMembers, hereKeys, POSTER } from "./poster.js";
+import { buildPoster, renderPoster, posterTopics, topicMembers, hereKeys, fitLabels, POSTER } from "./poster.js";
 import { flat } from "./explain.js";
 import { sceneOf, GRID } from "./schema.js";
 
@@ -18,11 +18,15 @@ export function posterPart(ctx, { create }) {
     const lessons = allLessons(), topics = posterTopics(lessons, state.edges ?? []);
     if (!topics.length) { box.replaceChildren(h("p", { text: "Noch keine Lektion mit Tafel für ein Poster." }), h("div", { class: "controls" }, h("button", { type: "button", "data-act": "poster-close", text: "Schliessen", onclick: close }))); return; }
     if (!topics.some((l) => l.id === topicId)) topicId = topics[0].id;
-    const { root, members } = topicMembers(lessons, state.edges ?? [], topicId), poster = buildPoster(members);
+    const { root, members } = topicMembers(lessons, state.edges ?? [], topicId), poster = buildPoster(members, { known: lessons });
     const title = `${flat(root.title)} · ${members.length === 1 ? "1 Lektion" : `${members.length} Lektionen`}`;
     const sel = h("select", { "data-act": "poster-topic", "aria-label": "Thema des Posters" }, ...topics.map((l) => h("option", { value: l.id, text: flat(l.title) })));
     sel.value = topicId; sel.addEventListener("change", () => { topicId = sel.value; store(win, KEY, topicId); draw('[data-act="poster-topic"]'); });
-    const pick = (n) => { if (n.missing) { close(); create(n.label); } else openLesson(n.lesson, { play: false, startAt: n.step }); };
+    const pick = (n) => {
+      if (n.missing) { close(); create(n.term ?? n.label); }
+      else if (allLessons().some((l) => l.id === n.lesson)) openLesson(n.lesson, { play: false, startAt: n.step });
+      else { draw(); msg.textContent = "Diese Lektion gibt es nicht mehr. Das Poster ist neu gezeichnet."; } // inzwischen gelöscht (Prüfung 6)
+    };
     const svg = renderPoster(doc, poster, { title, onPick: pick, label: `Wissensposter: ${flat(root.title)}`, tr });
     svg.style.width = `${Math.round((POSTER.pad * 2 + POSTER.cols * POSTER.cellW) * scale)}px`;
     const zoomBy = (f) => { scale = Math.min(2, Math.max(0.5, scale * f)); svg.style.width = `${Math.round((POSTER.pad * 2 + POSTER.cols * POSTER.cellW) * scale)}px`; };
@@ -37,18 +41,27 @@ export function posterPart(ctx, { create }) {
       h("button", { type: "button", "data-act": "poster-close", text: "Schliessen", onclick: close })),
       h("div", { class: "poster-scroll" }, svg),
       h("p", { class: "meta", text: poster.missing.length ? "Kasten wählen: Lektion dort öffnen. Gestrichelt: noch keine Lektion, wählen legt sie an." : "Kasten wählen: Lektion dort öffnen. Gleiche Kästen aus allen Lektionen sind zu einem zusammengefasst." }), msg);
+    fitLabels(svg);
     if (focusSel) box.querySelector(focusSel)?.focus({ preventScroll: true });
+  };
+  // Lektionen haben sich geändert (anderes Fenster, gelöscht): das offene Poster neu zeichnen, der Fokus bleibt (Prüfung 6)
+  const refresh = () => {
+    if (box.hidden) return;
+    const at = box.contains(doc.activeElement) ? doc.activeElement : null, key = at?.getAttribute("data-key"), actOf = at?.getAttribute("data-act");
+    const sel = key ? `[data-key="${win.CSS?.escape?.(key) ?? key.replace(/["\\]/g, "")}"]` : actOf ? `[data-act="${actOf}"]` : null;
+    draw(); msg.textContent = "";
+    if (at) (box.querySelector(sel) ?? box.querySelector('[data-act="poster-topic"], [data-act="poster-close"]'))?.focus({ preventScroll: true });
   };
   const open = () => { box.hidden = false; button.setAttribute("aria-expanded", "true"); draw('[data-act="poster-topic"], [data-act="poster-close"]'); };
   box.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); close(); } });
-  return { button, box };
+  return { button, box, refresh };
 }
 
 // «Wo bin ich?»: kleines Poster des Hauptthemas oben rechts an der Tafel, der jetzige Schritt hell. goStep(i): Schritt dieser Lektion.
 export function wherePart(ctx, cur, lesson, { goStep }) {
   const { h, doc, win, state, allLessons, openLesson } = ctx, tr = (t) => ctx.translator?.text(t) ?? t;
   const id = cur.id, saved = cur.draft?.original ?? lesson;
-  const lessons = allLessons().map((l) => (l.id === id ? { ...saved, id } : l));
+  const lessons = allLessons().map((l) => (l.id !== id || l === saved ? l : { ...saved, id })); // dasselbe Objekt behalten: seine Kästen sind gemerkt (poster.js)
   const { members } = topicMembers(lessons.some((l) => l.id === id) ? lessons : [...lessons, { ...saved, id }], state.edges ?? [], id);
   const poster = buildPoster(members.length ? members : [{ ...saved, id }]);
   // Knopf als Abzeichen in der Kopfzeile (Wunsch Guy, 6.12.2026), die Karte oben rechts an der Tafel; «×» klappt sie auch im Vollbild zu
@@ -61,7 +74,8 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   const set = (v, focus) => {
     open = v; store(win, MINI, v ? "open" : "closed");
     button.setAttribute("aria-expanded", String(v)); button.hidden = !usable; el.hidden = !usable || !v;
-    if (v) show(last); else if (focus && usable) button.focus({ preventScroll: true });
+    // im Vollbild ist die Kopfzeile mit dem Abzeichen weg: der Fokus geht auf den Schritttitel statt verloren (Prüfung 6)
+    if (v) show(last); else if (focus && usable) (doc.documentElement.classList.contains("focus-mode") ? doc.querySelector(".step-title") ?? button : button).focus({ preventScroll: true });
   };
   button.addEventListener("click", () => set(!open));
   el.querySelector(".where-close").addEventListener("click", () => set(false, true));
@@ -76,9 +90,10 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
       const k = n.lessons.includes(id) ? jumpIndex(lesson, n.key) : -1;
       if (k >= 0) goStep(k); else if (!n.missing) openLesson(n.lesson, { play: false, startAt: n.step });
     };
-    const svg = renderPoster(doc, { ...poster, missing: [] }, { here, onPick: pick, label: "Wo bin ich? Kleines Poster des Themas", max: 12, roving: true, tr });
+    const svg = renderPoster(doc, { ...poster, missing: [] }, { here, onPick: pick, label: "Wo bin ich? Kleines Poster des Themas", max: 10, roving: true, tr });
     const first = poster.nodes.find((n) => here.has(n.key));
     body.replaceChildren(svg, h("p", { class: "where-here", text: first ? `Du bist hier: ${first.label}` : "Dieser Schritt steht nicht auf dem Poster." }));
+    if (el.isConnected) fitLabels(svg); else win.requestAnimationFrame?.(() => fitLabels(svg)); // erst eingehängt lässt sich die Breite messen
     const back = had ? body.querySelector(`[data-key="${win.CSS?.escape?.(had) ?? had.replace(/["\\]/g, "")}"]`) : null;
     if (back) { for (const g of body.querySelectorAll(".poster-box")) g.setAttribute("tabindex", g === back ? "0" : "-1"); back.focus({ preventScroll: true }); }
   };
