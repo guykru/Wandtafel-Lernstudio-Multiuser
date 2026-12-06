@@ -155,6 +155,8 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
   Bei einem neuen Schritt (auch per Klick auf den Schritt-Knopf) gilt wieder «Erklärung» – ausser du tippst gerade im offenen Reiter oder hast dort Fragen angefangen; dann bleibt er stehen. Ein Punkt am Reiter zeigt Inhalt an. Pfeiltasten, Pos1 und Ende wechseln den Reiter.
 - Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16), Als Geschichte (5–8; eine Person geht durch das Thema, seit PR 166).
 - **Denkfehler (seit PR 166):** Ein Schritt kann zuerst eine verbreitete falsche Vorstellung zeigen (Warnfarbe, «Viele denken: …») und dann umblenden; im Inhalt mit Abzeichen «Denkfehler». Nur bei neu erzeugten Lektionen.
+- **Anders erklären (seit PR 169):** Knopf in der Bedienleiste: «Mit Vergleich», «Einfacher» oder «Technischer». Die neue Tafel erscheint als Entwurf: «Als Abzweigung anhängen» behält beide, «Zurück zum Original» verwirft.
+- **Moment merken (seit PR 169):** «☆ Merken» oder Taste B merkt den laufenden Satz. Auf der Wandtafel unter «Meine Momente»: Klick öffnet die Lektion bei diesem Satz, «Entfernen», «Als Diashow abspielen».
 - **Rückblick beim Wiederöffnen (seit PR 166):** Nach mindestens 3 Tagen Pause zeigt eine angefangene Lektion über der Tafel «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N», «Schritt N nochmals» und «Schliessen» (Escape). Abschaltbar unter Einstellungen → «Stimme und Wiedergabe».
 - Themen anklicken: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». «Schliessen» gibt den Fokus an den angeklickten Begriff zurück.
 
