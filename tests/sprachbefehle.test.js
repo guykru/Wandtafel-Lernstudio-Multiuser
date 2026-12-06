@@ -128,8 +128,95 @@ test("Sprachbefehle: Schalter in den Einstellungen und englische Texte", async (
   assert.equal(app.$("#set-voice-commands").checked, false);
   const en = (t) => lookup(EN, EN_PATTERNS, t);
   for (const t of ["Hören", "Hört zu", "Sprachbefehle aus.", "Hört nicht mehr zu.", "Das Zuhören hat aufgehört. Zum Weiterhören «Hören» drücken (Taste H).", "Hört zu. Sag z. B. «weiter», «stopp», «langsamer» oder «Was ist …?».",
-    "Das Mikrofon wurde nicht erlaubt. Die Knöpfe gehen weiterhin.", "Sprachbefehle: weiter, zurück, nochmal, stopp, langsamer, schneller, anders erklären, merken, «Was ist …?» (Taste H)"]) assert.ok(en(t), t);
+    "Das Mikrofon wurde nicht erlaubt. Die Knöpfe gehen weiterhin.", "Hier gibt es keine Stimme zum Stummschalten.", "Anders erklären ist hier nicht möglich.", "Sprachbefehle: weiter, zurück, nochmal, stopp, langsamer, schneller, anders erklären, merken, «Was ist …?» (Taste H)"]) assert.ok(en(t), t);
   assert.ok(en("Erkannt: «weiter»"));
   assert.ok(en("Erkannt: «langsamer» → Tempo Langsam"));
   assert.ok(en("Nicht verstanden: «blabla». Sag z. B. «weiter», «stopp» oder «Was ist …?»."));
+});
+
+// ---------- Prüfung: Befunde des unabhängigen Prüfers ----------
+const OTHER = JSON.stringify({ steps: [{ title: "Einfacher", scene: { elements: [{ type: "box", id: "x", col: 0, row: 0, label: "Pool" }] }, lines: [{ text: "Ein Pool ist eine Gruppe." }] }] });
+test("Prüfung Sprachbefehle: nach einem Neuaufbau (einfacher erklärt) hört es weiter und Befehle wirken", async () => {
+  const app = await boot({ answers: [OTHER] });
+  app.$('[data-act="listen"]').click(); app.dict.cbs.state({ state: "listening" });
+  say(app, "einfacher");
+  await waitFor(() => app.$("#draft-bar"));
+  assert.equal(app.$('[data-act="listen"]').getAttribute("aria-pressed"), "true");
+  assert.equal(app.dict.stopped, 0);
+  say(app, "weiter");
+  await waitFor(() => /Erkannt: «weiter»/.test(app.$("#lesson-msg").textContent));
+  assert.notEqual(app.$("#ask-input").value, "weiter");
+});
+
+test("Prüfung Sprachbefehle: vorgelesene Antwort und kurz danach gilt nicht als Frage; lange Fragen und mehrere Sätze auch nicht", async () => {
+  assert.equal(parseCommand("Warum braucht man einen Host Pool, wenn es doch Session Hosts gibt und die Benutzer sich anmelden"), null);
+  assert.equal(parseCommand("Was ist ein Host Pool. Er verteilt die Sitzungen."), null);
+  assert.deepEqual(parseCommand("What's a host pool"), { act: "ask", text: "What's a host pool?" });
+  const { commandsPart } = await import("../src/voice-commands.js");
+  const win = makeDom("<!DOCTYPE html><body></body>"), doc = win.document;
+  const h = (t, a = {}, ...kids) => { const e = doc.createElement(t); for (const [k, v] of Object.entries(a)) if (k === "text") e.textContent = v; else e.setAttribute(k, v); e.append(...kids); return e; };
+  let talking = true, spoken = ""; const done = [];
+  const fake = { h, dictation: { available: true, start() {}, stop() {} }, setDictTarget: (t) => { fake.t = t; }, state: { settings: { voiceCommands: true } } };
+  const part = commandsPart(fake, {}, { acts: { next: () => done.push("next"), ask: (q) => done.push(q), rate: () => "", other: () => {} }, speaking: () => talking, say: (t) => { spoken = t; } });
+  part.toggle(); fake.t.state("listening");
+  fake.t.text("Was ist");
+  talking = false; // die Stimme ist eben fertig, der Satz kommt erst jetzt an
+  fake.t.final("Was ist ein Host Pool");
+  fake.t.final("Ein Host Pool ist eine Gruppe");
+  assert.deepEqual(done, []);
+  assert.doesNotMatch(spoken, /Nicht verstanden/);
+});
+
+test("Prüfung Sprachbefehle: «Nicht verstanden» nur bei kurzen Äusserungen und höchstens alle 10 Sekunden", async () => {
+  const app = await boot();
+  app.$('[data-act="listen"]').click(); app.dict.cbs.state({ state: "listening" });
+  say(app, "das ist ein langer Satz aus dem Radio");
+  assert.doesNotMatch(app.$("#lesson-msg").textContent, /Nicht verstanden/);
+  say(app, "hallo du");
+  assert.match(app.$("#lesson-msg").textContent, /Nicht verstanden: «hallo du»/);
+  say(app, "zurück"); say(app, "noch was");
+  assert.doesNotMatch(app.$("#lesson-msg").textContent, /Nicht verstanden: «noch was»/);
+});
+
+test("Prüfung Sprachbefehle: kein Neustart nach Ablehnung oder Fehler; ohne Erlaubnis keine Meldung «Hört zu» und kein Knopf", async () => {
+  const app = await boot({ dict: fakeDictation("dismissed") });
+  app.$('[data-act="listen"]').click();
+  await tick(5);
+  assert.equal(app.dict.started, 1);
+  assert.equal(app.$('[data-act="listen"]').getAttribute("aria-pressed"), "false");
+  const no = await boot({ dict: fakeDictation("not_granted") });
+  no.$('[data-act="listen"]').click();
+  await waitFor(() => no.$('[data-act="listen"]').hidden);
+  no.doc.body.dispatchEvent(new no.win.KeyboardEvent("keydown", { key: "h", bubbles: true }));
+  assert.equal(no.dict.started, 1);
+  assert.doesNotMatch(no.$("#lesson-msg").textContent, /Hört zu/);
+});
+
+test("Prüfung Sprachbefehle: übernimmt ein laufendes Fragefeld-Mikrofon; Frage überschreibt Getipptes nicht; Name bleibt «Hören»", async () => {
+  const app = await boot({ answers: [JSON.stringify({ answer: "Eine Gruppe." })] });
+  app.$('[data-act="mic"]').click(); app.dict.cbs.state({ state: "listening" });
+  assert.equal(app.$('[data-act="mic"]').textContent, "Stopp");
+  app.$('[data-act="listen"]').click();
+  assert.equal(app.dict.started, 1, "nicht nochmals gestartet");
+  assert.equal(app.$('[data-act="mic"]').textContent, "Mikrofon");
+  assert.equal(app.$('[data-act="listen"]').getAttribute("aria-pressed"), "true");
+  assert.equal(app.$('[data-act="listen"]').textContent, "Hören");
+  app.$("#ask-input").value = "meine eigene Frage";
+  say(app, "Was ist ein Host Pool");
+  await waitFor(() => app.sample.calls.length === 1);
+  assert.equal(app.$("#ask-input").value, "meine eigene Frage");
+});
+
+test("Prüfung Sprachbefehle: «anders erklären» ohne Claude wirft nicht", async () => {
+  const { commandsPart } = await import("../src/voice-commands.js"); void commandsPart;
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", language: "de" });
+  db.data.set("settings/main", { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05", voiceCommands: true });
+  const dict = fakeDictation(), win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>', { url: "https://x.test/" });
+  await startApp({ claude: { use: async (n) => ({ db, dictation: dict })[n] ?? null }, document: win.document, now: () => new Date("2026-12-06T10:00:00"), wait: noWait, undoMs: 50 });
+  await tick();
+  win.document.querySelector('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => win.document.querySelector('[data-act="listen"]'));
+  win.document.querySelector('[data-act="listen"]').click(); dict.cbs.state({ state: "listening" });
+  assert.doesNotThrow(() => dict.cbs.final({ text: "anders erklären" }));
+  assert.match(win.document.querySelector("#lesson-msg").textContent, /nicht möglich/);
 });
