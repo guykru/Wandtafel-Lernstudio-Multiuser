@@ -1335,3 +1335,17 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .play-chip { border: 2px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 8px; font-family: var(--hand-font); }
 .play-chip.more { border-style: dashed; }
 .play-note { margin: 0; }
+/* Fragebogen «Was du schon kannst» (profile-quiz-view.js) */
+.pq-card { width: min(680px, 100%); }
+.pq-card h2 { margin: 0; }
+.pq-card h2:focus { outline: none; }
+.pq-body { display: grid; gap: 12px; }
+.pq-body > label:not(.check) { display: grid; gap: 4px; }
+.pq-body input[type=text], .pq-body textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.pq-chips { margin: 0; }
+.pq-chips .chip { min-height: 44px; background: none; color: inherit; cursor: pointer; }
+.pq-chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.pq-level { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.pq-foot { flex-wrap: wrap; }
+#profile-invite p { margin: 0 0 8px; }
+.pq-chips .chip[aria-pressed="true"]::before { content: "✓ "; } /* nicht nur über die Farbe erkennbar */

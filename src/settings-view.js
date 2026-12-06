@@ -1,4 +1,5 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
+import { openProfileQuiz } from "./profile-quiz-view.js";
 import { resetUse } from "./menu-tidy.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { restoreImages, saveBackup, backupSentences } from "./backup.js";
@@ -25,6 +26,12 @@ export async function showSettings(ctx) {
   const interests = h("input", { id: "set-interests", type: "text", value: s.interests ?? "", placeholder: "z. B. Netzwerke, Modellbau", maxlength: "500" });
   const prof = h("input", { id: "set-profile", type: "text", value: s.profile ?? "", maxlength: "500" });
   const profOn = h("input", { id: "set-profile-on", type: "checkbox" }); profOn.checked = !!s.profileOn;
+  // Fragebogen «Was du schon kannst»: füllt die drei Felder; gespeichert wie jede Änderung hier (saveNow)
+  const quizBtn = h("button", { type: "button", "data-act": "profile-quiz", text: "Fragebogen ausfüllen", onclick: () => openProfileQuiz(ctx, { from: quizBtn, apply: (patch) => {
+    const { profileQuiz, profileAsk, ...fields } = patch;
+    if ("profile" in fields) prof.value = fields.profile; if ("interests" in fields) interests.value = fields.interests; if ("profileOn" in fields) profOn.checked = fields.profileOn;
+    ctx.keepSetting({ profileAsk, ...(profileQuiz ? { profileQuiz } : {}) }); if (Object.keys(fields).length) saveNow();
+  } }) });
   const calm = h("input", { id: "set-calm", type: "checkbox" }); calm.checked = calmOn();
   const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = autoOn(); let autoChosen = !!s.autoChosen; auto.addEventListener("change", () => { autoChosen = true; });
   // Lernhilfen: nur im Modus «Lernen», jede für sich abschaltbar
@@ -244,6 +251,7 @@ export async function showSettings(ctx) {
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
+      h("p", {}, quizBtn),
       h("div", { class: "set-pair" }, h("label", {}, "Länge", lenSel), h("label", {}, "Sprache", langSel))),
     ctx.scheduler ? taskBox(ctx, { idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld])),
     h("div", { class: "set-col" },

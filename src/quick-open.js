@@ -11,7 +11,7 @@ export const ACTIONS = [
   ["Wiedergabe oder Pause", '[data-act="play"]'], ["Vollbild der Lektion", '[data-act="focus"]'], ["Ganzer Bildschirm (Browser)", '[data-act="fullscreen"]'],
   ["Vergleichen mit …", '[data-act="compare"]'], ["Gesamtbild zeigen", '[data-act="overview"]'], ["Ablauf abspielen", '[data-act="flow"]'],
   ["Spickzettel", '[data-act="sheet"]'], ["Am Stück anhören", '[data-act="listen-all"]'], ["Neu erzeugen", '[data-act="regenerate"]'],
-  ["Modus Lernen", '[data-purpose="learn"]'], ["Modus Entdecken", '[data-purpose="explore"]'], ["So funktioniert die App", '[data-act="intro"]'],
+  ["Modus Lernen", '[data-purpose="learn"]'], ["Modus Entdecken", '[data-purpose="explore"]'], ["So funktioniert die App", '[data-act="intro"]'], ["Fragebogen ausfüllen", '[data-act="profile-quiz"], [data-act="profile-invite-start"]'],
   ["Wandtafel", "#karte"], ["Karteikarten", "#karten"], ["Einstellungen", "#profil"],
 ];
 const usable = (doc, sel) => { if (sel.startsWith("#")) return true; const n = doc.querySelector(sel); return !!n && !n.disabled && !n.closest("[hidden]") && n.getAttribute("aria-disabled") !== "true"; };

@@ -1,4 +1,5 @@
 // Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
+import { profileInvite } from "./profile-quiz-view.js";
 import { renderMoments } from "./moments-view.js";
 import { posterPart } from "./poster-view.js";
 import { generateTips, cleanLength } from "./generate.js";
@@ -351,11 +352,12 @@ export function createMapView(ctx) {
     let allPaths = false;
     const weekBox = h("div", { id: "week-box" }), momentsBox = h("section", { id: "moments", "aria-label": "Meine Momente" }); let allMoments = false; // Ideen-Paket 2
     // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
-    const todayBox = h("div", { id: "today", class: "today" }, dueBox, backupHint);
+    const invite = profileInvite({ ...ctx, h, settingsLoaded }, { onChange: () => refreshExtras() }); // Fragebogen «Was du schon kannst»
+    const todayBox = h("div", { id: "today", class: "today" }, invite.box, dueBox, backupHint);
     todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
-      const at = doc.activeElement, home = at?.closest?.("#resume, #due, #paths, #week, #moments, #lesson-list, #backup-hint");
+      const at = doc.activeElement, home = at?.closest?.("#resume, #due, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
       // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten).
       // Ohne data-id: gleiche data-act an gleicher Stelle unter ihresgleichen – nicht über den Text, der ist auf Englisch schon übersetzt,
       // der neu gezeichnete noch nicht (Nachprüfung 16).
@@ -419,7 +421,7 @@ export function createMapView(ctx) {
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);
       const last = Date.parse(state.settings.lastBackup || "");
       const backupDue = store.ready && settingsLoaded && lessons.length >= 3 && (!ref.length || now().getTime() - Math.max(...ref) > BACKUP_DAYS * DAY);
-      backupHint.hidden = !backupDue;
+      backupHint.hidden = !backupDue; invite.refresh();
       if (backupDue) backupText.textContent = Number.isFinite(last)
         ? `Deine letzte Sicherung ist ${Math.floor((now().getTime() - last) / DAY)} Tage her. Die Lektionen liegen sonst nur in dieser App.`
         : "Du hast noch keine Sicherung gemacht. Die Lektionen liegen sonst nur in dieser App.";
