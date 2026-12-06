@@ -13,6 +13,8 @@ Guys Idee aus der zweiten Ideenrunde: ein kurzer Fragebogen zu Vorkenntnissen un
 - Neue Einstellungen: `profileAsk` (Standard `true`), `profileQuiz` (JSON-Text, Standard leer; flach, damit ein Speichern nicht das ganze Dokument der Einstellungen ersetzt). Reine Teile in `src/profile-quiz.js`. Tests: `tests/fragebogen.test.js`. Im Chrome nachgemessen (Kreide und Klar, 1280 und 390 px, englische Oberfläche): nichts läuft waagrecht über, keine Konsolenfehler.
 - Unabhängiger Prüfer (Opus): 2 mittlere Befunde (Übernehmen in den Einstellungen speicherte ausserhalb der Reihe; verschachtelte Antworten liessen jedes Speichern das ganze Dokument ersetzen) und 6 kleine («Ergänzen» verglich ganze Sätze statt Einträge, deutsche Gebietsnamen in der englischen dritten Frage, Neuzeichnen der verlassenen Wandtafel, keine Meldung nach dem Speichern, Knopf trotz nicht geladener Einstellungen; einer war schon abgedeckt). Alle behoben, mit Tests.
 
+Veröffentlicht am 6.12.2026 (Version `1796582250-7c7a`).
+
 ## Sprachbefehle (6.12.2026, PR 176)
 
 Idee 13, die letzte der 14 freigegebenen Ideen (Mockup https://claude.ai/artifact/272k1SZU7Bi9hKUCK7eQoV). Damit sind alle umgesetzt.
