@@ -1,4 +1,5 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
+import { recapOf, recapCard } from "./recap.js"; import { overviewPart } from "./overview-part.js";
 import { lowerPart } from "./lesson-lower.js";
 import { endCard } from "./lesson-end.js";
 import { headPills, tocToggle } from "./lesson-head.js";
@@ -98,7 +99,7 @@ export function showLesson(ctx) {
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
   const stepList = h("ol", { id: "steps", class: "steps toc", "aria-label": translator.text("Schritte"), translate: "no", lang });
   const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
-  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: stepLabel(lesson, i) }), h("span", { class: "step-name", text: st.title }));
+  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: stepLabel(lesson, i) }), h("span", { class: "step-name", text: st.title }), st.myth ? h("span", { class: "myth-tag", text: translator.text("Denkfehler") }) : null); // Idee 6: der Schritt zeigt einen Denkfehler
   const stepBtns = lesson.steps.map((st, i) => { const b = stepBtn(st, i); stepList.appendChild(h("li", {}, b)); return b; });
   // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben (lesson-grow.js).
   const growth = createGrowth({ tr: (t) => translator.text(t), h, lesson, stepList, stepBtns, stepBtn, planned: ctx.planOf?.(cur.id) ?? null });
@@ -115,17 +116,7 @@ export function showLesson(ctx) {
   const showNextUp = (i) => {
     nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${lab(i + 1)} – ${lesson.steps[i + 1].title}` : growth.pendingAfter(i) !== null ? `Als Nächstes: Schritt ${lab(i + 1)} – ${growth.pendingAfter(i)} (wird noch geschrieben)` : "Das ist der letzte Schritt. Danach endet die Lektion.";
   };
-  // Gesamtbild: das Bild von Schritt 1 einblenden, um ein Detail einzuordnen
-  const overviewBox = h("div", { id: "overview-box" });
-  const overviewBtn = h("button", { type: "button", "data-act": "overview", "aria-pressed": "false", text: "Gesamtbild zeigen", onclick: () => {
-    if (overviewBox.firstChild) { overviewBox.replaceChildren(); overviewBtn.setAttribute("aria-pressed", "false"); overviewBtn.textContent = "Gesamtbild zeigen"; return; }
-    const first = lesson.steps.findIndex((st) => !st.image);
-    const mini = doc.createElementNS(SVG_NS, "svg"); mini.setAttribute("class", "board mini"); mini.setAttribute("role", "img"); mini.setAttribute("aria-label", "Gesamtbild der Lektion"); mini.setAttribute("data-ui-label", ""); mini.setAttribute("translate", "no");
-    renderScene(mini, sceneOf(lesson, first)); revealAll(mini); settle(mini, lesson, first);
-    overviewBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "meta", text: `Gesamtbild aus Schritt ${stepLabel(lesson, first)}: ${lesson.steps[first].title}` }), mini));
-    overviewBtn.setAttribute("aria-pressed", "true"); overviewBtn.textContent = "Gesamtbild ausblenden";
-  } });
-  overviewBtn.hidden = lesson.steps.findIndex((st) => !st.image) < 0;
+  const { overviewBox, overviewBtn } = overviewPart(ctx, lesson); // Gesamtbild (overview-part.js)
   // Befehle des Schritts als eigene Liste
   const commandsBox = h("section", { id: "commands", class: "commands", "aria-label": "Befehle in diesem Schritt" });
   commandsBox.hidden = true;
@@ -208,7 +199,11 @@ export function showLesson(ctx) {
   setFocusBtn(focusBtn);
   setFocusMode(doc.documentElement.classList.contains("focus-mode"));
   const firstUnseen = lesson.steps.findIndex((_, i) => !seenSet.has(i));
-  const startAt = Number.isInteger(cur.startAt) ? Math.min(cur.startAt, lesson.steps.length - 1) : firstUnseen < 0 ? 0 : firstUnseen;
+  // Rückblick beim Wiederöffnen (Idee 8): nur einmal je Öffnen und nicht bei einem gezielten Sprung. Er ersetzt das sofortige Abspielen
+  // (Klick auf der Wandtafel): Abgespielt wird erst mit «Weiter» oder «nochmals».
+  const recap = !cur.recapSeen && !Number.isInteger(cur.startAt) && state.settings.recap !== false ? recapOf({ lastVisit: cur.lastVisit, seen: seenSet, steps: lesson.steps, now: now() }) : null;
+  if (recap) { cur.recapSeen = true; cur.play = false; }
+  const startAt = recap ? recap.last : Number.isInteger(cur.startAt) ? Math.min(cur.startAt, lesson.steps.length - 1) : firstUnseen < 0 ? 0 : firstUnseen;
   cur.startAt = undefined;
   const imageEl = h("div", { class: "imagestep" }); imageEl.hidden = true; // translate="no" tragen nur die Inhalte aus der Lektion (imageview.js), die Texte der App werden übersetzt
   const editBox = h("div", { id: "edit-box" });
@@ -433,11 +428,13 @@ export function showLesson(ctx) {
     const t = doc.getElementById("tutor"); if (t) t.checked = tutorOn();
   };
   cur.applyMode();
+  const toPlay = () => playBtn.focus?.({ preventScroll: true });
+  const recapBox = recap ? recapCard(ctx, { lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
   view.replaceChildren(...[
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg), imageEl, old.box, editBox,
+      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, h("div", { class: "boardwrap" }, svg, recapBox?.box ?? null), imageEl, old.box, editBox,
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }),
@@ -475,5 +472,6 @@ export function showLesson(ctx) {
   // Neuaufbau am Lektionsende (z. B. der Anhang einer neuen Lektion kam an): die Abschlusskarte bleibt stehen (Prüfung 8).
   if (cur.endShown && startAt === total() - 1 && growth.pendingAfter(startAt) === null) end.show();
   updatePlay();
+  if (recapBox) recapBox.show();
   if (cur.focusPlay) { cur.focusPlay = false; playBtn.focus?.({ preventScroll: true }); } // nach «Anhängen» oder «Verwerfen» (branch-view.js)
 }

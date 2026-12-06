@@ -1236,3 +1236,17 @@ details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space
 :root:is([data-theme="modern"], [data-theme="paper"]) .topbar .logo { width: 28px; height: 28px; }
 :root:is([data-theme="modern"], [data-theme="paper"]) .topbar .logo rect { fill: var(--chalk); }
 :root:is([data-theme="modern"], [data-theme="paper"]) .topbar .logo polyline { stroke: var(--page); }
+/* Denkfehler (Idee 6, 6.12.2026): das falsche Bild in der Warnfarbe; im Inhalt ein kleines Abzeichen */
+svg.board .el.wrong .stroke { stroke: var(--warn) !important; stroke-dasharray: none; }
+svg.board .el.el-arrow.wrong .stroke { fill: none !important; }
+svg.board .el.wrong text { fill: var(--warn) !important; }
+.steps .myth-tag, .steps.toc button .myth-tag { flex: none; align-self: flex-start; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: var(--page); font-size: 0.75em; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+/* Rückblick beim Wiederöffnen (Idee 8): Karte über der Tafel, die Tafel bleibt dahinter sichtbar */
+.boardwrap:has(> .recap) { position: relative; }
+.recap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 92%); box-sizing: border-box; padding: 14px 16px; background: var(--page); color: var(--chalk); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.35)); z-index: 3; }
+.recap { scroll-margin: 12px 0 220px; }
+.recap h3 { margin: 0 0 6px; color: var(--accent); }
+.recap p { margin: 0 0 8px; }
+.recap .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.recap button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+@media (width <= 600px) { .boardwrap:has(> .recap) { display: flex; flex-direction: column; } .recap { position: static; transform: none; width: auto; order: -1; margin: 0 0 8px; } } /* schmal: über der Tafel statt darauf (die Tafel ist zu niedrig) */

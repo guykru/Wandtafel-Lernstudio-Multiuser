@@ -45,6 +45,7 @@ export async function showSettings(ctx) {
   animBoxes[0][2].addEventListener("change", lockAnims); calm.addEventListener("change", lockAnims); lockAnims();
   const aidBoxes = AIDS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   const pauseDemo = h("input", { id: "set-pause-demo", type: "checkbox" }); pauseDemo.checked = s.pauseAtDemo !== false;
+  const recapBox = h("input", { id: "set-recap", type: "checkbox" }); recapBox.checked = s.recap !== false; // Idee 8
   // Am Stück (Standard seit 30.11.2026): die Wiedergabe läuft bis zum Schluss; die beiden Schalter darunter gelten nur, wenn das aus ist.
   const through = h("input", { id: "set-listen-through", type: "checkbox" }); through.checked = s.listenThrough !== false;
   // Erzählmodus (30.11.2026): wie Schrift, Stimme und Tafel zusammenspielen. Unbekannte Werte gelten als Erzählmodus.
@@ -70,7 +71,7 @@ export async function showSettings(ctx) {
   const headSel = h("select", { id: "set-mapHeader" }, h("option", { value: "compact", text: "Kompakt: Eingabe auf Klick, mehr Platz für die Wandtafel" }), h("option", { value: "full", text: "Ausführlich: Eingabe immer sichtbar" }));
   headSel.value = s.mapHeader === "full" ? "full" : "compact"; // Standard: kompakt
   const lenSel = h("select", { id: "set-length" },
-    h("option", { value: "normal", text: "Normal (5–8 Schritte)" }), h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }), h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
+    h("option", { value: "normal", text: "Normal (5–8 Schritte)" }), h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }), h("option", { value: "long", text: "Lang (10–16 Schritte)" }), h("option", { value: "story", text: "Als Geschichte (5–8 Schritte)" }));
   lenSel.value = lessonLength();
   const rateSet = h("select", { id: "set-rate" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
   rateSet.value = String(speechRate());
@@ -212,7 +213,7 @@ export async function showSettings(ctx) {
   const textSel = h("select", { id: "set-textSize" }, ...[["normal", "Normal"], ["large", "Gross"], ["xlarge", "Sehr gross"]].map(([v, t]) => h("option", { value: v, text: t })));
   textSel.value = ["large", "xlarge"].includes(s.textSize) ? s.textSize : "normal";
   const read = () => ({ textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -253,6 +254,7 @@ export async function showSettings(ctx) {
       h("label", { class: "check" }, through, "Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg"), playNote,
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
       h("label", { class: "check" }, pauseDemo, "Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe auf dich"),
+      h("label", { class: "check" }, recapBox, "Nach einigen Tagen Pause zeigt eine Lektion beim Öffnen kurz, wo du warst"),
       h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote, h("label", {}, "Bewegung der Kreide (Erzählmodus)", chalkSel)),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)"))),
     group("set-tech", "Daten und Technik",

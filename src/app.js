@@ -349,7 +349,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     stopCurrent();
     const progress = await safe(() => store.getProgress(id), { seen: [] });
     if (mine !== opening) return;
-    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
+    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, lastVisit: progress.lastVisit ?? "", seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
     if (where() !== from && where() !== "#lektion") return; // während des Ladens zu einer anderen Ansicht gewechselt: dort bleiben (Prüfung 6.12.2026)
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();

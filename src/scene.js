@@ -265,7 +265,7 @@ export function layoutScene(scene) {
   placeTitles(boxes); // vor den Pfeilen: sie folgen verschobenen Kästen
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const arrows = elements.filter((e) => e.type === "arrow" && byId.has(e.from) && byId.has(e.to))
-    .map((e) => ({ id: e.id, label: e.label ?? "", fromId: e.from, toId: e.to, from: byId.get(e.from), to: byId.get(e.to) }));
+    .map((e) => ({ id: e.id, label: e.label ?? "", ...(e.wrong ? { wrong: true } : {}), fromId: e.from, toId: e.to, from: byId.get(e.from), to: byId.get(e.to) }));
   anchorArrows(arrows);
   const solids = boxes.filter((b) => b.type !== "group");
   for (const a of arrows) routeArrow(a, solids);
@@ -411,7 +411,7 @@ export function renderScene(svg, scene) {
   const arrowLabels = [];
   for (const a of arrows) {
     const m = arrowPoint(a, 0.5);
-    const g = el(doc, "g", { "data-el": a.id, class: "el el-arrow hidden", "data-cx": m.x, "data-cy": m.y, "data-tx": m.x, "data-ty": m.y });
+    const g = el(doc, "g", { "data-el": a.id, class: `el el-arrow hidden${a.wrong ? " wrong" : ""}`, "data-cx": m.x, "data-cy": m.y, "data-tx": m.x, "data-ty": m.y });
     const ends = { x1: a.x1, y1: a.y1, x2: a.x2, y2: a.y2, class: "stroke", pathLength: 100, "marker-end": `url(#${svg.getAttribute("data-arrow-id") || "chalk-arrow"})` };
     // Bogen als path (behält x1…y2 für Kreide, Pakete und Notiz), gerade Linien bleiben line
     g.appendChild(a.qx === undefined ? el(doc, "line", ends) : el(doc, "path", { ...ends, d: `M${a.x1} ${a.y1}Q${a.qx} ${a.qy} ${a.x2} ${a.y2}`, "data-qx": a.qx, "data-qy": a.qy }));
@@ -425,7 +425,7 @@ export function renderScene(svg, scene) {
   const order = { group: 0, box: 1, icon: 1, label: 2 };
   for (const b of [...boxes].sort((p, q) => order[p.type] - order[q.type])) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}`,
+    const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}${b.wrong ? " wrong" : ""}`,
       "data-cx": cx, "data-cy": cy, "data-tx": b.x + b.w * 0.82, "data-ty": b.y + b.h * 0.82 });
     const maxChars = Math.max(6, Math.floor(b.w / 11));
     if (b.type === "label") {

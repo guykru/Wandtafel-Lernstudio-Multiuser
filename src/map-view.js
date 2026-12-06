@@ -176,7 +176,8 @@ export function createMapView(ctx) {
     const length = h("select", { id: "new-length", "aria-label": "Länge der Lektion" },
       h("option", { value: "normal", text: "Normal (5–8 Schritte)" }),
       h("option", { value: "auto", text: "Nach Thema (5–16 Schritte)" }),
-      h("option", { value: "long", text: "Lang (10–16 Schritte)" }));
+      h("option", { value: "long", text: "Lang (10–16 Schritte)" }),
+      h("option", { value: "story", text: "Als Geschichte (5–8 Schritte)" }));
     length.value = lessonLength();
     length.addEventListener("change", () => {
       keepSetting({ lessonLength: cleanLength(length.value) });

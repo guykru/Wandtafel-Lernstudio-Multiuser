@@ -181,6 +181,7 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
     else clean.label = cut(e.label, MAX.label);
     if (type === "box" && str(e.sub)) clean.sub = cut(e.sub, MAX.label);
     if (e.accent === true) clean.accent = true;
+    if (e.wrong === true) clean.wrong = true; // Denkfehler: gehört zum falschen Bild (Idee 6)
     out.push(clean);
   }
   for (const e of placed) {
@@ -189,6 +190,7 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
     }
     const clean = { type: "arrow", id: e.id, from: e.from, to: e.to };
     if (str(e.label)) clean.label = cut(e.label, MAX.label);
+    if (e.wrong === true) clean.wrong = true;
     out.push(clean);
   }
   // Pfeil-ids zählen auch als bekannte ids
@@ -395,7 +397,9 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   if (kinds.dropped) problems.push(`${where}: ${kinds.dropped === 1 ? "eine Animation" : `${kinds.dropped} Animationen`} ohne gültige Angaben entfernt`);
   // branch: als Abzweigung angehängte Antwort auf eine Frage (Idee 1, «Die Frage wird zur Tafel»); im Inhalt als «3a» numeriert.
   const branch = isObj(raw.branch) && plain(raw.branch.question).trim() ? { branch: { question: cut(plain(raw.branch.question).trim(), 300), ...(typeof raw.branch.id === "string" && /^[a-z0-9]{1,12}$/.test(raw.branch.id) ? { id: raw.branch.id } : {}) } } : {};
-  return { title, scene: { elements }, lines, demo, ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands), ...branch };
+  // myth: der Schritt zeigt einen verbreiteten Denkfehler (Idee 6); nur mit einem falschen Element sinnvoll.
+  const myth = raw.myth === true && elements.some((e) => e.wrong) ? { myth: true } : {};
+  return { title, scene: { elements }, lines, demo, ...(flow.length >= 2 ? { flow } : {}), ...(board ? { builds: true } : {}), ...cleanCommands(raw.commands), ...branch, ...myth };
 }
 
 // Das ganze Tafelbild eines Schritts: bei "builds" samt allem, was davor schon stand.
