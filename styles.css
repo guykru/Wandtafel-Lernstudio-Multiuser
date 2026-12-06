@@ -1254,6 +1254,7 @@ svg.board .el.wrong:not(.lit) text { fill: var(--warn) !important; }
 
 /* Ideen-Paket 2: «Anders erklären», «Merken» und «Meine Momente» (explain-other.js, moments-view.js) */
 .other-menu .other-items { left: 0; right: auto; min-width: 200px; }
+.other-menu .other-items.open-left { left: auto; right: 0; }
 .other-menu > summary { border-color: var(--accent); color: var(--accent); }
 #moments { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
 #moments[hidden] { display: none; }

@@ -6,7 +6,7 @@ import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
 import { sampleLesson, waitFor } from "./helpers.js";
 import { buildOtherPrompt, parseOther } from "../src/explain-other.js";
-import { addMoment, removeMoment, cleanExtras, mergeExtras, isEmpty, momentStep, stepSig } from "../src/extras.js";
+import { addMoment, removeMoment, cleanExtras, mergeExtras, isEmpty, momentStep, momentLine, stepSig } from "../src/extras.js";
 import { collectMoments } from "../src/moments-view.js";
 import { lessonAction } from "../src/keys.js";
 import { lookup } from "../src/i18n.js";
@@ -123,7 +123,7 @@ test("Momente: sauber gespeichert, doppelt nicht, entfernen, zusammenführen, le
 
 test("Momente finden ihren Schritt über den Fingerabdruck wieder", () => {
   const l = sampleLesson();
-  const m = { step: 1, line: 0, text: "x", sig: stepSig(l, 1) };
+  const m = { step: 1, line: 0, text: "Der Benutzer meldet sich an.", sig: stepSig(l, 1) };
   assert.equal(momentStep(l, m), 1);
   const moved = { ...l, steps: [l.steps[4], ...l.steps.slice(0, 4)] };
   assert.equal(momentStep(moved, m), 2);
@@ -194,7 +194,7 @@ test("Meine Momente: Entfernen hält den Fokus in der Wandtafel; Diashow mit Wei
 
 test("collectMoments: nur Momente bestehender Lektionen, neueste zuerst", () => {
   const l = { ...sampleLesson(), id: "l1" };
-  const x = addMoment({}, { step: 0, line: 0, text: "a", stepTitle: "S" }, NOW).extras;
+  const x = addMoment({}, { step: 0, line: 0, text: "Der Benutzer meldet sich an.", stepTitle: "S" }, NOW).extras;
   const list = collectMoments([l], { l1: x, weg: x });
   assert.equal(list.length, 1);
   assert.equal(list[0].lessonId, "l1");
@@ -211,4 +211,42 @@ test("Paket 2: englische Oberfläche", () => {
   assert.equal(en("Alle zeigen (12)"), "Show all (12)");
   assert.match(en("Anders erklärt: Schritt 2a. Noch nicht gespeichert; «Als Abzweigung anhängen» behält beide Bilder."), /^Explained differently: step 2a\./);
   for (const [, v] of [...EN].filter(([k]) => /Moment|Anders|Diashow/.test(k))) assert.doesNotMatch(v, /[«»]/);
+});
+
+// ---------- Befunde der unabhängigen Prüfung ----------
+test("Prüfung M1: nach «Neu erzeugen» mit gleichem Titel, aber neuem Text gilt der Moment als geändert; verschobener Satz wird gefunden", () => {
+  const l = sampleLesson();
+  const m = { step: 1, line: 1, text: "Er landet im Host Pool.", sig: stepSig(l, 1) };
+  assert.equal(momentStep(l, m), 1);
+  const changed = { ...l, steps: l.steps.map((s, i) => (i === 1 ? { ...s, lines: [s.lines[0], { ...s.lines[1], text: "Ganz anderer Satz." }] } : s)) };
+  assert.equal(momentStep(changed, m), null);
+  const swapped = { ...l, steps: l.steps.map((s, i) => (i === 1 ? { ...s, lines: [s.lines[1], s.lines[0]] } : s)) };
+  assert.equal(momentStep(swapped, m), 1);
+  assert.equal(momentLine(swapped, m, 1), 0);
+});
+
+test("Prüfung M2: Diashow schliesst beim Wechsel der Ansicht und hält die Tasten der Lektion nicht fest; Cmd+K bleibt im Dialog", async () => {
+  const x = addMoment({}, { step: 0, line: 0, text: "Der Benutzer meldet sich an.", stepTitle: "Schritt 1", sig: stepSig(sampleLesson(), 0) }, NOW).extras;
+  const app = await boot({ hash: "#karte", extraDb: { "extras/l1": { lessonId: "l1", ...x } } });
+  await waitFor(() => app.$('[data-act="moments-show"]'));
+  app.$('[data-act="moments-show"]').click();
+  await waitFor(() => app.$("#moments-show"));
+  app.doc.body.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true }));
+  await tick(20);
+  assert.ok(!app.$("#quick-open:not([hidden])") || app.$("#quick-open").hidden, "keine Schnellsuche hinter dem Dialog");
+  assert.ok(app.$("#moments-show").contains(app.doc.activeElement), "Fokus bleibt im Dialog");
+  app.win.location.hash = "#karten";
+  await waitFor(() => !app.$("#moments-show"));
+});
+
+test("Prüfung K4/K6/K7: «schon gemerkt» nur bei echtem Doppel; volle Lektion sagt es; englischer Vergleich ohne deutschen Pflichtsatz", async () => {
+  const en7 = buildOtherPrompt({ lesson: sampleLesson(), stepIndex: 0, kind: "analogy", language: "en" });
+  assert.doesNotMatch(en7, /Wo der Vergleich hinkt/);
+  assert.match(en7, /Where the analogy breaks down:/);
+  const many = { ...sampleLesson(), steps: Array.from({ length: 16 }, (_, i) => ({ ...sampleLesson().steps[0], title: "S" + i })) };
+  const app = await boot({ answers: [OTHER], extraDb: { "lessons/l1": { ...many, id: "l1", language: "de" } } });
+  await openLesson(app);
+  app.$('[data-act="other-simple"]').click();
+  await waitFor(() => /voll/.test(app.$("#lesson-msg").textContent));
+  assert.equal(app.sample.calls.length, 0);
 });

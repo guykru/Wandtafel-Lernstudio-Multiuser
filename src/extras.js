@@ -189,11 +189,12 @@ export function addMoment(extras, m, now = new Date()) {
   return { extras: cleanExtras({ ...x, moments: [fresh, ...have] }), added: true };
 }
 export const removeMoment = (extras, id) => { const x = cleanExtras(extras); return cleanExtras({ ...x, moments: (x.moments ?? []).filter((m) => m.id !== id) }); };
-// Wo steht der Moment heute? Derselbe Schritt (Fingerabdruck) an seiner oder an anderer Stelle; sonst null.
+// Wo steht der Moment heute? Derselbe Schritt (Fingerabdruck) an seiner oder an anderer Stelle, und der Satz steht noch darin; sonst null.
+// (Der Fingerabdruck kennt nur Titel und Beschriftungen: nach «Neu erzeugen» mit neuem Text wäre er sonst ein anderer Satz, Prüfung Paket 2.)
+export const momentLine = (lesson, m, i) => { const lines = lesson?.steps?.[i]?.lines ?? []; if (lines[m.line]?.text?.trim() === m.text) return m.line; const k = lines.findIndex((l) => l?.text?.trim() === m.text); return k < 0 ? null : k; };
 export function momentStep(lesson, m) {
-  const n = lesson?.steps?.length ?? 0;
-  if (!m.sig) return m.step < n ? m.step : null;
-  if (m.step < n && stepSig(lesson, m.step) === m.sig) return m.step;
-  for (let i = 0; i < n; i++) if (stepSig(lesson, i) === m.sig) return i;
+  const n = lesson?.steps?.length ?? 0, fits = (i) => i >= 0 && i < n && (!m.sig || stepSig(lesson, i) === m.sig) && momentLine(lesson, m, i) !== null;
+  if (fits(m.step)) return m.step;
+  for (let i = 0; i < n; i++) if (m.sig && fits(i)) return i;
   return null;
 }
