@@ -13,7 +13,7 @@ export function stationText(lesson, i, id) {
   return flat(e?.label ?? e?.text ?? id);
 }
 
-export function scrubPart(ctx, { svg, lesson, index, pause }) {
+export function scrubPart(ctx, { svg, lesson, index, pause, away }) {
   const { h } = ctx;
   const range = h("input", { type: "range", min: "1", max: "2", step: "1", value: "1", "data-act": "flow-scrub", "aria-label": "Station im Ablauf" });
   const where = h("span", { class: "meta" }), what = h("span", { class: "scrub-text", translate: "no" });
@@ -34,7 +34,9 @@ export function scrubPart(ctx, { svg, lesson, index, pause }) {
   // Schrittwechsel: zeigen, wenn der Schritt einen Ablauf hat (nicht bei Bildschritten); der Regler steht wieder am Anfang.
   const sync = (i) => {
     const st = lesson.steps[i], ids = st?.flow ?? [];
-    el.hidden = ids.length < 2 || !!st?.image;
+    const off = ids.length < 2 || !!st?.image;
+    if (off && el.contains(el.ownerDocument.activeElement)) away?.(); // Fokus auf ◀ ▶ oder dem Regler: nicht ins Leere fallen
+    el.hidden = off;
     range.max = String(Math.max(2, ids.length)); range.value = "1"; range.removeAttribute("aria-valuetext");
     where.textContent = el.hidden ? "" : `Ablauf mit ${ids.length} Stationen: zieh den Regler oder nimm ◀ ▶.`; what.textContent = "";
   };

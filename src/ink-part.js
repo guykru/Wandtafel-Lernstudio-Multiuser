@@ -1,6 +1,7 @@
 // «Selbst zeichnen» (Ideen-Paket 3, Idee 11): eigene Striche, Pfeile und Notizen auf der Tafel, je Schritt gespeichert
 // (Extras der Lektion, über den Fingerabdruck des Schritts), in eigener Farbe, ein- und ausblendbar.
-import { stepSig, inkOf, setInk, cleanExtras } from "./extras.js";
+import { stepSig, inkOf, setInk, cleanExtras, MAX_INK_ITEMS } from "./extras.js";
+import { hideFocused } from "./tabs.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TOOLS = [["pen", "Stift"], ["arrow", "Pfeil"], ["note", "Notiz"], ["erase", "Radierer"]];
@@ -11,7 +12,7 @@ export function renderInk(svg, items) {
   const doc = svg.ownerDocument;
   svg.querySelector("g.ink")?.remove();
   if (!items?.length) return null;
-  const g = node(doc, "g", { class: "ink", "aria-hidden": "true" });
+  const g = node(doc, "g", { class: "ink" }); // Notizen bleiben für Vorleseprogramme lesbar, Striche und Pfeile nicht
   items.forEach((it, k) => {
     let n;
     if (it.t === "pen") n = node(doc, "polyline", { points: it.p.map((p) => p.join(",")).join(" ") });
@@ -19,7 +20,7 @@ export function renderInk(svg, items) {
       const [x1, y1] = it.a, [x2, y2] = it.b, ang = Math.atan2(y2 - y1, x2 - x1), hd = (d) => `${x2 - 16 * Math.cos(ang + d)},${y2 - 16 * Math.sin(ang + d)}`;
       n = node(doc, "g", {}); n.append(node(doc, "line", { x1, y1, x2, y2 }), node(doc, "polyline", { points: `${hd(0.5)} ${x2},${y2} ${hd(-0.5)}` }));
     } else { n = node(doc, "text", { x: it.x, y: it.y, class: "ink-note" }); n.textContent = it.text; }
-    n.setAttribute("data-ink", String(k));
+    n.setAttribute("data-ink", String(k)); if (it.t !== "note") n.setAttribute("aria-hidden", "true");
     g.appendChild(n);
   });
   svg.appendChild(g);
@@ -29,7 +30,7 @@ export function renderInk(svg, items) {
 // index(): offener Schritt. pause(): hält die Wiedergabe an. say: Meldezeile. Liefert Knopf, Werkzeugleiste und show(i) für jeden Schrittwechsel.
 export function inkPart(ctx, cur, lesson, { svg, index, pause, say }) {
   const { h, doc, state, keepSetting, changeExtras, extrasOf, messageOf } = ctx;
-  let on = false, tool = "pen", items = [], sig = "", busy = null;
+  let on = false, tool = "pen", items = [], sig = null, busy = null;
   const shown = () => state.settings.inkShow !== false;
   const save = async () => {
     if (!changeExtras || !cur.id) return;
@@ -41,8 +42,9 @@ export function inkPart(ctx, cur, lesson, { svg, index, pause, say }) {
   const noteInput = h("input", { type: "text", "data-act": "ink-text", maxlength: "120", placeholder: "Text der Notiz", "aria-label": "Text der Notiz" });
   const showBox = h("input", { type: "checkbox", "data-act": "ink-show" });
   const clearBtn = h("button", { type: "button", "data-act": "ink-clear", text: "Alles löschen", onclick: () => { if (!items.length) return; items = []; paint(); save(); say("Deine Striche auf diesem Schritt sind gelöscht."); } });
+  const undoBtn = h("button", { type: "button", "data-act": "ink-undo", text: "Letzten rückgängig", onclick: () => { if (!items.length) return; items = items.slice(0, -1); paint(); save(); say("Rückgängig gemacht."); } });
   const doneBtn = h("button", { type: "button", class: "primary", "data-act": "ink-done", text: "Fertig", onclick: () => stop(true) });
-  const bar = h("div", { class: "ink-bar controls", role: "toolbar", "aria-label": "Selbst zeichnen" }, ...toolBtns, noteInput, clearBtn,
+  const bar = h("div", { class: "ink-bar controls", role: "toolbar", "aria-label": "Selbst zeichnen" }, ...toolBtns, noteInput, undoBtn, clearBtn,
     h("label", { class: "check" }, showBox, "Meine Striche zeigen"), doneBtn);
   bar.hidden = true;
   const btn = h("button", { type: "button", "data-act": "ink", "aria-pressed": "false", text: "Zeichnen", title: "Selbst auf die Tafel zeichnen", onclick: () => (on ? stop(true) : start()) });
@@ -58,9 +60,11 @@ export function inkPart(ctx, cur, lesson, { svg, index, pause, say }) {
     const r = svg.getBoundingClientRect(), vb = (svg.getAttribute("viewBox") ?? "0 0 960 520").split(/\s+/).map(Number);
     return [vb[0] + ((ev.clientX - r.left) / (r.width || 1)) * vb[2], vb[1] + ((ev.clientY - r.top) / (r.height || 1)) * vb[3]];
   };
+  const full = () => { if (items.length < MAX_INK_ITEMS) return false; say(`Auf diesem Schritt ist kein Platz mehr (höchstens ${MAX_INK_ITEMS} Striche und Notizen). Radiere zuerst etwas weg.`); return true; };
   const placeNote = (at) => {
     const text = noteInput.value.trim();
     if (!text) { say("Schreib zuerst den Text der Notiz."); noteInput.focus(); return; }
+    if (full()) return;
     items = [...items, { t: "note", x: at[0], y: at[1], text }]; noteInput.value = ""; paint(); save();
   };
   noteInput.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); placeNote([40, 50 + 40 * (items.filter((i) => i.t === "note").length % 10)]); } });
@@ -68,20 +72,24 @@ export function inkPart(ctx, cur, lesson, { svg, index, pause, say }) {
   const down = (ev) => {
     if (!on) return;
     if (tool === "erase") { const k = ev.target?.closest?.("[data-ink]")?.getAttribute("data-ink"); if (k !== null && k !== undefined) { items = items.filter((_, j) => j !== Number(k)); paint(); save(); } return; }
+    if (busy) return; // ein zweiter Finger beginnt keinen zweiten Strich
     ev.preventDefault();
     const at = toBoard(ev);
     if (tool === "note") { placeNote(at); return; }
-    busy = { t: tool, start: at, p: [at] };
+    if (full()) return;
+    busy = { t: tool, start: at, p: [at], id: ev.pointerId };
     svg.setPointerCapture?.(ev.pointerId);
   };
+  const mine = (ev) => busy && (ev.pointerId === undefined || busy.id === undefined || ev.pointerId === busy.id);
   const move = (ev) => {
-    if (!busy) return;
+    if (!mine(ev)) return;
     const at = toBoard(ev);
     if (busy.t === "pen") busy.p.push(at); else busy.p = [busy.start, at];
     renderInk(svg, [...items, busy.t === "pen" ? { t: "pen", p: busy.p } : { t: "arrow", a: busy.start, b: at }]);
   };
+  const cancel = (ev) => { if (!mine(ev)) return; busy = null; paint(); }; // abgebrochen (z. B. Geste des Systems): der Strich zählt nicht
   const up = (ev) => {
-    if (!busy) return;
+    if (!mine(ev)) return;
     const b = busy; busy = null;
     const at = ev && Number.isFinite(ev.clientX) ? toBoard(ev) : b.p.at(-1);
     const item = b.t === "pen" ? { t: "pen", p: [...b.p, at].map(([x, y]) => [Math.round(x), Math.round(y)]) } : { t: "arrow", a: b.start.map(Math.round), b: at.map(Math.round) };
@@ -89,7 +97,7 @@ export function inkPart(ctx, cur, lesson, { svg, index, pause, say }) {
     if (clean && (clean.t !== "arrow" || Math.hypot(clean.b[0] - clean.a[0], clean.b[1] - clean.a[1]) > 12)) { items = [...items, clean]; save(); }
     paint();
   };
-  svg.addEventListener("pointerdown", down); svg.addEventListener("pointermove", move); svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  svg.addEventListener("pointerdown", down); svg.addEventListener("pointermove", move); svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", cancel);
   function start() {
     pause(); on = true;
     svg.classList.add("inking");
@@ -109,8 +117,9 @@ export function inkPart(ctx, cur, lesson, { svg, index, pause, say }) {
   const show = (i) => {
     const s = stepSig(lesson, i), wasOn = on;
     if (on && s !== sig) stop(bar.contains(doc.activeElement));
-    sig = s; items = lesson.steps[i]?.image ? [] : inkOf(extrasOf?.(cur.id), sig).slice();
-    btn.hidden = !!lesson.steps[i]?.image || !changeExtras;
+    if (s !== sig) items = lesson.steps[i]?.image ? [] : inkOf(extrasOf?.(cur.id), s).slice(); // derselbe Schritt nochmals: der eigene Stand gilt (Speichern kann noch laufen)
+    sig = s;
+    hideFocused(doc, btn, !!lesson.steps[i]?.image || !changeExtras, btn.closest("details")?.querySelector("summary") ?? doc.body);
     if (wasOn && on) { svg.appendChild(svg.querySelector("rect.ink-pad") ?? node(doc, "rect", { class: "ink-pad", x: -50, y: -50, width: 3000, height: 3000 })); }
     paint();
   };

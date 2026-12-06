@@ -210,7 +210,7 @@ export function showLesson(ctx) {
   editBtn.hidden = true;
   const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.player?.replayFlow(); } });
   flowBtn.hidden = true;
-  const scrub = scrubPart(ctx, { svg, lesson, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); } }), ink = inkPart(ctx, cur, lesson, { svg, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, say }); // Zeitregler, Selbst zeichnen (Ideen-Paket 3)
+  const scrub = scrubPart(ctx, { svg, lesson, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, away: () => stepTitle.focus({ preventScroll: true }) }), ink = inkPart(ctx, cur, lesson, { svg, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, say }); // Zeitregler, Selbst zeichnen (Ideen-Paket 3)
   // Reiter unter der Tafel: Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest. Bei jedem Schritt gilt wieder «Erklärung».
   // Zu einem Schritt springen (aus Notizen und Lernhilfen)
   // Offener Entwurf: Notizen und Lernhilfen zählen nach der gespeicherten Lektion (Schritte der Antwort gehören zum Schritt davor).

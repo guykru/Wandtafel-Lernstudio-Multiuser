@@ -97,7 +97,7 @@ test("Zeichnen in der Lektion: Notiz per Tastatur, Stift mit dem Zeiger, gespeic
   // Stift: Zeiger über die Tafel ziehen
   app.$('[data-act="ink-pen"]').click();
   const svg = app.$("svg.board"), P = (type, x, y) => { const e = new app.win.MouseEvent(type, { bubbles: true, clientX: x, clientY: y }); e.pointerId = 1; return e; };
-  app.$("svg.board rect.ink-pad").dispatchEvent(P("pointerdown", 10, 10)); svg.dispatchEvent(P("pointermove", 20, 20)); svg.dispatchEvent(P("pointermove", 30, 25)); svg.dispatchEvent(P("pointerup", 40, 30));
+  app.$("svg.board rect.ink-pad").dispatchEvent(P("pointerdown", 0.01, 0.01)); svg.dispatchEvent(P("pointermove", 0.02, 0.02)); svg.dispatchEvent(P("pointermove", 0.03, 0.025)); svg.dispatchEvent(P("pointerup", 0.04, 0.03)); // Test-DOM: Tafel 1 px gross
   await waitFor(() => inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0)).length === 2);
   assert.equal(inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0))[1].t, "pen");
   // Radierer
@@ -188,4 +188,82 @@ test("Paket 3: englische Oberfläche", () => {
   assert.equal(en("Seltener benutzt (3) anzeigen"), "Used less often (3) – show");
   assert.match(en("Ablauf mit 3 Stationen: zieh den Regler oder nimm ◀ ▶."), /^Flow with 3 stations/);
   for (const [, v] of [...EN].filter(([k]) => /Seltener|Nutzung|Notiz|Striche/.test(k))) assert.doesNotMatch(v, /[«»]/);
+});
+
+// ---------- Befunde der unabhängigen Prüfung (6.12.2026) ----------
+test("Prüfung P3-1: Neuzeigen desselben Schritts verliert keinen noch nicht gespeicherten Strich", async () => {
+  const app = await boot();
+  await openLesson(app);
+  const orig = app.db.doc.bind(app.db);
+  app.db.doc = (p) => { const d = orig(p); if (p.startsWith("extras/")) { const s = d.set; d.set = async (v) => { await tick(200); return s(v); }; } return d; };
+  app.$('[data-act="ink"]').click();
+  const txt = app.$('[data-act="ink-text"]'), enter = () => txt.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  txt.value = "A"; enter();
+  await tick(5);
+  app.$('[data-act="replay"]').click();
+  await tick(5);
+  txt.value = "B"; enter();
+  await waitFor(() => inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0)).length === 2, 3000);
+  assert.deepEqual(inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0)).map((x) => x.text), ["A", "B"]);
+});
+
+test("Prüfung P3-2: Obergrenzen – der zuletzt bearbeitete Schritt bleibt, eigene gehen beim Zusammenführen vor, Tippen ist kein Strich", () => {
+  let x = {};
+  for (let k = 0; k < 40; k++) x = setInk(x, `s${k}`, [{ t: "note", x: 1, y: 1, text: `n${k}` }]);
+  x = setInk(x, "neu", [{ t: "note", x: 1, y: 1, text: "neu" }]);
+  assert.equal(inkOf(x, "neu").length, 1, "der neue Schritt wird gespeichert");
+  assert.equal(Object.keys(x.ink).length, 40);
+  let backup = {};
+  for (let k = 0; k < 40; k++) backup = setInk(backup, `b${k}`, [{ t: "note", x: 1, y: 1, text: "b" }]);
+  const own = setInk({}, "mein", [{ t: "note", x: 1, y: 1, text: "mein" }]);
+  assert.equal(inkOf(mergeExtras(own, backup), "mein").length, 1, "eigene Striche gehen vor");
+  assert.equal(cleanExtras({ ink: { k: [{ t: "pen", p: [[5, 5], [5, 5]] }] } }).ink, undefined, "ein Tippen ist kein Strich");
+});
+
+test("Prüfung P3-2: volle Tafel meldet es statt still zu verwerfen", async () => {
+  const items = Array.from({ length: 120 }, (_, k) => ({ t: "note", x: 1, y: 1, text: `n${k}` }));
+  const app = await boot({ extraDb: { "extras/l1": { ink: { [stepSig(flowLesson(), 0)]: items } } } });
+  await openLesson(app);
+  app.$('[data-act="ink"]').click();
+  const txt = app.$('[data-act="ink-text"]');
+  txt.value = "zuviel"; txt.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  assert.match(app.doc.body.textContent, /höchstens 120/);
+  assert.equal(txt.value, "zuviel", "der Text bleibt stehen");
+});
+
+test("Prüfung P3-3: Zeitregler verschwindet beim Schrittwechsel, der Fokus bleibt in der Lektion", async () => {
+  const app = await boot();
+  await openLesson(app);
+  app.$('[data-act="flow-next"]').focus();
+  app.$('[data-act="next"]').click();
+  await waitFor(() => app.$("h3.step-title").textContent === "Schritt 2");
+  assert.ok(app.$(".flow-scrub").hidden);
+  assert.equal(app.doc.activeElement, app.$("h3.step-title"));
+});
+
+test("Prüfung P3-6/7: zweiter Finger stört den Strich nicht, Abbruch verwirft ihn; Notizen sind lesbar; «Rückgängig» per Tastatur", async () => {
+  const app = await boot();
+  await openLesson(app);
+  app.$('[data-act="ink"]').click(); app.$('[data-act="ink-pen"]').click();
+  const svg = app.$("svg.board"), P = (type, x, y, id = 1) => { const e = new app.win.MouseEvent(type, { bubbles: true, clientX: x, clientY: y }); e.pointerId = id; return e; };
+  // Test-DOM ohne Layout: die Tafel ist 1 px gross, Bruchteile ergeben Tafel-Koordinaten (0.02 → 19)
+  app.$("svg.board rect.ink-pad").dispatchEvent(P("pointerdown", 0.01, 0.01)); svg.dispatchEvent(P("pointermove", 0.02, 0.02)); svg.dispatchEvent(P("pointermove", 0.5, 0.5, 2)); svg.dispatchEvent(P("pointerup", 0.03, 0.03));
+  await waitFor(() => inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0)).length === 1);
+  assert.ok(inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0))[0].p.every(([x]) => x < 100), "kein Punkt vom zweiten Finger");
+  app.$("svg.board rect.ink-pad").dispatchEvent(P("pointerdown", 0.01, 0.01)); svg.dispatchEvent(P("pointermove", 0.06, 0.06)); svg.dispatchEvent(P("pointercancel", 0, 0));
+  await tick(30);
+  assert.equal(inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0)).length, 1, "abgebrochener Strich zählt nicht");
+  const txt = app.$('[data-act="ink-text"]'); txt.value = "Merke"; txt.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  const note = app.$("svg.board g.ink .ink-note");
+  assert.ok(!note.closest("[aria-hidden='true']"), "Notiz ist für Vorleseprogramme lesbar");
+  app.$('[data-act="ink-undo"]').click();
+  await waitFor(() => inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0)).length === 1);
+  assert.equal(inkOf(app.db.data.get("extras/l1"), stepSig(flowLesson(), 0))[0].t, "pen");
+});
+
+test("Prüfung P3-4: englische Texte des Zeitreglers und der neuen Meldungen", () => {
+  assert.equal(en("Station 2 von 5: Er landet im Host Pool."), "Station 2 of 5: Er landet im Host Pool.");
+  assert.ok(en("Letzten rückgängig"));
+  assert.ok(en("Auf diesem Schritt ist kein Platz mehr (höchstens 120 Striche und Notizen). Radiere zuerst etwas weg."));
+  assert.ok(en("Rückgängig gemacht."));
 });
