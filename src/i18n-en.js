@@ -784,10 +784,6 @@ export const EN = new Map([
 "Scheduled task (ID, see EINRICHTUNG.md)"
 ],
 [
-"Sicherungsdatei auswählen",
-"Choose backup file"
-],
-[
 "Die Sicherung wird eingelesen …",
 "Reading the backup …"
 ],
@@ -820,8 +816,12 @@ export const EN = new Map([
 "One file with all lessons, the map, your progress and the settings. Your own images stay in the app and are not in the file."
 ],
 [
-"Sicherung einlesen:",
-"Restore backup:"
+"Sicherung einlesen",
+"Restore backup"
+],
+[
+"Sicherung einlesen: Datei auswählen",
+"Restore backup: choose file"
 ],
 [
 "Lädt die neueste Version der App und alle Lektionen neu. Deine Daten bleiben erhalten.",

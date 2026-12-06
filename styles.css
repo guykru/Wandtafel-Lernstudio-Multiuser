@@ -260,8 +260,10 @@ svg.board:not(.mini) .el-box, svg.board:not(.mini) .el-icon { cursor: pointer; }
 .moremenu-items button, .moremenu-items a { text-align: left; }
 .moremenu-items.open-right { left: 0; right: auto; } /* «Mehr» steht links: das Menü öffnet nach rechts (Prüfung 15, lesson-view.js) */
 svg.board [role="button"]:focus-visible rect, svg.board [role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.filepick { display: grid; gap: 4px; min-width: 0; max-width: 100%; }
-.filepick input { width: 100%; min-width: 0; }
+/* Dateiwahl als Knopf (Bereich «Sicherung», Wunsch Guy 6.12.2026): sieht aus wie <button>, das Dateifeld liegt unsichtbar darin und bleibt per Tastatur erreichbar */
+label.filebtn { position: relative; display: inline-flex; font-size: inherit; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.filebtn:hover { border-color: var(--chalk); }
+.filebtn:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* fleXunite: grüner Schein auf Tafel und Landkarte; der gerade gesprochene Satz in grüner Kreideschrift */
 :root[data-theme="flexunite"] svg.board:not(.mini), :root[data-theme="flexunite"] svg.map { background-image: radial-gradient(ellipse at 50% 55%, #17230B 0%, #0B1006 62%); }
@@ -1202,6 +1204,8 @@ details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) button { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; }
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) button:hover { border-color: transparent; background: color-mix(in srgb, var(--chalk) 10%, var(--board-dark)); }
+:is(:root[data-theme="modern"], :root[data-theme="paper"]) label.filebtn { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; } /* Dateiknopf wie die Knöpfe im Design «Klar» */
+:is(:root[data-theme="modern"], :root[data-theme="paper"]) label.filebtn:hover { background: color-mix(in srgb, var(--chalk) 10%, var(--board-dark)); }
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) button.primary { background: var(--accent); color: var(--accent-ink); }
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) button.primary:hover { background: color-mix(in srgb, var(--chalk) 12%, var(--accent)); }
 :where(:root[data-theme="modern"], :root[data-theme="paper"]) :is(input, textarea, select) { border: 1px solid var(--line); border-radius: 12px; /* feiner Rand: Felder heben sich von ihrer Fläche ab (Entscheid Guy, 5.12.2026) */ }
