@@ -365,7 +365,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
         await saveLesson({ ...lesson, id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
         ids.add(id); stepsOf.set(id, lesson.steps.length);
-        try { onLesson(++written); } catch { /* nur Anzeige */ } // so viele Lektionen sind schon ersetzt (Meldung nach einem Abbruch, F4)
+        try { onLesson(++written, fresh.size); } catch { /* nur Anzeige */ } // so viele Lektionen sind schon ersetzt (Meldung nach einem Abbruch, F4)
       });
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
       const links = new Map();

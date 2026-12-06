@@ -96,9 +96,9 @@ test("L2: während des Sammel-Löschens zeichnet der Abgleich die Wandtafel nich
   const { sync, calls, state } = syncWith();
   const a = { ...sampleLesson(), id: "a" }, b = { ...sampleLesson(), id: "b" }, c = { ...sampleLesson(), id: "c" };
   sync([a, b, c]); assert.equal(calls.refresh, 1);
-  state.deleting = true;
+  state.bulkRun = true;
   sync([a, b]); sync([a]); assert.equal(calls.refresh, 1);
-  state.deleting = false;
+  state.bulkRun = false;
   sync([a]); assert.equal(calls.refresh, 2); // die Änderung ist nicht vergessen
   sync([a]); assert.equal(calls.refresh, 2);
 });

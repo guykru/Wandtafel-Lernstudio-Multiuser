@@ -516,8 +516,9 @@ export function validateLesson(raw) {
   const readAt = [r.asOf, r.checkedAt, r.confirmedAt, r.verifiedAt].filter((d) => realDay(d)).sort().at(-1) ?? "";
   // Sprache der Lektion: gilt für jede Zeile und Kartenseite, die keine eigene nennt.
   // Ältere Lektionen tragen die Sprache nur an den Zeilen: fehlt sie an der Lektion, gilt die der ersten Zeile (Prüfung 5, E3) – sonst gälte eine englische Lektion als deutsch.
-  const okLang = (v) => /^[a-z]{2}(-[A-Za-z]{2})?$/.test(str(v)), firstLine = arr(arr(r.steps)[0]?.lines)[0]?.language;
-  const lang = okLang(r.language) ? r.language : r.language == null && okLang(firstLine) ? firstLine : "de";
+  // Nur Englisch und nur, wenn jede Zeile mit Angabe englisch ist: eine Italienisch-Lektion mit deutscher Erklärung bleibt deutsch (Nachprüfung).
+  const okLang = (v) => /^[a-z]{2}(-[A-Za-z]{2})?$/.test(str(v)), lineLangs = arr(r.steps).flatMap((s) => arr(s?.lines).map((l) => l?.language)).filter((v) => v != null);
+  const lang = okLang(r.language) ? r.language : r.language == null && arr(arr(r.steps)[0]?.lines)[0]?.language === "en" && lineLangs.every((v) => v === "en") ? "en" : "de";
   const base = {
     schemaVersion: 1,
     id: str(r.id),

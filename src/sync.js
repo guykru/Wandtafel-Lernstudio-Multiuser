@@ -123,7 +123,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
     }
     // Während des Sammel-Löschens zeichnet die Wandtafel nicht nach jedem Löschen neu (Prüfung 5, L2): am Schluss einmal (bulk-delete.js, after);
     // der Stand von vorher bleibt gemerkt, damit der nächste Abgleich danach die Änderung noch sieht.
-    if (state.deleting) return;
+    if (state.bulkRun) return;
     const key = mapKey(list), changed = key !== lastKey; lastKey = key;
     if (mapView.active() && changed) mapView.refresh();
   };

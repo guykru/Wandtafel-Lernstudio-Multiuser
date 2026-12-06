@@ -299,13 +299,13 @@ export async function showSettings(ctx) {
       try {
         pics = await restoreImages(dump, assets, await store.getImageMap().catch(() => ({}))); // Bilder zuerst: die Lektionen zeigen danach auf die neuen Kennungen
         ctx.keepPending?.(); // vorgemerkte Löschungen gelten nicht für frisch eingelesene Lektionen
-        let replaced = 0;
+        let replaced = 0, total = 0;
         store.pauseWatch(); // ein Abgleich am Schluss statt nach jeder geschriebenen Lektion (Prüfung 5, L1)
-        try { res = await store.importAll(pics.dump, { onLesson: (n) => { replaced = n; } }); } catch (e) {
+        try { res = await store.importAll(pics.dump, { onLesson: (n, of) => { replaced = n; total = of; } }); } catch (e) {
           // Nichts Verwaistes zurücklassen – aber Bilder behalten, auf die schon geschriebene Lektionen zeigen.
           const used = new Set((await store.listLessons().catch(() => pics.dump.lessons)).flatMap(imageAssetIds));
           await deleteImages(assets, pics.uploaded.filter((id) => !used.has(id)));
-          throw replaced ? { code: e?.code, message: e?.message, replaced, total: pics.dump.lessons.length } : e; // mittendrin abgebrochen: die Meldung nennt den Stand (F4)
+          throw replaced ? { code: e?.code, message: e?.message, replaced, total } : e; // mittendrin abgebrochen: die Meldung nennt den Stand (F4)
         } finally { store.resumeWatch(); }
         if (pics.moved) await store.saveImageMap(pics.moved).catch(() => {}); // beim nächsten Einlesen derselben Datei nichts doppelt hochladen
         state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();

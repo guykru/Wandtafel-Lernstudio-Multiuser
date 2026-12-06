@@ -54,3 +54,11 @@ test("L4: 2000 Lektionen ohne gespeicherte Plätze sind zügig angeordnet (vorhe
   assert.equal(lay.nodes.length, 2000);
   assert.ok(ms < 800, `${Math.round(ms)} ms`);
 });
+
+test("Nachprüfung E3: eine Lektion ohne Sprache mit erster Zeile in einer dritten Sprache oder gemischten Zeilen bleibt deutsch", () => {
+  const mk = (lines) => validateLesson({ ...sampleLesson(), language: undefined, steps: [{ ...sampleLesson().steps[0], lines }, ...sampleLesson().steps.slice(1)] }).lesson;
+  const it = mk([{ text: "Buongiorno!", language: "it" }, { text: "Das heisst guten Tag." }]);
+  assert.equal(it.language, "de");
+  assert.equal(it.steps[0].lines[1].language, "de");
+  assert.equal(mk([{ text: "Hello", language: "en" }, { text: "Hallo", language: "de" }]).language, "de");
+});

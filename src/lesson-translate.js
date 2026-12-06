@@ -91,6 +91,7 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   // Karteikarten: der Stand hängt am Text der Vorderseite und zieht in einem Schreiben mit
   let lost = false;
   // Vor dem Umziehen merken (Prüfung 5): eine laufende Runde oder gemischte Wiederholung zeigt noch die alte Karte; ihre Bewertung reiht sich hinter dem Umzug ein und trifft den neuen Schlüssel.
+  state.regenFlash?.delete(id); // eine ältere Fehlermeldung zu dieser Lektion gilt nicht mehr (Nachprüfung)
   noteCardMoves(state, id, r.cardMoves);
   if (store.ready && r.cardMoves.length) { try { await store.moveCardStates(id, r.cardMoves); } catch { lost = true; } }
   // «Mehr zu <Begriff>»: die Kanten dieser Lektion kennen den Begriff jetzt in der neuen Sprache (sonst entstünde eine zweite Vertiefung)
