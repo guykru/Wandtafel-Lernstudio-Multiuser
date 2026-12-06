@@ -1,6 +1,51 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: «Wo bin ich?» in der Kopfzeile, PR 178). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 6.12.2026 (zuletzt: sechste unabhängige Prüfung, PR 182). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+## Sechste unabhängige Prüfung vom 6.12.2026: Befunde behoben, optimiert (6.12.2026, PR 182)
+
+Fünf unabhängige Prüfer (Fable 5.2) über die Neuerungen von PR 166 bis 181; Darstellung im Chrome gemessen (5 Designs, 1280 und 390 px, Touch, ruhige Modi). 51 Befunde: 4 hoch, 20 mittel, 27 klein. Unabhängige Nachprüfung (Opus): 9 Nachbefunde, 8 behoben. Das Diktat wurde erstmals gegen den veröffentlichten Vertrag der Plattform geprüft (Zustände `idle`, `starting`, `listening`, `finishing`; ein Grund nur bei `idle`; kein Ende wegen Stille; Start nur aus Klick oder Taste; die Claude-Stimme lehnt mit `busy` ab, solange diktiert wird). `fakeDictation` in `tests/fakes.js` folgt jetzt diesem Vertrag.
+
+**Hoch**
+- **«Hören» startete doppelt:** `starting` und `finishing` galten als Ende, die App rief `start()` nochmals auf. Je nach Plattform schaltete sich «Hören» beim ersten Klick selbst aus oder öffnete das Mikrofon nach «Stopp» wieder. Jetzt zählt nur `idle`. Der Neustart ohne Klick (PR 176) ist entfernt: Stille beendet das Diktat nicht, und ohne Klick ist ein Start nicht erlaubt. Nach einem Ende (Fenster verdeckt, Zeitgrenze 60 Minuten, Stopp der Plattform) ist der Knopf aus, eine Meldung sagt warum.
+- **«Hören» und Claude-Stimme schliessen sich aus:** Solange «Hören» an ist, liest die eingebaute Stimme; die Startmeldung sagt es. Ohne eingebaute Stimme bleibt der Hinweis «Die Stimme wartet, bis das Mikrofon frei ist». (Entscheid Guy offen; zurücknehmbar in `effective()` in `src/voice.js` und `micOn` in `src/app.js`.)
+- **Übersetzen speicherte Unübersetztes als übersetzt:** leere Werte oder zurückgegebener Ausgangstext wurden angenommen. Jetzt scheitert der Teil (eine Wiederholung), die Lektion bleibt unverändert. Als unverändert zählen nur satzartige Texte (ab 25 Zeichen); Namen und Befehle dürfen gleich bleiben.
+- **«Wo bin ich?» im Vollbild:** die Karte war 664 statt 89 px hoch und lag über der Tafel.
+
+**Sprachbefehle und Diktat**
+- Lektion verlassen, während das Mikrofon noch öffnet: es wird jetzt gestoppt. Aus und sofort wieder ein, Neuaufbau der Ansicht und abgelehnter Start lassen den Knopf nicht mehr im falschen Zustand.
+- Eigene Stimme: ein Satz, dessen Zwischenstand während des Vorlesens kam, wird nie zur Frage; Sperre danach 3 statt 1,5 Sekunden.
+- Das Fragefeld hängt diktierte Stücke an (vorher ersetzte jedes Stück das vorige). «Mikrofon» (Fragefeld und «Tafel erklären») übernimmt von «Hören».
+- «Hört zu» erscheint erst, wenn das Mikrofon wirklich hört. Eigene Meldungen für «nicht verfügbar» (Knopf weg, Fokus bei «Wiedergabe»), Limit und abgelehnte Zustimmung.
+- Befehle: neu «noch einmal», «wiederhole», «mach weiter», «Ton an», «Ton aus», vorangestelltes «ok/okay»; Auslassungspunkte und Striche stören nicht mehr; «stumm» schaltet nur stumm.
+
+**Übersetzen**
+- Nur numerierte Antworten gelten (die Listenform konnte um eins verschoben sein). Eine abgeschnittene Antwort wird nicht gelesen.
+- Höchstlängen der Felder stehen im Auftrag; ein nach der Wiederholung zu langer Text wird an der Wortgrenze gekürzt («…»).
+- Zeilen mit der Sprachangabe der Zielsprache werden mitübersetzt (der Erzeuger markiert deutsche Sätze mit englischen Begriffen manchmal als englisch); der Weg zurück braucht keinen Claude-Aufruf mehr.
+
+**Lernhilfen (PR 166 bis 173)**
+- Denkfehler: `wrong`/`myth` gelten nur, wenn im Schritt ein Wechsel das Falsche ausblendet (fehlende Ziele werden ergänzt), auch bei «Anders erklären». «Tafel aus dem Kopf aufbauen», «Meine Momente», Diashow und Zeitregler zeigen nur das richtige Bild.
+- Ein getippter Text im Fragefeld (und der Fokus) übersteht einen eintreffenden Entwurf («Anders erklären», Hineinzoomen, Tafel-Antwort).
+- Rückblick erscheint auch nach Neuladen direkt in der Lektion und schliesst bei «Ablauf abspielen».
+- 61. Moment: Meldung statt stillem Löschen des ältesten; derselbe Satz wird nicht zweimal gemerkt. «Anders erklären» startet keinen zweiten Aufruf nach Ansichtswechsel. Cmd+K bietet die aktuelle Ansicht und den aktiven Modus nicht mehr an.
+- Zeichnen: lange Striche bleiben ganz (ausgedünnt statt bei 400 Punkten abgeschnitten); Escape beendet das Zeichnen von überall und verwirft die gezoomte Tafel nicht mehr; rechte Maustaste zeichnet nicht; Notiz per Tastatur unten links.
+- Spielwiese: Regeln mit unendlichen Bereichen, Nicht-Zahlen oder zu grossem Schritt fallen weg; kein Schreiben für eine gelöschte Lektion; Ergebnis erscheint auch in einer inzwischen neu gebauten Ansicht; Regler mit `aria-valuetext`, Modelltexte `translate="no"`.
+- Zeitregler: keine Ansage bei jedem Schrittwechsel, nur noch eine je Station.
+
+**Poster, «Wo bin ich?», Fragebogen**
+- Fragebogen: ein unbeantwortetes Feld behält das Bisherige; «ergänzen» liest die Einstellungen frisch und schreibt nur Geändertes; Speicherfehler wird gemeldet; Zeilenumbrüche werden zu Leerzeichen; Escape während des Speicherns wirkt nicht.
+- Poster: Hauptthema zählt mit Unterthemen; Titel gekürzt (62 Zeichen); ein Begriff mit Lektion irgendwo auf der Wandtafel gilt nicht als fehlend; das offene Poster zeichnet bei Änderungen neu.
+- Mini-Karte: kein Überlauf mehr (vorher 89 bis 141 px, Tafel rollte seitlich), Beschriftungen bleiben im Kasten (10 Zeichen), Fokus sichtbar (7 px), «×» 32 px (Touch 44), Abzeichen auf Touch 44 px. Sind beide rechten Ecken belegt, steht die Karte unter der Tafel statt unsichtbar zu sein. Im Vollbild geht der Fokus nach «×» zum Schritttitel.
+- Warnfarbe in Kreide und Schiefer heller (Kontrast 3,5 → 4,95 bzw. 4,3 → 6,1). Kästchen-Zeilen bei 390 px 44 px hoch.
+
+**Optimiert:** Poster-Kästen und Schritt-Signaturen je Lektions-Objekt gemerkt; Zeichnen aktualisiert beim Ziehen nur den laufenden Strich; Formeln der Spielwiese einmal je Zeichnen übersetzt; Cmd+K prüft zuerst den Text.
+
+**Nicht behoben (bewusst):** Momente und eigene Striche folgen einer Übersetzung nicht (kommen mit «zurück» wieder). Vor PR 182 übersetzte Lektionen mit einer Zeile in der Zielsprache brauchen für «zurück» einen Claude-Aufruf. Im Vollbild lässt sich die geschlossene Mini-Karte nicht wieder öffnen (bräuchte einen neuen Knopf). Der Punkt des Zeitreglers steht auf der Beschriftung. Stift und Pfeil haben keinen Tastaturweg. Eine vorgelesene Zeile von höchstens drei Wörtern («Weiter.») kann als Befehl gelten.
+
+**Nicht geprüft:** echtes Mikrofon und echte Claude-Antworten (weiterhin Attrappen, jetzt nach dem Vertrag der Plattform), echte Datenbank, Safari/iPad, Vorleseprogramm.
+
+Tests: `tests/p6-*.test.js` (9 Dateien, 72 Tests). Suite 2562 grün, Lint sauber, `src/app.js` 448, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
 
 ## «Wo bin ich?» in der Kopfzeile (6.12.2026, PR 178)
 
