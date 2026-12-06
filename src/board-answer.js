@@ -29,8 +29,8 @@ export function buildBoardAnswerPrompt({ lesson, stepIndex, question, profile = 
     "- 1 oder 2 Schritte, je 1 bis 3 gesprochene Sätze, zusammen höchstens 5 Sätze. \"title\": kurz, höchstens 5 Wörter, sagt die Antwort. Wenn du es nicht sicher weisst, sag das im ersten Satz.",
     build ? [
       "- Die Antwort zeichnet auf der bestehenden Tafel weiter. Dort steht schon (id: Beschriftung, Spalte, Zeile):",
-      ...els.filter(named).map((e) => `  ${e.id}: ${labelOf(e)} (Spalte ${e.col}, Zeile ${e.row})`),
-      ...els.filter((e) => e.type === "arrow").map((e) => `  ${e.id}: Pfeil ${e.from} → ${e.to}`),
+      ...els.filter(named).map((e) => `  ${flat(e.id)}: ${labelOf(e)} (Spalte ${e.col}, Zeile ${e.row})`),
+      ...els.filter((e) => e.type === "arrow").map((e) => `  ${flat(e.id)}: Pfeil ${flat(e.from)} → ${flat(e.to)}`),
       `- Frei sind nur diese Felder (Spalte/Zeile): ${freeCells(els).map(([c, r]) => `${c}/${r}`).join(", ")}.`,
       '- "elements" nennt nur NEUE Elemente: neue ids, nur auf freien Feldern, zusammen höchstens 4 Kästen, Symbole und Notizen. Neue Kästen tragen "accent": true. Jeder neue Kasten hängt mit einem Pfeil an einem bestehenden Element (mit "label": was dort läuft oder wozu es nötig ist), damit sichtbar ist, wie er dazugehört; der Satz dazu sagt, warum (mit «weil» oder «dadurch»). Pfeile, "reveal" und "focus" dürfen auf bestehende ids zeigen; "focus" auf ein bestehendes Element zeigt, wovon der Satz handelt.',
     ].join("\n") : "- Zeichne eine neue kleine Tafel: höchstens 5 Kästen, Symbole und Notizen. Raster: 6 Spalten (col 0 bis 5), 4 Zeilen (row 0 bis 3).",

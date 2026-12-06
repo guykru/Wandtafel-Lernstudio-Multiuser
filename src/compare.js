@@ -62,7 +62,16 @@ export function comparePart(ctx, cur, lesson) {
       busy = true; msg.textContent = "Claude vergleicht …"; result.replaceChildren();
       try {
         let c = cache.get(key);
-        if (!c) { const r = await sample(buildComparePrompt({ a, b, language: languageOf(lesson), clear: clearMode() }), { modelTier: "default", cache: false, usage: "Vergleich" }); c = cleanCompare(parseLessonText(String(r?.text ?? "")), a, b); if (!c) throw { code: "failed" }; cache.set(key, c); }
+        if (!c) {
+          // Der laufende Aufruf gehört zum Vergleich, nicht zur Ansicht: Verlassen, Zurückkehren und nochmals «Vergleichen» wartet auf denselben (siebte Prüfung).
+          const running = (state.compareBusy ??= new Map());
+          let job = running.get(key);
+          if (!job) {
+            job = (async () => { const r = await sample(buildComparePrompt({ a, b, language: languageOf(lesson), clear: clearMode() }), { modelTier: "default", cache: false, usage: "Vergleich" }); const got = cleanCompare(parseLessonText(String(r?.text ?? "")), a, b); if (!got) throw { code: "failed" }; cache.set(key, got); return got; })();
+            running.set(key, job); job.finally(() => running.delete(key)).catch(() => {});
+          }
+          c = await job;
+        }
         if (!onLesson(cur) || !box.isConnected) return;
         msg.textContent = ""; draw(result, c);
       } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { busy = false; }

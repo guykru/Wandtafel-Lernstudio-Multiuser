@@ -50,7 +50,7 @@ Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
 
 | Fähigkeit | Wozu |
 |---|---|
-| `db`, `user` | Lektionen, Landkarte, Fortschritt und Einstellungen speichern |
+| `db`, `user` | Lektionen, Wandtafel, Fortschritt und Einstellungen speichern |
 | `sample` | Lektionen erzeugen, Fragen beantworten, Screenshots erklären |
 | `tts` | Claude-Stimme (nur im Hauptfenster von Claude Desktop und in Chrome) |
 | `dictation` | Fragen per Mikrofon |
@@ -87,8 +87,8 @@ Wichtig: Der Text des Tasks enthält den slug deiner App. Ein Task mit fremdem s
 
 ## Schritt 4: Ausprobieren
 
-1. Gib auf der Landkarte ein Thema ein und klick auf «Lektion erstellen». Beim ersten Mal fragt Claude nach deiner Zustimmung.
-2. Öffne in der Lektion «Mehr» → «Gründlich recherchieren» und danach auf der Landkarte «Jetzt abarbeiten».
+1. Gib auf der Wandtafel ein Thema ein und klick auf «Lektion erstellen». Beim ersten Mal fragt Claude nach deiner Zustimmung.
+2. Öffne in der Lektion «Mehr» → «Gründlich recherchieren» und danach auf der Wandtafel «Jetzt abarbeiten».
 3. Prüf unter «Einstellungen» → «Daten und Technik» → «Dieses Fenster», was in deinem Fenster verfügbar ist.
 
 ## Als Mac-App installieren
@@ -105,7 +105,7 @@ Deine Lektionen bleiben dabei erhalten. In der App lädt «Einstellungen» → �
 
 ## Daten sichern und umziehen
 
-«Einstellungen» → «Sicherung herunterladen» schreibt Lektionen, Landkarte, Fortschritt und Einstellungen in eine Datei. «Sicherung einlesen» stellt sie wieder her, auch in einer anderen Kopie der App. Eigene Bilder sind mit in der Datei, soweit sie sich laden lassen; die Meldung nennt fehlende. Aufträge aus der Warteschlange erscheinen mit dem Hinweis «Aus einer Sicherung eingelesen» und laufen erst nach «Nochmals versuchen».
+«Einstellungen» → «Sicherung herunterladen» schreibt Lektionen, Wandtafel, Fortschritt und Einstellungen in eine Datei. «Sicherung einlesen» stellt sie wieder her, auch in einer anderen Kopie der App. Eigene Bilder sind mit in der Datei, soweit sie sich laden lassen; die Meldung nennt fehlende. Aufträge aus der Warteschlange erscheinen mit dem Hinweis «Aus einer Sicherung eingelesen» und laufen erst nach «Nochmals versuchen».
 
 ## Grenzen
 

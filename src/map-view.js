@@ -53,8 +53,8 @@ export function createMapView(ctx) {
     const mine = ++drawn;
     const [edges, positions, progress, extras] = await Promise.all([safe(() => store.listEdges(), []), safe(() => store.listPositions(), {}), safe(() => store.listProgress(), {}), safe(() => store.listExtras(), null)]);
     if (!mapParts || mine !== drawn) return;
+    state.progress = progress; state.edges = edges; // vor dem Poster: es zeichnet mit den neuen Verbindungen (Prüfung 7)
     const lessons = allLessons(); mapParts.posterRefresh?.(); // erst jetzt: der Stand nach dem Warten (gelöscht, zurückgeholt, neu); das offene Poster zieht mit
-    state.progress = progress; state.edges = edges;
     if (extras && store.ready) state.extras = extras;
     mapParts.empty.hidden = lessons.length > 0;
     mapParts.svg.style.display = lessons.length ? "" : "none";

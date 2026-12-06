@@ -5,6 +5,7 @@ import { ICON_NAMES, MAX_STEPS, parseLessonText, validateLesson } from "./schema
 import { flat } from "./explain.js";
 import { branchAt } from "./branch-view.js";
 import { addMoment, stepSig } from "./extras.js";
+import { claudeBusy, WORKING } from "./claude-busy.js";
 
 export const OTHER_KINDS = [["analogy", "Mit Vergleich"], ["simple", "Einfacher"], ["technical", "Technischer"]];
 const KIND_RULE = {
@@ -69,16 +70,17 @@ export function otherPart(ctx, cur, lesson, { say, index, pause, ok, show }) {
     menu.open = false; menu.querySelector("summary")?.focus(); // der gewählte Knopf ist nun verborgen
     const { base, at } = branchAt(lesson, index()), step = lesson.steps[base]; // bei einer Abzweigung («2a») wird ihr Schritt («2») anders erklärt
     if (otherBusy.has(cur.id)) { say("Claude erklärt schon anders. Einen Moment."); return; }
+    if (claudeBusy.other(cur.id, "other")) { say(WORKING); return; } // eine Frage oder Hineinschauen läuft: ein Ergebnis ginge sonst still verloren (Prüfung 7)
     if (cur.draft) { say("Häng die Antwort an der Tafel zuerst an oder verwirf sie."); return; }
     if (!step || step.image) { say("Ein Bildschritt lässt sich nicht anders erklären."); return; }
     if (lesson.steps.length >= MAX_STEPS) { say(`Die Lektion ist voll (höchstens ${MAX_STEPS} Schritte). Eine weitere Erklärung passt nicht mehr.`); return; }
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
-    otherBusy.add(cur.id); pause(); say("Claude erklärt den Schritt anders …");
+    otherBusy.add(cur.id); claudeBusy.take(cur.id, "other"); pause(); say("Claude erklärt den Schritt anders …");
     try {
       const { steps, question } = await explainOther(sample, { lesson, stepIndex: base, kind, profile: profile?.() ?? "", language: languageOf(lesson), clear: clearMode() });
       if (!onLesson(cur)) return;
       show({ at, base, steps, question, other: true });
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { otherBusy.delete(cur.id); }
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { otherBusy.delete(cur.id); claudeBusy.free(cur.id, "other"); }
   };
   const menu = h("details", { class: "moremenu other-menu", "data-act": "other-menu" }, h("summary", { "data-act": "other", text: "Anders erklären" }),
     h("div", { class: "moremenu-items other-items", role: "group", "aria-label": "Wie anders erklären?" },

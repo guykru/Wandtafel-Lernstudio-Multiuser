@@ -3,6 +3,7 @@ import { askQuestion } from "./ask.js";
 import { renderScene, revealAll } from "./scene.js";
 import { boardAnswer } from "./board-answer.js";
 import { branchAt } from "./branch-view.js";
+import { claudeBusy, WORKING } from "./claude-busy.js";
 
 // onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
 // canBranch(): darf die Antwort als Schritte an die Tafel (Idee 1)? showBranch({ at, steps, question }): zeigt sie dort als Entwurf.
@@ -17,7 +18,8 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   const sendQuestion = async (asked, onStart = () => {}) => {
     const question = typeof asked === "string" ? asked : askInput.value;
     if (asking) { if (question.trim()) say("Es läuft schon eine Frage. Warte auf die Antwort."); return; }
-    asking = !!question.trim(); onStart();
+    if (question.trim() && claudeBusy.other(cur.id, "ask")) { say(WORKING); return; } // «Anders erklären» oder Hineinschauen läuft: die Frage bleibt im Feld (Prüfung 7)
+    asking = !!question.trim(); onStart(); if (asking) claudeBusy.take(cur.id, "ask");
     try {
       if (question.trim()) { pause(); say("Antwort wird geschrieben …"); }
       // Die Frage wird zur Tafel: ein bis zwei Schritte, die auf der Tafel weiterzeichnen (nicht beim Lernbegleiter, der nur einen Denkanstoss gibt).
@@ -53,7 +55,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       // Ein Mikrofon (hier, «Tafel erklären», «Aufbauen») bringt die vorgelesene Antwort zum Schweigen (Prüfung 5.12. Abend, Klein)
       cur.hushAnswer = () => { if (cur.hushAnswer === hush) { cur.hushAnswer = null; voice.stop(); } }; const hush = cur.hushAnswer;
       Promise.resolve(reading).finally(() => { if (cur.hushAnswer === hush) cur.hushAnswer = null; });
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { asking = false; }
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { if (asking) claudeBusy.free(cur.id, "ask"); asking = false; }
   };
   // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
   const tutorBox = h("input", { id: "tutor", type: "checkbox" }); tutorBox.checked = tutorOn();

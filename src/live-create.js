@@ -26,7 +26,7 @@ export function createLive({ state, keepLesson, openLesson, signature, stopCurre
   function rebuild(id, flash, waiting) {
     const c = cur(id);
     if (!c) return;
-    const run = () => { c.onIdle = null; if (cur(id) !== c) return; const at = c.player?.position?.().index ?? c.startAt ?? 0; if (onLessonView()) stopCurrent(); c.player = null; c.play = false; c.startAt = at; c.flash = flash; if (onLessonView()) showLesson(); };
+    const run = () => { c.onIdle = null; if (cur(id) !== c) return; const at = c.player?.position?.().index ?? c.startAt ?? 0; if (onLessonView()) stopCurrent({ keepDictation: true }); c.player = null; c.play = false; c.startAt = at; c.flash = flash; if (onLessonView()) showLesson(); };
     if (!onLessonView() || !c.player || !c.tryIdle) { run(); return; }
     c.onIdle = run; c.tryIdle();
     if (c.onIdle) c.notice?.(waiting);

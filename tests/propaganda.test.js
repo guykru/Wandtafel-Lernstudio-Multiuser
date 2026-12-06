@@ -112,7 +112,7 @@ test("Quellen der Lektion: Ampel-Zeile, unsichere und offene Schritte, Punkt je 
   assert.match(text(box.querySelector(".src-open")), /Nicht belegt: Schritt 3/);
   const items = [...box.querySelectorAll("details > ul > li")];
   assert.match(text(items[0].querySelector(".sr-only")), /Glaubwürdigkeit hoch/);
-  assert.match(text(items[1]), /deine Vertrauensliste/); assert.match(text(items[1].querySelector(".sr-only")), /Glaubwürdigkeit hoch/);
+  assert.match(text(items[1]), /deine Vertrauensliste/); assert.match(text(items[1].querySelector(".sr-only")), /Glaubwürdigkeit mittel/); // wie ein Fachblog (Prüfung 7)
   assert.match(text(items[2]), /kein Beleg: Propaganda-Sperrliste/); assert.equal(items[2].querySelector("a"), null, "kein Link auf eine Propaganda-Seite"); assert.ok(items[0].querySelector("a")); assert.match(text(items[2].querySelector(".sr-only")), /zählt nicht als Beleg/);
   const ex = box.querySelector(".src-excluded");
   assert.match(text(ex.querySelector("summary")), /^1 Quelle ausgeschlossen$/);

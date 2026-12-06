@@ -20,7 +20,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
   const nodeKey = once((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", l.sourceType ?? "", isResearched(l) || isVerifiedDoc(l) ? 1 : 0, Array.isArray(l.outdated) ? l.outdated.filter((x) => x?.hidden !== true).length : 0,
     hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001"));
   const mapKey = (list) => list.map(nodeKey).join("\u0002");
-  let lastKey = null;
+  let lastKey = null, edgeTick = null;
   // kurzer Fingerabdruck (FNV-1a): erkennt auch Änderungen gleicher Länge
   const hashOf = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
   return (list) => {
@@ -56,16 +56,17 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           const onlyHidden = !verified && sideOf({ ...fresh, outdated: open.lesson.outdated }) === sideOf(open.lesson); // ein Hinweis wurde in einem anderen Fenster aus- oder eingeblendet
           const onlyReason = sideOf({ ...fresh, changedReason: open.lesson.changedReason }) === sideOf(open.lesson); // nur der Grund der Neufassung kam dazu (Punkt 1): still neu zeichnen
           const confirmed = !!fresh.confirmedAt && fresh.confirmedAt !== (open.lesson.confirmedAt ?? ""); // Änderungsprüfung: unverändert (4.12.2026)
-          const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms, confirmedAt: fresh.confirmedAt, changedReason: fresh.changedReason };
-          Object.assign(open.lesson, side);
-          if (open.draft?.original && open.draft.original !== open.lesson) Object.assign(open.draft.original, side); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
+          const side = { issues: fresh.issues, practice: fresh.practice, sources: fresh.sources, checkedAt: fresh.checkedAt, outdated: fresh.outdated, verifiedAt: fresh.verifiedAt, verifyTerms: fresh.verifyTerms, confirmedAt: fresh.confirmedAt, changedReason: fresh.changedReason, excluded: fresh.excluded }; // excluded: das Protokoll «Quellen ausgeschlossen» (Prüfung 7)
+          const put = (t) => { Object.assign(t, side); if (side.excluded === undefined) delete t.excluded; }; // kein Feld «undefined» in die Datenbank
+          put(open.lesson);
+          if (open.draft?.original && open.draft.original !== open.lesson) put(open.draft.original); // offener Entwurf: «Verwerfen» stellt sonst die Fassung ohne das Ergebnis wieder her
           const done = onlyHidden || onlyReason ? "" : confirmed ? confirmText(fresh) : onlyGuide ? "Die Anleitung unter «In der Praxis» wurde in einem anderen Fenster erzeugt." : verified ? "Die Unterlage wurde mit der Recherche geprüft." : "«Aktuelle Probleme» und «In der Praxis» wurden geprüft.";
           if (where() === "#lektion") {
             // Nur neu aufbauen, wenn es niemanden stört (keine laufende Wiedergabe, keine angefangene Eingabe).
             // Prüfung «unverändert»: an der Lektion ändert sich nichts Sichtbares – der Knopf «Trotzdem neu schreiben» erscheint gleich, ohne Neuaufbau.
             if (open.canRefresh?.() === false) { if (confirmed && open.offerRewrite) open.offerRewrite(done); else if (done) open.notice?.(`${done} Du siehst sie, sobald du die Lektion neu öffnest.`); }
             else { if (confirmed) open.confirmed = true; // der Neuaufbau zeigt einmal «Trotzdem neu schreiben»
- const at = open.player?.position?.().index ?? open.startAt; stopCurrent(); open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
+ const at = open.player?.position?.().index ?? open.startAt; stopCurrent({ keepDictation: true }); /* «Hören» bleibt an (Prüfung 7) */ open.player = null; open.play = false; open.startAt = at; open.flash = done; showLesson(); }
           }
         }
       }
@@ -111,8 +112,9 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           const flash = checked.problems.includes("Keine Schritte") || checked.problems.includes("Lektion unbrauchbar") ? "Die neue Fassung war unbrauchbar. Starte die Recherche nochmals."
             : `${fresh.status === "researched" ? "Recherchierte Fassung ist da." : "Die Lektion wurde aktualisiert."}${checked.problems.some((p) => p.startsWith("Zu viele Schritte")) ? " Sie war zu lang und wurde auf 16 Schritte gekürzt." : ""}`;
           if (waits) reset();
-          stopCurrent();
-          state.current = { id: l.id, lesson: fresh, play: false, player: null, flash };
+          const hears = where() === "#lektion" && !!state.current.listening; // «Hören» bleibt über die neue Fassung an (Prüfung 7)
+          stopCurrent({ keepDictation: hears });
+          state.current = { id: l.id, lesson: fresh, play: false, player: null, flash, ...(hears ? { listening: true } : {}) };
           if (where() === "#lektion") showLesson();
           else if (win.location.hash === "#karten") showCards();
         };
@@ -126,5 +128,11 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
     if (state.bulkRun) return;
     const key = mapKey(list), changed = key !== lastKey; lastKey = key;
     if (mapView.active() && changed) mapView.refresh();
+    // «Wo bin ich?» zieht mit (umbenannt, gelöscht, neu; Prüfung 7); eine neue Lektion bringt meist eine neue Verbindung mit
+    // Die Verbindung wird nach der Lektion geschrieben und hat keinen eigenen Abgleich: darum gleich und kurz danach nochmals lesen.
+    if (changed && where() === "#lektion" && state.current?.whereRefresh) {
+      const cur = state.current, read = () => { if (state.current !== cur) return; const again = () => { if (state.current === cur) cur.whereRefresh?.(); }; Promise.resolve().then(() => store.listEdges?.({ fresh: true })).then((e) => { if (Array.isArray(e)) state.edges = e; again(); }, again); };
+      read(); clearTimeout(edgeTick); edgeTick = setTimeout(read, 1500); edgeTick?.unref?.();
+    }
   };
 }

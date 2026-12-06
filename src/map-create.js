@@ -6,8 +6,9 @@ import { deleteImages } from "./images.js";
 import { classifyInput, extractPdfText, tooLong } from "./sources.js";
 
 const NO_TASK = "Kein Recherche-Task eingetragen: Es entsteht die Schnellversion.";
+const NO_START = "Der Recherche-Task lässt sich in diesem Fenster nicht starten: Es entsteht die Schnellversion.";
 export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
-  const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue, queueTaskId } = ctx;
+  const { live, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, h, keepLesson, lessonLength, now, openLesson, profile, sample, state, store, storeImages, today, startQueue, queueTaskId, mcp, taskTrusted } = ctx;
   let creating = null; // die laufende Erstellung (ein eigenes Objekt je Aufruf): nur sie gibt das Formular wieder frei
   let carry = { topic: "", text: "", error: false }; // Thema und letzte Meldung: für eine neu gezeichnete Wandtafel
   const spans = (list) => list.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })]); // je Satz ein Element
@@ -16,6 +17,13 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
     p.msg.replaceChildren(h("span", { text: "Zu diesem Thema gibt es schon eine Lektion." }), " ",
       h("button", { type: "button", class: "primary", "data-act": "dup-open", text: "Vorhandene öffnen", onclick: () => { p.msg.replaceChildren(); p.topic.value = ""; openLesson(twin.id, { play: true }); } }), " ",
       h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem neu erzeugen", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
+    p.msg.querySelector("button")?.focus?.();
+  }
+  // «Gründlich»: das Thema wartet schon als Recherche-Auftrag (die Lektion gibt es erst in einigen Minuten). Auch dann zuerst fragen (siebte Prüfung).
+  const waiting = (key) => state.queue.find((q) => q.type === "research" && !q.lessonId && ["open", "working"].includes(q.status ?? "open") && normalizeTitle(q.topic) === key);
+  function askQueued(p, key) {
+    p.msg.replaceChildren(h("span", { text: "Zu diesem Thema läuft schon eine Recherche. Die Lektion erscheint von selbst." }), " ",
+      h("button", { type: "button", "data-act": "dup-create", text: "Trotzdem nochmals recherchieren", onclick: () => { p.dupOk = key; p.msg.replaceChildren(); createFromInput(); } }));
     p.msg.querySelector("button")?.focus?.();
   }
   async function createFromInput() {
@@ -68,10 +76,15 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       // Einstellung «Neue Lektion zu einem Thema: Gründlich» (6.12.2026): ein reines Thema geht gleich als Recherche an den Task. Ohne Task entsteht die Schnellversion.
       const thorough = route.route === "quick" && !body && state.settings.newLessons === "thorough";
-      const noTask = thorough && !queueTaskId();
+      // Task eingetragen, aber hier nicht startbar (kein Connector oder ID auf diesem Gerät unbestätigt) und «Nur von Hand»: den Auftrag holte niemand ab.
+      // Dann entsteht wie ohne Task die Schnellversion. Bei «Automatisch» bleibt der Auftrag für den nächsten geplanten Lauf.
+      const noStart = thorough && !!queueTaskId() && (!mcp || taskTrusted?.() === false) && state.settings.taskAuto !== true;
+      const noTask = thorough && (!queueTaskId() || noStart);
+      const NOTE = noStart ? NO_START : NO_TASK;
       if (thorough && !noTask) {
         const key = normalizeTitle(title), twin = p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
         if (twin) { askTwin(p, twin, key); return; }
+        if (p.dupOk !== key && waiting(key)) { askQueued(p, key); return; }
         p.dupOk = null;
       }
       if (route.route === "queue" || (thorough && !noTask)) {
@@ -93,13 +106,13 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       const key = normalizeTitle(title), twin = !body && p.dupOk !== key ? allLessons().find((l) => normalizeTitle(l.title) === key || normalizeTitle(l.topic) === key) : null;
       if (twin) { askTwin(p, twin, key); return; }
       p.dupOk = null;
-      say(noTask ? [NO_TASK, "Die Tafel wird vorbereitet …"] : "Die Tafel wird vorbereitet …");
+      say(noTask ? [NOTE, "Die Tafel wird vorbereitet …"] : "Die Tafel wird vorbereitet …");
       // Sofort starten: beim ersten fertigen Schritt öffnet die Lektion, der Rest wächst hinein (live-create.js).
       const session = live.start({ mayOpen: () => parts() === p });
       let result;
       try {
         result = await generateQuick(sample, { topic: title, sourceText: body, profile: profile(), today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
-          onProgress: (pr) => { const t = `Die Tafel wird vorbereitet … ${progressNote(pr)}`; say(noTask ? [NO_TASK, t] : t); }, onDraft: (l, info) => { session.draft(l, info); } });
+          onProgress: (pr) => { const t = `Die Tafel wird vorbereitet … ${progressNote(pr)}`; say(noTask ? [NOTE, t] : t); }, onDraft: (l, info) => { session.draft(l, info); } });
       } catch (e) {
         if (!session.hasDraft()) throw e;
         const id = await session.finish(null, { incomplete: true }); // unterwegs abgebrochen: was da ist, bleibt als unvollständige Lektion

@@ -39,19 +39,24 @@ export function targetSize(w, h) {
   return { w: Math.round(w * k), h: Math.round(h * k), scaled: true };
 }
 
-// Verkleinert grosse Bilder im Browser. Geht etwas schief, bleibt das Original.
+// Verkleinert grosse Bilder im Browser. Geht bei einem PNG etwas schief, bleibt das Original.
+// JPEG und WebP können Aufnahmeort und Gerätedaten (EXIF) tragen: sie werden immer neu gezeichnet, erkannt am Dateianfang, nicht an der
+// gemeldeten Art (ein JPEG mit Endung .png, Prüfung 7). Lässt sich ein solches Bild nicht neu zeichnen, wird es abgelehnt statt mit den Daten gespeichert.
+const NO_REDRAW = { code: "bad_image", message: "Das Foto liess sich nicht neu zeichnen und wird darum nicht gespeichert (Aufnahmedaten blieben sonst im Bild)." };
 export async function shrinkImage(file, doc = globalThis.document) {
+  const kind = (await realKind(file)) || file?.type, photo = kind === "image/jpeg" || kind === "image/webp";
   try {
     const bitmap = await globalThis.createImageBitmap(file);
     const t = targetSize(bitmap.width, bitmap.height);
-    if (!t.scaled && file.type !== "image/jpeg") { bitmap.close?.(); return file; } // Fotos (JPEG) werden immer neu gezeichnet: Aufnahmeort und Gerätedaten (EXIF) bleiben so nicht im Bild (Sicherheitsprüfung 12.2026)
+    if (!t.scaled && !photo) { bitmap.close?.(); return file; }
     const c = doc.createElement("canvas"); c.width = t.w; c.height = t.h;
     c.getContext("2d").drawImage(bitmap, 0, 0, t.w, t.h);
     bitmap.close?.();
-    const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+    const type = kind === "image/png" ? "image/png" : kind === "image/webp" ? "image/webp" : "image/jpeg"; // WebP bleibt WebP (Durchsicht bleibt; wo der Browser das nicht schreibt, entsteht ein PNG)
     const blob = await new Promise((r) => c.toBlob(r, type, 0.9));
+    if (!blob && photo) throw NO_REDRAW;
     return blob ?? file;
-  } catch { return file; }
+  } catch { if (photo) throw NO_REDRAW; return file; }
 }
 
 export async function uploadImage(assets, blob) {

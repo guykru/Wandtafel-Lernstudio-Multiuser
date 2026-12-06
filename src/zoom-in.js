@@ -5,6 +5,7 @@ import { ICON_NAMES, MAX_STEPS } from "./schema.js";
 import { flat } from "./explain.js";
 import { parseOther } from "./explain-other.js";
 import { branchAt, stepLabel, originalIndex } from "./branch-view.js";
+import { claudeBusy, WORKING } from "./claude-busy.js";
 
 export function buildZoomPrompt({ lesson, stepIndex, label, profile = "", language = "de", clear = false }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0];
@@ -48,6 +49,7 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
   const zoom = async (label) => {
     const d = cur.draft;
     if (zoomBusy.has(cur.id)) { say("Claude zeichnet schon das Innere. Einen Moment."); return; }
+    if (claudeBusy.other(cur.id, "zoom")) { say(WORKING); return; } // eine Frage oder «Anders erklären» läuft (Prüfung 7)
     if (d && !d.zoom) { say("Häng die Antwort an der Tafel zuerst an oder verwirf sie."); return; }
     const i = index(), oi = d ? originalIndex(cur, i) : i, deeper = !!d && oi === null; // auf der hineingezoomten Tafel: tiefer; auf einem Originalschritt: dort neu (Prüfung P4)
     const from = d ? { ...cur, lesson: d.original, seen: d.originalSeen, draft: null } : cur, src = d && !deeper ? d.original : lesson, si = deeper ? i : oi;
@@ -56,12 +58,12 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
     if (from.lesson.steps.length >= MAX_STEPS) { say(`Die Lektion ist voll (höchstens ${MAX_STEPS} Schritte). Eine weitere Tafel passt nicht mehr.`); return; }
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
     const path = deeper ? [...d.zoom, label] : [`${languageOf(lesson) === "en" ? "Step" : "Schritt"} ${stepLabel(src, base)}`, label];
-    zoomBusy.add(cur.id); pause(); say(`Claude zeichnet das Innere von «${label}» …`);
+    zoomBusy.add(cur.id); claudeBusy.take(cur.id, "zoom"); pause(); say(`Claude zeichnet das Innere von «${label}» …`);
     try {
       const r = await zoomIn(sample, { lesson: src, stepIndex: si, label, path, base, profile: profile?.() ?? "", language: languageOf(lesson), clear: clearMode() });
       if (!onLesson(cur)) return;
       show({ at, base, steps: r.steps, question: r.question, other: true, zoom: path }, from);
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { zoomBusy.delete(cur.id); }
+    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { zoomBusy.delete(cur.id); claudeBusy.free(cur.id, "zoom"); }
   };
   // Doppelklick auf einen Kasten. Der erste Klick öffnet «Mehr zu …» und kann die Seite dorthin rollen: der zweite trifft dann etwas anderes.
   // Darum zählt der Kasten des ersten Klicks, wenn der Doppelklick gleich danach kommt – aber nur, wenn sich die Tafel seither verschoben hat

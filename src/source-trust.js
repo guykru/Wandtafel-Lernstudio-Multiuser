@@ -9,41 +9,86 @@ export const PROPAGANDA = [
   "rt.com", "russiatoday.com", "sputniknews.com", "sputnikglobe.com", "snanews.de", "ria.ru", "tass.com", "tass.ru", "vesti.ru", "1tv.ru", "ntv.ru", "ren.tv", "tvzvezda.ru",
   "tsargrad.tv", "southfront.org", "southfront.press", "news-front.info", "news-front.su", "strategic-culture.org", "strategic-culture.su", "katehon.com", "geopolitica.ru",
   "journal-neo.org", "journal-neo.su", "orientalreview.org", "orientalreview.su", "inforos.ru", "riafan.ru", "rubaltic.ru", "voiceofeurope.com",
+  "sputniknews.cn", "sputniknews.africa", "sputnikportal.rs", "rtde.site", "freedert.online", "swentr.site", // Nebenadressen und Spiegel (Prüfung 7)
   // China, Iran, Nordkorea (Staatsmedien)
-  "globaltimes.cn", "cgtn.com", "chinadaily.com.cn", "xinhuanet.com", "news.cn", "people.cn", "presstv.ir", "presstv.co.uk", "kcna.kp",
+  "globaltimes.cn", "cgtn.com", "chinadaily.com.cn", "xinhuanet.com", "news.cn", "people.cn", "people.com.cn", "presstv.ir", "presstv.co.uk", "kcna.kp",
   // Bekannte Desinformations- und Verschwörungsseiten
   "infowars.com", "naturalnews.com", "globalresearch.ca", "thegatewaypundit.com", "veteranstoday.com", "beforeitsnews.com", "newspunch.com", "thepeoplesvoice.tv",
   "principia-scientific.com", "principia-scientific.org", "kla.tv", "compact-online.de", "pi-news.net", "anonymousnews.org", "report24.news", "uncutnews.ch", "auf1.tv",
   "wochenblick.at", "legitim.ch", "kenfm.de", "apolut.net"
 ];
 
-const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+// Kurzlink-Dienste verbergen das Ziel: nie ein Beleg (Prüfung 7)
+export const SHORTENERS = ["t.co", "bit.ly", "bitly.com", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "buff.ly", "lnkd.in", "cutt.ly", "rb.gy", "tiny.cc"];
+// Endung aus Buchstaben oder in Punycode («xn--p1ai» für .рф): Umlaut- und kyrillische Adressen werden in Punycode gespeichert (Prüfung 7)
+const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/;
+const puny = (host) => { if (/^[a-z0-9.-]*$/.test(host)) return host; try { return new URL(`https://${host}/`).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } };
 export const MAX_HOSTS = 50;
 const SUFFIX = /^(?:co|com|org|net|ac|gov|edu|gv|or)\.[a-z]{2}$/;
 // Sammeldienste mit vielen fremden Autoren: als Ganzes nie «immer vertrauen»
 const SHARED = ["github.io", "blogspot.com", "wordpress.com", "medium.com", "substack.com", "youtube.com", "facebook.com", "x.com", "twitter.com", "linkedin.com", "tiktok.com", "telegram.org", "t.me"];
 // Eigene Liste aus einem Textfeld: eine Adresse pro Zeile (auch mit Komma oder Leerzeichen getrennt, mit https:// oder Pfad). Nur gültige Hostnamen, ohne «www.».
-export function parseHosts(text) {
-  const out = [];
+export function parseHosts(text) { return readHosts(text).hosts; }
+// Wie parseHosts, dazu die Zeilen, die keine gültige Adresse sind (rejected): die Einstellungen nennen sie, statt sie still zu verwerfen.
+export function readHosts(text) {
+  const out = [], rejected = [];
   for (const raw of (Array.isArray(text) ? text.join("\n") : String(text ?? "")).slice(0, 8000).split(/[\s,;]+/)) {
-    const host = raw.toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/+/, "").replace(/^[^@/]*@/, "").split(/[/?#:]/)[0].replace(/^www\./, "").replace(/\.+$/, "");
-    if (HOST.test(host) && !SUFFIX.test(host) && !out.includes(host)) out.push(host); // «co.uk» allein träfe jede Seite des Landes
+    if (!raw) continue;
+    const host = puny(raw.toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/+/, "").replace(/^[^@/]*@/, "").split(/[/?#:]/)[0].replace(/^www\./, "").replace(/\.+$/, "")).replace(/^www\./, "");
+    if (!HOST.test(host) || SUFFIX.test(host)) { if (rejected.length < 10 && !rejected.includes(raw.slice(0, 80))) rejected.push(raw.slice(0, 80)); continue; } // «co.uk» allein träfe jede Seite des Landes
+    if (!out.includes(host)) out.push(host);
     if (out.length >= MAX_HOSTS) break;
   }
-  return out;
+  return { hosts: out, rejected };
 }
 
 const under = (host, list) => list.some((b) => host === b || host.endsWith(`.${b}`));
 const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } };
-let own = { block: [], trust: [] };
+let own = { block: [], trust: [] }, device = { block: [], trust: [] };
+// Bestätigte Listen je Gerät (Prüfung 7, Sicherheit): in settings/main kann auch ein fehlgeleiteter Task schreiben. Wie bei der Task-ID gilt darum nur,
+// was auf diesem Gerät eingetragen oder bestätigt wurde. Weicht die Datenbank ab: «Immer vertrauen» = nur was beide nennen (Schnittmenge),
+// «Nie verwenden» = was eine von beiden nennt (Vereinigung); Sperren aus einer Sicherung (hold) gelten erst nach «Übernehmen».
+// Ohne Merkliste auf dem Gerät (erster Start, kein localStorage) gilt der Stand der Datenbank und wird gemerkt.
+const LIST_KEY = "wandtafel.sourceLists";
+let memory = null, pending = null;
+export function setListStorage(storage) { memory = storage && typeof storage.getItem === "function" ? storage : null; pending = null; }
+const remembered = () => { if (!memory) return null;
+  try { const v = JSON.parse(memory.getItem(LIST_KEY) ?? "null"); return v && typeof v === "object" && !Array.isArray(v) ? { trust: parseHosts(v.trust), block: parseHosts(v.block), hold: parseHosts(v.hold) } : null; } catch { return null; } };
+const remember = (v) => { try { memory?.setItem(LIST_KEY, JSON.stringify(v)); return true; } catch { return false; } };
+const usable = (trust, block) => trust.filter((h) => !under(h, block) && !under(h, PROPAGANDA) && !SHARED.includes(h));
 // Die eigenen Listen gelten für die ganze App (gesetzt, sobald die Einstellungen gelesen oder gespeichert sind). Steht eine Adresse in beiden, gilt «Nie verwenden».
-export function setOwnLists(settings) {
-  const block = parseHosts(settings?.blockHosts);
-  own = { block, trust: parseHosts(settings?.trustHosts).filter((h) => !under(h, block) && !under(h, PROPAGANDA) && !SHARED.includes(h)) };
+// confirm: die Listen wurden eben auf diesem Gerät eingetragen oder mit «Übernehmen» bestätigt.
+export function setOwnLists(settings, { confirm = false } = {}) {
+  const block = parseHosts(settings?.blockHosts), trust = parseHosts(settings?.trustHosts);
+  // confirm: true = beide Listen, sonst die genannten ("trust", "block"): nur was hier geändert wurde, gilt als bestätigt (Nachprüfung 7)
+  const keys = confirm === true ? ["trust", "block"] : Array.isArray(confirm) ? confirm : [];
+  let mem = remembered();
+  pending = null;
+  if (!memory || !mem) { if (memory) remember({ trust, block, hold: [] }); device = { trust, block }; own = { block, trust: usable(trust, block) }; return own; }
+  if (keys.length) { mem = { trust: keys.includes("trust") ? trust : mem.trust, block: keys.includes("block") ? block : mem.block, hold: keys.includes("block") ? [] : mem.hold }; remember(mem); }
+  const hold = mem.hold.filter((h) => block.includes(h) && !mem.block.includes(h));
+  // Die Merkliste folgt nur der sicheren Richtung: was die Datenbank nicht mehr vertraut, vertraut auch dieses Gerät nicht mehr; was sie neu sperrt, bleibt hier gesperrt.
+  const keep = mem.trust.filter((h) => trust.includes(h)), all = [...new Set([...mem.block, ...block.filter((h) => !hold.includes(h))])].slice(0, MAX_HOSTS);
+  if (keep.length !== mem.trust.length || all.length !== mem.block.length || hold.length !== mem.hold.length) remember({ trust: keep, block: all, hold });
+  const diff = { trustNew: trust.filter((h) => !keep.includes(h)), blockGone: all.filter((h) => !block.includes(h)), blockHeld: hold };
+  if (Object.values(diff).some((l) => l.length)) pending = diff;
+  device = { trust: keep, block: all };
+  own = { block: all, trust: usable(keep, all) };
   return own;
 }
+// Was die Datenbank anders nennt als dieses Gerät (null: nichts). trustNew und blockHeld gelten noch nicht, blockGone bleibt gesperrt.
+export const pendingLists = () => (pending ? Object.fromEntries(Object.entries(pending).map(([k, v]) => [k, [...v]])) : null);
+// Die auf diesem Gerät gültigen Listen, wie die Einstellungen sie zeigen (auch Einträge, die nie gelten): ohne unbestätigte fremde Einträge, mit den eigenen Sperren.
+export const deviceLists = () => ({ trustHosts: device.trust.join("\n"), blockHosts: device.block.join("\n") });
+// Sperren aus einer eingelesenen Sicherung: gelten erst nach «Übernehmen» (nur wo es eine Merkliste gibt).
+export function holdBlocks(hosts) { const mem = remembered(); if (!mem) return; remember({ ...mem, hold: [...new Set([...mem.hold, ...parseHosts(hosts).filter((h) => !mem.block.includes(h))])].slice(0, MAX_HOSTS) }); }
+// Einträge in «Immer vertrauen», die nie gelten: feste Sperrliste, Sammeldienst oder zugleich in «Nie verwenden».
+export const uselessTrust = (trustText, blockText) => { const block = parseHosts(blockText); return parseHosts(trustText).filter((h) => under(h, block) || under(h, PROPAGANDA) || SHARED.includes(h)); };
+// Eine Prüfung ohne die eigene Sperrliste (beim Einlesen und Speichern: eine eigene Sperre soll umkehrbar bleiben und nichts dauerhaft herabstufen).
+export function withoutOwnBlock(fn) { const kept = own; own = { ...own, block: [] }; try { return fn(); } finally { own = kept; } }
 export const ownLists = () => ({ block: [...own.block], trust: [...own.trust] });
 export const propagandaHost = (host) => under(String(host ?? ""), PROPAGANDA);
+export const shortenerHost = (host) => SHORTENERS.includes(String(host ?? "").replace(/^www\./, ""));
 export const ownBlockedHost = (host) => under(String(host ?? ""), own.block);
 export const trustedUrl = (url) => { const h = hostOf(url); return !!h && under(h, own.trust); };
 // Warum eine gesperrte Adresse nicht zählt: "own" (eigene Liste), "propaganda" (feste Liste), sonst "forum" (Mitmach-Lexikon, Forum, Frage-Antwort-Seite).
@@ -52,8 +97,26 @@ export const BLOCK_TEXT = { own: "kein Beleg: deine Sperrliste", propaganda: "ke
 
 // Herausgeber einer Adresse, grob: die letzten zwei Namensteile (drei bei «co.uk», «com.au» usw.). Zwei Seiten desselben Herausgebers sind nicht unabhängig.
 const SECOND = ["co", "com", "org", "net", "ac", "gov", "edu", "gv", "or"];
+// Archiv-, Lese- und Übersetzerkopie: die getragene Adresse ("" = keine). Dieselbe Seite unter zwei Adressen ist ein Beleg, nicht zwei (Prüfung 7).
+const COPY_PATH = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "smry.ai"];
+function carriedUrl(url) {
+  const host = hostOf(url).replace(/^www\./, ""); let raw = String(url ?? ""); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ }
+  const tail = raw.replace(/^https?:\/\/[^/?#]*/i, ""), abs = (v) => (v ? (/^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, "")}`) : "");
+  if (host === "web.archive.org" || host === "archive.org") return abs(/^\/web\/[^/]*\/(.+)$/i.exec(tail)?.[1]);
+  if (/^archive\.(ph|is|today|li|vn|fo|md)$/.test(host)) return abs(/(https?:\/\/\S+)$/i.exec(tail)?.[1] ?? /^\/(?:[^/]+\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?)$/i.exec(tail)?.[1]);
+  if (COPY_PATH.includes(host)) return abs(/^\/(?:proxy\/?\?[^#]*?url=)?(https?:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?)$/i.exec(tail)?.[1]);
+  if (host === "webcache.googleusercontent.com") return abs(/[?&]q=cache:(?:[^:/]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
+  if (/^translate\.google\.[a-z.]+$/.test(host)) return abs(/[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
+  if (/^google\.[a-z.]+$/.test(host)) return abs(/^\/amp\/s\/([^\s?#]+)/i.exec(tail)?.[1]);
+  for (const end of [".translate.goog", ".cdn.ampproject.org"]) if (host.endsWith(end)) return abs(host.slice(0, -end.length).replace(/--/g, "\u0000").replace(/-/g, ".").replace(/\u0000/g, "-"));
+  return "";
+}
+// Kopien lösen sich beliebig tief zur getragenen Seite auf; nach MAX_COPY Hüllen gilt die Adresse als keine Seite ("": kein Beleg) statt als eigene Seite (Nachprüfung 7).
+const MAX_COPY = 8;
 export function siteOf(url) {
-  const parts = hostOf(url).replace(/^www\./, "").split(".").filter(Boolean);
+  let u = url;
+  for (let n = 0; ; n++) { const inner = carriedUrl(u); if (!inner || !hostOf(inner)) break; if (n >= MAX_COPY) return ""; u = inner; }
+  const parts = hostOf(u).replace(/^www\./, "").split(".").filter(Boolean);
   if (parts.length <= 2) return parts.join(".");
   return parts.slice(parts[parts.length - 1].length === 2 && SECOND.includes(parts[parts.length - 2]) ? -3 : -2).join(".");
 }
@@ -70,8 +133,9 @@ export function stepLevels(sources, counted, { contested = false } = {}) {
   });
 }
 
-// Ampel je Quelle: "high" (Hersteller, Wissenschaft, eigene Vertrauensliste), "mid" (Fachblog, Redaktion, ohne Angabe), "none" (zählt nicht als Beleg).
-export const sourceLevel = (s) => (s?.blocked ? "none" : s?.kind === "vendor" || s?.kind === "science" || trustedUrl(s?.url) ? "high" : "mid");
+// Ampel je Quelle: "high" (Hersteller, Wissenschaft), "mid" (Fachblog, Redaktion, ohne Angabe), "none" (zählt nicht als Beleg).
+// Die eigene Vertrauensliste zählt «wie ein renommierter Fachblog», also "mid" mit dem Zusatz «deine Vertrauensliste» (Prüfung 7: vorher "high").
+export const sourceLevel = (s) => (s?.blocked ? "none" : s?.kind === "vendor" || s?.kind === "science" ? "high" : "mid");
 export const LEVEL_TEXT = { high: "Glaubwürdigkeit hoch", mid: "Glaubwürdigkeit mittel", none: "zählt nicht als Beleg" };
 
 // Protokoll der ausgeschlossenen Quellen: fremder Text aus dem Task, bereinigt. Höchstens 20 Einträge; der Grund ist eine feste Kennung.

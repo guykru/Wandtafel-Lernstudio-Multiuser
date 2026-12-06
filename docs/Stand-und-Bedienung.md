@@ -7,7 +7,7 @@ Stand: 5.12.2026 (zuletzt: dritte Prüfung vom 5.12.2026, PR 157). Dieses Dokume
 - App: https://claude.ai/artifact/8r9jTsWE4CfuoVmUGti6tE
 - Quellcode: GitHub `guykru/Wandtafel-Lernstudio` (privat), Branch `main`, mit `README.md` und `EINRICHTUNG.md`
 - Design-Varianten (Lektion): https://claude.ai/artifact/PVPQni2e1YvvGmvEbu7FXz
-- Mockups Kopfbereich der Landkarte (A, B, C; gebaut sind A «Ausführlich» und C «Kompakt»): https://claude.ai/artifact/Ei5DJapJCq9MvsgnA81YuK
+- Mockups Kopfbereich der Wandtafel (A, B, C; gebaut sind A «Ausführlich» und C «Kompakt»): https://claude.ai/artifact/Ei5DJapJCq9MvsgnA81YuK
 - Mockups Animationen in Lektionen (sechs Arten und Einstellungen): https://claude.ai/artifact/Gx3ok2HjxUqYnWXQeF5SwF
 - Mockups Lernpfade, Rückblick, Tipps (A, B, C; gebaut ist A): https://claude.ai/artifact/P7KQ3TXqaxyeqdcEVRq31z
 - Mockups Liste «Nach Thema» (A, B; gebaut ist A): https://claude.ai/artifact/B6sZedFue7dc3QiAnALE8X
@@ -21,7 +21,7 @@ Stand: 5.12.2026 (zuletzt: dritte Prüfung vom 5.12.2026, PR 157). Dieses Dokume
 | Modus | Was er tut |
 |---|---|
 | Entdecken (Standard) | Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern. Keine Lernhilfen. |
-| Lernen | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Landkarte zeigt, was fällig ist. Der Lernbegleiter ist bei Fragen eingeschaltet. Dazu die fünf Lernhilfen (siehe unten). |
+| Lernen | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Wandtafel zeigt, was fällig ist. Der Lernbegleiter ist bei Fragen eingeschaltet. Dazu die fünf Lernhilfen (siehe unten). |
 
 Karteikarten (seit PR 135): Beim Durchblättern sind «Zurück» auf der ersten und «Weiter» auf der letzten Karte gesperrt. Beim Wiederholen sagt eine Zeile nach «Gewusst», wann die Karte wiederkommt. In der Fünf-Minuten-Runde bringt «Nochmals» die Karte in derselben Runde wieder.
 
@@ -33,22 +33,22 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 
 - Links das Logo der App (Holzrahmen, grüne Tafel, «W» in Kreide) und der Titel. Dasselbe Logo ist als Seitensymbol hinterlegt und steht im Dock der Mac-App. Das Symbol im Browser-Tab von claude.ai kann die App nicht ersetzen.
 - Rechts neben dem Umschalter der Modi: Symbol-Knopf **«Ganzer Bildschirm»** (Browser-Vollbild, gilt in jeder Ansicht). Er fehlt, wenn das Fenster kein Browser-Vollbild erlaubt.
-- **Cmd+K / Ctrl+K** (seit PR 166 auch mit Aktionen wie «Vergleichen mit …», «Gesamtbild zeigen», «Modus Lernen» und zuletzt «Neue Lektion zu «…»», das nur einträgt): Auf der Landkarte springt es ins Suchfeld. In den anderen Ansichten öffnet es das schwebende Suchfenster (Pfeiltasten wählen, Enter öffnet, Escape schliesst; solange es offen ist, gehören alle Tasten ihm). Auf dem Mac bleibt Ctrl+K in Textfeldern beim System. Einen Knopf «Suchen» gibt es seit 30.11.2026 nicht mehr.
-- **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht die Anleitung «So funktioniert die App» ein, seit 30.11.2026 in sechs Abschnitten zum Aufklappen: Lektion erstellen, In der Lektion, Landkarte, Entdecken und Lernen, Einstellungen und Sicherung, Tastenkürzel. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
+- **Cmd+K / Ctrl+K** (seit PR 166 auch mit Aktionen wie «Vergleichen mit …», «Gesamtbild zeigen», «Modus Lernen» und zuletzt «Neue Lektion zu «…»», das nur einträgt): Auf der Wandtafel springt es ins Suchfeld. In den anderen Ansichten öffnet es das schwebende Suchfenster (Pfeiltasten wählen, Enter öffnet, Escape schliesst; solange es offen ist, gehören alle Tasten ihm). Auf dem Mac bleibt Ctrl+K in Textfeldern beim System. Einen Knopf «Suchen» gibt es seit 30.11.2026 nicht mehr.
+- **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht die Anleitung «So funktioniert die App» ein, seit 30.11.2026 in sechs Abschnitten zum Aufklappen: Lektion erstellen, In der Lektion, Wandtafel, Entdecken und Lernen, Einstellungen und Sicherung, Tastenkürzel. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
 - Darunter können schliessbare Hinweise stehen (z. B. das Ergebnis eines Einlesens, wenn du die Einstellungen inzwischen verlassen hast).
 
 ## Ansichten
 
 | Ansicht | Inhalt |
 |---|---|
-| Landkarte | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Landkarte: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
-| Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Landkarte (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
+| Wandtafel | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Wandtafel: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
+| Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Wandtafel (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
 | Karteikarten | Modus Entdecken: durchblättern. Modus Lernen: fällige Karten wiederholen, darunter alle Karten und die schwierigen Karten (die Liste zieht nach jeder Bewertung nach). «Karten bearbeiten» für eigene Karten |
-| Einstellungen | Seit 2.12.2026 sechs Kästen in zwei Spalten, mit Sprungmarken oben in derselben Reihenfolge. Links: Aussehen (Design, Textgrösse, Kopf der Wandtafel, Sprache, Ruhige Darstellung; Animationen einzeln zugeklappt), Neue Lektionen (seit 6.12.2026 «Neue Lektion zu einem Thema»: Schnell oder Gründlich, Vorwissen, Interessen, seit 6.12.2026 Knopf «Fragebogen ausfüllen», Länge, Sprache), Recherche-Task (Task-ID, «Nur von Hand» oder «Automatisch», Warteschlange, «Jetzt abarbeiten»). Rechts: Lernen (Modus, Version; Lernhilfen zugeklappt), Stimme und Wiedergabe. Darunter über die ganze Breite: Daten und Technik («Alle Lektionen erneuern» mit «Wozu?», Sicherung, «App aktualisieren», «Verbrauch dieser App», Zustand des Fensters und Protokolle zugeklappt). Auf schmalen Fenstern eine Spalte in derselben Reihenfolge. Jede Änderung wird sofort gespeichert; «Gespeichert» steht oben |
+| Einstellungen | Sieben Kästen in zwei Spalten (seit 2.12.2026 sechs, seit PR 188 dazu «Quellen der Recherche»), mit Sprungmarken oben in derselben Reihenfolge. Links: Aussehen (Design, Textgrösse, Kopf der Wandtafel, Sprache, Ruhige Darstellung; Animationen einzeln zugeklappt), Neue Lektionen (seit 6.12.2026 «Neue Lektion zu einem Thema»: Schnell oder Gründlich, Vorwissen, Interessen, seit 6.12.2026 Knopf «Fragebogen ausfüllen», Länge, Sprache), Recherche-Task (Task-ID, «Nur von Hand» oder «Automatisch», Warteschlange, «Jetzt abarbeiten»), Quellen der Recherche («Immer vertrauen», «Nie verwenden», feste Sperrliste zum Aufklappen). Rechts: Lernen (Modus, Version; Lernhilfen zugeklappt), Stimme und Wiedergabe. Darunter über die ganze Breite: Daten und Technik («Alle Lektionen erneuern» mit «Wozu?», Sicherung, «App aktualisieren», «Verbrauch dieser App», Zustand des Fensters und Protokolle zugeklappt). Auf schmalen Fenstern eine Spalte in derselben Reihenfolge. Jede Änderung wird sofort gespeichert; «Gespeichert» steht oben |
 
-### Landkarte: Kopfbereich
+### Wandtafel: Kopfbereich
 
-Umschalten unter Einstellungen → «Aussehen» → «Kopfbereich der Landkarte».
+Umschalten unter Einstellungen → «Aussehen» → «Kopfbereich der Wandtafel».
 
 | Fassung | Aufbau |
 |---|---|
@@ -62,10 +62,10 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Eine Website-Adresse allein im Themenfeld gilt als Website (wie im Feld «Website»).
 - Nur eine Quelle auf einmal: Bilder, Website, Text und PDF lassen sich nicht mischen; die App sagt das, statt eine Quelle still zu übergehen.
 - Gibt es zum Thema schon eine Lektion, fragt die App: «Vorhandene öffnen» oder «Trotzdem neu erzeugen».
-- Text aus einem PDF oder aus dem Textfeld ist auf 600'000 Zeichen begrenzt (rund 300 Seiten).
+- Text aus einem PDF oder aus dem Textfeld ist auf 240'000 Zeichen begrenzt (rund 120 Seiten).
 - **PDF:** Die PDF-Bibliothek (pdf.js 3.11.174) liegt seit 3.12.2026 als eigene Datei in `vendor/pdfjs/` und wird mit Prüfsumme geladen, ohne fremden Host (PR 98). Lädt sie nicht, sagt die Meldung «Die PDF-Bibliothek konnte nicht geladen werden. Lade die Seite neu und versuch es nochmals.».
 
-### Landkarte: Suchfeld
+### Wandtafel: Suchfeld
 
 - **Seit 30.11.2026:** Im Inhalt zählt ein Treffer nur am Wortanfang («az» findet «Azure», nicht «Kapazität»), ab 5 Zeichen auch mitten im Wort. Der Inhalt wird erst ab 3 Zeichen durchsucht; Titel gelten ab dem ersten (ebenfalls am Wortanfang). Vorschläge: Titel zuerst, darunter unter «Im Inhalt» höchstens drei gedämpft, die Fundstelle markiert – auch in der Schnellsuche (Cmd+K). Die Liste unter der Karte ist zugeklappt («Im Inhalt gefunden: n Lektionen»).
 
@@ -73,7 +73,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Pfeiltasten wählen, Enter öffnet die gewählte Lektion (bei einem Treffer im Inhalt beim passenden Schritt), Escape schliesst die Liste und lässt den Text stehen.
 - Wie bisher hebt die Suche die Treffer auf der Karte hervor und listet darunter alle Treffer im Inhalt.
 
-### Landkarte: Karte und «Als Liste»
+### Wandtafel: Karte und «Als Liste»
 
 - Wird die Karte neu gezeichnet, bleibt der Tastaturfokus auf derselben Lektion.
 - Standard der Liste ist die Sortierung **«Nach Thema»**: Hauptthema, darunter eingerückt die Unterthemen, beliebig tief. Die Zuordnung ist dieselbe wie auf der Karte. Eine vor dieser Neuerung gespeicherte Sortierung gilt nicht mehr; eine danach gewählte bleibt.
@@ -89,7 +89,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 
 - **Fragebogen «Was du schon kannst» (seit 6.12.2026):** Einladung in der Zeile «Heute» mit «Fragebogen starten», «Später» (bis zum nächsten Start) und «Nicht mehr fragen». Fünf Fragen (Rolle, Gebiete, wie gut, Hobbies, Art der Erklärung), jede überspringbar; danach eine Zusammenfassung, die du ändern kannst: «In Einstellungen übernehmen», «Zum Bisherigen ergänzen» oder «Verwerfen». Gespeichert wird nur dort. Jederzeit über Einstellungen → Neue Lektionen → «Fragebogen ausfüllen».
 
-### Landkarte: unterer Teil (seit 30.11.2026, Mockup A)
+### Wandtafel: unterer Teil (seit 30.11.2026, Mockup A)
 
 | Teil | Aufbau |
 |---|---|
@@ -99,7 +99,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 
 Nicht gezeigt werden Lernzeit, «Tage in Folge» und Wochenpunkte: Die App speichert je Lektion nur den letzten Besuch, keine Tagesaktivität. Das käme erst mit einer Aufzeichnung der Aktivität.
 
-### Landkarte: Lektionen löschen
+### Wandtafel: Lektionen löschen
 
 **Eine einzelne Lektion direkt löschen (seit 30.11.2026, ohne Löschmodus):**
 
@@ -210,7 +210,7 @@ Jede ist unter Einstellungen → «Lernen» einzeln abschaltbar.
 | Fehlersuche üben | Lektion, Reiter «Üben» | Zeigt ein Symptom aus «In der Praxis»; Ursache und Behebung erscheinen nach «Auflösen». Ohne Aufruf von Claude |
 | Erklär es selbst | Lektion, Reiter «Üben» | Du schreibst zwei, drei Sätze; Claude nennt, was stimmt, was fehlt und was nicht stimmt. Ein kurzer Aufruf |
 | Multiple Choice | Lektion, Reiter «Üben» | Auswahlfragen mit vier Antworten und kurzer Begründung. Claude schreibt sie beim ersten Aufklappen einmal, danach kommen sie aus dem Speicher |
-| Gemischte Wiederholung | Landkarte, Zeile «Heute» | Ab zwei Lektionen mit fälligen Karten: alle fälligen Karten bunt gemischt |
+| Gemischte Wiederholung | Wandtafel, Zeile «Heute» | Ab zwei Lektionen mit fälligen Karten: alle fälligen Karten bunt gemischt |
 | Schwierige Karten | Karteikarten | Karten, die mindestens zweimal nicht gewusst wurden, mit Sprung zum passenden Schritt. Die Liste zieht nach jeder Bewertung nach und bleibt dabei aufgeklappt |
 
 ### Multiple Choice im Detail
@@ -227,14 +227,14 @@ Jede ist unter Einstellungen → «Lernen» einzeln abschaltbar.
 |---|---|---|
 | Notizen | Unter einer Antwort «Als Notiz speichern» | Bleiben bei einer neuen Fassung der Lektion, stehen auf dem Spickzettel, höchstens 40 pro Lektion |
 | Eigene Karten | Karteikarten → «Karten bearbeiten» | Eigene Karte schreiben, Karte der Lektion ändern oder ausblenden. Beim Bearbeiten mehrzeilige Felder (Zeilenumbrüche bleiben); Löschen braucht einen zweiten, eigenen Klick |
-| Suche im Inhalt | Suchfeld auf der Landkarte | Findet Text in Schritten, Befehlen, Begriffen, Karten, «In der Praxis» und Notizen |
-| Wochenrückblick | Landkarte → «Letzte 7 Tage» | Zahlen zu geöffneten und abgeschlossenen Lektionen, im Modus Lernen auch zu den Karten |
+| Suche im Inhalt | Suchfeld auf der Wandtafel | Findet Text in Schritten, Befehlen, Begriffen, Karten, «In der Praxis» und Notizen |
+| Wochenrückblick | Wandtafel → «Letzte 7 Tage» | Zahlen zu geöffneten und abgeschlossenen Lektionen, im Modus Lernen auch zu den Karten |
 
 Notizen, eigene Karten, ausgeblendete Karten und die Auswahlfragen liegen in der Sammlung `extras`, getrennt von der Lektion.
 
 ## Neue Lektion: sofort starten (seit 30.11.2026)
 
-Gilt für neue Lektionen aus der Eingabe der Landkarte (Thema oder eingefügter Text).
+Gilt für neue Lektionen aus der Eingabe der Wandtafel (Thema oder eingefügter Text). Ausnahme seit 6.12.2026 (PR 193): Steht in den Einstellungen «Neue Lektion zu einem Thema» auf «Gründlich», geht ein reines Thema als Auftrag an den Recherche-Task und die Lektion erscheint erst nach einigen Minuten; ohne eingetragenen Recherche-Task entsteht die Schnellversion mit einem Hinweis. Bilder, eigener Text und PDF entstehen wie bisher.
 
 | Was | Wie |
 |---|---|
@@ -267,6 +267,7 @@ Seit 30.11.2026 prüft jede neu erzeugte Lektion (Schnellversion und geplanter T
 - **Ein Auftrag pro Lauf (seit 4.12.2026, PR 123):** Jeder Lauf des Tasks erledigt genau einen Auftrag: zuerst einen mit Vorrang (den jüngsten), sonst den ältesten. Andere wartende Aufträge bleiben liegen, bis du «Jetzt abarbeiten» drückst; bei «Automatisch» erledigt jeder geplante Lauf einen Auftrag.
 - Der Task legt zuerst eine Belegliste an (jede Kernaussage mit Quelle, Kern und Voraussetzungen zweifach) und recherchiert mit Richtwerten (seit PR 140: normal 8 Suchen und 10 Seiten, lang 12/15, Prüfen 2 Seiten je Produkt bzw. Suchbegriff, höchstens 12 Seiten und 8 Suchen). Er sucht weiter, bis zum Anderthalbfachen, wenn für eine Kernaussage, «Aktuelle Probleme» oder «In der Praxis» noch ein Beleg fehlt.
 - **Schutz vor Propaganda (seit 6.12.2026, PR 188):** Die Recherche lässt Propaganda, Desinformation, Kampagnen und Werbung als Bericht weg. Unter «Quellen» zeigt eine Ampel je Schritt «belegt» (zwei unabhängige Quellen oder die Primärquelle), «unsicher» (nur eine Quelle) oder «nicht belegt», vor jeder Quelle steht ein Punkt für die Glaubwürdigkeit, und «N Quellen ausgeschlossen» nennt, was die Recherche weggelassen hat und warum. Einstellungen → «Quellen der Recherche»: eigene Listen «Immer vertrauen» und «Nie verwenden», darunter die feste Sperrliste zum Nachlesen.
+- **Quellenlisten je Gerät bestätigen (seit 7.12.2026, PR 194):** «Immer vertrauen» und «Nie verwenden» gelten auf einem Gerät erst, wenn sie dort bestätigt sind. Kommt eine Änderung von einem anderen Gerät oder aus einer Sicherung, zeigen die Einstellungen unter «Quellen der Recherche» einen Hinweis mit «Übernehmen». Bis dahin gilt für «Immer vertrauen» nur, was beide Stände nennen, und für «Nie verwenden» alles aus beiden. Einträge von «Immer vertrauen» zeigen «Glaubwürdigkeit mittel · deine Vertrauensliste»; was nicht gilt (fest gesperrt, Sammeldienst), steht unter dem Feld. Kurzlinks und Archivkopien zählen nie als eigener Beleg.
 - **Quellen mit Belegen (seit 4.12.2026, PR 140):** Aufgeklappt zeigt die Quellenliste oben «N von M Schritten belegt» mit Balken (Bild- und Abzweigungsschritte zählen nicht) und unter jeder Quelle, was sie belegt («belegt Schritt 2, 5 · Probleme»). Bei Cloud-Themen steht an einer Quelle älter als 12 Monate «älter als 12 Monate». Ältere Lektionen ohne diese Angabe zeigen die Liste wie bisher.
 - Voraussetzung: Die ID des geplanten Tasks steht unter Einstellungen → «Recherche-Task», und das Fenster kann den Connector «Claude Code Remote» erreichen.
 - **Abgeschaltet seit 4.12.2026 (PR 127, Abnahme nicht bestanden):** «Aktualisieren» schreibt wieder ganz neu; die folgende Änderungsprüfung ist bis zu einer bestandenen Abnahme aus. «Auf Stand bringen» findet darum keine Lektion zum Prüfen.
@@ -310,7 +311,7 @@ Einstellungen → «Daten und Technik» → «Verbrauch dieser App». Tabelle je
 
 - **Wo die Lektionen liegen:** in der Datenbank des Artifacts auf claude.ai, nicht auf GitHub. Das Repository enthält nur den Code (und Testdaten). Wer die App aus dem Repository einrichtet (EINRICHTUNG.md), beginnt mit einer leeren eigenen Datenbank. Lektionen weitergeben geht nur über eine Sicherungsdatei, die die andere Person in ihrer Kopie einliest; dabei kommen auch Fortschritt und Einstellungen mit.
 
-- Enthält Lektionen, eigene Bilder (bis 100 MB zusammen), Notizen, eigene Karten, Auswahlfragen, Landkarte, Fortschritt samt Kartenstand, offene Warteschlange, Tipps und Einstellungen.
+- Enthält Lektionen, eigene Bilder (bis 80 MB zusammen), Notizen, eigene Karten, Auswahlfragen, Wandtafel, Fortschritt samt Kartenstand, offene Warteschlange, Tipps und Einstellungen.
 - **Einlesen:** Gibt es Lektionen aus der Datei schon, fragt die App zuerst. Inhalt und Fortschritt dieser Lektionen werden ersetzt. Notizen, eigene Karten und Auswahlfragen bleiben und werden ergänzt. Unsinnig grosse Kartenpositionen werden begrenzt.
 - Verlässt du die Einstellungen, bevor das Einlesen fertig ist, erscheint das Ergebnis als schliessbarer Hinweis über der Ansicht.
 - Fehlende Bilder werden neu hochgeladen; dieselbe Sicherung ein zweites Mal einzulesen lädt sie nicht doppelt hoch.

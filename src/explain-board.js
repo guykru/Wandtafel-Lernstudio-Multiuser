@@ -80,7 +80,7 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     svg = miniBoard(doc, { elements }, tr("Tafel zu deiner Erklärung")); boardBox.replaceChildren(svg); update();
   };
   const finish = async () => {
-    if (dictation?.listening) dictation.stop();
+    if (dictation?.listening && mineNow()) dictation.stop(); // ein fremdes Diktat («Hören», Fragefeld) läuft weiter (Prüfung 7)
     take++; done = true; feedback = null;
     const said = explained(input.value, elements), all = arrows.length ? arrows : elements.filter(named);
     const ok = arrows.length ? arrows.filter((a) => said.has(a.id)).length : [...mentioned(input.value, elements)].length;

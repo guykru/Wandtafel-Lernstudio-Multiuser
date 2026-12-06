@@ -356,8 +356,13 @@ export async function generateQuick(sample, args) {
       progress({ part: ++partNo, of, steps: done + 1 });
       calls++;
       let two, streamed = [];
-      // Ohne Plan kann die Antwort schon geschriebene Schritte wiederholen: dann zählen nur die neuen.
-      const fresh = (got) => { if (outline.length) return got; const seen = new Set(known); return got.filter((st) => { const k = normalizeTitle(String(st?.title ?? "")); if (k && seen.has(k)) return false; seen.add(k); return true; }); };
+      // Die Antwort kann schon geschriebene Schritte wiederholen: dann zählen nur die neuen. Ohne Plan nach Titel; mit Plan, wenn sie wieder bei
+      // Schritt 1 beginnt (alle statt nur «done+1 bis to»): dann fällt der wiederholte Anfang weg. Mehr als der Plan vorsieht, wird nie angehängt (siebte Prüfung).
+      const key = (st) => normalizeTitle(String(st?.title ?? ""));
+      const fresh = (got) => {
+        if (outline.length) { const ok = (t) => normalizeTitle(String(t ?? "")); let k = 0; /* wiederholt: Titel wie der vorhandene Schritt und wie der Plan an dieser Stelle, nicht wie der Plan für den neuen Schritt */ while (k < done && k < got.length && key(got[k]) && key(got[k]) === key(steps[k]) && key(got[k]) === ok(outline[k]) && key(got[k]) !== ok(outline[done + k])) k++; return (k === Math.min(done, got.length) ? got.slice(k) : got).slice(0, outline.length - done); } // auch ein abgebrochener wiederholter Anfang (höchstens done Schritte) fällt weg
+        const seen = new Set(known); return got.filter((st) => { const k = key(st); if (k && seen.has(k)) return false; seen.add(k); return true; });
+      };
       // Ein späterer Teil darf scheitern: was schon da ist, bleibt als unvollständige Lektion erhalten – auch die Schritte, die von diesem Teil schon vollständig ankamen.
       try { two = readPart(await ask(sample, buildLessonPrompt({ ...a, part: { outline, done, to, last: last && !tailP /* der Anhang läuft schon in einem eigenen Aufruf: nicht nochmals verlangen */, digest: digestOf(steps) } }), { onSteps: (n) => progress({ part: partNo, of, steps: done + n }),
         onPartial: (text) => { const p = parsePartial(text); if (p) { streamed = p.steps; draft([...steps.slice(0, done), ...fresh(p.steps)].slice(0, MAX_STEPS), raw, outline); } } })); }
@@ -522,8 +527,8 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   const sendable = images.filter((i) => i.send);
   if (!sendable.length) {
     if (!t) throw { code: "empty", message: "Ein Screenshot ohne Thema muss an Claude gesendet werden." };
-    const { lesson, problems } = await generateQuick(sample, { topic: t, title: t, profile, today, language, clear });
-    return { lesson: validateLesson({ ...lesson, steps: fitSteps(lesson.steps, images.map((i) => emptyImageStep(i.assetId, language))) }).lesson, problems };
+    const { lesson, problems, incomplete, noAppendix } = await generateQuick(sample, { topic: t, title: t, profile, today, language, clear });
+    return { lesson: validateLesson({ ...lesson, steps: fitSteps(lesson.steps, images.map((i) => emptyImageStep(i.assetId, language))) }).lesson, problems, incomplete, noAppendix };
   }
   if (!sample) throw { code: "no_sample", message: "Erzeugen ist hier nicht möglich." };
   let reply;

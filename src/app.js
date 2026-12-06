@@ -270,7 +270,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null));
   const hash = (str) => { let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return (x >>> 0).toString(36) + "." + str.length; };
   const signature = (l) => `${l.status}|${l.asOf}|${hash(canon(l.steps ?? []))}`;
-  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? "", l.changedReason ?? null]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
+  const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? "", l.changedReason ?? null, l.excluded ?? []]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
   const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
@@ -330,8 +330,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let mapView = null;
 
   // ---------- Lektion ----------
-  function stopCurrent() {
-    voiceNotice = null;
+  function stopCurrent(opt) { // keepDictation: Neuaufbau derselben Lektion, «Hören» läuft weiter (ohne Klick liesse es sich nicht neu starten; Prüfung 7)
+    voiceNotice = null; if (opt?.keepDictation === true && state.current?.listening && dictation.active && !dictation.stopping) { state.current.player?.stop(); return; }
     if (state.current?.player) state.current.player.stop(); else voice.stop(); // auch ohne offene Lektion (Karteikarten, gemischte Wiederholung) verstummt die Stimme
     if (dictation.active) dictation.stop(); // auch, während das Mikrofon erst öffnet (Prüfung 6)
     dictTarget = null;
@@ -347,12 +347,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (mine !== opening) return;
     if (!lesson && keep) return false; // keep: die offene Lektion bleibt, der Aufrufer meldet es («Wo bin ich?»)
     if (!lesson) { stopCurrent(); state.current = null; if (win.location.hash === "#lektion") showLesson(); return; } // weg: die laufende verstummt trotzdem
-    stopCurrent();
-    const progress = await safe(() => store.getProgress(id), { seen: [] });
-    if (mine !== opening) return;
-    state.current = { id, lesson, play, flash, ...(Number.isInteger(startAt) ? { startAt, ...(Number.isInteger(startLine) ? { startLine } : {}) } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, lastVisit: progress.lastVisit ?? "", seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
+    if (where() !== from && where() !== "#lektion") return; // während des Ladens zu einer anderen Ansicht gewechselt: dort bleiben, auch state.current (Prüfung 6.12.2026, Prüfung 7)
+    const hears = state.current?.id === id && !!state.current.listening && where() === "#lektion"; stopCurrent({ keepDictation: hears }); // dieselbe Lektion neu geöffnet (Abgleich, Übersetzung): «Hören» bleibt an
+    const [progress, edges] = await Promise.all([safe(() => store.getProgress(id), { seen: [] }), safe(() => store.listEdges(), null)]); if (edges) state.edges = edges; // Verbindungen für «Wo bin ich?», auch nach einer neuen Unterlektion
+    if (mine !== opening || (where() !== from && where() !== "#lektion")) return;
+    state.current = { id, lesson, play, flash, ...(hears && dictation.active ? { listening: true } : {}), ...(Number.isInteger(startAt) ? { startAt, ...(Number.isInteger(startLine) ? { startLine } : {}) } : {}), ...(focusPlay ? { focusPlay } : {}), player: null, note: null, lastVisit: progress.lastVisit ?? "", seen: new Set(progress.seen.filter((i) => i < lesson.steps.length)) };
     remember(id);
-    if (where() !== from && where() !== "#lektion") return; // während des Ladens zu einer anderen Ansicht gewechselt: dort bleiben (Prüfung 6.12.2026)
     if (win.location.hash !== "#lektion") win.location.hash = "#lektion"; else showLesson();
   }
 
@@ -390,7 +390,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     await show(settingsCtx);
   }
 
-  const mapCtx = { translator, voice, languageOf, speechRate, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
+  const mapCtx = { translator, voice, languageOf, speechRate, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, taskTrusted, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
 
   // ---------- Routing ----------
@@ -415,7 +415,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   // ---------- Daten ----------
   // Alles Unabhängige gleichzeitig laden; die Warteschlange einmal lesen und für Prüfen und Aufräumen weitergeben.
-  const [queue0, loaded, tips0, later0, extras0] = await Promise.all([safe(() => store.listQueue(), null), safe(() => store.listLessons(), null), safe(() => store.getTips(), []), safe(() => store.getLater(), []), safe(() => store.listExtras(), {})]); usage.recordQueue(queue0); // vor dem Aufräumen: erledigte Aufträge zählen, bevor sie verschwinden
+  const [queue0, loaded, tips0, later0, extras0, edges0] = await Promise.all([safe(() => store.listQueue(), null), safe(() => store.listLessons(), null), safe(() => store.getTips(), []), safe(() => store.getLater(), []), safe(() => store.listExtras(), {}), safe(() => store.listEdges(), [])]); state.edges = edges0 ?? []; usage.recordQueue(queue0); // vor dem Aufräumen: erledigte Aufträge zählen, bevor sie verschwinden Verbindungen gleich mitladen: «Wo bin ich?» kennt das Thema ohne Besuch der Wandtafel (Prüfung 7).
   const checked = queue0 ? await safe(() => store.applyChecks(queue0), []) : await safe(() => store.applyChecks(), []); // Ergebnisse von Teil-Aktualisierungen übernehmen, bevor erledigte Einträge verschwinden
   state.lessons = (checked?.length ? await safe(() => store.listLessons(), null) : null) ?? loaded ?? [];
   const loadBand = !loaded && !state.lessons.length && store.ready ? bands.appendChild(h("div", { class: "band", role: "alert", text: "Die Lektionen konnten nicht geladen werden. Lade die Seite neu. Solange erscheint die App leer, deine Lektionen sind aber noch da." })) : null;
