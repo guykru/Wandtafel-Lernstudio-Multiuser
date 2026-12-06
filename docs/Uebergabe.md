@@ -23,6 +23,7 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 ## Zu veröffentlichen
 
+- **PR 178 («Wo bin ich?» als Abzeichen in der Kopfzeile, Wunsch Guy). Am 6.12.2026 zusammengeführt und veröffentlicht.** Geänderte App-Dateien: `src/poster-view.js`, `src/lesson-view.js`, `styles.css`, `src/i18n-en.js`.
 - **PR 179 (Fragebogen «Was du schon kannst»). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796582250-7c7a`).** Geänderte App-Dateien: `src/i18n-en.js`, `src/map-view.js`, `src/profile-quiz.js` (neu), `src/profile-quiz-view.js` (neu), `src/quick-open.js`, `src/settings-view.js`, `src/store.js`, `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen. Offen: PR 178 («Wo bin ich?» in der Kopfzeile) wartet auf Guys Ja.
 - **PR 176 (Sprachbefehle, Idee 13). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796581111-a3cf`).** Geänderte App-Dateien: `src/app.js`, `src/i18n-en.js`, `src/keys.js`, `src/lesson-view.js`, `src/settings-view.js`, `src/store.js`, `src/voice-commands.js` (neu), `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen. Nach dem Veröffentlichen im echten Chrome prüfen, ob das Diktat nach Stille ohne Klick weiterhört.
 - **PR 175 («Wo bin ich?»: zugeklappt ein Knopf wie die anderen). Am 6.12.2026 zusammengeführt und veröffentlicht (Version `1796580671-9ae7`).** Nur `styles.css`. Kein neuer Task-Text, keine neuen Berechtigungen.

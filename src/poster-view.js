@@ -51,12 +51,23 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   const lessons = allLessons().map((l) => (l.id === id ? { ...saved, id } : l));
   const { members } = topicMembers(lessons.some((l) => l.id === id) ? lessons : [...lessons, { ...saved, id }], state.edges ?? [], id);
   const poster = buildPoster(members.length ? members : [{ ...saved, id }]);
-  const el = h("details", { class: "where-mini", "data-act": "where" }, h("summary", { text: "Wo bin ich?" }));
-  el.open = store(win, MINI) !== "closed";
-  el.addEventListener("toggle", () => store(win, MINI, el.open ? "open" : "closed"));
-  el.hidden = poster.nodes.length < 3 || !!cur.draft?.zoom; // im Zoom-Entwurf gehört der Schritt nicht zum Thema
+  // Knopf als Abzeichen in der Kopfzeile (Wunsch Guy, 6.12.2026), die Karte oben rechts an der Tafel; «×» klappt sie auch im Vollbild zu
+  const usable = poster.nodes.length >= 3 && !cur.draft?.zoom; // im Zoom-Entwurf gehört der Schritt nicht zum Thema
+  let open = store(win, MINI) !== "closed", last = 0;
+  const button = h("button", { type: "button", class: "pill where-toggle", "data-act": "where", "aria-controls": "where-mini", text: "Wo bin ich?" });
+  const el = h("div", { id: "where-mini", class: "where-mini", role: "group", "aria-label": "Wo bin ich?" },
+    h("button", { type: "button", class: "where-close", "data-act": "where-close", "aria-label": "Wo bin ich? zuklappen", text: "×" }));
   const body = h("div", { class: "where-body" }); el.appendChild(body);
+  const set = (v, focus) => {
+    open = v; store(win, MINI, v ? "open" : "closed");
+    button.setAttribute("aria-expanded", String(v)); button.hidden = !usable; el.hidden = !usable || !v;
+    if (v) show(last); else if (focus && usable) button.focus({ preventScroll: true });
+  };
+  button.addEventListener("click", () => set(!open));
+  el.querySelector(".where-close").addEventListener("click", () => set(false, true));
+  el.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); ev.stopPropagation(); set(false, true); } });
   const show = (i) => {
+    last = i;
     if (el.hidden) return;
     el.setAttribute("data-spot", miniSpot(lesson, i));
     const keys = hereKeys(lesson, i), here = new Set(poster.nodes.filter((n) => keys.has(n.key)).map((n) => n.key));
@@ -71,7 +82,8 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
     const back = had ? body.querySelector(`[data-key="${win.CSS?.escape?.(had) ?? had.replace(/["\\]/g, "")}"]`) : null;
     if (back) { for (const g of body.querySelectorAll(".poster-box")) g.setAttribute("tabindex", g === back ? "0" : "-1"); back.focus({ preventScroll: true }); }
   };
-  return { el, show };
+  button.setAttribute("aria-expanded", String(open)); button.hidden = !usable; el.hidden = !usable || !open;
+  return { el, button, show };
 }
 
 // Erster Schritt dieser Lektion (ohne Bilder und Abzweigungen), auf dem der Kasten steht
