@@ -26,8 +26,7 @@ export function showLesson(ctx) {
   const again = ctx.again ?? (() => showLesson(ctx)); // über die App, damit sie ihren eigenen Zustand mitführt
   const cur = state.current;
   if (!cur) { setFocusMode(false); voice.stop(); /* z. B. Probehören aus den Einstellungen */ view.replaceChildren(h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Wandtafel." }), h("a", { href: "#karte", text: "Zur Wandtafel" }))); return; }
-  const { lesson } = cur;
-  const quick = lesson.status !== "researched";
+  const { lesson } = cur, quick = lesson.status !== "researched";
   const svg = doc.createElementNS(SVG_NS, "svg"); svg.setAttribute("class", "board"); svg.setAttribute("role", "group"); svg.setAttribute("aria-label", translator.text("Tafelbild")); svg.setAttribute("translate", "no");
   const spoken = h("div", { class: "spoken", translate: "no" });
   const demo = h("div", { class: "demo" }); let demoFocus = null; demo.addEventListener("focusin", (ev) => { demoFocus = ev.target; }); // der Schrittwechsel ersetzt die Demo: lag der Fokus darin, geht er auf den Schritttitel (onStep)
