@@ -19,12 +19,15 @@ export const PROPAGANDA = [
 
 const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
 export const MAX_HOSTS = 50;
+const SUFFIX = /^(?:co|com|org|net|ac|gov|edu|gv|or)\.[a-z]{2}$/;
+// Sammeldienste mit vielen fremden Autoren: als Ganzes nie «immer vertrauen»
+const SHARED = ["github.io", "blogspot.com", "wordpress.com", "medium.com", "substack.com", "youtube.com", "facebook.com", "x.com", "twitter.com", "linkedin.com", "tiktok.com", "telegram.org", "t.me"];
 // Eigene Liste aus einem Textfeld: eine Adresse pro Zeile (auch mit Komma oder Leerzeichen getrennt, mit https:// oder Pfad). Nur gültige Hostnamen, ohne «www.».
 export function parseHosts(text) {
   const out = [];
   for (const raw of (Array.isArray(text) ? text.join("\n") : String(text ?? "")).slice(0, 8000).split(/[\s,;]+/)) {
     const host = raw.toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/+/, "").replace(/^[^@/]*@/, "").split(/[/?#:]/)[0].replace(/^www\./, "").replace(/\.+$/, "");
-    if (HOST.test(host) && !out.includes(host)) out.push(host);
+    if (HOST.test(host) && !SUFFIX.test(host) && !out.includes(host)) out.push(host); // «co.uk» allein träfe jede Seite des Landes
     if (out.length >= MAX_HOSTS) break;
   }
   return out;
@@ -36,7 +39,7 @@ let own = { block: [], trust: [] };
 // Die eigenen Listen gelten für die ganze App (gesetzt, sobald die Einstellungen gelesen oder gespeichert sind). Steht eine Adresse in beiden, gilt «Nie verwenden».
 export function setOwnLists(settings) {
   const block = parseHosts(settings?.blockHosts);
-  own = { block, trust: parseHosts(settings?.trustHosts).filter((h) => !under(h, block) && !under(h, PROPAGANDA)) };
+  own = { block, trust: parseHosts(settings?.trustHosts).filter((h) => !under(h, block) && !under(h, PROPAGANDA) && !SHARED.includes(h)) };
   return own;
 }
 export const ownLists = () => ({ block: [...own.block], trust: [...own.trust] });

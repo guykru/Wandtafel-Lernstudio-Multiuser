@@ -211,7 +211,7 @@ export async function showSettings(ctx) {
       patch.taskAutoLeft = [...left.filter((x) => x !== patch.queueTask && x !== oldTask), ...(oldTask ? [oldTask] : [])].slice(-5).join(" ");
     }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
-    state.settings = { ...state.settings, ...patch }; setOwnLists(state.settings); applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+    state.settings = { ...state.settings, ...patch }; if ("trustHosts" in patch || "blockHosts" in patch) setOwnLists(state.settings); /* nur bei einer Änderung hier: sonst brächte ein zweites Fenster alte Listen zurück */ applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
       if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask, back); state.taskBox?.refresh?.(); } else if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt

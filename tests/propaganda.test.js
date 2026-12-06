@@ -187,3 +187,64 @@ test("Prüfung («check»): das Protokoll der Prüfung kommt zum bisherigen der 
   await s.applyChecks();
   assert.equal(db.data.get("lessons/l1").excluded.length, 2);
 });
+
+// ---------- Befunde des unabhängigen Prüfers (6.12.2026) ----------
+test("Prüfer 1: Kopien von Propaganda-Seiten und von Seiten der eigenen Sperrliste zählen nicht (Übersetzer, AMP, EZproxy, Lesedienst)", () => {
+  setOwnLists({ blockHosts: "boese.example" });
+  for (const u of ["https://de-rt-com.translate.goog/x", "https://www-infowars-com.cdn.ampproject.org/c/s/a", "https://rt.com.ezproxy.uni.ch/x", "https://www-rt-com.ezproxy.uni.ch/x",
+    "https://boese-example.translate.goog/a", "https://r.jina.ai/https://boese.example/a", "https://www.boese.example.ezproxy.uni.ch/a"]) assert.equal(blockedSource(u), true, u);
+  reset();
+  assert.equal(blockedSource("https://boese-example.translate.goog/a"), false, "nach dem Freigeben gilt die Kopie wieder");
+  for (const u of ["https://smart.com/a", "https://www.art.com/rt.com-vergleich", "https://example.org/artikel?thema=rt.community"]) assert.equal(blockedSource(u), false, u);
+});
+test("Prüfer 2: die Art einer Quelle bleibt gespeichert, wenn nur die eigene Sperrliste sie sperrt", () => {
+  setOwnLists({ blockHosts: "microsoft.com" });
+  const l = sampleLesson(); l.status = "researched"; l.sourceType = "research"; l.sources = [{ title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { title: "B", url: "https://example.org/b", kind: "expert", supports: [1] }];
+  const v = validateLesson(l).lesson;
+  assert.equal(v.sources[0].blocked, true); assert.equal(v.sources[0].kind, "vendor");
+  assert.doesNotMatch(sourceMeta(v.sources[0], {}), /Hersteller/); assert.equal(sourceLevel(v.sources[0]), "none");
+  reset();
+  const again = validateLesson(v).lesson;
+  assert.equal(again.sources[0].blocked, undefined); assert.equal(again.sources[0].kind, "vendor");
+});
+test("Prüfer 4 und 6: «Immer vertrauen» nimmt weder immer gesperrte Seiten noch Länder-Endungen oder Sammeldienste", async () => {
+  assert.deepEqual(parseHosts("co.uk com.au bbc.co.uk gut.ch"), ["bbc.co.uk", "gut.ch"]);
+  assert.deepEqual(setOwnLists({ trustHosts: "github.io\nblogspot.com\nautor.github.io" }).trust, ["autor.github.io"]);
+  const s = createStore(fakeDb());
+  await s.saveSettings({ ...DEFAULT_SETTINGS, trustHosts: "wikipedia.org\nreddit.com\ngut.ch" });
+  const id = await s.enqueue({ type: "research", topic: "T" });
+  assert.deepEqual((await s.listQueue()).find((x) => x.id === id).trusted, ["gut.ch"]);
+  reset();
+});
+test("Prüfer 5: Website-Lektion und eigene Unterlage zeigen keine Ampel je Schritt", () => {
+  const l = { steps: [{}, {}], sources: [{ url: "https://example.org/a", supports: [1, 2] }] };
+  assert.equal(coverage({ ...l, sourceType: "website" }).levels, undefined);
+  assert.equal(coverage({ ...l, sourceType: "document", sources: [{ ...l.sources[0], check: true }] }).levels, undefined);
+  assert.equal(coverage({ ...l, sourceType: "research" }).levels.length, 2);
+});
+test("Prüfer 7: eine neu gesperrte Adresse gilt in der Quellenliste sofort, ohne die Lektion neu zu laden", () => {
+  const h = mk(makeDom().document), src = [{ title: "A", url: "https://neu-gesperrt.example/a", kind: "vendor", supports: [1] }];
+  assert.ok(sourcesPart(h, src, { steps: [{}], sourceType: "research" }).querySelector("li a"));
+  setOwnLists({ blockHosts: "neu-gesperrt.example" });
+  const box = sourcesPart(h, src, { steps: [{}], sourceType: "research" });
+  assert.equal(box.querySelector("li a"), null); assert.match(text(box), /kein Beleg: deine Sperrliste/);
+  reset();
+});
+test("Prüfer 8: «Nochmals versuchen» schickt die Listen von jetzt", async () => {
+  const db = fakeDb(), s = createStore(db);
+  db.data.set("queue/q1", { id: "q1", type: "research", topic: "T", status: "error", error: "x", trusted: ["alt.ch"], avoid: ["alt.example"] });
+  await s.saveSettings({ ...DEFAULT_SETTINGS, blockHosts: "neu.example" });
+  await s.retryQueue("q1");
+  const q = db.data.get("queue/q1");
+  assert.equal(q.status, "open"); assert.equal(q.trusted, undefined); assert.deepEqual(q.avoid, ["neu.example"]);
+  reset();
+});
+test("Prüfer 9: eine Sicherung hebt keine eigene Sperre auf («Nie verwenden» wird vereinigt), nur gültige Hostnamen kommen an", async () => {
+  const s = createStore(fakeDb());
+  await s.saveSettings({ ...DEFAULT_SETTINGS, blockHosts: "meine.example" });
+  await s.importAll({ app: "wandtafel-lernstudio", lessons: [], settings: { blockHosts: "datei.example\n<script>", trustHosts: "gut.ch\nco.uk\nkein host" } });
+  const got = await s.getSettings();
+  assert.equal(got.blockHosts, "meine.example\ndatei.example"); assert.equal(got.trustHosts, "gut.ch");
+  assert.deepEqual(ownLists().block, ["meine.example", "datei.example"]);
+  reset();
+});

@@ -3,7 +3,7 @@ import { readAnswers } from "./profile-quiz.js";
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
-import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports } from "./schema.js";
+import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
@@ -25,7 +25,7 @@ const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300 };
 // Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
 const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
-const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, { trust, block } = ownLists(); return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
+const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
 export const TEXT_PART = 20000;
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
 // Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
@@ -408,7 +408,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
           if (key === "profileQuiz") { const q = readAnswers(v); next[key] = q ? JSON.stringify(q) : ""; continue; } // Antworten des Fragebogens nur in bekannter Form
           if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set([...(Array.isArray(next.keepLang) ? next.keepLang : []), ...v].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
-          if (key === "trustHosts" || key === "blockHosts") { next[key] = parseHosts(v).join("\n"); continue; } // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
+          if (key === "blockHosts") { next[key] = parseHosts(`${mine.blockHosts ?? ""}\n${v}`).join("\n"); continue; } // «Nie verwenden» wird vereinigt: eine Datei hebt keine eigene Sperre auf
+          if (key === "trustHosts") { next[key] = parseHosts(v).join("\n"); continue; } // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
           next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
         }
         await db.doc("settings/main").set(clone(next));
@@ -757,7 +758,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || st.branch))) throw { code: "own_parts", message: OWN_PARTS };
       }
       const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
-      await db.doc(`queue/${id}`).set({ ...rest, status: "open" });
+      await db.doc(`queue/${id}`).set({ ...withLists(rest), status: "open" }); // mit den Quellenlisten von jetzt
     },
     // Erledigte Einträge bleiben nicht liegen.
     async pruneQueue(queue = null) {

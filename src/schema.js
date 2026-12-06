@@ -1,6 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
-import { propagandaHost, ownBlockedHost, cleanExcluded, stepLevels } from "./source-trust.js";
+import { PROPAGANDA, ownLists, blockKind, propagandaHost, ownBlockedHost, cleanExcluded, stepLevels } from "./source-trust.js";
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
@@ -29,11 +29,16 @@ const MIRROR_LABEL = /(^|[.-])(redlib|libreddit|teddit|wikiless)([.-]|$)/;
 // Eine gesperrte Domain im Hostnamen vor einer fremden Domain («en.wikipedia.org.ezproxy…») oder im Pfad eines Lesedienstes oder Archivs,
 // nach NFKC (Vollbreite-Zeichen) und mit oder ohne https:// davor: gilt als Kopie der gesperrten Seite. Bei anderen Seiten zählt nur eine Adresse im Pfad oder in der Abfrage (carried).
 const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const MENTION = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${BLOCKED_ALL.map(esc).join("|")})(?=$|[^a-z0-9-])`, "i");
+// Alle gesperrten Domains samt Propaganda-Liste und eigener Liste «Nie verwenden»: auch ihre Kopien (Bindestrich-Form, EZproxy, Lesedienst) zählen nicht (Prüfer, 6.12.2026).
+// Die eigene Liste kann sich ändern: die Muster entstehen neu, sobald sie anders ist.
+let known = null;
+const every = () => { const own = ownLists().block, key = own.join(" "); if (known?.key === key) return known;
+  const all = [...BLOCKED_ALL, ...PROPAGANDA, ...own], alt = all.map(esc).join("|");
+  return (known = { key, all, mention: new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${alt})(?=$|[^a-z0-9-])`, "i"), mentionOwn: new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${alt})(?=\\.[a-z0-9])`, "i") }); };
 // Im eigenen Hostnamen zählt nur eine gesperrte Domain vor einer fremden (en.wikipedia.org.ezproxy…); die eigene Domain prüft blockedHost
-const MENTION_OWN = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${BLOCKED_ALL.map(esc).join("|")})(?=\\.[a-z0-9])`, "i");
+// (mentionOwn in every())
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
-const dashed = (host, tail) => host.endsWith(tail) && BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
+const dashed = (host, tail) => host.endsWith(tail) && every().all.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
 // Dazu Propaganda- und Desinformationsseiten (feste Liste) und die eigene Liste «Nie verwenden» (source-trust.js, 6.12.2026)
 const blockedHost = (host) => propagandaHost(host) || ownBlockedHost(host) || [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
 export const blockedSource = (url) => {
@@ -48,10 +53,10 @@ export const blockedSource = (url) => {
         : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] : null; // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
   if (MIRROR_LABEL.test(host)) return true;
-  if (host.split(".").slice(0, -1).some((lbl) => BLOCKED_ALL.some((b) => { const t = b.replace(/\./g, "-"); return lbl === t || lbl.endsWith(`-${t}`); }))) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
+  if (host.split(".").slice(0, -1).some((lbl) => every().all.some((b) => { const t = b.replace(/\./g, "-"); return lbl === t || lbl.endsWith(`-${t}`); }))) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
   const [path, own, ...more] = carried(url, true);
-  if (MENTION_OWN.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
-  if (READERS.includes(host.replace(/^www\./, "")) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host)) if ([path, ...more].some((t) => MENTION.test(t))) return true; // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://
+  if (every().mentionOwn.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
+  if (READERS.includes(host.replace(/^www\./, "")) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host)) if ([path, ...more].some((t) => every().mention.test(t))) return true; // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://
   return carried(url).some(blockedHost);
 };
 // Umleitungen und Lesedienste (google.com/url?q=…, r.jina.ai/https://…, duckduckgo.com/l/?uddg=…, l.facebook.com/l.php?u=…, bing.com/ck/a?u=a1…)
@@ -511,6 +516,7 @@ export function coverage(lesson) {
   const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s]) => isObj(s) && !s.image && !s.branch).map(([, i]) => i);
   const open = counted.filter((i) => !hit.has(i + 1));
   // levels: Ampel je gezähltem Schritt («belegt», «unsicher»: nur eine Quelle, «nicht belegt»), siehe source-trust.js
+  if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel
   return { n: counted.length - open.length, m: counted.length, open, levels: stepLevels(sources.filter((s) => proves(s, lesson)), counted, { contested: lesson?.contested === true }) };
 }
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
@@ -552,7 +558,7 @@ export function validateLesson(raw) {
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
       const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//i.test(s.url) && hostOf(s.url) ? s.url : "" /* auch HTTPS:// (Prüfung 5.12. Abend) */, blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
-      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: !blocked && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
+      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: (!blocked || blockKind(url) === "own") /* eigene Sperrliste: die Art bleibt gespeichert, falls die Adresse wieder freigegeben wird; angezeigt wird sie nicht */ && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
     }),
     usedProfile: r.usedProfile === true,
     // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema, auch die Primärquelle braucht eine zweite, unabhängige

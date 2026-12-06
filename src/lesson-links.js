@@ -1,4 +1,4 @@
-import { coverage, proves, isProof } from "./schema.js";
+import { coverage, proves, isProof, blockedSource } from "./schema.js";
 import { blockKind, BLOCK_TEXT, sourceLevel, LEVEL_TEXT, trustedUrl, REASONS } from "./source-trust.js";
 // Links aus der Recherche: der Hostname steht immer sichtbar neben dem Titel (der Titel allein kann täuschen).
 export function hostOf(url) {
@@ -32,6 +32,8 @@ export function sourceMeta(s, opts) { return sourceParts(s, opts).join(" · "); 
 // mit einem Balken ohne Bewegung und unter jeder Quelle, was sie belegt. Ohne "supports" (ältere Lektionen) bleibt die Liste wie bisher. die Liste erscheint erst beim Aufklappen. Nur https-Adressen werden zu Links.
 // Neben dem Titel: Hostname, Art der Quelle und Datum; bei Cloud-Themen ist eine Quelle älter als 12 Monate markiert.
 export function sourcesPart(h, sources, opts = {}) {
+  // Die eigene Sperrliste gilt sofort, auch für eine schon geöffnete Lektion (bei einer Website-Lektion ist die Seite selbst die Quelle)
+  sources = sources.map((s) => (!s.blocked && s.url && (opts.sourceType !== "website" || s.check === true) && blockedSource(s.url) ? { ...s, blocked: true } : s));
   const n = sources.length;
   if (!n) return null;
   const meta = (s) => { const parts = sourceParts(s, opts); if (!parts.length) return null;
