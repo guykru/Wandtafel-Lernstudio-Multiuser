@@ -1320,17 +1320,28 @@ svg.poster [role="button"]:hover rect { stroke: var(--accent); }
 svg.poster [role="button"]:focus { outline: none; }
 svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-width: 4; }
 .boardwrap { position: relative; }
-.where-mini { position: absolute; top: 8px; right: 8px; width: min(240px, 34%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; overflow: hidden; }
-.where-mini svg.poster { min-width: 0; width: 100%; } /* die Karte ist schmaler als 320 px: das Poster passt sich an statt herauszuragen (Prüfung 6) */
+.where-mini { position: absolute; top: 8px; right: 8px; width: min(270px, 34%); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 2px 8px; font-size: 13px; z-index: 2; overflow: hidden; }
 .where-mini[hidden] { display: none; }
-.where-mini { padding-top: 34px; } /* Platz für «×» */
+.where-mini { padding: 6px 10px 10px; line-height: 1.35; } /* «Wo bin ich?» als Liste (Variante A, Entscheid Guy, 6.12.2026) */
+.where-mini p { margin: 0; }
+.where-title { font-weight: 600; color: var(--chalk-dim); padding-right: 30px; }
+.where-path { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.where-pos { color: var(--chalk-dim); font-size: 12px; margin-top: 1px !important; }
+.where-label { color: var(--chalk-dim); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 8px !important; margin-bottom: 4px !important; }
+.where-on, .where-near { list-style: none; margin: 0; padding: 0; }
+.where-on { display: flex; flex-wrap: wrap; gap: 4px; }
+.where-on li { border: 1.5px solid var(--accent); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 9px; font-size: 12.5px; overflow-wrap: anywhere; }
+.where-near li + li { margin-top: 3px; }
+.where-near button { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 8px; min-height: 0; padding: 4px 7px; margin: 0; font: inherit; font-size: 12.5px; text-align: left; color: var(--chalk); background: none; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 6px; cursor: pointer; }
+.where-near button:hover { border-color: var(--accent); }
+.where-near button:focus-visible, .where-poster:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.where-name { min-width: 0; overflow-wrap: anywhere; }
+.where-hint { flex: none; max-width: 55%; color: var(--chalk-dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.where-msg:empty { display: none; } .where-msg { margin-top: 6px !important; font-size: 12px; color: var(--warn); }
+.where-poster { margin: 8px 0 0; padding: 0; min-height: 0; border: 0; background: none; font: inherit; font-size: 12.5px; color: var(--accent); text-decoration: underline; cursor: pointer; }
 .where-close { position: absolute; top: 1px; right: 2px; min-width: 32px; min-height: 32px; padding: 0 6px; font-size: 16px; line-height: 20px; border: 0; background: none; color: var(--chalk-dim); cursor: pointer; }
 .where-close:hover { color: var(--chalk); }
-.where-mini svg.poster text { font-size: 30px; }
-.where-mini svg.poster .poster-box rect { stroke-width: 3; }
-.where-mini svg.poster [role="button"]:focus-visible rect { stroke: var(--chalk); stroke-width: 7; } /* Fokus klar anders als «du bist hier» (Prüfung 6) */
-@media (pointer: coarse) { .where-close { min-width: 44px; min-height: 44px; } .where-mini { padding-top: 46px; } }
-.where-here { margin: 2px 0 4px; color: var(--accent); }
+@media (pointer: coarse) { .where-close { min-width: 44px; min-height: 44px; } .where-near button, .where-poster { min-height: 44px; } }
 :root.focus-mode .where-mini { right: 4px; } :root.focus-mode .where-mini:not([data-spot="low"]):not([data-spot="off"]) { top: 4px; } /* unten bleibt unten: sonst spannt sich die Karte über die Tafel (Prüfung 6) */
 @media (min-width: 601px) { .where-mini[data-spot="low"] { top: auto; bottom: 8px; } .where-mini[data-spot="off"] { position: sticky; top: auto; left: 0; width: min(340px, 100%); margin-top: 6px; } .boardwrap:has(> svg.board.inking) > .where-mini { display: none; } } /* auf der Tafel: verdeckt keine Kästen, stört beim Zeichnen nicht */
 @media not (min-width: 601px) { .where-mini { position: sticky; left: 0; width: auto; margin-top: 6px; } } /* schmal: unter der Tafel; klebt links, auch wenn die Tafel seitlich rollt */

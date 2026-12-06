@@ -186,34 +186,36 @@ test("Poster auf der Wandtafel: Thema wählen, Kasten öffnet die Lektion beim S
 });
 
 // ---------- 14: Wo bin ich? ----------
-test("Wo bin ich?: kleines Poster an der Tafel, der Schritt ist hell; ein Kasten einer anderen Lektion öffnet sie; zuklappbar und gemerkt", async () => {
+test("Wo bin ich?: Liste an der Tafel mit den Kästen des Schritts; ein Nachbar aus einer anderen Lektion öffnet sie; zuklappbar und gemerkt", async () => {
   const app = await boot({ more: true });
   await openLesson(app);
   const mini = app.$(".boardwrap .where-mini"), toggle = app.$('.lesson-info [data-act="where"]');
   assert.ok(mini && !mini.hidden);
   assert.ok(toggle && !toggle.hidden && toggle.getAttribute("aria-expanded") === "true" && toggle.getAttribute("aria-controls") === mini.id);
-  assert.deepEqual(app.$$(".where-mini .poster-box.here").map((g) => g.getAttribute("data-key")).sort(), ["benutzer", "host pool"]);
-  assert.match(app.$(".where-here").textContent, /Du bist hier: Benutzer/);
-  assert.ok(!app.$(".where-mini .missing"), "auf der kleinen Karte keine fehlenden Begriffe");
+  assert.deepEqual(app.$$(".where-on li").map((li) => li.textContent), ["Benutzer", "Host Pool"]);
+  assert.equal(app.$(".where-path").textContent, "Azure Virtual Desktop");
+  assert.deepEqual(app.$$(".where-near button").map((b) => b.textContent), ["ProfilLektion «FSLogix»"]);
   toggle.click();
   assert.ok(mini.hidden && toggle.getAttribute("aria-expanded") === "false");
   assert.equal(app.win.localStorage.getItem("wandtafel.whereMini"), "closed");
-  app.$('.where-mini [data-key="profil"]').dispatchEvent(new app.win.MouseEvent("click", { bubbles: true })); // Sprung im geschlossenen Zustand (Knopf «Weiter» o. ä.)
-  await waitFor(() => app.$(".where-mini .poster-box.here[data-key='profil']") || app.$(".where-here")?.textContent !== "Du bist hier: Benutzer");
+  app.$('[data-act="next"]').click();
+  await waitFor(() => app.$("h3.step-title")?.textContent === "Schritt 2");
   assert.ok(app.$(".where-mini").hidden, "bleibt zugeklappt");
-  assert.equal(app.$('.lesson-info [data-act="where"]').getAttribute("aria-expanded"), "false");
   app.$('.lesson-info [data-act="where"]').click();
   assert.ok(!app.$(".where-mini").hidden);
   assert.equal(app.win.localStorage.getItem("wandtafel.whereMini"), "open");
-  assert.ok(app.$(".where-mini .poster-box.here[data-key='profil']"), "beim Aufklappen zeigt sie den jetzigen Schritt");
+  assert.match(app.$(".where-pos").textContent, /Schritt 2 von/, "beim Aufklappen zeigt sie den jetzigen Schritt");
   app.$('.where-mini [data-act="where-close"]').click(); // im Vollbild ist die Kopfzeile weg: zuklappen an der Karte selbst
   assert.ok(app.$(".where-mini").hidden);
   assert.equal(app.win.document.activeElement, app.$('.lesson-info [data-act="where"]'), "der Fokus geht nicht verloren");
   app.$('.lesson-info [data-act="where"]').click();
-  app.$('.where-mini .poster-box[tabindex="0"]').focus();
-  app.$('.where-mini .poster-box[tabindex="0"]').dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  app.$(".where-near button").focus();
+  app.doc.activeElement.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
   assert.ok(app.$(".where-mini").hidden, "Escape klappt zu");
   assert.equal(app.win.document.activeElement, app.$('.lesson-info [data-act="where"]'));
+  app.$('.lesson-info [data-act="where"]').click();
+  app.$(".where-near button").click();
+  await waitFor(() => app.$(".where-path")?.textContent === "Azure Virtual Desktop › FSLogix");
 });
 
 test("Wo bin ich?: mit weniger als 3 Kästen im Thema verborgen", async () => {
@@ -305,17 +307,10 @@ test("Prüfung P4: im Zoom-Entwurf auf einem Originalschritt hineinzoomen beginn
   assert.equal(app.$$("#steps button")[1].querySelector("b").textContent, "1a", "gleich nach Schritt 1");
 });
 
-test("Prüfung P4: «Wo bin ich?» ist ein Tab-Stopp, Pfeiltasten wechseln den Kasten; Sprung nie in eine Abzweigung", async () => {
+test("Prüfung P4: «Wo bin ich?» füllt die Tab-Reihe nicht (höchstens drei Nachbarn und der Poster-Link); Sprung nie in eine Abzweigung", async () => {
   const app = await boot({ more: true });
   await openLesson(app);
-  const boxes = app.$$(".where-mini .poster-box");
-  assert.deepEqual(boxes.map((g) => g.getAttribute("tabindex")).filter((t) => t === "0").length, 1);
-  assert.equal(app.$('.where-mini .poster-box[tabindex="0"]').getAttribute("data-key"), "benutzer", "der erste helle Kasten");
-  app.$('.where-mini .poster-box[tabindex="0"]').focus();
-  app.doc.activeElement.dispatchEvent(new app.win.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
-  assert.equal(app.doc.activeElement.getAttribute("data-key"), boxes[1].getAttribute("data-key"));
-  assert.equal(app.doc.activeElement.getAttribute("tabindex"), "0");
-  assert.equal(app.$$('.where-mini .poster-box[tabindex="0"]').length, 1);
+  assert.ok(app.$$(".where-mini button").filter((b) => !b.matches(".where-close")).length <= 4);
   const { jumpIndex } = await import("../src/poster-view.js");
   const lesson = { ...sampleLesson(), steps: [{ ...sampleLesson().steps[0], scene: { elements: [{ type: "box", id: "x", col: 0, row: 0, label: "Rest" }] } }, { ...sampleLesson().steps[0], branch: { question: "q" } }, sampleLesson().steps[0]] };
   assert.equal(jumpIndex(lesson, "host pool"), 2);
@@ -347,8 +342,8 @@ test("Prüfung P4: englische Oberfläche übersetzt Poster, kleine Karte und Spi
   assert.match(app2.$("svg.poster .poster-title").textContent, /· 2 lessons$/);
   assert.match(app2.$('svg.poster .poster-box.missing').getAttribute("aria-label"), / – no lesson yet$/);
   await openLesson(app2);
-  await waitFor(() => app2.$(".where-mini svg")?.getAttribute("aria-label") === "Where am I? Small poster of the topic");
-  await waitFor(() => app2.$('.where-mini [data-key="benutzer"]')?.getAttribute("aria-label") === "Benutzer – you are here");
+  await waitFor(() => app2.$(".where-mini .where-title")?.textContent === "Where am I?");
+  await waitFor(() => app2.$(".where-near .where-hint")?.textContent === "Lesson “FSLogix”");
   app2.$('[data-act="playground"]').click();
   await waitFor(() => app2.$(".playground h3")?.textContent === "Slider playground");
 });

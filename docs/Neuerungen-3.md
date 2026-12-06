@@ -4,7 +4,7 @@ Stand: 6.12.2026 (zuletzt: Propaganda aus der Recherche ausschliessen, PR 188). 
 
 ## Propaganda aus der Recherche ausschliessen (6.12.2026, PR 188)
 
-Wunsch Guy: Gezielte Propaganda und Desinformation sollen nicht in die Recherche einfliessen. Vier Massnahmen, alle umgesetzt (Entscheid Guy: «Ja so einbauen»). Enthält auch PR 186 (Dauerfreigabe für alle Quellen im Task-Text).
+Wunsch Guy: Gezielte Propaganda und Desinformation sollen nicht in die Recherche einfliessen. Vier Massnahmen, alle umgesetzt (Entscheid Guy: «Ja so einbauen»). Baut auf PR 186 auf (Dauerfreigabe für alle Quellen im Task-Text).
 
 1. **Quellen bewerten, Sperrliste, eigene Listen.** Feste Sperrliste mit staatlich gelenkten Propaganda-Medien und bekannten Desinformationsseiten (`PROPAGANDA` in `src/source-trust.js`, 60 Adressen): Solche Adressen zählen nie als Beleg, wie bisher Wikipedia, Reddit, Stack Overflow und Quora, auch als Unterseite oder archivierte Kopie. Neu in den Einstellungen der Kasten «Quellen der Recherche» (`src/trust-settings.js`) mit zwei Feldern, eine Adresse pro Zeile, höchstens 50: «Immer vertrauen» (gilt für den Task als renommierter Fachblog) und «Nie verwenden» (zählt nie als Beleg, gilt sofort für alle Lektionen). Steht eine Adresse in beiden, gilt «Nie verwenden»; die feste Sperrliste lässt sich nicht aufheben. Gespeichert in `settings/main` als `trustHosts` und `blockHosts`; Aufträge mit Recherche (`research`, `refresh`, `check`, `verify`) tragen sie als `trusted` und `avoid` (nur gültige Hostnamen, immer die eigenen, nie die aus einer Sicherung).
 2. **Zwei unabhängige Belege.** Der Task sucht für jede tragende Aussage eine zweite, unabhängige Quelle (anderer Herausgeber, nicht dieselbe Meldung). Die App rechnet je Schritt: «belegt» (zwei unabhängige Quellen oder die Primärquelle: Hersteller, Norm, Behörde, Wissenschaft), «unsicher» (nur eine Quelle oder nur ein Herausgeber), «nicht belegt». Bei einem umstrittenen Thema setzt der Task `contested: true`; dann braucht auch die Primärquelle eine zweite, und eine Aussage mit nur einer Quelle steht als Angabe dieser Quelle im Text.
@@ -14,6 +14,16 @@ Wunsch Guy: Gezielte Propaganda und Desinformation sollen nicht in die Recherche
 Unabhängiger Prüfer (Opus): 4 Befunde mittel, 5 klein, alle behoben (Tests «Prüfer 1» bis «Prüfer 9», ausser Befund 3 ohne eigenen Test): Kopien gesperrter Seiten (Übersetzer, AMP, EZproxy) zählen auch für die Propaganda-Liste und die eigene Liste nicht; die Art einer Quelle bleibt gespeichert, wenn nur die eigene Liste sie sperrt; ein zweites Fenster bringt keine alten Listen zurück; «Immer vertrauen» nimmt weder immer gesperrte Seiten noch Länder-Endungen oder Sammeldienste; Website-Lektionen und eigene Unterlagen zeigen keine Ampel; eine neu gesperrte Adresse gilt sofort; «Nochmals versuchen» schickt die Listen von jetzt; eine Sicherung hebt keine eigene Sperre auf.
 
 Ältere Lektionen ohne `supports` zeigen keine Ampel. Lektionen von vor dieser Änderung zeigen öfter «unsicher», weil der Task bisher nur für Kernaussagen eine zweite Quelle suchte; «Aktualisieren» holt das nach. Der Task braucht den neuen Text (`node task/build-prompt.js <slug>`, Modell Opus 5.5). Tests: `tests/propaganda.test.js`. Bild: `spike/trust-shot.mjs` erzeugt die Ansicht für ein Bildschirmfoto.
+## «Wo bin ich?» als Liste statt kleiner Karte (6.12.2026, PR 187)
+
+Guy verstand die kleine Karte nicht: bis 24 Begriffe des Themas im Raster, Namen nach 10 Zeichen abgeschnitten, gelb und Linien ohne Erklärung. Nach Mockup (zwei Varianten, alle Designs) wählte er Variante A.
+
+- Die Karte ist jetzt eine Liste: Weg im Thema (Hauptthema › … › Lektion), «Lektion k von n im Thema · Schritt x von y», **Auf dieser Tafel** (Kästen des Schritts, voller Name), **Hängt damit zusammen** (bis zu drei Nachbarn: Begriffe, die ein Pfeil auf irgendeiner Tafel des Themas mit diesem Schritt verbindet; Hinweis «Schritt 2» oder «Lektion «…»»), **Ganzes Thema als Poster** (wechselt zur Wandtafel, öffnet das Poster dieses Themas, Fokus auf «Thema des Posters»).
+- Ein Nachbar in dieser Lektion springt zum Schritt (nie neu laden, auch nicht im Entwurf); sonst öffnet er die andere Lektion. Ist sie inzwischen gelöscht, bleibt die offene Lektion und «Diese Lektion gibt es nicht mehr.» erscheint.
+- Nachbarn kommen aus allen Kästen des Themas, nicht nur aus den 24 des Posters.
+- Die Liste ist höher als eine Zeile der Tafel: im Browser wird aus dem Raster gemessen, ob sie oben rechts einen Kasten verdeckt (auch einen, den die Kreide erst noch zeichnet); dann unten rechts, sonst unter der Tafel. Breite höchstens 270 px bzw. ein Drittel der Tafel.
+- `openLesson` hat die Option `keep` (fehlt die Lektion, bleibt die offene).
+- Unabhängige Prüfung (Opus): 4 Befunde (2 mittel, 2 klein), alle mit Test behoben. Im Chrome gemessen: 5 Designs, 1280 und 390 px.
 
 ## Sicherung: «Sicherung einlesen» als Knopf (6.12.2026, PR 184)
 
