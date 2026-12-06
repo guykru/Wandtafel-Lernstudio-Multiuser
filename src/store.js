@@ -357,7 +357,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const { lesson, problems } = validateLesson(raw);
         // Eine unbrauchbare Lektion ersetzt die eigene nicht durch den Platzhalter «konnte nicht dargestellt werden» (Prüfung 12).
         if (problems.includes("Keine Schritte") || problems.includes("Lektion unbrauchbar")) { skipped++; continue; }
-        fresh.set(raw.id, lesson);
+        // Aufbewahrter Wortlaut vor dem Übersetzen (PR 164) bleibt beim Einlesen erhalten, bereinigt und begrenzt (Prüfung 5)
+        const o = raw.original, texts = Array.isArray(o?.texts) && o.texts.length <= 2000 && o.texts.every((t) => typeof t === "string" && t.length <= 20000) ? o.texts : null;
+        fresh.set(raw.id, texts && ["de", "en"].includes(o.language) ? { ...lesson, original: { language: o.language, texts: [...texts] } } : lesson);
       }
       await grouped([...fresh], async ([id, lesson]) => {
         // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück

@@ -139,3 +139,15 @@ test("F4: scheitert das Einlesen, bevor eine Lektion geschrieben ist, bleibt die
     assert.doesNotMatch($("#backup-msg").textContent, /ersetzt/);
   } finally { win.close(); }
 });
+
+test("Einlesen: der aufbewahrte Wortlaut vor dem Übersetzen (original) bleibt erhalten, Unbrauchbares fällt weg", async () => {
+  const dump = await dumpOf(3);
+  dump.lessons[0].original = { language: "de", texts: ["Eins", "Zwei"] };
+  dump.lessons[1].original = { language: "xx", texts: ["Eins"] };
+  dump.lessons[2].original = { language: "en", texts: ["Eins", 7] };
+  const db = fakeDb();
+  await createStore(db, { now: NOW }).importAll(dump);
+  assert.deepEqual(db.data.get("lessons/l00").original, { language: "de", texts: ["Eins", "Zwei"] });
+  assert.equal(db.data.get("lessons/l01").original, undefined);
+  assert.equal(db.data.get("lessons/l02").original, undefined);
+});

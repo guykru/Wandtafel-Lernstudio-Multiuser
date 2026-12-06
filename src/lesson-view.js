@@ -15,7 +15,7 @@ import { researchButton } from "./research-progress.js"; import { confirmText, c
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
-import { createTabs } from "./tabs.js";
+import { createTabs, hideFocused, answerTab } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js";
 
@@ -132,14 +132,8 @@ export function showLesson(ctx) {
   // Lag der Fokus im ersetzten Bereich, geht er auf den Schritttitel statt auf die Seite (lesson-commands.js: Prüfhinweis und Warnungen).
   const showCommands = (i) => { const had = commandsBox.contains(doc.activeElement); commandsBox.hidden = !renderCommands(commandsBox, lesson.steps[i].commands ?? [], { h, win, lesson }); if (had) focusTitle(); };
   const focusTitle = () => { const a = doc.activeElement; if (!a || a === doc.body || !a.isConnected) stepTitle.focus({ preventScroll: true }); };
-  // Ein Knopf, der beim Schrittwechsel verschwindet, gibt den Fokus vorher an den Schritttitel ab (Prüfung 5 vom 6.12.2026).
-  const hideBtn = (b, off) => { if (off && !b.hidden && doc.activeElement === b) stepTitle.focus({ preventScroll: true }); b.hidden = off; };
-  // Eine Antwort ist da: zum Reiter «Fragen und Notizen» – ausser in einem anderen Bereich wird gerade getippt oder geübt (dann nur Punkt und Meldung).
-  const answerHere = () => {
-    const tab = tabs.current(), a = doc.activeElement, inside = !!doc.getElementById(`panel-${tab}`)?.contains(a);
-    if (tab !== "ask" && ((tab === "test" && (inside || cur.aidBusy?.())) || (inside && a.matches?.("input, textarea, select")))) { tabs.dot("ask", true); say("Die Antwort steht im Reiter «Fragen und Notizen»."); }
-    else tabs.pick("ask");
-  };
+  const hideBtn = (b, off) => hideFocused(doc, b, off, stepTitle); // verschwindet der Knopf mit dem Fokus, geht der Fokus auf den Schritttitel (Prüfung 5)
+  const answerHere = () => answerTab(tabs, doc, { busy: () => !!cur.aidBusy?.(), say }); // Antwort da: Reiter «Fragen und Notizen», ausser anderswo wird getippt oder geübt
   // Mehr zu einem Thema: Kasten auf der Tafel oder Begriff im Text
   const moreBox = h("div", { id: "more-box" }); let moreFrom = null;
   const explainQuestion = (t) => (lang === "en" ? `What is "${t}" and what role does it play here?` : translator.text(`Was ist «${t}» und welche Rolle spielt es hier?`)); // «Kurz erklären»: englisch bei englischer Lektion oder Oberfläche (wird auch als Notiz gespeichert)
@@ -236,8 +230,7 @@ export function showLesson(ctx) {
   let aidCount = 0;
   const showTabs = (i) => {
     const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo;
-    // Der Bereich mit dem Fokus fällt weg (Reiter gesperrt): der Fokus geht auf den Schritttitel, bevor der Browser ihn verliert (Prüfung 5 vom 6.12.2026).
-    if ([["commands", hasCmd], ["demo", hasDemo]].some(([id, on]) => !on && doc.getElementById(`panel-${id}`)?.contains(doc.activeElement))) stepTitle.focus({ preventScroll: true });
+    if ([["commands", hasCmd], ["demo", hasDemo]].some(([id, on]) => !on && doc.getElementById(`panel-${id}`)?.contains(doc.activeElement))) stepTitle.focus({ preventScroll: true }); // der Bereich mit dem Fokus fällt weg: Fokus auf den Schritttitel (Prüfung 5)
     tabs.enable("commands", hasCmd); tabs.dot("commands", hasCmd); tabs.enable("demo", hasDemo); tabs.dot("demo", hasDemo);
     tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
     // Zurück auf «Erklärung» – ausser im offenen Reiter wird gerade getippt oder geübt (die Wiedergabe soll einem nichts unter den Händen wegnehmen).

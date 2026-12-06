@@ -54,3 +54,13 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   draw();
   return { bar, panel, pick, enable, dot, rename, current: () => now };
 }
+
+// Ein Knopf, der verschwindet, gibt den Fokus vorher an «to» ab (Prüfung 5 vom 6.12.2026).
+export function hideFocused(doc, b, off, to) { if (off && !b.hidden && doc.activeElement === b) to.focus({ preventScroll: true }); b.hidden = off; }
+
+// Eine Antwort ist da: zum Reiter «Fragen und Notizen» – ausser in einem anderen Bereich wird gerade getippt oder geübt (dann nur Punkt und Meldung).
+export function answerTab(tabs, doc, { busy, say }) {
+  const tab = tabs.current(), a = doc.activeElement, inside = !!doc.getElementById(`panel-${tab}`)?.contains(a);
+  if (tab !== "ask" && ((tab === "test" && (inside || busy())) || (inside && a.matches?.("input, textarea, select")))) { tabs.dot("ask", true); say("Die Antwort steht im Reiter «Fragen und Notizen»."); }
+  else tabs.pick("ask");
+}
