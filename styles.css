@@ -1331,3 +1331,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .play-chip { border: 2px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 8px; font-family: var(--hand-font); }
 .play-chip.more { border-style: dashed; }
 .play-note { margin: 0; }
+
+/* Sprachbefehle (Idee 13): Knopf «Hören» zeigt, dass zugehört wird */
+[data-act="listen"].listening { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+[data-act="listen"].listening::before { content: "● "; }

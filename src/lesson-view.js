@@ -18,7 +18,7 @@ import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } f
 import { notesPart } from "./notes-view.js";
 import { createTabs, hideFocused, answerTab } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
-import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js"; import { otherPart, momentButton } from "./explain-other.js";
+import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js"; import { otherPart, momentButton } from "./explain-other.js"; import { commandsPart } from "./voice-commands.js";
 import { zoomPart } from "./zoom-in.js"; import { playPart } from "./playground.js"; import { wherePart } from "./poster-view.js"; // Ideen-Paket 4
 
 let offMenu = null, onResize = null, branchRun = null, liveView = null; // branchRun: Unterlektion, eine je Fenster, überlebt einen Neuaufbau (Prüfung 5.12. Nachmittag, Mittel 8)
@@ -267,6 +267,9 @@ export function showLesson(ctx) {
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: (report) => { const t = lesson.next?.[0]?.topic; return t ? branch(t, report) : false; } });
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => answerTab(tabs, doc, { busy: () => !!cur.aidBusy?.(), say }) /* nicht umschalten, wenn anderswo getippt oder geübt wird (Prüfung 5) */, branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, branchAt(lesson, player.state().index).base), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
   const other = otherPart(ctx, cur, lesson, { say, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, ok: () => !growth.building() && !editing(), show: (b) => previewBranch(ctx, cur, b) }), markBtn = momentButton(ctx, cur, lesson, { say, at: () => player.position() }); // Ideen-Paket 2
+  const rateBy = (d) => { const j = rateSel.selectedIndex + d; if (j < 0 || j >= rateSel.options.length) return ""; rateSel.selectedIndex = j; rateSel.dispatchEvent(new win.Event("change", { bubbles: true })); return rateSel.options[j].textContent; };
+  const cmds = commandsPart(ctx, cur, { say, speaking: () => player.state().playing && !!player.isSpeaking?.() && voice.mode() !== "off", /* nur eine hörbare Stimme kann sich selbst als Befehl hören */ acts: { ...cur.keys, stop: () => { if (player.state().playing) cur.keys.toggle(); }, play: () => { if (!player.state().playing) cur.keys.toggle(); }, rate: rateBy, ask: (q) => { askInput.value = q; sendQuestion(); },
+    other: (k) => { if (!k) { other.open = true; other.querySelector(".other-items button")?.focus({ preventScroll: true }); } else other.querySelector(`[data-act="other-${k}"]`)?.click(); } } }); if (cmds) cur.keys.listen = cmds.toggle; // Sprachbefehle (Idee 13)
   // Rückverweise: wo diese Lektion erwähnt wird
   const backBox = backlinksPart(ctx, cur);
   // Am Stück anhören: von vorn bis zum Schluss ohne Klick
@@ -416,7 +419,7 @@ export function showLesson(ctx) {
       h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn),
         h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
         h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }), other, markBtn,
-        muteBtn, count, h("span", { class: "grow" }), editBtn, focusBtn,
+        muteBtn, cmds?.button ?? null, count, h("span", { class: "grow" }), editBtn, focusBtn,
         h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
           h("div", { class: "moremenu-items" },
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)

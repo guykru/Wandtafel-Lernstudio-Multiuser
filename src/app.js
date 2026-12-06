@@ -168,7 +168,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Diktat einmal einrichten; die offene Lektion hängt sich als Ziel ein.
   let dictTarget = null;
   const dictation = createDictation(dictationCap, {
-    onPartial: (t) => dictTarget?.text(t), onFinal: (t) => dictTarget?.text(t),
+    onPartial: (t) => dictTarget?.text(t), onFinal: (t) => { dictTarget?.text(t); dictTarget?.final?.(t); }, // final: Sprachbefehle zählen nur fertige Äusserungen
     onState: (st, reason) => { dictation.listening = st === "listening"; dictTarget?.state(st, reason); } });
   applyTheme(settingsLoaded ? state.settings.theme : startTheme);
   // Sprache der Bedienoberfläche: Deutsch im Code, Englisch als Übersetzung an Ort und Stelle
