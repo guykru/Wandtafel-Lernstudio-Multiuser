@@ -1,7 +1,17 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 7.12.2026 (zuletzt: Einstellungen im Stil der Lesespalte, PR 214). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+
+## Einstellungen im Stil von Werkzeugleiste und Lesespalte (7.12.2026, PR 214)
+
+Wunsch Guy: Einstellungen im gleichen modernen Stil. Mockup `mockups/karteikarten-einstellungen/einstellungen-vorschlag.png`, Guy wählte «Beide, ohne Wischen».
+
+- Abschnitte links mit Suchfeld (`src/settings-layout.js`); der Abschnitt, in dem man liest, ist hervorgehoben. Eine Spalte: Aussehen, Lernen, Neue Lektionen, Stimme und Wiedergabe, Recherche-Task, Quellen, Daten und Technik.
+- Gruppen als Karten, Zeilen «Name links, Wert rechts», Schalter statt Häkchen (nur CSS), Umschalter für Textgrösse und Sprechtempo und Farbmuster für das Design (`segmentFor`: die Auswahllisten bleiben verborgen die Quelle der Werte), Modus, Version und Erzählmodus als Pillen (nur CSS).
+- Suche: springt zur ersten passenden Zeile, klappt Eingeklapptes auf, Enter zum nächsten Treffer.
+- Handy (bis 600 px): Übersicht der Abschnitte; ein Tipp öffnet einen Abschnitt, «‹ Einstellungen» führt zurück. Suchfeld und Statuszeile bleiben sichtbar.
+- Prüfer (Opus): 7 Befunde behoben (Hervorhebung wirkte nie, Suche fand die Umschalter-Zeilen nicht, Suchfeld verschwand auf dem Handy, Statuszeile verborgen, Fokus beim Wechsel auf schmal, Beschreibungen der Optionen für Vorleseprogramme, Abmelden abgehängter Umschalter). Tests: `tests/einstellungen-modern.test.js`.
 ## Player-Leiste bleibt auf der Tafel (7.12.2026, PR 212)
 
 Rückmeldung Guy: Bei langen Schrittnamen ragten Regler, «Satz n / N» und die Schritt-Striche rechts über den Rahmen. Ursache: `1fr` heisst `minmax(auto, 1fr)`; die Namen (`nowrap`) machten die Spalte so breit wie alle Namen zusammen. Jetzt `minmax(0, 1fr)` in der Leiste und im Regler-Block, `min-width: 0` an den Strichen, Regler ohne Browser-Rand. Im Browser nachgemessen: 5 Designs × 1280/1024/820/390 px, kein Überstand. Test in `tests/player-leiste.test.js`.
