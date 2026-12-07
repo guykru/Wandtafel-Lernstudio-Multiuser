@@ -1,6 +1,6 @@
 // Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { profileInvite } from "./profile-quiz-view.js";
-import { renderMoments } from "./moments-view.js";
+import { renderMoments } from "./moments-view.js"; import { cardColumns } from "./card-columns.js";
 import { posterPart } from "./poster-view.js";
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
@@ -469,7 +469,7 @@ export function createMapView(ctx) {
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, h("div", { class: "map-cards" }, pathsBox, weekBox, momentsBox, laterBox, tipsBox), queueTitle, queueBar, queue);
+    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, momentsBox, laterBox, tipsBox); cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }
 
