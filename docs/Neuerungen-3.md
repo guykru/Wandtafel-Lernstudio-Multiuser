@@ -77,6 +77,17 @@ Wunsch Guy: die Steuerung der Lektion «analog der Werkzeugleiste» modernisiere
 
 Unabhängiger Prüfer (Opus): 3 Befunde mittel, 3 klein, alle behoben: Fokus beim Schmalwerden und nach «Abbrechen» im Markierungseditor geht aufs Menü statt verloren (im zugeklappten `details` lässt sich nichts fokussieren); Tasten nach einer Menü-Aktion; Tooltip des Play-Knopfs deutsch gesetzt (der Beobachter übersetzt); Vollbild-Tafel `100vh - 225px` und Kurznamen im Vollbild aus; Rückgängig-Hinweis über der Leiste (`bottom: 165px`). Tests: `tests/player-leiste.test.js`.
 
+## Moderne Werkzeugleiste der Wandtafel (7.12.2026, PR 199)
+
+Wunsch Guy: Werkzeugleiste schöner und moderner; Mockup (Ideen 1 bis 3) freigegeben («Umsetzen wie vorgeschlagen»).
+
+- **Eine Zeile statt zwei:** «Als Liste»/«Als Poster» werden der Umschalter «Tafel · Liste · Poster» (`.view-seg`, `role=group`, `aria-pressed`; neuer Knopf `data-act="map-view"`). Ein Klick wählt die Ansicht, ein zweiter bleibt dort. Das Poster ist die dritte Ansicht: Karte und Liste weichen ihm, «Tafel»/«Liste» schliesst es ohne Fokussprung (`posterPart` mit `onToggle`, `closeQuiet`, `isOpen`).
+- **Zoom als Gruppe:** −, Prozentanzeige (100 % = ganze Tafel), + und «Ganze Tafel» in einer Pille (`.zoom-group`). Die Sortierung der Liste liegt in derselben Gitterzelle (`.zoom-slot`) und richtet sich nach deren Breite: nichts verschiebt sich.
+- **Nebenknöpfe ohne Rahmen:** «Tafel aufräumen» und «Weg zeigen» als Symbolknöpfe (`icon-btn`, Name für Vorleseprogramme und als Tooltip). «Neue Lektion» bleibt der einzige farbige Knopf.
+- **Schmale Fenster:** unter 900 px zweite Zeile; unter 600 px «Neue Lektion» als Plus-Knopf, Umschalter nur mit Symbolen, ohne Prozent, «Tafel aufräumen»/«Weg zeigen» im Menü «…» (`data-act="map-more"`, Escape und Wahl schliessen es).
+- Gemessen im echten Chrome: 5 Designs × 1280/820/390 × kompakt/ausführlich, Tafel → Liste → Poster → Tafel: alle Knöpfe pixelgleich, nichts über den Rand, ab 1280 px eine Zeile (43 px).
+- Unabhängiger Prüfer (Opus): 7 Befunde, alle behoben: Fokus nach einer Wahl im Menü «…» (geht in das Geöffnete, sonst auf «…»; `src/map-toolbar.js`), Sortierung beim Poster verborgen, «Lektionen löschen» schliesst das Poster, leeres Menü «…» verborgen, Kontrastmodus des Systems (Namen statt Symbole, gewählte Ansicht in Systemfarben), Finger-Ziele 44 px. Tests «Prüfer 1» bis «Prüfer 6».
+
 ## Suche auch in der Liste (7.12.2026, PR 198)
 
 Rückmeldung Guy zu PR 197: In der Liste fehlte die Suche. Sie bleibt jetzt in beiden Ansichten am gleichen Ort; in der Liste hebt sie passende Lektionen hervor (`hit`, übrige `dim`), «N Treffer» und Enter öffnen wie auf der Karte, Treffer im Inhalt erscheinen wie bisher darunter. Die Sortierung steht links in der Zeile von «Als Tafel» / «Als Poster» (auf dem Handy gekürzt). Zoom und «Tafel aufräumen» behalten in der Liste unsichtbar ihren Platz. Im Chrome nachgemessen: 30 von 30 Fällen ortsfest. Test in `tests/lesson-lower.test.js`.

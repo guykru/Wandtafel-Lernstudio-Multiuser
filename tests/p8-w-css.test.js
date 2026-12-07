@@ -15,8 +15,8 @@ test("P8 G-2: «Aktualisieren» im schmalen Fenster: Ring innen in der Schriftfa
   assert.match(css, /@media screen and \(max-width: 600px\) \{\s*\.lesson-info:not\(:has\(details\[open\]\)\) \.research-top:focus-visible \{ outline-color: var\(--accent-ink\); \}/);
 });
 
-test("P8 G-3: «Als Liste» ist breit genug für «Als Tafel» auch in «Klar» (16 px Innenabstand): nichts springt", () => {
-  assert.match(css, /\.maptools \[data-act="list-view"\] \{ min-width: 8em; \}/);
+test("P8 G-3 (seit der Werkzeugleiste, PR 199): feste Beschriftungen «Tafel · Liste · Poster», nichts springt; Sortierung im Platz des Zooms", () => {
+  assert.match(css, /\.maptools \.zoom-slot > #list-sort \{ width: 0; min-width: 100%;/);
 });
 
 test("P8 G-4: Vorschläge links am Feld verankert, im schmalen Fenster so breit wie das Feld", () => {

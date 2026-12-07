@@ -86,7 +86,7 @@ export function routePart(ctx, { parts }) {
     const r = state.route ? resolveRoute(state.route, allLessons()) : null, on = new Set((r?.items ?? []).map((x) => x.id).filter(Boolean));
     for (const n of parts()?.svg?.querySelectorAll("[data-id]") ?? []) { n.classList.toggle("route-on", !!r && on.has(n.getAttribute("data-id"))); n.classList.toggle("route-off", !!r && !on.has(n.getAttribute("data-id"))); }
   };
-  const close = () => { state.route = null; box.replaceChildren(); mark(); button.setAttribute("aria-expanded", "false"); if (button.isConnected) button.focus?.({ preventScroll: true }); };
+  const close = () => { state.route = null; box.replaceChildren(); mark(); button.setAttribute("aria-expanded", "false"); if (button.isConnected) (parts()?.focusFallback?.(button) ?? button).focus?.({ preventScroll: true }); };
   function open() {
     const ls = [...allLessons()].sort((a, b) => title(a).localeCompare(title(b)));
     const sel = (id, label) => h("label", { class: "field" }, h("span", { text: label }), h("select", { id }, ...ls.map((l) => h("option", { value: l.id, text: title(l), translate: "no" }))));
