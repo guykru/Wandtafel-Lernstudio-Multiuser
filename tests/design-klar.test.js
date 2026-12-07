@@ -67,9 +67,6 @@ test("Klar: Kopfzeile wie die Kreidetafel, ohne Glasleiste und nicht klebend", (
   assert.doesNotMatch(b, /--topbar-h/);
   assert.doesNotMatch(b, /\.topbar a\[aria-current="page"\] \{[^}]*border-color: transparent/, "aktiver Reiter bleibt umrandet");
 });
-test("Klar: Mini-Tafeln liegen auf der Seite, ihr Halo hat die Seitenfarbe", () => {
-  assert.match(klar(), /svg\.board\.mini \{[^}]*--surface: var\(--page\)/);
-});
 // Aufbau der Kreidetafel im Stil Klar (Entscheid Guy, 7.12.2026)
 test("Klar: Tafel ohne eigene graue Insel, Linien der Wandtafel gestrichelt wie bei der Kreide", () => {
   const b = klar();
@@ -98,3 +95,13 @@ for (const theme of ["slate", "flexunite"]) {
     assert.match(klar(), new RegExp(`:root:is\\([^)]*\\[data-theme="${theme}"\\][^)]*\\)\\[data-theme\\]:not\\(\\.focus-mode\\) \\.app \\.frame \\{`));
   });
 }
+// Nachbefunde der unabhängigen Prüfung (7.12.2026)
+test("Klar-Designs: Vollbild-Halos in der Seitenfarbe (keine Insel mehr), Mini-Tafeln in der Karte mit Kartenfarbe", () => {
+  const b = klar();
+  assert.doesNotMatch(b, /\.focus-mode svg\.board:not\(\.mini\) \{ --surface: var\(--board\); \}/);
+  assert.doesNotMatch(b, /svg\.board\.mini \{ --surface: var\(--page\); \}/);
+  assert.match(css, /:root\.focus-mode svg\.board \{ --surface: var\(--page\); \}/);
+});
+test("fleXunite: hervorgehobener Satz ohne Sonderformat der Kreideschrift", () => {
+  assert.doesNotMatch(css, /data-theme="flexunite"\] \.spoken p\.now/);
+});

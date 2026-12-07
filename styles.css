@@ -267,7 +267,6 @@ label.filebtn { position: relative; display: inline-flex; font-size: inherit; al
 
 /* fleXunite: grüner Schein auf Tafel und Landkarte; der gerade gesprochene Satz in grüner Kreideschrift */
 :root[data-theme="flexunite"] svg.board:not(.mini), :root[data-theme="flexunite"] svg.map { background-image: radial-gradient(ellipse at 50% 55%, #17230B 0%, #0B1006 62%); }
-:root[data-theme="flexunite"] .spoken p.now { font-family: var(--hand-font); font-size: 1.6rem; line-height: 1.3; color: var(--accent); }
 
 /* Ruhige Darstellung: alles erscheint sofort, nichts bewegt sich oder blinkt */
 :root.calm *, :root.calm *::before, :root.calm *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -597,7 +596,6 @@ svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { fro
 :root[data-text="xlarge"] .spoken, :root[data-text="xlarge"] .tabpanel, :root[data-text="xlarge"] #glossary, :root[data-text="xlarge"] .glossary, :root[data-text="xlarge"] .intro { font-size: 1.3rem; }
 :root[data-text="large"] .card { font-size: 34px; } :root[data-text="xlarge"] .card { font-size: 38px; }
 :root[data-text="large"][data-theme]:not([data-theme="chalk"]) .card { font-size: 25px; } :root[data-text="xlarge"][data-theme]:not([data-theme="chalk"]) .card { font-size: 29px; }
-:root[data-text="large"][data-theme="flexunite"] .spoken p.now { font-size: 1.85rem; } :root[data-text="xlarge"][data-theme="flexunite"] .spoken p.now { font-size: 2.1rem; }
 /* Schnellsuche */
 #quick-open { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); display: grid; justify-items: center; align-content: start; padding: 12vh 16px 16px; }
 #quick-open[hidden] { display: none; }
@@ -1267,7 +1265,6 @@ details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .tabs [role="tab"][aria-selected="true"] { background: var(--box-fill); color: var(--chalk); box-shadow: var(--shadow); }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .moremenu > summary { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .moremenu[open] > summary { border-color: transparent; background: var(--accent-soft); }
-:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]).focus-mode svg.board:not(.mini) { --surface: var(--board); }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.board .el-box rect.stroke { rx: 14px; }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map line { stroke: var(--line); }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node > rect:not(.bar) { rx: 14px; fill: var(--box-fill); stroke: var(--line); stroke-width: 1.2; }
@@ -1281,8 +1278,6 @@ details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map.tidy .node > rect:not(.bar) { stroke: var(--warn); stroke-dasharray: 6 3; }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map.tidy .node:not(.picked) > rect:not(.bar) { stroke: var(--chalk-dim); stroke-dasharray: none; }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map.tidy .node.picked > rect:not(.bar) { stroke: var(--warn); stroke-width: 4; stroke-dasharray: 10 4; fill: color-mix(in srgb, var(--warn) 14%, var(--box-fill)); }
-:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.board.mini { --surface: var(--page); }
-:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .boardwrap svg.board.mini { --surface: var(--board); }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) #paths, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) section.week, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .low-box, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .tip-card { border: 1px solid var(--hair); border-radius: 20px; background: var(--board); box-shadow: var(--shadow); }
 @media (width <= 600px) { :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] .app .frame h2 { font-size: 24px; } :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme]:not(.focus-mode) .app .frame { border-radius: 18px; } }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .topbar .logo rect { fill: var(--chalk); }
