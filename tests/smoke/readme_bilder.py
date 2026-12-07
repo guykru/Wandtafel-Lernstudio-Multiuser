@@ -83,6 +83,9 @@ def scene(f): SCENES[f.__name__] = f; return f
 def wandtafel(b):
     page = boot(b); shot(page, "wandtafel")
 @scene
+def wandtafel_unten(b):
+    page = boot(b); page.evaluate("() => { const r = document.querySelector('svg.map').getBoundingClientRect(); window.scrollBy(0, r.bottom - 60); }"); page.wait_for_timeout(500); shot(page, "wandtafel-unten")
+@scene
 def wandtafel_liste(b):
     page = boot(b); page.click('[data-act="list-view"]'); page.wait_for_timeout(700); shot(page, "wandtafel-liste")
 @scene
@@ -154,12 +157,12 @@ def wo_bin_ich(b):
     page.evaluate("() => { const r = document.getElementById('where-mini').getBoundingClientRect(); window.scrollBy(0, Math.max(0, r.bottom - (innerHeight - 200))); }"); page.wait_for_timeout(500); shot(page, "wo-bin-ich")
 @scene
 def quellen(b):
-    page = lesson(b); page.locator("summary", has_text="Quellen").first.click(); page.wait_for_timeout(500)
+    page = lesson(b, vp=(1280, 2000)); page.locator("#sources > summary").first.click(); page.wait_for_timeout(500)
     ex = page.locator(".src-excluded summary").first
     if ex.count(): ex.click(); page.wait_for_timeout(300)
     page.evaluate("window.scrollTo(0, 0)"); page.wait_for_timeout(300)
-    box = page.locator("details[open]", has=page.locator("summary", has_text="Quellen")).first.bounding_box()
-    page.screenshot(path=str(out / "quellen.png"), clip={"x": 106, "y": 0, "width": 1068, "height": box["y"] + box["height"] + 70}, full_page=True); print("bild quellen.png")
+    bottom = page.evaluate("() => Math.max(...[...document.querySelectorAll('#sources *')].map(e => e.getBoundingClientRect().bottom))")
+    page.screenshot(path=str(out / "quellen.png"), clip={"x": 106, "y": 0, "width": 1068, "height": bottom + 30}, full_page=True); print("bild quellen.png")
 @scene
 def spickzettel(b):
     page = lesson(b); more(page); page.click('[data-act="sheet"]'); page.wait_for_timeout(900)
