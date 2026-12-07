@@ -101,7 +101,10 @@ async function signIn(s) {
   const authCookie = setCookies(r1).join("; ");
   assert.match(r1.headers.getSetCookie()[0], /wt_auth=.*Path=\/auth; HttpOnly; SameSite=Lax/);
   const r2 = await fetch(`${s.portal}/auth/callback?code=abc&state=${to.searchParams.get("state")}`, { redirect: "manual", headers: { cookie: authCookie } });
-  assert.equal(r2.status, 302);
+  // Not a redirect: browsers drop SameSite=Strict cookies on redirects that continue Entra's cross-site chain.
+  assert.equal(r2.status, 200);
+  assert.match(await r2.text(), /<meta http-equiv="refresh" content="0;url=\/">/);
+  assert.match(r2.headers.getSetCookie().find((c) => c.startsWith("wt_portal=")), /HttpOnly; SameSite=Strict/);
   assert.equal(s.idp.calls.at(-1).client_assertion, "sa-token", "the gateway authenticates with its service account token");
   assert.equal(s.idp.calls.at(-1).client_secret, undefined);
   assert.ok(s.idp.calls.at(-1).code_verifier);
