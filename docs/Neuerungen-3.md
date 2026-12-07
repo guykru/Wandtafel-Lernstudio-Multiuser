@@ -2,6 +2,11 @@
 
 Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+
+## README und Bilder nachgeführt (7.12.2026, PR 206)
+
+Wunsch Guy: README und Bilder an die Neuerungen vom 7.12.2026 anpassen. Alle 23 Bilder in `docs/bilder/` neu erzeugt (Werkzeugleiste mit Umschalter Tafel · Liste · Poster, Player-Leiste, Erklärung als Lesespalte, Einstellung «Neue Lektion zu einem Thema»); das Bild der Lektion zeigt jetzt auch Reiter und Lesespalte. Texte im README zu Werkzeugleiste, Liste, Poster, Player-Leiste, Menü ⋯, Reitern und Handy angepasst; der Zeitregler (PR 202 entfernt) ist raus. Kein Code der App geändert.
+
 ## Erklärungsbereich als ruhige Lesespalte (7.12.2026, PR 203)
 
 Wunsch Guy: den Bereich unter der Player-Leiste schöner, effizienter und moderner. Mockup mit drei Varianten (`mockups/erklaerung/`), Guy wählte A «Ruhige Lesespalte». Reiter als Schalter (Segmente) in Kreidetafel, Schiefer und fleXunite (Klar hell/dunkel hatte das schon); gesperrte Reiter blasser und hinten (`order`, Pfeiltasten überspringen sie wie bisher). `tabs.dot(id, n)` nimmt eine Zahl: «Fragen und Notizen» zeigt die Zahl der Notizen als Zähler (`data-count`), `true` (eingetroffene Antwort) lässt einen Zähler stehen. «Als Nächstes» ist jetzt ein Knopf in `.tabrow` neben den Reitern (vorher Text im Reiter «Erklärung»): Klick = nächster Schritt, im letzten Schritt `aria-disabled` (bleibt fokussierbar). Gesprochener Text: Satznummern (CSS-Zähler), aktueller Satz mit Akzent-Balken und leichtem Hintergrund, kommende Sätze ruhiger, Lesebreite 46rem. Handy: Reiter rollen seitlich, «Als Nächstes» als ganze Zeile. Im Chrome geprüft (Kreide 1280/390, Klar hell/dunkel 1280, keine Seitenrolle). Tests: `tests/erklaerung-lesespalte.test.js`.
