@@ -38,6 +38,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
   const order = [...queue], marks = new Map(); // je Karte der Runde ein Strich: gewusst, nochmals oder offen
   const bars = mk("div", "card-bars"); bars.setAttribute("aria-hidden", "true");
   for (let k = 0; k < order.length; k++) bars.appendChild(mk("i"));
+  density(bars, order.length);
   const nextMsg = mk("p", "msg review-next"); nextMsg.setAttribute("role", "status");
   const live = announcer(doc); // sagt Vorleseprogrammen die gezeigte Seite an (Prüfung 16: der Fokus bleibt auf der Karte, nur ihr Name änderte sich)
   const bar = mk("div", "controls review-rate");
@@ -66,7 +67,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
     typed.hidden = back; keys.hidden = back;
     const t = back && whenKnown ? Date.parse(whenKnown(queue[0]) ?? "") : NaN;
     when.textContent = Number.isFinite(t) ? `wieder am ${dayDate(new Date(t))}` : ""; when.hidden = !when.textContent;
-    if (back) { compare(); if (nextMsg.textContent && reveal.hidden) nextMsg.textContent = ""; } else { compareBox.hidden = true; }
+    if (back) { compare(); if (nextMsg.textContent && reveal.hidden) nextMsg.textContent = ""; } else { compareBox.hidden = true; foot.hidden = false; } // Vorderseite: das Antwortfeld ist immer da (Prüfer 7.12.2026)
   };
   const answer = (ok) => {
     quiet();
@@ -144,6 +145,7 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
   const box = mkEl("div", "flashcard"); box.append(top, card);
   const bars = mkEl("div", "card-bars"); bars.setAttribute("aria-hidden", "true");
   for (let k = 0; k < list.length; k++) bars.appendChild(mkEl("i"));
+  density(bars, list.length);
   const seenSet = new Set();
   const bar = mkEl("div", "controls card-nav");
   const mk = (label, fn, cls = "") => { const b = mkEl("button", cls, label); b.type = "button"; b.addEventListener("click", fn); bar.appendChild(b); return b; };
@@ -169,6 +171,9 @@ export function renderCards(el, cards, { speak, hush = () => {} } = {}) {
   el.append(prog, bars, box, bar, live.el);
   show();
 }
+
+// Viele Karten: engere Striche, damit die Reihe nicht überläuft (ab 60 ohne Abstand, wie ein Balken)
+const density = (bars, n) => { bars.classList.toggle("fine", n > 24 && n <= 60); bars.classList.toggle("dense", n > 60); };
 
 // Unsichtbare Statuszeile für Vorleseprogramme: «[Karte 2 von 5] Vorderseite: …» – jedes Stück für sich übersetzbar, der Kartentext in seiner Sprache.
 function announcer(doc) {

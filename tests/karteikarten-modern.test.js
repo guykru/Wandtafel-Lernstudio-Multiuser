@@ -102,3 +102,40 @@ test("Karteikarten: Vorlesen steht als Symbol in der Ecke der Karte und behält 
   assert.equal(say.textContent, "Vorlesen"); say.click();
   assert.deepEqual(said, ["A?"]);
 });
+
+// Befunde des Prüfers (7.12.2026)
+test("Wiederholen: nach dem Aufdecken ohne eigene Antwort kommt das Antwortfeld auf der nächsten Vorderseite wieder", () => {
+  const w = makeDom(); const el = w.document.createElement("div"); w.document.body.appendChild(el);
+  renderReview(el, [{ front: "A?", back: "a" }, { front: "B?", back: "b" }], { due: [0, 1], onRate: () => null });
+  const foot = el.querySelector(".card-foot");
+  el.querySelector('[data-act="review-reveal"]').click();
+  assert.equal(foot.hidden, true);
+  el.querySelector('[data-act="review-known"]').click();
+  assert.equal(foot.hidden, false);
+  el.querySelector(".card").click(); el.querySelector(".card").click();
+  assert.equal(foot.hidden, false, "auch nach zweimal Umdrehen per Klick");
+});
+test("Viele Karten: die Striche werden enger statt überzulaufen", () => {
+  const w = makeDom();
+  const many = (n) => Array.from({ length: n }, (_, i) => ({ front: `F${i}`, back: `B${i}` }));
+  const a = w.document.createElement("div"); renderCards(a, many(10)); assert.equal(a.querySelector(".card-bars").className, "card-bars");
+  const b = w.document.createElement("div"); renderCards(b, many(40)); assert.ok(b.querySelector(".card-bars").classList.contains("fine"));
+  const c = w.document.createElement("div"); renderReview(c, many(80), { due: many(80).map((_, i) => i) }); assert.ok(c.querySelector(".card-bars").classList.contains("dense"));
+});
+test("Karteikarten: Reiter «Zeig mir, wo» ist übersetzt; der Lektionstitel bleibt unübersetzt", async () => {
+  const { EN } = await import("../src/i18n-en.js");
+  assert.equal(EN.get("Zeig mir, wo"), "Show me where");
+  const { $, win } = await boot({ db: seeded({ purpose: "explore", autoPlay: false, voice: "off" }) });
+  await openCards($, win);
+  assert.equal($(".cards-title").getAttribute("translate"), "no");
+});
+test("Karteikarten: liegt der Fokus auf dem Bereich «Fällig» selbst, deckt die Leertaste trotzdem auf", async () => {
+  const { $, win } = await boot({ db: seeded() });
+  await openCards($, win); await waitFor(() => $('[data-act="review-reveal"]'));
+  const panel = $("#panel-cards-due"); panel.focus();
+  const ev = new win.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+  panel.dispatchEvent(ev);
+  assert.equal(ev.defaultPrevented, true, "die Seite scrollt nicht");
+  assert.equal($('[data-act="review-reveal"]').hidden, true);
+  assert.equal($(".card-side").textContent, "Antwort");
+});

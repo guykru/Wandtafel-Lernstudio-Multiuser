@@ -39,7 +39,10 @@ export function showCards(ctx) {
   const quizBox = h("div", { id: "quiz" });
   const hardBox = h("div", { id: "hard-cards" });
   hardBox.addEventListener("aids-off", () => { hardBox.replaceChildren(); showTab("cards-hard", false); }); // Wechsel zu «Entdecken» während einer Wiederholung (app.js)
-  const panels = [learning ? tabs.panel("cards-due", box) : null, tabs.panel("cards-all", all), learning ? tabs.panel("cards-hard", hardBox) : null, tabs.panel("cards-quiz", quizBox)].filter(Boolean);
+  const dueP = learning ? tabs.panel("cards-due", box) : null;
+  // Fokus auf dem Bereich selbst (Tab nach den Reitern): Leertaste, G und N gelten trotzdem für die Wiederholung (Prüfer 7.12.2026)
+  dueP?.addEventListener("keydown", (ev) => { if (ev.target !== dueP) return; const copy = new ev.constructor("keydown", { key: ev.key, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, altKey: ev.altKey, bubbles: false, cancelable: true }); box.dispatchEvent(copy); if (copy.defaultPrevented) ev.preventDefault(); });
+  const panels = [dueP, tabs.panel("cards-all", all), learning ? tabs.panel("cards-hard", hardBox) : null, tabs.panel("cards-quiz", quizBox)].filter(Boolean);
   const showTab = (id, on) => { const b = [...tabs.bar.children].find((x) => x.id === "tab-" + id); if (!b) return; tabs.enable(id, on); b.hidden = !on; tabs.bar.hidden = [...tabs.bar.querySelectorAll('[role="tab"]')].filter((x) => !x.hidden).length < 2; };
   tabs.dot("cards-all", cards.length);
   // Karten bearbeiten: eigene Karten und Änderungen liegen neben der Lektion und überstehen eine neue Fassung.
@@ -57,7 +60,7 @@ export function showCards(ctx) {
     },
     onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change((x) => restoreHidden(x, baseCardsOf(lesson))) });
   // Die Überschrift bleibt für Vorleseprogramme «Karteikarten: Titel»; sichtbar steht «Karteikarten» klein darüber
-  const head = h("div", { class: "cards-head" }, h("h2", { class: "hand" }, h("span", { class: "kicker", text: "Karteikarten" }), h("span", { class: "sr-only", text: ": " }), h("span", { class: "cards-title", text: lesson.title })), tabs.bar);
+  const head = h("div", { class: "cards-head" }, h("h2", { class: "hand" }, h("span", { class: "kicker", text: "Karteikarten" }), h("span", { class: "sr-only", text: ": " }), h("span", { class: "cards-title", translate: "no", text: lesson.title })), tabs.bar);
   view.replaceChildren(dueAll, h("div", { class: "frame cards-frame" }, head, ...panels, h("div", { class: "cards-foot" }, editor, addNew)));
   for (const el of view.children) if (el !== dueAll) keepLang(el, lessonLang(lesson)); // Karten, schwierige Karten, Editor: Sprache der Lektion (Prüfung 16)
   const hasQuiz = !!renderQuiz(quizBox, lesson, { imageUrl });
