@@ -68,7 +68,7 @@ export async function generateQuiz(sample, { lesson, language = "de", clear = fa
 
 // Zeigt die Fragen der Reihe nach. onAgain: nochmals dieselben; onNew: neue erzeugen lassen (beide optional).
 // focus: nach dem Aufbau liegt der Fokus auf der ersten Antwort (für «Nochmals» und frisch erzeugte Fragen).
-export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = null, focus = false } = {}) {
+export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = null, focus = false, onDone = null } = {}) {
   const doc = el.ownerDocument;
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const btn = (label, act, fn) => { const b = mk("button", "", label); b.type = "button"; b.setAttribute("data-act", act); b.addEventListener("click", fn); return b; };
@@ -83,6 +83,7 @@ export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = 
       if (onAgain) bar.appendChild(btn("Nochmals", "mc-again", onAgain));
       if (onNew) bar.appendChild(btn("Neue Fragen erzeugen", "mc-new", onNew));
       el.replaceChildren(done, bar); done.focus?.();
+      onDone?.({ hits: right, total: list.length });
       return;
     }
     const x = list[at];

@@ -407,7 +407,7 @@ export function showLesson(ctx) {
   // Läuft für diese Lektion noch «Neu erzeugen» (aus einer früheren Ansicht), bleibt der Knopf gesperrt, bis es fertig ist.
   regenBtn.disabled = busyOf() === "regenerate"; if (busyOf() === "regenerate" && !msg.textContent) say("Die Lektion wird neu erzeugt …");
   cur.unlock = () => { regenBtn.disabled = !!busyOf(); };
-  const tiles = practiceTiles(h, [selfBox, ...aids.nodes]), testPanel = tabs.panel("test", ...tiles.nodes); testPanel.classList.add("tiles"); // Kacheln (Mockup «weitere Teile» 3)
+  const tiles = practiceTiles(h, [selfBox, ...aids.nodes], { results: () => extrasOf(cur.id).tiles, now }), testPanel = tabs.panel("test", ...tiles.nodes); testPanel.classList.add("tiles"); cur.tilesRefresh = tiles.refresh; // Kacheln (Mockup «weitere Teile» 3)
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
   cur.applyMode = () => {
     aidCount = aids.sync(); selfBox?.syncMode?.(); tiles.sync();

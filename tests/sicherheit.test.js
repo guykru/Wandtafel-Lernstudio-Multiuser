@@ -260,3 +260,12 @@ test("Task-Text: eine Website-Adresse mit Abfrageteil oder Fragment geht nie als
   const t = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
   assert.match(t, /Abfrageteil \(«\?»\) oder ein Fragment \(«#»\), suchst du nicht nach ihr/);
 });
+
+test("Übungsergebnisse aus Sicherung oder Datenbank: nur bekannte Übungen, nur Zahlen und Zeitpunkt, keine fremden Schlüssel", async () => {
+  const { cleanExtras } = await import("../src/extras.js");
+  const raw = JSON.parse('{"tiles":{"__proto__":{"at":"2026-12-01T10:00:00Z"},"constructor":{"at":"2026-12-01T10:00:00Z"},"mc":{"at":"2026-12-01T10:00:00Z","hits":"3","total":4,"html":"<img src=x onerror=alert(1)>"},"selftest":{"at":"<b>","hits":1,"total":2}}}');
+  const t = cleanExtras(raw).tiles;
+  assert.deepEqual(Object.keys(t), ["mc"]);
+  assert.deepEqual(t.mc, { at: "2026-12-01T10:00:00.000Z" }, "Text statt Zahl zählt nicht, Zusatzfelder fallen weg");
+  assert.equal(Object.getPrototypeOf(t), Object.prototype);
+});

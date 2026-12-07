@@ -7,6 +7,7 @@ import { canIncident, generateIncident, renderIncident, fitIncident } from "./in
 import { rebuildSteps, renderRebuild } from "./rebuild.js";
 import { renderExplainBoard } from "./explain-board.js";
 import { stepLabel } from "./branch-view.js";
+import { keepTile } from "./practice-tiles.js";
 
 // goStep(i): öffnet Schritt i der Lektion. Liefert { nodes, sync }: die aufklappbaren Bereiche und sync(), das sie nach Modus und Einstellungen
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
@@ -18,7 +19,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   if (pitfalls.length) {
     const body = h("div", {});
     const box = h("details", { id: "trouble", class: "selftest" }, h("summary", { text: pitfalls.length === 1 ? "Fehlersuche üben: 1 Fall" : `Fehlersuche üben: ${pitfalls.length} Fälle` }), body);
-    box.addEventListener("toggle", () => { if (box.open && !body.firstChild) renderTrouble(body, pitfalls); });
+    box.addEventListener("toggle", () => { if (box.open && !body.firstChild) renderTrouble(body, pitfalls, { onDone: (r) => keepTile(ctx, cur, "trouble", r) }); });
     out.push(box); keys.set(box, "aidTrouble");
   }
   // Erklär es selbst: eigene Worte, Rückmeldung von Claude (ein kurzer Aufruf)
@@ -41,7 +42,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       try {
         const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode(), question });
         if (!onLesson(cur) || !result.isConnected) return;
-        msg.textContent = ""; answered = input.value;
+        msg.textContent = ""; answered = input.value; keepTile(ctx, cur, "explain");
         result.replaceChildren(...[list("Das stimmt", f.right, "ok"), list("Das fehlt noch", f.gaps, "gap"), list("Das stimmt so nicht", f.wrong, "bad"),
           f.step !== null ? h("p", {}, h("button", { type: "button", "data-act": "explain-step", onclick: () => goStep(f.step) }, h("span", { text: `Schritt ${stepLabel(lesson, f.step)} nochmals ansehen` }))) : null].filter(Boolean));
       } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { send.setAttribute("aria-disabled", "false"); }
@@ -65,7 +66,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const stored = () => extrasOf(cur.id).quiz;
     // Fokus nur setzen, wenn er im Bereich liegt oder verloren ging (der Knopf, der ihn hatte, ist weg) – nie jemandem wegnehmen, der anderswo tippt.
     const mayFocus = () => !doc.activeElement || doc.activeElement === doc.body || box.contains(doc.activeElement);
-    const show = (focus = false) => { msg.textContent = ""; renderMc(body, stored(), { focus, onAgain: () => show(true) }); tidy(); };
+    const show = (focus = false) => { msg.textContent = ""; renderMc(body, stored(), { focus, onAgain: () => show(true), onDone: (r) => keepTile(ctx, cur, "mc", r) }); tidy(); };
     // Ein anderes Fenster kann die Fragen inzwischen erzeugt haben: vor dem ersten Aufruf frisch nachsehen.
     const refresh = async () => {
       if (!store?.ready) return;
@@ -109,7 +110,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       const body = h("div", {});
       const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
       // Ergebnis von «Aufbauen» bei der Lektion speichern: die Fünf-Minuten-Runde wiederholt gezielt (Lerntest 1.12.2026)
-      const onDone = (r) => { if (r?.total) changeExtras(cur.id, (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())).catch(() => {}); };
+      const onDone = (r) => { if (r?.total) keepTile(ctx, cur, id, { hits: r.hits, total: r.total }, (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())); }; // ein Speichern: Kachel und Stand je Schritt
       box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep, onDone, busy: (fn) => working.push(() => !box.hidden && fn(box.open)), pause: () => { cur.player?.pause?.(); cur.hushAnswer?.(); } }); }); // pause: auch eine vorgelesene Antwort (Prüfung 5.12. Abend)
       out.push(box); keys.set(box, key);
     }
@@ -120,7 +121,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
     let busy = false;
     const stored = () => fitIncident(extrasOf(cur.id).incident, lesson);
-    const show = () => { const inc = stored(); const x = extrasOf(cur.id); msg.textContent = inc && x.incidentSig && signature && x.incidentSig !== signature(lesson) ? "Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz." : ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) changeExtras(cur.id, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())).catch(() => {}); } }); };
+    const show = () => { const inc = stored(); const x = extrasOf(cur.id); msg.textContent = inc && x.incidentSig && signature && x.incidentSig !== signature(lesson) ? "Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz." : ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) keepTile(ctx, cur, "incident", {}, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())); } }); };
     const make = async (replace = false) => {
       if (busy || !aid("aidIncident")) return;
       busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";

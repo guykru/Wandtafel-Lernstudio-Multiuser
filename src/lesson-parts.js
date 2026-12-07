@@ -5,6 +5,7 @@ import { buildPractice } from "./practice-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
 import { FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 import { pickCards, renderSelftest } from "./selftest.js";
+import { keepTile } from "./practice-tiles.js";
 import { cardKey, rate } from "./review.js";
 import { lessonLang } from "./content-lang.js";
 
@@ -120,7 +121,7 @@ export function selftestPart(ctx, cur, lesson) {
   const body = h("div", {});
   let states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
   let asLearn = null; // mit welchem Modus der laufende Test begonnen hat
-  const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again,
+  const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again, onDone: (r) => keepTile(ctx, cur, "selftest", r),
     onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Wandtafel kann ihn vor längerer Zeit geladen haben.
   const first = async () => {

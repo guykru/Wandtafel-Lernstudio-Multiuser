@@ -20,7 +20,7 @@ export function pickCards(cards, states = {}, n = 3, rnd = Math.random) {
 
 // learn: mit «Gewusst» / «Nochmals» (onRate speichert); sonst nur aufdecken und weiter.
 // focusFirst: den Fokus gleich auf «Antwort zeigen» setzen (nach «Neue Fragen», damit er nicht verloren geht).
-export function renderSelftest(el, cards, { picks = [], learn = false, onRate = () => {}, onAgain = null, focusFirst = false } = {}) {
+export function renderSelftest(el, cards, { picks = [], learn = false, onRate = () => {}, onAgain = null, focusFirst = false, onDone = null } = {}) {
   const doc = el.ownerDocument;
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const btn = (label, act, fn) => { const b = mk("button", "", label); b.type = "button"; b.setAttribute("data-act", act); b.addEventListener("click", fn); return b; };
@@ -35,6 +35,7 @@ export function renderSelftest(el, cards, { picks = [], learn = false, onRate = 
       const bar = mk("div", "controls");
       if (onAgain) bar.appendChild(btn("Neue Fragen", "selftest-again", onAgain));
       el.replaceChildren(done, bar); done.focus?.();
+      onDone?.(learn ? { hits: known, total: queue.length } : {}); // Ergebnis für die Kachel (nur mit Bewertung als Punkte)
       return;
     }
     const card = cards[queue[at]];

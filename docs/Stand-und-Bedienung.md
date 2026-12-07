@@ -133,7 +133,7 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 ## Lektion
 
 - **Kopf (seit PR 216):** links «Thema · Lektion k von n» (nur bei mehreren Lektionen) und Titel, rechts «Wo bin ich?» und «Gründlich recherchieren». Darunter die Angaben-Zeile (Stand, Schritte, Abzeichen; im Vollbild verborgen) und die Reiter Inhalt · Quellen · In der Praxis. Quellen stehen als Zeilen mit Etiketten und einem Strich je Schritt.
-- **Reiter «Üben» (seit PR 216):** Kacheln in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Dauer und Hinweis auf Claude. Klick öffnet die Übung, «Alle Übungen» führt zurück.
+- **Reiter «Üben» (seit PR 216):** Kacheln in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Dauer und Hinweis auf Claude. Klick öffnet die Übung, «Alle Übungen» führt zurück. Seit PR 217 mit Stand je Übung («3 von 4 · gestern», «gemacht · heute», «neu») und einer «Empfohlen»-Markierung; der Stand geht mit Sicherung und Abgleich.
 - **Kopf (bis PR 216, Variante B):** Abzeichen in einer Zeile: «Inhalt» (klappt das Inhaltsverzeichnis zu/auf, bleibt gespeichert), «Stand …», «n Schritte · ~m Min.» (klare Version), «Quelle: Website» (nur bei Website), «Quellen», «In der Praxis», «aktuelle Probleme» (orange) und gelb «Cloud-Thema: ändert sich oft» bzw. «Schnellversion: evtl. veraltet». «Recherchiert» bleibt oben rechts.
 - **Inhaltsverzeichnis:** alle Schritte mit vollem Titel in drei Spalten (von oben nach unten), gesehene mit Häkchen, der aktuelle gelb; schmal eine Spalte.
 - **Schritte:** Gesehene Schritte tragen ein Häkchen.
