@@ -1,0 +1,175 @@
+// window.claude for apps hosted on the Wandtafel platform. It offers the capabilities Wandtafel uses from
+// Claude's artifact runtime (db, sample, assets, downloads) and forwards them to the platform API of this origin.
+// Inside claude.ai the real runtime is kept.
+(() => {
+  "use strict";
+  if (window.claude) return;
+  const PORTAL = document.currentScript?.dataset?.portal || "";
+  const H = { "x-wt": "1" };
+  const err = (code, message = "") => ({ code, message });
+
+  let warned = false;
+  function signedOut() {
+    if (warned) return; warned = true;
+    const show = () => {
+      const bar = document.createElement("div");
+      bar.setAttribute("role", "alert");
+      bar.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2147483647;padding:10px 14px;background:#7a2e1d;color:#fff;font:14px system-ui,sans-serif";
+      bar.append("Your session has ended. ");
+      if (PORTAL) { const a = document.createElement("a"); a.href = PORTAL + "/"; a.textContent = "Open Wandtafel again from the portal"; a.style.color = "#fff"; bar.append(a, "."); }
+      document.body.append(bar);
+    };
+    if (document.body) show(); else document.addEventListener("DOMContentLoaded", show, { once: true });
+  }
+
+  async function call(method, url, { json, body, headers } = {}) {
+    let r;
+    try {
+      r = await fetch(url, {
+        method, credentials: "same-origin",
+        headers: { ...H, ...(json !== undefined ? { "content-type": "application/json" } : {}), ...headers },
+        body: json !== undefined ? JSON.stringify(json) : body,
+      });
+    } catch { throw err("unavailable", "network"); }
+    if (r.status === 401) signedOut();
+    if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch { /* no body */ } throw err(e.code || "failed", e.message || ""); }
+    return r;
+  }
+  const j = async (...a) => (await call(...a)).json();
+  const q = (p) => "?path=" + encodeURIComponent(String(p));
+
+  // ---------- db ----------
+  const snapOf = (docs) => ({ docs: docs.map((d) => ({ id: d.id, data: () => structuredClone(d.data) })), size: docs.length, empty: docs.length === 0 });
+  const watchers = new Set();
+  let source = null;
+  async function refresh(w) {
+    if (w.busy) { w.dirty = true; return; }
+    w.busy = true;
+    try {
+      do { w.dirty = false; const { docs } = await j("GET", "/api/db/collection" + q(w.scope)); if (!w.off) w.cb(snapOf(docs)); } while (w.dirty && !w.off);
+    } catch (e) { if (!w.off) try { w.onError?.(e); } catch { /* caller */ } } finally { w.busy = false; }
+  }
+  function listen() {
+    if (source) return;
+    source = new EventSource("/api/db/events");
+    let lost = false;
+    source.onmessage = (m) => {
+      let c; try { c = JSON.parse(m.data).coll; } catch { return; }
+      for (const w of watchers) if (c === w.scope || c.startsWith(w.scope + "/")) refresh(w);
+    };
+    source.onerror = () => { lost = true; };
+    // Changes may have been missed while the connection was down: read every watched collection again.
+    source.onopen = () => { if (lost) { lost = false; for (const w of watchers) refresh(w); } };
+  }
+  const db = {
+    doc(path) {
+      const id = String(path).split("/").pop();
+      return {
+        async get() { const r = await j("GET", "/api/db/doc" + q(path)); return { exists: !!r.exists, id, data: () => (r.exists ? structuredClone(r.data) : undefined) }; },
+        async set(v) { await j("PUT", "/api/db/doc" + q(path), { json: v }); },
+        async update(v) { await j("PATCH", "/api/db/doc" + q(path), { json: v }); },
+        async delete() { await j("DELETE", "/api/db/doc" + q(path)); },
+        async acquire(o = {}) { return j("POST", "/api/db/acquire" + q(path), { json: { holder: o.holder, ttlMs: o.ttlMs } }); },
+      };
+    },
+    collection(name) {
+      return {
+        async get() { return snapOf((await j("GET", "/api/db/collection" + q(name))).docs); },
+        doc: (id) => db.doc(name + "/" + id),
+        onSnapshot(cb, onError) {
+          const w = { scope: String(name), cb, onError, busy: false, dirty: false, off: false };
+          watchers.add(w); listen(); refresh(w);
+          return () => { w.off = true; watchers.delete(w); };
+        },
+      };
+    },
+  };
+
+  // ---------- sample ----------
+  let limitsP = null;
+  const limits = () => (limitsP ??= j("GET", "/api/sample/limits").catch((e) => { limitsP = null; throw e; }));
+  const TYPES = ["image/png", "image/jpeg", "image/webp"];
+  async function base64(blob) {
+    const b = new Uint8Array(await blob.arrayBuffer());
+    let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  // Providers accept smaller images than Wandtafel stores; shrink as JPEG until it fits.
+  async function fit(blob, maxBytes) {
+    const kind = TYPES.includes(blob.type) ? blob.type : null;
+    if (kind && (!maxBytes || blob.size <= maxBytes)) return { mediaType: kind, data: await base64(blob) };
+    const bmp = await createImageBitmap(blob);
+    try {
+      let k = Math.min(1, Math.sqrt((maxBytes || blob.size) / Math.max(1, blob.size)) * 0.95);
+      for (let i = 0; i < 6; i++) {
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+        const out = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.85));
+        if (out && (!maxBytes || out.size <= maxBytes)) return { mediaType: "image/jpeg", data: await base64(out) };
+        k *= 0.75;
+      }
+    } finally { bmp.close?.(); }
+    throw err("image_rejected", "image too large");
+  }
+  async function sample(prompt, opts = {}) {
+    const images = [];
+    if (Array.isArray(opts.images) && opts.images.length) {
+      const lim = (await limits()).images;
+      if (!lim) throw err("images_unavailable");
+      for (const b of opts.images) images.push(await fit(b, lim.maxImageBytes));
+    }
+    const r = await call("POST", "/api/sample", { json: { prompt: typeof prompt === "string" ? prompt : String(prompt ?? ""), modelTier: opts.modelTier, images } });
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buf = "", text = "", end = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (value) buf += dec.decode(value, { stream: !done });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i); buf = buf.slice(i + 1);
+        if (!line) continue;
+        let m; try { m = JSON.parse(line); } catch { continue; }
+        if (typeof m.d === "string") { text += m.d; if (opts.onText) try { opts.onText({ text }); } catch { /* caller */ } }
+        else if (m.done) { if (typeof m.text === "string" && m.text !== text) { text = m.text; if (opts.onText) try { opts.onText({ text }); } catch { /* caller */ } } end = { text, truncated: !!m.truncated }; }
+        else if (m.error) throw err(m.error.code || "failed", m.error.message || "");
+      }
+      if (done) break;
+    }
+    if (!end) throw err("failed", "the answer stopped early");
+    return end;
+  }
+  sample.limits = async () => {
+    const l = await limits();
+    return { maxPromptBytes: l.maxPromptBytes, images: l.images ? { maxCount: l.images.maxCount, maxInputBytes: l.images.maxInputBytes, mediaTypes: l.images.mediaTypes } : null };
+  };
+
+  // ---------- assets ----------
+  const assets = {
+    async upload(blob) { return j("POST", "/api/assets", { body: blob, headers: { "content-type": blob?.type || "application/octet-stream" } }); },
+    async list() { return j("GET", "/api/assets"); },
+    async delete(id) { await j("DELETE", "/api/assets/" + encodeURIComponent(id)); },
+  };
+
+  // ---------- downloads ----------
+  const MIME = { json: "application/json", svg: "image/svg+xml", html: "text/html", txt: "text/plain", csv: "text/csv", md: "text/markdown" };
+  const downloads = {
+    async save({ filename, data, mimeType } = {}) {
+      const name = String(filename || "download").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").slice(0, 150);
+      const type = mimeType || MIME[name.split(".").pop().toLowerCase()] || "application/octet-stream";
+      const blob = data instanceof Blob ? data : new Blob([data ?? ""], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = name; a.rel = "noopener"; a.style.display = "none";
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return { saved: true, filename: name };
+    },
+  };
+
+  const caps = { db, sample, assets, downloads };
+  window.claude = Object.freeze({
+    platform: "wandtafel-host",
+    async use(name) { if (Object.prototype.hasOwnProperty.call(caps, name)) return caps[name]; throw err("not_available", String(name)); },
+  });
+})();

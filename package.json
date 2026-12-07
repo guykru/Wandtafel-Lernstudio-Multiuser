@@ -1,0 +1,1 @@
+{"name":"wandtafel-host","version":"0.1.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"start":"node server.js","test":"node --test tests/*.test.js","conformance":"node scripts/conformance.js"},"dependencies":{"@microsoft/copilot-sdk":"2.0.5-preview.2"}}

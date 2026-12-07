@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wandtafel platform – portal</title>
+<link rel="stylesheet" href="/portal.css">
+<script src="/portal.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Wandtafel platform</h1>
+  <p class="sub">Local prototype · signed in as <strong id="who">…</strong></p>
+</header>
+<main>
+  <section id="s-provider">
+    <h2><span class="n">1</span> Connect your AI provider</h2>
+    <p class="hint">Wandtafel uses your own AI account. Your key or token is stored encrypted on this computer and is only used by the platform's model broker; the app in the browser never sees it.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-p="anthropic">Anthropic</button>
+      <button role="tab" data-p="github">GitHub Copilot</button>
+      <button role="tab" data-p="foundry">Microsoft Foundry</button>
+    </div>
+    <form class="pane" data-p="anthropic" autocomplete="off">
+      <label>API key <input name="secret" type="password" placeholder="sk-ant-…" spellcheck="false"></label>
+      <p class="hint">Billed per token to your Anthropic API account (console.anthropic.com). A Claude.ai subscription does not include API use.</p>
+      <button type="submit">Connect Anthropic</button>
+    </form>
+    <form class="pane" data-p="github" autocomplete="off">
+      <div class="row">
+        <button type="button" id="gh-device">Sign in with GitHub</button>
+        <span id="gh-device-state" class="hint"></span>
+      </div>
+      <details>
+        <summary>Or use a fine-grained personal access token</summary>
+        <label>Token <input name="secret" type="password" placeholder="github_pat_…" spellcheck="false"></label>
+        <p class="hint">Create it under GitHub › Settings › Developer settings › Fine-grained tokens with the account permission “Copilot Requests”.</p>
+        <button type="submit">Connect GitHub Copilot</button>
+      </details>
+      <p class="hint">Requests count against your Copilot plan's premium requests. Your organisation's Copilot policies apply.</p>
+    </form>
+    <form class="pane" data-p="foundry" autocomplete="off">
+      <label>Endpoint <input name="endpoint" type="url" placeholder="https://my-resource.services.ai.azure.com" spellcheck="false"></label>
+      <label>API <select name="flavor"><option value="openai">Azure OpenAI (chat completions)</option><option value="anthropic">Claude in Foundry (Anthropic API)</option></select></label>
+      <label>Key <input name="secret" type="password" placeholder="resource key" spellcheck="false"></label>
+      <label class="check"><input name="images" type="checkbox" checked> The deployments can read images</label>
+      <button type="submit">Connect Foundry</button>
+    </form>
+    <p id="connect-msg" class="msg" role="status"></p>
+    <ul id="connected"></ul>
+  </section>
+
+  <section id="s-models">
+    <h2><span class="n">2</span> Choose a model for each level</h2>
+    <p class="hint">Wandtafel asks for three levels: quick (short checks), default (questions, quizzes) and complex (whole lessons).</p>
+    <form id="models" autocomplete="off">
+      <label>Quick <input name="quick" list="model-list" spellcheck="false"></label>
+      <label>Default <input name="default" list="model-list" spellcheck="false" required></label>
+      <label>Complex <input name="complex" list="model-list" spellcheck="false"></label>
+      <datalist id="model-list"></datalist>
+      <button type="submit">Save models</button>
+      <span id="models-msg" class="msg" role="status"></span>
+    </form>
+  </section>
+
+  <section id="s-open">
+    <h2><span class="n">3</span> Open Wandtafel</h2>
+    <button id="open" class="primary" disabled>Open Wandtafel</button>
+    <span id="open-msg" class="msg" role="status"></span>
+  </section>
+
+  <section id="s-account" class="quiet">
+    <h2>Your data</h2>
+    <p class="hint">Deletes your lessons, images, saved keys and model choices from this platform.</p>
+    <button id="delete" class="danger">Delete my data</button>
+  </section>
+</main>
+</body>
+</html>
