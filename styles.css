@@ -1607,3 +1607,104 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .review-keys { display: none; }
 }
 @media (forced-colors: active) { .card-say.icon-btn, .card-nav .icon-btn { font-size: 14px; width: auto; padding: 0 10px; } .card-say.icon-btn::before, .card-nav .icon-btn::before { display: none; } }
+/* Einstellungen im Stil von Werkzeugleiste und Lesespalte (Mockup, Guy 7.12.2026): Abschnitte links mit Suche, Gruppen als ruhige Karten,
+   Zeilen «Name links, Wert rechts», Schalter statt Häkchen, Umschalter für wenige Werte, Design als Farbmuster; Handy: Übersicht mit Unterseiten.
+   Keine Übergänge (Ruhe). */
+.settings-page .set-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.settings-page .set-side { position: sticky; top: 12px; display: grid; gap: 8px; min-width: 0; }
+.settings-page #set-search { padding: 8px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--chalk) 14%, transparent); background: var(--board-dark); font-size: 14px; }
+.settings-page #set-search-note { margin: 0; } .settings-page #set-search-note:empty { display: none; }
+.settings-page .set-side .settings-nav { position: static; display: grid; gap: 2px; margin: 0; padding: 0; background: none; }
+.settings-page .set-side .settings-nav button { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 9px 10px; font-size: 15px; background: transparent; color: var(--chalk-dim); }
+.settings-page .set-side .settings-nav button::before { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.settings-page .set-side .settings-nav button:hover { background: color-mix(in srgb, var(--chalk) 7%, transparent); color: var(--chalk); }
+.settings-page .set-side .settings-nav button[aria-current="true"] { background: var(--accent-soft, color-mix(in srgb, var(--accent) 14%, transparent)); color: var(--accent); font-weight: 600; }
+.settings-nav button[data-target="set-look"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 4a8 8 0 0 0 0 16z' fill='black'/%3E%3C/g%3E%3C/svg%3E"); } .settings-nav button[data-target="set-learn"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9l10-5 10 5-10 5z'/%3E%3Cpath d='M6 11v5c3 2.5 9 2.5 12 0v-5'/%3E%3C/g%3E%3C/svg%3E"); } .settings-nav button[data-target="set-new"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/g%3E%3C/svg%3E"); } .settings-nav button[data-target="set-voice-group"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4z'/%3E%3Cpath d='M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10'/%3E%3C/g%3E%3C/svg%3E"); } .settings-nav button[data-target="set-task"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6'/%3E%3C/g%3E%3C/svg%3E"); } .settings-nav button[data-target="set-sources"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18'/%3E%3C/g%3E%3C/svg%3E"); } .settings-nav button[data-target="set-tech"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cellipse cx='12' cy='6' rx='7' ry='3'/%3E%3Cpath d='M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3'/%3E%3C/g%3E%3C/svg%3E"); }
+.settings-page .set-saved { margin: 10px 10px 0; font-size: 13px; }
+.settings-page .set-side #settings-msg { margin: 0 10px; font-size: 13px; color: var(--chalk-dim); display: flex; align-items: center; gap: 7px; }
+.settings-page .set-side #settings-msg:not(:empty)::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9BD48A; flex: none; }
+.settings-page .set-side #settings-msg:empty { min-height: 0; }
+.settings-page .set-main > h2 { margin: 0 0 14px; }
+.settings-page .set-back { display: none; }
+#settings-form { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+#settings-form fieldset.group { border: 1px solid color-mix(in srgb, var(--chalk) 14%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--board-dark) 55%, transparent); padding: 0; gap: 0; overflow: hidden; scroll-margin-top: 16px; }
+#settings-form fieldset.group > legend { float: left; width: 100%; padding: 14px 16px 6px; font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--chalk-dim); font-weight: 600; }
+#settings-form fieldset.group > :not(legend) { margin: 0; padding: 11px 16px; border-top: 1px solid color-mix(in srgb, var(--chalk) 10%, transparent); min-width: 0; }
+#settings-form fieldset.group > legend + * { border-top: 0; }
+#settings-form fieldset.group > :empty, #settings-form fieldset.group > [hidden] { padding: 0; border-top: 0; }
+#settings-form fieldset.group > p.meta { color: var(--chalk-dim); }
+#settings-form fieldset.group > label:has(> select), #settings-form fieldset.group > label:has(> .controls > select), #settings-form .set-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; min-height: 52px; }
+#settings-form fieldset.group > label:has(> select) > select, #settings-form fieldset.group > label:has(> .controls > select) > .controls { margin-left: auto; }
+#settings-form fieldset.group > label > select, #settings-form fieldset.group > label > .controls > select { width: auto; max-width: min(100%, 340px); background-color: transparent; border-color: transparent; color: var(--chalk-dim); text-align: right; padding-right: 4px; }
+#settings-form fieldset.group > label > select:hover, #settings-form fieldset.group > label > .controls > select:hover { border-color: var(--line); }
+#settings-form .set-row-name small, #settings-form label.check small { display: block; color: var(--chalk-dim); font-size: 13px; line-height: 1.4; margin-top: 2px; }
+#settings-form .seg-source { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#settings-form .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid color-mix(in srgb, var(--chalk) 12%, transparent); border-radius: 11px; background: var(--board-dark); margin-left: auto; }
+#settings-form .seg > button { border: 0; border-radius: 8px; padding: 6px 13px; min-height: 0; background: transparent; color: var(--chalk-dim); font-size: 14px; }
+#settings-form .seg > button:hover { background: color-mix(in srgb, var(--chalk) 7%, transparent); color: var(--chalk); }
+#settings-form .seg > button[aria-checked="true"] { background: color-mix(in srgb, var(--chalk) 13%, var(--board-dark)); color: var(--chalk); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+#settings-form .set-design { flex-direction: column; align-items: flex-start; }
+#settings-form .seg.swatches { margin-left: 0; padding: 0; border: 0; background: none; gap: 10px; }
+#settings-form .seg.swatches > button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 2px; font-size: 12.5px; background: transparent; box-shadow: none; }
+#settings-form .seg.swatches > button:hover { background: transparent; }
+#settings-form .seg.swatches > button[aria-checked="true"] { color: var(--chalk); }
+#settings-form .swatch { display: block; width: 62px; height: 42px; border-radius: 9px; border: 2px solid color-mix(in srgb, var(--chalk) 18%, transparent); }
+#settings-form .seg.swatches > button[aria-checked="true"] .swatch { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+#settings-form .swatch[data-swatch="auto"] { background: linear-gradient(135deg, #F5F5F7 50%, #18191D 50%); }
+#settings-form .swatch[data-swatch="chalk"] { background: linear-gradient(#F1EFE8, #F1EFE8) 9px 9px / 60% 4px no-repeat, linear-gradient(#FAC775, #FAC775) 9px 23px / 34% 9px no-repeat, #2f4636; box-shadow: inset 0 0 0 3px #6b4a2b; }
+#settings-form .swatch[data-swatch="slate"] { background: linear-gradient(#EEF1F4, #EEF1F4) 9px 9px / 60% 4px no-repeat, linear-gradient(#F2C14E, #F2C14E) 9px 23px / 34% 9px no-repeat, #232B33; }
+#settings-form .swatch[data-swatch="flexunite"] { background: linear-gradient(#F4F7EF, #F4F7EF) 9px 9px / 60% 4px no-repeat, linear-gradient(#92D93F, #92D93F) 9px 23px / 34% 9px no-repeat, #0B1006; }
+#settings-form .swatch[data-swatch="modern"] { background: linear-gradient(#F2F3F5, #F2F3F5) 9px 9px / 60% 4px no-repeat, linear-gradient(#4C9AFF, #4C9AFF) 9px 23px / 34% 9px no-repeat, #18191D; }
+#settings-form .swatch[data-swatch="paper"] { background: linear-gradient(#16181D, #16181D) 9px 9px / 60% 4px no-repeat, linear-gradient(#0B63CE, #0B63CE) 9px 23px / 34% 9px no-repeat, #F5F5F7; }
+#settings-form label.check { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; }
+#settings-form .check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } #settings-form .check-row > label.check { flex: 1 1 320px; }
+#settings-form input[type="checkbox"] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 46px !important; height: 28px !important; /* !important: die allgemeine Regel für Häkchen setzt 18 px mit !important */ margin: 0; padding: 0; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--chalk) 18%, transparent); background: var(--board-dark); cursor: pointer; }
+#settings-form input[type="checkbox"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--chalk-dim); }
+#settings-form input[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+#settings-form input[type="checkbox"]:checked::before { left: 21px; background: var(--accent-ink); }
+#settings-form input[type="checkbox"]:disabled { opacity: .45; cursor: default; }
+#settings-form fieldset.seg-radios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border: 0; padding: 0; margin: 0; }
+#settings-form fieldset.group > fieldset.seg-radios { padding: 11px 16px; border-radius: 0; }
+#settings-form fieldset.seg-radios > legend { float: left; width: 100%; padding: 0 0 6px; font-size: 15.5px; color: var(--chalk); }
+#settings-form fieldset.seg-radios > label.mode, #settings-form fieldset.seg-radios > label.mode > span { display: contents; }
+#settings-form fieldset.seg-radios > label > input[type="radio"] { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+#settings-form fieldset.seg-radios > label.mode strong, #settings-form fieldset.seg-radios > label.check { order: 1; display: inline-flex; align-items: center; min-height: 34px; padding: 5px 14px; border-radius: 999px; background: var(--board-dark); border: 1px solid color-mix(in srgb, var(--chalk) 12%, transparent); color: var(--chalk-dim); font-weight: 400; font-size: 14.5px; cursor: pointer; flex-direction: row; gap: 0; }
+#settings-form fieldset.seg-radios > label.mode:has(input:checked) strong, #settings-form fieldset.seg-radios > label.check:has(input:checked) { background: color-mix(in srgb, var(--accent) 16%, var(--board-dark)); border-color: var(--accent); color: var(--chalk); font-weight: 600; }
+#settings-form fieldset.seg-radios > label:has(input:focus-visible) strong, #settings-form fieldset.seg-radios > label.check:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+#settings-form fieldset.seg-radios > label.mode .meta { order: 2; flex-basis: 100%; margin: 4px 0 0; }
+#settings-form fieldset.seg-radios > label.mode:not(:has(input:checked)) .meta { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; } /* nur sichtbar verborgen: Vorleseprogramme lesen die Beschreibung jeder Option (Prüfer 7.12.2026) */
+#settings-form fieldset.seg-radios > :not(legend):not(label) { order: 2; flex-basis: 100%; margin: 4px 0 0; }
+#settings-form fieldset.seg-radios > label:not(.check):not(.mode) { order: 3; flex-basis: 100%; margin: 8px 0 0; display: grid; gap: 4px; } /* z. B. «Bewegung der Kreide» unter den Umschaltern */
+#settings-form label.check:has(> input[type="radio"]) { flex-direction: row; justify-content: flex-start; gap: 10px; } /* gewöhnliche Optionsfelder (Recherche-Task, Erneuern) bleiben links */
+#settings-form .set-row > .seg { flex-wrap: nowrap; }
+#settings-form .set-more > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; }
+#settings-form .set-more > summary::-webkit-details-marker { display: none; }
+#settings-form .set-more > summary::after { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; opacity: .7; }
+#settings-form .set-more[open] > summary::after { transform: rotate(90deg); }
+#settings-form fieldset.group > .set-more { border-top: 1px solid color-mix(in srgb, var(--chalk) 10%, transparent); padding-top: 11px; }
+#settings-form .search-hit { background: color-mix(in srgb, var(--accent) 18%, transparent); border-radius: 6px; }
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) #settings-form fieldset.group { background: var(--box-fill, var(--board-dark)); }
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) #settings-form .seg > button, :is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) .settings-page .set-side .settings-nav button { border-radius: 9px; }
+@media (forced-colors: active) { #settings-form input[type="checkbox"] { -webkit-appearance: auto; appearance: auto; width: 18px !important; height: 18px !important; } #settings-form input[type="checkbox"]::before { display: none; } #settings-form .seg > button[aria-checked="true"], #settings-form fieldset.seg-radios > label:has(input:checked) strong, #settings-form fieldset.seg-radios > label.check:has(input:checked) { outline: 2px solid Highlight; } }
+@media (width <= 600px) {
+  .settings-page .set-layout { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .settings-page .set-main { display: contents; }
+  .settings-page .set-main > h2 { order: -1; margin: 0; }
+  .settings-page .set-back { order: -2; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; border: 0; padding: 4px 2px; background: transparent; color: var(--accent); font-size: 15px; }
+  .settings-page .set-back[hidden] { display: none; }
+  .settings-page .set-back::before { content: ""; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+  .settings-page .set-side { position: static; }
+  .settings-page .set-side .settings-nav { border: 1px solid color-mix(in srgb, var(--chalk) 14%, transparent); border-radius: 14px; overflow: hidden; gap: 0; background: color-mix(in srgb, var(--board-dark) 55%, transparent); }
+  .settings-page .set-side .settings-nav button { border-radius: 0; min-height: 52px; padding: 10px 14px; color: var(--chalk); font-size: 16px; border-top: 1px solid color-mix(in srgb, var(--chalk) 10%, transparent); }
+  .settings-page .set-side .settings-nav button:first-child { border-top: 0; }
+  .settings-page .set-side .settings-nav button[aria-current="true"] { background: transparent; color: var(--chalk); font-weight: 400; }
+  .settings-page .set-side .settings-nav button::after { content: ""; margin-left: auto; width: 16px; height: 16px; background: currentColor; opacity: .5; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+  .settings-page #settings-form > fieldset.group { display: none; }
+  .settings-page[data-open] .set-side .settings-nav, .settings-page[data-open] .set-saved, .settings-page[data-open] .set-main > h2 { display: none; } /* Suche und Statuszeile bleiben sichtbar (Prüfer 7.12.2026) */
+  .settings-page[data-open="set-look"] #settings-form > #set-look, .settings-page[data-open="set-learn"] #settings-form > #set-learn, .settings-page[data-open="set-new"] #settings-form > #set-new, .settings-page[data-open="set-voice-group"] #settings-form > #set-voice-group,
+  .settings-page[data-open="set-task"] #settings-form > #set-task, .settings-page[data-open="set-sources"] #settings-form > #set-sources, .settings-page[data-open="set-tech"] #settings-form > #set-tech { display: grid; }
+  .settings-page[data-open] #settings-form fieldset.group > legend { font-size: 13px; }
+  #settings-form fieldset.group > label:has(> select) > select { max-width: 100%; }
+  #settings-form .set-row:not(.set-design) > .seg { width: 100%; } #settings-form .set-row:not(.set-design) > .seg > button { flex: 1; padding: 6px 4px; }
+  #settings-form .seg.swatches { flex-wrap: wrap; }
+}
