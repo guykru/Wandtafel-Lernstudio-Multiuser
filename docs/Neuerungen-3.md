@@ -2,7 +2,7 @@
 
 Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
-## Design-Bild nach PR 210 (7.12.2026, PR NN)
+## Design-Bild nach PR 210 (7.12.2026, PR 211)
 
 Das Bild der fünf Designs im README nach PR 210 (Schiefertafel und fleXunite im Stil «Klar») neu erzeugt, Satz zu den Designs angepasst. Kein Code der App geändert.
 
