@@ -103,7 +103,7 @@ function runsLoadedVar(code) {
   let n = 0;
   for (const m of code.matchAll(VAR_FROM)) {
     if (++n > 5) break;
-    if (new RegExp(String.raw`(?:^|[;\n|({])\s*[&.]\s*\(?\s*\$${m[1]}(?!\w)`, "i").test(code.slice(m.index))) return true;
+    if (new RegExp(String.raw`(?:^|[;\n|({])\s*[&.]\s*\(?\s*\$${m[1]}(?![\w.[])`, "i").test(code.slice(m.index))) return true;
   }
   return false;
 }

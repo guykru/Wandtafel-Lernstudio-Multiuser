@@ -1,5 +1,5 @@
 // «Neu erzeugen» einer Lektion (aus lesson-view.js ausgelagert): Rückfrage, Erzeugen, Prüfen und Speichern.
-import { generateQuick, progressNote } from "./generate.js";
+import { generateQuick, progressNote } from "./generate.js"; import { ownEdit } from "./sync.js";
 import { T_RUNNING } from "./lesson-translate.js";
 
 export const REGEN_CHANGED = "Die Lektion wurde inzwischen geändert. Die neu erzeugte Fassung wird nicht gespeichert.";
@@ -62,8 +62,9 @@ export function regenPart(ctx, cur, lesson, v) {
       state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Fassung für eine fremde
       if (store.ready) {
         // Scheitert das Speichern, gilt wieder die bisherige Fassung (sonst hielte der Abgleich sie später für neu und der Fortschritt ginge verloren).
-        try { await store.saveLesson(full); } catch (e) { if (had) state.signatures.set(cur.id, before); else state.signatures.delete(cur.id); throw e; }
-        await store.resetProgress(cur.id);
+        const end = ownEdit(state, cur.id); // bis Lektion und Fortschritt geschrieben sind, übergeht der Abgleich sie (Prüfung 8, a-5)
+        try { await store.saveLesson(full); } catch (e) { if (had) state.signatures.set(cur.id, before); else state.signatures.delete(cur.id); end(true); throw e; }
+        try { await store.resetProgress(cur.id); } finally { end(); }
       } else state.local.set(cur.id, full);
       state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
       release(mark); // vor dem Öffnen: die neue Ansicht soll «Neu erzeugen» wieder anbieten

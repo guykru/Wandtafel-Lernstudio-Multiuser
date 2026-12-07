@@ -1863,11 +1863,12 @@ test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Tafel aufräu
   assert.match($("#lesson-list").textContent, /27\.11\.2026/);
   assert.equal($('[data-act="list-view"]').hasAttribute("aria-pressed"), false);
 });
-test("Sicherung einlesen gilt als Sicherung: die Erinnerung bleibt danach weg", async () => {
+test("Sicherung einlesen gilt als Sicherung, wenn die Datei alle Lektionen enthält: die Erinnerung bleibt danach weg", async () => {
   const { $, win, db } = await threeLessons();
   win.location.hash = "#profil"; await tick(40);
-  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
-  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click(); await tick(120);
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: ["l1", "hp", "fs"].map((id) => ({ ...sampleLesson(), id })) });
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click();
+  await waitFor(() => db.data.get("settings/main").lastBackup);
   assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
 });
 test("P15-A5: nach «Einlesen» und «Abbrechen» beim Einlesen einer Sicherung bleibt der Fokus beim Feld der Sicherung", async () => {

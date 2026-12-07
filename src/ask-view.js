@@ -14,6 +14,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   const noteBox = h("div", {});
   let lastExchange = null;
   let asking = false; // eine Anfrage läuft: ein zweites Enter stellt die Frage nicht noch einmal
+  cur.askBusy = () => asking; // solange baut der Abgleich die Ansicht nicht neu auf, sonst ginge die Antwort verloren (Prüfung 8, d-1)
   // onStart: läuft, sobald die Frage wirklich gestellt wird (nicht, wenn schon eine läuft)
   const sendQuestion = async (asked, onStart = () => {}) => {
     const question = typeof asked === "string" ? asked : askInput.value;

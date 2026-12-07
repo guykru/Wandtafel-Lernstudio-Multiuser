@@ -11,7 +11,7 @@ import { generateQuick, generateImageStep, progressNote } from "./generate.js";
 import { regenPart, takeFlash } from "./lesson-regen.js"; import { translatePart } from "./lesson-translate.js"; import { keepLang } from "./content-lang.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
 import { deleteImages, imageUrl } from "./images.js";
 import { spotEditing } from "./spot-edit.js"; import { scrubPart } from "./flow-scrub.js"; import { inkPart } from "./ink-part.js"; import { tidyMenu } from "./menu-tidy.js";
-import { askPart } from "./ask-view.js"; import { claudeBusy } from "./claude-busy.js"; import { ownEdit } from "./sync.js";
+import { askPart } from "./ask-view.js"; import { ownEdit } from "./sync.js";
 import { researchButton } from "./research-progress.js"; import { confirmText, confirmLaterText, shownConfirmed } from "./renew-policy.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
@@ -56,7 +56,7 @@ export function showLesson(ctx) {
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); }; cur.offerRewrite = (t) => { if (onLesson(cur)) rb.offerRewrite(t); };
-  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !claudeBusy.any(cur.id) && !ink.active() && /* laufender Claude-Aufruf, Lernhilfe in Arbeit, Zeichnen (Prüfung 8) */ !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.askBusy?.() && !ink.active() && /* laufende Frage dieser Ansicht, Lernhilfe in Arbeit, Zeichnen (Prüfung 8) */ !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
 
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
