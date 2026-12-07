@@ -35,7 +35,10 @@ Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen ent
 - **Werkzeugleiste in einer Zeile:** «+ Neue Lektion», Suchfeld, der Umschalter **Tafel · Liste · Poster**, Zoom als Gruppe (−, Prozent, +, «Ganze Tafel») und als Symbolknöpfe «Tafel aufräumen» (ordnet die Bäume neu, verwandte Themen nebeneinander) und «Weg zeigen». Beim Umschalten bleibt alles am selben Ort; die Suche gilt auch in der Liste. Auf schmalen Fenstern wandern die Nebenknöpfe ins Menü «…».
 - **Karte:** Fortschrittsbalken je Lektion, Häkchen für fertige, gelber Rahmen für recherchierte, gestrichelter für Schnellversionen. Lektionen lassen sich verschieben.
 - **Heute:** «Weiterlernen» bei der zuletzt offenen Lektion, im Modus Lernen die fälligen Karten, ein Hinweis, wenn eine Sicherung fällig ist.
-- **Darunter:** Lernpfade mit Fortschritt, «Letzte 7 Tage», «Für später gemerkt», «Meine Momente», Tipps «Das könntest du als Nächstes lernen» und die Warteschlange.
+- **Darunter:** eine Zeile mit Legende, «Tafel aufräumen» und «Lektionen löschen»; danach Karten für Lernpfade mit Fortschritt, «Letzte 7 Tage» (Zahlen und die geöffneten Lektionen), «Für später gemerkt» (Klick erstellt die Lektion, × nimmt sie von der Liste), «Meine Momente», Tipps «Das könntest du als Nächstes lernen» und die Warteschlange.
+
+![Bereich unter der Wandtafel mit Karten](docs/bilder/wandtafel-unten.png)
+
 - **Löschen:** Papierkorb an der Lektion (oder Entf), 10 Sekunden «Rückgängig» (auch Cmd+Z / Ctrl+Z). «Lektionen löschen» markiert mehrere oder alle; vor «Alle löschen» wird eine Sicherung angeboten.
 
 | | |
@@ -57,7 +60,7 @@ Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen ent
 
 ## In der Lektion
 
-**Kopf:** Abzeichen für Inhaltsverzeichnis, Stand, Dauer, Quellen (mit «N von M Schritten belegt»), «In der Praxis» (Voraussetzungen und häufige Fehler), «aktuelle Probleme», «Wo bin ich?» und «Gründlich recherchieren» bzw. «Aktualisieren».
+**Kopf:** oben «Thema · Lektion k von n», darunter der Titel; rechts «Wo bin ich?» und «Gründlich recherchieren» bzw. «Aktualisieren». Eine Angaben-Zeile nennt Recherchiert oder Schnellversion, Stand, Schritte und Dauer und «aktuelle Probleme». Darunter die Reiter **Inhalt · Quellen · In der Praxis** (Voraussetzungen und häufige Fehler) zum Aufklappen.
 
 **Tafel:** Kästen, Symbole, Rahmen und Pfeile erscheinen genau bei dem Satz, der sie nennt; ein Zeiger zeigt auf das gerade Besprochene. Ein Bild kann über mehrere Schritte wachsen. Animationen erklären, was passiert: Datenfluss auf Pfeilen, Zustandswechsel, Vorher/Nachher, Hineinzoomen, Zähler und Balken. Ein Schritt kann einen **Denkfehler** zeigen («Viele denken: …») und dann zum richtigen Bild umblenden.
 
@@ -70,7 +73,7 @@ Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen ent
 | | |
 |---|---|
 | ![Reiter Befehle](docs/bilder/befehle.png) **Befehle:** cmd, PowerShell, CLI des Schritts wörtlich, mit «Kopieren» und einem Satz, was der Befehl tut. | ![Reiter Ausprobieren](docs/bilder/ausprobieren.png) **Ausprobieren:** Demo mit Schalter, Regler oder vereinfachtem Einstellungsfenster, darunter «Merke: …» und «Echt ansehen» (geprüfte Videos und Labs, YouTube-Suche). |
-| ![Reiter Fragen und Notizen](docs/bilder/fragen.png) **Fragen und Notizen:** fragen per Tastatur oder Mikrofon; die Antwort lässt sich als Notiz speichern oder als Unterlektion vertiefen. Lernbegleiter auf Wunsch: Denkanstoss statt fertiger Antwort. | ![Reiter Üben im Modus Lernen](docs/bilder/ueben.png) **Üben:** Selbsttest aus den Karteikarten; im Modus Lernen dazu Fehlersuche, «Erklär es selbst», Multiple Choice, «Tafel aus dem Kopf aufbauen», «Tafel erklären» und «Störfall üben». |
+| ![Reiter Fragen und Notizen](docs/bilder/fragen.png) **Fragen und Notizen:** fragen per Tastatur oder Mikrofon; die Antwort lässt sich als Notiz speichern oder als Unterlektion vertiefen. Lernbegleiter auf Wunsch: Denkanstoss statt fertiger Antwort. | ![Reiter Üben im Modus Lernen](docs/bilder/ueben.png) **Üben:** Kacheln in drei Gruppen: **Wissen prüfen** (Selbsttest, Multiple Choice, «Erklär es selbst»), **An der Tafel** («Tafel aus dem Kopf aufbauen», «Tafel erklären») und **Praxis** (Fehlersuche, «Störfall üben»). Jede Kachel nennt Dauer und ob Claude nötig ist, dazu das letzte Ergebnis («3 von 4 · gestern», «gemacht») oder «neu»; eine ist als «Empfohlen» markiert. Ausser dem Selbsttest nur im Modus Lernen. |
 
 Die Reiter sind ein Schalter; gesperrte stehen blass hinten, «Fragen und Notizen» zeigt die Zahl der Notizen. Daneben führt «Als Nächstes» zum nächsten Schritt. Der erste Reiter, **Erklärung**, zeigt den gesprochenen Text als ruhige Lesespalte: Sätze nummeriert, der aktuelle mit Akzent-Balken. Fachbegriffe sind anklickbar: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». Unter der Tafel folgen «Begriffe zum Vertiefen», «Wie weiter?» (Tipps, die eine Lektion anlegen oder öffnen) und «Wird erwähnt in».
 
@@ -145,9 +148,10 @@ Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert
   - Eigene Listen unter Einstellungen → «Quellen der Recherche»: «Immer vertrauen» und «Nie verwenden» (gilt sofort für alle Lektionen).
   - **Zwei unabhängige Belege** für jede tragende Aussage, ausser bei einer Primärquelle (Hersteller, Norm, Behörde, Wissenschaft). Bei umstrittenen Themen braucht auch die Primärquelle eine zweite.
   - **Warnzeichen:** Seiten mit zwei oder mehr Warnzeichen (alarmierende Sprache, Feindbilder, kein Impressum, einseitig, Kampagnen-Muster, Werbung als Bericht) schliesst der Task aus.
-  - **Ampel:** Unter «Quellen» steht «N belegt · N unsicher · N nicht belegt», vor jeder Quelle ein Punkt für die Glaubwürdigkeit, darunter «N Quellen ausgeschlossen» mit Grund (ohne Link auf die Seite).
+  - **Ampel:** Im Reiter «Quellen» stehen «N von M Schritten belegt» mit einem Strich je Schritt und «N belegt · N unsicher · N nicht belegt». Jede Quelle ist eine Zeile mit Punkt für die Glaubwürdigkeit, Marken (Hersteller, Fachblog, «deine Vertrauensliste»), Datum und was sie belegt; darunter «N Quellen ausgeschlossen» mit Grund (ohne Link auf die Seite).
 
 ![Quellen mit Ampel und ausgeschlossenen Quellen](docs/bilder/quellen.png)
+
 - **Neufassung mit Grund:** Hat eine Änderungsprüfung die Lektion neu geschrieben, steht im Kopf «Neu geschrieben am … · N Gründe» mit bisheriger Aussage, neuer Aussage und Quelle.
 - **Eigene Unterlage prüfen:** Eine Lektion aus eigenem Text, PDF oder Screenshot lässt sich gegen Hersteller-Quellen prüfen. Ins Web gehen nur die Suchbegriffe, die du bestätigst. Ergebnis: «N Stellen veraltet» mit «In der Unterlage / Heute / Quelle», oder «Keine veraltete Stelle gefunden».
 - **Verbrauch dieser App:** Einstellungen → «Daten und Technik»: Claude-Aufrufe und ungefähre Tokens je Funktion, 7 oder 30 Tage, dazu die Aufträge des Tasks.
@@ -183,7 +187,7 @@ Links die Abschnitte mit Suchfeld (Aussehen, Lernen, Neue Lektionen, Stimme, Rec
 
 ## Auf dem Handy
 
-Auf schmalen Fenstern rückt alles in eine Spalte: «Neue Lektion» wird ein Plus-Knopf, der Umschalter zeigt nur Symbole, Merken und Vollbild wandern ins Menü ⋯, die Reiter rollen seitlich. Die Karte lässt sich verschieben.
+Auf schmalen Fenstern rückt alles in eine Spalte. Oben stehen nur «Lernstudio», Entdecken · Lernen und das Menü «…»; unten eine Leiste mit **Wandtafel, Lektion, Karteikarten und Einstellungen**. «Neue Lektion» wird ein Plus-Knopf, der Umschalter zeigt nur Symbole, Merken und Vollbild wandern ins Menü ⋯, die Reiter rollen seitlich. Die Karte lässt sich verschieben.
 
 <img src="docs/bilder/handy-wandtafel.png" alt="Wandtafel auf dem Handy" width="300"> <img src="docs/bilder/handy-lektion.png" alt="Lektion auf dem Handy" width="300">
 
