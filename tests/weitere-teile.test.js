@@ -94,3 +94,29 @@ test("Lektionskopf: Angaben-Zeile ist im Vollbild verborgen; CSS-Abschnitt «Kop
   assert.match(FOCUS_HIDDEN, /\.frame > \.lesson-meta/);
   assert.ok(css.includes("/* Kopf der Lektion (Mockup «weitere Teile» 2"));
 });
+
+// ---------- 4 Quellen ----------
+test("Quellen: ein Strich je Schritt in der Ampelfarbe, Art und Vertrauensliste als Etikett, Datum als Text", async () => {
+  const { sourcesPart } = await import("../src/lesson-links.js");
+  const w = makeDom(); const doc = w.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (v === null || v === undefined) continue; if (k === "text") n.textContent = v; else n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
+  const steps = [{ lines: [{ text: "a" }] }, { lines: [{ text: "b" }] }, { lines: [{ text: "c" }] }];
+  const box = sourcesPart(h, [
+    { title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", date: "2026-10-14", supports: [1, 2] },
+    { title: "B", url: "https://docs.citrix.com/b", kind: "vendor", supports: [2, 3] },
+  ], { steps, sourceType: "research" });
+  const bars = [...box.querySelectorAll(".src-cover .src-steps > i")];
+  assert.equal(bars.length, 3, "drei Schritte, drei Striche");
+  assert.ok(bars.every((b) => /^trust-(ok|unsure|open)$/.test(b.className)));
+  assert.equal(box.querySelector(".src-steps").getAttribute("aria-hidden"), "true");
+  const meta = box.querySelector("li .src-meta");
+  assert.equal(meta.querySelector(".src-tag").textContent, "Hersteller");
+  assert.equal(meta.querySelector(".src-date").textContent, "14.10.2026");
+  assert.ok([...meta.querySelectorAll(".src-sep")].every((s) => s.textContent === " · "));
+});
+test("Quellen (CSS): Quellen als Zeilen, Ausgeschlossene als eigener Block", () => {
+  const part = css.slice(css.indexOf("/* Quellen als Zeilen (Mockup «weitere Teile» 4"));
+  assert.ok(part.length > 100);
+  assert.match(part, /\.sources > ul > li, [^{]*\{[^}]*display: grid/);
+  assert.match(part, /\.sources \.src-steps > i\.trust-unsure/);
+});

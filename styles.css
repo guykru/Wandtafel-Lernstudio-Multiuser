@@ -1800,3 +1800,43 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .lesson-info.lesson-links > .toc-toggle, .lesson-info.lesson-links > details > summary { font-size: 13.5px; padding: 6px 8px; }
 }
 @media (forced-colors: active) { .head-acts > button.where-toggle, .lesson-info.head-acts > .research-top { font-size: 14px; width: auto; } .head-acts > button::before, .lesson-meta > .badge::before, .lesson-links summary::after, .lesson-links .toc-toggle::after { display: none; } }
+
+/* Quellen als Zeilen (Mockup «weitere Teile» 4, Guy 7.12.2026): oben ein Strich je Schritt in der Ampelfarbe, Quellen als Zeilen
+   (Titel und Adresse, darunter Art als Etikett und Datum, rechts welche Schritte), Ausgeschlossene als eigener Block. Gleiche Daten, nur die Darstellung. */
+.sources .src-cover:has(.src-steps) .src-bar { display: none; }
+.sources .src-cover { font-size: 15px; font-weight: 600; gap: 6px 16px; }
+.sources .src-steps { display: inline-flex; gap: 5px; width: 220px; max-width: 45%; }
+.sources .src-steps > i { flex: 1; height: 6px; border-radius: 3px; background: var(--trust-ok); }
+.sources .src-steps > i.trust-unsure { background: var(--trust-unsure); }
+.sources .src-steps > i.trust-open { background: var(--warn); }
+.lesson-info > details.sources :is(.sources > ul, .sources > .links-panel > ul), :is(.sources > ul, .sources > .links-panel > ul) { list-style: none; display: block; padding: 0; margin: 12px 0 0; border: 1px solid color-mix(in srgb, var(--line) 40%, transparent); border-radius: 12px; overflow: hidden; }
+.sources > ul > li, :is(.sources > ul, .sources > .links-panel > ul) > li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 3px; align-items: baseline; padding: 11px 14px; border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent); font-size: 13px; color: var(--chalk-dim); }
+:is(.sources > ul, .sources > .links-panel > ul) > li:first-child { border-top: 0; }
+:is(.sources > ul, .sources > .links-panel > ul) > li > .trust-dot { grid-column: 1; grid-row: 1; margin: 0; }
+:is(.sources > ul, .sources > .links-panel > ul) > li > :is(a, span[translate="no"]) { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 600; color: var(--chalk); text-underline-offset: 3px; }
+:is(.sources > ul, .sources > .links-panel > ul) > li > a { text-decoration-color: color-mix(in srgb, var(--chalk) 35%, transparent); }
+:is(.sources > ul, .sources > .links-panel > ul) > li > a:hover { color: var(--accent); }
+:is(.sources > ul, .sources > .links-panel > ul) > li .host { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; font-weight: 400; color: var(--chalk-dim); }
+:is(.sources > ul, .sources > .links-panel > ul) > li > .src-meta { grid-column: 2; grid-row: 2; }
+:is(.sources > ul, .sources > .links-panel > ul) > li > .src-supports { grid-column: 3; grid-row: 1; text-align: right; color: var(--chalk); white-space: nowrap; }
+.sources .src-meta > .src-sep:first-child, .sources .src-meta > .src-sep:has(+ .src-tag), .sources .src-meta > .src-tag + .src-sep { display: none; }
+.sources .src-meta > .src-tag { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; background: color-mix(in srgb, var(--chalk) 9%, transparent); color: var(--chalk-dim); }
+.sources .src-meta > .src-trust { background: color-mix(in srgb, var(--trust-ok) 16%, transparent); color: var(--trust-ok); }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) { margin-top: 14px; }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > summary { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chalk-dim); }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul { list-style: none; padding: 0; margin: 8px 0 0; display: block; border: 1px solid color-mix(in srgb, var(--line) 40%, transparent); border-radius: 12px; overflow: hidden; }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li { display: grid; column-gap: 10px; row-gap: 3px; padding: 10px 14px; border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent); font-size: 13px; grid-template-columns: minmax(0, 1fr) auto; background: color-mix(in srgb, var(--board-dark) 60%, transparent); }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li:first-child { border-top: 0; }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li > .host { grid-column: 1; grid-row: 1; font-size: 14px; color: var(--chalk-dim); }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li > span:not([class]) { display: none; }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li > .src-old { grid-column: 2; grid-row: 1; text-align: right; color: var(--warn); font-weight: 600; text-decoration: none; }
+:is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li > .src-supports { grid-column: 1 / -1; grid-row: 2; text-align: left; white-space: normal; color: var(--chalk-dim); }
+@media (width <= 600px) {
+  :is(.sources > ul, .sources > .links-panel > ul) > li { grid-template-columns: 14px minmax(0, 1fr); padding: 10px 12px; }
+  :is(.sources > ul, .sources > .links-panel > ul) > li > .src-supports { grid-column: 2; grid-row: 3; text-align: left; white-space: normal; }
+  :is(.sources > ul, .sources > .links-panel > ul) > li > a .host { display: block; }
+  .sources .src-steps { width: 130px; }
+  :is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li { grid-template-columns: minmax(0, 1fr); }
+  :is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li > .src-old { grid-column: 1; grid-row: 2; text-align: left; }
+  :is(.sources > .src-excluded, .sources > .links-panel > .src-excluded) > ul > li > .src-supports { grid-row: 3; }
+}
