@@ -1,24 +1,419 @@
-// Portal page: connect a provider, choose models per level, open Wandtafel.
+// Portal of the Wandtafel platform: sign-in, the status of the personal environment, setup (AI provider, models,
+// voices), the user's data, and for admins an overview of people, load and costs. Text only through textContent.
+"use strict";
 const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NAMES = { anthropic: "Anthropic", github: "GitHub Copilot", foundry: "Microsoft Foundry" };
 const TIERS = ["quick", "default", "complex"];
-let state = null;
 
+// ---------------- Language ----------------
+const T = {
+  de: {
+    skip: "Zum Inhalt", loading: "Einen Moment …", "nav.home": "Meine Wandtafel", "nav.admin": "Verwaltung", signout: "Abmelden", "lang.switch": "Switch to English", foot: "Wandtafel-Plattform",
+    "signin.title": "Willkommen bei der Wandtafel", "signin.lead": "Lerne jedes Thema an einer animierten Wandtafel: Sie zeichnet, erklärt, liest vor und fragt nach – mit der KI deiner Wahl.",
+    "signin.button": "Mit Microsoft anmelden", "signin.access": "Der Zugang ist für Personen im Pilotprogramm freigeschaltet. Fehlt dir der Zugang, wende dich an die Person, die dich eingeladen hat.",
+    "signin.expired": "Deine Sitzung ist abgelaufen. Bitte melde dich neu an.", "signin.deleted": "Deine Daten wurden gelöscht. Du kannst dich jederzeit neu anmelden.",
+    "journey.1.t": "Anmelden", "journey.1.d": "mit deinem Microsoft-Konto oder als eingeladener Gast", "journey.2.t": "KI wählen", "journey.2.d": "Anthropic, GitHub Copilot oder Microsoft Foundry – mit deinem eigenen Zugang",
+    "journey.3.t": "Loslegen", "journey.3.d": "deine persönliche Wandtafel ist in etwa 20 Sekunden bereit",
+    "trust.1": "Eigene, abgeschottete Umgebung für jede Person", "trust.2": "Schlüssel verschlüsselt im Key Vault, nie im Browser", "trust.3": "Deine Daten löschst du selbst, jederzeit",
+    "hello.new": "Willkommen, {name}!", "hello.new.anon": "Willkommen!", "hello.new.sub": "Schön, dass du da bist. In zwei Schritten ist deine Wandtafel startklar.", "hello.new.ready": "Alles eingerichtet – viel Freude mit deiner Wandtafel.",
+    "hello.back": "Willkommen zurück, {name}", "hello.back.anon": "Willkommen zurück", "hello.last": "Zuletzt angemeldet am {when}.", "hello.sub": "Hier verwaltest du deine Wandtafel.",
+    "hello.local": "Deine Wandtafel auf diesem PC", "hello.local.sub": "Lokaler Prototyp: alles läuft und speichert auf diesem Computer.", "local.user": "Lokal",
+    "st.local.pill": "Lokal", "st.local.title": "Läuft auf diesem Computer", "st.local.text": "Der lokale Prototyp speichert Lektionen, Bilder und Schlüssel auf diesem PC.",
+    "st.new.pill": "Neu", "st.new.title": "Deine Wandtafel ist noch nicht eingerichtet", "st.new.text": "Verbinde unten deinen KI-Anbieter und wähle die Modelle. Deine persönliche, abgeschottete Umgebung legen wir beim ersten Öffnen an – das dauert etwa 20 Sekunden.",
+    "st.needsSetup.pill": "Einrichtung offen", "st.needsSetup.title": "Es fehlt ein KI-Anbieter", "st.needsSetup.text": "Deine Umgebung und deine Lektionen sind da. Verbinde einen KI-Anbieter und wähle die Modelle, dann geht es weiter.",
+    "st.first.pill": "Bereit", "st.first.title": "Alles bereit für den ersten Start", "st.first.text": "Beim ersten Öffnen legen wir deine persönliche Umgebung an. Das dauert etwa 20 Sekunden – danach geht es sofort los.",
+    "st.resting.pill": "Ruht", "st.resting.title": "Deine Wandtafel ruht", "st.resting.text": "Deine Umgebung ist eingerichtet und deine Lektionen sind gespeichert. Sie startet beim Öffnen in etwa 10 Sekunden und ruht wieder nach {idle} Minuten ohne Nutzung.",
+    "st.starting.pill": "Startet", "st.starting.title": "Deine Wandtafel startet", "st.starting.text": "Einen Moment, deine Umgebung fährt hoch. Du kannst sie schon öffnen – die Wandtafel wartet, bis alles bereit ist.",
+    "st.running.pill": "Läuft", "st.running.title": "Deine Wandtafel läuft", "st.running.text": "Gestartet um {since}. Sie ruht nach {idle} Minuten ohne Nutzung; deine Daten bleiben gespeichert.",
+    "st.stopping.pill": "Hält an", "st.stopping.title": "Deine Wandtafel wird angehalten", "st.stopping.text": "Sie war eine Weile nicht in Gebrauch. Öffnen startet sie neu.",
+    "st.failed.pill": "Problem", "st.failed.title": "Beim letzten Start gab es ein Problem", "st.failed.text": "Öffnen versucht es erneut. Klappt es wiederholt nicht, melde dich bei der Betreuung der Plattform.",
+    "st.unknown.pill": "Unbekannt", "st.unknown.title": "Der Status ist gerade nicht abrufbar", "st.unknown.text": "Öffnen funktioniert trotzdem.",
+    "open.default": "Wandtafel öffnen", "open.first": "Umgebung anlegen und öffnen", "open.setup": "Jetzt einrichten", "open.needsSetup": "Zuerst KI-Anbieter und Modelle einrichten.", "open.opening": "Wird geöffnet …",
+    "open.expired": "Der Link war abgelaufen. Öffne die Wandtafel noch einmal.", "ready.now": "Fertig eingerichtet – du kannst loslegen.",
+    "fact.env": "Umgebung", "fact.disk": "Speicher", "fact.ai": "KI", "fact.month": "Diesen Monat",
+    "env.local": "Dieser PC", "env.since": "Seit {date}", "env.none": "Noch nicht angelegt", "disk.reserved": "{size} reserviert", "disk.used": "{used} von {total}", "disk.local": "Auf diesem PC",
+    "ai.none": "Nicht verbunden", "month.value": "{time} · {calls}", "month.none": "Noch nichts", "calls.one": "1 KI-Aufruf", "calls.n": "{n} KI-Aufrufe",
+    "setup.title": "Einrichtung", "setup.sub.2": "Zwei Schritte, dann kann es losgehen.", "setup.sub.1": "Noch ein Schritt, dann kann es losgehen.",
+    "setup.done.title": "Einstellungen", "setup.done.sub": "Anbieter, Modelle und Stimmen – jederzeit änderbar.",
+    "step.provider": "KI-Anbieter verbinden", "step.models": "Modelle wählen", "step.voice": "Stimmen", change: "Ändern", close: "Schliessen", details: "Details",
+    "sum.provider": "{name} verbunden", "sum.provider.models": "{name} verbunden · {n} Modelle verfügbar", "sum.provider.none": "Noch kein Anbieter verbunden",
+    "sum.models.none": "Noch keine Modelle gewählt", "sum.voice.on": "Natürliche Stimmen (Azure AI Speech)", "sum.voice.off": "Stimmen des Browsers",
+    "provider.choose": "KI-Anbieter wählen", "provider.hint.platform": "Die Wandtafel nutzt deinen eigenen KI-Zugang. Schlüssel und Tokens liegen verschlüsselt im Key Vault der Plattform und werden nur für deine KI-Aufrufe verwendet – die App im Browser sieht sie nie.",
+    "provider.hint.local": "Die Wandtafel nutzt deinen eigenen KI-Zugang. Schlüssel und Tokens liegen verschlüsselt auf diesem Computer und werden nur für deine KI-Aufrufe verwendet – die App im Browser sieht sie nie.",
+    "provider.anthropic.d": "Claude mit deinem API-Schlüssel, Abrechnung nach Verbrauch", "provider.github.d": "Modelle aus deinem Copilot-Abo, mit einem persönlichen Token", "provider.foundry.d": "Modelle aus deiner eigenen Azure-Ressource",
+    "provider.anthropic.help": "Abrechnung pro Token über dein Konto auf console.anthropic.com. Ein Claude.ai-Abo enthält keine API-Nutzung.",
+    "provider.github.help": "Anfragen zählen auf die Premium-Requests deines Copilot-Plans. Die Copilot-Richtlinien deiner Organisation gelten.",
+    "field.apikey": "API-Schlüssel", "field.token": "Fine-grained Token", "field.endpoint": "Endpunkt", "field.api": "Schnittstelle", "field.key": "Schlüssel", "field.key.ph": "Schlüssel der Ressource",
+    connect: "Verbinden", "github.device": "Mit GitHub anmelden", "github.how": "So erstellst du das Token",
+    "github.how.1": "Auf GitHub unter Settings › Developer settings › Personal access tokens › Fine-grained tokens ein neues Token erstellen.",
+    "github.how.2": "Repository access: «Public repositories» – Zugriff auf Repositories braucht es nicht.", "github.how.3": "Account permissions: nur «Copilot Requests» einschalten.",
+    "github.how.4": "Ablauf kurz wählen, zum Beispiel 30 Tage, und das Token hier einfügen.", "github.open": "Token-Seite auf GitHub öffnen",
+    "github.code.pre": "Gib den Code", "github.code.post": "ein auf", "github.done": "Angemeldet.",
+    "foundry.openai": "Azure OpenAI (Chat Completions)", "foundry.anthropic": "Claude in Foundry (Anthropic API)", "foundry.images": "Die Deployments können Bilder lesen",
+    "connect.checking": "{name} wird geprüft …", "connect.ok": "{name} ist verbunden.", "connect.ok.models": "{name} ist verbunden · {n} Modelle verfügbar.", "connect.disconnected": "{name} wurde getrennt.",
+    "badge.active": "aktiv", "badge.saved": "gespeichert", use: "Verwenden", disconnect: "Trennen",
+    "models.hint": "Die Wandtafel fragt in drei Stufen. Wähle für jede ein Modell; nur «Standard» ist Pflicht. Ohne Angabe nimmt die Wandtafel das Standard-Modell.",
+    "tier.quick": "Schnell", "tier.quick.d": "kurze Prüfungen und Antworten", "tier.default": "Standard", "tier.default.d": "Fragen, Quiz, Erklärungen", "tier.complex": "Gründlich", "tier.complex.d": "ganze Lektionen",
+    "models.save": "Modelle speichern", "models.suggest": "Empfehlung übernehmen", "models.saved": "Gespeichert.", "models.nosuggest": "Für diesen Anbieter gibt es keine Empfehlung; trage die Namen deiner Deployments ein.",
+    "voice.on": "Natürliche Stimmen von Azure AI Speech lesen die Lektionen vor – unabhängig vom KI-Anbieter. Die Stimme je Sprache wählst du in der Wandtafel unter Einstellungen › Stimme und Wiedergabe.",
+    "voice.off": "Natürliche Stimmen sind auf dieser Plattform noch nicht eingerichtet. Die Wandtafel liest mit den Stimmen deines Browsers vor.",
+    "data.title": "Deine Daten verwalten", "data.text": "Löscht deine Lektionen, Bilder, gespeicherten Schlüssel und Modellwahl auf dieser Plattform, dazu deine persönliche Umgebung. Das lässt sich nicht rückgängig machen.",
+    "data.delete": "Meine Daten löschen", "data.confirm": "Wirklich alle deine Wandtafel-Daten, Schlüssel und Einstellungen auf dieser Plattform löschen?", "data.deleted": "Deine Daten wurden gelöscht.",
+    "err.not_granted": "Der Anbieter hat den Schlüssel oder das Token abgelehnt.", "err.rate_limited": "Der Dienst ist gerade ausgelastet. Versuche es in einer Minute noch einmal.", "err.failed": "Der Anbieter war nicht erreichbar.", "err.forbidden": "Dafür fehlen die Rechte.",
+    "admin.title": "Verwaltung", "admin.refresh": "Aktualisieren", "admin.asof": "Stand {time} · aktualisiert sich alle 30 Sekunden", "admin.load": "Auslastung", "admin.costs": "Kosten", "admin.people": "Personen", "admin.gateway": "Gateway",
+    "health.ok": "Alles in Ordnung – keine Auffälligkeiten.", "health.users_unavailable": "Profile konnten nicht gelesen werden: {detail}", "health.nodes_unavailable": "Die Knoten konnten nicht abgefragt werden (Rechte des Gateways?).",
+    "health.node_not_ready": "Knoten {detail} ist nicht bereit.", "health.node_cpu_high": "CPU-Last auf {detail} über 85 %.", "health.node_memory_high": "Arbeitsspeicher auf {detail} über 85 % belegt.",
+    "health.places_full": "Alle Plätze sind belegt – weitere Personen müssen warten.", "health.places_almost_full": "Nur noch ein Platz frei.", "health.metrics_unavailable": "Messwerte (metrics-server) sind nicht verfügbar.",
+    "health.container_failed": "Die Umgebung von {detail} ist fehlgeschlagen.", "health.container_restarts": "Die Umgebung von {detail} startet wiederholt neu.", "health.disk_almost_full": "Der Speicher von {detail} ist zu über 80 % belegt.",
+    "health.speech_off": "Natürliche Stimmen sind nicht eingerichtet.", "health.cost_over_budget": "Die Hochrechnung ({forecast}) liegt über dem Budget ({budget}).", "health.cost_unavailable": "Kostendaten sind nicht verfügbar: {detail}",
+    "tile.people": "Personen", "tile.people.s": "{signedIn} angemeldet · {active} aktiv diesen Monat", "tile.env": "Umgebungen", "tile.env.s": "laufend von {max} Plätzen · {disks} eingerichtet",
+    "tile.cpu": "CPU", "tile.cpu.s": "{used} von {total} Kernen", "tile.mem": "Arbeitsspeicher", "tile.mem.s": "{used} von {total}", "tile.ai": "KI-Aufrufe", "tile.ai.s": "diesen Monat · {errors} Fehler · {time} Laufzeit",
+    "tile.cost": "Kosten diesen Monat", "tile.cost.s": "Hochrechnung {forecast}", "tile.cost.sb": "Hochrechnung {forecast} · Budget {budget}", "tile.cost.na": "nicht verfügbar",
+    "load.cpu": "CPU", "load.mem": "Arbeitsspeicher", "load.places": "Plätze für Umgebungen", "load.places.v": "{used} von {max} belegt", "load.node": "Knoten {name}", "load.nometrics": "Ohne metrics-server keine Lastwerte.",
+    "cost.mtd": "Bisher", "cost.forecast": "Hochrechnung", "cost.budget": "Budget", "cost.daily": "Pro Tag", "cost.services": "Nach Dienst",
+    "cost.note": "Azure Cost Management, Daten bis {date}, bis zu 24 Stunden verzögert. KI-Aufrufe bezahlen die Personen über ihren eigenen Anbieter.", "cost.stale": "Letzter Stand; die Aktualisierung ist gerade fehlgeschlagen.",
+    "cost.reason.not_configured": "Kostenabfrage nicht eingerichtet (WT_COST_SCOPES).", "cost.reason.not_granted": "Keine Berechtigung: Das Gateway braucht die Rolle «Cost Management Reader».",
+    "cost.reason.rate_limited": "Cost Management ist gerade ausgelastet. Später erneut versuchen.", "cost.reason.unavailable": "Cost Management war nicht erreichbar.",
+    "people.person": "Person", "people.env": "Umgebung", "people.ai": "KI", "people.month": "Diesen Monat", "people.disk": "Speicher", "people.load": "Last", "people.cost": "Kosten*", "people.active": "Zuletzt aktiv",
+    "people.empty": "Noch hat sich niemand angemeldet.", "people.costnote": "* Geschätzt: Plattformkosten dieses Monats, verteilt nach Laufzeit der Umgebungen.", "people.signedin": "angemeldet", "people.calls": "{n} Aufrufe", "people.errors": "{n} Fehler",
+    "env.ready": "Läuft", "env.starting": "Startet", "env.stopping": "Hält an", "env.failed": "Fehler", "env.resting": "Ruht", "env.new": "Neu",
+    "gw.version": "Version", "gw.started": "Läuft seit", "gw.requests": "Anfragen", "gw.errors": "Fehler", "gw.signIns": "Anmeldungen", "gw.memory": "Arbeitsspeicher", "gw.idle": "Leerlauf-Stopp", "gw.idle.v": "nach {n} Minuten", "gw.speech": "Natürliche Stimmen", yes: "ja", no: "nein", since: "seit Start",
+    never: "noch nie", now: "gerade eben",
+  },
+  en: {
+    skip: "Skip to content", loading: "One moment …", "nav.home": "My Wandtafel", "nav.admin": "Admin", signout: "Sign out", "lang.switch": "Auf Deutsch wechseln", foot: "Wandtafel platform",
+    "signin.title": "Welcome to Wandtafel", "signin.lead": "Learn any topic at an animated chalkboard: it draws, explains, reads aloud and asks back – with the AI of your choice.",
+    "signin.button": "Sign in with Microsoft", "signin.access": "Access is open to people in the pilot programme. If you can't get in, contact the person who invited you.",
+    "signin.expired": "Your session has ended. Please sign in again.", "signin.deleted": "Your data was deleted. You can sign in again at any time.",
+    "journey.1.t": "Sign in", "journey.1.d": "with your Microsoft account or as an invited guest", "journey.2.t": "Choose your AI", "journey.2.d": "Anthropic, GitHub Copilot or Microsoft Foundry – with your own access",
+    "journey.3.t": "Start learning", "journey.3.d": "your personal Wandtafel is ready in about 20 seconds",
+    "trust.1": "A separate, isolated environment for every person", "trust.2": "Keys encrypted in Key Vault, never in the browser", "trust.3": "You delete your data yourself, at any time",
+    "hello.new": "Welcome, {name}!", "hello.new.anon": "Welcome!", "hello.new.sub": "Good to have you here. Two steps and your Wandtafel is ready.", "hello.new.ready": "All set – enjoy your Wandtafel.",
+    "hello.back": "Welcome back, {name}", "hello.back.anon": "Welcome back", "hello.last": "Last signed in on {when}.", "hello.sub": "Manage your Wandtafel here.",
+    "hello.local": "Your Wandtafel on this PC", "hello.local.sub": "Local prototype: everything runs and is stored on this computer.", "local.user": "Local",
+    "st.local.pill": "Local", "st.local.title": "Running on this computer", "st.local.text": "The local prototype keeps lessons, images and keys on this PC.",
+    "st.new.pill": "New", "st.new.title": "Your Wandtafel isn't set up yet", "st.new.text": "Connect your AI provider below and choose the models. Your personal, isolated environment is created the first time you open it – that takes about 20 seconds.",
+    "st.needsSetup.pill": "Setup open", "st.needsSetup.title": "An AI provider is missing", "st.needsSetup.text": "Your environment and your lessons are still there. Connect an AI provider and choose the models to continue.",
+    "st.first.pill": "Ready", "st.first.title": "All set for the first start", "st.first.text": "The first time you open it, we create your personal environment. That takes about 20 seconds – then you're in.",
+    "st.resting.pill": "Resting", "st.resting.title": "Your Wandtafel is resting", "st.resting.text": "Your environment is set up and your lessons are saved. It starts in about 10 seconds when you open it and rests again after {idle} minutes without use.",
+    "st.starting.pill": "Starting", "st.starting.title": "Your Wandtafel is starting", "st.starting.text": "One moment, your environment is starting up. You can open it already – Wandtafel waits until everything is ready.",
+    "st.running.pill": "Running", "st.running.title": "Your Wandtafel is running", "st.running.text": "Started at {since}. It rests after {idle} minutes without use; your data stays saved.",
+    "st.stopping.pill": "Stopping", "st.stopping.title": "Your Wandtafel is being paused", "st.stopping.text": "It wasn't used for a while. Opening it starts it again.",
+    "st.failed.pill": "Problem", "st.failed.title": "The last start ran into a problem", "st.failed.text": "Opening tries again. If it keeps failing, contact the people who run the platform.",
+    "st.unknown.pill": "Unknown", "st.unknown.title": "The status isn't available right now", "st.unknown.text": "Opening works anyway.",
+    "open.default": "Open Wandtafel", "open.first": "Create environment and open", "open.setup": "Set up now", "open.needsSetup": "Set up the AI provider and models first.", "open.opening": "Opening …",
+    "open.expired": "That link had expired. Open Wandtafel again.", "ready.now": "All set – you can start.",
+    "fact.env": "Environment", "fact.disk": "Storage", "fact.ai": "AI", "fact.month": "This month",
+    "env.local": "This PC", "env.since": "Since {date}", "env.none": "Not created yet", "disk.reserved": "{size} reserved", "disk.used": "{used} of {total}", "disk.local": "On this PC",
+    "ai.none": "Not connected", "month.value": "{time} · {calls}", "month.none": "Nothing yet", "calls.one": "1 AI call", "calls.n": "{n} AI calls",
+    "setup.title": "Setup", "setup.sub.2": "Two steps and you're ready.", "setup.sub.1": "One more step and you're ready.",
+    "setup.done.title": "Settings", "setup.done.sub": "Provider, models and voices – change them any time.",
+    "step.provider": "Connect your AI provider", "step.models": "Choose the models", "step.voice": "Voices", change: "Change", close: "Close", details: "Details",
+    "sum.provider": "{name} connected", "sum.provider.models": "{name} connected · {n} models available", "sum.provider.none": "No provider connected yet",
+    "sum.models.none": "No models chosen yet", "sum.voice.on": "Natural voices (Azure AI Speech)", "sum.voice.off": "Browser voices",
+    "provider.choose": "Choose an AI provider", "provider.hint.platform": "Wandtafel uses your own AI access. Keys and tokens are stored encrypted in the platform's Key Vault and only used for your AI calls – the app in the browser never sees them.",
+    "provider.hint.local": "Wandtafel uses your own AI access. Keys and tokens are stored encrypted on this computer and only used for your AI calls – the app in the browser never sees them.",
+    "provider.anthropic.d": "Claude with your API key, billed by use", "provider.github.d": "Models from your Copilot plan, with a personal token", "provider.foundry.d": "Models from your own Azure resource",
+    "provider.anthropic.help": "Billed per token to your account on console.anthropic.com. A Claude.ai subscription does not include API use.",
+    "provider.github.help": "Requests count against your Copilot plan's premium requests. Your organisation's Copilot policies apply.",
+    "field.apikey": "API key", "field.token": "Fine-grained token", "field.endpoint": "Endpoint", "field.api": "API", "field.key": "Key", "field.key.ph": "Resource key",
+    connect: "Connect", "github.device": "Sign in with GitHub", "github.how": "How to create the token",
+    "github.how.1": "On GitHub, create a new token under Settings › Developer settings › Personal access tokens › Fine-grained tokens.",
+    "github.how.2": "Repository access: “Public repositories” – no repository access is needed.", "github.how.3": "Account permissions: turn on “Copilot Requests” only.",
+    "github.how.4": "Pick a short expiry, e.g. 30 days, and paste the token here.", "github.open": "Open the token page on GitHub",
+    "github.code.pre": "Enter the code", "github.code.post": "at", "github.done": "Signed in.",
+    "foundry.openai": "Azure OpenAI (chat completions)", "foundry.anthropic": "Claude in Foundry (Anthropic API)", "foundry.images": "The deployments can read images",
+    "connect.checking": "Checking {name} …", "connect.ok": "{name} is connected.", "connect.ok.models": "{name} is connected · {n} models available.", "connect.disconnected": "{name} was disconnected.",
+    "badge.active": "in use", "badge.saved": "saved", use: "Use", disconnect: "Disconnect",
+    "models.hint": "Wandtafel asks at three levels. Choose a model for each; only “Default” is required. Levels without a model use the default model.",
+    "tier.quick": "Quick", "tier.quick.d": "short checks and answers", "tier.default": "Default", "tier.default.d": "questions, quizzes, explanations", "tier.complex": "Thorough", "tier.complex.d": "whole lessons",
+    "models.save": "Save models", "models.suggest": "Use suggestion", "models.saved": "Saved.", "models.nosuggest": "There's no suggestion for this provider; enter the names of your deployments.",
+    "voice.on": "Natural voices from Azure AI Speech read the lessons, whichever AI provider you use. Choose the voice for each language in Wandtafel under Einstellungen › Stimme und Wiedergabe.",
+    "voice.off": "Natural voices aren't set up on this platform yet. Wandtafel reads with your browser's voices.",
+    "data.title": "Manage your data", "data.text": "Deletes your lessons, images, saved keys and model choices on this platform, and your personal environment. This can't be undone.",
+    "data.delete": "Delete my data", "data.confirm": "Delete all your Wandtafel data, keys and settings on this platform?", "data.deleted": "Your data was deleted.",
+    "err.not_granted": "The provider refused the key or token.", "err.rate_limited": "The service is busy. Try again in a minute.", "err.failed": "The provider could not be reached.", "err.forbidden": "You don't have the rights for this.",
+    "admin.title": "Admin", "admin.refresh": "Refresh", "admin.asof": "As of {time} · refreshes every 30 seconds", "admin.load": "Load", "admin.costs": "Costs", "admin.people": "People", "admin.gateway": "Gateway",
+    "health.ok": "All good – nothing to look at.", "health.users_unavailable": "Profiles could not be read: {detail}", "health.nodes_unavailable": "The nodes could not be queried (gateway permissions?).",
+    "health.node_not_ready": "Node {detail} is not ready.", "health.node_cpu_high": "CPU load on {detail} above 85 %.", "health.node_memory_high": "Memory on {detail} above 85 % used.",
+    "health.places_full": "All places are taken – more people have to wait.", "health.places_almost_full": "Only one place left.", "health.metrics_unavailable": "Metrics (metrics-server) are not available.",
+    "health.container_failed": "The environment of {detail} failed.", "health.container_restarts": "The environment of {detail} keeps restarting.", "health.disk_almost_full": "The storage of {detail} is more than 80 % full.",
+    "health.speech_off": "Natural voices are not set up.", "health.cost_over_budget": "The projection ({forecast}) is above the budget ({budget}).", "health.cost_unavailable": "Cost data is not available: {detail}",
+    "tile.people": "People", "tile.people.s": "{signedIn} signed in · {active} active this month", "tile.env": "Environments", "tile.env.s": "running of {max} places · {disks} set up",
+    "tile.cpu": "CPU", "tile.cpu.s": "{used} of {total} cores", "tile.mem": "Memory", "tile.mem.s": "{used} of {total}", "tile.ai": "AI calls", "tile.ai.s": "this month · {errors} errors · {time} running",
+    "tile.cost": "Cost this month", "tile.cost.s": "Projection {forecast}", "tile.cost.sb": "Projection {forecast} · budget {budget}", "tile.cost.na": "not available",
+    "load.cpu": "CPU", "load.mem": "Memory", "load.places": "Places for environments", "load.places.v": "{used} of {max} taken", "load.node": "Node {name}", "load.nometrics": "No load values without metrics-server.",
+    "cost.mtd": "So far", "cost.forecast": "Projection", "cost.budget": "Budget", "cost.daily": "Per day", "cost.services": "By service",
+    "cost.note": "Azure Cost Management, data up to {date}, delayed by up to 24 hours. People pay their AI calls through their own provider.", "cost.stale": "Last known values; the refresh just failed.",
+    "cost.reason.not_configured": "Cost query not set up (WT_COST_SCOPES).", "cost.reason.not_granted": "No permission: the gateway needs the role “Cost Management Reader”.",
+    "cost.reason.rate_limited": "Cost Management is busy. Try again later.", "cost.reason.unavailable": "Cost Management could not be reached.",
+    "people.person": "Person", "people.env": "Environment", "people.ai": "AI", "people.month": "This month", "people.disk": "Storage", "people.load": "Load", "people.cost": "Cost*", "people.active": "Last active",
+    "people.empty": "Nobody has signed in yet.", "people.costnote": "* Estimate: this month's platform cost, split by how long each environment ran.", "people.signedin": "signed in", "people.calls": "{n} calls", "people.errors": "{n} errors",
+    "env.ready": "Running", "env.starting": "Starting", "env.stopping": "Stopping", "env.failed": "Failed", "env.resting": "Resting", "env.new": "New",
+    "gw.version": "Version", "gw.started": "Running since", "gw.requests": "Requests", "gw.errors": "Errors", "gw.signIns": "Sign-ins", "gw.memory": "Memory", "gw.idle": "Idle stop", "gw.idle.v": "after {n} minutes", "gw.speech": "Natural voices", yes: "yes", no: "no", since: "since start",
+    never: "never", now: "just now",
+  },
+};
+let lang = (() => {
+  try { const v = localStorage.getItem("wt-lang"); if (v === "de" || v === "en") return v; } catch { /* storage off */ }
+  return /^de\b/i.test(navigator.language || "") ? "de" : "en";
+})();
+const t = (key, vars = {}) => String(T[lang][key] ?? T.de[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+const locale = () => (lang === "de" ? "de-CH" : "en-GB");
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  for (const el of $$("[data-t]")) el.textContent = t(el.dataset.t);
+  for (const el of $$("[data-t-ph]")) el.placeholder = t(el.dataset.tPh);
+  for (const el of $$("[data-t-label]")) el.setAttribute("aria-label", t(el.dataset.tLabel));
+  const b = $("#lang");
+  b.textContent = lang === "de" ? "EN" : "DE";
+  b.setAttribute("aria-label", t("lang.switch")); b.title = t("lang.switch");
+}
+
+// ---------------- Formatting ----------------
+const num = (n, d = 0, min = d) => new Intl.NumberFormat(locale(), { maximumFractionDigits: d, minimumFractionDigits: min }).format(n);
+const fmtDate = (v) => (v ? new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", year: "numeric" }).format(new Date(v)) : "–");
+const fmtDateTime = (v) => (v ? new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(v)) : "–");
+const fmtTime = (v) => (v ? new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit" }).format(new Date(v)) : "–");
+function fmtBytes(n) {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "–";
+  const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return `${num(n, i && n < 10 ? 1 : 0, 0)} ${u[i]}`;
+}
+function fmtMinutes(m) {
+  m = Math.round(m || 0);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60), r = m % 60;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+function fmtMoney(n, cur) {
+  if (n === null || n === undefined) return "–";
+  try { return new Intl.NumberFormat(locale(), { style: "currency", currency: cur || "USD", maximumFractionDigits: n < 100 ? 2 : 0 }).format(n); }
+  catch { return `${num(n, 2)} ${cur ?? ""}`.trim(); }
+}
+function fmtAgo(ms) {
+  if (!ms) return t("never");
+  const s = (Date.now() - ms) / 1000;
+  if (s < 60) return t("now");
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
+  for (const [unit, sec] of [["day", 86400], ["hour", 3600], ["minute", 60]]) if (s >= sec) return rtf.format(-Math.floor(s / sec), unit);
+  return t("now");
+}
+const calls = (n) => (n === 1 ? t("calls.one") : t("calls.n", { n: num(n) }));
+const initials = (name) => (String(name).trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "?");
+
+// Builds DOM nodes; strings become text nodes.
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs ?? {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k === "width") el.style.setProperty("width", v);
+    else if (k === "height") el.style.setProperty("height", v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+  return el;
+}
+function meter(ratio, { warn = 0.7, bad = 0.85 } = {}) {
+  const r = Math.max(0, Math.min(1, ratio || 0));
+  return h("div", { class: `meter${r >= bad ? " bad" : r >= warn ? " warn" : ""}`, role: "img", "aria-label": `${Math.round(r * 100)} %` }, h("span", { width: `${(r * 100).toFixed(1)}%` }));
+}
+const say = (el, text, kind = "") => { el.textContent = text; el.className = `msg ${kind}`.trim(); };
+
+// ---------------- API ----------------
+class SignedOut extends Error {}
 async function api(method, url, json) {
   const r = await fetch(url, { method, credentials: "same-origin", headers: { "x-wt": "1", ...(json ? { "content-type": "application/json" } : {}) }, body: json ? JSON.stringify(json) : undefined });
   let body = null; try { body = await r.json(); } catch { /* empty */ }
-  if (r.status === 401) { location.href = body?.error?.login || location.href; throw new Error("Signing in …"); }
-  if (!r.ok) throw new Error(body?.error?.message || messageOf(body?.error?.code) || `HTTP ${r.status}`);
+  if (r.status === 401) throw new SignedOut(body?.error?.message ?? "signed out");
+  if (!r.ok) throw new Error(body?.error?.message || ({ not_granted: t("err.not_granted"), rate_limited: t("err.rate_limited"), failed: t("err.failed"), forbidden: t("err.forbidden") })[body?.error?.code] || `HTTP ${r.status}`);
   return body;
 }
-const messageOf = (code) => ({ not_granted: "The provider refused the key or token.", rate_limited: "The provider is busy. Try again in a minute.", failed: "The provider could not be reached." })[code];
-const say = (el, text, kind = "") => { el.textContent = text; el.className = `msg ${kind}`; };
+function fail(e, el) {
+  if (e instanceof SignedOut) { showSignIn(t("signin.expired")); return; }
+  if (el) say(el, e.message, "bad");
+}
+
+// ---------------- State ----------------
+let S = null;
+const ui = { view: "home", provider: null, open: new Set(), current: null, poll: null, adminTimer: null, overview: null, costs: null, costsAt: 0 };
+const platform = () => !!S?.signOut;
+const setupDone = () => !!(S?.provider && S?.models?.default);
+
+function showSignIn(message = "") {
+  S = null;
+  stopPolling(); stopAdmin();
+  for (const v of $$(".view")) v.hidden = v.id !== "v-signin";
+  $("#me").hidden = true; $("#nav").hidden = true;
+  say($("#signin-msg"), message, message ? "bad" : "");
+  document.body.classList.remove("booting");
+}
+
+function show(view) {
+  if (view === "admin" && !S?.admin) view = "home";
+  ui.view = view;
+  $("#v-signin").hidden = true;
+  $("#v-home").hidden = view !== "home";
+  $("#v-admin").hidden = view !== "admin";
+  for (const b of $$("#nav button")) { if (b.dataset.view === view) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+  if (location.hash !== (view === "admin" ? "#admin" : "")) history.replaceState(null, "", view === "admin" ? "#admin" : location.pathname);
+  if (view === "admin") startAdmin(); else stopAdmin();
+}
+
+function render(s) {
+  S = s;
+  const name = s.userName || (s.user === "local" ? t("local.user") : s.user) || "";
+  $("#me").hidden = false;
+  $("#me-name").textContent = name;
+  $("#me-mail").textContent = s.userName && s.user && s.user !== s.userName ? s.user : "";
+  $("#avatar").textContent = initials(name);
+  $("#signout").hidden = !platform();
+  $("#nav").hidden = !s.admin;
+  renderHello(); renderStatus(); renderSetup();
+}
+
+// ---------------- Home ----------------
+function renderHello() {
+  const first = String(S.userName ?? "").trim().split(/\s+/)[0] ?? "";
+  if (!platform()) { $("#hello").textContent = t("hello.local"); $("#hello-sub").textContent = t("hello.local.sub"); return; }
+  if (!S.previousLogin) {
+    $("#hello").textContent = first ? t("hello.new", { name: first }) : t("hello.new.anon");
+    $("#hello-sub").textContent = setupDone() ? t("hello.new.ready") : t("hello.new.sub");
+  } else {
+    $("#hello").textContent = first ? t("hello.back", { name: first }) : t("hello.back.anon");
+    $("#hello-sub").textContent = S.previousLogin ? t("hello.last", { when: fmtDateTime(S.previousLogin) }) : t("hello.sub");
+  }
+}
+
+function envState() {
+  const e = S.environment ?? { phase: "unknown" };
+  if (e.phase === "local") return { key: "local", tone: "info" };
+  if (!setupDone()) return e.disk || e.phase === "ready" ? { key: "needsSetup", tone: "warn" } : { key: "new", tone: "accent" };
+  switch (e.phase) {
+    case "ready": return { key: "running", tone: "ok" };
+    case "starting": return { key: "starting", tone: "warn", busy: true };
+    case "stopping": return { key: "stopping", tone: "info", busy: true };
+    case "failed": return { key: "failed", tone: "bad" };
+    case "absent": return e.disk ? { key: "resting", tone: "info" } : { key: "first", tone: "accent" };
+    default: return { key: "unknown", tone: "" };
+  }
+}
+
+function renderStatus() {
+  const st = envState(), e = S.environment ?? {};
+  const vars = { idle: e.idleMinutes ?? 30, since: fmtTime(e.startedAt) };
+  $("#status").dataset.tone = st.tone;
+  const pill = $("#st-pill");
+  pill.textContent = t(`st.${st.key}.pill`);
+  pill.className = `pill ${st.tone}${st.busy ? " pulse" : ""}`.trim();
+  $("#st-title").textContent = t(`st.${st.key}.title`, vars);
+  $("#st-text").textContent = t(`st.${st.key}.text`, vars);
+  const open = $("#open");
+  open.disabled = false;
+  open.textContent = !setupDone() ? t("open.setup") : st.key === "first" ? t("open.first") : t("open.default");
+  if ($("#open-msg").textContent === t("open.needsSetup")) say($("#open-msg"), "");
+
+  // Facts
+  const d = e.disk;
+  $("#f-env").textContent = e.phase === "local" ? t("env.local") : d ? t("env.since", { date: fmtDate(d.createdAt) }) : t("env.none");
+  const disk = $("#f-disk"); disk.replaceChildren();
+  if (e.phase === "local") disk.textContent = t("disk.local");
+  else if (d?.used !== undefined && d?.used !== null && d.total) disk.append(t("disk.used", { used: fmtBytes(d.used), total: fmtBytes(d.total) }), meter(d.used / d.total));
+  else disk.textContent = d ? t("disk.reserved", { size: fmtBytes(d.capacity) }) : "–";
+  const ai = $("#f-ai"); ai.replaceChildren();
+  if (S.provider) ai.append(NAMES[S.provider], S.models?.default ? h("small", { class: "fine", text: ` · ${S.models.default}` }) : "");
+  else ai.textContent = t("ai.none");
+  $("#f-month").textContent = S.usage && (S.usage.minutes || S.usage.aiCalls) ? t("month.value", { time: fmtMinutes(S.usage.minutes), calls: calls(S.usage.aiCalls) }) : S.usage ? t("month.none") : "–";
+
+  if (st.busy) startPolling(); else stopPolling();
+}
+
+function startPolling() {
+  if (ui.poll) return;
+  let n = 0;
+  const step = async () => {
+    ui.poll = null;
+    if (!S || ++n > 80) return;
+    try { S.environment = await api("GET", "/api/portal/environment"); renderStatus(); }
+    catch (e) { if (e instanceof SignedOut) return fail(e); }
+    if (envState().busy && !ui.poll) ui.poll = setTimeout(step, 3000);
+  };
+  ui.poll = setTimeout(step, 3000);
+}
+function stopPolling() { clearTimeout(ui.poll); ui.poll = null; }
+
+function stepStates() {
+  const p = !!S.provider, m = !!S.models?.default;
+  return { provider: p ? "done" : "current", models: m ? "done" : p ? "current" : "upcoming", voice: p && m ? "done" : "upcoming" };
+}
+
+function renderSetup() {
+  const states = stepStates(), done = setupDone();
+  const current = done ? null : states.provider === "current" ? "provider" : "models";
+  if (current !== ui.current) { ui.open = new Set(current ? [current] : []); ui.current = current; }
+  $("#setup-title").textContent = done ? t("setup.done.title") : t("setup.title");
+  $("#setup-sub").textContent = done ? t("setup.done.sub") : states.provider === "current" ? t("setup.sub.2") : t("setup.sub.1");
+  for (const [key, st] of Object.entries(states)) {
+    const li = $(`#step-${key}`);
+    li.className = `step ${st}${ui.open.has(key) ? " open" : ""}`;
+    const tog = li.querySelector(".step-toggle");
+    tog.textContent = ui.open.has(key) ? t("close") : key === "voice" ? t("details") : t("change");
+    tog.setAttribute("aria-expanded", String(ui.open.has(key)));
+  }
+
+  // Step 1: provider
+  const avail = S.available?.length;
+  $("#sum-provider").textContent = S.provider ? (avail ? t("sum.provider.models", { name: NAMES[S.provider], n: avail }) : t("sum.provider", { name: NAMES[S.provider] })) : t("sum.provider.none");
+  $("#provider-hint").textContent = platform() ? t("provider.hint.platform") : t("provider.hint.local");
+  selectProvider(ui.provider ?? S.provider ?? "anthropic");
+  for (const b of $$(".provider")) {
+    const p = b.dataset.p, badge = b.querySelector(".badge");
+    badge.hidden = !S.connected?.[p];
+    badge.textContent = S.provider === p ? t("badge.active") : t("badge.saved");
+    badge.classList.toggle("active", S.provider === p);
+  }
+  $("#gh-device-row").hidden = !S.githubDevice;
+  if (S.foundry) { const f = $(".pane[data-p=foundry]"); f.endpoint.value = S.foundry.endpoint ?? ""; f.flavor.value = S.foundry.flavor ?? "openai"; f.images.checked = S.foundry.images !== false; }
+  const list = $("#connected"); list.replaceChildren();
+  for (const [p, on] of Object.entries(S.connected ?? {})) {
+    if (!on) continue;
+    const off = h("button", { type: "button", class: "btn ghost small", text: t("disconnect") });
+    off.onclick = async () => { try { render(await api("POST", "/api/portal/disconnect", { provider: p })); say($("#connect-msg"), t("connect.disconnected", { name: NAMES[p] }), "ok"); } catch (e) { fail(e, $("#connect-msg")); } };
+    const use = S.provider !== p ? h("button", { type: "button", class: "btn small", text: t("use") }) : null;
+    if (use) use.onclick = () => connect(p, {});
+    list.append(h("li", {}, h("span", { class: "name" }, NAMES[p], h("small", { text: S.provider === p ? t("badge.active") : t("badge.saved") })), use, off));
+  }
+
+  // Step 2: models
+  const sm = TIERS.filter((x) => S.models?.[x]).map((x) => `${t(`tier.${x}`)}: ${S.models[x]}`);
+  $("#sum-models").textContent = sm.length ? sm.join(" · ") : t("sum.models.none");
+  const dl = $("#model-list"); dl.replaceChildren();
+  for (const m of S.available ?? []) dl.append(h("option", { value: m.id, label: m.name + (m.vision ? " · 🖼" : "") }));
+  const f = $("#models"), sug = suggest(S.provider, S.available);
+  for (const x of TIERS) f[x].value = S.models?.[x] || sug[x] || "";
+  for (const el of f.elements) el.disabled = !S.provider;
+
+  // Step 3: voices
+  $("#sum-voice").textContent = S.speech?.enabled ? t("sum.voice.on") : t("sum.voice.off");
+  $("#voice-text").textContent = S.speech?.enabled ? t("voice.on") : t("voice.off");
+}
+
+function selectProvider(p) {
+  ui.provider = p;
+  for (const b of $$(".provider")) b.setAttribute("aria-checked", String(b.dataset.p === p));
+  for (const f of $$(".pane")) f.classList.toggle("on", f.dataset.p === p);
+}
 
 function pick(models, ...patterns) {
   for (const p of patterns) { const m = models.find((x) => p.test(x.id)); if (m) return m.id; }
   return "";
 }
-// Suggests a model per level from what the provider offers (newest first for Anthropic).
+// Suggests a model per level from what the provider offers.
 function suggest(provider, models) {
   if (!models?.length) return {};
   if (provider === "anthropic") return { quick: pick(models, /haiku/), default: pick(models, /sonnet/), complex: pick(models, /opus/, /sonnet/) };
@@ -26,62 +421,159 @@ function suggest(provider, models) {
   return {};
 }
 
-function showTab(p) {
-  for (const b of document.querySelectorAll(".tabs button")) b.setAttribute("aria-selected", String(b.dataset.p === p));
-  for (const f of document.querySelectorAll(".pane")) f.classList.toggle("on", f.dataset.p === p);
-}
-
-function render(s) {
-  state = s;
-  $("#who").textContent = s.userName && s.user && s.userName !== s.user ? `${s.userName} (${s.user})` : s.user || s.userName;
-  if (s.signOut) { $("#signout").hidden = false; $("#signout").href = s.signOut; $("#where").textContent = "Wandtafel platform"; $("#where-stored").textContent = "in the platform's Key Vault"; }
-  $("#gh-device-row").hidden = !s.githubDevice;
-  if (!s.githubDevice) $(".pane[data-p=github] details").open = true;
-  const list = $("#connected"); list.replaceChildren();
-  for (const [p, on] of Object.entries(s.connected)) {
-    if (!on) continue;
-    const li = document.createElement("li");
-    const name = document.createElement("span"); name.textContent = NAMES[p] + (s.provider === p ? " — in use" : " — saved"); if (s.provider === p) name.className = "cur";
-    const off = document.createElement("button"); off.type = "button"; off.textContent = "Disconnect";
-    off.onclick = async () => { try { render(await api("POST", "/api/portal/disconnect", { provider: p })); say($("#connect-msg"), `${NAMES[p]} disconnected.`, "ok"); } catch (e) { say($("#connect-msg"), e.message, "bad"); } };
-    li.append(name, off);
-    if (s.provider !== p) {
-      const use = document.createElement("button"); use.type = "button"; use.textContent = "Use this";
-      use.onclick = () => connect(p, {});
-      li.append(use);
-    }
-    list.append(li);
-  }
-  if (s.provider) showTab(s.provider);
-  if (s.foundry) { const f = $(".pane[data-p=foundry]"); f.endpoint.value = s.foundry.endpoint ?? ""; f.flavor.value = s.foundry.flavor ?? "openai"; f.images.checked = s.foundry.images !== false; }
-  const dl = $("#model-list"); dl.replaceChildren();
-  for (const m of s.available ?? []) { const o = document.createElement("option"); o.value = m.id; o.label = m.name + (m.vision ? " · images" : ""); dl.append(o); }
-  const f = $("#models"), sug = suggest(s.provider, s.available);
-  for (const t of TIERS) f[t].value = s.models?.[t] || sug[t] || "";
-  for (const el of f.elements) el.disabled = !s.provider;
-  if (!s.speech?.enabled) $("#voice-hint").textContent = "Natural voices are not set up on this platform yet; Wandtafel uses the browser's voice.";
-  $("#open").disabled = !(s.provider && s.models?.default);
-  say($("#open-msg"), s.provider ? (s.models?.default ? `Uses ${NAMES[s.provider]}.` : "Save the models first.") : "Connect a provider first.");
-}
-
 async function connect(provider, extra) {
   const msg = $("#connect-msg");
-  say(msg, `Checking ${NAMES[provider]} …`);
+  say(msg, t("connect.checking", { name: NAMES[provider] }));
   try {
     const s = await api("POST", "/api/portal/connect", { provider, ...extra });
+    ui.provider = provider;
     render(s);
-    say(msg, `${NAMES[provider]} connected${s.available?.length ? ` · ${s.available.length} models available` : ""}.`, "ok");
-  } catch (e) { say(msg, e.message, "bad"); }
+    say(msg, s.available?.length ? t("connect.ok.models", { name: NAMES[provider], n: s.available.length }) : t("connect.ok", { name: NAMES[provider] }), "ok");
+    if (!s.models?.default) $("#step-models").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) { fail(e, msg); }
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
-  for (const b of document.querySelectorAll(".tabs button")) b.onclick = () => showTab(b.dataset.p);
-  showTab("anthropic");
-  for (const f of document.querySelectorAll(".pane")) {
+// ---------------- Admin ----------------
+function startAdmin() {
+  loadAdmin();
+  clearInterval(ui.adminTimer);
+  ui.adminTimer = setInterval(() => { if (!document.hidden && ui.view === "admin") loadAdmin(); }, 30000);
+}
+function stopAdmin() { clearInterval(ui.adminTimer); ui.adminTimer = null; }
+
+async function loadAdmin({ refreshCosts = false } = {}) {
+  try {
+    const costsDue = refreshCosts || !ui.costs || Date.now() - ui.costsAt > 10 * 60 * 1000;
+    const [o, c] = await Promise.all([
+      api("GET", "/api/admin/overview"),
+      costsDue ? api("GET", `/api/admin/costs${refreshCosts ? "?refresh=1" : ""}`).catch((e) => (e instanceof SignedOut ? Promise.reject(e) : { available: false, reason: "unavailable", message: e.message })) : ui.costs,
+    ]);
+    ui.overview = o;
+    if (costsDue) { ui.costs = c; ui.costsAt = Date.now(); }
+    renderAdmin();
+  } catch (e) {
+    if (e instanceof SignedOut) return fail(e);
+    $("#a-health").replaceChildren(h("div", { class: "item bad", text: e.message }));
+  }
+}
+
+function renderAdmin() {
+  const o = ui.overview, c = ui.costs ?? { available: false, reason: "unavailable" };
+  if (!o) return;
+  const reasonText = (x) => (T[lang][`cost.reason.${x.reason}`] ? t(`cost.reason.${x.reason}`) : x.message || x.reason);
+  $("#a-asof").textContent = t("admin.asof", { time: new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(o.asOf)) });
+  const nameOf = (id) => { const p = o.people.find((x) => x.id === id); return p ? p.name || p.email || id.slice(0, 8) : id; };
+
+  // Health
+  const items = [...o.warnings];
+  if (c.available && c.budget && c.forecast > c.budget) items.push({ level: "warn", code: "cost_over_budget" });
+  if (!c.available && c.reason !== "not_configured") items.push({ level: "info", code: "cost_unavailable", detail: reasonText(c) });
+  const order = { bad: 0, warn: 1, info: 2 };
+  items.sort((a, b) => order[a.level] - order[b.level]);
+  const health = $("#a-health"); health.replaceChildren();
+  if (!items.some((w) => w.level !== "info")) health.append(h("div", { class: "item ok", text: t("health.ok") }));
+  for (const w of items) {
+    const detail = ["container_failed", "container_restarts", "disk_almost_full"].includes(w.code) ? nameOf(w.detail) : w.detail ?? "";
+    health.append(h("div", { class: `item ${w.level}`, text: t(`health.${w.code}`, { detail, forecast: fmtMoney(c.forecast, c.currency), budget: fmtMoney(c.budget, c.currency) }) }));
+  }
+
+  // Tiles
+  const nodes = o.nodes ?? [];
+  const sum = (f) => nodes.reduce((n, x) => n + (f(x) ?? 0), 0);
+  const cpuUsed = sum((x) => x.cpu.used), cpuAll = sum((x) => x.cpu.allocatable), memUsed = sum((x) => x.memory.used), memAll = sum((x) => x.memory.allocatable);
+  const cpuR = o.metrics && cpuAll ? cpuUsed / cpuAll : null, memR = o.metrics && memAll ? memUsed / memAll : null;
+  const tone = (r) => (r === null ? "" : r >= 0.85 ? "bad" : r >= 0.7 ? "warn" : "");
+  const placesFull = o.places.max && o.places.used >= o.places.max;
+  const tile = (k, v, s, cls = "") => h("div", { class: `tile ${cls}`.trim() }, h("span", { class: "k", text: k }), h("span", { class: "v", text: v }), h("span", { class: "s", text: s }));
+  $("#a-tiles").replaceChildren(
+    tile(t("tile.people"), num(o.totals.people), t("tile.people.s", { signedIn: o.totals.signedIn, active: o.totals.activeThisMonth })),
+    tile(t("tile.env"), num(o.totals.running), t("tile.env.s", { max: o.places.max ?? "–", disks: o.totals.disks }), placesFull ? "warn" : ""),
+    tile(t("tile.cpu"), cpuR === null ? "–" : `${num(cpuR * 100)} %`, cpuR === null ? t("load.nometrics") : t("tile.cpu.s", { used: num(cpuUsed / 1000, 1), total: num(cpuAll / 1000, 1) }), tone(cpuR)),
+    tile(t("tile.mem"), memR === null ? "–" : `${num(memR * 100)} %`, memR === null ? t("load.nometrics") : t("tile.mem.s", { used: fmtBytes(memUsed), total: fmtBytes(memAll) }), tone(memR)),
+    tile(t("tile.ai"), num(o.totals.aiCalls), t("tile.ai.s", { errors: num(o.totals.aiErrors), time: fmtMinutes(o.totals.minutes) }), o.totals.aiErrors > o.totals.aiCalls * 0.1 && o.totals.aiErrors > 3 ? "warn" : ""),
+    tile(t("tile.cost"), c.available ? fmtMoney(c.monthToDate, c.currency) : "–",
+      c.available ? (c.budget ? t("tile.cost.sb", { forecast: fmtMoney(c.forecast, c.currency), budget: fmtMoney(c.budget, c.currency) }) : t("tile.cost.s", { forecast: fmtMoney(c.forecast, c.currency) })) : t("tile.cost.na"),
+      c.available && c.budget && c.forecast > c.budget ? "warn" : ""),
+  );
+
+  // Load
+  const gauge = (label, value, ratio) => h("div", { class: "gauge" }, h("div", { class: "top" }, h("span", { text: label }), h("span", { text: value })), meter(ratio));
+  const load = $("#a-load"); load.replaceChildren();
+  if (o.places.max) load.append(gauge(t("load.places"), t("load.places.v", { used: o.places.used, max: o.places.max }), o.places.used / o.places.max));
+  for (const n of nodes) {
+    load.append(h("p", { class: "fine", text: `${t("load.node", { name: n.name })}${n.version ? ` · ${n.version}` : ""}` }));
+    if (n.cpu.used !== null) load.append(gauge(t("load.cpu"), `${num(n.cpu.used / 1000, 2)} / ${num(n.cpu.allocatable / 1000, 1)}`, n.cpu.used / n.cpu.allocatable));
+    if (n.memory.used !== null) load.append(gauge(t("load.mem"), `${fmtBytes(n.memory.used)} / ${fmtBytes(n.memory.allocatable)}`, n.memory.used / n.memory.allocatable));
+  }
+  if (!o.metrics) load.append(h("p", { class: "note", text: t("load.nometrics") }));
+
+  // Costs
+  const costs = $("#a-costs"); costs.replaceChildren();
+  if (!c.available) costs.append(h("p", { class: "empty-state", text: reasonText(c) }));
+  else {
+    costs.append(h("div", { class: "cost-head" },
+      h("div", {}, h("small", { text: t("cost.mtd") }), h("strong", { text: fmtMoney(c.monthToDate, c.currency) })),
+      h("div", {}, h("small", { text: t("cost.forecast") }), h("strong", { text: fmtMoney(c.forecast, c.currency) })),
+      c.budget ? h("div", {}, h("small", { text: t("cost.budget") }), h("strong", { text: fmtMoney(c.budget, c.currency) })) : null));
+    if (c.budget && c.forecast !== null) costs.append(meter(c.forecast / c.budget, { warn: 0.8, bad: 1 }));
+    const max = Math.max(...c.daily.map((d) => d.cost ?? 0), 0.01);
+    costs.append(h("p", { class: "fine", text: t("cost.daily") }), h("div", { class: "spark" }, c.daily.map((d) => h("span", {
+      class: d.cost === null ? "empty" : "", height: d.cost === null ? null : `${Math.max(4, (d.cost / max) * 100)}%`, title: `${fmtDate(d.date)}: ${d.cost === null ? "–" : fmtMoney(d.cost, c.currency)}` }))));
+    if (c.byService.length) costs.append(h("p", { class: "fine", text: t("cost.services") }), h("ul", { class: "services" }, c.byService.slice(0, 6).map((s) => h("li", {}, h("span", { text: s.service }), h("span", { text: fmtMoney(s.cost, c.currency) })))));
+    costs.append(h("p", { class: "note", text: t("cost.note", { date: c.dataThrough ? fmtDate(c.dataThrough) : "–" }) }));
+    if (c.stale) costs.append(h("p", { class: "note", text: t("cost.stale") }));
+  }
+
+  // People
+  const table = $("#a-people"); table.replaceChildren();
+  const share = c.available && o.totals.minutes > 0;
+  $("#a-people-note").textContent = share && o.people.length ? t("people.costnote") : "";
+  if (!o.people.length) table.append(h("tbody", {}, h("tr", {}, h("td", { class: "empty-state", text: t("people.empty") }))));
+  else {
+    const envTone = { ready: "ok", starting: "warn", stopping: "info", failed: "bad", resting: "info", new: "accent" };
+    table.append(h("thead", {}, h("tr", {}, ["people.person", "people.env", "people.ai", "people.month", "people.disk", "people.load", ...(share ? ["people.cost"] : []), "people.active"].map((k) => h("th", { class: ["people.cost", "people.month"].includes(k) ? "num" : null, text: t(k) })))));
+    table.append(h("tbody", {}, o.people.map((p) => h("tr", {},
+      h("td", { class: "person" }, h("strong", {}, p.name || p.email || p.id.slice(0, 8), p.signedIn ? h("span", { class: "dot-on", title: t("people.signedin") }) : null), h("small", { text: p.email })),
+      h("td", {}, h("span", { class: `pill ${envTone[p.environment] ?? ""}`, text: t(`env.${p.environment}`) }), p.startedAt && p.environment === "ready" ? h("small", { text: fmtTime(p.startedAt) }) : null),
+      h("td", {}, p.provider ? NAMES[p.provider] : "–", p.model ? h("small", { text: p.model }) : null),
+      h("td", { class: "num" }, fmtMinutes(p.month.minutes), h("small", { text: t("people.calls", { n: num(p.month.aiCalls) }) + (p.month.aiErrors ? ` · ${t("people.errors", { n: p.month.aiErrors })}` : "") })),
+      h("td", {}, p.disk ? (p.disk.used !== null && p.disk.total ? [`${fmtBytes(p.disk.used)} / ${fmtBytes(p.disk.total)}`, meter(p.disk.used / p.disk.total, { warn: 0.7, bad: 0.8 })] : fmtBytes(p.disk.capacity)) : "–"),
+      h("td", {}, p.cpu !== null ? `${num(p.cpu)} mCPU` : "–", p.memory !== null ? h("small", { text: fmtBytes(p.memory) + (p.memoryLimit ? ` / ${fmtBytes(p.memoryLimit)}` : "") }) : null),
+      share ? h("td", { class: "num", text: `≈ ${fmtMoney((c.monthToDate * p.month.minutes) / o.totals.minutes, c.currency)}` }) : null,
+      h("td", {}, fmtAgo(p.lastActive), h("small", { text: p.lastLogin ? fmtDateTime(p.lastLogin) : "" })),
+    ))));
+  }
+
+  // Gateway
+  const g = o.gateway;
+  const kv = (k, v) => h("div", {}, h("dt", { text: t(k) }), h("dd", { text: v }));
+  $("#a-gateway").replaceChildren(
+    kv("gw.version", g.version ?? "–"), kv("gw.started", `${fmtDateTime(g.startedAt)} (${fmtAgo(Date.parse(g.startedAt))})`),
+    kv("gw.requests", `${num(g.requests)} ${t("since")}`), kv("gw.errors", num(g.errors)), kv("gw.signIns", `${num(g.signIns)} ${t("since")}`),
+    kv("gw.memory", fmtBytes(g.memory)), kv("gw.idle", t("gw.idle.v", { n: g.idleMinutes })), kv("gw.speech", g.speech ? t("yes") : t("no")),
+  );
+  $("#foot-version").textContent = g.version ?? "";
+}
+
+// ---------------- Wiring ----------------
+function wire() {
+  $("#lang").onclick = () => {
+    lang = lang === "de" ? "en" : "de";
+    try { localStorage.setItem("wt-lang", lang); } catch { /* storage off */ }
+    applyLang();
+    if (S) { render(S); if (ui.view === "admin") renderAdmin(); }
+  };
+  for (const b of $$("#nav button")) b.onclick = () => show(b.dataset.view);
+  for (const b of $$(".provider")) b.onclick = () => selectProvider(b.dataset.p);
+  for (const b of $$(".step-toggle")) b.onclick = () => {
+    const k = b.dataset.step;
+    if (ui.open.has(k)) ui.open.delete(k); else ui.open.add(k);
+    renderSetup();
+  };
+  for (const f of $$(".pane")) {
     f.onsubmit = (ev) => {
       ev.preventDefault();
-      const p = f.dataset.p, secret = f.secret?.value ?? "";
-      const extra = { secret };
+      const p = f.dataset.p, extra = { secret: f.secret?.value ?? "" };
       if (p === "foundry") extra.foundry = { endpoint: f.endpoint.value, flavor: f.flavor.value, images: f.images.checked };
       if (f.secret) f.secret.value = "";
       connect(p, extra);
@@ -91,29 +583,71 @@ document.addEventListener("DOMContentLoaded", async () => {
     const st = $("#gh-device-state");
     try {
       const d = await api("POST", "/api/portal/github/device");
-      st.replaceChildren("Enter ", Object.assign(document.createElement("code"), { textContent: d.userCode }), " at ", Object.assign(document.createElement("a"), { href: d.verificationUri, target: "_blank", rel: "noopener", textContent: d.verificationUri }));
+      st.replaceChildren(`${t("github.code.pre")} `, h("code", { text: d.userCode }), ` ${t("github.code.post")} `, h("a", { href: d.verificationUri, target: "_blank", rel: "noopener noreferrer", text: d.verificationUri }));
       const poll = setInterval(async () => {
         const s = await api("GET", "/api/portal/github/device").catch(() => null);
-        if (s?.state === "done") { clearInterval(poll); st.textContent = "Signed in."; connect("github", {}); }
+        if (s?.state === "done") { clearInterval(poll); st.textContent = t("github.done"); connect("github", {}); }
         else if (s?.state === "error") { clearInterval(poll); st.textContent = s.error; }
       }, 3000);
-    } catch (e) { st.textContent = e.message; }
+    } catch (e) { fail(e, st); }
+  };
+  $("#suggest").onclick = () => {
+    const sug = suggest(S?.provider, S?.available);
+    if (!sug.default) { say($("#models-msg"), t("models.nosuggest")); return; }
+    for (const x of TIERS) if (sug[x]) $("#models")[x].value = sug[x];
   };
   $("#models").onsubmit = async (ev) => {
     ev.preventDefault();
-    const f = ev.target, models = Object.fromEntries(TIERS.map((t) => [t, f[t].value.trim()]));
-    try { render(await api("PUT", "/api/portal/profile", { models })); say($("#models-msg"), "Saved.", "ok"); }
-    catch (e) { say($("#models-msg"), e.message, "bad"); }
+    const before = setupDone(), f = ev.target, models = Object.fromEntries(TIERS.map((x) => [x, f[x].value.trim()]));
+    try {
+      render(await api("PUT", "/api/portal/profile", { models }));
+      say($("#models-msg"), t("models.saved"), "ok");
+      if (!before && setupDone()) { say($("#open-msg"), t("ready.now"), "ok"); $("#status").scrollIntoView({ behavior: "smooth", block: "start" }); $("#open").focus({ preventScroll: true }); }
+    } catch (e) { fail(e, $("#models-msg")); }
   };
   $("#open").onclick = async () => {
+    if (!setupDone()) {
+      const step = $("#step-provider").classList.contains("current") ? "#step-provider" : "#step-models";
+      $(step).scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => $(`${step} .pane.on input, ${step} input`)?.focus({ preventScroll: true }), 400);
+      return;
+    }
+    const b = $("#open"), label = b.textContent;
+    b.disabled = true; b.textContent = t("open.opening");
     try { const { url } = await api("POST", "/api/portal/launch"); location.href = url; }
-    catch (e) { say($("#open-msg"), e.message, "bad"); }
+    catch (e) { fail(e, $("#open-msg")); b.disabled = false; b.textContent = label; }
   };
   $("#delete").onclick = async () => {
-    if (!confirm("Delete all your Wandtafel data, keys and settings on this platform?")) return;
-    try { render(await api("DELETE", "/api/portal/account")); say($("#connect-msg"), "Your data was deleted.", "ok"); }
-    catch (e) { say($("#connect-msg"), e.message, "bad"); }
+    if (!confirm(t("data.confirm"))) return;
+    try {
+      const r = await api("DELETE", "/api/portal/account");
+      if (r?.deleted) { showSignIn(); say($("#signin-msg"), t("signin.deleted"), "ok"); }
+      else { render(r); say($("#delete-msg"), t("data.deleted"), "ok"); }
+    } catch (e) { fail(e, $("#delete-msg")); }
   };
-  try { render(await api("GET", "/api/portal/state")); } catch (e) { say($("#connect-msg"), e.message, "bad"); }
-  if (new URLSearchParams(location.search).has("expired")) say($("#open-msg"), "That link has expired. Open Wandtafel again.", "bad");
+  $("#a-refresh").onclick = () => loadAdmin({ refreshCosts: true });
+  // Back from Wandtafel (or another tab): show the current status; the setup only when it changed elsewhere.
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden || !S) return;
+    try {
+      const s = await api("GET", "/api/portal/state");
+      const key = (x) => JSON.stringify([x.provider, x.models, x.connected, x.admin]);
+      if (key(s) !== key(S)) render(s);
+      else { S = s; renderHello(); renderStatus(); }
+    } catch (e) { if (e instanceof SignedOut) fail(e); }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  applyLang();
+  wire();
+  try {
+    render(await api("GET", "/api/portal/state"));
+    show(location.hash === "#admin" ? "admin" : "home");
+  } catch (e) {
+    if (e instanceof SignedOut) showSignIn();
+    else { showSignIn(); say($("#signin-msg"), e.message, "bad"); }
+  }
+  document.body.classList.remove("booting");
+  if (new URLSearchParams(location.search).has("expired")) { say($("#open-msg"), t("open.expired"), "bad"); history.replaceState(null, "", location.pathname + location.hash); }
 });

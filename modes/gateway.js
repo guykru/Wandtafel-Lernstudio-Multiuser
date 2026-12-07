@@ -8,11 +8,12 @@ import { fileURLToPath } from "node:url";
 import { createBroker } from "../lib/broker/index.js";
 import { createTts } from "../lib/tts.js";
 import { createSpeech } from "../lib/speech.js";
-import { workloadIdentity, keyVault, blobJson } from "../lib/gateway/azure.js";
+import { workloadIdentity, keyVault, blobJson, costManagement } from "../lib/gateway/azure.js";
 import { kubeClient, createProvisioner } from "../lib/gateway/kube.js";
 import { createOidc } from "../lib/gateway/oidc.js";
 import { createUsers } from "../lib/gateway/users.js";
 import { createGateway } from "../lib/gateway/gateway.js";
+import { createCosts } from "../lib/gateway/costs.js";
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const env = (name, fallback) => { const v = process.env[name] ?? fallback; if (v === undefined) throw new Error(`${name} is required`); return v; };
@@ -29,16 +30,22 @@ const users = createUsers({
   blob: blobJson({ account: env("WT_STORAGE_ACCOUNT"), container: env("WT_BLOB_CONTAINER", "wandtafel"), token: scopeToken("https://storage.azure.com/.default") }),
   vault: keyVault({ vaultUri: env("WT_KEYVAULT_URI"), token: scopeToken("https://vault.azure.net/.default") }),
 });
+const idleMinutes = Number(env("WT_IDLE_MINUTES", "30"));
 const provisioner = createProvisioner({
   kube: kubeClient(), namespace: env("WT_USER_NAMESPACE", "wandtafel-users"), image: env("WT_USER_IMAGE"),
   runtimeClass: env("WT_RUNTIME_CLASS", "kata-vm-isolation"), storageClass: env("WT_STORAGE_CLASS", "managed-csi"),
-  idleMs: Number(env("WT_IDLE_MINUTES", "30")) * 60 * 1000, log,
+  idleMs: idleMinutes * 60 * 1000, log,
 });
 // The gateway checks credentials (list of models) when a user connects a provider; the AI calls themselves run in the user's container.
 const broker = createBroker({ store: { getProfile: () => null }, secrets: { get: async () => null }, dataDir: "/tmp/wt", anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com" });
 const speech = createSpeech(createTts({ endpoint: process.env.WT_SPEECH_ENDPOINT, token: process.env.WT_SPEECH_ENDPOINT ? scopeToken("https://cognitiveservices.azure.com/.default") : null, cacheDir: env("WT_CACHE_DIR", "/cache/tts") }));
 
-const gw = createGateway({ portalHost, appHost, scheme: "https", appDir: env("WT_APP_DIR", path.join(here, "wandtafel")), publicDir: path.join(here, "public"), oidc, users, provisioner, broker, speech, log });
+// Admin view: platform costs from Cost Management (scopes = the platform's resource groups) and the monthly budget.
+const costScopes = (process.env.WT_COST_SCOPES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+const costs = costScopes.length ? createCosts({ client: costManagement({ token: scopeToken("https://management.azure.com/.default") }), scopes: costScopes, budget: Number(process.env.WT_BUDGET_AMOUNT) || null }) : null;
+
+const gw = createGateway({ portalHost, appHost, scheme: "https", appDir: env("WT_APP_DIR", path.join(here, "wandtafel")), publicDir: path.join(here, "public"), oidc, users, provisioner, broker, speech,
+  costs, version: process.env.WT_VERSION ?? null, idleMinutes, adminRole: process.env.WT_ADMIN_ROLE ?? "Wandtafel.Admin", log });
 
 const tlsDir = env("WT_TLS_DIR", "/tls");
 const port = Number(env("PORT", "8443"));
@@ -48,13 +55,17 @@ const server = existsSync(path.join(tlsDir, "tls.crt"))
 server.requestTimeout = 15 * 60 * 1000;
 server.listen(port, "0.0.0.0", () => log(`Gateway on :${port} for https://${portalHost} and https://${appHost}`));
 
-const reaper = setInterval(() => { provisioner.reap().then((ids) => ids.forEach((id) => gw.forget(id))).catch((e) => log(`reaper: ${e?.message}`)); }, 60_000);
+const reaper = setInterval(() => { provisioner.reap().then((ids) => { ids.forEach((id) => gw.forget(id)); gw.tick(1); }).catch((e) => log(`reaper: ${e?.message}`)); }, 60_000);
 reaper.unref();
+// Usage per user (container minutes, AI calls) goes to the user records every 5 minutes and on shutdown.
+const flusher = setInterval(() => { gw.flushUsage().catch((e) => log(`usage: ${e?.message}`)); }, 5 * 60_000);
+flusher.unref();
 
 let closing = false;
 const shutdown = async () => {
   if (closing) return; closing = true;
   server.close(); server.closeAllConnections?.();
+  await gw.flushUsage().catch(() => {});
   await broker.stop?.();
   process.exit(0);
 };

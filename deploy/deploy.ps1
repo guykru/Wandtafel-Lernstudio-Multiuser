@@ -56,6 +56,9 @@ $vars = @{
   KEYVAULT_URI = $out.keyVaultUri.TrimEnd('/'); SPEECH_ENDPOINT = $out.speechEndpoint.TrimEnd('/')
   ILB_IP = $out.network.ilbIp; PE_SUBNET = $out.network.privateEndpointSubnet; APISERVER_SUBNET = $out.network.apiServerSubnet
   IDLE_MINUTES = "$IdleMinutes"; MAX_USERS = "$MaxUsers"
+  # Admin view: cost of both resource groups (platform and cluster nodes) and the monthly budget.
+  COST_SCOPES = (@($out.resourceGroup, $(if ($out.nodeResourceGroup) { $out.nodeResourceGroup } else { "$($out.resourceGroup)-aks-nodes" })) | ForEach-Object { "/subscriptions/$($Platform.Subscription)/resourceGroups/$_" }) -join ','
+  BUDGET_AMOUNT = "$($out.budgetAmount)"
 }
 $yaml = Get-Content -Raw (Join-Path $PSScriptRoot 'k8s\wandtafel.yaml')
 foreach ($k in $vars.Keys) { $yaml = $yaml.Replace('${' + $k + '}', $vars[$k]) }

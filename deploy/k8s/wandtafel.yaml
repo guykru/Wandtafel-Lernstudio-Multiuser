@@ -36,7 +36,8 @@ metadata:
     azure.workload.identity/client-id: "${GATEWAY_CLIENT_ID}"
     azure.workload.identity/tenant-id: "${TENANT_ID}"
 ---
-# The gateway may start and stop user containers and their disks, nothing else (no exec, no secrets).
+# The gateway may start and stop user containers and their disks, nothing else (no exec, no secrets); for the admin
+# view it may also read the quota and the containers' CPU and memory use.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -48,7 +49,13 @@ rules:
     verbs: ["get", "list", "create", "delete"]
   - apiGroups: [""]
     resources: ["persistentvolumeclaims"]
-    verbs: ["get", "create", "delete"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["resourcequotas"]
+    verbs: ["get"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -59,6 +66,32 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: user-container-manager
+subjects:
+  - kind: ServiceAccount
+    name: gateway
+    namespace: wandtafel
+---
+# Admin view: read the nodes and their load (no node proxy, nothing else in the cluster).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: wandtafel-gateway-nodes
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: wandtafel-gateway-nodes
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: wandtafel-gateway-nodes
 subjects:
   - kind: ServiceAccount
     name: gateway
@@ -110,6 +143,9 @@ spec:
             - { name: WT_IDLE_MINUTES, value: "${IDLE_MINUTES}" }
             - { name: WT_TLS_DIR, value: /tls }
             - { name: WT_CACHE_DIR, value: /cache/tts }
+            - { name: WT_VERSION, value: "${TAG}" }
+            - { name: WT_COST_SCOPES, value: "${COST_SCOPES}" }
+            - { name: WT_BUDGET_AMOUNT, value: "${BUDGET_AMOUNT}" }
           resources:
             requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 256Mi }
             limits: { cpu: "1", memory: 1Gi, ephemeral-storage: 4Gi }

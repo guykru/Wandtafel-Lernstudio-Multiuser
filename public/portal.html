@@ -1,85 +1,234 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Wandtafel platform – portal</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%227%22%20fill%3D%22%236b4a2b%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2252%22%20height%3D%2252%22%20rx%3D%223%22%20fill%3D%22%232f4636%22%2F%3E%3C%2Fsvg%3E">
+<meta name="color-scheme" content="dark">
+<title>Wandtafel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%227%22%20fill%3D%22%238a5a33%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%226%22%20width%3D%2252%22%20height%3D%2252%22%20rx%3D%223%22%20fill%3D%22%232f4636%22%2F%3E%3Cpath%20d%3D%22M15%2038c6-12%2012-12%2017-3s11%209%2017-5%22%20fill%3D%22none%22%20stroke%3D%22%23f3f1ea%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="stylesheet" href="/portal.css">
 <script src="/portal.js" defer></script>
 </head>
-<body>
-<header>
-  <h1>Wandtafel platform</h1>
-  <p class="sub"><span id="where">Local prototype</span> · signed in as <strong id="who">…</strong> <a id="signout" href="/auth/logout" hidden>Sign out</a></p>
+<body class="booting">
+<a class="skip" href="#main" data-t="skip">Zum Inhalt</a>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Wandtafel">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="9" fill="#8a5a33"/><rect x="6" y="6" width="52" height="46" rx="4" fill="#2f4636"/><path d="M15 34c6-12 12-12 17-3s11 9 17-5" fill="none" stroke="#f3f1ea" stroke-width="4" stroke-linecap="round"/><rect x="12" y="55" width="40" height="4" rx="2" fill="#5c3b20"/><rect x="40" y="52" width="9" height="4" rx="1.5" fill="#f3f1ea"/></svg>
+    <span>Wandtafel</span>
+  </a>
+  <nav class="tabs" id="nav" aria-label="Bereiche" hidden>
+    <button type="button" data-view="home" data-t="nav.home">Meine Wandtafel</button>
+    <button type="button" data-view="admin" data-t="nav.admin">Verwaltung</button>
+  </nav>
+  <span class="grow"></span>
+  <button type="button" class="lang" id="lang" aria-label="Language">EN</button>
+  <div class="me" id="me" hidden>
+    <span class="avatar" id="avatar" aria-hidden="true"></span>
+    <span class="me-text"><strong id="me-name"></strong><small id="me-mail"></small></span>
+    <a class="btn ghost small" id="signout" href="/auth/logout" data-t="signout">Abmelden</a>
+  </div>
 </header>
-<main>
-  <section id="s-provider">
-    <h2><span class="n">1</span> Connect your AI provider</h2>
-    <p class="hint">Wandtafel uses your own AI account. Your key or token is stored encrypted <span id="where-stored">on this computer</span> and is only used for your AI calls; the app in the browser never sees it.</p>
-    <div class="tabs" role="tablist">
-      <button role="tab" data-p="anthropic">Anthropic</button>
-      <button role="tab" data-p="github">GitHub Copilot</button>
-      <button role="tab" data-p="foundry">Microsoft Foundry</button>
+
+<main id="main">
+  <p class="booting-note" data-t="loading">Einen Moment …</p>
+
+  <!-- Signed out (platform only) -->
+  <section class="view signin" id="v-signin" hidden>
+    <div class="signin-card">
+      <svg class="signin-logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="9" fill="#8a5a33"/><rect x="6" y="6" width="52" height="46" rx="4" fill="#2f4636"/><path d="M15 34c6-12 12-12 17-3s11 9 17-5" fill="none" stroke="#f3f1ea" stroke-width="4" stroke-linecap="round"/><rect x="12" y="55" width="40" height="4" rx="2" fill="#5c3b20"/><rect x="40" y="52" width="9" height="4" rx="1.5" fill="#f3f1ea"/></svg>
+      <h1 data-t="signin.title">Willkommen bei der Wandtafel</h1>
+      <p class="lead" data-t="signin.lead">Lerne jedes Thema an einer animierten Wandtafel: Sie zeichnet, erklärt, liest vor und fragt nach – mit der KI deiner Wahl.</p>
+      <a class="btn primary big" href="/auth/login" id="signin-button">
+        <svg class="ms" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
+        <span data-t="signin.button">Mit Microsoft anmelden</span>
+      </a>
+      <p class="msg" id="signin-msg" role="status"></p>
+      <p class="fine" data-t="signin.access">Der Zugang ist für Personen im Pilotprogramm freigeschaltet. Fehlt dir der Zugang, wende dich an die Person, die dich eingeladen hat.</p>
     </div>
-    <form class="pane" data-p="anthropic" autocomplete="off">
-      <label>API key <input name="secret" type="password" autocomplete="new-password" placeholder="sk-ant-…" spellcheck="false"></label>
-      <p class="hint">Billed per token to your Anthropic API account (console.anthropic.com). A Claude.ai subscription does not include API use.</p>
-      <button type="submit">Connect Anthropic</button>
-    </form>
-    <form class="pane" data-p="github" autocomplete="off">
-      <div class="row" id="gh-device-row">
-        <button type="button" id="gh-device">Sign in with GitHub</button>
-        <span id="gh-device-state" class="hint"></span>
+    <ol class="journey" aria-label="So funktioniert es">
+      <li><span class="j-n">1</span><div><strong data-t="journey.1.t">Anmelden</strong><span data-t="journey.1.d">mit deinem Microsoft-Konto oder als eingeladener Gast</span></div></li>
+      <li><span class="j-n">2</span><div><strong data-t="journey.2.t">KI wählen</strong><span data-t="journey.2.d">Anthropic, GitHub Copilot oder Microsoft Foundry – mit deinem eigenen Zugang</span></div></li>
+      <li><span class="j-n">3</span><div><strong data-t="journey.3.t">Loslegen</strong><span data-t="journey.3.d">deine persönliche Wandtafel ist in etwa 20 Sekunden bereit</span></div></li>
+    </ol>
+    <ul class="trust">
+      <li data-t="trust.1">Eigene, abgeschottete Umgebung für jede Person</li>
+      <li data-t="trust.2">Schlüssel verschlüsselt im Key Vault, nie im Browser</li>
+      <li data-t="trust.3">Deine Daten löschst du selbst, jederzeit</li>
+    </ul>
+  </section>
+
+  <!-- Signed in -->
+  <section class="view home" id="v-home" hidden>
+    <div class="hello">
+      <h1 id="hello"></h1>
+      <p id="hello-sub" class="sub"></p>
+    </div>
+
+    <article class="status" id="status" aria-live="polite">
+      <div class="status-main">
+        <span class="pill" id="st-pill"></span>
+        <h2 id="st-title"></h2>
+        <p id="st-text"></p>
+        <div class="actions">
+          <button type="button" class="btn primary big" id="open" disabled></button>
+          <span class="msg" id="open-msg" role="status"></span>
+        </div>
       </div>
-      <details>
-        <summary>Or use a fine-grained personal access token</summary>
-        <label>Token <input name="secret" type="password" autocomplete="new-password" placeholder="github_pat_…" spellcheck="false"></label>
-        <p class="hint">Create it under GitHub › Settings › Developer settings › Fine-grained tokens with the account permission “Copilot Requests”.</p>
-        <button type="submit">Connect GitHub Copilot</button>
-      </details>
-      <p class="hint">Requests count against your Copilot plan's premium requests. Your organisation's Copilot policies apply.</p>
-    </form>
-    <form class="pane" data-p="foundry" autocomplete="off">
-      <label>Endpoint <input name="endpoint" type="url" placeholder="https://my-resource.services.ai.azure.com" spellcheck="false"></label>
-      <label>API <select name="flavor"><option value="openai">Azure OpenAI (chat completions)</option><option value="anthropic">Claude in Foundry (Anthropic API)</option></select></label>
-      <label>Key <input name="secret" type="password" autocomplete="new-password" placeholder="resource key" spellcheck="false"></label>
-      <label class="check"><input name="images" type="checkbox" checked> The deployments can read images</label>
-      <button type="submit">Connect Foundry</button>
-    </form>
-    <p id="connect-msg" class="msg" role="status"></p>
-    <ul id="connected"></ul>
+      <dl class="facts">
+        <div><dt data-t="fact.env">Umgebung</dt><dd id="f-env">–</dd></div>
+        <div><dt data-t="fact.disk">Speicher</dt><dd id="f-disk">–</dd></div>
+        <div><dt data-t="fact.ai">KI</dt><dd id="f-ai">–</dd></div>
+        <div><dt data-t="fact.month">Diesen Monat</dt><dd id="f-month">–</dd></div>
+      </dl>
+    </article>
+
+    <section class="setup" id="setup">
+      <header class="section-head">
+        <h2 id="setup-title"></h2>
+        <p class="sub" id="setup-sub"></p>
+      </header>
+      <ol class="steps">
+        <li class="step" id="step-provider">
+          <div class="step-head">
+            <span class="step-n" aria-hidden="true">1</span>
+            <div class="step-label"><h3 data-t="step.provider">KI-Anbieter verbinden</h3><p class="step-sum" id="sum-provider"></p></div>
+            <button type="button" class="btn ghost small step-toggle" data-step="provider" data-t="change">Ändern</button>
+          </div>
+          <div class="step-body">
+            <p class="hint" id="provider-hint"></p>
+            <div class="providers" role="radiogroup" data-t-label="provider.choose">
+              <button type="button" class="provider" role="radio" data-p="anthropic">
+                <span class="mark mark-anthropic" aria-hidden="true">A</span>
+                <span class="p-text"><strong>Anthropic</strong><small data-t="provider.anthropic.d">Claude mit deinem API-Schlüssel, Abrechnung nach Verbrauch</small></span>
+                <span class="badge" hidden></span>
+              </button>
+              <button type="button" class="provider" role="radio" data-p="github">
+                <span class="mark mark-github" aria-hidden="true">G</span>
+                <span class="p-text"><strong>GitHub Copilot</strong><small data-t="provider.github.d">Modelle aus deinem Copilot-Abo, mit einem persönlichen Token</small></span>
+                <span class="badge" hidden></span>
+              </button>
+              <button type="button" class="provider" role="radio" data-p="foundry">
+                <span class="mark mark-foundry" aria-hidden="true">F</span>
+                <span class="p-text"><strong>Microsoft Foundry</strong><small data-t="provider.foundry.d">Modelle aus deiner eigenen Azure-Ressource</small></span>
+                <span class="badge" hidden></span>
+              </button>
+            </div>
+
+            <form class="pane" data-p="anthropic" autocomplete="off">
+              <label><span data-t="field.apikey">API-Schlüssel</span><input name="secret" type="password" autocomplete="new-password" placeholder="sk-ant-…" spellcheck="false"></label>
+              <p class="hint" data-t="provider.anthropic.help">Abrechnung pro Token über dein Konto auf console.anthropic.com. Ein Claude.ai-Abo enthält keine API-Nutzung.</p>
+              <button type="submit" class="btn" data-t="connect">Verbinden</button>
+            </form>
+
+            <form class="pane" data-p="github" autocomplete="off">
+              <div class="row" id="gh-device-row">
+                <button type="button" class="btn" id="gh-device" data-t="github.device">Mit GitHub anmelden</button>
+                <span id="gh-device-state" class="hint"></span>
+              </div>
+              <label><span data-t="field.token">Token</span><input name="secret" type="password" autocomplete="new-password" placeholder="github_pat_…" spellcheck="false"></label>
+              <details class="help">
+                <summary data-t="github.how">So erstellst du das Token</summary>
+                <ol>
+                  <li data-t="github.how.1">Auf GitHub unter Settings › Developer settings › Personal access tokens › Fine-grained tokens ein neues Token erstellen.</li>
+                  <li data-t="github.how.2">Repository access: «Public repositories» – Zugriff auf Repositories braucht es nicht.</li>
+                  <li data-t="github.how.3">Account permissions: nur «Copilot Requests» einschalten.</li>
+                  <li data-t="github.how.4">Ablauf kurz wählen, zum Beispiel 30 Tage, und das Token hier einfügen.</li>
+                </ol>
+                <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" data-t="github.open">Token-Seite auf GitHub öffnen</a>
+              </details>
+              <p class="hint" data-t="provider.github.help">Anfragen zählen auf die Premium-Requests deines Copilot-Plans. Die Copilot-Richtlinien deiner Organisation gelten.</p>
+              <button type="submit" class="btn" data-t="connect">Verbinden</button>
+            </form>
+
+            <form class="pane" data-p="foundry" autocomplete="off">
+              <label><span data-t="field.endpoint">Endpunkt</span><input name="endpoint" type="url" placeholder="https://my-resource.services.ai.azure.com" spellcheck="false"></label>
+              <label><span data-t="field.api">Schnittstelle</span><select name="flavor"><option value="openai" data-t="foundry.openai">Azure OpenAI (Chat Completions)</option><option value="anthropic" data-t="foundry.anthropic">Claude in Foundry (Anthropic API)</option></select></label>
+              <label><span data-t="field.key">Schlüssel</span><input name="secret" type="password" autocomplete="new-password" data-t-ph="field.key.ph" placeholder="Schlüssel der Ressource" spellcheck="false"></label>
+              <label class="check"><input name="images" type="checkbox" checked><span data-t="foundry.images">Die Deployments können Bilder lesen</span></label>
+              <button type="submit" class="btn" data-t="connect">Verbinden</button>
+            </form>
+
+            <p id="connect-msg" class="msg" role="status"></p>
+            <ul class="saved" id="connected"></ul>
+          </div>
+        </li>
+
+        <li class="step" id="step-models">
+          <div class="step-head">
+            <span class="step-n" aria-hidden="true">2</span>
+            <div class="step-label"><h3 data-t="step.models">Modelle wählen</h3><p class="step-sum" id="sum-models"></p></div>
+            <button type="button" class="btn ghost small step-toggle" data-step="models" data-t="change">Ändern</button>
+          </div>
+          <div class="step-body">
+            <p class="hint" data-t="models.hint">Die Wandtafel fragt in drei Stufen. Wähle für jede ein Modell; nur «Standard» ist Pflicht. Ohne Angabe nimmt die Wandtafel das Standard-Modell.</p>
+            <form id="models" autocomplete="off">
+              <div class="tier">
+                <label for="m-quick"><strong data-t="tier.quick">Schnell</strong><small data-t="tier.quick.d">kurze Prüfungen und Antworten</small></label>
+                <input id="m-quick" name="quick" list="model-list" spellcheck="false">
+              </div>
+              <div class="tier">
+                <label for="m-default"><strong data-t="tier.default">Standard</strong><small data-t="tier.default.d">Fragen, Quiz, Erklärungen</small></label>
+                <input id="m-default" name="default" list="model-list" spellcheck="false" required>
+              </div>
+              <div class="tier">
+                <label for="m-complex"><strong data-t="tier.complex">Gründlich</strong><small data-t="tier.complex.d">ganze Lektionen</small></label>
+                <input id="m-complex" name="complex" list="model-list" spellcheck="false">
+              </div>
+              <datalist id="model-list"></datalist>
+              <div class="row">
+                <button type="submit" class="btn" data-t="models.save">Modelle speichern</button>
+                <button type="button" class="btn ghost" id="suggest" data-t="models.suggest">Empfehlung übernehmen</button>
+                <span id="models-msg" class="msg" role="status"></span>
+              </div>
+            </form>
+          </div>
+        </li>
+
+        <li class="step" id="step-voice">
+          <div class="step-head">
+            <span class="step-n" aria-hidden="true">3</span>
+            <div class="step-label"><h3 data-t="step.voice">Stimmen</h3><p class="step-sum" id="sum-voice"></p></div>
+            <button type="button" class="btn ghost small step-toggle" data-step="voice" data-t="details">Details</button>
+          </div>
+          <div class="step-body">
+            <p class="hint" id="voice-text"></p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <details class="danger" id="data-zone">
+      <summary data-t="data.title">Deine Daten verwalten</summary>
+      <p data-t="data.text">Löscht deine Lektionen, Bilder, gespeicherten Schlüssel und Modellwahl auf dieser Plattform, dazu deine persönliche Umgebung. Das lässt sich nicht rückgängig machen.</p>
+      <button type="button" class="btn danger" id="delete" data-t="data.delete">Meine Daten löschen</button>
+      <span id="delete-msg" class="msg" role="status"></span>
+    </details>
   </section>
 
-  <section id="s-models">
-    <h2><span class="n">2</span> Choose a model for each level</h2>
-    <p class="hint">Wandtafel asks for three levels: quick (short checks), default (questions, quizzes) and complex (whole lessons).</p>
-    <form id="models" autocomplete="off">
-      <label>Quick <input name="quick" list="model-list" spellcheck="false"></label>
-      <label>Default <input name="default" list="model-list" spellcheck="false" required></label>
-      <label>Complex <input name="complex" list="model-list" spellcheck="false"></label>
-      <datalist id="model-list"></datalist>
-      <button type="submit">Save models</button>
-      <span id="models-msg" class="msg" role="status"></span>
-    </form>
-  </section>
-
-  <section id="s-voice">
-    <h2><span class="n">3</span> Voices</h2>
-    <p class="hint" id="voice-hint">Natural female voices from Azure AI Speech read the lessons, whichever AI provider you use. Choose the voice for each language in Wandtafel under Einstellungen › Stimme.</p>
-  </section>
-
-  <section id="s-open">
-    <h2><span class="n">4</span> Open Wandtafel</h2>
-    <button id="open" class="primary" disabled>Open Wandtafel</button>
-    <span id="open-msg" class="msg" role="status"></span>
-  </section>
-
-  <section id="s-account" class="quiet">
-    <h2>Your data</h2>
-    <p class="hint">Deletes your lessons, images, saved keys and model choices from this platform.</p>
-    <button id="delete" class="danger">Delete my data</button>
+  <!-- Admin -->
+  <section class="view admin" id="v-admin" hidden>
+    <div class="admin-head">
+      <div>
+        <h1 data-t="admin.title">Verwaltung</h1>
+        <p class="sub"><span id="a-asof"></span></p>
+      </div>
+      <button type="button" class="btn ghost" id="a-refresh" data-t="admin.refresh">Aktualisieren</button>
+    </div>
+    <div class="health" id="a-health" aria-live="polite"></div>
+    <div class="tiles" id="a-tiles"></div>
+    <div class="grid2">
+      <article class="card"><h2 data-t="admin.load">Auslastung</h2><div id="a-load"></div></article>
+      <article class="card"><h2 data-t="admin.costs">Kosten</h2><div id="a-costs"></div></article>
+    </div>
+    <article class="card">
+      <h2 data-t="admin.people">Personen</h2>
+      <div class="table-wrap"><table class="people" id="a-people"></table></div>
+      <p class="note" id="a-people-note"></p>
+    </article>
+    <article class="card"><h2 data-t="admin.gateway">Gateway</h2><dl class="kv" id="a-gateway"></dl></article>
   </section>
 </main>
+
+<footer class="foot"><span data-t="foot">Wandtafel-Plattform</span><span id="foot-version"></span></footer>
 </body>
 </html>

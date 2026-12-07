@@ -13,7 +13,7 @@ const store = createStore({ file: path.join(DATA, "store.db"), exclusive: true }
 const assets = createAssets({ root: path.join(DATA, "assets") });
 const noSecrets = { get: async () => null };
 const broker = createBroker({ store, secrets: noSecrets, dataDir: process.env.WT_RUNTIME_DIR ?? "/tmp/wt", anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com" });
-const handler = createUserServer({ userId: process.env.WT_USER_ID, podToken: process.env.WT_POD_TOKEN, store, assets, broker });
+const handler = createUserServer({ userId: process.env.WT_USER_ID, podToken: process.env.WT_POD_TOKEN, store, assets, broker, dataDir: DATA });
 
 const server = http.createServer(handler);
 server.requestTimeout = 15 * 60 * 1000;

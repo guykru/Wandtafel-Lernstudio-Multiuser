@@ -2,6 +2,7 @@
 //   network       spoke VNet: node, API server and private-endpoint subnets, NSGs, default route to the hub firewall, peering
 //   hub           hub subscription: peering back, firewall rule collection group 'Wandtafel-AKS'
 //   platform      AKS (Kata), registry, storage, Key Vault, Speech, private endpoints, identities, private DNS
+//   node roles    cost reading for the gateway on the cluster's node resource group (admin view)
 //   client routes client subnets send the spoke range to the hub firewall
 //   budget        both resource groups (the cluster's VM and disks live in the node resource group)
 // The platform is reachable only from the client networks (internal load balancer). To publish it later, see README.
@@ -137,6 +138,13 @@ module platform 'modules/platform.bicep' = {
   dependsOn: [ spoke, hubSide ]
 }
 
+// The node resource group exists once the cluster does.
+module nodeRoles 'modules/node-rg-roles.bicep' = {
+  name: '${prefix}-node-rg-roles'
+  scope: resourceGroup(names.nodeResourceGroup)
+  params: { principalId: platform.outputs.gatewayPrincipalId }
+}
+
 module clientRoutes 'modules/client-route.bicep' = [for (id, i) in clients.routeTableIds: {
   name: '${prefix}-client-route-${i}'
   scope: resourceGroup(split(id, '/')[2], split(id, '/')[4])
@@ -167,6 +175,8 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
 }
 
 output resourceGroup string = rg.name
+output nodeResourceGroup string = names.nodeResourceGroup
+output budgetAmount int = budgetAmount
 output aksName string = platform.outputs.aksName
 output oidcIssuer string = platform.outputs.oidcIssuer
 output acrName string = platform.outputs.acrName

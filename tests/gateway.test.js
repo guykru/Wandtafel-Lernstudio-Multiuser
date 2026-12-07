@@ -23,7 +23,7 @@ const listen = (handler, host = "127.0.0.1", port = 0) => new Promise((resolve, 
 const jwt = (claims) => `${Buffer.from('{"alg":"none"}').toString("base64url")}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const setCookies = (r) => (r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).filter((c) => !c.endsWith("="));
 
-async function setup(t, { podReady = true } = {}) {
+async function setup(t, { podReady = true, costs = null } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "wt-gw-"));
   const servers = [], closers = [];
   t.after(async () => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } for (const c of closers) c(); await rm(dir, { recursive: true, force: true }); });
@@ -47,7 +47,7 @@ async function setup(t, { podReady = true } = {}) {
   const id = userIdOf(TENANT, "oid-anna");
   const kubeState = { pods: new Map(), pvcs: new Map(), ready: podReady, created: [] };
   let podToken = null;
-  const userServer = await listen((req, res) => createUserServer({ userId: id, podToken, store, assets: createAssets({ root: path.join(dir, "assets") }), broker: createBroker({ store, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }) })(req, res));
+  const userServer = await listen((req, res) => createUserServer({ userId: id, podToken, store, assets: createAssets({ root: path.join(dir, "assets") }), broker: createBroker({ store, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), dataDir: dir })(req, res));
   servers.push(userServer);
 
   // Fake Kubernetes API.
@@ -55,12 +55,19 @@ async function setup(t, { podReady = true } = {}) {
     const name = decodeURIComponent(p.split("?")[0].split("/").pop());
     if (method === "POST" && p.endsWith("/persistentvolumeclaims")) { if (kubeState.pvcs.has(body.metadata.name)) return { status: 409 }; kubeState.pvcs.set(body.metadata.name, body); return { status: 201, body }; }
     if (method === "POST" && p.endsWith("/pods")) { if (kubeState.pods.has(body.metadata.name)) return { status: 409 }; kubeState.pods.set(body.metadata.name, body); kubeState.created.push(body); podToken = body.spec.containers[0].env.find((e) => e.name === "WT_POD_TOKEN").value; return { status: 201, body }; }
-    if (method === "GET" && p.includes("/pods?")) return { status: 200, body: { items: [...kubeState.pods.values()] } };
+    const withStatus = (pod) => ({ ...pod, status: { phase: "Running", podIP: "127.0.0.1", startTime: "2026-12-07T17:00:00Z", conditions: [{ type: "Ready", status: kubeState.ready ? "True" : "False" }], containerStatuses: [{ restartCount: 0 }] } });
+    if (method === "GET" && p.includes("/pods?")) return { status: 200, body: { items: [...kubeState.pods.values()].map(withStatus) } };
     if (method === "GET" && p.includes("/pods/")) {
       const pod = kubeState.pods.get(name);
       if (!pod) return { status: 404 };
-      return { status: 200, body: { ...pod, status: { phase: "Running", podIP: "127.0.0.1", conditions: [{ type: "Ready", status: kubeState.ready ? "True" : "False" }] } } };
+      return { status: 200, body: withStatus(pod) };
     }
+    if (method === "GET" && p.includes("/persistentvolumeclaims?")) return { status: 200, body: { items: [...kubeState.pvcs.values()].map((d) => ({ ...d, status: { phase: "Bound", capacity: { storage: "4Gi" } } })) } };
+    if (method === "GET" && p.includes("/persistentvolumeclaims/")) { const d = kubeState.pvcs.get(name); return d ? { status: 200, body: { ...d, metadata: { ...d.metadata, creationTimestamp: "2026-12-07T16:59:00Z" }, status: { phase: "Bound", capacity: { storage: "4Gi" } } } } : { status: 404 }; }
+    if (method === "GET" && p.endsWith("/resourcequotas/user-containers")) return { status: 200, body: { spec: { hard: { pods: "8" } }, status: { hard: { pods: "8" }, used: { pods: String(kubeState.pods.size) } } } };
+    if (method === "GET" && p === "/api/v1/nodes") return { status: 200, body: { items: [{ metadata: { name: "node-1" }, status: { conditions: [{ type: "Ready", status: "True" }], allocatable: { cpu: "3860m", memory: "12Gi" }, nodeInfo: { kubeletVersion: "v1.35.9" } } }] } };
+    if (method === "GET" && p === "/apis/metrics.k8s.io/v1beta1/nodes") return { status: 200, body: { items: [{ metadata: { name: "node-1" }, usage: { cpu: "386000000n", memory: "3Gi" } }] } };
+    if (method === "GET" && p.startsWith("/apis/metrics.k8s.io/v1beta1/namespaces/")) return { status: 200, body: { items: [...kubeState.pods.values()].map((x) => ({ metadata: { name: x.metadata.name }, containers: [{ usage: { cpu: "12m", memory: "200Mi" } }] })) } };
     if (method === "DELETE" && p.includes("/pods/")) return { status: kubeState.pods.delete(name) ? 200 : 404 };
     if (method === "DELETE" && p.includes("/persistentvolumeclaims/")) return { status: kubeState.pvcs.delete(name) ? 200 : 404 };
     return { status: 400 };
@@ -70,7 +77,7 @@ async function setup(t, { podReady = true } = {}) {
 
   const blobs = new Map(), vault = new Map();
   const users = createUsers({
-    blob: { get: async (n) => (blobs.has(n) ? structuredClone(blobs.get(n)) : null), put: async (n, v) => { blobs.set(n, structuredClone(v)); }, delete: async (n) => { blobs.delete(n); } },
+    blob: { get: async (n) => (blobs.has(n) ? structuredClone(blobs.get(n)) : null), put: async (n, v) => { blobs.set(n, structuredClone(v)); }, delete: async (n) => { blobs.delete(n); }, list: async (prefix) => [...blobs.keys()].filter((k) => k.startsWith(prefix)) },
     vault: { get: async (n) => vault.get(n) ?? null, set: async (n, v) => { vault.set(n, v); }, delete: async (n) => { vault.delete(n); } },
   });
   const tts = { calls: [], enabled: () => true, voices: () => VOICES, async synth(user, req) { this.calls.push({ user, ...req }); return { bytes: Buffer.from("mp3"), voice: "v" }; } };
@@ -83,15 +90,15 @@ async function setup(t, { podReady = true } = {}) {
   servers.push(g4, ...(g6 ? [g6] : []));
   const portalHost = `127.0.0.1:${port}`, appHost = `localhost:${port}`;
   const oidc = createOidc({ tenantId: TENANT, clientId: CLIENT, redirectUri: `http://${portalHost}/auth/callback`, assertion: async () => "sa-token", authority });
-  gw = createGateway({ portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts),
+  gw = createGateway({ portalHost, appHost, scheme: "http", appDir: APP_DIR, publicDir: path.join(ROOT, "public"), oidc, users, provisioner, speech: createSpeech(tts), costs, version: "htest-atest", now: () => clock,
     broker: createBroker({ store: { getProfile: () => null }, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), podPort: userServer.address().port });
-  return { gw, portal: `http://${portalHost}`, app: `http://${appHost}`, idp, ai, kubeState, provisioner, blobs, vault, id, tts, userPort: userServer.address().port, tick: (ms) => { clock += ms; }, getPodToken: () => podToken };
+  return { gw, portal: `http://${portalHost}`, app: `http://${appHost}`, idp, ai, kubeState, provisioner, blobs, vault, id, tts, users, userPort: userServer.address().port, tick: (ms) => { clock += ms; }, getPodToken: () => podToken };
 }
 
 async function signIn(s) {
   const r0 = await fetch(s.portal + "/", { redirect: "manual" });
-  assert.equal(r0.status, 302);
-  assert.equal(r0.headers.get("location"), "/auth/login");
+  assert.equal(r0.status, 200, "signed-out visitors get the portal page with its sign-in view");
+  assert.match(await r0.text(), /href="\/auth\/login"/);
   const r1 = await fetch(s.portal + "/auth/login", { redirect: "manual" });
   const to = new URL(r1.headers.get("location"));
   assert.match(to.pathname, new RegExp(`/${TENANT}/oauth2/v2.0/authorize$`));
@@ -119,6 +126,11 @@ test("gateway: Entra sign-in, portal, container per user, proxy with credential,
   let st = await (await fetch(s.portal + "/api/portal/state", J(pc))).json();
   assert.equal(st.user, "anna@example.com");
   assert.equal(st.signOut, "/auth/logout");
+  assert.equal(st.admin, false);
+  assert.equal(st.previousLogin, null, "first visit");
+  assert.equal(st.environment.phase, "absent");
+  assert.equal(st.environment.disk, null, "brand new: no environment yet");
+  assert.equal((await fetch(s.portal + "/api/admin/overview", J(pc))).status, 403, "admins only");
 
   st = await (await fetch(s.portal + "/api/portal/connect", J(pc, "POST", { provider: "anthropic", secret: "sk-ant-secret-value" }))).json();
   assert.equal(st.provider, "anthropic");
@@ -155,6 +167,22 @@ test("gateway: Entra sign-in, portal, container per user, proxy with credential,
   assert.equal((await fetch(s.app + "/api/tts", J(ac, "POST", { text: "Hallo", language: "de" }))).status, 200);
   assert.equal(s.tts.calls[0].user, s.id);
 
+  // The portal shows the environment: running, with its disk and how much of it is used.
+  const env = await (await fetch(s.portal + "/api/portal/environment", J(pc))).json();
+  assert.equal(env.phase, "ready");
+  assert.equal(env.disk.capacity, 4 * 1024 ** 3);
+  assert.equal(env.disk.createdAt, "2026-12-07T16:59:00Z");
+  assert.ok(env.disk.total > 0 && env.disk.used >= 0, "disk use from the container");
+  st = await (await fetch(s.portal + "/api/portal/state", J(pc))).json();
+  assert.equal(st.usage.aiCalls, 1, "AI calls are counted");
+  // Usage reaches the user record and survives a later profile save.
+  await s.gw.flushUsage();
+  const month = new Date().toISOString().slice(0, 7);
+  assert.equal(s.blobs.get(`users/${s.id}.json`).usage[month].aiCalls, 1);
+  await fetch(s.portal + "/api/portal/profile", J(pc, "PUT", { models: { default: "claude-test", quick: "claude-test" } }));
+  assert.equal(s.blobs.get(`users/${s.id}.json`).usage[month].aiCalls, 1, "a portal save keeps the counters");
+  assert.ok(s.blobs.get(`users/${s.id}.json`).lastActive, "last activity is kept");
+
   // The container answers only with the gateway's token.
   const direct = await fetch(`http://127.0.0.1:${s.userPort}/api/db/doc?path=lessons/a`);
   assert.equal(direct.status, 403);
@@ -164,10 +192,16 @@ test("gateway: Entra sign-in, portal, container per user, proxy with credential,
 
   // Idle: stopped after the idle time; the disk stays.
   s.tick(30_000); assert.deepEqual(await s.provisioner.reap(), []);
+  assert.deepEqual(s.provisioner.running(), [s.id]);
+  s.gw.tick(1); s.gw.tick(1);
+  assert.equal((await (await fetch(s.portal + "/api/portal/state", J(pc))).json()).usage.minutes, 2, "running minutes are counted");
   s.tick(61_000); assert.deepEqual(await s.provisioner.reap(), [s.id]);
   s.gw.forget(s.id); // as the gateway's reaper does
   assert.equal(s.kubeState.pods.size, 0);
   assert.ok(s.kubeState.pvcs.has(`wt-u-${s.id}-data`));
+  const resting = await (await fetch(s.portal + "/api/portal/environment", J(pc))).json();
+  assert.equal(resting.phase, "absent");
+  assert.ok(resting.disk, "resting: the disk is still there");
   // The live-update connection does not wake it; a normal request does.
   assert.equal((await fetch(s.app + "/api/db/events", J(ac))).status, 503);
   assert.equal(s.kubeState.pods.size, 0);
@@ -221,4 +255,57 @@ test("gateway: sign-in is refused for another tenant or audience, a wrong state 
   assert.equal((await fetch(s.portal + "/api/portal/state", { headers: { "x-wt": "1", cookie: "wt_portal=forged" } })).status, 401);
   const host = await fetch(s.portal.replace("127.0.0.1", "localhost") + "/api/portal/state", { headers: { "x-wt": "1" } });
   assert.equal(host.status, 401, "the app host has no portal API");
+});
+
+test("gateway: the admin role opens an overview of people, load and costs; nothing secret in it", async (t) => {
+  const fakeCosts = { calls: 0, async get({ refresh } = {}) { this.calls++; this.refresh = refresh; return { available: true, currency: "CHF", monthToDate: 12.5, forecast: 40, budget: 100, byService: [{ service: "Virtual Machines", cost: 10 }], daily: [], dataThrough: "2026-12-06" }; } };
+  const s = await setup(t, { costs: fakeCosts });
+  s.idp.claims = { roles: ["Wandtafel.Admin"] };
+  const pc = await signIn(s);
+  const st = await (await fetch(s.portal + "/api/portal/state", J(pc))).json();
+  assert.equal(st.admin, true);
+  await fetch(s.portal + "/api/portal/connect", J(pc, "POST", { provider: "anthropic", secret: "sk-ant-admin-secret" }));
+  await fetch(s.portal + "/api/portal/profile", J(pc, "PUT", { models: { default: "claude-test" } }));
+  await fetch(s.portal + "/api/portal/launch", J(pc, "POST"));
+
+  const o = await (await fetch(s.portal + "/api/admin/overview", J(pc))).json();
+  assert.equal(o.gateway.version, "htest-atest");
+  assert.equal(o.totals.people, 1);
+  assert.equal(o.totals.running, 1);
+  assert.deepEqual(o.places, { used: 1, max: 8 });
+  assert.equal(o.nodes[0].cpu.used, 386);
+  assert.equal(o.nodes[0].cpu.allocatable, 3860);
+  assert.equal(o.nodes[0].memory.used, 3 * 1024 ** 3);
+  const p = o.people[0];
+  assert.equal(p.email, "anna@example.com");
+  assert.equal(p.environment, "ready");
+  assert.equal(p.provider, "anthropic");
+  assert.equal(p.cpu, 12);
+  assert.equal(p.memory, 200 * 1024 ** 2);
+  assert.ok(p.disk.total > 0, "disk use asked from the container");
+  assert.equal(p.signedIn, true);
+  assert.equal(o.warnings.filter((w) => w.level !== "info").length, 0, JSON.stringify(o.warnings));
+  const raw = JSON.stringify(o);
+  assert.equal(raw.includes("sk-ant"), false, "no AI key");
+  assert.equal(raw.includes(s.getPodToken()), false, "no container token");
+
+  const c = await (await fetch(s.portal + "/api/admin/costs?refresh=1", J(pc))).json();
+  assert.equal(c.monthToDate, 12.5);
+  assert.equal(fakeCosts.refresh, true);
+  // An app session does not open the admin API, and the app host has none.
+  const { url } = await (await fetch(s.portal + "/api/portal/launch", J(pc, "POST"))).json();
+  const ac = setCookies(await fetch(url, { redirect: "manual" })).join("; ");
+  assert.equal((await fetch(s.app + "/api/admin/overview", J(ac))).status, 404);
+  assert.equal((await fetch(s.portal + "/api/admin/overview", J(ac))).status, 401);
+});
+
+test("gateway: a returning person sees the previous sign-in; without the role there is no admin view", async (t) => {
+  const s = await setup(t);
+  s.idp.claims = { roles: ["Wandtafel.User"] };
+  await signIn(s);
+  const pc = await signIn(s);
+  const st = await (await fetch(s.portal + "/api/portal/state", J(pc))).json();
+  assert.ok(st.previousLogin, "second visit");
+  assert.equal(st.admin, false);
+  assert.equal((await fetch(s.portal + "/api/admin/costs", J(pc))).status, 403);
 });

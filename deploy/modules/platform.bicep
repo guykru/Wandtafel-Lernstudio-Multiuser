@@ -24,6 +24,7 @@ var roles = {
   blobContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
   kvSecretsOfficer: 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7'
   speechUser: 'f2dc8367-1007-4938-bd23-fe263f013447'
+  costReader: '72fafb9e-0641-4937-9268-a91bfd8191a3'
 }
 func roleId(r string) string => subscriptionResourceId('Microsoft.Authorization/roleDefinitions', r)
 
@@ -301,6 +302,11 @@ resource raGatewaySpeech 'Microsoft.Authorization/roleAssignments@2022-04-01' = 
   scope: speech
   properties: { roleDefinitionId: roleId(roles.speechUser), principalId: gatewayIdentity.properties.principalId, principalType: 'ServicePrincipal' }
 }
+// Admin view: this month's cost of the platform (this resource group; the node resource group gets the same role in main.bicep).
+resource raGatewayCosts 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(resourceGroup().id, gatewayIdentity.id, roles.costReader)
+  properties: { roleDefinitionId: roleId(roles.costReader), principalId: gatewayIdentity.properties.principalId, principalType: 'ServicePrincipal' }
+}
 
 // ---------- Platform names (private) ----------
 resource zone 'Microsoft.Network/privateDnsZones@2024-06-01' = {
@@ -332,3 +338,4 @@ output storageAccountName string = st.name
 output keyVaultUri string = kv.properties.vaultUri
 output speechEndpoint string = speech.properties.endpoint
 output gatewayClientId string = gatewayIdentity.properties.clientId
+output gatewayPrincipalId string = gatewayIdentity.properties.principalId
