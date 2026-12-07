@@ -86,6 +86,7 @@ Wunsch Guy: Werkzeugleiste schöner und moderner; Mockup (Ideen 1 bis 3) freigeg
 - **Nebenknöpfe ohne Rahmen:** «Tafel aufräumen» und «Weg zeigen» als Symbolknöpfe (`icon-btn`, Name für Vorleseprogramme und als Tooltip). «Neue Lektion» bleibt der einzige farbige Knopf.
 - **Schmale Fenster:** unter 900 px zweite Zeile; unter 600 px «Neue Lektion» als Plus-Knopf, Umschalter nur mit Symbolen, ohne Prozent, «Tafel aufräumen»/«Weg zeigen» im Menü «…» (`data-act="map-more"`, Escape und Wahl schliessen es).
 - Gemessen im echten Chrome: 5 Designs × 1280/820/390 × kompakt/ausführlich, Tafel → Liste → Poster → Tafel: alle Knöpfe pixelgleich, nichts über den Rand, ab 1280 px eine Zeile (43 px).
+- Unabhängiger Prüfer (Opus): 7 Befunde, alle behoben: Fokus nach einer Wahl im Menü «…» (geht in das Geöffnete, sonst auf «…»; `src/map-more.js`), Sortierung beim Poster verborgen, «Lektionen löschen» schliesst das Poster, leeres Menü «…» verborgen, Kontrastmodus des Systems (Namen statt Symbole, gewählte Ansicht in Systemfarben), Finger-Ziele 44 px. Tests «Prüfer 1» bis «Prüfer 6».
 
 ## Suche auch in der Liste (7.12.2026, PR 198)
 

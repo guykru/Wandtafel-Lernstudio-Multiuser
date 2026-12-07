@@ -131,6 +131,32 @@ test("Werkzeugleiste: «…» öffnet und schliesst das Menü (schmale Fenster),
   assert.equal(more.getAttribute("aria-expanded"), "false"); // eine Wahl schliesst das Menü
 });
 
+test("Prüfer 1, 6: Wahl im Menü «…» setzt den Fokus in das Geöffnete; leeres Menü bleibt verborgen", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $, win } = await boot(db);
+  const more = $('[data-act="map-more"]');
+  more.click(); $('[data-act="arrange"]').click(); await tick();
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  assert.equal(win.document.activeElement?.getAttribute("data-act"), "arrange-confirm");
+  const route = $('[data-act="route"]'); route.hidden = true;
+  $('[data-act="list-view"]').click(); await tick(); // in der Liste ist «Tafel aufräumen» verborgen: nichts mehr im Menü
+  assert.equal(more.hidden, true);
+  $('[data-act="map-view"]').click(); await tick();
+  assert.equal(more.hidden, false);
+});
+
+test("Prüfer 2, 3: beim Poster keine Sortierung; «Lektionen löschen» schliesst das Poster", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot(db);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($("#list-sort").hidden, false);
+  $('[data-act="poster"]').click(); await tick();
+  assert.equal($("#list-sort").hidden, true);
+  $('[data-act="tidy"]').click(); await tick();
+  assert.equal($("#poster").hidden, true);
+  assert.equal($("#lesson-list").hidden, false);
+});
+
 test("Poster ist die dritte Ansicht: Tafel weicht, «Tafel» schliesst das Poster", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
   const { $ } = await boot(db);

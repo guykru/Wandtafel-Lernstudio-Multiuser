@@ -26,6 +26,7 @@ import { saveBackup, backupSentences } from "./backup.js";
 import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
 import { routePart, routePaths } from "./route.js";
+import { mapMoreMenu } from "./map-more.js";
 import { planRound, showRound } from "./round.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
@@ -303,13 +304,14 @@ export function createMapView(ctx) {
               }
               mapZoom = null;
               if (mapParts) refreshMap();
-            } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); const a = doc.activeElement; if (had && (!a || a === doc.body || !a.isConnected)) (doc.querySelector('[data-act="arrange"]') ?? arrangeBtn).focus?.(); }
+            } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); const a = doc.activeElement; if (had && (!a || a === doc.body || !a.isConnected)) reachable(doc.querySelector('[data-act="arrange"]') ?? arrangeBtn).focus?.(); }
           } }),
-          h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); arrangeBtn.focus?.(); } }))));
+          h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); reachable(arrangeBtn).focus?.(); } }))));
     } });
     arrangeBtn.disabled = arranging; // die Ansicht wurde während des Aufräumens neu gezeichnet
     // Werkzeugleiste (Mockup «Werkzeugleiste», Guy 7.12.2026): Ansicht als Umschalter, Zoom als Gruppe, Nebenknöpfe nur mit Symbol.
     arrangeBtn.classList.add("icon-btn"); arrangeBtn.title = "Tafel aufräumen";
+    let reachable = (b) => b; // wird mit dem Menü «…» gesetzt
     const zoomPct = h("span", { class: "zoom-pct", "aria-hidden": "true", translate: "no", text: "100 %" });
     const zoomGroup = h("span", { class: "zoom-group keep-space", role: "group", "aria-label": "Zoom" },
       h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Tafel verkleinern", title: "Verkleinern", text: "−", onclick: () => zoomBy(0.8) }), zoomPct,
@@ -318,7 +320,7 @@ export function createMapView(ctx) {
       h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Tafel", text: "Ganze Tafel", onclick: zoomFit }));
     const mapTools = h("div", { class: "controls maptools" }, searchWrap, searchMsg, h("span", { class: "grow" }));
     const mapWrap = h("div", { class: "mapwrap" }, svg);
-    tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
+    tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.posterClose?.(); /* löschen geht nur auf Tafel oder Liste (Prüfer 3) */ mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
     const tipsList = h("div", { class: "tips" });
     const tipsMsg = h("span", { class: "msg", role: "status" });
     const moreTips = h("button", { type: "button", "data-act": "more-tips", class: "icon-refresh", text: "Neue Tipps" });
@@ -441,12 +443,13 @@ export function createMapView(ctx) {
       const posterOn = !!mapParts?.posterOn?.();
       mapBtn.setAttribute("aria-pressed", String(!listOn && !posterOn)); listBtn.setAttribute("aria-pressed", String(listOn && !posterOn));
       mapParts?.mapTools.classList.toggle("list-on", listOn || posterOn);
-      listSel.hidden = !listOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
+      listSel.hidden = !listOn || posterOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
       listBox.hidden = !listOn || posterOn || lessons.length === 0;
       mapWrap.hidden = listOn || posterOn; // das Poster ist die dritte Ansicht: Tafel und Liste weichen ihm
       zoomGroup.hidden = listOn || posterOn; // die Suche bleibt auch in der Liste (Wunsch Guy, 7.12.2026); der Zoom behält unsichtbar seinen Platz
       arrangeBtn.hidden = listOn || posterOn || !store.ready; arrangeBtn.classList.toggle("keep-space", !!store.ready); // ohne Speicher lässt sich keine Anordnung behalten
       tidyBtn.hidden = lessons.length === 0;
+      mapParts?.moreSync?.(); // «…» nur, wenn darin etwas steht (Prüfer 6)
       const openIt = (id) => openLesson(id, { play: true });
       // Im Löschmodus immer die Liste nach Thema, mit einem Kästchen pro Zeile.
       if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null, onDelete: mapParts?.tidy ? null : deleteHere,
@@ -474,19 +477,12 @@ export function createMapView(ctx) {
     const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); }, onToggle: () => refreshExtras() }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
     mapParts.posterOn = poster.isOpen; mapParts.posterClose = poster.closeQuiet;
     route.button.classList.add("icon-btn"); route.button.title = "Weg zeigen";
-    // Schmale Fenster: «Tafel aufräumen» und «Weg zeigen» im Menü «…»; breit stehen sie als Symbolknöpfe in der Zeile (CSS).
-    const moreItems = h("span", { class: "more-items", id: "map-more-items" }, arrangeBtn, route.button);
-    const moreBtn = h("button", { type: "button", class: "icon-btn", "data-act": "map-more", "aria-expanded": "false", "aria-controls": "map-more-items", title: "Weitere Werkzeuge", text: "Weitere Werkzeuge" });
-    const mapMore = h("span", { class: "map-more" }, moreBtn, moreItems);
-    const setMore = (on) => { mapMore.classList.toggle("open", on); moreBtn.setAttribute("aria-expanded", String(on)); };
-    moreBtn.addEventListener("click", () => setMore(!mapMore.classList.contains("open")));
-    moreItems.addEventListener("click", (ev) => { if (ev.target.closest?.("button")) setMore(false); });
-    mapMore.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && mapMore.classList.contains("open")) { ev.preventDefault(); setMore(false); moreBtn.focus?.(); } });
-    mapMore.addEventListener("focusout", (ev) => { if (ev.relatedTarget && !mapMore.contains(ev.relatedTarget)) setMore(false); });
+    const moreMenu = mapMoreMenu(h, win, [{ button: arrangeBtn, box: arrangeBox }, { button: route.button, box: route.box }]); // Menü «…» auf schmalen Fenstern
+    reachable = moreMenu.reachable; mapParts.focusFallback = moreMenu.reachable; mapParts.moreSync = moreMenu.sync;
     // Ansicht als Umschalter; die Sortierung der Liste steht im Platz des Zooms (beide in derselben Zelle): nichts verschiebt sich beim Umschalten
     mapTools.appendChild(h("span", { class: "tool-group" },
       h("span", { class: "view-seg", role: "group", "aria-label": "Ansicht" }, mapBtn, listBtn, poster.button),
-      h("span", { class: "zoom-slot" }, zoomGroup, listSel), mapMore));
+      h("span", { class: "zoom-slot" }, zoomGroup, listSel), moreMenu.node));
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
