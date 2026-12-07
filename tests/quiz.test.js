@@ -49,3 +49,24 @@ test("nach der Antwort liegt der Fokus auf «Nächste Aufgabe»", () => {
   el.querySelector('.shot [data-spot="s1"]').click();
   assert.equal(w.document.activeElement, btn(el, "Nächste Aufgabe"));
 });
+test("falsche Stelle: nur die gesuchte ist markiert und blinkt, die gewählte gestrichelt (Guy 7.12.2026: «Es blinkt nicht»)", () => {
+  const w = makeDom(); const el = w.document.createElement("div");
+  renderQuiz(el, lesson(), { imageUrl: (id) => "/_blob/" + id });
+  el.querySelector('.shot [data-spot="s2"]').click();
+  const shot = el.querySelector(".shot");
+  assert.ok(shot.classList.contains("reveal"));
+  assert.ok(shot.querySelector('[data-spot="s1"]').classList.contains("target"));
+  assert.ok(shot.querySelector('[data-spot="s2"]').classList.contains("picked"));
+  assert.equal(shot.querySelectorAll(".spot.target").length, 1);
+  assert.equal(shot.querySelector('[data-spot="s3"]').className, "spot");
+  assert.match(el.querySelector(".quiz-result").textContent, /Das ist «Refresh»\. Die gesuchte Stelle blinkt\./);
+});
+test("ruhige Darstellung: die gesuchte Stelle heisst «markiert», nicht «blinkt»", () => {
+  const w = makeDom(); const el = w.document.createElement("div");
+  w.document.documentElement.classList.add("calm");
+  renderQuiz(el, lesson(), { imageUrl: (id) => "/_blob/" + id });
+  el.querySelector(".shot img").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
+  assert.equal(el.querySelector(".quiz-result").textContent, "Daneben. Die gesuchte Stelle ist markiert.");
+  assert.ok(el.querySelector('.shot [data-spot="s1"]').classList.contains("target"));
+  assert.equal(el.querySelector(".shot .spot.picked"), null);
+});
