@@ -1527,7 +1527,7 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 "^Satz (\\d+) / (\\d+)$",
 "Sentence $1 / $2"
 ],
-["^Satz (\\d+) von (\\d+)$", "Sentence $1 of $2"],
+["^Satz (\\d+) von (\\d+)$", "Sentence $1 of $2"], ["^Ablauf (\\d+) / (\\d+)$", "Flow $1 / $2"],
 [
 "^Eine Lektion hat höchstens (\\d+) Schritte\\. Lösch zuerst einen Schritt\\.$",
 "A lesson has at most $1 steps. Delete a step first."

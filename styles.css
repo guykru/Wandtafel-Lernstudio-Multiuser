@@ -1283,11 +1283,6 @@ svg.board .el.wrong:not(.lit) text { fill: var(--warn) !important; }
 .slide-card { width: min(960px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 10px; padding: 16px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 12px; }
 .slide-stage .board.mini { width: 100%; height: auto; max-height: 60vh; }
 .slide-text { font-size: 1.6rem; margin: 0; overflow-wrap: anywhere; }
-.flow-scrub { display: grid; gap: 4px; margin: 6px 0 2px; }
-.flow-scrub[hidden] { display: none; }
-.flow-scrub .scrub-row { display: flex; gap: 10px; align-items: center; }
-.flow-scrub input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
-.flow-scrub .scrub-label { margin: 0; font-size: 0.9rem; }
 /* Selbst zeichnen (ink-part.js): eigene Farbe, über allem; die Fangfläche nur beim Zeichnen */
 svg.board g.ink { pointer-events: none; }
 svg.board g.ink polyline, svg.board g.ink line { fill: none; stroke: var(--ink, #8EC9FF); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }

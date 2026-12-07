@@ -2,6 +2,10 @@
 
 Stand: 6.12.2026 (zuletzt: Lektions-Steuerung als Player-Leiste, 7.12.2026). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+## Ablauf-Regler in der Player-Leiste (7.12.2026, PR NN)
+
+Rückmeldung Guy: Der eigene Zeitregler unter der Tafel («Ablauf mit 3 Stationen: zieh den Regler oder nimm ◀ ▶») braucht es nicht, er doppelt die Player-Leiste. Er ist weg; damit die Funktion bleibt (vor allem in der ruhigen Darstellung, wo «Ablauf abspielen» fehlt), läuft der Satzregler bei Schritten mit Ablauf nach den Sätzen durch die Stationen weiter: Status «Ablauf n / N», `aria-valuetext` «Station n von N: …», die Wiedergabe hält an, der Punkt steht ohne Bewegung an der Station. `src/flow-scrub.js` liefert nur noch `flowStations` (Anzahl, «geh zu Station n») und `stationText`. Tests in `tests/ideen-paket-3.test.js` und `tests/p6-b-pruefung.test.js` angepasst.
+
 ## Play-Knopf mittig, eigener Regler (7.12.2026, PR 201)
 
 Rückmeldung Guy zu PR 200: Der Play-Knopf sah komisch aus. Ursache: Die Symbolknöpfe waren `display: inline-grid`; der versteckte Name (Text mit `font-size: 0`) bekam eine eigene Rasterzeile, das Symbol rutschte nach oben. Jetzt `inline-flex`, Symbol genau mittig. Statt des harten Schattens ein weicher; der Satzregler ist ein eigener (dünne Spur, runder Griff in der Akzentfarbe) statt der doppelten grauen Linie des Browsers. Test in `tests/player-leiste.test.js`, im Browser in allen 5 Designs nachgemessen.
