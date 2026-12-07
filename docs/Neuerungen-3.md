@@ -3,7 +3,7 @@
 Stand: 7.12.2026 (zuletzt: Karteikarten und Einstellungen im modernen Stil, PR 213 und PR 214). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 
-## README und Bilder nach PR 216 und 217 (7.12.2026, PR NN)
+## README und Bilder nach PR 216 und 217 (7.12.2026, PR 218)
 
 - Alle Bilder in `docs/bilder/` neu erzeugt; neues Bild `wandtafel-unten.png` (Karten unter der Wandtafel).
 - README beschreibt den neuen Lektionskopf (Thema · Lektion k von n, Angaben-Zeile, Reiter Inhalt · Quellen · In der Praxis), «Üben» als Kacheln in drei Gruppen, die Quellen als Zeilen mit Marken und die untere Leiste auf dem Handy.
