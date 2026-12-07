@@ -97,7 +97,7 @@ var hubParameters = {
   nodeSubnet: network.nodeSubnet
   ilbIp: network.ilbIp
   clientPrefixes: clients.prefixes
-  acrLoginServer: '${names.acr}.${environment().suffixes.acrLoginServer}'
+  acrLoginServer: '${names.acr}${environment().suffixes.acrLoginServer}'
   acrDataHost: acrDataHost
   speechHost: '${names.speech}.cognitiveservices.azure.com'
 }

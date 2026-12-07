@@ -87,19 +87,19 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         }
       }
     ]
-    // Declared inline so a redeploy of the VNet keeps it.
-    virtualNetworkPeerings: [
-      {
-        name: 'to-hub'
-        properties: {
-          remoteVirtualNetwork: { id: hubVnetId }
-          allowVirtualNetworkAccess: true
-          allowForwardedTraffic: true
-          allowGatewayTransit: false
-          useRemoteGateways: false
-        }
-      }
-    ]
+  }
+}
+
+// A child resource: the VNet ignores peerings declared inline in its own properties.
+resource peering 'Microsoft.Network/virtualNetworks/virtualNetworkPeerings@2024-05-01' = {
+  parent: vnet
+  name: 'to-hub'
+  properties: {
+    remoteVirtualNetwork: { id: hubVnetId }
+    allowVirtualNetworkAccess: true
+    allowForwardedTraffic: true
+    allowGatewayTransit: false
+    useRemoteGateways: false
   }
 }
 
