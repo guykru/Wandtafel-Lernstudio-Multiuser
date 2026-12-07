@@ -1404,6 +1404,14 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .playbar.player .pb-status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
 .playbar.player .pb-status > .count, .playbar.player .pb-status > .meta { margin: 0; min-width: 0; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .playbar.player .seekbar input[type="range"] { width: 100%; min-width: 0; height: 22px; }
+/* Eigener Regler statt des Browser-Reglers (Rückmeldung Guy: doppelte graue Linie): dünne Spur, runder Griff in der Akzentfarbe */
+.playbar.player .seekbar input[type="range"] { -webkit-appearance: none; appearance: none; background: none; cursor: pointer; }
+.playbar.player .seekbar input[type="range"]::-webkit-slider-runnable-track { height: 4px; border: 0; border-radius: 2px; background: color-mix(in srgb, var(--chalk) 22%, transparent); }
+.playbar.player .seekbar input[type="range"]::-moz-range-track { height: 4px; border: 0; border-radius: 2px; background: color-mix(in srgb, var(--chalk) 22%, transparent); }
+.playbar.player .seekbar input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.playbar.player .seekbar input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.playbar.player .seekbar input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.playbar.player .seekbar input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .playbar.player .seekbar input[type="range"] { order: 1; } /* Regler direkt unter dem Status, die Schritt-Striche darunter wie Kapitelmarken */
 .playbar.player .pb-steps { order: 2; display: flex; gap: 4px; margin-top: -2px; }
 .playbar.player .pb-seg { flex: 1 1 0; min-width: 0; cursor: pointer; padding: 5px 0 0; }
@@ -1423,9 +1431,9 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .playbar.player .pb-left .other-menu > summary::before { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: var(--i-bulb) center / contain no-repeat; mask: var(--i-bulb) center / contain no-repeat; }
 .playbar.player .pb-left .other-menu .other-items { top: auto; bottom: 100%; margin: 0 0 6px; }
 /* Symbolknöpfe: ohne Rahmen, Text nur für Vorleseprogramme */
-.playbar.player .ico { font-size: 0; display: inline-grid; place-items: center; width: 42px; height: 42px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--chalk); }
+.playbar.player .ico { font-size: 0; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--chalk); }
 .playbar.player .ico::before { content: ""; width: 21px; height: 21px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
-.playbar.player .pb-right > [data-act="listen"], .playbar.player .pb-right > [data-act="mute"], .playbar.player .pb-right > [data-act="moment"] { font-size: 0; display: inline-grid; place-items: center; width: 42px; height: 42px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--chalk); box-shadow: none; }
+.playbar.player .pb-right > [data-act="listen"], .playbar.player .pb-right > [data-act="mute"], .playbar.player .pb-right > [data-act="moment"] { font-size: 0; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--chalk); box-shadow: none; }
 .playbar.player .pb-right > [data-act="mute"]::before, .playbar.player .pb-right > [data-act="moment"]::before { content: ""; width: 21px; height: 21px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
 .playbar.player .ico:hover, .playbar.player .pb-right > button:hover, .playbar.player .moremenu[open] > summary.ico { background: color-mix(in srgb, var(--chalk) 10%, transparent); }
 .playbar.player [data-act="prev"] { --ico: var(--i-prev); } .playbar.player [data-act="next"] { --ico: var(--i-next); }
@@ -1438,7 +1446,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .frame > .playbar.player .moremenu[open] > summary.ico, .frame > .playbar.player .moremenu > summary.ico:hover { background: color-mix(in srgb, var(--chalk) 10%, transparent); color: var(--chalk); }
 .playbar.player .moremenu > summary.ico::before { width: 20px; height: 20px; }
 /* der runde Play-Knopf */
-.frame > .playbar.player [data-act="play"] { --ico: var(--i-play); width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--accent-ink, #2a1c08); box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.frame > .playbar.player [data-act="play"] { --ico: var(--i-play); width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--accent-ink, #2a1c08); box-shadow: 0 2px 8px rgba(0, 0, 0, .28); }
 .frame > .playbar.player [data-act="play"]::before { width: 26px; height: 26px; margin-left: 3px; }
 .frame > .playbar.player [data-act="play"][data-state="pause"]::before { --ico: var(--i-pause); margin-left: 0; }
 .frame > .playbar.player [data-act="play"]:hover { background: color-mix(in srgb, var(--chalk) 14%, var(--accent)); }

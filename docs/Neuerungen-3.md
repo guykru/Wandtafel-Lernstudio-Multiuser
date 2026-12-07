@@ -2,6 +2,10 @@
 
 Stand: 6.12.2026 (zuletzt: Lektions-Steuerung als Player-Leiste, 7.12.2026). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+## Play-Knopf mittig, eigener Regler (7.12.2026, PR 201)
+
+Rückmeldung Guy zu PR 200: Der Play-Knopf sah komisch aus. Ursache: Die Symbolknöpfe waren `display: inline-grid`; der versteckte Name (Text mit `font-size: 0`) bekam eine eigene Rasterzeile, das Symbol rutschte nach oben. Jetzt `inline-flex`, Symbol genau mittig. Statt des harten Schattens ein weicher; der Satzregler ist ein eigener (dünne Spur, runder Griff in der Akzentfarbe) statt der doppelten grauen Linie des Browsers. Test in `tests/player-leiste.test.js`, im Browser in allen 5 Designs nachgemessen.
+
 ## Lektions-Steuerung als Player-Leiste (7.12.2026, PR 200)
 
 Wunsch Guy: die Steuerung der Lektion «analog der Werkzeugleiste» modernisieren; Mockup (`mockups/player-leiste/`) freigegeben («lektionssteuerung so umsetzen»). Oben Status («Schritt 1 / 5 · 2 gesehen», «Satz 1 / 4»), Satzregler und ein Strich je Schritt (`src/player-bar.js`, `stepStrip`: gesehen golden, laufender hervorgehoben, Klick springt hin, nur Zeigen: `aria-hidden`, für Tastatur gibt es «Inhalt» und 1 bis 9). Darunter links «Anders erklären», mittig ⏮ ▶ ⏭ mit rundem Play-Knopf (`data-state` play/pause), rechts «Hören», Stumm, Merken, Vollbild als randlose Symbole mit Tooltip und das Menü ⋯. Die Knöpfe behalten ihren Namen als Text (Vorleseprogramme, Übersetzung, Tests), sichtbar ist ein CSS-Masken-Symbol (`.ico`, `font-size: 0`). «Schritt wiederholen» und «Markierungen bearbeiten» stehen oben im Menü ⋯ (`.menu-step`); bis 600 px wandern Merken und Vollbild dorthin (`placeForWidth`, beim Ändern der Fenstergrösse). Tasten R, F, M, B, ← → wirken weiter; sie sind jetzt auch dann aktiv, wenn der Fokus auf dem zugeklappten Menü liegt (`keys.js`: nur `.moremenu[open]` gehört dem Menü).
