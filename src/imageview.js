@@ -49,6 +49,17 @@ export function renderImageStep(el, image, { url = "", onNext = () => {}, canNex
   el.appendChild(shot); el.appendChild(info);
 }
 
+// «Zeig mir, wo» nach der Antwort: nur die gesuchte Stelle ist deutlich markiert (und blinkt), die falsch gewählte gestrichelt, alle anderen still.
+export function revealSpot(el, targetId, pickedId = null) {
+  const shot = el.querySelector(".shot");
+  if (!shot) return;
+  shot.classList.add("reveal");
+  for (const b of shot.querySelectorAll("button.spot")) {
+    b.classList.toggle("target", b.dataset.spot === targetId);
+    b.classList.toggle("picked", !!pickedId && pickedId !== targetId && b.dataset.spot === pickedId);
+  }
+}
+
 export function pulseSpots(el, ids) {
   const want = Array.isArray(ids) ? ids : [];
   for (const b of el.querySelectorAll("button.spot")) b.classList.toggle("pulse", want.includes(b.dataset.spot));

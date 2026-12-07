@@ -969,6 +969,10 @@ export const EN = new Map([
 "Missed. The spot you are looking for is blinking."
 ],
 [
+"Daneben. Die gesuchte Stelle ist markiert.",
+"Missed. The spot you are looking for is marked."
+],
+[
 "Richtig.",
 "Correct."
 ],
@@ -1684,6 +1688,10 @@ export const EN_PATTERNS = // Speziellere Muster zuerst
 [
 "^Das ist «(.+)»\\. Die gesuchte Stelle blinkt\\.$",
 "That is “$1”. The spot you are looking for is blinking."
+],
+[
+"^Das ist «(.+)»\\. Die gesuchte Stelle ist markiert\\.$",
+"That is “$1”. The spot you are looking for is marked."
 ],
 [
 "^Wartet – nächster Lauf kurz nach (.+)$",

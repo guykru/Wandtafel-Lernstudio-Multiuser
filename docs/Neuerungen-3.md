@@ -1002,3 +1002,12 @@ Guy (7.12.2026): «besser positionieren», «Da hat es noch viel platz». Unter 
 - Auf dem Handy (bis 760 px) unverändert eine Spalte. Ohne ResizeObserver bleibt das bisherige Raster.
 
 Tests: `tests/fuss-karten.test.js`. Darstellung in Chrome bei 1280 und 390 px in allen fünf Designs geprüft.
+
+## PR 220: «Zeig mir, wo» – gesuchte Stelle blinkt deutlich (7.12.2026)
+
+Guy (7.12.2026): «Es blinkt nicht». Nach einer falschen Antwort bekamen alle Stellen denselben Rahmen; das Ziel hatte nur einen schwachen Schein, der bei «Ruhig: Satz am Kasten» ganz aus war.
+
+- Nach der Antwort ist nur die gesuchte Stelle dick umrandet, gefüllt, mit hellem Ring und blinkt (`revealSpot` in `src/imageview.js`, CSS `.shot.reveal`). Die falsch gewählte Stelle ist gestrichelt, alle anderen ohne Rahmen und Nummer.
+- «Ruhige Darstellung» und «Bewegung reduzieren»: Markierung fest, Text «Die gesuchte Stelle ist markiert.»
+
+Tests: `tests/quiz.test.js`. Darstellung in Chrome in allen fünf Designs geprüft.

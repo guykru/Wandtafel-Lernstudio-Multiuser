@@ -175,6 +175,16 @@ svg.board.quiz [role="button"] { cursor: pointer; }
 svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:focus-visible .stroke { stroke: var(--accent); }
 .shot .spot.quiet { border-color: transparent; background: transparent; }
 .shot .spot.quiet:focus-visible { border-color: var(--accent); }
+/* «Zeig mir, wo» nach der Antwort (Guy 7.12.2026: «Es blinkt nicht»): die gesuchte Stelle dick umrandet, gefüllt und blinkend; die falsch gewählte gestrichelt; alle anderen still.
+   Ringe innen (inset), weil .shot überlaufendes abschneidet; das Blinken gilt auch bei «Ruhig: Satz am Kasten», nur «Ruhige Darstellung» und «Bewegung reduzieren» halten es an. */
+.shot.reveal .spot:not(.target):not(.picked) { border-color: transparent; background: transparent; }
+.shot.reveal .spot:not(.target) .num { display: none; }
+.shot.reveal .spot.picked { border: 2px dashed var(--chalk-dim); background: transparent; }
+.shot.reveal .spot.target { z-index: 2; border: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 34%, transparent); box-shadow: inset 0 0 0 3px var(--chalk), 0 0 0 3px var(--chalk), 0 0 18px 4px var(--accent); animation: target-blink 1.1s ease-in-out infinite; }
+.shot.reveal .spot.target .num { left: -4px; top: -4px; }
+@keyframes target-blink { 0%, 100% { background: color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); } 50% { background: color-mix(in srgb, var(--accent) 6%, transparent); border-color: var(--chalk); } }
+:root.narr-calm .shot.reveal .spot.target { animation: target-blink 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .shot.reveal .spot.target, :root.narr-calm .shot.reveal .spot.target { animation: none; } }
 .quiz-task { font-size: 28px; margin: 4px 0 8px; }
 .quiz-result { min-height: 1.6em; color: var(--accent); }
 #quiz { margin-bottom: 16px; }

@@ -1,5 +1,5 @@
 // «Zeig mir, wo»: Aufgaben am Tafelbild und am Screenshot. Ohne Punkte, nur direkte Rückmeldung.
-import { renderImageStep, pulseSpots } from "./imageview.js";
+import { renderImageStep, revealSpot } from "./imageview.js";
 
 const MAX_PER_STEP = 3;
 const uniqueLabels = (items, labelOf) => {
@@ -51,9 +51,12 @@ export function renderQuiz(el, lesson, { imageUrl = () => "" } = {}) {
         if (answered) return;
         answered = true;
         const picked = step.image.spots.find((s) => s.id === id);
-        result.textContent = id === t.targetId ? "Richtig." : id ? `Das ist «${picked?.label || "ohne Beschriftung"}». Die gesuchte Stelle blinkt.` : "Daneben. Die gesuchte Stelle blinkt.";
+        // Ruhige Darstellung oder «Bewegung reduzieren»: die Stelle ist fest markiert statt blinkend, der Text sagt es ehrlich
+        const still = doc.documentElement.classList.contains("calm") || !!doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        const where = still ? "Die gesuchte Stelle ist markiert." : "Die gesuchte Stelle blinkt.";
+        result.textContent = id === t.targetId ? "Richtig." : id ? `Das ist «${picked?.label || "ohne Beschriftung"}». ${where}` : `Daneben. ${where}`;
         renderImageStep(holder, step.image, { url });
-        pulseSpots(holder, [t.targetId]);
+        revealSpot(holder, t.targetId, id);
         next.focus(); // das Bild wurde neu gezeichnet, die Tastatur macht hier weiter
       } } });
     }
