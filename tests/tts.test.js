@@ -81,22 +81,25 @@ const echoTts = (opts = {}) => ({
   async deleteUser() {},
 });
 
-test("runtime tts: lines play in order, onLine reports each, the next line is fetched ahead", async (t) => {
+test("runtime tts: lines play in order with the voice chosen per language; the next line is fetched ahead", async (t) => {
   const tts = echoTts();
-  const h = await startHost({ profile: { provider: "anthropic", models: { default: "m" }, voices: { de: "de-CH-LeniNeural" } }, tts });
+  const h = await startHost({ profile: { provider: "anthropic", models: { default: "m" } }, tts });
   t.after(() => h.close());
   const log = [];
   const rt = await loadRuntime(h.appUrl, await appSession(h), { Audio: fakeAudioClass({ ms: 40, log }) });
   t.after(() => rt.close());
   const voice = await rt.claude.use("tts");
+  assert.deepEqual(plain(voice.voices.de.map((v) => v.id)), VOICES.de.map((v) => v.id), "the platform lists its voices for Einstellungen");
+  assert.equal(voice.voices.en[0].name, "Ava (US, multilingual)");
   const seen = [];
   voice.onLine(({ line, id }) => seen.push([line, id]));
-  await voice.speak([{ text: "Erster Satz.", language: "de", id: "0" }, { text: "Second line.", language: "en", id: "1" }, { text: "Dritter.", language: "de", id: "2" }], { rate: 1.2, language: "de", voice: "buttery" });
+  await voice.speak([{ text: "Erster Satz.", language: "de", id: "0" }, { text: "Second line.", language: "en", id: "1" }, { text: "Dritter.", language: "de", id: "2" }], { rate: 1.2, language: "de", voice: "buttery", voices: { de: "de-CH-LeniNeural", en: "en-GB-SoniaNeural" } });
   assert.deepEqual(plain(seen), [[0, "0"], [1, "1"], [2, "2"]]);
-  assert.deepEqual(tts.calls.map((c) => [c.text, c.language, c.style, c.choice.de]), [["Erster Satz.", "de", "buttery", "de-CH-LeniNeural"], ["Second line.", "en", "buttery", "de-CH-LeniNeural"], ["Dritter.", "de", "buttery", "de-CH-LeniNeural"]]);
+  assert.deepEqual(tts.calls.map((c) => [c.text, c.language, c.style, JSON.stringify(c.choice)]), [["Erster Satz.", "de", "buttery", '{"de":"de-CH-LeniNeural"}'], ["Second line.", "en", "buttery", '{"en":"en-GB-SoniaNeural"}'], ["Dritter.", "de", "buttery", '{"de":"de-CH-LeniNeural"}']]);
   assert.ok(log.filter((l) => l[0] === "play").every((l) => l[2] === 1.2), "rate goes to playbackRate");
+  await voice.speak([{ text: "Ohne Wahl.", language: "de", id: "0" }], { language: "de", voice: "buttery" });
+  assert.equal(JSON.stringify(tts.calls.at(-1).choice), "{}", "no choice: the platform default");
 });
-
 test("runtime tts: stop ends speak at once; pause holds the next line; errors carry Wandtafel's codes", async (t) => {
   const tts = echoTts({ fail: (r) => (r.text === "Zu viel." ? { code: "rate_limited", retryAfterMs: 9000 } : null) });
   const h = await startHost({ profile: { provider: "anthropic", models: { default: "m" } }, tts });
@@ -142,18 +145,16 @@ test("runtime tts: not offered when the platform has no speech service", async (
   assert.equal(r.status, 503);
 });
 
-test("portal: voices are saved only from the list and a sample can be heard", async (t) => {
+test("voices: an unknown voice id falls back to the default; the portal only reports whether speech is on", async (t) => {
   const tts = echoTts();
   const h = await startHost({ profile: { provider: "anthropic", models: { default: "m" } }, tts });
   t.after(() => h.close());
+  const c = await appSession(h);
+  const r = await fetch(h.appUrl + "/api/tts", { method: "POST", headers: { cookie: c, "x-wt": "1", "content-type": "application/json" }, body: JSON.stringify({ text: "Hallo", language: "de", voiceId: "de-DE-ConradNeural" }) });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("x-tts-voice"), "de-DE-SeraphinaMultilingualNeural");
   const pc = await portalSession(h);
-  const put = (body) => fetch(h.portalUrl + "/api/portal/voices", { method: "PUT", headers: { cookie: pc, "x-wt": "1", "content-type": "application/json" }, body: JSON.stringify(body) });
-  assert.equal((await put({ de: "de-DE-ConradNeural" })).status, 400);
-  const st = await (await put({ de: "de-CH-LeniNeural", en: "en-GB-SoniaNeural" })).json();
-  assert.deepEqual(st.speech.voices, { de: "de-CH-LeniNeural", en: "en-GB-SoniaNeural" });
-  assert.equal(st.speech.options.de[0].id, "de-DE-SeraphinaMultilingualNeural");
-  const s = await fetch(h.portalUrl + "/api/portal/voice-sample", { method: "POST", headers: { cookie: pc, "x-wt": "1", "content-type": "application/json" }, body: '{"language":"en","voice":"en-US-JennyNeural"}' });
-  assert.equal(s.status, 200);
-  assert.equal(s.headers.get("content-type"), "audio/mpeg");
-  assert.equal(tts.calls.at(-1).choice.en, "en-US-JennyNeural");
+  const st = await (await fetch(h.portalUrl + "/api/portal/state", { headers: { cookie: pc } })).json();
+  assert.deepEqual(st.speech, { enabled: true });
+  assert.equal((await fetch(h.portalUrl + "/api/portal/voices", { method: "PUT", headers: { cookie: pc, "x-wt": "1" }, body: "{}" })).status, 404);
 });

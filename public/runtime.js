@@ -171,14 +171,16 @@
   // The platform's natural voice (Azure AI Speech). Each line is fetched as MP3 and played; the next line loads while one plays.
   let sessionP = null;
   const sessionInfo = () => (sessionP ??= j("GET", "/api/session").catch((e) => { sessionP = null; throw e; }));
-  function createTts() {
+  function createTts(voices) {
     let lineCb = null, run = 0, audio = null, paused = false, rate = 1, waiters = [], cancelPlay = null;
     const waitResume = () => (paused ? new Promise((r) => waiters.push(r)) : Promise.resolve());
     async function fetchLine(line, opts) {
+      const language = line.language || opts.language || "de";
+      const voiceId = opts.voices?.[String(language).slice(0, 2).toLowerCase()];
       let r;
       try {
         r = await fetch("/api/tts", { method: "POST", credentials: "same-origin", headers: { ...H, "content-type": "application/json" },
-          body: JSON.stringify({ text: line.text, language: line.language || opts.language || "de", voice: opts.voice }) });
+          body: JSON.stringify({ text: line.text, language, voice: opts.voice, ...(typeof voiceId === "string" && voiceId ? { voiceId } : {}) }) });
       } catch { throw err("unavailable", "network"); }
       if (r.status === 401) signedOut();
       if (!r.ok) {
@@ -200,6 +202,8 @@
       });
     }
     return {
+      // Platform extension: the natural voices per language ({ de: [{ id, name }], en: [...] }); Wandtafel offers them under Einstellungen.
+      voices: voices ? JSON.parse(JSON.stringify(voices)) : null,
       onLine(cb) { lineCb = typeof cb === "function" ? cb : null; },
       onState() { /* states are not reported */ },
       async speak(lines, opts = {}) {
@@ -236,7 +240,7 @@
     platform: "wandtafel-host",
     async use(name) {
       if (Object.prototype.hasOwnProperty.call(caps, name)) return caps[name];
-      if (name === "tts" && (await sessionInfo().catch(() => ({}))).tts) return (ttsCap ??= createTts());
+      if (name === "tts") { const s = await sessionInfo().catch(() => ({})); if (s.tts) return (ttsCap ??= createTts(s.voices)); }
       throw err("not_available", String(name));
     },
   });

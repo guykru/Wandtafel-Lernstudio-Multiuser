@@ -56,14 +56,7 @@ function render(s) {
   const f = $("#models"), sug = suggest(s.provider, s.available);
   for (const t of TIERS) f[t].value = s.models?.[t] || sug[t] || "";
   for (const el of f.elements) el.disabled = !s.provider;
-  const vf = $("#voices"), sp = s.speech ?? {};
-  for (const lang of ["de", "en"]) {
-    const sel = vf[lang];
-    if (!sel.options.length) for (const v of sp.options?.[lang] ?? []) sel.append(new Option(v.name, v.id));
-    if (sp.voices?.[lang]) sel.value = sp.voices[lang];
-  }
-  for (const el of vf.elements) el.disabled = !sp.enabled;
-  if (!sp.enabled) $("#voice-hint").textContent = "Natural voices are not set up on this platform yet; Wandtafel uses the browser's voice.";
+  if (!s.speech?.enabled) $("#voice-hint").textContent = "Natural voices are not set up on this platform yet; Wandtafel uses the browser's voice.";
   $("#open").disabled = !(s.provider && s.models?.default);
   say($("#open-msg"), s.provider ? (s.models?.default ? `Uses ${NAMES[s.provider]}.` : "Save the models first.") : "Connect a provider first.");
 }
@@ -103,27 +96,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       }, 3000);
     } catch (e) { st.textContent = e.message; }
   };
-  $("#voices").onsubmit = async (ev) => {
-    ev.preventDefault();
-    const f = ev.target;
-    try { render(await api("PUT", "/api/portal/voices", { de: f.de.value, en: f.en.value })); say($("#voices-msg"), "Saved.", "ok"); }
-    catch (e) { say($("#voices-msg"), e.message, "bad"); }
-  };
-  let sampleAudio = null;
-  for (const b of document.querySelectorAll("[data-sample]")) {
-    b.onclick = async () => {
-      const lang = b.dataset.sample, msg = $("#voices-msg");
-      say(msg, "Loading the sample …");
-      try {
-        const r = await fetch("/api/portal/voice-sample", { method: "POST", credentials: "same-origin", headers: { "x-wt": "1", "content-type": "application/json" }, body: JSON.stringify({ language: lang, voice: $("#voices")[lang].value }) });
-        if (!r.ok) { let e = {}; try { e = (await r.json()).error ?? {}; } catch { /* none */ } throw new Error(e.message || `HTTP ${r.status}`); }
-        sampleAudio?.pause();
-        sampleAudio = new Audio(URL.createObjectURL(await r.blob()));
-        await sampleAudio.play();
-        say(msg, "");
-      } catch (e) { say(msg, e.message, "bad"); }
-    };
-  }
   $("#models").onsubmit = async (ev) => {
     ev.preventDefault();
     const f = ev.target, models = Object.fromEntries(TIERS.map((t) => [t, f[t].value.trim()]));
