@@ -2,7 +2,7 @@
 import { recapOf, recapCard } from "./recap.js"; import { overviewPart } from "./overview-part.js";
 import { lowerPart } from "./lesson-lower.js";
 import { endCard } from "./lesson-end.js";
-import { headPills, tocToggle, linkPanel } from "./lesson-head.js";
+import { headPills, tocToggle, linkPanel } from "./lesson-head.js"; import { practiceTiles } from "./practice-tiles.js";
 import { renderWatch } from "./demo.js";
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports } from "./schema.js";
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
@@ -407,10 +407,10 @@ export function showLesson(ctx) {
   // Läuft für diese Lektion noch «Neu erzeugen» (aus einer früheren Ansicht), bleibt der Knopf gesperrt, bis es fertig ist.
   regenBtn.disabled = busyOf() === "regenerate"; if (busyOf() === "regenerate" && !msg.textContent) say("Die Lektion wird neu erzeugt …");
   cur.unlock = () => { regenBtn.disabled = !!busyOf(); };
-  const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
+  const tiles = practiceTiles(h, [selfBox, ...aids.nodes]), testPanel = tabs.panel("test", ...tiles.nodes); testPanel.classList.add("tiles"); // Kacheln (Mockup «weitere Teile» 3)
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
   cur.applyMode = () => {
-    aidCount = aids.sync(); selfBox?.syncMode?.();
+    aidCount = aids.sync(); selfBox?.syncMode?.(); tiles.sync();
     tabs.rename("test", "Üben"); /* ein fester Name, mit und ohne Lernhilfen */
     testPanel.classList.toggle("single", !aidCount); // nur der Selbsttest: ohne Aufklappen direkt zeigen
     tabs.enable("test", !!selfBox || aidCount > 0);

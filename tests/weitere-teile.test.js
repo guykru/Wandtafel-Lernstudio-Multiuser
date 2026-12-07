@@ -120,3 +120,32 @@ test("Quellen (CSS): Quellen als Zeilen, Ausgeschlossene als eigener Block", () 
   assert.match(part, /\.sources > ul > li, [^{]*\{[^}]*display: grid/);
   assert.match(part, /\.sources \.src-steps > i\.trust-unsure/);
 });
+
+// ---------- 3 Reiter «Üben» als Kacheln ----------
+const practiced = () => ({ ...sampleLesson(), id: "l1", practice: { requirements: ["Eine Freigabe."], pitfalls: [{ symptom: "Profil lädt nicht", cause: "Rechte fehlen", fix: "NTFS-Rechte setzen" }] } });
+test("Üben: Kacheln in Gruppen mit Satz und Dauer; eine geöffnete Übung steht allein, «Alle Übungen» klappt sie zu und gibt den Fokus zurück", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", practiced()); db.data.set("settings/main", { purpose: "learn", autoPlay: false, voice: "off" });
+  const { $, $$, win } = await lessonView(db);
+  const panel = $("#panel-test");
+  assert.ok(panel.classList.contains("tiles"));
+  assert.deepEqual($$("#panel-test .tile-group:not([hidden]) > .tile-head").map((p) => p.textContent), ["Wissen prüfen", "Praxis"].filter((g) => $$("#panel-test .tile-head").some((p) => p.textContent === g)));
+  assert.match($("#trouble > summary").textContent, /^Fehlersuche üben: 1 Fall/);
+  assert.equal($("#trouble > summary .tile-meta").textContent, "ca. 3 Min. · ohne Claude");
+  assert.ok($("#selftest > summary .tile-desc"));
+  const back = $('[data-act="tiles-back"]');
+  assert.equal(back.hidden, true);
+  $("#selftest").open = true; $("#selftest").dispatchEvent(new win.Event("toggle"));
+  assert.equal(back.hidden, false); assert.ok(panel.classList.contains("tile-open"));
+  $("#trouble").open = true; $("#trouble").dispatchEvent(new win.Event("toggle"));
+  assert.equal($("#selftest").open, false, "eine Übung auf einmal");
+  back.click();
+  assert.equal($("#trouble").open, false); assert.equal(back.hidden, true);
+  assert.equal(win.document.activeElement, $("#trouble > summary"));
+});
+test("Üben (CSS): Kacheln im Raster, offene Übung allein; im Modus Entdecken (nur Selbsttest) wie bisher ohne Kachel", () => {
+  const part = css.slice(css.indexOf("/* Reiter «Üben» als Kacheln"));
+  assert.ok(part.length > 100);
+  assert.match(part, /\.tabpanel\.tiles:not\(\.single\) \.tile-grid \{[^}]*display: grid/);
+  assert.match(part, /\.tabpanel\.tiles\.tile-open/);
+  assert.match(part, /\.tabpanel\.tiles\.single \.tile-head/);
+});
