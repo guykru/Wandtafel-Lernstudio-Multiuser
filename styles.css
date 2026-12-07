@@ -1708,3 +1708,49 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   #settings-form .set-row:not(.set-design) > .seg { width: 100%; } #settings-form .set-row:not(.set-design) > .seg > button { flex: 1; padding: 6px 4px; }
   #settings-form .seg.swatches { flex-wrap: wrap; }
 }
+
+/* Kopfzeile auf dem Handy (Mockup «weitere Teile» 1, Guy 7.12.2026): schmale Zeile, Reiter als Leiste unten, Anleitung und Vollbild im Menü «…» (src/topbar.js). Breit bleibt alles, wie es war. Keine Bewegung: das Menü erscheint ohne Übergang. */
+:root { --tb-board: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%2213%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M8%2021h8M12%2017v4%22/%3E%3C/svg%3E");
+  --tb-book: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%205a2%202%200%200%201%202-2h13v16H6a2%202%200%200%200-2%202z%22/%3E%3Cpath%20d%3D%22M4%2019V5%22/%3E%3C/svg%3E");
+  --tb-cards: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%2214%22%20height%3D%2213%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M7%204h12a2%202%200%200%201%202%202v11%22/%3E%3C/svg%3E");
+  --tb-gear: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%223%22/%3E%3Cpath%20d%3D%22M12%202v3M12%2019v3M2%2012h3M19%2012h3M4.9%204.9l2.1%202.1M17%2017l2.1%202.1M4.9%2019.1L7%2017M17%207l2.1-2.1%22/%3E%3C/svg%3E");
+  --tb-dots: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%225%22%20cy%3D%2212%22%20r%3D%221.4%22%20fill%3D%22black%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%221.4%22%20fill%3D%22black%22/%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2212%22%20r%3D%221.4%22%20fill%3D%22black%22/%3E%3C/svg%3E");
+  --tb-info: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22/%3E%3Cpath%20d%3D%22M12%2011v5M12%208h.01%22/%3E%3C/svg%3E");
+  --tabbar-h: 64px; }
+.topbar-menu, .topbar-items { display: contents; }
+.topbar-more { display: none; }
+@media (width <= 600px) {
+  .topbar { flex-wrap: nowrap; gap: 6px; min-height: 52px; padding-bottom: 10px; border-bottom: 1px solid var(--hair, rgba(241, 239, 232, 0.12)); }
+  .topbar .logo { width: 30px; height: 30px; }
+  .topbar h1, :root[data-theme] .topbar h1.hand { font-size: 24px; white-space: nowrap; }
+  .topbar .name-first { display: none; }
+  .topbar .purpose { margin-left: 0; flex: none; }
+  .topbar .purpose button { padding: 4px 8px; font-size: 0.8rem; min-width: 0; }
+  .topbar-menu { display: inline-flex; position: relative; flex: none; }
+  .topbar-more { display: inline-flex; align-items: center; justify-content: center; width: 40px; min-width: 40px; height: 40px; min-height: 40px; border: 0; border-radius: 10px; --icon: var(--tb-dots); }
+  .topbar-more::before { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+  .topbar-menu.open > .topbar-more { background: var(--accent-soft); color: var(--chalk); }
+  .topbar-items { display: none; }
+  .topbar-menu.open > .topbar-items { display: grid; gap: 2px; position: absolute; right: 0; top: calc(100% + 6px); z-index: 35; min-width: 240px; padding: 6px; background: var(--board); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+  .topbar .topbar-items > button { order: 0; margin: 0; width: 100%; min-width: 0; height: auto; min-height: 44px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font: 400 15px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--chalk); text-align: left; }
+  .topbar .topbar-items > button:hover { background: var(--accent-soft); }
+  .topbar .topbar-items > .info-btn { font-size: 0; --icon: var(--tb-info); }
+  .topbar .topbar-items > .info-btn::before { content: ""; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+  .topbar .topbar-items > .info-btn::after { content: attr(title); font-size: 15px; }
+  .topbar .topbar-items > [data-act="fullscreen"]::before { flex: none; }
+  /* Reiter als Leiste unten: dieselben vier Links, fest am unteren Rand */
+  :root[data-theme] .topbar > a { position: fixed; bottom: 0; z-index: 25; width: 25%; height: var(--tabbar-h); margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 2px calc(6px + env(safe-area-inset-bottom, 0px)); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--board-dark); color: var(--chalk-dim); font-size: 11.5px; line-height: 1.2; white-space: nowrap; }
+  .topbar > a:nth-of-type(1) { left: 0; --icon: var(--tb-board); }
+  .topbar > a:nth-of-type(2) { left: 25%; --icon: var(--tb-book); }
+  .topbar > a:nth-of-type(3) { left: 50%; --icon: var(--tb-cards); }
+  .topbar > a:nth-of-type(4) { left: 75%; --icon: var(--tb-gear); }
+  .topbar > a::before { content: ""; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+  :root[data-theme] .topbar > a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+  .topbar > a[data-count]::after { content: attr(data-count); position: absolute; top: 5px; left: calc(50% + 6px); min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--warn); color: #1d0b07; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; }
+  :root[data-theme] .topbar > a:focus-visible { outline-offset: -4px; }
+  /* Platz für die Leiste: Inhalt, Wiedergabe-Leiste und Rückgängig-Meldungen bleiben darüber */
+  .app { padding-bottom: calc(var(--tabbar-h) + 16px); }
+  .frame > .playbar { bottom: var(--tabbar-h); }
+  .undo-stack { bottom: calc(var(--tabbar-h) + 12px); }
+}
+@media (width <= 600px) and (forced-colors: active) { .topbar > a::before, .topbar-more::before { display: none; } .topbar-more { font-size: 14px; width: auto; } }

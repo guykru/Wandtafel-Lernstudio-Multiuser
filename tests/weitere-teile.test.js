@@ -1,0 +1,68 @@
+// Weitere Teile im modernen Stil (Mockups «weitere-teile», Guy 7.12.2026: «Alle 5 punkte umsetzen»)
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { startApp as startAppRaw } from "../src/app.js";
+import { startStepwise, sampleLesson, waitFor } from "./helpers.js";
+const startApp = (o) => startStepwise(startAppRaw, o);
+import { makeDom } from "./dom.js";
+import { fakeDb, fakeSample, noWait } from "./fakes.js";
+
+const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
+const NOW = new Date("2026-11-28T11:00:00Z");
+const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+async function boot({ db = fakeDb(), hash = "", sample = fakeSample([]) } = {}) {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  if (hash) win.location.hash = hash;
+  await startApp({ claude: { use: async (n) => ({ db, sample })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
+  await tick();
+  const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
+  return { win, $, $$, db };
+}
+function learnDb(settings = {}) {
+  const db = fakeDb();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  db.data.set("lessons/hp", { ...sampleLesson(), id: "hp", title: "Host Pool", topic: "Host Pool" });
+  db.data.set("settings/main", { autoPlay: false, ...settings });
+  for (const id of ["l1", "hp"]) db.data.set("progress/" + id, { lessonId: id, seen: [0], lastVisit: "2026-11-20T10:00:00.000Z" });
+  return db;
+}
+
+// ---------- 1 Kopfzeile auf dem Handy ----------
+test("Kopfzeile: Anleitung und Vollbild stehen im Menü «…»; Klick öffnet, Escape schliesst und gibt den Fokus an «…» zurück", async () => {
+  const { $, win } = await boot();
+  const more = $('.topbar [data-act="topbar-more"]'), items = $("#topbar-items");
+  assert.ok(more && items, "Menü «…» in der Kopfzeile");
+  assert.equal(more.getAttribute("aria-controls"), "topbar-items");
+  assert.ok(items.contains($('[data-act="intro"]')) && items.contains($('.topbar [data-act="fullscreen"]')));
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  more.click();
+  assert.equal(more.getAttribute("aria-expanded"), "true");
+  $('[data-act="intro"]').focus();
+  $('[data-act="intro"]').dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  assert.equal(win.document.activeElement, more);
+});
+test("Kopfzeile: ein Klick auf einen Eintrag schliesst das Menü; der Titel heisst weiter «Wandtafel Lernstudio»", async () => {
+  const { $ } = await boot();
+  const more = $('[data-act="topbar-more"]'); more.click();
+  $('[data-act="intro"]').click(); await tick();
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  assert.ok($("#intro"), "die Anleitung ist offen");
+  assert.equal($(".topbar h1").textContent, "Wandtafel Lernstudio");
+});
+test("Kopfzeile: im Modus Lernen trägt der Reiter «Karteikarten» die Zahl der fälligen Karten", async () => {
+  const { $ } = await boot({ db: learnDb({ purpose: "learn" }) });
+  await waitFor(() => !$("#due").hidden);
+  assert.equal($('.topbar a[href="#karten"]').getAttribute("data-count"), "2");
+  $('#purpose [data-purpose="explore"]').click(); await tick(40);
+  assert.equal($('.topbar a[href="#karten"]').hasAttribute("data-count"), false, "im Modus Entdecken keine Zahl");
+});
+test("Kopfzeile Handy (CSS): Reiter als Leiste unten, Menü «…» nur schmal, Platz für Leiste und Wiedergabe", () => {
+  const phone = css.slice(css.indexOf("/* Kopfzeile auf dem Handy"));
+  assert.ok(phone.length > 100, "Abschnitt «Kopfzeile auf dem Handy» in styles.css");
+  assert.match(phone, /\.topbar > a\s*\{[^}]*position: fixed/);
+  assert.match(phone, /\.topbar-items\s*\{\s*display: contents/);
+  assert.match(phone, /\.frame > \.playbar\s*\{[^}]*bottom: var\(--tabbar-h\)/);
+  assert.doesNotMatch(phone.slice(0, phone.indexOf("@media (width <= 600px) and (forced")), /transition|animation/, "keine Bewegung");
+});

@@ -15,7 +15,7 @@ import { renderPaths } from "./paths-view.js";
 import { searchContent, renderSearch, findAt } from "./search.js";
 import { attachSuggest } from "./suggest.js";
 import { findLessons } from "./quick-open.js";
-import { renderDue } from "./due-box.js";
+import { renderDue } from "./due-box.js"; import { markDue } from "./topbar.js";
 import { runText } from "./queue-run.js";
 import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
@@ -404,6 +404,7 @@ export function createMapView(ctx) {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
       dueBox.hidden = !learnMode() || lessons.length === 0;
+      markDue(doc.querySelector('.topbar a[href="#karten"]'), learnMode() ? due.reduce((n, d) => n + d.due, 0) : 0); // Zahl am Reiter (Handy)
       if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
       const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
