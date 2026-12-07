@@ -295,11 +295,12 @@ export async function showSettings(ctx) {
   const nav = h("nav", { class: "settings-nav", "aria-label": "Abschnitte der Einstellungen" }, ...NAV.map(([id, t]) => h("button", { type: "button", text: t, "data-target": id })));
   const page = h("div", { class: "frame settings-page" });
   const search = settingsSearch(h, { form, open: (id) => sections.openSection(id) });
-  const sections = settingsSections(h, { win, doc, root: page, nav, items: NAV.map(([id]) => id) });
+  const sections = settingsSections(h, { win, root: page, nav, items: NAV.map(([id]) => id) });
   page.append(h("div", { class: "set-layout" },
     h("aside", { class: "set-side" }, search.input, search.note, nav, h("p", { class: "meta set-saved", text: "Änderungen werden sofort gespeichert." }), msg),
     h("div", { class: "set-main" }, sections.back, h("h2", { class: "hand", text: "Einstellungen" }), form)));
   view.replaceChildren(page);
+  sections.watch(); // erst jetzt hängen die Abschnitte im Dokument
   shown = read(); // Ausgangsstand des Formulars
   showConfirm();
   const yes = (v) => (v ? "verfügbar" : "nicht verfügbar");

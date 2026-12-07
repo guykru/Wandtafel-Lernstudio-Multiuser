@@ -114,3 +114,58 @@ test("Einstellungen (CSS): Schalter ohne Übergänge, Umschalter und Handy-Unter
   assert.match(part, /#settings-form input\[type="checkbox"\] \{[^}]*appearance: none/);
   assert.match(part, /\.settings-page\[data-open="set-tech"\] #settings-form > #set-tech/);
 });
+
+// Befunde des Prüfers (7.12.2026)
+test("Einstellungen: ein Klick auf einen Abschnitt hebt ihn links hervor", async () => {
+  const { $ } = await boot();
+  $('.settings-nav [data-target="set-tech"]').click();
+  assert.equal($('.settings-nav [data-target="set-tech"]').getAttribute("aria-current"), "true");
+  assert.equal($('.settings-nav [data-target="set-look"]').hasAttribute("aria-current"), false);
+});
+test("Einstellungen: die Suche findet auch die Zeilen mit Umschaltern (Design, Textgrösse, Sprechtempo)", async () => {
+  const { $, win } = await boot();
+  for (const q of ["Textgr", "Sprechtempo", "Design"]) {
+    $("#set-search").value = q; $("#set-search").dispatchEvent(new win.Event("input"));
+    assert.ok($(".search-hit"), q); assert.match($(".search-hit").textContent, new RegExp(q));
+  }
+});
+test("Einstellungen auf dem Handy: die Suche öffnet den Abschnitt, Suchfeld und Statuszeile bleiben sichtbar (nur Liste und Titel verschwinden)", async () => {
+  const { $, win } = await boot({ small: true });
+  $("#set-search").focus();
+  $("#set-search").value = "Sprechtempo"; $("#set-search").dispatchEvent(new win.Event("input"));
+  assert.equal($(".settings-page").dataset.open, "set-voice-group");
+  assert.equal(win.document.activeElement, $("#set-search"));
+  const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /\.settings-page\[data-open\] \.set-side(,| \{)/, "die ganze Seitenleiste wird nicht ausgeblendet");
+  assert.match(css, /\.settings-page\[data-open\] \.set-side \.settings-nav/);
+  assert.ok($(".set-side").contains($("#settings-msg")));
+});
+test("Einstellungen: wird das Fenster schmal, während der Fokus in einem Abschnitt liegt, öffnet sich dieser Abschnitt", async () => {
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  let small = false; const fns = [];
+  win.matchMedia = (q) => ({ get matches() { return /max-width: 600px/.test(q) && small; }, media: q, addEventListener: (t, f) => fns.push(f), removeEventListener() {}, addListener() {}, removeListener() {} });
+  win.location.hash = "#profil";
+  await startApp({ claude: { use: async (n) => ({ db: fakeDb() })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $("#set-profile"));
+  $("#set-profile").focus();
+  small = true; for (const f of fns) f();
+  assert.equal($(".settings-page").dataset.open, "set-new");
+});
+test("Einstellungen: die Beschreibung nicht gewählter Optionen bleibt für Vorleseprogramme lesbar (nur sichtbar verborgen)", async () => {
+  const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /seg-radios > label\.mode \.meta \{[^}]*display: none/);
+  assert.match(css, /seg-radios > label\.mode:not\(:has\(input:checked\)\) \.meta \{[^}]*clip: rect\(0 0 0 0\)/);
+});
+test("Umschalter: eine abgehängte Leiste meldet sich bei der Auswahlliste ab", async () => {
+  const w = makeDom(); const doc = w.document;
+  const h = (tag, attrs = {}, ...kids) => { const n = doc.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v !== null) n.setAttribute(k, v); } n.append(...kids.filter(Boolean)); return n; };
+  const sel = h("select", {}, h("option", { value: "a", text: "A" }), h("option", { value: "b", text: "B" }));
+  const seg = segmentFor(h, sel); doc.body.appendChild(seg);
+  await Promise.resolve();
+  seg.remove();
+  sel.value = "b"; sel.dispatchEvent(new w.Event("change"));
+  assert.equal(seg.querySelector('[data-value="b"]').getAttribute("aria-checked"), "false", "die alte Leiste zeichnet nicht mehr");
+  sel.value = "a"; sel.dispatchEvent(new w.Event("change"));
+  assert.equal(seg.querySelector('[data-value="a"]').getAttribute("aria-checked"), "true");
+});
