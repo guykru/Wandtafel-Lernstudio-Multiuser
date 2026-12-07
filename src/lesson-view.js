@@ -112,9 +112,11 @@ export function showLesson(ctx) {
     stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
   };
   // Vorhersehbar: immer sichtbar, was als Nächstes kommt
-  const nextUp = h("p", { id: "next-up", class: "meta" });
+  // Variante A (7.12.2026): Knopf neben den Reitern, Klick geht zum nächsten Schritt; ohne nächsten Schritt gesperrt (aria-disabled: bleibt fokussierbar)
+  const nextUp = h("button", { type: "button", id: "next-up", class: "meta next-up", "aria-disabled": "false", onclick: () => { if (nextUp.getAttribute("aria-disabled") !== "true") cur.keys?.next(); } });
   nextUp.hidden = !clearMode();
   const showNextUp = (i) => {
+    nextUp.setAttribute("aria-disabled", String(i >= lesson.steps.length - 1));
     nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${lab(i + 1)} – ${lesson.steps[i + 1].title}` : growth.pendingAfter(i) !== null ? `Als Nächstes: Schritt ${lab(i + 1)} – ${growth.pendingAfter(i)} (wird noch geschrieben)` : "Das ist der letzte Schritt. Danach endet die Lektion.";
   };
   const { overviewBox, overviewBtn } = overviewPart(ctx, lesson); // Gesamtbild (overview-part.js)
@@ -232,7 +234,7 @@ export function showLesson(ctx) {
     const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo || play.has(); // die Spielwiese gilt für alle Schritte
     if ([["commands", hasCmd], ["demo", hasDemo]].some(([id, on]) => !on && doc.getElementById(`panel-${id}`)?.contains(doc.activeElement))) stepTitle.focus({ preventScroll: true }); // der Bereich mit dem Fokus fällt weg: Fokus auf den Schritttitel (Prüfung 5)
     tabs.enable("commands", hasCmd); tabs.dot("commands", hasCmd); tabs.enable("demo", hasDemo); tabs.dot("demo", hasDemo);
-    tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
+    tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length);
     // Zurück auf «Erklärung» – ausser im offenen Reiter wird gerade getippt oder geübt (die Wiedergabe soll einem nichts unter den Händen wegnehmen).
     const tab = tabs.current(), here = doc.getElementById(`panel-${tab}`);
     if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
@@ -267,7 +269,7 @@ export function showLesson(ctx) {
 
   // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
   const compare = comparePart(ctx, cur, lesson); // Zwei Dinge nebeneinander
-  const notes = notesPart(ctx, cur, saved, { onChange: (n) => tabs.dot("ask", n > 0), goStep: (i) => toStep(toDraft(i)) });
+  const notes = notesPart(ctx, cur, saved, { onChange: (n) => tabs.dot("ask", n), goStep: (i) => toStep(toDraft(i)) });
   const selfBox = selftestPart(ctx, cur, lesson);
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: (report) => { const t = lesson.next?.[0]?.topic; return t ? branch(t, report) : false; } });
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => answerTab(tabs, doc, { busy: () => !!cur.aidBusy?.(), say }) /* nicht umschalten, wenn anderswo getippt oder geübt wird (Prüfung 5) */, branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, branchAt(lesson, player.state().index).base), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
@@ -434,8 +436,8 @@ export function showLesson(ctx) {
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)
             h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
             h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft Claude auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile))))),
-      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, tabs.bar,
-      tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
+      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, h("div", { class: "tabrow" }, tabs.bar, nextUp),
+      tabs.panel("text", spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
     ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, watchBox })].filter(Boolean));
