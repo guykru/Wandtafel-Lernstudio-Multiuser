@@ -12,7 +12,7 @@ test("P8 G-1: Fokusring der Modus-Knöpfe und der Zeitraum-Knöpfe liegt innen (
 });
 
 test("P8 G-2: «Aktualisieren» im schmalen Fenster: Ring innen in der Schriftfarbe des Knopfs, nicht in der Akzentfarbe der Fläche", () => {
-  assert.match(css, /@media \(max-width: 600px\) \{\s*\.lesson-info:not\(:has\(details\[open\]\)\) \.research-top:focus-visible \{ outline-color: var\(--accent-ink\); \}/);
+  assert.match(css, /@media screen and \(max-width: 600px\) \{\s*\.lesson-info:not\(:has\(details\[open\]\)\) \.research-top:focus-visible \{ outline-color: var\(--accent-ink\); \}/);
 });
 
 test("P8 G-3: «Als Liste» ist breit genug für «Als Tafel» auch in «Klar» (16 px Innenabstand): nichts springt", () => {

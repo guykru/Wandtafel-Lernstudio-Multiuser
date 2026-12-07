@@ -1408,7 +1408,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 @media (pointer: coarse) { #settings-form #set-lists-pending button { min-height: 44px; } }
 /* Achte Prüfung (7.12.2026): Darstellung, im Chrome gemessen. Keine Bewegung. */
 .purpose button:focus-visible, #usage .usage-range button:focus-visible { outline-offset: -2px; } /* der Rahmen mit overflow: hidden schnitte den Ring ab */
-@media (max-width: 600px) {
+@media screen and (max-width: 600px) {
   .lesson-info:not(:has(details[open])) .research-top:focus-visible { outline-color: var(--accent-ink); } /* Ring innen auf der Akzentfläche: in der Schriftfarbe des Knopfs */
   .compact-head .maptools #map-search-msg { flex: 1 0 100%; line-height: 20px; min-height: 20px; margin: 0; }
   .compact-head .suggest { min-width: 0; } /* so breit wie das Feld: es steht je nach Breite links oder rechts, die Liste bleibt im Fenster */ /* eigene Zeile, auch leer: die Trefferzahl verschiebt die Knöpfe darunter nicht */
