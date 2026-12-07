@@ -61,7 +61,21 @@ Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröff
 
 **Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
 
-Tests: `tests/p8-*.test.js` (19 Dateien) und Sperrtests in `tests/sicherheit.test.js`. Suite 2793 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 460 Zeilen.
+Tests: `tests/p8-*.test.js` (19 Dateien) und Sperrtests in `tests/sicherheit.test.js`. Suite 2804 grün (zweimal, nach Einarbeiten von PR 200–202), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 469 Zeilen.
+
+## Ablauf-Regler in der Player-Leiste (7.12.2026, PR 202)
+
+Rückmeldung Guy: Der eigene Zeitregler unter der Tafel («Ablauf mit 3 Stationen: zieh den Regler oder nimm ◀ ▶») braucht es nicht, er doppelt die Player-Leiste. Er ist weg; damit die Funktion bleibt (vor allem in der ruhigen Darstellung, wo «Ablauf abspielen» fehlt), läuft der Satzregler bei Schritten mit Ablauf nach den Sätzen durch die Stationen weiter: Status «Ablauf n / N», `aria-valuetext` «Station n von N: …», die Wiedergabe hält an, der Punkt steht ohne Bewegung an der Station. `src/flow-scrub.js` liefert nur noch `flowStations` (Anzahl, «geh zu Station n») und `stationText`. Tests in `tests/ideen-paket-3.test.js` und `tests/p6-b-pruefung.test.js` angepasst.
+
+## Play-Knopf mittig, eigener Regler (7.12.2026, PR 201)
+
+Rückmeldung Guy zu PR 200: Der Play-Knopf sah komisch aus. Ursache: Die Symbolknöpfe waren `display: inline-grid`; der versteckte Name (Text mit `font-size: 0`) bekam eine eigene Rasterzeile, das Symbol rutschte nach oben. Jetzt `inline-flex`, Symbol genau mittig. Statt des harten Schattens ein weicher; der Satzregler ist ein eigener (dünne Spur, runder Griff in der Akzentfarbe) statt der doppelten grauen Linie des Browsers. Test in `tests/player-leiste.test.js`, im Browser in allen 5 Designs nachgemessen.
+
+## Lektions-Steuerung als Player-Leiste (7.12.2026, PR 200)
+
+Wunsch Guy: die Steuerung der Lektion «analog der Werkzeugleiste» modernisieren; Mockup (`mockups/player-leiste/`) freigegeben («lektionssteuerung so umsetzen»). Oben Status («Schritt 1 / 5 · 2 gesehen», «Satz 1 / 4»), Satzregler und ein Strich je Schritt (`src/player-bar.js`, `stepStrip`: gesehen golden, laufender hervorgehoben, Klick springt hin, nur Zeigen: `aria-hidden`, für Tastatur gibt es «Inhalt» und 1 bis 9). Darunter links «Anders erklären», mittig ⏮ ▶ ⏭ mit rundem Play-Knopf (`data-state` play/pause), rechts «Hören», Stumm, Merken, Vollbild als randlose Symbole mit Tooltip und das Menü ⋯. Die Knöpfe behalten ihren Namen als Text (Vorleseprogramme, Übersetzung, Tests), sichtbar ist ein CSS-Masken-Symbol (`.ico`, `font-size: 0`). «Schritt wiederholen» und «Markierungen bearbeiten» stehen oben im Menü ⋯ (`.menu-step`); bis 600 px wandern Merken und Vollbild dorthin (`placeForWidth`, beim Ändern der Fenstergrösse). Tasten R, F, M, B, ← → wirken weiter; sie sind jetzt auch dann aktiv, wenn der Fokus auf dem zugeklappten Menü liegt (`keys.js`: nur `.moremenu[open]` gehört dem Menü).
+
+Unabhängiger Prüfer (Opus): 3 Befunde mittel, 3 klein, alle behoben: Fokus beim Schmalwerden und nach «Abbrechen» im Markierungseditor geht aufs Menü statt verloren (im zugeklappten `details` lässt sich nichts fokussieren); Tasten nach einer Menü-Aktion; Tooltip des Play-Knopfs deutsch gesetzt (der Beobachter übersetzt); Vollbild-Tafel `100vh - 225px` und Kurznamen im Vollbild aus; Rückgängig-Hinweis über der Leiste (`bottom: 165px`). Tests: `tests/player-leiste.test.js`.
 
 ## Suche auch in der Liste (7.12.2026, PR 198)
 
@@ -153,7 +167,7 @@ Fünf unabhängige Prüfer (Fable 5.2) über die Neuerungen von PR 166 bis 181; 
 
 **Nicht geprüft:** echtes Mikrofon und echte Claude-Antworten (weiterhin Attrappen, jetzt nach dem Vertrag der Plattform), echte Datenbank, Safari/iPad, Vorleseprogramm.
 
-Tests: `tests/p6-*.test.js` (9 Dateien, 72 Tests). Suite 2562 grün, Lint sauber, `src/app.js` 448, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
+Tests: `tests/p6-*.test.js` (9 Dateien, 72 Tests). Suite 2562 grün, Lint sauber, `src/app.js` 448, `src/lesson-view.js` 469 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
 
 ## «Wo bin ich?» in der Kopfzeile (6.12.2026, PR 178)
 
@@ -864,6 +878,6 @@ Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröff
 
 **Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
 
-Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
+Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 469 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
 
 Veröffentlicht am 7.12.2026, Version `1796602008-3cbb`.

@@ -17,7 +17,7 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 ## Stand
 
 - `main` nach PR 204 (achte unabhängige Prüfung, 7.12.2026). Veröffentlicht ist Version VERSION (PR 204). PR 191 (README mit Bildern) ist reine Doku.
-- Tests: 2793 grün, 0 übersprungen (PR 204), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450), `src/lesson-view.js` 460 (Grenze 480).
+- Tests: 2804 grün, 0 übersprungen (PR 204), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450), `src/lesson-view.js` 460 (Grenze 480).
 - Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 204 (achte Prüfung: nicht gefundene Quellen «nicht geprüft», Adressen mit «?»/«#» nie als Suchanfrage, 7.12.2026; davor PR 196 Abruf ohne Rückfrage; davor PR 188 Propaganda-Schutz) mit Dauerfreigabe Guy (6.12.2026): jede Quelle, auch eine neue, darf ohne Rückfrage geprüft und abgerufen werden; die übrigen Regeln (pdf ohne Web, verify nur mit «terms», url nur öffentliche https-Adressen) gelten weiter. Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 

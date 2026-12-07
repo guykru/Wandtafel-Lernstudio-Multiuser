@@ -41,7 +41,7 @@ async function openLesson(app) {
 }
 const P = (app, type, x, y, extra = {}) => { const e = new app.win.MouseEvent(type, { bubbles: true, clientX: x, clientY: y, ...extra }); e.pointerId = 1; return e; };
 
-const { scrubPart } = await import("../src/flow-scrub.js");
+const { flowStations } = await import("../src/flow-scrub.js");
 const { thin } = await import("../src/ink-part.js");
 const { makeSvg } = await import("./dom.js");
 const { renderScene, revealQuiet } = await import("../src/scene.js");
@@ -155,24 +155,17 @@ test("P6-B2 Selbst zeichnen: Escape beendet das Zeichnen auch mit Fokus auf der 
   assert.ok(app.doc.activeElement !== app.doc.body);
 });
 
-test("P6-B9 Zeitregler: der Hinweis beim Schrittwechsel wird nicht angesagt; ◀ ▶ sagen die Station an, der Regler nur über aria-valuetext", async () => {
+test("P6-B9 Ablauf im Satzregler: Vorleseprogramme hören die Station über aria-valuetext; beim Schrittwechsel steht er wieder auf dem ersten Satz", async () => {
   const l = flowLesson(); l.steps[1] = { ...l.steps[1], flow: ["a", "b"] };
   const app = await boot({ lesson: l });
   await openLesson(app);
-  const lab = app.$(".scrub-label");
-  assert.equal(lab.getAttribute("aria-live"), "off");
-  app.$('[data-act="flow-next"]').click();
-  assert.equal(lab.getAttribute("aria-live"), "polite");
-  const r = app.$('[data-act="flow-scrub"]'); r.value = "2"; r.dispatchEvent(new app.win.Event("input", { bubbles: true }));
-  assert.equal(lab.getAttribute("aria-live"), "off");
-  assert.match(r.getAttribute("aria-valuetext"), /Station 2 von 2/);
-  app.$('[data-act="flow-prev"]').click();
-  assert.equal(lab.getAttribute("aria-live"), "polite");
+  const r = app.$("#seek"); r.value = "3"; r.dispatchEvent(new app.win.Event("change", { bubbles: true }));
+  assert.match(r.getAttribute("aria-valuetext"), /^Station 2 von 2: /);
   app.$('[data-act="next"]').click();
   await waitFor(() => app.$("h3.step-title").textContent === "Schritt 2");
-  assert.equal(lab.getAttribute("aria-live"), "off");
+  assert.ok(Number(r.max) >= 2, "auch hier Sätze und Stationen");
+  assert.doesNotMatch(r.getAttribute("aria-valuetext") ?? "", /^Station/);
 });
-
 test("P6-B7 Spielwiese: Texte von Claude bleiben in der englischen Oberfläche stehen; der Regler nennt die Einheit von Anfang an", async () => {
   const sample = gatedSample();
   const app = await boot({ sample, settings: { uiLanguage: "en" } });
@@ -201,8 +194,8 @@ test("P6-B5 Zeitregler auf einem Denkfehler-Schritt: nur das richtige Bild, nie 
   renderScene(svg, sceneOf(lesson, 0));
   revealQuiet(svg, lesson.steps[0].lines[0].reveal);
   const vis = (id) => { const c = svg.querySelector(`[data-el="${id}"]`).classList; return !c.contains("hidden") && !c.contains("gone"); };
-  const scrub = scrubPart({ h }, { svg, lesson, index: () => 0, pause: () => {}, away: () => {} });
-  doc.body.appendChild(scrub.el); scrub.sync(0); scrub.go(2);
+  const stations = flowStations({ h }, { svg, lesson, index: () => 0, pause: () => {} });
+  assert.equal(stations.count(0), 2); stations.go(2);
   assert.deepEqual([vis("w"), vis("c")], [false, true]);
 });
 
