@@ -11,6 +11,8 @@ import { createSecrets } from "./lib/secrets.js";
 import { createBroker } from "./lib/broker/index.js";
 import { createGithubDevice } from "./lib/github-device.js";
 import { createHost } from "./lib/host.js";
+import { createTts } from "./lib/tts.js";
+import { readFileSync } from "node:fs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.WT_DATA_DIR ?? path.join(process.env.LOCALAPPDATA ?? os.homedir(), "wandtafel-host");
@@ -23,12 +25,15 @@ const assets = createAssets({ root: path.join(DATA, "assets") });
 const secrets = createSecrets({ file: path.join(DATA, "secrets.json") });
 const broker = createBroker({ store, secrets, dataDir: DATA, anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com" });
 const github = createGithubDevice({ clientId: process.env.GITHUB_CLIENT_ID });
-const host = createHost({ appDir: APP_DIR, publicDir: path.join(here, "public"), store, assets, secrets, broker, github, portalHost: `127.0.0.1:${PORT}`, appHost: `localhost:${APP_PORT}` });
+// Natural voices (Azure AI Speech): region in platform.json, key in the DPAPI store (scripts/set-speech.js).
+const platform = (() => { try { return JSON.parse(readFileSync(path.join(DATA, "platform.json"), "utf8")); } catch { return {}; } })();
+const tts = createTts({ region: process.env.WT_SPEECH_REGION ?? platform.speechRegion, key: async () => process.env.WT_SPEECH_KEY ?? await secrets.get("platform", "speech"), cacheDir: path.join(DATA, "tts-cache") });
+const host = createHost({ appDir: APP_DIR, publicDir: path.join(here, "public"), store, assets, secrets, broker, github, tts, portalHost: `127.0.0.1:${PORT}`, appHost: `localhost:${APP_PORT}` });
 
 const portal = http.createServer(host.portal);
 const app4 = http.createServer(host.app), app6 = http.createServer(host.app);
 portal.listen(PORT, "127.0.0.1", () => console.log(`Portal: http://127.0.0.1:${PORT}/`));
-app4.listen(APP_PORT, "127.0.0.1", () => console.log(`App:    http://localhost:${APP_PORT}/  (serving ${APP_DIR})`));
+app4.listen(APP_PORT, "127.0.0.1", () => console.log(`App:    http://localhost:${APP_PORT}/  (serving ${APP_DIR})${tts.enabled() ? "" : "  · natural voices off (run scripts/set-speech.js)"}`));
 app6.listen(APP_PORT, "::1").on("error", () => { /* no IPv6 loopback: IPv4 is enough */ });
 
 let closing = false;

@@ -18,7 +18,7 @@ export const plainCodec = { protect: async (s) => Buffer.from(s).toString("base6
 
 const listen = (handler, ip, port = 0) => new Promise((resolve, reject) => { const s = http.createServer(handler); s.once("error", reject); s.listen(port, ip, () => resolve(s)); });
 
-export async function startHost({ adapters = {}, users = ["local"], profile, secret = "test-secret", shared } = {}) {
+export async function startHost({ adapters = {}, users = ["local"], profile, secret = "test-secret", shared, tts = null } = {}) {
   const dir = shared?.dir ?? await mkdtemp(path.join(tmpdir(), "wt-host-test-"));
   const store = shared?.store ?? createStore({ file: path.join(dir, "store.db") });
   const assets = shared?.assets ?? createAssets({ root: path.join(dir, "assets") });
@@ -33,7 +33,7 @@ export async function startHost({ adapters = {}, users = ["local"], profile, sec
     const app = await listen((q, r) => host.app(q, r), "127.0.0.1");
     const app6 = await listen((q, r) => host.app(q, r), "::1", app.address().port).catch(() => null);
     const portalHost = `127.0.0.1:${portal.address().port}`, appHost = `localhost:${app.address().port}`;
-    host = createHost({ appDir: APP_DIR, publicDir: path.join(ROOT, "public"), store, assets, secrets, broker, user, portalHost, appHost, allowHost: () => true });
+    host = createHost({ appDir: APP_DIR, publicDir: path.join(ROOT, "public"), store, assets, secrets, broker, tts, user, portalHost, appHost, allowHost: () => true });
     hosts.push({ user, portal, app, app6, portalUrl: `http://${portalHost}`, appUrl: `http://${appHost}` });
   }
   return {
@@ -85,7 +85,21 @@ function eventSourceFor(base, cookie) {
   };
 }
 
-export async function loadRuntime(appUrl, cookie, { portal = "" } = {}) {
+// FakeAudio: plays for `ms` and then ends; the log shows what was played, paused and resumed.
+export function fakeAudioClass({ ms = 30, log = [], failPlay = null } = {}) {
+  return class FakeAudio {
+    constructor(src) { this.src = src; this.paused = true; this.playbackRate = 1; this.timer = null; this.left = ms; log.push(["new", src]); }
+    play() {
+      if (failPlay) return Promise.reject(Object.assign(new Error("blocked"), { name: failPlay }));
+      this.paused = false; this.started = Date.now(); log.push(["play", this.src, this.playbackRate]);
+      this.timer = setTimeout(() => { this.paused = true; this.onended?.(); }, this.left);
+      return Promise.resolve();
+    }
+    pause() { if (this.paused) return; this.paused = true; clearTimeout(this.timer); this.left = Math.max(0, this.left - (Date.now() - this.started)); log.push(["pause", this.src]); }
+  };
+}
+
+export async function loadRuntime(appUrl, cookie, { portal = "", Audio } = {}) {
   const code = await readFile(path.join(ROOT, "public", "runtime.js"), "utf8");
   const sources = [];
   const ES = eventSourceFor(appUrl, cookie);
@@ -94,6 +108,7 @@ export async function loadRuntime(appUrl, cookie, { portal = "" } = {}) {
     fetch: (u, o = {}) => fetch(appUrl + u, { ...o, headers: { ...(o.headers ?? {}), cookie } }),
     EventSource: class extends ES { constructor(u) { super(u); sources.push(this); } },
     document: { currentScript: { dataset: { portal } }, body: { append() {} }, addEventListener() {}, createElement: () => ({ style: {}, append() {}, click() {}, remove() {} }) },
+    ...(Audio ? { Audio } : {}),
   };
   ctx.window = ctx;
   vm.createContext(ctx);

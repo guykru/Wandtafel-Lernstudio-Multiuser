@@ -167,9 +167,77 @@
     },
   };
 
+  // ---------- tts ----------
+  // The platform's natural voice (Azure AI Speech). Each line is fetched as MP3 and played; the next line loads while one plays.
+  let sessionP = null;
+  const sessionInfo = () => (sessionP ??= j("GET", "/api/session").catch((e) => { sessionP = null; throw e; }));
+  function createTts() {
+    let lineCb = null, run = 0, audio = null, paused = false, rate = 1, waiters = [], cancelPlay = null;
+    const waitResume = () => (paused ? new Promise((r) => waiters.push(r)) : Promise.resolve());
+    async function fetchLine(line, opts) {
+      let r;
+      try {
+        r = await fetch("/api/tts", { method: "POST", credentials: "same-origin", headers: { ...H, "content-type": "application/json" },
+          body: JSON.stringify({ text: line.text, language: line.language || opts.language || "de", voice: opts.voice }) });
+      } catch { throw err("unavailable", "network"); }
+      if (r.status === 401) signedOut();
+      if (!r.ok) {
+        let e = {}; try { e = (await r.json()).error || {}; } catch { /* no body */ }
+        throw { code: e.code || "upstream_error", message: e.message || "", ...(e.retryAfterMs ? { retryAfterMs: e.retryAfterMs } : {}) };
+      }
+      return URL.createObjectURL(await r.blob());
+    }
+    function play(url) {
+      return new Promise((resolve, reject) => {
+        const a = new Audio(url);
+        audio = a; a.preservesPitch = true; a.playbackRate = rate;
+        let over = false;
+        const end = (fn) => { if (over) return; over = true; cancelPlay = null; if (audio === a) audio = null; fn(); };
+        cancelPlay = () => { try { a.pause(); } catch { /* gone */ } end(resolve); };
+        a.onended = () => end(resolve);
+        a.onerror = () => end(() => reject(err("upstream_error", "audio")));
+        a.play().catch((e) => end(() => reject(err(e?.name === "NotAllowedError" ? "no_gesture" : "upstream_error", e?.message || ""))));
+      });
+    }
+    return {
+      onLine(cb) { lineCb = typeof cb === "function" ? cb : null; },
+      onState() { /* states are not reported */ },
+      async speak(lines, opts = {}) {
+        const my = ++run; cancelPlay?.();
+        if (opts.rate) rate = Number(opts.rate) || 1;
+        const items = (Array.isArray(lines) ? lines : []).filter((l) => l && typeof l.text === "string" && l.text.trim());
+        const urls = [];
+        const get = (i) => (urls[i] ??= fetchLine(items[i], opts));
+        try {
+          for (let i = 0; i < items.length; i++) {
+            const url = await get(i);
+            if (my !== run) return;
+            if (i + 1 < items.length) get(i + 1).catch(() => {});
+            await waitResume();
+            if (my !== run) return;
+            try { lineCb?.({ line: i, id: items[i].id }); } catch { /* caller */ }
+            await play(url);
+            if (my !== run) return;
+          }
+        } finally {
+          for (const u of urls) u?.then((x) => URL.revokeObjectURL(x), () => {});
+        }
+      },
+      stop() { run++; paused = false; cancelPlay?.(); waiters.splice(0).forEach((r) => r()); },
+      pause() { paused = true; try { audio?.pause(); } catch { /* gone */ } },
+      resume() { paused = false; waiters.splice(0).forEach((r) => r()); audio?.play().catch(() => {}); },
+      setRate(r) { rate = Number(r) || 1; if (audio) audio.playbackRate = rate; },
+    };
+  }
+  let ttsCap = null;
+
   const caps = { db, sample, assets, downloads };
   window.claude = Object.freeze({
     platform: "wandtafel-host",
-    async use(name) { if (Object.prototype.hasOwnProperty.call(caps, name)) return caps[name]; throw err("not_available", String(name)); },
+    async use(name) {
+      if (Object.prototype.hasOwnProperty.call(caps, name)) return caps[name];
+      if (name === "tts" && (await sessionInfo().catch(() => ({}))).tts) return (ttsCap ??= createTts());
+      throw err("not_available", String(name));
+    },
   });
 })();

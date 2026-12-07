@@ -64,8 +64,19 @@
     </form>
   </section>
 
+  <section id="s-voice">
+    <h2><span class="n">3</span> Choose the voices</h2>
+    <p class="hint" id="voice-hint">Natural female voices from Azure AI Speech read the lessons, whichever AI provider you use.</p>
+    <form id="voices" autocomplete="off">
+      <div class="row voice"><label>German <select name="de"></select></label><button type="button" data-sample="de">Listen</button></div>
+      <div class="row voice"><label>English <select name="en"></select></label><button type="button" data-sample="en">Listen</button></div>
+      <button type="submit">Save voices</button>
+      <span id="voices-msg" class="msg" role="status"></span>
+    </form>
+  </section>
+
   <section id="s-open">
-    <h2><span class="n">3</span> Open Wandtafel</h2>
+    <h2><span class="n">4</span> Open Wandtafel</h2>
     <button id="open" class="primary" disabled>Open Wandtafel</button>
     <span id="open-msg" class="msg" role="status"></span>
   </section>
