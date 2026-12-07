@@ -93,6 +93,22 @@ test("Als Liste: die Werkzeugzeile weiss, dass die Liste gilt (Knopf «Als Karte
   assert.equal($(".maptools").classList.contains("list-on"), false);
 });
 
+test("Ansicht-Knöpfe: eigene Zeile rechts, in Tafel und Liste am gleichen Ort (Wunsch Guy, 7.12.2026)", async () => {
+  const fs = await import("node:fs");
+  const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot(db);
+  const tools = $(".maptools .view-tools");
+  assert.deepEqual([...tools.children].map((b) => b.dataset.act), ["list-view", "poster"]); // nur die zwei Knöpfe, nichts, das beim Umschalten dazukommt
+  assert.equal($("#list-sort").parentElement, $(".maptools .search-wrap")); // Sortierung am Platz der Suche
+  for (const act of ["zoom-out", "zoom-in", "zoom-fit"]) assert.ok($(`[data-act="${act}"]`).classList.contains("keep-space"), act);
+  $('[data-act="list-view"]').click(); await tick();
+  for (const act of ["zoom-out", "zoom-in", "zoom-fit"]) assert.equal($(`[data-act="${act}"]`).hidden, true, act); // verborgen, Platz bleibt (CSS)
+  assert.match(css, /\.maptools \.view-tools \{[^}]*flex: 1 0 100%[^}]*justify-content: flex-end/);
+  assert.match(css, /\.maptools\.list-on > \.keep-space\[hidden\] \{ display: inline-block !important; visibility: hidden; \}/);
+  assert.match(css, /\.maptools\.list-on > \.search-wrap\[hidden\] \{ display: inline-block !important; visibility: hidden; \}/);
+});
+
 // Nachprüfung (30.11.2026)
 import { lowerPart } from "../src/lesson-lower.js";
 test("lowerPart: ist das Bild-Formular verborgen (Lektion entsteht), ist auch der Aufklapper verborgen", () => {

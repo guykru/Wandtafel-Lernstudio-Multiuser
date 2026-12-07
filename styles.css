@@ -717,9 +717,15 @@ svg.board .gone.now { transition: none; }
 @media (max-width: 600px) { .topic-bar { flex-basis: 56px; } .topiclist ul { margin-left: 6px; padding-left: 4px; } }
 @media (forced-colors: active) { .topic-bar i { background: Highlight; } .topiclist .row-delete { opacity: 1; } }
 
-/* «Als Karte» bleibt in der Liste rechts wie «Als Liste»; Abstand zwischen Eingabe und «Oder aus:» */
-.maptools .view-tools { display: flex; flex-wrap: wrap; gap: inherit; align-items: center; }
-.maptools.list-on .view-tools { margin-left: auto; }
+/* «Als Liste» / «Als Tafel» und «Als Poster»: eigene Zeile, rechtsbündig, in Tafel und Liste am gleichen Ort (Wunsch Guy, 7.12.2026);
+   feste Mindestbreite, damit der Wechsel der Beschriftung nichts verschiebt. Abstand zwischen Eingabe und «Oder aus:» */
+.maptools .view-tools { display: flex; flex: 1 0 100%; justify-content: flex-end; flex-wrap: nowrap; gap: inherit; align-items: center; }
+.maptools [data-act="list-view"] { min-width: 7.6em; }
+/* In der Liste behalten Suche, Zoom und «Tafel aufräumen» ihren Platz (unsichtbar, nicht erreichbar): so bleibt die Zeile darunter stehen.
+   Die Sortierung der Liste steht am Platz der Suche. */
+.maptools.list-on > .keep-space[hidden] { display: inline-block !important; visibility: hidden; }
+.maptools.list-on > .search-wrap[hidden] { display: inline-block !important; visibility: hidden; }
+.maptools .search-wrap > #list-sort { position: absolute; left: 0; top: 50%; transform: translateY(-50%); max-width: 100%; visibility: visible; }
 #new-form .sources { margin-top: 14px; }
 /* Abstände der geöffneten Quellenfelder */
 .source-fields { gap: 12px; margin: 14px 0 18px; }

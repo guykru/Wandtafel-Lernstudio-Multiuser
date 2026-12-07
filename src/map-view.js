@@ -283,9 +283,9 @@ export function createMapView(ctx) {
     } });
     arrangeBtn.disabled = arranging; // die Ansicht wurde während des Aufräumens neu gezeichnet
     const mapOnly = [searchWrap, searchMsg,
-      h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Tafel verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
-      h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Tafel vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
-      h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Tafel", text: "Ganze Tafel", onclick: zoomFit }), arrangeBtn];
+      h("button", { type: "button", "data-act": "zoom-out", class: "keep-space", "aria-label": "Tafel verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
+      h("button", { type: "button", "data-act": "zoom-in", class: "keep-space", "aria-label": "Tafel vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
+      h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn keep-space", title: "Ganze Tafel", text: "Ganze Tafel", onclick: zoomFit }), arrangeBtn];
     const mapTools = h("div", { class: "controls maptools" }, mapOnly[0], mapOnly[1], h("span", { class: "grow" }), mapOnly[2], mapOnly[3], mapOnly[4], mapOnly[5]);
     const mapWrap = h("div", { class: "mapwrap" }, svg);
     tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
@@ -408,7 +408,7 @@ export function createMapView(ctx) {
       listBox.hidden = !listOn || lessons.length === 0;
       mapWrap.hidden = listOn;
       for (const b of mapOnly) b.hidden = listOn; searchBox.hidden = listOn;
-      arrangeBtn.hidden = listOn || !store.ready; // ohne Speicher lässt sich keine Anordnung behalten
+      arrangeBtn.hidden = listOn || !store.ready; arrangeBtn.classList.toggle("keep-space", !!store.ready); // ohne Speicher lässt sich keine Anordnung behalten
       tidyBtn.hidden = lessons.length === 0;
       const openIt = (id) => openLesson(id, { play: true });
       // Im Löschmodus immer die Liste nach Thema, mit einem Kästchen pro Zeile.
@@ -435,7 +435,7 @@ export function createMapView(ctx) {
     const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
     mapTools.appendChild(route.button);
     const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); } }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
-    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn, poster.button)); // zusammen: in der Liste rechts, auch beim Umbruch
+    searchWrap.appendChild(listSel); mapTools.appendChild(h("span", { class: "view-tools" }, listBtn, poster.button)); // eigene Zeile, rechtsbündig; Sortierung am Platz der Suche: nichts darüber verschiebt sich beim Umschalten
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
