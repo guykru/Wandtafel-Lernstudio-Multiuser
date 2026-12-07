@@ -912,3 +912,16 @@ Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröff
 Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 469 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
 
 Veröffentlicht am 7.12.2026, Version `1796602008-3cbb`.
+
+## PR 210: Hell, Dunkel, Schiefertafel und fleXunite im Aufbau der Kreidetafel (7.12.2026)
+
+Entscheid Guy (7.12.2026): Die Designs übernehmen Aufbau und Anordnung der Kreidetafel, im Stil «Klar» (Mockup `mockups/klar-wie-kreide/` in den Projektdateien).
+
+- Alles in einer Karte mit feiner Haarlinie (`--hair`) und weichem Schatten statt Holzrahmen; Hell: Seite #F5F5F7, Karte weiss; Dunkel: Seite #0E0F12, Karte #18191D.
+- Kopfzeile wie bei der Kreide: keine Glasleiste, nicht klebend, aktiver Reiter umrandet.
+- Lektionstitel 28 px (Handy 24 px); Tafel ohne eigene graue Insel; Linien der Wandtafel gestrichelt, Knoten ohne Schatten.
+- Schiefertafel und fleXunite behalten ihre Farben, bekommen Systemschrift und alle Regeln von «Klar». fleXunite: gesprochener Satz ohne Sonderformat der Kreideschrift, grüner Schein auf der Tafel bleibt.
+- Kreidetafel unverändert.
+- Prüfer-Befunde behoben: Halos der Beschriftungen im Vollbild und auf Mini-Tafeln in der richtigen Flächenfarbe.
+
+Tests: `tests/design-klar.test.js` (erweitert). Suite 2818 grün, Lint sauber.

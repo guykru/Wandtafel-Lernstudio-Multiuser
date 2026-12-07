@@ -28,5 +28,5 @@ test("Sicherung: «Sicherung einlesen» ist ein Knopf neben «Sicherung herunter
 test("Sicherung: der Dateiknopf sieht in allen Designs aus wie ein Knopf (Rahmen, Fokusring, Klar-Stil)", () => {
   assert.match(css, /label\.filebtn \{[^}]*font-size: inherit[^}]*border: 1px solid var\(--line\)[^}]*border-radius: 8px/);
   assert.match(css, /\.filebtn:has\(input:focus-visible\) \{[^}]*outline: 2px solid var\(--accent\)/);
-  assert.match(css, /:is\(:root\[data-theme="modern"\], :root\[data-theme="paper"\]\) label\.filebtn \{[^}]*border-radius: 999px; padding: 7px 16px/);
+  assert.match(css, /:is\(:root\[data-theme="modern"\], :root\[data-theme="paper"\][^)]*\) label\.filebtn \{[^}]*border-radius: 999px; padding: 7px 16px/);
 });
