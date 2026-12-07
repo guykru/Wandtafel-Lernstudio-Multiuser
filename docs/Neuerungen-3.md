@@ -8,7 +8,7 @@ Wunsch Guy: den Bereich unter der Player-Leiste schöner, effizienter und modern
 
 ## Achte unabhängige Prüfung (7.12.2026, PR 204)
 
-Stand vorher: `main` nach PR 198. Veröffentlicht am 7.12.2026 (Version VERSION); der Task hat den neuen Text.
+Stand vorher: `main` nach PR 198. Veröffentlicht am 7.12.2026 (Version `1796646952-691c`); der Task hat den neuen Text.
 
 Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröffentlichen. Sieben unabhängige Prüfer mit Fable 5.2 (Daten und Sicherung; Recherche und Quellen; Sicherheit; Lektion und Stimme; Wandtafel, Ansichten und Suche; Erzeugen und Doku; Messung im Chrome mit 5 Designs, 1280 und 390 px, Touch, ruhige Modi). Mitten in den Fixes war das Fable-Kontingent aufgebraucht; auf Guys Anweisung mit Opus 5.5 weitergemacht (Fixes fertig, Nachprüfung, Nachbefunde). 46 Befunde: keiner hoch, 15 mittel, 31 klein, dazu Guys Befund «nullnull». Nachprüfung (Opus 5.5): 4 Nachbefunde, alle behoben.
 
@@ -80,6 +80,17 @@ Rückmeldung Guy zu PR 200: Der Play-Knopf sah komisch aus. Ursache: Die Symbolk
 Wunsch Guy: die Steuerung der Lektion «analog der Werkzeugleiste» modernisieren; Mockup (`mockups/player-leiste/`) freigegeben («lektionssteuerung so umsetzen»). Oben Status («Schritt 1 / 5 · 2 gesehen», «Satz 1 / 4»), Satzregler und ein Strich je Schritt (`src/player-bar.js`, `stepStrip`: gesehen golden, laufender hervorgehoben, Klick springt hin, nur Zeigen: `aria-hidden`, für Tastatur gibt es «Inhalt» und 1 bis 9). Darunter links «Anders erklären», mittig ⏮ ▶ ⏭ mit rundem Play-Knopf (`data-state` play/pause), rechts «Hören», Stumm, Merken, Vollbild als randlose Symbole mit Tooltip und das Menü ⋯. Die Knöpfe behalten ihren Namen als Text (Vorleseprogramme, Übersetzung, Tests), sichtbar ist ein CSS-Masken-Symbol (`.ico`, `font-size: 0`). «Schritt wiederholen» und «Markierungen bearbeiten» stehen oben im Menü ⋯ (`.menu-step`); bis 600 px wandern Merken und Vollbild dorthin (`placeForWidth`, beim Ändern der Fenstergrösse). Tasten R, F, M, B, ← → wirken weiter; sie sind jetzt auch dann aktiv, wenn der Fokus auf dem zugeklappten Menü liegt (`keys.js`: nur `.moremenu[open]` gehört dem Menü).
 
 Unabhängiger Prüfer (Opus): 3 Befunde mittel, 3 klein, alle behoben: Fokus beim Schmalwerden und nach «Abbrechen» im Markierungseditor geht aufs Menü statt verloren (im zugeklappten `details` lässt sich nichts fokussieren); Tasten nach einer Menü-Aktion; Tooltip des Play-Knopfs deutsch gesetzt (der Beobachter übersetzt); Vollbild-Tafel `100vh - 225px` und Kurznamen im Vollbild aus; Rückgängig-Hinweis über der Leiste (`bottom: 165px`). Tests: `tests/player-leiste.test.js`.
+
+## Moderne Werkzeugleiste der Wandtafel (7.12.2026, PR 199)
+
+Wunsch Guy: Werkzeugleiste schöner und moderner; Mockup (Ideen 1 bis 3) freigegeben («Umsetzen wie vorgeschlagen»).
+
+- **Eine Zeile statt zwei:** «Als Liste»/«Als Poster» werden der Umschalter «Tafel · Liste · Poster» (`.view-seg`, `role=group`, `aria-pressed`; neuer Knopf `data-act="map-view"`). Ein Klick wählt die Ansicht, ein zweiter bleibt dort. Das Poster ist die dritte Ansicht: Karte und Liste weichen ihm, «Tafel»/«Liste» schliesst es ohne Fokussprung (`posterPart` mit `onToggle`, `closeQuiet`, `isOpen`).
+- **Zoom als Gruppe:** −, Prozentanzeige (100 % = ganze Tafel), + und «Ganze Tafel» in einer Pille (`.zoom-group`). Die Sortierung der Liste liegt in derselben Gitterzelle (`.zoom-slot`) und richtet sich nach deren Breite: nichts verschiebt sich.
+- **Nebenknöpfe ohne Rahmen:** «Tafel aufräumen» und «Weg zeigen» als Symbolknöpfe (`icon-btn`, Name für Vorleseprogramme und als Tooltip). «Neue Lektion» bleibt der einzige farbige Knopf.
+- **Schmale Fenster:** unter 900 px zweite Zeile; unter 600 px «Neue Lektion» als Plus-Knopf, Umschalter nur mit Symbolen, ohne Prozent, «Tafel aufräumen»/«Weg zeigen» im Menü «…» (`data-act="map-more"`, Escape und Wahl schliessen es).
+- Gemessen im echten Chrome: 5 Designs × 1280/820/390 × kompakt/ausführlich, Tafel → Liste → Poster → Tafel: alle Knöpfe pixelgleich, nichts über den Rand, ab 1280 px eine Zeile (43 px).
+- Unabhängiger Prüfer (Opus): 7 Befunde, alle behoben: Fokus nach einer Wahl im Menü «…» (geht in das Geöffnete, sonst auf «…»; `src/map-toolbar.js`), Sortierung beim Poster verborgen, «Lektionen löschen» schliesst das Poster, leeres Menü «…» verborgen, Kontrastmodus des Systems (Namen statt Symbole, gewählte Ansicht in Systemfarben), Finger-Ziele 44 px. Tests «Prüfer 1» bis «Prüfer 6».
 
 ## Suche auch in der Liste (7.12.2026, PR 198)
 

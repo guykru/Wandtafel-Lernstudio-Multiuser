@@ -707,15 +707,58 @@ svg.board .gone.now { transition: none; }
 @media (max-width: 600px) { .topic-bar { flex-basis: 56px; } .topiclist ul { margin-left: 6px; padding-left: 4px; } }
 @media (forced-colors: active) { .topic-bar i { background: Highlight; } .topiclist .row-delete { opacity: 1; } }
 
-/* «Als Liste» / «Als Tafel» und «Als Poster»: eigene Zeile, rechtsbündig, in Tafel und Liste am gleichen Ort (Wunsch Guy, 7.12.2026);
-   feste Mindestbreite, damit der Wechsel der Beschriftung nichts verschiebt. Abstand zwischen Eingabe und «Oder aus:» */
-.maptools .view-tools { display: flex; flex: 1 0 100%; justify-content: flex-end; flex-wrap: nowrap; gap: inherit; align-items: center; }
-.maptools [data-act="list-view"] { min-width: 8em; } /* 8 em: «Als Tafel» passt auch mit dem breiteren Innenabstand in «Klar» (Prüfung 8) */
-/* In der Liste bleibt die Suche (sie hebt passende Zeilen hervor); Zoom und «Tafel aufräumen» behalten unsichtbar und unerreichbar ihren Platz:
-   so bleibt die Zeile darunter stehen. Die Sortierung der Liste steht links in der Zeile der Ansicht-Knöpfe. */
-.maptools.list-on > .keep-space[hidden] { display: inline-block !important; visibility: hidden; }
-.maptools .view-tools > #list-sort { margin-right: auto; flex: 0 1 12em; width: 0; min-width: 0; max-width: 14em; }
-.maptools .view-tools > button { flex: 0 0 auto; }
+/* Werkzeugleiste der Wandtafel (Mockup «Werkzeugleiste», Guy 7.12.2026): eine Zeile; Ansicht als Umschalter Tafel · Liste · Poster,
+   Zoom als schmale Gruppe, «Tafel aufräumen» und «Weg zeigen» als Symbolknöpfe ohne Rahmen. «Neue Lektion» bleibt der einzige farbige Knopf.
+   In Liste und Poster behalten Zoom und «Tafel aufräumen» unsichtbar ihren Platz; die Sortierung der Liste steht im Platz des Zooms. */
+.maptools { align-items: center; }
+.maptools .tool-group { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+.maptools .view-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--board-dark); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.maptools .view-seg > button { min-height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--chalk-dim); padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 15px; box-shadow: none; }
+.maptools .view-seg > button:hover { color: var(--chalk); }
+.maptools .view-seg > [aria-pressed="true"], .maptools .view-seg > [data-act="poster"][aria-expanded="true"] { background: color-mix(in srgb, var(--chalk) 14%, transparent); color: var(--chalk); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 22%, transparent); }
+.maptools .view-seg > button::before { content: ""; display: inline-block; width: 17px; height: 17px; margin: 0; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; vertical-align: 0; }
+[data-act="map-view"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%273%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2714%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%2714%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3C%2Fsvg%3E"); } .maptools .view-seg > [data-act="poster"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%274%27%20y%3D%273%27%20width%3D%2716%27%20height%3D%2718%27%20rx%3D%272%27%2F%3E%3Cpath%20d%3D%27M8%208h8M8%2012h8M8%2016h5%27%2F%3E%3C%2Fsvg%3E"); }
+.maptools .zoom-slot { display: grid; align-items: center; } .maptools .zoom-slot > * { grid-area: 1 / 1; }
+.maptools .zoom-group { display: inline-flex; align-items: center; gap: 2px; height: 42px; padding: 0 4px; border-radius: 21px; background: var(--board-dark); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
+.maptools .zoom-group > button, .maptools .tool-group .icon-btn { width: 36px; min-width: 36px; min-height: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--chalk); box-shadow: none; display: inline-grid; place-items: center; font-size: 18px; }
+.maptools .zoom-group > .icon-btn { font-size: 0; }
+.maptools .tool-group .map-more .icon-btn { width: 42px; min-width: 42px; height: 42px; border-radius: 11px; font-size: 0; }
+.maptools .zoom-group > button:hover, .maptools .tool-group .icon-btn:hover, .maptools .zoom-group > button:focus-visible { background: color-mix(in srgb, var(--chalk) 12%, transparent); }
+.maptools .tool-group .icon-btn::before { margin: 0; width: 20px; height: 20px; }
+.maptools .zoom-pct { min-width: 3.4em; text-align: center; font-size: 13px; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+.maptools .zoom-sep { width: 1px; height: 22px; background: color-mix(in srgb, var(--line) 60%, transparent); margin: 0 3px; }
+.maptools .zoom-slot > #list-sort { width: 0; min-width: 100%; min-height: 40px; } /* die Sortierung richtet sich nach dem Zoom, nicht umgekehrt: nichts verschiebt sich */
+.maptools .map-more { display: inline-flex; align-items: center; gap: 4px; position: relative; }
+.maptools .map-more > [data-act="map-more"] { display: none; } [data-act="map-more"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%275%27%20cy%3D%2712%27%20r%3D%271.2%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%271.2%27%20fill%3D%27black%27%2F%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%2712%27%20r%3D%271.2%27%20fill%3D%27black%27%2F%3E%3C%2Fsvg%3E"); }
+.maptools .more-items { display: contents; }
+[data-act="route"].icon-btn { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%276%27%20cy%3D%2719%27%20r%3D%272%27%2F%3E%3Ccircle%20cx%3D%2718%27%20cy%3D%275%27%20r%3D%272%27%2F%3E%3Cpath%20d%3D%27M8%2019h7a3.5%203.5%200%200%200%200-7H9a3.5%203.5%200%200%201%200-7h7%27%2F%3E%3C%2Fsvg%3E"); }
+.maptools.list-on .keep-space[hidden] { display: inline-flex !important; visibility: hidden; }
+.maptools.list-on .map-more .keep-space[hidden] { display: inline-grid !important; }
+@media (max-width: 900px) { .maptools .tool-group { flex: 1 1 100%; } .maptools .zoom-slot { margin-left: auto; } }
+/* Handy: «Neue Lektion» als goldener Plus-Knopf, Ansicht nur mit Symbolen, ohne Prozentanzeige; «Tafel aufräumen» und «Weg zeigen» im Menü «…» */
+@media (max-width: 600px) {
+  .compact-head .maptools [data-act="new-lesson"] { font-size: 0; width: 44px; padding: 0; }
+  .compact-head .maptools [data-act="new-lesson"]::before { margin: 0; width: 20px; height: 20px; vertical-align: middle; }
+  .maptools .view-seg > button { font-size: 0; padding: 0 10px; gap: 0; min-height: 36px; }
+  .maptools .zoom-pct, .maptools .zoom-sep { display: none; }
+  .maptools .tool-group { gap: 6px; }
+  .maptools .map-more > [data-act="map-more"] { display: inline-grid; }
+  .maptools .more-items { display: none; }
+  .maptools .map-more.open > .more-items { display: grid; position: absolute; right: 0; top: 100%; z-index: 6; margin-top: 6px; min-width: 220px; gap: 4px; padding: 8px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+  .maptools .map-more.open > .more-items > .icon-btn { width: 100%; height: auto; min-height: 44px; border-radius: 8px; font-size: 15px; padding: 0 12px; display: flex; justify-content: flex-start; gap: 10px; }
+  .maptools.list-on .map-more .keep-space[hidden] { display: none !important; }
+  .compact-head .maptools > #map-search-msg { order: 1; } /* die Zeile der Trefferzahl (Prüfung 8) steht unter den Werkzeugen: keine leere Zeile zwischen Suche und Umschalter */
+  .compact-head .maptools > .tool-group { order: 0; }
+}
+/* Kontrastmodus des Systems: Namen statt Symbolen, die gewählte Ansicht in Systemfarben (Prüfer 4, 5) */
+@media (forced-colors: active) {
+  .maptools .view-seg > button { font-size: 14px; border: 1px solid ButtonText; } .maptools .view-seg > button::before { display: none; }
+  .maptools .view-seg > [aria-pressed="true"], .maptools .view-seg > [data-act="poster"][aria-expanded="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .maptools .tool-group .icon-btn, .maptools .zoom-group > .icon-btn, .maptools .tool-group .map-more .icon-btn, .compact-head .maptools [data-act="new-lesson"] { font-size: 14px; width: auto; min-width: 0; border-radius: 6px; padding: 0 8px; }
+  .compact-head .maptools [data-act="new-lesson"]::before { display: none; }
+}
+/* Finger: Ziele 44 px wie überall (Prüfer 7) */
+@media (pointer: coarse) { .maptools .zoom-group { height: auto; } .maptools .zoom-group > button, .maptools .tool-group .icon-btn, .maptools .tool-group .map-more .icon-btn, .maptools .view-seg > button { min-width: 44px; min-height: 44px; height: 44px; } }
 /* Gedämpfte Zeilen der Suche: Text in der gedämpften Schriftfarbe statt Deckkraft, damit er lesbar bleibt (mind. 4,5:1, Prüfung 8); nur Balken werden blass */
 #lesson-list .dim .linklike:not(:hover):not(:focus-visible), #lesson-list .dim .topic-toggle:not(:hover):not(:focus-visible) { color: var(--chalk-dim); }
 #lesson-list .dim .topic-bar { opacity: .45; }
