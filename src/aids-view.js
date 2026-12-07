@@ -70,7 +70,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     // Ein anderes Fenster kann die Fragen inzwischen erzeugt haben: vor dem ersten Aufruf frisch nachsehen.
     const refresh = async () => {
       if (!store?.ready) return;
-      try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* dann gilt der bekannte Stand */ }
+      try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; cur.tilesRefresh?.(); } catch { /* dann gilt der bekannte Stand */ }
     };
     const make = async (replace = false) => {
       if (busy || !aid("aidQuiz")) return; // nur im Modus «Lernen»
@@ -130,7 +130,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       const toBody = () => { if (lost()) body.querySelector("button:not([disabled])")?.focus?.(); };
       msg.tabIndex = -1; if (lost()) msg.focus?.();
       try {
-        if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) { show(); toBody(); } return; } }
+        if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; cur.tilesRefresh?.(); } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) { show(); toBody(); } return; } }
         const inc = await generateIncident(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
         if (!aid("aidIncident") || !allLessons().some((l) => l.id === cur.id)) return;
         await changeExtras(cur.id, (x) => setIncident(x, inc, signature(lesson)));

@@ -983,4 +983,6 @@ Entscheid Guy (7.12.2026): «Ja mitbauen», der Stand je Übung aus dem Mockup �
 - «Empfohlen»: die erste sichtbare Übung, die noch nie gemacht wurde; sind alle gemacht, die am längsten nicht mehr gemachte (ab 3 Tagen).
 - Sicherung und Abgleich: die Ergebnisse gehen mit; beim Einlesen gilt je Übung das jüngere Ergebnis.
 
+Prüfer-Befunde behoben: Selbsttest im Modus Entdecken speichert nichts; der Reiter «Üben» liest den Stand frisch (anderes Gerät); Zeitpunkte in der Zukunft oder vor 2020 fallen beim Einlesen weg; «Empfohlen» rechnet in Kalendertagen wie der Text.
+
 Tests: `tests/uebungs-ergebnisse.test.js`, `tests/sicherheit.test.js` (Einlesen nur bekannter Übungen und Zahlen). Darstellung in Chrome bei 1280 und 390 px in allen fünf Designs geprüft.

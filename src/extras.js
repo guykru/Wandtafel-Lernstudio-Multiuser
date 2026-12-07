@@ -84,8 +84,8 @@ function cleanTiles(raw) {
   if (!isObj(raw)) return null;
   const out = {};
   for (const id of TILE_IDS) {
-    const v = raw[id], at = isObj(v) ? isoOf(v.at) : "";
-    if (!at) continue;
+    const v = raw[id], at = isObj(v) ? isoOf(v.at) : "", t = Date.parse(at);
+    if (!at || t < Date.UTC(2020, 0, 1) || t > Date.now() + 86400000) continue; // falsche Uhr oder präparierte Sicherung: ein Datum in der Zukunft schlüge jedes echte Ergebnis
     const scored = Number.isInteger(v.total) && v.total > 0 && v.total <= 100 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total;
     out[id] = { at, ...(scored ? { hits: v.hits, total: v.total } : {}) };
   }

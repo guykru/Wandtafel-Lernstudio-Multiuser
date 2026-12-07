@@ -15,10 +15,11 @@ export const TILE_TEXT = {
 const GROUPS = [["Wissen prüfen", ["selftest", "mc", "explain"]], ["An der Tafel", ["rebuild", "explain-board"]], ["Praxis", ["trouble", "incident"]]];
 
 // Wann zuletzt: «heute», «gestern», «vor 3 Tagen», ab zwei Wochen das Datum (Kalendertage, Ortszeit).
+const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+const daysAgo = (iso, now) => Math.round((day(now) - day(new Date(iso))) / 86400000);
 export function whenText(iso, now) {
   const t = new Date(iso); if (!Number.isFinite(t.getTime())) return "";
-  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const n = Math.round((day(now) - day(t)) / 86400000);
+  const n = daysAgo(iso, now);
   return n <= 0 ? "heute" : n === 1 ? "gestern" : n < 14 ? `vor ${n} Tagen` : `${t.getDate()}.${t.getMonth() + 1}.${t.getFullYear()}`;
 }
 // Stand einer Kachel: «3 von 4 · gestern», «gemacht · heute» oder «neu».
@@ -28,7 +29,7 @@ export function recommended(ids, results, now) {
   const fresh = ids.find((id) => !results?.[id]);
   if (fresh) return fresh;
   const old = [...ids].sort((a, b) => results[a].at.localeCompare(results[b].at))[0];
-  return old && now.getTime() - Date.parse(results[old].at) >= 3 * 86400000 ? old : null;
+  return old && daysAgo(results[old].at, now) >= 3 ? old : null; // Kalendertage wie der Text («vor 3 Tagen»)
 }
 // Ergebnis speichern (mit also: weitere Änderung im selben Speichern) und die Kacheln nachführen. Nicht für eine inzwischen gelöschte Lektion.
 export function keepTile(ctx, cur, id, data = {}, also = (x) => x) {

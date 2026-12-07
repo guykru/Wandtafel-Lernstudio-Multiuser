@@ -101,3 +101,41 @@ test("Englisch und Darstellung: Stand übersetzt, grün, «Empfohlen» als Abzei
   assert.match(part, /\.tile-state\.rec:not\(\.done\) \{[^}]*border: 1px solid var\(--accent\)/);
   assert.doesNotMatch(part, /transition|animation/);
 });
+
+// ---------- Befunde der unabhängigen Prüfung ----------
+test("Prüfung: Zeitpunkte in der Zukunft oder vor 2020 fallen beim Einlesen weg", () => {
+  const t = cleanExtras({ tiles: { mc: { at: "2999-01-01T00:00:00Z", hits: 1, total: 2 }, trouble: { at: "2001-01-01T00:00:00Z" }, explain: { at: NOW.toISOString() } } }).tiles;
+  assert.deepEqual(Object.keys(t), ["explain"]);
+});
+test("Prüfung: «Empfohlen» rechnet in Kalendertagen wie der Text", () => {
+  const now = new Date(2026, 11, 7, 8), at = new Date(2026, 11, 4, 20).toISOString(); // «vor 3 Tagen», aber erst 60 Stunden
+  assert.equal(whenText(at, now), "vor 3 Tagen");
+  assert.equal(recommended(["mc"], { mc: { at } }, now), "mc");
+});
+async function learnLesson(purpose = "learn") {
+  const db = fakeDb();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", practice: { pitfalls: [{ symptom: "Profil lädt nicht", cause: "Rechte fehlen", fix: "Rechte setzen" }] } });
+  db.data.set("settings/main", { purpose, autoPlay: false, voice: "off" });
+  const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait });
+  const $ = (s) => win.document.querySelector(s);
+  await waitFor(() => $('svg.map [data-id="l1"]'));
+  $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => $("#selftest .tile-state"));
+  return { db, win, $ };
+}
+test("Prüfung: Selbsttest im Modus Entdecken speichert nichts (ein Lernergebnis bleibt)", async () => {
+  const { db, win, $ } = await learnLesson("explore");
+  db.data.set("extras/l1", { lessonId: "l1", tiles: { selftest: { at: NOW.toISOString(), hits: 3, total: 3 } } });
+  const box = $("#selftest"); box.open = true; box.dispatchEvent(new win.Event("toggle"));
+  for (let k = 0; k < 3; k++) { await waitFor(() => $('[data-act="selftest-show"]') || $(".selftest-done")); if ($(".selftest-done")) break; $('[data-act="selftest-show"]').click(); $('[data-act="selftest-next"]').click(); }
+  await waitFor(() => $(".selftest-done")); await tick(40);
+  assert.deepEqual(db.data.get("extras/l1").tiles.selftest, { at: NOW.toISOString(), hits: 3, total: 3 });
+});
+test("Prüfung: Reiter «Üben» liest den Stand frisch (anderes Gerät) und führt die Kacheln nach", async () => {
+  const { db, $ } = await learnLesson();
+  assert.equal($("#trouble .tile-state").textContent, "neu");
+  db.data.set("extras/l1", { lessonId: "l1", tiles: { trouble: { at: NOW.toISOString() } } });
+  $("#tab-test").click();
+  await waitFor(() => $("#trouble .tile-state").textContent === "gemacht · heute");
+});

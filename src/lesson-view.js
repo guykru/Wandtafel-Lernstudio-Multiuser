@@ -227,7 +227,9 @@ export function showLesson(ctx) {
   // Lernhilfen (nur Modus «Lernen»): mit ihnen heisst der Reiter «Üben» und zeigt mehrere aufklappbare Bereiche.
   const aids = aidsPart(ctx, cur, saved, { goStep: (i) => toStep(toDraft(i)) });
   const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", "Üben"]],
-    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aidCount) selfBox.open = true; } });
+    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aidCount) selfBox.open = true; if (id === "test") freshTiles(); } });
+  // Stand der Übungen frisch lesen (anderes Fenster oder Gerät), dann die Kacheln nachführen
+  const freshTiles = () => { if (store?.ready) Promise.resolve(store.getExtras(cur.id)).then((x) => { if (!onLesson(cur)) return; state.extras = { ...state.extras, [cur.id]: x }; cur.tilesRefresh?.(); }, () => {}); };
   const zoom = zoomPart(ctx, cur, lesson, { svg, say, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, ok: () => !growth.building() && !editing(), show: (b, from) => previewBranch(ctx, from, b), topicOf }), play = playPart(ctx, cur, lesson, { say, opened: () => { showTabs(player.state().index); tabs.pick("demo", { focus: true }); } }), where = wherePart(ctx, cur, lesson, { goStep: (i) => toStep(i) }); // Hineinzoomen, Spielwiese, «Wo bin ich?»
   let aidCount = 0;
   const showTabs = (i) => {
