@@ -3,7 +3,7 @@
 Stand: 7.12.2026 (zuletzt: Karteikarten und Einstellungen im modernen Stil, PR 213 und PR 214). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 
-## README und Bilder nach PR 212 bis 214 (7.12.2026, PR NN)
+## README und Bilder nach PR 212 bis 214 (7.12.2026, PR 215)
 
 Alle README-Bilder neu erzeugt (Player-Leiste, Karteikarten, Einstellungen), neues Bild `karteikarten-lernen.png` (Modus Lernen). Einstellungen jetzt als Bild der Fensterhöhe statt der ganzen Seite. Texte zu Karteikarten und Einstellungen angepasst. Kein Code der App geändert.
 
