@@ -14,3 +14,9 @@ test("c-5: übliche Produkt-, Modul- und Dateinamen bleiben erlaubt", () => {
     "web.config", "appsettings.json", "frxtray.exe", "Profile.vhdx", "Azure Virtual Desktop", "FSLogix Profile Container", "TCP/IP", "z. B. Citrix", "Citrix DaaS (2026)"])
     assert.equal(termProblem(t), "", t);
 });
+test("Nachprüfung 8 (n-1): übliche Dateinamen bleiben erlaubt, Domänen mit «.dev» weiter nicht", () => {
+  for (const t of ["README.md", "install.sh", "CHANGELOG.md", "deploy.sh", "main.py", "app.py", "setup.py", "Program.cs", "Startup.cs", "Global.asax", "go.mod", "yarn.lock", "main.tf", "main.bicep",
+    "build.gradle", "nginx.service", "docker.sock", "id_rsa.pub", "logon.vbs", "script.vbs", "hosts.allow", "Dockerfile.dev", "profile.ps1", "Module.psm1", "vSphere.Client"])
+    assert.equal(termProblem(t), "", t);
+  for (const t of ["kunde.dev", "portal.dev", "dc01.Kunde.dev", "Kunde.shop"]) assert.notEqual(termProblem(t), "", t);
+});

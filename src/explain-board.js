@@ -66,7 +66,7 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
   mic.hidden = !dictation?.available;
   let owner = 0; const mineNow = () => owner !== 0 && owner === take; // das Diktat schreibt gerade in dieses Feld
   const restart = () => { if (mineNow()) dictation?.fresh?.(); }; // Feld geleert: das Diktat beginnt von vorn, statt den alten Text wieder davorzusetzen (Prüfung 8, d-4)
-  busy(() => input.isConnected && (!!input.value.trim() || checking > 0 || (mineNow() && !!dictation?.active)));
+  busy((open) => input.isConnected && (checking > 0 || (mineNow() && !!dictation?.active) || (open && !done && !!input.value.trim()))); // Text zählt nur offen und vor «Fertig» (Nachprüfung 8)
   mic.addEventListener("click", () => {
     if (dictation.listening && mineNow()) { dictation.stop(); return; } // hört ein anderes Ziel zu (Sprachbefehle, Fragefeld), übernimmt dieses Feld (Nachprüfung 6)
     // Das Diktat schreibt in dieses Feld, bis ein anderes Mikrofon es wieder für sich nimmt.

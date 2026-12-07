@@ -222,7 +222,7 @@ export function createMapView(ctx) {
     const foldOf = (ul) => ul.parentElement?.querySelector(':scope > .topic-row > [data-act="topic-toggle"]');
     const unfold = (ul, on) => {
       const t = foldOf(ul); ul.hidden = !on; if (on) ul.setAttribute("data-found", ""); else ul.removeAttribute("data-found");
-      if (t) { t.setAttribute("aria-expanded", on ? "true" : "false"); t.setAttribute("aria-label", (t.getAttribute("aria-label") ?? "").replace(on ? /zeigen$/ : /verbergen$/, on ? "verbergen" : "zeigen")); t.textContent = on ? "▾" : "▸"; }
+      if (t) { t.setAttribute("aria-expanded", on ? "true" : "false"); t.setAttribute("aria-label", `${t.getAttribute("data-what") ?? "Unterthemen"} ${on ? "verbergen" : "zeigen"}`); /* aus dem deutschen Grundtext, die Übersetzung folgt (Nachprüfung 8) */ t.textContent = on ? "▾" : "▸"; }
     };
     const applySearch = (scroll) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
       const q = search.value.trim().toLowerCase();

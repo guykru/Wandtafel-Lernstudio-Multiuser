@@ -28,11 +28,15 @@ const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Alle gesperrten Domains samt Propaganda-Liste und eigener Liste «Nie verwenden»: auch ihre Kopien (Bindestrich-Form, EZproxy, Lesedienst) zählen nicht (Prüfer, 6.12.2026).
 // Die eigene Liste kann sich ändern: die Muster entstehen neu, sobald sie anders ist.
 let known = null;
+// Pfad eines Lesedienstes oder Archivs: feste Listen auch vor «.Endung», eigene Sperre nicht («news.com» sperrt nicht «news.com.au/…»; Nachprüfung 8)
+const mentionIn = (fixed, own) => { const f = new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${fixed.map(esc).join("|")})(?=$|[^a-z0-9-])`, "i"),
+  o = own.length ? new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${own.map(esc).join("|")})(?=$|[^a-z0-9.-]|\\.(?![a-z0-9]))`, "i") : null;
+  return { test: (t) => f.test(t) || !!o?.test(t) }; };
 const every = () => { const own = ownLists().block, key = own.join(" "); if (known?.key === key) return known;
   const fixed = [...BLOCKED_ALL, ...PROPAGANDA], all = [...fixed, ...own], alt = all.map(esc).join("|"), before = (list, ahead) => new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${list.map(esc).join("|")})(?=${ahead})`, "i");
   // Eigene Sperre vor nur einem weiteren Namensteil ist eine andere Seite («news.com» sperrt nicht «news.com.au»): erst ab zwei Teilen gilt sie als Kopie (EZproxy). Die festen Listen bleiben streng (Prüfung 8).
   const fixedOwn = before(fixed, "\\.[a-z0-9]"), mineOwn = own.length ? before(own, "\\.[a-z0-9-]+\\.[a-z0-9]") : null;
-  return (known = { key, all, mention: new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${alt})(?=$|[^a-z0-9-])`, "i"), mentionOwn: { test: (t) => fixedOwn.test(t) || !!mineOwn?.test(t) } }); };
+  return (known = { key, all, mention: mentionIn(fixed, own), mentionOwn: { test: (t) => fixedOwn.test(t) || !!mineOwn?.test(t) } }); };
 // Im eigenen Hostnamen zählt nur eine gesperrte Domain vor einer fremden (en.wikipedia.org.ezproxy…); die eigene Domain prüft blockedHost
 // (mentionOwn in every())
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
@@ -320,13 +324,15 @@ const HOST_END = "gmbh|ag|local|lan|intern|internal|corp|home|ch|swiss|zuerich|d
 // Seit Prüfung 8 umgekehrt: jedes «name.endung» gilt als Rechner- oder Domänenname, was immer die Endung ist (kunde.dev, Server01.firma, SRV01.KUNDE).
 // Erlaubt bleiben Dateiendungen, die keine Domain-Endung sind (Node.js, web.config), und Namen in Wortform wie «Az.Accounts» oder «System.Net.Http»
 // (jeder Teil beginnt gross, keiner mischt Buchstaben mit Ziffern oder Bindestrich).
-const FILE_END = /^(?:js|ts|jsx|tsx|mjs|json|yaml|yml|xml|config|conf|ini|exe|dll|msi|msix|bat|cmd|php|html|htm|css|txt|log|csv|pdf|docx|xlsx|pptx|vhd|vhdx|iso|sys|reg|admx|adml|lnk|toml|sql|pem|cer|crt|pfx|ica|rdp|cpp|java)$/;
+const FILE_END = /^(?:js|ts|jsx|tsx|mjs|json|yaml|yml|xml|config|conf|ini|exe|dll|msi|msix|bat|cmd|php|html|htm|css|txt|log|csv|pdf|docx|xlsx|pptx|vhd|vhdx|iso|sys|reg|admx|adml|lnk|toml|sql|pem|cer|crt|pfx|ica|rdp|cpp|java|md|sh|py|ps1|psm1|psd1|cs|vbs|rb|go|rs|tf|bicep|lock|mod|gradle|service|sock|pub|asax|allow|deny)$/;
+// «.dev» ist auch eine Domain-Endung: nur nach Dateinamen wie «Dockerfile.dev» erlaubt (Nachprüfung 8). Gegenseite: «kunde.sh», «kunde.md» usw. gehen durch (seltene Domain-Endungen, Dateinamen gehen vor).
+const DEV_FILE = /^(?:dockerfile|containerfile|env|\.env|compose|docker-compose|appsettings)$/i;
 function hostLike(s) {
   for (const m of s.matchAll(/(?:^|[^\p{L}\d.-])((?:[\p{L}\d-]+\.)+)(\p{L}{2,24})(?![\p{L}\d-])/gu)) {
     const end = m[2], parts = m[1].split(".").filter(Boolean);
-    if (end === end.toLowerCase()) { if (!FILE_END.test(end)) return true; continue; }
+    if (end === end.toLowerCase()) { if (!FILE_END.test(end) && !(end === "dev" && parts.length === 1 && DEV_FILE.test(parts[0]))) return true; continue; }
     if (end === end.toUpperCase()) return true;
-    if (parts.some((p) => /-/.test(p) || (/\d/.test(p) && /\p{L}/u.test(p)) || !/^\p{Lu}/u.test(p))) return true;
+    if (parts.some((p) => /-/.test(p) || (/\d/.test(p) && /\p{L}/u.test(p)) || !/^\p{Lu}|^\p{Ll}\p{Lu}/u.test(p))) /* «vSphere.Client», «iPad.Os» (Nachprüfung 8) */ return true;
   }
   return false;
 }

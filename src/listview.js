@@ -64,7 +64,7 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
     if (sub) {
       const toggle = el("button", undefined, { type: "button", class: "topic-toggle", "data-act": "topic-toggle", "data-id": `toggle:${l.id}`, id: uid() });
       toggle.setAttribute("aria-labelledby", `${toggle.id} ${title.id}`); // «Unterthemen verbergen» + Titel: so ist klar, zu welchem Thema der Knopf gehört
-      const what = node.children.length ? "Unterthemen" : "Verweise";
+      const what = node.children.length ? "Unterthemen" : "Verweise"; toggle.setAttribute("data-what", what); // Grundtext für die Suche in map-view.js (Nachprüfung 8)
       const set = () => { const shut = closed.has(l.id); sub.hidden = shut; toggle.setAttribute("aria-expanded", shut ? "false" : "true"); toggle.setAttribute("aria-label", `${what} ${shut ? "zeigen" : "verbergen"}`); toggle.textContent = shut ? "▸" : "▾"; };
       toggle.addEventListener("click", () => { if (closed.has(l.id)) closed.delete(l.id); else closed.add(l.id); set(); });
       set(); row.appendChild(toggle);

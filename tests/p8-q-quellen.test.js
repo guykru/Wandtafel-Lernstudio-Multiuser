@@ -123,3 +123,10 @@ test("b-4: weitere Kurzlink-Dienste; ähnliche Namen bleiben erlaubt", () => {
   for (const u of ["https://t.ly/a", "https://shorturl.at/a", "https://rebrand.ly/a", "https://j.mp/a", "https://www.bit.ly/a"]) assert.equal(isProof({ url: u }), false, u);
   for (const u of ["https://microsoft.co/a", "https://habit.ly/a"]) assert.equal(isProof({ url: u }), true, u);
 });
+test("Nachprüfung 8 (n-4): eigene Sperre «news.com» lässt Kopien von «news.com.au» frei, Kopien von «news.com» bleiben gesperrt", () => {
+  reset(); setOwnLists({ blockHosts: "news.com" });
+  for (const u of ["https://web.archive.org/web/2020/https://news.com.au/x", "https://r.jina.ai/https://news.com.au/x", "https://news.com.au/tech"]) assert.equal(blockedSource(u), false, u);
+  for (const u of ["https://web.archive.org/web/2020/https://news.com/x", "https://r.jina.ai/https://news.com/x", "https://web.archive.org/web/2020/news.com.", "https://news.com.ezproxy.uni.ch/x"]) assert.equal(blockedSource(u), true, u);
+  assert.equal(blockedSource("https://web.archive.org/web/2020/https://en.wikipedia.org.au/x"), true, "feste Listen bleiben streng");
+  reset();
+});
