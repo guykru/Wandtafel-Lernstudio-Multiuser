@@ -77,7 +77,7 @@ Wunsch Guy: die Steuerung der Lektion «analog der Werkzeugleiste» modernisiere
 
 Unabhängiger Prüfer (Opus): 3 Befunde mittel, 3 klein, alle behoben: Fokus beim Schmalwerden und nach «Abbrechen» im Markierungseditor geht aufs Menü statt verloren (im zugeklappten `details` lässt sich nichts fokussieren); Tasten nach einer Menü-Aktion; Tooltip des Play-Knopfs deutsch gesetzt (der Beobachter übersetzt); Vollbild-Tafel `100vh - 225px` und Kurznamen im Vollbild aus; Rückgängig-Hinweis über der Leiste (`bottom: 165px`). Tests: `tests/player-leiste.test.js`.
 
-## Moderne Werkzeugleiste der Wandtafel (7.12.2026, PR werkzeugleiste-modern)
+## Moderne Werkzeugleiste der Wandtafel (7.12.2026, PR 199)
 
 Wunsch Guy: Werkzeugleiste schöner und moderner; Mockup (Ideen 1 bis 3) freigegeben («Umsetzen wie vorgeschlagen»).
 
