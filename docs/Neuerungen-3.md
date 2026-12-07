@@ -735,7 +735,7 @@ Auftrag Guy: die App mit Fable 5.2 auf gängige Sicherheitslücken prüfen. Drei
 
 Neu: `docs/Sicherheit.md` (Bedrohungsbild, Checkliste nach OWASP, bewusst Offenes) und `tests/sicherheit.test.js` (15 Tests; eine Sperre über ganz `src/` gegen `innerHTML`, `eval`, Selektoren aus Daten, Fenster ohne `noopener`). Regel in CLAUDE.md: Sicherheitsfragen entscheidet Claude selbst (Entscheid Guy, 6.12.2026).
 
-Keine neue Bedienung, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-sicherheit.md` in den Projektdateien.
+Keine neue Bedienung, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-sicherheit.md` in den Projektdateien. Veröffentlicht am 6.12.2026, Version `1796595629-fe10`; der Task hat den neuen Text.
 
 ## Neue Lektionen: schnell oder gründlich (6.12.2026, PR 193)
 
@@ -746,7 +746,7 @@ Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich
 - Bilder, eigener Text, PDF, Tipps und Begriffe entstehen wie bisher. Rückfrage bei schon vorhandenem Thema gilt auch hier.
 - Einstellung `newLessons` (`quick` / `thorough`), beim Einlesen einer Sicherung geprüft. Task-Text unverändert.
 
-Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft.
+Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft. Veröffentlicht am 6.12.2026, Version `1796595814-e536`.
 
 ## Siebte unabhängige Prüfung vom 7.12.2026: Befunde behoben (7.12.2026, PR 194)
 
@@ -788,3 +788,5 @@ Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröff
 **Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
 
 Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
+
+Veröffentlicht am 7.12.2026, Version `1796602008-3cbb`.
