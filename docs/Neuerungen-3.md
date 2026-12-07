@@ -3,7 +3,7 @@
 Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 
-## README und Bilder nachgeführt (7.12.2026, PR README2)
+## README und Bilder nachgeführt (7.12.2026, PR 206)
 
 Wunsch Guy: README und Bilder an die Neuerungen vom 7.12.2026 anpassen. Alle 23 Bilder in `docs/bilder/` neu erzeugt (Werkzeugleiste mit Umschalter Tafel · Liste · Poster, Player-Leiste, Erklärung als Lesespalte, Einstellung «Neue Lektion zu einem Thema»); das Bild der Lektion zeigt jetzt auch Reiter und Lesespalte. Texte im README zu Werkzeugleiste, Liste, Poster, Player-Leiste, Menü ⋯, Reitern und Handy angepasst; der Zeitregler (PR 202 entfernt) ist raus. Kein Code der App geändert.
 
