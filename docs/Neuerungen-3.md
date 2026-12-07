@@ -959,3 +959,15 @@ Entscheid Guy (7.12.2026): Die Designs übernehmen Aufbau und Anordnung der Krei
 - Prüfer-Befunde behoben: Halos der Beschriftungen im Vollbild und auf Mini-Tafeln in der richtigen Flächenfarbe.
 
 Tests: `tests/design-klar.test.js` (erweitert). Suite 2818 grün, Lint sauber.
+
+## PR 215: Fünf weitere Teile im modernen Stil (7.12.2026)
+
+Entscheid Guy (7.12.2026): «Alle 5 Punkte umsetzen» (Mockups `mockups/weitere-teile/` in den Projektdateien), in allen fünf Designs.
+
+1. **Kopfzeile auf dem Handy (bis 600 px):** schmale Zeile mit «Lernstudio», Entdecken/Lernen und Menü «…» (Anleitung, Ganzer Bildschirm). Die Reiter Wandtafel, Ausprobieren, Karteikarten, Einstellungen stehen als Leiste am unteren Rand, Karteikarten mit Zahl der fälligen Karten. Player-Leiste und «Rückgängig» rücken darüber.
+2. **Kopf der Lektion:** links «Thema · Lektion k von n» (nur bei mehreren Lektionen) und Titel, rechts «Wo bin ich?» und «Gründlich recherchieren». Darunter eine ruhige Angaben-Zeile (Stand, Schritte, Gründe, Abzeichen) und eine Reiterzeile Inhalt · Quellen · In der Praxis. Im Vollbild fehlt die Angaben-Zeile.
+3. **Reiter «Üben» als Kacheln** in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Beschreibung, Dauer und ob Claude gerufen wird. Ein Klick öffnet die Übung in voller Breite, «Alle Übungen» führt zurück (Fokus auf die Kachel). Auf dem Handy eine Liste.
+4. **Quellen als Zeilen:** Name, Etiketten (Art, «deine Vertrauensliste»), Datum; je Schritt ein farbiger Strich für die Abdeckung. Ausgeschlossene Quellen als eigener Block. Auf dem Handy einspaltig.
+5. **Unter der Wandtafel:** Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; Lernpfade, Letzte 7 Tage, Für später gemerkt (Chips mit ×, Hinweis) und Tipps als Karten im Raster (schmal eine Spalte), «Neue Tipps» als Symbol.
+
+Tests: `tests/weitere-teile.test.js`; angepasst an den neuen Kopf: check, lesson-head, kopf-abzeichen, app, ui-app, pruefung10b/c, verify-app, verify-en. Darstellung in Chrome bei 1280 und 390 px in Kreide, Schiefer, fleXunite, Dunkel und Hell geprüft.
