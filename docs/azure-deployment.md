@@ -11,6 +11,7 @@ Alles in Azure entsteht aus `deploy/main.bicep`, von null auf. Drei Skripte füh
 | `modules/hub.bicep` | Subscription und Ressourcengruppe des Hubs | Peering `to-<prefix>-vnet` im Hub-VNet, Regelsammlungsgruppe `Wandtafel-AKS` in der Firewall-Policy |
 | `modules/platform.bicep` | Ressourcengruppe der Plattform | AKS `<prefix>-aks`, Registry, Storage, Key Vault, Speech, Private Endpoints und privatelink-Zonen, Identitäten mit Rollen, Log Analytics für das Audit-Log, private Zone (Standard `wandtafel.internal`) mit `portal` und `app` |
 | `modules/client-route.bicep` | Route-Tabellen der Client-Subnetze | Route `to-<prefix>-vnet` (Spoke-Bereich → Firewall) |
+| `modules/node-rg-roles.bicep` | Knoten-Ressourcengruppe des Clusters | Cost Management Reader für das Gateway (Kosten in der Verwaltung) |
 
 Namen mit Suffix werden aus Subscription und Ressourcengruppe abgeleitet, zum Beispiel Registry `wt<suffix>`, Storage `wtst<suffix>`, Key Vault `wt-kv-<suffix>` und Speech `wt-speech-<suffix>`. Die Knoten liegen in der Ressourcengruppe `<ressourcengruppe>-aks-nodes`.
 
@@ -112,6 +113,7 @@ Legt an oder aktualisiert:
 - die Sicherheitsgruppe «Wandtafel Pilot» (die ausführende Person wird Mitglied),
 - die App-Registrierung «Wandtafel Platform (pilot)» mit Redirect-URI `https://portal.<zone>/auth/callback`, ohne Client-Geheimnis,
 - die Federated Credential `wandtafel-gateway` für den Aussteller des Clusters und den Service Account `system:serviceaccount:wandtafel:gateway`,
+- die App-Rollen `Wandtafel.User` (für die Gruppe) und `Wandtafel.Admin` (Verwaltung im Portal) – die ausführende Person und alle unter `-Admins` bekommen die Admin-Rolle,
 - den Service Principal mit «Zuweisung erforderlich», zugewiesen an die Gruppe,
 - die Admin-Zustimmung für `openid profile email`, damit Gäste nicht gefragt werden.
 
@@ -153,7 +155,7 @@ Mitglieder des Tenants oder eingeladene Gäste in die Gruppe «Wandtafel Pilot»
 
 ### 11. Öffnen
 
-Auf einer Client-VM `https://portal.<zone>/` öffnen, anmelden, Anbieter verbinden, Modelle wählen, «Open Wandtafel». Ohne Client-VM: `.\deploy\tunnel.ps1` (siehe [betrieb.md](betrieb.md#zugang-vom-pc-ohne-client-vm)).
+Auf einer Client-VM `https://portal.<zone>/` öffnen, anmelden, Anbieter verbinden, Modelle wählen, «Wandtafel öffnen». Ohne Client-VM: `.\deploy\tunnel.ps1` (siehe [betrieb.md](betrieb.md#zugang-vom-pc-ohne-client-vm)).
 
 ## Aktualisieren
 

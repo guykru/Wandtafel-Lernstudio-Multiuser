@@ -58,7 +58,7 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 | Skript | Parameter | Wirkung |
 |---|---|---|
 | `infra.ps1` | `login`, `whatif`, `deploy`, `start`, `stop`, `status` | Azure-Anmeldung mit MFA und Infrastruktur |
-| `entra.ps1` | `-PortalHost` (Standard `portal.<zone>`), `-ServiceAccount` (Standard `system:serviceaccount:wandtafel:gateway`) | Gruppe, App-Registrierung, Federated Credential, Service Principal, Zustimmung |
+| `entra.ps1` | `-PortalHost` (Standard `portal.<zone>`), `-ServiceAccount` (Standard `system:serviceaccount:wandtafel:gateway`), `-Admins` (UPNs, Mailadressen oder Object-IDs) | Gruppe, App-Registrierung mit App-Rollen, Federated Credential, Service Principal, Zustimmung, Admin-Rolle für die ausführende Person und `-Admins` |
 | `deploy.ps1` | `-PortalHost`, `-AppHost` (Standard `portal.<zone>`, `app.<zone>`), `-AppDir` (Standard `..\wandtafel`), `-IdleMinutes` (30), `-MaxUsers` (8), `-SkipBuild`, `-NewCertificate` | Image bauen, Kubernetes-Objekte anwenden, TLS |
 | `tunnel.ps1` | `-NoBrowser`, `-LocalPort` (443) | Tunnel zum Gateway und Edge-Fenster |
 | `common.ps1` | – | wird von allen eingebunden: Umgebung laden, eigenes CLI-Profil, `Get-PlatformOutputs`, `Connect-PlatformCluster` |
@@ -86,7 +86,7 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 | `WT_DATA_DIR` | `%LOCALAPPDATA%\wandtafel-host` | Datenordner |
 | `WT_APP_DIR` | `..\wandtafel` | Fork, der ausgeliefert wird |
 | `WT_PORT` / `WT_APP_PORT` | `8787` / `8788` | Ports von Portal und App |
-| `GITHUB_CLIENT_ID` | – | Client-ID einer GitHub-OAuth-App mit Device Flow; schaltet «Sign in with GitHub» ein |
+| `GITHUB_CLIENT_ID` | – | Client-ID einer GitHub-OAuth-App mit Device Flow; schaltet «Mit GitHub anmelden» ein |
 | `ANTHROPIC_BASE_URL` | `https://api.anthropic.com` | Endpunkt von Anthropic |
 | `WT_SPEECH_REGION`, `WT_SPEECH_KEY` | – | Speech mit Schlüssel (sonst `platform.json`) |
 
@@ -111,6 +111,10 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 | `WT_TLS_DIR` | `/tls` | `tls.crt`, `tls.key`; fehlen sie, läuft das Gateway mit HTTP |
 | `WT_CACHE_DIR` | `/cache/tts` | Stimmen-Cache |
 | `WT_APP_DIR` | `/app/wandtafel` | Dateien der Wandtafel im Image |
+| `WT_VERSION` | – | Image-Tag, angezeigt in der Verwaltung |
+| `WT_COST_SCOPES` | – | Ressourcengruppen für die Kosten (Komma-getrennt, `/subscriptions/<id>/resourceGroups/<name>`); leer: keine Kosten in der Verwaltung |
+| `WT_BUDGET_AMOUNT` | – | Monatsbudget, angezeigt mit der Hochrechnung |
+| `WT_ADMIN_ROLE` | `Wandtafel.Admin` | App-Rolle, die die Verwaltung öffnet |
 | `PORT` | `8443` | Port |
 | `ANTHROPIC_BASE_URL` | `https://api.anthropic.com` | für die Prüfung beim Verbinden |
 

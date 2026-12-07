@@ -10,8 +10,9 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 | Netz | Nur intern erreichbar (interner Load Balancer, private DNS-Zone); kein öffentlicher Ausgang ausser über die Hub-Firewall mit FQDN-Liste; NSGs je Subnetz; Key Vault und Storage nur über Private Endpoints, öffentlicher Zugang aus |
 | Cluster | Entra-Anmeldung mit Azure RBAC, lokale Konten aus; Audit-Log (`kube-audit-admin`); Pod Security Standard `restricted` in beiden Namespaces; NetworkPolicies (Cilium) |
 | Container je Person | eigene VM (Kata), eigene Disk, Nutzer 10001, Root-Dateisystem nur lesbar, alle Capabilities entfernt, Seccomp `RuntimeDefault`, kein Service-Account-Token, CPU-, Speicher- und Disk-Grenzen; nur vom Gateway erreichbar, nie zu privaten Adressen oder zum Metadatendienst |
-| Gateway | Rechte im Cluster nur für Pods und PVCs in `wandtafel-users` (kein `exec`, keine Secrets); Azure-Zugriff über Workload Identity mit genau drei Rollen |
+| Gateway | Rechte im Cluster nur für Pods und PVCs in `wandtafel-users` (kein `exec`, keine Secrets) sowie lesend für Quota, Knoten und Messwerte (kein Node-Proxy); Azure-Zugriff über Workload Identity mit genau vier Rollen |
 | Anwendung | getrennte Hostnamen, strenge Cookies, CSRF-Schutz, Host-Prüfung, strenge CSP, Einmal-Tickets, Grenzen je Person |
+| Verwaltung | nur mit App-Rolle `Wandtafel.Admin` (aus dem ID-Token, an die Portal-Sitzung gebunden); nur lesend; enthält keine Schlüssel und keine Container-Tokens |
 
 ## Geheimnisse
 
@@ -31,6 +32,7 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 - `returnTo` nimmt nur lokale Pfade an (beginnt mit `/`, nicht mit `//`).
 - Die App bekommt ihre Sitzung über ein Ticket, das einmal und nur 60 Sekunden gilt. Das Portal-Cookie öffnet die App-API nicht.
 - Sitzungen gelten 12 Stunden. «Abmelden» beendet alle Sitzungen der Person, auch in der App.
+- Die Admin-Rolle wird beim Anmelden aus dem Claim `roles` gelesen und gilt für diese Portal-Sitzung. Eine App-Sitzung öffnet die Verwaltung nie, und der App-Host kennt ihre Pfade nicht.
 
 ## Web
 
@@ -48,7 +50,7 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 ## Daten
 
 - Die Datenbank kennt nur die Kennung, die der Server aus der Anmeldung ableitet. Der Browser wählt nie die Partition.
-- «Delete my data» löscht Container, Disk, Profil, alle Schlüssel und alle Sitzungen der Person.
+- «Meine Daten löschen» löscht Container, Disk, Profil, alle Schlüssel und alle Sitzungen der Person.
 - Logs enthalten Kennungen, keine Namen, Mailadressen, Prompts oder Antworten.
 
 ## Bekannte Grenzen
@@ -57,7 +59,7 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 |---|---|
 | Selbstsigniertes Zertifikat | genügt im privaten Pilot; für einen öffentlichen Zugang ein vertrauenswürdiges Zertifikat oder TLS am Frontend |
 | Sitzungen im Speicher eines einzelnen Gateways | Neustart meldet alle ab; für mehrere Gateways bräuchte es einen gemeinsamen Speicher |
-| Entfernen aus der Gruppe wirkt erst beim nächsten Anmelden | Sitzungen gelten bis 12 Stunden; sofort nur durch Neustart des Gateways |
+| Entfernen aus der Gruppe wirkt erst beim nächsten Anmelden | Sitzungen gelten bis 12 Stunden; sofort nur durch Neustart des Gateways. Gleiches gilt für das Entziehen der Admin-Rolle |
 | Öffentlicher Endpunkt des API-Servers | geschützt durch Entra und Azure RBAC; zusätzlich möglich: autorisierte IP-Bereiche oder privater Cluster |
 | Speech über den öffentlichen Endpunkt | ohne Schlüssel, nur über die Firewall erreichbar; ein Private Endpoint wäre möglich |
 | Keine Ratenbegrenzung für die Anmeldung | Entra begrenzt selbst; für einen öffentlichen Zugang WAF davor |

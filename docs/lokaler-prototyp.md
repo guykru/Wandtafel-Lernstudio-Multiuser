@@ -47,7 +47,7 @@ Umgebungsvariablen: siehe [konfiguration.md](konfiguration.md#lokaler-prototyp).
 | Anbieter | Im Portal eingeben |
 |---|---|
 | Anthropic | API-Schlüssel `sk-ant-…` |
-| GitHub Copilot | Fine-grained Token (`github_pat_…`) oder «Sign in with GitHub» (nur mit `GITHUB_CLIENT_ID`) |
+| GitHub Copilot | Fine-grained Token (`github_pat_…`) oder «Mit GitHub anmelden» (nur mit `GITHUB_CLIENT_ID`) |
 | Microsoft Foundry | Endpunkt, API-Art (Azure OpenAI oder Claude in Foundry) und Schlüssel |
 
 **GitHub-Token erstellen:** GitHub › Settings › Developer settings › Personal access tokens › Fine-grained tokens.

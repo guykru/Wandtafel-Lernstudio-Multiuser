@@ -56,7 +56,27 @@ az ad group member add --group "Wandtafel Pilot" --member-id $guest
 
 Entfernen: `az ad group member remove --group "Wandtafel Pilot" --member-id <id>`. Eine laufende Sitzung gilt bis zu 12 Stunden weiter; sofort beenden: Gateway neu starten (`kubectl -n wandtafel rollout restart deploy/gateway`, betrifft alle).
 
-**Erster Besuch einer Person:** anmelden, im Portal einen Anbieter verbinden (Schritt 1), ein Modell je Stufe wählen (Schritt 2), «Open Wandtafel» (Schritt 4). Der Container startet beim ersten Mal in etwa 20 Sekunden.
+**Erster Besuch einer Person:** Nach der Anmeldung zeigt das Portal «Deine Wandtafel ist noch nicht eingerichtet» und führt durch zwei Schritte: KI-Anbieter verbinden, Modelle wählen. Danach steht dort «Alles bereit für den ersten Start»; «Umgebung anlegen und öffnen» startet die eigene Umgebung (beim ersten Mal etwa 20 Sekunden). Bei späteren Besuchen zeigt das Portal, ob die Umgebung ruht oder läuft.
+
+## Verwaltung (Admin-Ansicht)
+
+Personen mit der App-Rolle `Wandtafel.Admin` sehen im Portal oben den Bereich «Verwaltung»: Warnungen, Personen, Auslastung, Kosten und den Zustand des Gateways (siehe [architektur.md](architektur.md#portal)). Die Ansicht aktualisiert sich alle 30 Sekunden; «Aktualisieren» holt auch die Kosten neu.
+
+Die Rolle bekommt, wer `entra.ps1` ausführt. Weitere Personen:
+
+```powershell
+.\deploy\entra.ps1 -Admins person@example.org, zweite@example.org
+```
+
+Oder im Entra Admin Center unter «Unternehmensanwendungen › Wandtafel Platform (pilot) › Benutzer und Gruppen» eine Person oder Gruppe der Rolle «Wandtafel Admin» zuweisen. Die Rolle gilt ab der nächsten Anmeldung; die Person meldet sich also einmal ab und wieder an. Die Verwaltung zeigt nur Daten an und ändert nichts.
+
+| Anzeige | Woher |
+|---|---|
+| Kosten | Azure Cost Management, Ressourcengruppen `wandtafel` und `wandtafel-aks-nodes`, bis zu 24 Stunden verzögert. Eine neue Umgebung zeigt am ersten Tag «noch keine Daten». |
+| Laufzeit und KI-Aufrufe | vom Gateway gezählt, alle 5 Minuten im Profil gespeichert |
+| CPU, Arbeitsspeicher | metrics-server des Clusters |
+| Speicher je Person | vom Container der Person (nur wenn er läuft) |
+| Kostenanteil je Person | Schätzung: Monatskosten nach Laufzeit der Umgebungen verteilt |
 
 ## Logs und Prüfungen
 
@@ -104,7 +124,7 @@ Bei ressourcenspezifischen Tabellen entsprechend `AZFWApplicationRule` und `AZFW
 |---|---|
 | Container stoppen (Daten bleiben) | `kubectl -n wandtafel-users delete pod wt-u-<id>` |
 | alle Container stoppen | `kubectl -n wandtafel-users delete pod -l app=wt-user` |
-| alle Daten löschen | die Person selbst: Portal › «Delete my data» |
+| alle Daten löschen | die Person selbst: Portal › «Meine Daten löschen» |
 | alle Daten löschen (Betrieb) | Pod und PVC `wt-u-<id>-data` löschen, Blob `wandtafel/users/<id>.json` löschen, Key-Vault-Geheimnisse `wt-<id>-*` löschen und bereinigen |
 
 ## Zertifikat erneuern
@@ -127,6 +147,7 @@ Danach den neuen `wandtafel-internal.cer` auf allen Clients importieren. Das Abl
 - Den Cluster stoppen, wenn er nicht gebraucht wird: `.\deploy\infra.ps1 stop`.
 - Budget `wt-monthly-budget` (Standard 100 in der Währung der Subscription) für beide Ressourcengruppen. Es benachrichtigt die Owner bei 80 % der tatsächlichen und 100 % der prognostizierten Kosten.
 - Die KI-Aufrufe bezahlt jede Person über ihren eigenen Anbieter.
+- Die laufenden Kosten, die Hochrechnung und das Budget zeigt die Verwaltung im Portal.
 
 ## Fehlerbehebung
 
@@ -147,4 +168,8 @@ Danach den neuen `wandtafel-internal.cer` auf allen Clients importieren. Das Abl
 | Seite lädt nicht mehr über den Tunnel | Gateway-Pod ersetzt (Deployment, Neustart) | `tunnel.ps1` neu starten |
 | Alle Personen plötzlich abgemeldet | Gateway neu gestartet (Deployment, Knoten-Update, Cluster-Start) | neu anmelden; Daten bleiben |
 | Bastion im Hub «Failed», Client-VM nicht erreichbar | Problem des Hubs, nicht der Plattform | Bastion-Konfiguration unverändert erneut anwenden (setzt den Zustand meist in 10–15 Minuten zurück), sonst neu anlegen; bis dahin `tunnel.ps1` |
+| Bereich «Verwaltung» fehlt | Rolle `Wandtafel.Admin` fehlt oder Sitzung älter als die Zuweisung | Rolle zuweisen (`entra.ps1 -Admins …`), abmelden und neu anmelden |
+| Verwaltung: «Keine Berechtigung … Cost Management Reader» | Rolle für `wt-gateway-id` fehlt auf einer Ressourcengruppe | `.\deploy\infra.ps1 deploy` |
+| Verwaltung: «Cost Management ist gerade ausgelastet» | Cost Management drosselt Abfragen (HTTP 429) | später erneut; das Gateway fragt höchstens einmal pro Stunde ab |
+| Verwaltung: Speicher je Person fehlt | Container läuft nicht, oder er läuft noch mit einem Image vor der Verwaltung | nach dem nächsten Start des Containers sichtbar |
 | Gelöschter Schlüssel lässt sich nicht neu speichern (Key Vault 409) | Geheimnis im Soft Delete | erledigt das Gateway selbst (Wiederherstellen, dann überschreiben) |

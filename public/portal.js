@@ -69,12 +69,13 @@ const T = {
     "health.speech_off": "Natürliche Stimmen sind nicht eingerichtet.", "health.cost_over_budget": "Die Hochrechnung ({forecast}) liegt über dem Budget ({budget}).", "health.cost_unavailable": "Kostendaten sind nicht verfügbar: {detail}",
     "tile.people": "Personen", "tile.people.s": "{signedIn} angemeldet · {active} aktiv diesen Monat", "tile.env": "Umgebungen", "tile.env.s": "laufend von {max} Plätzen · {disks} eingerichtet",
     "tile.cpu": "CPU", "tile.cpu.s": "{used} von {total} Kernen", "tile.mem": "Arbeitsspeicher", "tile.mem.s": "{used} von {total}", "tile.ai": "KI-Aufrufe", "tile.ai.s": "diesen Monat · {errors} Fehler · {time} Laufzeit",
-    "tile.cost": "Kosten diesen Monat", "tile.cost.s": "Hochrechnung {forecast}", "tile.cost.sb": "Hochrechnung {forecast} · Budget {budget}", "tile.cost.na": "nicht verfügbar",
+    "tile.cost": "Kosten diesen Monat", "tile.cost.s": "Hochrechnung {forecast}", "tile.cost.sb": "Hochrechnung {forecast} · Budget {budget}", "tile.cost.na": "nicht verfügbar", "tile.cost.nodata": "noch keine Daten",
     "load.cpu": "CPU", "load.mem": "Arbeitsspeicher", "load.places": "Plätze für Umgebungen", "load.places.v": "{used} von {max} belegt", "load.node": "Knoten {name}", "load.nometrics": "Ohne metrics-server keine Lastwerte.",
     "cost.mtd": "Bisher", "cost.forecast": "Hochrechnung", "cost.budget": "Budget", "cost.daily": "Pro Tag", "cost.services": "Nach Dienst",
     "cost.note": "Azure Cost Management, Daten bis {date}, bis zu 24 Stunden verzögert. KI-Aufrufe bezahlen die Personen über ihren eigenen Anbieter.", "cost.stale": "Letzter Stand; die Aktualisierung ist gerade fehlgeschlagen.",
     "cost.reason.not_configured": "Kostenabfrage nicht eingerichtet (WT_COST_SCOPES).", "cost.reason.not_granted": "Keine Berechtigung: Das Gateway braucht die Rolle «Cost Management Reader».",
     "cost.reason.rate_limited": "Cost Management ist gerade ausgelastet. Später erneut versuchen.", "cost.reason.unavailable": "Cost Management war nicht erreichbar.",
+    "cost.reason.no_data": "Noch keine Kostendaten. Azure liefert sie mit bis zu 24 Stunden Verzögerung.",
     "people.person": "Person", "people.env": "Umgebung", "people.ai": "KI", "people.month": "Diesen Monat", "people.disk": "Speicher", "people.load": "Last", "people.cost": "Kosten*", "people.active": "Zuletzt aktiv",
     "people.empty": "Noch hat sich niemand angemeldet.", "people.costnote": "* Geschätzt: Plattformkosten dieses Monats, verteilt nach Laufzeit der Umgebungen.", "people.signedin": "angemeldet", "people.calls": "{n} Aufrufe", "people.errors": "{n} Fehler",
     "env.ready": "Läuft", "env.starting": "Startet", "env.stopping": "Hält an", "env.failed": "Fehler", "env.resting": "Ruht", "env.new": "Neu",
@@ -142,12 +143,13 @@ const T = {
     "health.speech_off": "Natural voices are not set up.", "health.cost_over_budget": "The projection ({forecast}) is above the budget ({budget}).", "health.cost_unavailable": "Cost data is not available: {detail}",
     "tile.people": "People", "tile.people.s": "{signedIn} signed in · {active} active this month", "tile.env": "Environments", "tile.env.s": "running of {max} places · {disks} set up",
     "tile.cpu": "CPU", "tile.cpu.s": "{used} of {total} cores", "tile.mem": "Memory", "tile.mem.s": "{used} of {total}", "tile.ai": "AI calls", "tile.ai.s": "this month · {errors} errors · {time} running",
-    "tile.cost": "Cost this month", "tile.cost.s": "Projection {forecast}", "tile.cost.sb": "Projection {forecast} · budget {budget}", "tile.cost.na": "not available",
+    "tile.cost": "Cost this month", "tile.cost.s": "Projection {forecast}", "tile.cost.sb": "Projection {forecast} · budget {budget}", "tile.cost.na": "not available", "tile.cost.nodata": "no data yet",
     "load.cpu": "CPU", "load.mem": "Memory", "load.places": "Places for environments", "load.places.v": "{used} of {max} taken", "load.node": "Node {name}", "load.nometrics": "No load values without metrics-server.",
     "cost.mtd": "So far", "cost.forecast": "Projection", "cost.budget": "Budget", "cost.daily": "Per day", "cost.services": "By service",
     "cost.note": "Azure Cost Management, data up to {date}, delayed by up to 24 hours. People pay their AI calls through their own provider.", "cost.stale": "Last known values; the refresh just failed.",
     "cost.reason.not_configured": "Cost query not set up (WT_COST_SCOPES).", "cost.reason.not_granted": "No permission: the gateway needs the role “Cost Management Reader”.",
     "cost.reason.rate_limited": "Cost Management is busy. Try again later.", "cost.reason.unavailable": "Cost Management could not be reached.",
+    "cost.reason.no_data": "No cost data yet. Azure delivers it with a delay of up to 24 hours.",
     "people.person": "Person", "people.env": "Environment", "people.ai": "AI", "people.month": "This month", "people.disk": "Storage", "people.load": "Load", "people.cost": "Cost*", "people.active": "Last active",
     "people.empty": "Nobody has signed in yet.", "people.costnote": "* Estimate: this month's platform cost, split by how long each environment ran.", "people.signedin": "signed in", "people.calls": "{n} calls", "people.errors": "{n} errors",
     "env.ready": "Running", "env.starting": "Starting", "env.stopping": "Stopping", "env.failed": "Failed", "env.resting": "Resting", "env.new": "New",
@@ -191,8 +193,9 @@ function fmtMinutes(m) {
 }
 function fmtMoney(n, cur) {
   if (n === null || n === undefined) return "–";
-  try { return new Intl.NumberFormat(locale(), { style: "currency", currency: cur || "USD", maximumFractionDigits: n < 100 ? 2 : 0 }).format(n); }
-  catch { return `${num(n, 2)} ${cur ?? ""}`.trim(); }
+  if (!cur) return num(n, 2);
+  try { return new Intl.NumberFormat(locale(), { style: "currency", currency: cur, maximumFractionDigits: n < 100 ? 2 : 0 }).format(n); }
+  catch { return `${num(n, 2)} ${cur}`; }
 }
 function fmtAgo(ms) {
   if (!ms) return t("never");
@@ -458,8 +461,10 @@ async function loadAdmin({ refreshCosts = false } = {}) {
 }
 
 function renderAdmin() {
-  const o = ui.overview, c = ui.costs ?? { available: false, reason: "unavailable" };
+  const o = ui.overview, raw = ui.costs ?? { available: false, reason: "unavailable" };
   if (!o) return;
+  // A new platform has no cost rows until Azure has billed its first usage (up to a day).
+  const c = raw.available && !raw.dataThrough ? { available: false, reason: "no_data", budget: raw.budget } : raw;
   const reasonText = (x) => (T[lang][`cost.reason.${x.reason}`] ? t(`cost.reason.${x.reason}`) : x.message || x.reason);
   $("#a-asof").textContent = t("admin.asof", { time: new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(o.asOf)) });
   const nameOf = (id) => { const p = o.people.find((x) => x.id === id); return p ? p.name || p.email || id.slice(0, 8) : id; };
@@ -467,7 +472,7 @@ function renderAdmin() {
   // Health
   const items = [...o.warnings];
   if (c.available && c.budget && c.forecast > c.budget) items.push({ level: "warn", code: "cost_over_budget" });
-  if (!c.available && c.reason !== "not_configured") items.push({ level: "info", code: "cost_unavailable", detail: reasonText(c) });
+  if (!c.available && !["not_configured", "no_data"].includes(c.reason)) items.push({ level: "info", code: "cost_unavailable", detail: reasonText(c) });
   const order = { bad: 0, warn: 1, info: 2 };
   items.sort((a, b) => order[a.level] - order[b.level]);
   const health = $("#a-health"); health.replaceChildren();
@@ -492,7 +497,7 @@ function renderAdmin() {
     tile(t("tile.mem"), memR === null ? "–" : `${num(memR * 100)} %`, memR === null ? t("load.nometrics") : t("tile.mem.s", { used: fmtBytes(memUsed), total: fmtBytes(memAll) }), tone(memR)),
     tile(t("tile.ai"), num(o.totals.aiCalls), t("tile.ai.s", { errors: num(o.totals.aiErrors), time: fmtMinutes(o.totals.minutes) }), o.totals.aiErrors > o.totals.aiCalls * 0.1 && o.totals.aiErrors > 3 ? "warn" : ""),
     tile(t("tile.cost"), c.available ? fmtMoney(c.monthToDate, c.currency) : "–",
-      c.available ? (c.budget ? t("tile.cost.sb", { forecast: fmtMoney(c.forecast, c.currency), budget: fmtMoney(c.budget, c.currency) }) : t("tile.cost.s", { forecast: fmtMoney(c.forecast, c.currency) })) : t("tile.cost.na"),
+      c.available ? (c.budget ? t("tile.cost.sb", { forecast: fmtMoney(c.forecast, c.currency), budget: fmtMoney(c.budget, c.currency) }) : t("tile.cost.s", { forecast: fmtMoney(c.forecast, c.currency) })) : c.reason === "no_data" ? t("tile.cost.nodata") : t("tile.cost.na"),
       c.available && c.budget && c.forecast > c.budget ? "warn" : ""),
   );
 

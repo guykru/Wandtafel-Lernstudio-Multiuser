@@ -97,6 +97,36 @@ Einzelheiten:
 - **Kennung der Person.** Die ersten 32 Hex-Zeichen von `sha256("<tid>:<oid>")`. Sie ist in jedem Tenant gleich, verrät aber weder Name noch Mailadresse.
 - **Sitzungen liegen im Speicher des Gateways.** Nach einem Neustart des Gateways (zum Beispiel nach `deploy.ps1`) melden sich alle neu an. Profile, Schlüssel und Daten bleiben.
 
+## Portal
+
+Das Portal (`public/portal.*`) ist für Personen ohne technisches Vorwissen gedacht. Es spricht Deutsch oder Englisch (nach Browsersprache, umschaltbar) und kennt drei Ansichten:
+
+| Ansicht | Wer | Inhalt |
+|---|---|---|
+| Anmeldung | ohne Sitzung (nur Plattform) | kurze Erklärung, «Mit Microsoft anmelden», drei Schritte bis zur eigenen Wandtafel |
+| Meine Wandtafel | alle | Begrüssung, Status der eigenen Umgebung mit der passenden Hauptaktion, Einrichtung in drei Schritten (Anbieter, Modelle, Stimmen), die danach zu «Einstellungen» zusammenklappt, «Deine Daten verwalten» |
+| Verwaltung | App-Rolle `Wandtafel.Admin` | Warnungen, Kennzahlen, Auslastung, Kosten, Personen, Gateway |
+
+Status der Umgebung (aus `/api/portal/environment`: Pod und Disk der Person, Speicherbelegung aus dem Container):
+
+| Zustand | Bedeutung | Hauptaktion |
+|---|---|---|
+| Neu | weder Anbieter noch Umgebung | «Jetzt einrichten» (springt zum offenen Schritt) |
+| Einrichtung offen | Umgebung vorhanden, aber kein Anbieter mehr | «Jetzt einrichten» |
+| Bereit | eingerichtet, Umgebung noch nicht angelegt | «Umgebung anlegen und öffnen» |
+| Ruht | Disk vorhanden, kein Container | «Wandtafel öffnen» (Start in etwa 10 s) |
+| Startet / Hält an | Container im Übergang; das Portal fragt alle 3 s nach | «Wandtafel öffnen» |
+| Läuft | Container bereit, mit Speicherbelegung | «Wandtafel öffnen» |
+
+Die Verwaltung (`/api/admin/overview`, `/api/admin/costs`) zeigt:
+
+- **Warnungen:** Knoten nicht bereit, CPU oder Arbeitsspeicher über 85 %, alle Plätze belegt, fehlgeschlagene oder wiederholt neu startende Umgebungen, Speicher einer Person über 80 %, fehlende Messwerte, Hochrechnung über Budget.
+- **Kennzahlen:** Personen (angemeldet, aktiv diesen Monat), laufende Umgebungen und Plätze, CPU und Arbeitsspeicher des Knotens, KI-Aufrufe und Fehler, Kosten.
+- **Kosten:** Ist-Kosten des Monats beider Ressourcengruppen aus Azure Cost Management, pro Tag und Dienst, Hochrechnung und Budget. Cost Management liefert mit bis zu 24 Stunden Verzögerung; das Gateway hält die Werte eine Stunde im Speicher.
+- **Personen:** Status der Umgebung, Anbieter und Modell, Laufzeit und KI-Aufrufe im Monat, Speicher, CPU und Arbeitsspeicher, geschätzter Kostenanteil (Plattformkosten nach Laufzeit verteilt), letzte Aktivität.
+
+Die Nutzung je Person (Minuten mit laufendem Container, KI-Aufrufe und -Fehler) zählt das Gateway und schreibt sie alle 5 Minuten und beim Beenden in das Profil (`usage` je Monat, drei Monate). Die KI-Kosten selbst sieht die Plattform nicht; sie laufen über den Anbieter der Person.
+
 ## Container je Person
 
 ```mermaid
@@ -105,7 +135,7 @@ stateDiagram-v2
   fehlt --> startet: erster Aufruf (Disk + Pod anlegen)
   startet --> bereit: Readiness-Probe ok (17–20 s, Neustart ~11 s)
   bereit --> fehlt: 30 min ohne Aktivität (Pod gelöscht, Disk bleibt)
-  bereit --> fehlt: «Delete my data» (Pod und Disk gelöscht)
+  bereit --> fehlt: «Meine Daten löschen» (Pod und Disk gelöscht)
   startet --> fehlt: Fehler (Pod gelöscht, nächster Aufruf startet neu)
 ```
 
@@ -123,7 +153,7 @@ stateDiagram-v2
 | Anbieter | Anbindung | Zugang |
 |---|---|---|
 | Anthropic | Messages API (`api.anthropic.com`) | API-Schlüssel `sk-ant-…` |
-| GitHub Copilot | Copilot SDK (`@microsoft/copilot-sdk`), eine kurze Sitzung je Aufruf, ohne Werkzeuge und Gedächtnis | Fine-grained Token mit der Kontoberechtigung «Copilot Requests», oder lokal «Sign in with GitHub» (OAuth-App mit Device Flow) |
+| GitHub Copilot | Copilot SDK (`@microsoft/copilot-sdk`), eine kurze Sitzung je Aufruf, ohne Werkzeuge und Gedächtnis | Fine-grained Token mit der Kontoberechtigung «Copilot Requests», oder lokal «Mit GitHub anmelden» (OAuth-App mit Device Flow) |
 | Microsoft Foundry | Azure OpenAI (Chat Completions) oder Claude in Foundry (Anthropic API) | Endpunkt `*.openai.azure.com`, `*.services.ai.azure.com` oder `*.cognitiveservices.azure.com` und Schlüssel |
 
 - Drei Stufen: `quick`, `default`, `complex`. Für jede wählt die Person ein Modell; `default` ist Pflicht.
@@ -143,13 +173,13 @@ stateDiagram-v2
 
 | Daten | Ort | Gelöscht durch |
 |---|---|---|
-| Profil (Name, Mail, Anbieter, Modelle, Container-Token) | Blob `wandtafel/users/<id>.json` | «Delete my data» |
-| KI-Schlüssel | Key Vault, Geheimnis `wt-<id>-<anbieter>` (Soft Delete 7 Tage) | «Delete my data», «Disconnect» |
-| Lektionen, Einstellungen | `store.db` (SQLite) auf der Disk der Person | «Delete my data» |
-| Bilder | `assets/` auf der Disk der Person | «Delete my data» oder einzeln in der Wandtafel |
+| Profil (Name, Mail, Anbieter, Modelle, Container-Token, Nutzung je Monat) | Blob `wandtafel/users/<id>.json` | «Meine Daten löschen» |
+| KI-Schlüssel | Key Vault, Geheimnis `wt-<id>-<anbieter>` (Soft Delete 7 Tage) | «Meine Daten löschen», «Trennen» |
+| Lektionen, Einstellungen | `store.db` (SQLite) auf der Disk der Person | «Meine Daten löschen» |
+| Bilder | `assets/` auf der Disk der Person | «Meine Daten löschen» oder einzeln in der Wandtafel |
 | Stimmen-Cache | Gateway, `/cache/tts` (flüchtig) | Neustart des Gateways |
 | Sitzungen, Tickets | Speicher des Gateways | Neustart, Abmelden, Ablauf (12 h) |
-| Lokaler Prototyp | `%LOCALAPPDATA%\wandtafel-host` (`store.db`, `assets\`, `secrets.json` mit DPAPI) | «Delete my data» |
+| Lokaler Prototyp | `%LOCALAPPDATA%\wandtafel-host` (`store.db`, `assets\`, `secrets.json` mit DPAPI) | «Meine Daten löschen» |
 
 ## Netz
 
@@ -184,7 +214,7 @@ Kubernetes-NetworkPolicies (Cilium):
 |---|---|---|
 | `wt-aks-id` (Cluster) | Network Contributor auf den Subnetzen `aks` und `apiserver` und auf der Route-Tabelle | Load Balancer, VNet-Integration |
 | Kubelet-Identität | AcrPull auf der Registry | Images ziehen |
-| `wt-gateway-id` (Workload Identity für `wandtafel/gateway`) | Storage Blob Data Contributor auf dem Container `wandtafel`, Key Vault Secrets Officer, Cognitive Services Speech User | Profile, Schlüssel, Stimmen |
-| App-Registrierung «Wandtafel Platform (pilot)» | `openid profile email`, Zuweisung erforderlich (Gruppe «Wandtafel Pilot») | Anmeldung der Personen |
-| Betreiberin oder Betreiber (`adminObjectId`) | Azure Kubernetes Service RBAC Cluster Admin, Cognitive Services Speech User | `kubectl`, Stimmen im lokalen Prototyp |
-| Gateway im Cluster | Role `user-container-manager` in `wandtafel-users`: Pods und PVCs lesen, anlegen, löschen (kein `exec`, keine Secrets) | Container je Person |
+| `wt-gateway-id` (Workload Identity für `wandtafel/gateway`) | Storage Blob Data Contributor auf dem Container `wandtafel`, Key Vault Secrets Officer, Cognitive Services Speech User, Cost Management Reader auf beiden Ressourcengruppen | Profile, Schlüssel, Stimmen, Kosten in der Verwaltung |
+| App-Registrierung «Wandtafel Platform (pilot)» | `openid profile email`, Zuweisung erforderlich (Gruppe «Wandtafel Pilot»), App-Rollen `Wandtafel.User` und `Wandtafel.Admin` | Anmeldung der Personen, Verwaltung |
+| Betreiberin oder Betreiber (`adminObjectId`) | Azure Kubernetes Service RBAC Cluster Admin, Cognitive Services Speech User, App-Rolle `Wandtafel.Admin` | `kubectl`, Stimmen im lokalen Prototyp, Verwaltung |
+| Gateway im Cluster | Role `user-container-manager` in `wandtafel-users`: Pods und PVCs lesen, anlegen, löschen, Quota und Pod-Messwerte lesen (kein `exec`, keine Secrets); ClusterRole `wandtafel-gateway-nodes`: Knoten und Knoten-Messwerte lesen (kein Node-Proxy) | Container je Person, Verwaltung |

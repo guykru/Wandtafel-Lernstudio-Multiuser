@@ -82,7 +82,7 @@ Dockerfile           ein Image für alle Rollen
 
 ## Stand
 
-- Läuft: Anmeldung mit Entra ID, drei KI-Anbieter, Modell je Stufe, natürliche Stimmen (Azure AI Speech, Deutsch und Englisch), ein Container mit eigener Disk je Person, Leerlauf-Stopp, «Meine Daten löschen».
+- Läuft: Anmeldung mit Entra ID, Portal auf Deutsch und Englisch mit geführter Einrichtung und Status der eigenen Umgebung, drei KI-Anbieter, Modell je Stufe, natürliche Stimmen (Azure AI Speech, Deutsch und Englisch), ein Container mit eigener Disk je Person, Leerlauf-Stopp, «Meine Daten löschen», Verwaltung für Admins (Personen, Auslastung, Kosten).
 - Noch nicht: Recherche-Warteschlange (braucht Ersatz für `mcp` und `fire_trigger` im Fork), Spracheingabe (`dictation`), öffentlicher Zugang (siehe [docs/azure-deployment.md](docs/azure-deployment.md#später-öffentlich-machen)).
 
 ## Herkunft und Rechte
