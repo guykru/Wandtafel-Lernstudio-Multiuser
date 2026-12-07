@@ -77,13 +77,11 @@ test("Zwei Fenster: hat das andere schon umgestellt, schickt dieses nichts mehr 
 });
 
 // ---------- Einstellungen aufgeräumt (2.12.2026, Bild Guy: Lücke unter «Neue Lektionen») ----------
-test("Einstellungen: zwei Spalten ohne Lücke – links Aussehen, Neue Lektionen, Recherche-Task; rechts Lernen, Stimme; leere Zeilen ohne Platz", async () => {
+test("Einstellungen: eine Spalte in der Reihenfolge des Mockups (7.12.2026, vorher zwei Spalten); leere Zeilen ohne Platz", async () => {
   const db = shared();
   const { win } = await windowOn(db, async () => ({ payload: {} }));
-  const cols = [...win.document.querySelectorAll("#settings-form > .set-col")];
-  assert.equal(cols.length, 2);
-  assert.deepEqual([...cols[0].children].map((g) => g.id), ["set-look", "set-new", "set-task", "set-sources"]);
-  assert.deepEqual([...cols[1].children].map((g) => g.id), ["set-learn", "set-voice-group"]);
+  assert.equal(win.document.querySelectorAll("#settings-form > .set-col").length, 0);
+  assert.deepEqual([...win.document.querySelectorAll("#settings-form > fieldset.group")].map((g) => g.id), ["set-look", "set-learn", "set-new", "set-voice-group", "set-task", "set-sources", "set-tech"]);
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /#task-msg:empty[^{]*\{[^}]*min-height:\s*0/); // Statuszeile bleibt im DOM (Vorleseprogramme)
   assert.match(css, /#play-note:empty[^{]*\{[^}]*display:\s*none/);
