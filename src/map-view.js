@@ -403,8 +403,7 @@ export function createMapView(ctx) {
     const drawExtras = () => {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
-      dueBox.hidden = !learnMode() || lessons.length === 0;
-      markDue(doc.querySelector('.topbar a[href="#karten"]'), learnMode() ? due.reduce((n, d) => n + d.due, 0) : 0); // Zahl am Reiter (Handy)
+      dueBox.hidden = !learnMode() || lessons.length === 0; markDue(doc.querySelector('.topbar a[href="#karten"]'), learnMode() ? due.reduce((n, d) => n + d.due, 0) : 0); // Zahl am Reiter (Handy)
       if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
       const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];

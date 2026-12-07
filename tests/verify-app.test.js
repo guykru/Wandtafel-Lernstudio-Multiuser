@@ -103,7 +103,7 @@ const toStep = async (win, $, n) => { win.document.querySelectorAll("#steps butt
 
 test("Kopf: Abzeichen mit Datum, «2 Stellen veraltet» mit Sprung zum Schritt; ohne Stelle «Keine veraltete Stelle gefunden»", async () => {
   let { $, $$ } = await bootDoc(checked());
-  assert.equal($(".frame .head .badge").textContent, "Eigene Unterlage · geprüft am 03.12.2026");
+  assert.equal($(".frame .lesson-meta .badge").textContent, "Eigene Unterlage · geprüft am 03.12.2026");
   assert.equal($("#outdated summary").textContent, "2 Stellen veraltet");
   const go = $$('#outdated [data-act="outdated-go"]');
   assert.deepEqual(go.map((b) => b.textContent), ["Schritt 2: Host Pool → Hostpool", "Schritt 4: Benutzer → Benutzerkonto"]);
@@ -112,7 +112,7 @@ test("Kopf: Abzeichen mit Datum, «2 Stellen veraltet» mit Sprung zum Schritt; 
   ({ $ } = await bootDoc(checked({ outdated: [] })));
   assert.equal($("#outdated"), null); assert.equal($("#outdated-none").textContent.replace("✓", ""), "Keine veraltete Stelle gefunden");
   ({ $ } = await bootDoc(docLesson())); assert.equal($("#outdated"), null); assert.equal($("#outdated-none"), null);
-  assert.equal($(".frame .head .badge").textContent, "Eigene Unterlage");
+  assert.equal($(".frame .lesson-meta .badge").textContent, "Eigene Unterlage");
 });
 test("Schrittliste: «veraltet» am betroffenen Schritt", async () => {
   const { $$ } = await bootDoc(checked());

@@ -149,7 +149,12 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
   };
   button.setAttribute("aria-expanded", String(open)); button.hidden = !usable; el.hidden = !usable || !open;
   cur.whereRefresh = () => { if (el.isConnected) show(last); }; // der Abgleich meldet geänderte Lektionen (sync.js)
-  return { el, button, show };
+  // Oberzeile im Lektionskopf: «Thema · Lektion 3 von 7», nur in einem Thema mit mehreren Lektionen (Mockup «weitere Teile» 2)
+  const kicker = () => {
+    const k = members.findIndex((l) => l.id === id), top = titleOf.get(root?.id ?? root);
+    return members.length > 1 && k >= 0 ? h("p", { class: "kick" }, top && (root?.id ?? root) !== id ? h("span", { translate: "no", text: `${top} · ` }) : null, h("span", { text: `Lektion ${k + 1} von ${members.length}` })) : null;
+  };
+  return { el, button, show, kicker };
 }
 // Wohin ein Nachbar führt: {step} in dieser Lektion, {lesson, step} in einer anderen, null wenn nirgends (nie die eigene neu laden)
 export function targetOf(n, id, lesson) {

@@ -66,3 +66,31 @@ test("Kopfzeile Handy (CSS): Reiter als Leiste unten, Menü «…» nur schmal, 
   assert.match(phone, /\.frame > \.playbar\s*\{[^}]*bottom: var\(--tabbar-h\)/);
   assert.doesNotMatch(phone.slice(0, phone.indexOf("@media (width <= 600px) and (forced")), /transition|animation/, "keine Bewegung");
 });
+
+// ---------- 2 Kopf der Lektion ----------
+async function lessonView(db) {
+  const ctx = await boot({ db });
+  ctx.$('svg.map [data-id="l1"]').dispatchEvent(new ctx.win.MouseEvent("click", { bubbles: true }));
+  await waitFor(() => ctx.win.location.hash === "#lektion" && ctx.$("svg.board [data-el]") && ctx.$("#lesson-date"));
+  return ctx;
+}
+test("Lektionskopf: Aktionen neben dem Titel, Angaben in einer eigenen Zeile, «Inhalt · Quellen · In der Praxis» als Reiter darunter", async () => {
+  const db = fakeDb();
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", sources: [{ url: "https://learn.microsoft.com/a", title: "A", kind: "Hersteller", steps: [0] }] });
+  db.data.set("settings/main", { autoPlay: false });
+  const { $ } = await lessonView(db);
+  const acts = $(".frame > .head .head-acts");
+  assert.ok(acts, "Aktionen rechts neben dem Titel");
+  assert.ok(acts.querySelector('[data-act="research"]'), "Aktualisieren bei den Aktionen");
+  const meta = $(".frame > .lesson-meta");
+  assert.ok(meta && meta.contains($("#lesson-date")) && meta.contains($("#lesson-plan")) && meta.contains($(".frame .badge")), "Angaben in der Zeile .lesson-meta");
+  const info = $(".frame > .lesson-links");
+  assert.ok(info.contains($('[data-act="toc"]')));
+  assert.equal(info.contains($('[data-act="research"]')), false);
+  assert.equal(meta.compareDocumentPosition(info) & 4, 4, "die Reiter stehen unter den Angaben");
+});
+test("Lektionskopf: Angaben-Zeile ist im Vollbild verborgen; CSS-Abschnitt «Kopf der Lektion» vorhanden", async () => {
+  const { FOCUS_HIDDEN } = await import("../src/fullscreen.js");
+  assert.match(FOCUS_HIDDEN, /\.frame > \.lesson-meta/);
+  assert.ok(css.includes("/* Kopf der Lektion (Mockup «weitere Teile» 2"));
+});

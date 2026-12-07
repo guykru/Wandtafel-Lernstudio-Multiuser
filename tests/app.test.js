@@ -622,7 +622,7 @@ test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes Claude-Wissen, 
   const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
   await openL1($, win);
   assert.equal($(".badge").textContent, "Eigene Unterlage");
-  assert.doesNotMatch($(".lesson-info").textContent, /veraltet/);
+  assert.doesNotMatch($(".lesson-meta").textContent, /veraltet/);
   assert.equal($("#lesson-age"), null);
 });
 const addReply = () => JSON.stringify({ title: "Neu", image: { index: 0, alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] });
@@ -2245,7 +2245,7 @@ test("Lektion ohne Datum zeigt im Kopf kein «Stand: unbekannt»", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", asOf: "" }); db.data.set("settings/main", { autoPlay: false });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   await openL1($, win);
-  assert.doesNotMatch($(".lesson-info").textContent, /unbekannt|Stand/);
+  assert.doesNotMatch($(".lesson-meta").textContent, /unbekannt|Stand/);
   assert.equal($("#lesson-date"), null);
   const dated = await lessonOpen();
   assert.equal(dated.$("#lesson-date").textContent, "Stand 28.11.2026");

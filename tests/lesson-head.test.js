@@ -24,23 +24,23 @@ test("Kopf: Stand, Umfang, Quellen, Praxis und Hinweis zum Stand als Abzeichen i
   const { $ } = await open({ status: "researched", cloud: true, asOf: "2026-11-30", sourceType: "research",
     sources: [{ title: "A", url: "https://learn.microsoft.com/a" }, { title: "B", url: "https://learn.microsoft.com/b" }],
     practice: { requirements: ["Lizenz"], pitfalls: [], guide: null } });
-  const info = $(".lesson-info");
+  const info = $(".lesson-meta"), links = $(".lesson-links"); // seit «weitere Teile» 2: Angaben-Zeile und Reiter «Inhalt · Quellen · In der Praxis»
   assert.equal($("#lesson-date").textContent, "Stand 30.11.2026");
   assert.match($("#lesson-plan").textContent, /^5 Schritte · ~\d+ Min\.$/);
   assert.equal($("#sources > summary").textContent, "2 Quellen");
-  assert.ok(info.contains($("#practice")), "«In der Praxis» steht in derselben Zeile");
+  assert.ok(links.contains($("#practice")) && links.contains($("#sources")), "«In der Praxis» und «Quellen» stehen bei den Reitern");
   assert.equal($("#practice > summary").textContent, "In der Praxis");
   assert.equal($("#lesson-age").textContent, "Cloud-Thema: ändert sich oft");
-  assert.ok($(".head .badge").textContent.includes("Recherchiert"), "«Recherchiert» bleibt oben rechts");
+  assert.ok($(".lesson-meta .badge").textContent.includes("Recherchiert"), "«Recherchiert» steht als Etikett in der Angaben-Zeile");
   assert.doesNotMatch(info.textContent, /Quelle: Recherche|evtl\. veraltet/);
 });
 test("Kopf: Schnellversion nennt «evtl. veraltet»; Website als Quelle bleibt sichtbar; aktuelle Probleme als Abzeichen", async () => {
   const { $ } = await open({ status: "quick", issues: [{ title: "X", text: "Y" }, { title: "Z", text: "W" }] });
   assert.equal($("#lesson-age").textContent, "Schnellversion: evtl. veraltet");
   const web = await open({ status: "researched", sourceType: "website" }); // seit Prüfung 10: eigenes Abzeichen neben dem Titel
-  assert.equal(web.$(".frame .head .badge").textContent, "Aus Website (ungeprüft)"); assert.equal(web.$("#lesson-age"), null);
+  assert.equal(web.$(".frame .lesson-meta .badge").textContent, "Aus Website (ungeprüft)"); assert.equal(web.$("#lesson-age"), null);
   assert.equal($("#issues > summary").textContent, "2 aktuelle Probleme");
-  assert.ok($(".lesson-info").contains($("#issues")));
+  assert.ok($(".lesson-meta").contains($("#issues")));
 });
 test("Schritte als Inhaltsverzeichnis: drei Spalten von oben nach unten, volle Titel", async () => {
   const { $, $$ } = await open();

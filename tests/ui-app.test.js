@@ -157,7 +157,7 @@ test("Einführung: steht hinter dem Info-Knopf in der Kopfzeile, nicht von selbs
   const { win, $ } = await boot({ db: seeded({ autoPlay: false, voice: "off" }) });
   assert.equal($("#intro"), null);
   const btn = $('[data-act="intro"]');
-  assert.ok(btn.previousElementSibling.textContent.includes("Entdecken"), "der Info-Knopf steht rechts vom Umschalter Entdecken/Lernen");
+  assert.ok(btn.closest(".topbar-menu").previousElementSibling.textContent.includes("Entdecken"), "der Info-Knopf steht rechts vom Umschalter Entdecken/Lernen (seit «weitere Teile» 1 im Menü «…», breit direkt sichtbar)");
   assert.equal(btn.getAttribute("aria-label"), "So funktioniert die App"); assert.equal(btn.getAttribute("aria-expanded"), "false");
   btn.click();
   assert.equal(btn.getAttribute("aria-expanded"), "true");

@@ -94,7 +94,7 @@ test("Unbrauchbare neue Fassung wird nicht als «Recherchierte Fassung» gemelde
 });
 test("Website-Lektion: Abzeichen «Aus Website (ungeprüft)» statt «Recherchiert»", async () => {
   const a = await app({ lesson: { sourceType: "website", sources: [{ title: "Seite", url: "https://example.com/a" }] } });
-  assert.equal(a.$(".frame .head .badge").textContent, "Aus Website (ungeprüft)");
+  assert.equal(a.$(".frame .lesson-meta .badge").textContent, "Aus Website (ungeprüft)");
   assert.doesNotMatch(a.$(".frame").textContent, /Schnellversion/);
 });
 test("CSS: «Animationen aus» stoppt jede Bewegung; der Ladebalken ist im Vollbild verborgen", () => {
