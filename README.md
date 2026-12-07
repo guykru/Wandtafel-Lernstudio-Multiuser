@@ -158,7 +158,7 @@ Kästen mit Sprungmarken: Aussehen, Neue Lektionen, Recherche-Task, Quellen der 
 - **Lernen:** Modus, Version «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) oder «Standard», Lernhilfen einzeln.
 - **Daten und Technik:** Sicherung, «Alle Lektionen erneuern», Lektionen übersetzen, «App aktualisieren», Verbrauch, Zustand des Fensters und Protokolle.
 
-**Designs:** Kreidetafel, Schiefertafel und fleXunite (oben), Dunkel und Hell im Stil «Klar» (unten); dazu «Automatisch» nach dem System.
+**Designs:** Kreidetafel mit Holzrahmen und Kreideschrift (oben links); Schiefertafel, fleXunite, Dunkel und Hell im Stil «Klar»: eine Karte mit Haarlinie statt Holzrahmen, Systemschrift. Dazu «Automatisch» nach dem System.
 
 ![Fünf Designs](docs/bilder/designs.png)
 
