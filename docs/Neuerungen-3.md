@@ -2,7 +2,7 @@
 
 Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
-## Bilder mit mittigen Symbolen (7.12.2026, PR NN)
+## Bilder mit mittigen Symbolen (7.12.2026, PR 208)
 
 Die 7 Bilder im README, auf denen die Werkzeugleiste der Wandtafel zu sehen ist, nach PR 207 neu erzeugt (`tests/smoke/readme_bilder.py`). Kein Code der App geändert.
 
