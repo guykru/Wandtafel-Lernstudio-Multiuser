@@ -197,7 +197,7 @@ stateDiagram-v2
 - **Netzwerkregeln vor Anwendungsregeln.** Azure Firewall wertet Netzwerkregeln zuerst aus. Breite Erlaubnisregeln des Hubs dürfen den Spoke-Bereich deshalb nicht enthalten, sonst wirkt die FQDN-Liste nicht.
 - **Kein Service Endpoint.** Storage und Key Vault sind nur über Private Endpoints erreichbar; ihr öffentlicher Zugang ist aus.
 - **Der API-Server** liegt mit einer internen Adresse im Subnetz `apiserver`. Knoten und Gateway brauchen dafür keine Firewall-Regel. Der öffentliche Endpunkt bleibt für `kubectl` vom PC aus (Entra-Anmeldung und Azure RBAC).
-- **NSGs** sind im Template deklariert, so ergänzt die NSG-Richtlinie der Subscription nichts, und ein erneutes Deployment zeigt keine Abweichung.
+- **NSGs** sind im Template deklariert, so ergänzt die NSG-Richtlinie der Subscription nichts, und ein erneutes Deployment zeigt keine Abweichung. Das Knoten-Subnetz lässt nur Clients (Port 443 zum Load Balancer), den Cluster selbst (Knoten, Pod-Bereich, API-Server-Subnetz) und die Proben des Azure Load Balancers herein; eine Deny-Regel (Priorität 4096) sperrt alles andere, auch Hosts im Hub, die sonst über `AllowVnetInBound` an der Firewall vorbeikämen. Die Private Endpoints nehmen nur HTTPS aus dem Cluster an; dafür ist im Subnetz `privateEndpointNetworkPolicies` eingeschaltet.
 
 Kubernetes-NetworkPolicies (Cilium):
 

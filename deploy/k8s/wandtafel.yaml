@@ -172,6 +172,77 @@ spec:
         - name: tmp
           emptyDir: { sizeLimit: 1Gi }
 ---
+# User containers may only look like the ones the gateway creates (lib/gateway/kube.js), whoever creates them: Kata VM,
+# our registry's image in user mode, no service account token, a single container, only the person's own disk plus
+# temporary space. A taken-over gateway (or a mistake) cannot start a container without VM isolation or with
+# another person's disk. Applies on top of Pod Security "restricted".
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: wandtafel-user-pods
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels: { kubernetes.io/metadata.name: wandtafel-users }
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "object.metadata.name.matches('^wt-u-[0-9a-f]{32}$') && has(object.metadata.labels) && 'app' in object.metadata.labels && object.metadata.labels['app'] == 'wt-user' && 'wt-user' in object.metadata.labels && object.metadata.labels['wt-user'] == object.metadata.name.substring(5)"
+      message: "User pods are named wt-u-<id> and labelled with that id."
+    - expression: "has(object.spec.runtimeClassName) && object.spec.runtimeClassName == 'kata-vm-isolation'"
+      message: "User pods run in a Kata VM (runtimeClassName kata-vm-isolation)."
+    - expression: "has(object.spec.automountServiceAccountToken) && object.spec.automountServiceAccountToken == false"
+      message: "User pods get no service account token."
+    - expression: "size(object.spec.containers) == 1 && !has(object.spec.initContainers) && object.spec.containers[0].image.startsWith('${ACR}/wandtafel-host:')"
+      message: "User pods run exactly one container with the platform's image."
+    - expression: "has(object.spec.containers[0].env) && object.spec.containers[0].env.exists(e, e.name == 'WT_MODE' && has(e.value) && e.value == 'user')"
+      message: "User pods run in user mode."
+    - expression: "has(object.spec.volumes) && object.spec.volumes.all(v, has(v.emptyDir) || (has(v.persistentVolumeClaim) && v.persistentVolumeClaim.claimName == object.metadata.name + '-data'))"
+      message: "User pods mount only their own disk (wt-u-<id>-data) and temporary space."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: wandtafel-user-pods
+spec:
+  policyName: wandtafel-user-pods
+  validationActions: ["Deny"]
+---
+# User disks: the gateway's naming, the cluster's managed disk class and the size it requests.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: wandtafel-user-disks
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels: { kubernetes.io/metadata.name: wandtafel-users }
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["persistentvolumeclaims"]
+  validations:
+    - expression: "object.metadata.name.matches('^wt-u-[0-9a-f]{32}-data$')"
+      message: "User disks are named wt-u-<id>-data."
+    - expression: "has(object.spec.storageClassName) && object.spec.storageClassName == 'managed-csi'"
+      message: "User disks use the storage class managed-csi."
+    - expression: "has(object.spec.resources.requests) && 'storage' in object.spec.resources.requests && quantity(object.spec.resources.requests['storage']).compareTo(quantity('8Gi')) <= 0"
+      message: "User disks are at most 8 GiB."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: wandtafel-user-disks
+spec:
+  policyName: wandtafel-user-disks
+  validationActions: ["Deny"]
+---
 # Private entry point: internal load balancer, no public IP. Reached from the VMs through the hub firewall.
 apiVersion: v1
 kind: Service

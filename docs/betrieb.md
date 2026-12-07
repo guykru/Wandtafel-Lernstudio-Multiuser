@@ -177,4 +177,6 @@ Danach den neuen `wandtafel-internal.cer` auf allen Clients importieren. Das Abl
 | Verwaltung: «Keine Berechtigung … Cost Management Reader» | Rolle für `wt-gateway-id` fehlt auf einer Ressourcengruppe | `.\deploy\infra.ps1 deploy` |
 | Verwaltung: «Cost Management ist gerade ausgelastet» | Cost Management drosselt Abfragen (HTTP 429) | später erneut; das Gateway fragt höchstens einmal pro Stunde ab |
 | Verwaltung: Speicher je Person fehlt | Container läuft nicht, oder er läuft noch mit einem Image vor der Verwaltung | nach dem nächsten Start des Containers sichtbar |
+| Container startet nicht, Events zeigen «denied request: User pods …» | Die Admission-Regel lehnt einen Pod ab, der nicht dem Muster des Gateways entspricht (zum Beispiel nach einer Änderung an `lib/gateway/kube.js` oder an der Registry) | Regel in `deploy/k8s/wandtafel.yaml` (`wandtafel-user-pods`) und Pod-Muster angleichen, `deploy.ps1` |
+| Client-VM erreicht das Portal nicht mehr, Firewall-Log zeigt «Allow» | NSG des Knoten-Subnetzes: Adressbereich der Clients fehlt in `clients.prefixes` | `deploy/environment.json` ergänzen, `infra.ps1 deploy` |
 | Gelöschter Schlüssel lässt sich nicht neu speichern (Key Vault 409) | Geheimnis im Soft Delete | erledigt das Gateway selbst (Wiederherstellen, dann überschreiben) |

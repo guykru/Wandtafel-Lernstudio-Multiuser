@@ -56,6 +56,15 @@ await check("User container: database on its disk (write, read)", async () => {
   if (!r.body.includes("selftest")) throw new Error(r.body.slice(0, 100));
 });
 await check("Clean-up: container and disk removed", async () => { await prov.remove(id); });
+// The admission policy refuses user pods that deviate from the gateway's spec (here: no Kata VM). Dry run: nothing is created.
+await check("Admission: a user pod without Kata is refused", async () => {
+  const { podSpec } = await import("/app/lib/gateway/kube.js");
+  const spec = podSpec({ id, podToken: token, image: env.WT_USER_IMAGE, namespace: env.WT_USER_NAMESPACE });
+  delete spec.spec.runtimeClassName;
+  const r = await kubeClient()("POST", `/api/v1/namespaces/${env.WT_USER_NAMESPACE}/pods?dryRun=All`, spec);
+  if (r.status < 400 || !/Kata/.test(r.body?.message ?? "")) throw new Error(`HTTP ${r.status}: ${r.body?.message ?? "accepted"}`);
+  return `HTTP ${r.status}`;
+});
 
 console.table(results.map(([check, result, time, note]) => ({ check, result, time, note })));
 process.exit(results.some((r) => r[1] === "FAIL") ? 1 : 0);

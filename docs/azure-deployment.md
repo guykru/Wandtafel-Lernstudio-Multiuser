@@ -7,7 +7,7 @@ Alles in Azure entsteht aus `deploy/main.bicep`, von null auf. Drei Skripte füh
 | Template | Ziel | Inhalt |
 |---|---|---|
 | `deploy/main.bicep` | Subscription der Plattform | Ressourcengruppe (Standard `wandtafel`), die Module unten, Budget `<prefix>-monthly-budget` für beide Ressourcengruppen |
-| `modules/network.bicep` | Ressourcengruppe der Plattform | `<prefix>-vnet` mit den Subnetzen `aks`, `apiserver` (delegiert) und `private-endpoints`, je eine NSG, Route-Tabelle `<prefix>-aks-to-hub` (0.0.0.0/0 → Firewall), Peering `to-hub` |
+| `modules/network.bicep` | Ressourcengruppe der Plattform | `<prefix>-vnet` mit den Subnetzen `aks`, `apiserver` (delegiert) und `private-endpoints`, je eine NSG (Knoten und Private Endpoints mit Deny-Regel), Route-Tabelle `<prefix>-aks-to-hub` (0.0.0.0/0 → Firewall), Peering `to-hub` |
 | `modules/hub.bicep` | Subscription und Ressourcengruppe des Hubs | Peering `to-<prefix>-vnet` im Hub-VNet, Regelsammlungsgruppe `Wandtafel-AKS` in der Firewall-Policy |
 | `modules/platform.bicep` | Ressourcengruppe der Plattform | AKS `<prefix>-aks`, Registry, Storage, Key Vault, Speech, Private Endpoints und privatelink-Zonen, Identitäten mit Rollen, Log Analytics für das Audit-Log, private Zone (Standard `wandtafel.internal`) mit `portal` und `app` |
 | `modules/client-route.bicep` | Route-Tabellen der Client-Subnetze | Route `to-<prefix>-vnet` (Spoke-Bereich → Firewall) |
@@ -130,7 +130,7 @@ Beim ersten Lauf sucht das Skript App und Gruppe über ihren genauen Namen. Es b
 1. Stellt in `%LOCALAPPDATA%\wandtafel-build\ctx` den Build-Kontext zusammen: dieses Repository (ohne Tests und Deploy) und aus dem Fork `index.html`, `styles.css`, `src` und `vendor`.
 2. Baut das Image in der Registry: `wandtafel-host:h<commit-host>-a<commit-fork>`. Bei nicht eingecheckten Änderungen wird ein Zeitstempel angehängt (`-MMddHHmm`).
 3. Holt die Zugangsdaten für den Cluster (Entra über `kubelogin`).
-4. Wendet `deploy/k8s/wandtafel.yaml` an (Namespaces, Quota, RBAC, Gateway, interner Load Balancer, NetworkPolicies) und setzt die Platzhalter ein.
+4. Wendet `deploy/k8s/wandtafel.yaml` an (Namespaces, Quota, RBAC, Admission-Regeln für die Container der Personen, Gateway, interner Load Balancer, NetworkPolicies) und setzt die Platzhalter ein.
 5. TLS: Beim ersten Lauf erzeugt das Skript ein selbstsigniertes Zertifikat für `portal.<zone>` und `app.<zone>` (RSA 3072, 2 Jahre). Schlüssel und Zertifikat liegen DPAPI-verschlüsselt in `%LOCALAPPDATA%\wandtafel-build\tls\gateway-tls.dpapi`, der öffentliche Teil in `wandtafel-internal.cer`. Spätere Läufe und neue Cluster bekommen dasselbe Zertifikat, so vertrauen die Clients weiter.
 6. Wartet, bis das Gateway bereit ist.
 
@@ -141,7 +141,7 @@ Beim ersten Lauf sucht das Skript App und Gruppe über ihren genauen Namen. Es b
 Get-Content -Raw deploy\checks\selftest.mjs | kubectl -n wandtafel exec -i deploy/gateway -- node --input-type=module -
 ```
 
-Prüft aus dem Gateway heraus: Anmeldung über die Federated Credential, Key Vault und Blob über die Private Endpoints, eine Zeile Sprache, Start eines Containers mit eigener Disk, Ablehnung ohne Token, Schreiben und Lesen auf der Disk, Aufräumen. Erwartet: 8 von 8 «PASS».
+Prüft aus dem Gateway heraus: Anmeldung über die Federated Credential, Key Vault und Blob über die Private Endpoints, eine Zeile Sprache, Start eines Containers mit eigener Disk, Ablehnung ohne Token, Schreiben und Lesen auf der Disk, Aufräumen, und dass die Admission-Regel einen Container ohne Kata ablehnt. Erwartet: 9 von 9 «PASS».
 
 ### 9. Zertifikat auf den Clients vertrauen
 

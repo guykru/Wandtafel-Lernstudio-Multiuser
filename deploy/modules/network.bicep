@@ -23,11 +23,14 @@ resource routeToHub 'Microsoft.Network/routeTables@2024-05-01' = {
   }
 }
 
+// Node subnet: clients only to the internal load balancer (443); the cluster's own traffic (nodes, pods of the overlay,
+// the API server's subnet) and Azure's load balancer probes; everything else is denied. Without the deny rule the
+// default AllowVnetInBound would let every host of the hub and its peerings reach every port of the nodes.
 resource nsgNodes 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   name: '${prefix}-vnet-aks-nsg'
   location: location
   properties: {
-    securityRules: empty(clientPrefixes) ? [] : [
+    securityRules: concat(empty(clientPrefixes) ? [] : [
       {
         name: 'allow-clients-https'
         properties: {
@@ -41,7 +44,47 @@ resource nsgNodes 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
           destinationPortRange: '443'
         }
       }
-    ]
+    ], [
+      {
+        name: 'allow-cluster-internal'
+        properties: {
+          priority: 200
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: '*'
+          sourceAddressPrefixes: [ network.nodeSubnet, network.podCidr, network.apiServerSubnet ]
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
+        }
+      }
+      {
+        name: 'allow-azure-load-balancer'
+        properties: {
+          priority: 300
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: '*'
+          sourceAddressPrefix: 'AzureLoadBalancer'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
+        }
+      }
+      {
+        name: 'deny-all-inbound'
+        properties: {
+          priority: 4096
+          direction: 'Inbound'
+          access: 'Deny'
+          protocol: '*'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
+        }
+      }
+    ])
   }
 }
 
@@ -51,10 +94,41 @@ resource nsgApiServer 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   properties: { securityRules: [] }
 }
 
+// Private endpoints (Key Vault, Blob): only HTTPS from the cluster (pods leave the overlay with the node's address).
+// The subnet enforces NSGs on private endpoints (privateEndpointNetworkPolicies), otherwise these rules would not apply.
 resource nsgPrivateEndpoints 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {
   name: '${prefix}-vnet-pe-nsg'
   location: location
-  properties: { securityRules: [] }
+  properties: {
+    securityRules: [
+      {
+        name: 'allow-cluster-https'
+        properties: {
+          priority: 100
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefixes: [ network.nodeSubnet, network.podCidr ]
+          sourcePortRange: '*'
+          destinationAddressPrefix: network.privateEndpointSubnet
+          destinationPortRange: '443'
+        }
+      }
+      {
+        name: 'deny-all-inbound'
+        properties: {
+          priority: 4096
+          direction: 'Inbound'
+          access: 'Deny'
+          protocol: '*'
+          sourceAddressPrefix: '*'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '*'
+        }
+      }
+    ]
+  }
 }
 
 resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
@@ -84,6 +158,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-05-01' = {
         properties: {
           addressPrefix: network.privateEndpointSubnet
           networkSecurityGroup: { id: nsgPrivateEndpoints.id }
+          privateEndpointNetworkPolicies: 'Enabled'
         }
       }
     ]
