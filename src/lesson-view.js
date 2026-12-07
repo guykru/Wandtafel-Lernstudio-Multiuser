@@ -19,7 +19,7 @@ import { notesPart } from "./notes-view.js";
 import { createTabs, hideFocused, answerTab } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js"; import { otherPart, momentButton } from "./explain-other.js"; import { commandsPart } from "./voice-commands.js";
-import { zoomPart } from "./zoom-in.js"; import { playPart } from "./playground.js"; import { wherePart } from "./poster-view.js"; // Ideen-Paket 4
+import { stepStrip, placeForWidth } from "./player-bar.js"; import { zoomPart } from "./zoom-in.js"; import { playPart } from "./playground.js"; import { wherePart } from "./poster-view.js"; // Ideen-Paket 4
 
 let offMenu = null, onResize = null, branchRun = null, liveView = null; // branchRun: Unterlektion, eine je Fenster, überlebt einen Neuaufbau (Prüfung 5.12. Nachmittag, Mittel 8)
 
@@ -49,8 +49,8 @@ export function showLesson(ctx) {
   const issuesBox = issuesPart(ctx, lesson, quick, (...a) => branch(...a));
   // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
   const practiceBox = practicePart(ctx, cur, lesson, quick);
-  const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
-  const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; if (cur.recap?.isOpen() && (cur.player?.state().playing || cur.player?.state().index !== cur.recap.at)) cur.recap.dismiss(); }; // Rückblick: weg, sobald es weitergeht
+  const playBtn = h("button", { type: "button", "data-act": "play", class: "primary ico", "data-state": "play", title: "Wiedergabe (Leertaste)", text: "Wiedergabe" });
+  const updatePlay = () => { const on = !!cur.player?.state().playing; playBtn.textContent = on ? "Pause" : "Wiedergabe"; playBtn.dataset.state = on ? "pause" : "play"; playBtn.title = translator.text(on ? "Pause (Leertaste)" : "Wiedergabe (Leertaste)"); if (cur.recap?.isOpen() && (cur.player?.state().playing || cur.player?.state().index !== cur.recap.at)) cur.recap.dismiss(); }; // Rückblick: weg, sobald es weitergeht
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
   const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed || shownConfirmed(lesson)) rb.offerRewrite(confirmed || lesson.confirmedAt === today() ? confirmText(lesson) : confirmLaterText(lesson)); // auch am Tag der Prüfung (Prüfer, Befund 5) und später, solange der Kopf «unverändert» zeigt (Punkt 4)
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
@@ -106,8 +106,9 @@ export function showLesson(ctx) {
   const total = growth.total;
   const lab = (i) => (i < lesson.steps.length ? stepLabel(lesson, i) : String(i + 1 - lesson.steps.filter((st) => st.branch).length)), mainTotal = () => total() - lesson.steps.filter((st) => st.branch).length; // Abzweigungen heissen «1a»
   if (growth.building() && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
+  const strip = stepStrip(h, { lang, total: () => total(), steps: () => lesson.steps, label: (k) => lab(k), seen: seenSet, at: () => player.state().index, go: (k) => toStep(k) }); // Player-Leiste (player-bar.js)
   const showCount = (i) => {
-    count.textContent = `Schritt ${lab(i)} / ${mainTotal()} · ${seenSet.size} gesehen`;
+    count.textContent = `Schritt ${lab(i)} / ${mainTotal()} · ${seenSet.size} gesehen`; strip.draw(i);
     stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
   };
   // Vorhersehbar: immer sichtbar, was als Nächstes kommt
@@ -184,7 +185,7 @@ export function showLesson(ctx) {
   seek.addEventListener("change", () => { win.clearTimeout(seekTimer); const k = Number(seek.value), at = shownStep; if (byKey) seekTimer = win.setTimeout(() => { if (at === shownStep) seekTo(k); }, 350); else seekTo(k); }); // Ziel und Schritt gelten vom Tastendruck, nicht vom Ablauf der Wartezeit
   seek.addEventListener("input", () => sayLine(Number(seek.value) + 1, Number(seek.max) + 1));
   // Den laufenden Schritt nochmals von vorn
-  const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
+  const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen (Taste R)", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const { sheetBox, sheetBtn } = sheetPart(ctx, lesson, cur.id);
   const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
@@ -194,7 +195,7 @@ export function showLesson(ctx) {
     // Gilt sofort. Die Claude-Stimme ändert das Tempo ohne Neustart (schont ihr Kontingent); sonst beginnt der laufende Satz noch einmal.
     if (!voice.setRate(Number(rateSel.value)) && player.state().playing && player.isSpeaking() && !player.replaying()) player.resay(Math.max(0, player.position().line)); // «Am Stück anhören» bleibt dabei an
   });
-  const focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
+  const focusBtn = h("button", { type: "button", "data-act": "focus", class: "ico", "aria-pressed": "false", title: "Vollbild (Taste F)", text: "Vollbild",
     onclick: () => setFocusMode(!doc.documentElement.classList.contains("focus-mode")) });
   setFocusBtn(focusBtn);
   setFocusMode(doc.documentElement.classList.contains("focus-mode"));
@@ -417,15 +418,18 @@ export function showLesson(ctx) {
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),
       // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
       h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, where.button, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null, where.el), scrub.el, ink.bar, imageEl, old.box, editBox,
-      h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn, cmds?.button ?? null) /* «Hören» neben «Schritt wiederholen»: in der Bedienleiste ist kein Platz mehr */,
-        h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
-        h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }), other, markBtn,
-        muteBtn, count, h("span", { class: "grow" }), editBtn, focusBtn,
-        h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
+      // Player-Leiste (Mockup 7.12.2026): oben Status und Regler, darunter links «Anders erklären», in der Mitte ⏮ ▶ ⏭, rechts Symbole und das Menü ⋯
+      h("div", { class: "controls playbar player" }, h("div", { class: "seekbar" }, h("div", { class: "pb-status" }, count, seekLabel), strip.el, seek),
+        h("div", { class: "pb-left" }, other),
+        h("div", { class: "pb-mid" }, h("button", { type: "button", "data-act": "prev", class: "ico", title: "Zurück (←)", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
+          h("button", { type: "button", "data-act": "next", class: "ico", title: "Weiter (→)", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } })),
+        h("div", { class: "pb-right" }, cmds?.button ?? null, muteBtn, markBtn, focusBtn, h("span", { class: "pb-sep", "aria-hidden": "true" }),
+        h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { class: "ico", title: "Mehr", text: "Mehr" }),
           h("div", { class: "moremenu-items" },
+            h("div", { class: "menu-step" }, replayBtn, editBtn), // aus der Leiste ins Menü (Player-Leiste)
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)
             h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
-            h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft Claude auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile)))),
+            h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft Claude auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile))))),
       regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, tabs.bar,
       tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
@@ -447,7 +451,8 @@ export function showLesson(ctx) {
     // auch beim Drehen oder Ändern der Fenstergrösse bei offenem Menü (Nachprüfung 15); nur ein Lauscher
     const win0 = doc.defaultView;
     if (onResize) win0?.removeEventListener("resize", onResize);
-    onResize = placeMenu; win0?.addEventListener("resize", onResize);
+    const placeNarrow = placeForWidth({ win: win0, doc, right: view.querySelector(".pb-right"), menuBox: moreMenu.querySelector(".menu-step"), buttons: [markBtn, focusBtn] }); placeNarrow(); // Handy: Merken und Vollbild ins Menü ⋯ (player-bar.js)
+    onResize = () => { placeMenu(); placeNarrow(); }; win0?.addEventListener("resize", onResize);
   }
   updateResearch(); old.show(startAt);
   if (cur.play) { cur.play = false; player.go(startAt, cur.startLine ?? 0); cur.startLine = undefined; } else player.show(startAt); // startLine: ein gemerkter Moment (Paket 2)

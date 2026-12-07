@@ -581,19 +581,9 @@ svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { fro
 @media (prefers-reduced-motion: reduce) { svg.board .swap-in { animation: none; } }
 @media print { svg.board rect.countbar { fill: #000 !important; } }
 
-/* Schmale Fenster: die angeheftete Bedienleiste bleibt niedrig – Satzleiste in einer Zeile, «Schritt wiederholen» als Symbol (der Name bleibt für Vorleseprogramme) */
+/* Schmale Fenster: «Schritt 1 / 5 · 2 gesehen» steht schon in der Schrittleiste, in der Player-Leiste nur noch für Vorleseprogramme. Im Vollbild fehlt die Schrittleiste, dort bleibt die Angabe sichtbar. */
 @media (max-width: 600px) {
-  .playbar > .seekbar { flex-wrap: nowrap; gap: 8px; }
-  .playbar > .seekbar input[type="range"] { min-width: 72px; }
-  .playbar > .seekbar .meta { min-width: 0; white-space: nowrap; font-size: 0.8rem; }
-  .playbar > .seekbar [data-act="replay"] { font-size: 0; padding: 4px 10px; min-width: 44px; min-height: 44px; }
-  .playbar > .seekbar [data-act="replay"]::before { content: "↻"; content: "↻" / ""; font-size: 1.2rem; line-height: 1; }
-  .frame > .playbar { gap: 4px; padding-top: 6px; }
-  .frame > .playbar > button, .frame > .playbar .moremenu > summary { padding: 6px 8px; font-size: 0.85rem; min-height: 44px; }
-  .frame > .playbar [data-act="play"] { min-width: 0; flex: 1 0 auto; }
-  /* «Schritt 1 / 5 · 2 gesehen» steht schon in der Schrittleiste: hier nur noch für Vorleseprogramme. Im Vollbild fehlt die Schrittleiste, dort bleibt die Angabe sichtbar. */
-  :root.focus-mode .frame > .playbar > .count, :root.toc-closed .frame > .playbar > .count { flex: 1 1 100%; order: 9; margin: 0; font-size: 0.78rem; }
-  :root:not(.focus-mode):not(.toc-closed) .frame > .playbar > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root:not(.focus-mode):not(.toc-closed) .frame > .playbar .pb-status > .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 /* Helles Design: die wenigen festen Farben, die auf Papier zu blass wären */
@@ -1404,3 +1394,71 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 #settings-form #set-lists-pending .meta, #settings-form #set-sources p[role="status"] { margin: 0; color: var(--chalk); overflow-wrap: anywhere; }
 #settings-form #set-lists-pending ul { padding-left: 1.2em; }
 @media (pointer: coarse) { #settings-form #set-lists-pending button { min-height: 44px; } }
+
+/* Player-Leiste der Lektion (Mockup von Guy freigegeben, 7.12.2026): Status und Regler oben, darunter links «Anders erklären»,
+   in der Mitte ⏮ ▶ ⏭ mit rundem Play-Knopf (der einzige farbige), rechts Symbole ohne Rahmen und das Menü ⋯.
+   Die Knöpfe behalten ihren Namen als Text (Vorleseprogramme, Übersetzung); sichtbar ist das Symbol, der Name steht im Tooltip. */
+.frame > .playbar.player { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 8px; padding: 8px 0 10px;
+  --i-prev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 5v14' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M19 5.5v13L9 12z'/%3E%3C/svg%3E"); --i-next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18 5v14' stroke='black' stroke-width='2.4' stroke-linecap='round'/%3E%3Cpath d='M5 5.5v13L15 12z'/%3E%3C/svg%3E"); --i-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z'/%3E%3C/svg%3E"); --i-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='6.5' y='5' width='4' height='14' rx='1'/%3E%3Crect x='13.5' y='5' width='4' height='14' rx='1'/%3E%3C/svg%3E"); --i-spk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4z'/%3E%3Cpath d='M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10'/%3E%3C/g%3E%3C/svg%3E"); --i-mute: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4z'/%3E%3Cpath d='M17 10l4 4M21 10l-4 4'/%3E%3C/g%3E%3C/svg%3E"); --i-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z'/%3E%3C/svg%3E"); --i-full: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E"); --i-unfull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'/%3E%3C/svg%3E"); --i-more: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5' cy='12' r='2'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Ccircle cx='19' cy='12' r='2'/%3E%3C/svg%3E"); --i-bulb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E"); }
+.playbar.player > .seekbar { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; }
+.playbar.player .pb-status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; color: var(--chalk-dim); font-variant-numeric: tabular-nums; }
+.playbar.player .pb-status > .count, .playbar.player .pb-status > .meta { margin: 0; min-width: 0; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.playbar.player .seekbar input[type="range"] { width: 100%; min-width: 0; height: 22px; }
+.playbar.player .seekbar input[type="range"] { order: 1; } /* Regler direkt unter dem Status, die Schritt-Striche darunter wie Kapitelmarken */
+.playbar.player .pb-steps { order: 2; display: flex; gap: 4px; margin-top: -2px; }
+.playbar.player .pb-seg { flex: 1 1 0; min-width: 0; cursor: pointer; padding: 5px 0 0; }
+.playbar.player .pb-seg > i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--chalk) 22%, transparent); }
+.playbar.player .pb-seg.seen > i { background: var(--accent-mid); }
+.playbar.player .pb-seg.now > i { background: var(--accent); }
+.playbar.player .pb-seg.todo { cursor: default; } .playbar.player .pb-seg.todo > i { background: none; border-top: 2px dashed color-mix(in srgb, var(--chalk) 22%, transparent); height: 0; margin-top: 1px; }
+.playbar.player .pb-seg:not(.todo):not(.now):hover > i { background: color-mix(in srgb, var(--chalk) 45%, transparent); }
+.playbar.player .pb-seg > small { display: none; margin-top: 3px; font-size: 11.5px; color: var(--chalk-dim); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.playbar.player .pb-steps.named .pb-seg > small { display: block; }
+.playbar.player .pb-seg.now > small { color: var(--chalk); }
+.playbar.player .pb-left { justify-self: start; display: flex; align-items: center; min-width: 0; }
+.playbar.player .pb-mid { display: flex; align-items: center; gap: 14px; }
+.playbar.player .pb-right { justify-self: end; display: flex; align-items: center; gap: 2px; }
+.playbar.player .pb-sep { width: 1px; height: 24px; background: var(--line); opacity: .6; margin: 0 4px; }
+.playbar.player .pb-left .other-menu > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1.5px solid var(--accent); border-radius: 10px; color: var(--accent); background: none; white-space: nowrap; }
+.playbar.player .pb-left .other-menu > summary::before { content: ""; width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: var(--i-bulb) center / contain no-repeat; mask: var(--i-bulb) center / contain no-repeat; }
+.playbar.player .pb-left .other-menu .other-items { top: auto; bottom: 100%; margin: 0 0 6px; }
+/* Symbolknöpfe: ohne Rahmen, Text nur für Vorleseprogramme */
+.playbar.player .ico { font-size: 0; display: inline-grid; place-items: center; width: 42px; height: 42px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--chalk); }
+.playbar.player .ico::before { content: ""; width: 21px; height: 21px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.playbar.player .pb-right > [data-act="listen"], .playbar.player .pb-right > [data-act="mute"], .playbar.player .pb-right > [data-act="moment"] { font-size: 0; display: inline-grid; place-items: center; width: 42px; height: 42px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--chalk); box-shadow: none; }
+.playbar.player .pb-right > [data-act="mute"]::before, .playbar.player .pb-right > [data-act="moment"]::before { content: ""; width: 21px; height: 21px; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.playbar.player .ico:hover, .playbar.player .pb-right > button:hover, .playbar.player .moremenu[open] > summary.ico { background: color-mix(in srgb, var(--chalk) 10%, transparent); }
+.playbar.player [data-act="prev"] { --ico: var(--i-prev); } .playbar.player [data-act="next"] { --ico: var(--i-next); }
+.playbar.player [data-act="mute"] { --ico: var(--i-spk); } .playbar.player [data-act="mute"][aria-pressed="true"] { --ico: var(--i-mute); color: var(--accent); }
+.playbar.player [data-act="moment"] { --ico: var(--i-star); }
+.playbar.player [data-act="focus"] { --ico: var(--i-full); } .playbar.player [data-act="focus"][aria-pressed="true"] { --ico: var(--i-unfull); color: var(--accent); }
+.playbar.player [data-act="listen"].listening { color: var(--accent); box-shadow: none; }
+.playbar.player .moremenu > summary.ico { --ico: var(--i-more); }
+.frame > .playbar.player .moremenu > summary.ico { border: 0; padding: 0; border-radius: 10px; background: none; } /* gegen die Pillen-Form von «Klar» */
+.frame > .playbar.player .moremenu[open] > summary.ico, .frame > .playbar.player .moremenu > summary.ico:hover { background: color-mix(in srgb, var(--chalk) 10%, transparent); color: var(--chalk); }
+.playbar.player .moremenu > summary.ico::before { width: 20px; height: 20px; }
+/* der runde Play-Knopf */
+.frame > .playbar.player [data-act="play"] { --ico: var(--i-play); width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--accent-ink, #2a1c08); box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+.frame > .playbar.player [data-act="play"]::before { width: 26px; height: 26px; margin-left: 3px; }
+.frame > .playbar.player [data-act="play"][data-state="pause"]::before { --ico: var(--i-pause); margin-left: 0; }
+.frame > .playbar.player [data-act="play"]:hover { background: color-mix(in srgb, var(--chalk) 14%, var(--accent)); }
+/* Menü ⋯: oben die Schritt-Aktionen (auf dem Handy auch Merken und Vollbild) als Zeilen mit Symbol */
+.playbar.player .menu-step { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.playbar.player .menu-step:not(:has(> button:not([hidden]))) { display: none; }
+.playbar.player .menu-step > button { display: flex; align-items: center; gap: 12px; min-height: 44px; height: auto; width: 100%; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--chalk); text-align: left; font-size: 0.95rem; }
+.playbar.player .menu-step > button:hover { background: color-mix(in srgb, var(--chalk) 10%, transparent); }
+.playbar.player .menu-step > button::before { content: ""; width: 20px; height: 20px; flex: none; background: var(--chalk-dim); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.playbar.player .menu-step [data-act="replay"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 2.5-5.8L4 8.5'/%3E%3Cpath d='M4 4v4.5h4.5'/%3E%3C/g%3E%3C/svg%3E"); } .playbar.player .menu-step [data-act="edit-spots"] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3Cpath d='M13.5 6.5l4 4'/%3E%3C/g%3E%3C/svg%3E"); }
+.playbar.player .menu-step [data-act="moment"]::before { display: none; } /* «☆ Merken» trägt sein Zeichen schon */ .playbar.player .menu-step [data-act="focus"] { --ico: var(--i-full); } .playbar.player .menu-step [data-act="focus"][aria-pressed="true"] { --ico: var(--i-unfull); }
+/* Handy: «Anders erklären» als Glühbirne mit Goldrand, alles in einer Zeile */
+@media (width <= 600px) {
+  .frame > .playbar.player { gap: 2px 4px; }
+  .playbar.player .pb-mid { gap: 6px; }
+  .playbar.player .ico, .playbar.player .pb-right > [data-act="listen"], .playbar.player .pb-right > [data-act="mute"] { width: 44px; height: 44px; }
+  .frame > .playbar.player [data-act="play"] { width: 52px; height: 52px; }
+  .playbar.player .pb-left .other-menu > summary { font-size: 0; width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .playbar.player .pb-left .other-menu > summary::before { width: 20px; height: 20px; }
+  .playbar.player .pb-sep { display: none; }
+  .playbar.player .pb-steps.named .pb-seg > small { display: none; }
+}
+@media (width <= 900px) { .playbar.player .pb-steps.named .pb-seg > small { display: none; } }
