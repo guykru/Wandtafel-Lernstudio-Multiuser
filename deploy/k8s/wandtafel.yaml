@@ -1,0 +1,208 @@
+# Wandtafel platform on vdpoc-aks. deploy.ps1 replaces the ${...} placeholders.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wandtafel
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wandtafel-users
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+# At most ${MAX_USERS} running user containers: each has its own Azure disk, and a D4s_v5 node takes at most 8 data disks.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: user-containers
+  namespace: wandtafel-users
+spec:
+  hard:
+    pods: "${MAX_USERS}"
+    persistentvolumeclaims: "200"
+    requests.storage: 800Gi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gateway
+  namespace: wandtafel
+  annotations:
+    azure.workload.identity/client-id: "${GATEWAY_CLIENT_ID}"
+    azure.workload.identity/tenant-id: "${TENANT_ID}"
+---
+# The gateway may start and stop user containers and their disks, nothing else (no exec, no secrets).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: user-container-manager
+  namespace: wandtafel-users
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["get", "create", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: gateway-user-container-manager
+  namespace: wandtafel-users
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: user-container-manager
+subjects:
+  - kind: ServiceAccount
+    name: gateway
+    namespace: wandtafel
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: wandtafel
+  labels: { app: wt-gateway }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: wt-gateway }
+  template:
+    metadata:
+      labels:
+        app: wt-gateway
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: gateway
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: gateway
+          image: ${ACR}/wandtafel-host:${TAG}
+          ports: [{ containerPort: 8443, name: https }]
+          env:
+            - { name: WT_MODE, value: gateway }
+            - { name: PORT, value: "8443" }
+            - { name: WT_PORTAL_HOST, value: "${PORTAL_HOST}" }
+            - { name: WT_APP_HOST, value: "${APP_HOST}" }
+            - { name: WT_APP_CLIENT_ID, value: "${APP_CLIENT_ID}" }
+            - { name: WT_STORAGE_ACCOUNT, value: "${STORAGE}" }
+            - { name: WT_BLOB_CONTAINER, value: wandtafel }
+            - { name: WT_KEYVAULT_URI, value: "${KEYVAULT_URI}" }
+            - { name: WT_SPEECH_ENDPOINT, value: "${SPEECH_ENDPOINT}" }
+            - { name: WT_USER_IMAGE, value: "${ACR}/wandtafel-host:${TAG}" }
+            - { name: WT_USER_NAMESPACE, value: wandtafel-users }
+            - { name: WT_RUNTIME_CLASS, value: kata-vm-isolation }
+            - { name: WT_STORAGE_CLASS, value: managed-csi }
+            - { name: WT_IDLE_MINUTES, value: "${IDLE_MINUTES}" }
+            - { name: WT_TLS_DIR, value: /tls }
+            - { name: WT_CACHE_DIR, value: /cache/tts }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi, ephemeral-storage: 256Mi }
+            limits: { cpu: "1", memory: 1Gi, ephemeral-storage: 4Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          readinessProbe:
+            httpGet: { path: /healthz, port: https, scheme: HTTPS }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: https, scheme: HTTPS }
+            periodSeconds: 30
+            failureThreshold: 4
+          volumeMounts:
+            - { name: tls, mountPath: /tls, readOnly: true }
+            - { name: cache, mountPath: /cache }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tls
+          secret: { secretName: gateway-tls }
+        - name: cache
+          emptyDir: { sizeLimit: 2Gi }
+        - name: tmp
+          emptyDir: { sizeLimit: 1Gi }
+---
+# Private entry point: internal load balancer, no public IP. Reached from the VMs through the hub firewall.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: wandtafel
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+    service.beta.kubernetes.io/azure-load-balancer-ipv4: "${ILB_IP}"
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector: { app: wt-gateway }
+  ports: [{ port: 443, targetPort: https, name: https }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway
+  namespace: wandtafel
+spec:
+  podSelector: { matchLabels: { app: wt-gateway } }
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - ports: [{ protocol: TCP, port: 8443 }]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    # Entra ID, Azure Speech, the Kubernetes API and AI providers (model lists), through the hub firewall.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: ["169.254.169.254/32", "168.63.129.16/32", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+      ports: [{ protocol: TCP, port: 443 }]
+    # Private endpoints (Key Vault, Blob) in the node subnet.
+    - to:
+        - ipBlock: { cidr: 10.10.0.0/22 }
+      ports: [{ protocol: TCP, port: 443 }]
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: wandtafel-users } }
+          podSelector: { matchLabels: { app: wt-user } }
+      ports: [{ protocol: TCP, port: 8080 }]
+---
+# User containers: reachable only from the gateway; out only to DNS and HTTPS on the internet (AI providers via the firewall),
+# never to private addresses, other containers, the node, the instance metadata service or the cluster's API server.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: user-containers
+  namespace: wandtafel-users
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: wandtafel } }
+          podSelector: { matchLabels: { app: wt-gateway } }
+      ports: [{ protocol: TCP, port: 8080 }]
+  egress:
+    - to:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: ["169.254.169.254/32", "168.63.129.16/32", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "${API_SERVER_IP}/32"]
+      ports: [{ protocol: TCP, port: 443 }]
