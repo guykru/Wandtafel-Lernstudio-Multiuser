@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "resourceGroupName": { "value": "wandtafel" },
+    "location": { "value": "switzerlandnorth" },
+    "prefix": { "value": "wt" },
+    "hub": {
+      "value": {
+        "subscriptionId": "f6c5c627-5fe5-49a6-a61c-8a25935fd6de",
+        "resourceGroup": "AWD-connectivity",
+        "vnetName": "AWD-hub-westeurope",
+        "firewallPolicyName": "AWD-azfwpolicy-westeurope",
+        "firewallIp": "10.150.0.4",
+        "ruleCollectionGroupPriority": 300
+      }
+    },
+    "clients": {
+      "value": {
+        "prefixes": [ "172.16.24.0/24" ],
+        "vnetIds": [ "/subscriptions/a1646ab0-a469-4c5a-a2db-44a7e61a87f2/resourceGroups/networks/providers/Microsoft.Network/virtualNetworks/EIA-test" ],
+        "routeTableIds": [ "/subscriptions/a1646ab0-a469-4c5a-a2db-44a7e61a87f2/resourceGroups/networks/providers/Microsoft.Network/routeTables/eia-test-to-wandtafel" ]
+      }
+    },
+    "budgetAmount": { "value": 100 }
+  }
+}

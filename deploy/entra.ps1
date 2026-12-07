@@ -7,13 +7,11 @@
 #    authenticates with a federated credential (its Kubernetes service account token)
 #  - service principal with "assignment required" and the group assigned
 param(
-  [string]$PortalHost = 'portal.wandtafel.internal',
-  [string]$ResourceGroup = 'learning',
-  [string]$Cluster = 'vdpoc-aks',
+  [string]$PortalHost,
   [string]$ServiceAccount = 'system:serviceaccount:wandtafel:gateway'
 )
 $ErrorActionPreference = 'Stop'
-if (-not $env:AZURE_CONFIG_DIR) { $env:AZURE_CONFIG_DIR = Join-Path $env:LOCALAPPDATA 'videodemo-poc\azcfg' }
+. (Join-Path $PSScriptRoot 'common.ps1')
 $graph = 'https://graph.microsoft.com/v1.0'
 function Invoke-Graph($method, $url, $body) {
   if ($body) {
@@ -25,7 +23,10 @@ function Invoke-Graph($method, $url, $body) {
   if ($r) { $r | ConvertFrom-Json }
 }
 
-$issuer = az aks show -g $ResourceGroup -n $Cluster --query oidcIssuerProfile.issuerUrl -o tsv
+$out = Get-PlatformOutputs
+if (-not $out) { throw 'Run .\deploy\infra.ps1 deploy first.' }
+$issuer = $out.oidcIssuer
+if (-not $PortalHost) { $PortalHost = "portal.$($out.dnsZone)" }
 $me = az ad signed-in-user show --query id -o tsv
 
 # Group
@@ -57,10 +58,15 @@ else {
   Invoke-Graph patch "$graph/applications/$($app.id)" $appBody | Out-Null
 }
 
-# Federated credential: the gateway's service account token instead of a client secret
+# Federated credential: the gateway's service account token instead of a client secret. A new cluster has a new
+# issuer, so the existing credential is pointed at it.
 $fics = (Invoke-Graph get "$graph/applications/$($app.id)/federatedIdentityCredentials").value
-if (-not ($fics | Where-Object { $_.subject -eq $ServiceAccount -and $_.issuer -eq $issuer })) {
-  Invoke-Graph post "$graph/applications/$($app.id)/federatedIdentityCredentials" @{ name = 'wandtafel-gateway'; issuer = $issuer; subject = $ServiceAccount; audiences = @('api://AzureADTokenExchange'); description = 'AKS service account wandtafel/gateway' } | Out-Null
+$fic = $fics | Where-Object name -eq 'wandtafel-gateway' | Select-Object -First 1
+$ficBody = @{ name = 'wandtafel-gateway'; issuer = $issuer; subject = $ServiceAccount; audiences = @('api://AzureADTokenExchange'); description = 'AKS service account wandtafel/gateway' }
+if (-not $fic) { Invoke-Graph post "$graph/applications/$($app.id)/federatedIdentityCredentials" $ficBody | Out-Null }
+elseif ($fic.issuer -ne $issuer -or $fic.subject -ne $ServiceAccount) {
+  $ficBody.Remove('name')
+  Invoke-Graph patch "$graph/applications/$($app.id)/federatedIdentityCredentials/$($fic.id)" $ficBody | Out-Null
 }
 
 # Service principal: only assigned users and groups may sign in
