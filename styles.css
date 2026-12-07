@@ -1891,6 +1891,12 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .tabpanel.tiles:not(.single).tile-open .tile-grid > details[open] { border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 14px; padding: 0 12px 12px; }
   .tabpanel.tiles:not(.single).tile-open .tile-grid > details[open] > summary.tile-sum::after { content: none; }
 }
+/* Stand je Übung (gespeicherte Ergebnisse): rechts in der Fusszeile der Kachel, gemacht grün, «Empfohlen» als Abzeichen */
+.tabpanel.tiles:not(.single) summary.tile-sum > .tile-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.tabpanel.tiles summary.tile-sum .tile-state { color: var(--chalk-dim); }
+.tabpanel.tiles summary.tile-sum .tile-state.done { color: var(--trust-ok, #9BD48A); font-weight: 600; }
+.tabpanel.tiles summary.tile-sum .tile-state.rec:not(.done) { padding: 0 9px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-weight: 600; line-height: 1.6; }
+.tabpanel.tiles:not(.single) .tile-grid > details.selftest:has(.tile-state.rec) { border-color: var(--accent); }
 @media (forced-colors: active) { .tabpanel.tiles summary.tile-sum::before, .tabpanel.tiles summary.tile-sum::after, .tabpanel.tiles .tile-back::before { display: none; } }
 
 /* Unter der Wandtafel (Mockup «weitere Teile» 5, Guy 7.12.2026): eine ruhige Zeile mit Legende und «Lektionen löschen», darunter gleich gebaute Karten in zwei Spalten.

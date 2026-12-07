@@ -973,3 +973,16 @@ Entscheid Guy (7.12.2026): «Alle 5 Punkte umsetzen» (Mockups `mockups/weitere-
 Tests: `tests/weitere-teile.test.js`; angepasst an den neuen Kopf: check, lesson-head, kopf-abzeichen, app, ui-app, pruefung10b/c, verify-app, verify-en. Darstellung in Chrome bei 1280 und 390 px in Kreide, Schiefer, fleXunite, Dunkel und Hell geprüft.
 
 Prüfer-Befunde behoben: Fokus nach einem Eintrag im Menü «…» auf «…»; im Vollbild liegt die Wiedergabe-Leiste am Rand; Rückgängig-Meldungen über der Wiedergabe-Leiste; Tastaturfokus scrollt über die Reiterleiste; Recherche-Knopf auf dem Handy zeigt bei Auftrag oder Fehler wieder den Text; Zahl am Reiter «Karteikarten» zieht nach jeder Bewertung nach; bei 320 px kein seitlicher Überlauf; Klappen-Darstellung nur in Browsern mit `::details-content` (ältere Safari: Inhalt bleibt in der Klappe). Bewusst so: Bei offener Klappe «Quellen» springt Tab zuerst in deren Inhalt, dann zum nächsten Reiter.
+
+## PR 217: Übungsergebnisse in den Kacheln «Üben» (7.12.2026)
+
+Entscheid Guy (7.12.2026): «Ja mitbauen», der Stand je Übung aus dem Mockup «weitere Teile» 3.
+
+- Jede Übung speichert ihr letztes Ergebnis bei der Lektion (Sammlung `extras`, Feld `tiles`): mit Punkten bei Selbsttest (nur Modus Lernen), Multiple Choice, «Tafel aus dem Kopf» und «Tafel erklären», sonst nur «gemacht» (Erklär es selbst, Fehlersuche, Störfall).
+- Die Kachel zeigt rechts unten «3 von 4 · gestern» (grün), «gemacht · heute» oder «neu». Ab zwei Wochen steht das Datum.
+- «Empfohlen»: die erste sichtbare Übung, die noch nie gemacht wurde; sind alle gemacht, die am längsten nicht mehr gemachte (ab 3 Tagen).
+- Sicherung und Abgleich: die Ergebnisse gehen mit; beim Einlesen gilt je Übung das jüngere Ergebnis.
+
+Prüfer-Befunde behoben: Selbsttest im Modus Entdecken speichert nichts; der Reiter «Üben» liest den Stand frisch (anderes Gerät); Zeitpunkte in der Zukunft oder vor 2020 fallen beim Einlesen weg; «Empfohlen» rechnet in Kalendertagen wie der Text.
+
+Tests: `tests/uebungs-ergebnisse.test.js`, `tests/sicherheit.test.js` (Einlesen nur bekannter Übungen und Zahlen). Darstellung in Chrome bei 1280 und 390 px in allen fünf Designs geprüft.
