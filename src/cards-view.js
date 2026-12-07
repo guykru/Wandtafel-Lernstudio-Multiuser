@@ -9,6 +9,7 @@ import { hardCards, stepFor } from "./hard.js";
 import { stepLabel } from "./branch-view.js";
 import { keepLang, lessonLang } from "./content-lang.js";
 import { createTabs } from "./tabs.js";
+import { markDue } from "./topbar.js";
 
 export function showCards(ctx) {
   const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win } = ctx;
@@ -22,7 +23,7 @@ export function showCards(ctx) {
   const drawDue = (fresh = false) => { const run = ++dueRun; return (learnMode() && store.ready ? safe(() => store.listProgress({ fresh }), {}) : Promise.resolve(null)).then((progress) => {
     if (!progress || !dueAll.isConnected || run !== dueRun) return;
     const due = dueSummary(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
-    const total = due.reduce((n, d) => n + d.due, 0);
+    const total = due.reduce((n, d) => n + d.due, 0); markDue(doc.querySelector('.topbar a[href="#karten"]'), total); // Zahl am Reiter (Handy) zieht nach jeder Bewertung nach
     if (!total) { dueAll.hidden = true; dueAll.replaceChildren(); return; }
     dueAll.replaceChildren(h("p", { class: "today-head", text: `Heute fällig: ${total} ${total === 1 ? "Karte" : "Karten"}${due.length > 1 ? ` aus ${due.length} Lektionen` : ""} · ca. ${Math.max(1, Math.ceil(total / 2))} Min.` }),
       h("button", { type: "button", class: "primary", "data-act": "due-all-review", text: "Wiederholen", onclick: () => (aid("aidMixed") && due.length > 1 ? reviewAll() : reviewLesson(due.find((d) => d.id === cur?.id)?.id ?? due[0].id)) })); // gemischt nur mit eingeschalteter Lernhilfe

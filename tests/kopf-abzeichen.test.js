@@ -16,7 +16,7 @@ async function styled(lesson) {
   const st = r.win.document.createElement("style"); st.textContent = CSS; r.win.document.head.appendChild(st);
   return { ...r, cs: (el) => r.win.getComputedStyle(el) };
 }
-const pillOf = ($) => [...$(".lesson-info").children].find((e) => e.tagName === "SPAN" && e.classList.contains("pill")); // «Stand …»
+const pillOf = ($) => $(".lesson-meta > .badge"); // seit «weitere Teile» 2 (7.12.2026): Stand und Umfang sind Text, Abzeichen sind die Etiketten der Angaben-Zeile
 
 test("«Keine veraltete Stelle gefunden» hat den Stil der übrigen Abzeichen, mit dünnem durchgezogenem Rand und Häkchen", async () => {
   const { $, cs } = await styled(docLesson({ verifiedAt: "2026-12-03", verifyTerms: ["AVD"], outdated: [], sources: SRC }));

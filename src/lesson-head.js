@@ -20,6 +20,14 @@ export function headPills(ctx, lesson, { quick, own }) {
   return { date, source, plan, showPlan, age, reason: changedBadge(ctx, lesson) };
 }
 
+// Reiter «Quellen» und «In der Praxis» im Kopf (Mockup «weitere Teile» 2): der Inhalt einer Klappe kommt in eine Tafel,
+// damit er offen unter der ganzen Reiterzeile steht (CSS: details[open] { display: contents }). Nur nach dem Aufbau aufrufen.
+export function linkPanel(h, details) {
+  if (!details) return details;
+  details.appendChild(h("div", { class: "links-panel" }, ...[...details.children].filter((c) => c.tagName !== "SUMMARY")));
+  return details;
+}
+
 // «Inhalt»: klappt das Inhaltsverzeichnis der Schritte zu und auf. Die Wahl bleibt (Einstellung tocShown; anfangs zu).
 export function tocToggle(ctx, stepList) {
   const { h, state, keepSetting, win } = ctx;

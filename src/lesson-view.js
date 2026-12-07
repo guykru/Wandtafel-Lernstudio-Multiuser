@@ -2,7 +2,7 @@
 import { recapOf, recapCard } from "./recap.js"; import { overviewPart } from "./overview-part.js";
 import { lowerPart } from "./lesson-lower.js";
 import { endCard } from "./lesson-end.js";
-import { headPills, tocToggle } from "./lesson-head.js";
+import { headPills, tocToggle, linkPanel } from "./lesson-head.js"; import { practiceTiles } from "./practice-tiles.js";
 import { renderWatch } from "./demo.js";
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports } from "./schema.js";
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
@@ -407,10 +407,10 @@ export function showLesson(ctx) {
   // Läuft für diese Lektion noch «Neu erzeugen» (aus einer früheren Ansicht), bleibt der Knopf gesperrt, bis es fertig ist.
   regenBtn.disabled = busyOf() === "regenerate"; if (busyOf() === "regenerate" && !msg.textContent) say("Die Lektion wird neu erzeugt …");
   cur.unlock = () => { regenBtn.disabled = !!busyOf(); };
-  const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
+  const tiles = practiceTiles(h, [selfBox, ...aids.nodes]), testPanel = tabs.panel("test", ...tiles.nodes); testPanel.classList.add("tiles"); // Kacheln (Mockup «weitere Teile» 3)
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
   cur.applyMode = () => {
-    aidCount = aids.sync(); selfBox?.syncMode?.();
+    aidCount = aids.sync(); selfBox?.syncMode?.(); tiles.sync();
     tabs.rename("test", "Üben"); /* ein fester Name, mit und ohne Lernhilfen */
     testPanel.classList.toggle("single", !aidCount); // nur der Selbsttest: ohne Aufklappen direkt zeigen
     tabs.enable("test", !!selfBox || aidCount > 0);
@@ -421,9 +421,10 @@ export function showLesson(ctx) {
   const recapBox = cur.recap = recap ? recapCard(ctx, { cur, lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
   view.replaceChildren(...[
     h("div", { class: "frame" },
-      h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),
-      // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, where.button, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null, where.el), ink.bar, imageEl, old.box, editBox,
+      h("div", { class: "head" }, h("div", { class: "head-title" }, where.kicker(), h("h2", { class: "hand", translate: "no", lang, text: lesson.title })), h("div", { class: "lesson-info head-acts" }, where.button, research)),
+      // Kopf der Lektion (Mockup «weitere Teile» 2, Guy 7.12.2026): Aktionen oben rechts, Angaben als ruhige Zeile, darunter «Inhalt · Quellen · In der Praxis»
+      h("div", { class: "lesson-info lesson-meta" }, h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" }), pills.date, pills.reason, pills.plan, pills.source, pills.age, issuesBox, old.head),
+      h("div", { class: "lesson-info lesson-links" }, tocToggle(ctx, stepList), linkPanel(h, sourcesBox), linkPanel(h, practiceBox)), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null, where.el), ink.bar, imageEl, old.box, editBox,
       // Player-Leiste (Mockup 7.12.2026): oben Status und Regler, darunter links «Anders erklären», in der Mitte ⏮ ▶ ⏭, rechts Symbole und das Menü ⋯
       h("div", { class: "controls playbar player" }, h("div", { class: "seekbar" }, h("div", { class: "pb-status" }, count, seekLabel), strip.el, seek),
         h("div", { class: "pb-left" }, other),
