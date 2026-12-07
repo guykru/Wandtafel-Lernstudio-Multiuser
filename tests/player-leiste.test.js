@@ -120,3 +120,13 @@ test("Player-Leiste: Tooltip des Play-Knopfs bleibt deutsch gesetzt (die Überse
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /100vh - 225px/); assert.match(css, /\.undo-stack \{ bottom: 165px; \}/);
 });
+
+test("Player-Leiste: Symbole genau mittig (eine Zelle, kein zweites Rasterfeld für den versteckten Namen), weicher Schatten, eigener Regler", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8"), part = css.slice(css.indexOf("/* Player-Leiste der Lektion"));
+  // Rückmeldung Guy (7.12.2026): mit display:grid bekam der Text (font-size 0) eine eigene Zeile, das Symbol rutschte nach oben
+  assert.doesNotMatch(part, /inline-grid/);
+  assert.match(part, /\.playbar\.player \.ico \{[^}]*display: inline-flex; align-items: center; justify-content: center;/);
+  assert.doesNotMatch(part, /box-shadow: 0 2px 0 /, "kein harter Rand unter dem Play-Knopf");
+  assert.match(part, /\.playbar\.player \.seekbar input\[type="range"\]::-webkit-slider-thumb \{/);
+  assert.match(part, /\.playbar\.player \.seekbar input\[type="range"\]::-moz-range-thumb \{/);
+});
