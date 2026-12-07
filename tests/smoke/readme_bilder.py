@@ -96,7 +96,7 @@ def anleitung(b):
     page = boot(b); page.click('[data-act="intro"]'); page.wait_for_timeout(700); shot(page, "anleitung")
 @scene
 def lektion(b):
-    page = lesson(b); shot(page, "lektion")
+    page = lesson(b, vp=(1280, 1180)); shot(page, "lektion")
 @scene
 def menue_mehr(b):
     page = lesson(b); more(page); shot(page, "menue-mehr")
