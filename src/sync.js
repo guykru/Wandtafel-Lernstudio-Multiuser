@@ -10,6 +10,15 @@ export function stepMap(oldSteps, newSteps) {
   return (Array.isArray(oldSteps) ? oldSteps : []).map((s) => { const k = stepKey(s), j = to.findIndex((n, x) => !used.has(x) && stepKey(n) === k); if (j < 0) return null; used.add(j); return j; });
 }
 const canonOf = (v) => JSON.stringify(v ?? null);
+// Eigene Änderung an einer Lektion läuft (Markierungen, Bildschritt, Abzweigung, Neufassung; Prüfung 8, a-5): vor dem Schreiben aufrufen,
+// die gelieferte Funktion nach dem Speichern (bei einem Fehler mit true). Solange übergeht der Abgleich die Lektion wie live.skip:
+// ein Snapshot wegen einer anderen Lektion bringt sie noch mit dem alten Stand und gälte sonst als «neue Fassung» (Fortschritt weg).
+// Nach einem Fehler wird der übergangene Stand nachgeholt (dann kommt kein eigener Snapshot mehr).
+export function ownEdit(state, id) {
+  const m = state.ownEdits ?? (state.ownEdits = new Map()), e = m.get(id) ?? { n: 0, skipped: false }; e.n++; m.set(id, e);
+  let open = true;
+  return (failed = false) => { if (!open) return; open = false; if (--e.n > 0) return; m.delete(id); if (failed && e.skipped) state.resync?.(); };
+}
 export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
   // Je Lektions-Objekt nur einmal rechnen (Prüfung 5, L1): der Abgleich liefert für unveränderte Lektionen dasselbe Objekt wieder (store.js, watch).
@@ -23,7 +32,9 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
   let lastKey = null, edgeTick = null;
   // kurzer Fingerabdruck (FNV-1a): erkennt auch Änderungen gleicher Länge
   const hashOf = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
-  return (list) => {
+  state.resync = () => run(state.lessons);
+  return run;
+  function run(list) {
     state.lessons = list; onList(); // der Abgleich hat die Lektionen doch gebracht
     // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
     const ids = new Set(list.map((l) => l.id));
@@ -35,6 +46,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       if (where() === "#lektion") showLesson(); else if (where() === "#karten") showCards();
     }
     for (const l of list) {
+      const own = state.ownEdits?.get(l.id); if (own) { own.skipped = true; continue; } // eigene Änderung unterwegs: die Kennung der neuen Fassung bleibt stehen
       const sig = signature(l), old = state.signatures.get(l.id);
       state.signatures.set(l.id, sig);
       const edit = String(l.editedAt ?? ""), wasEdit = state.edits.get(l.id) ?? ""; state.edits.set(l.id, edit);
@@ -134,5 +146,5 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       const cur = state.current, read = () => { if (state.current !== cur) return; const again = () => { if (state.current === cur) cur.whereRefresh?.(); }; Promise.resolve().then(() => store.listEdges?.({ fresh: true })).then((e) => { if (Array.isArray(e)) state.edges = e; again(); }, again); };
       read(); clearTimeout(edgeTick); edgeTick = setTimeout(read, 1500); edgeTick?.unref?.();
     }
-  };
+  }
 }

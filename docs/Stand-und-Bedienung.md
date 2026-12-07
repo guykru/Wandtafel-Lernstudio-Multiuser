@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 5.12.2026 (zuletzt: dritte Prüfung vom 5.12.2026, PR 157). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 7.12.2026 (zuletzt: achte unabhängige Prüfung, PR 204). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -163,7 +163,7 @@ Trifft eine Antwort ein, während du in einem anderen Reiter tippst oder übst, 
 - Länge: Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16), Als Geschichte (5–8; eine Person geht durch das Thema, seit PR 166).
 - **Denkfehler (seit PR 166):** Ein Schritt kann zuerst eine verbreitete falsche Vorstellung zeigen (Warnfarbe, «Viele denken: …») und dann umblenden; im Inhalt mit Abzeichen «Denkfehler». Nur bei neu erzeugten Lektionen.
 - **Anders erklären (seit PR 169):** Knopf in der Bedienleiste: «Mit Vergleich», «Einfacher» oder «Technischer». Die neue Tafel erscheint als Entwurf: «Als Abzweigung anhängen» behält beide, «Zurück zum Original» verwirft.
-- **Zeitregler (seit PR 171):** Bei Schritten mit Ablauf steht unter der Tafel ein Regler mit ◀ ▶: den Punkt selbst von Station zu Station ziehen, ohne Bewegung; darunter der Satz zur Station.
+- **Ablauf von Hand (seit PR 171, seit 7.12.2026 im Satzregler):** Bei Schritten mit Ablauf läuft der Satzregler der Player-Leiste nach den Sätzen weiter durch die Stationen («Ablauf 1 / 3»): den Punkt selbst von Station zu Station ziehen, ohne Bewegung (auch in der ruhigen Darstellung), die Wiedergabe hält dabei an; Vorleseprogramme hören «Station 2 von 3: …». Der frühere eigene Regler mit ◀ ▶ unter der Tafel ist weg.
 - **Selbst zeichnen (seit PR 171):** Menü «Mehr» → «Zeichnen»: Stift, Pfeil, Notiz, Radierer, «Letzten rückgängig», «Alles löschen», «Meine Striche zeigen», «Fertig» (oder Escape). Bleibt je Schritt gespeichert und geht in die Sicherung.
 - **Sprachbefehle (seit PR 176):** Einschalten unter Einstellungen → «Stimme und Wiedergabe». Dann Mikrofon-Knopf «Hören» rechts in der Player-Leiste (Taste H): «weiter», «zurück», «nochmal», «stopp», «los», «langsamer», «schneller», «anders erklären», «einfacher», «merken», «stumm», «Ton an», «noch einmal», «mach weiter», «Was ist …?». Nur wo das Diktat geht (Chrome, Claude-Desktop). Seit PR 182: kein Neustart von selbst (nach einem Ende ist der Knopf aus, eine Meldung sagt warum); mit der Claude-Stimme hält das Vorlesen an, solange «Hören» an ist (die Plattform erlaubt nicht beides; freihändig geht es mit der eingebauten Stimme, Entscheid Guy 6.12.2026); «Mikrofon» am Fragefeld übernimmt von «Hören».
 - **Hineinzoomen (seit PR 173):** Doppelklick auf einen Kasten (oder «Mehr zu …» → «Hineinschauen») zeigt sein Inneres auf einer neuen Tafel; dort geht es tiefer. «Herauszoomen» oder Escape zurück, «Als Abzweigung anhängen» behält sie.
@@ -236,7 +236,7 @@ Notizen, eigene Karten, ausgeblendete Karten und die Auswahlfragen liegen in der
 
 ## Neue Lektion: sofort starten (seit 30.11.2026)
 
-Gilt für neue Lektionen aus der Eingabe der Wandtafel (Thema oder eingefügter Text). Ausnahme seit 6.12.2026 (PR 193): Steht in den Einstellungen «Neue Lektion zu einem Thema» auf «Gründlich», geht ein reines Thema als Auftrag an den Recherche-Task und die Lektion erscheint erst nach einigen Minuten; ohne eingetragenen Recherche-Task entsteht die Schnellversion mit einem Hinweis. Bilder, eigener Text und PDF entstehen wie bisher.
+Gilt für neue Lektionen aus der Eingabe der Wandtafel (Thema oder eingefügter Text). Ausnahme seit 6.12.2026 (PR 193): Steht in den Einstellungen «Neue Lektion zu einem Thema» auf «Gründlich», geht ein reines Thema als Auftrag an den Recherche-Task und die Lektion erscheint erst nach einigen Minuten; ohne eingetragenen Recherche-Task entsteht die Schnellversion, ebenso wenn der Task in diesem Fenster nicht startbar ist und auf «Nur von Hand» steht; beides mit einem Hinweis. Bilder, eigener Text und PDF entstehen wie bisher.
 
 | Was | Wie |
 |---|---|

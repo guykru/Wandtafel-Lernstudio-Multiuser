@@ -7,6 +7,8 @@ import { sampleLesson } from "./helpers.js";
 
 const args = { topic: "Azure Virtual Desktop", profile: "Citrix-/FSLogix-Admin", today: "2026-11-28" };
 const good = () => JSON.stringify(sampleLesson());
+// Eigene Titel je Teil: wiederholte Schritte (gleicher Titel, gleicher erster Satz) fallen seit der achten Prüfung weg.
+const distinct = (steps, tag) => steps.map((st, i) => ({ ...st, title: `${st.title} ${tag}.${i}` }));
 
 test("ein Aufruf bei gültigem JSON; Metadaten werden gesetzt", async () => {
   const sample = fakeSample([good()]);
@@ -255,7 +257,7 @@ test("lange Lektion: ein leerer Zwischenteil beendet die Erzeugung, das Bisherig
 test("lange Lektion: eine Gliederung mit mehr als 16 Titeln wird auf 16 begrenzt", async () => {
   const five = sampleLesson().steps; const four = five.slice(0, 4);
   const outline = Array.from({ length: 30 }, (_, i) => "S" + i);
-  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), ...[1, 2, 3, 4, 5, 6].map(() => JSON.stringify({ steps: four }))]);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), ...[1, 2, 3, 4, 5, 6].map((n) => JSON.stringify({ steps: distinct(four, n) }))]);
   const { lesson } = await generateQuick(sample, { ...args, length: "long" });
   assert.equal(sample.calls.length, 6, "vier Teile und ein Abschluss-Aufruf; scheitert er, folgt ein zweiter Versuch");
   assert.equal(lesson.steps.length, 16);
@@ -284,7 +286,7 @@ test("onProgress bleibt still, wenn ein Aufruf reicht", async () => {
 // ---------- Review: Teile ----------
 test("liefert ein Zwischenteil schon alle restlichen Schritte, holt ein Abschluss-Aufruf Begriffe, Karten und Tipps", async () => {
   const full = sampleLesson(); const five = full.steps;
-  const twelve = [...five, ...five, ...five.slice(0, 2)];
+  const twelve = [...five, ...distinct(five, "b"), ...distinct(five.slice(0, 2), "c")];
   const outline = twelve.map((_, i) => "S" + i);
   const sample = fakeSample([
     JSON.stringify({ title: "T", outline, steps: twelve.slice(0, 4) }),
@@ -317,7 +319,7 @@ test("Prompt verlangt Befehle getrennt und aktuelle Probleme ausdrücklich", () 
 test("scheitert ein späterer Teil, bleibt das Bisherige als unvollständige Lektion erhalten", async () => {
   const five = sampleLesson().steps; const four = five.slice(0, 4);
   const outline = Array.from({ length: 12 }, (_, i) => "S" + i);
-  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), JSON.stringify({ steps: four }), { throw: "rate_limited" }, { throw: "rate_limited" }]);
+  const sample = fakeSample([JSON.stringify({ title: "T", outline, steps: four }), JSON.stringify({ steps: distinct(four, 2) }), { throw: "rate_limited" }, { throw: "rate_limited" }]);
   const r = await generateQuick(sample, { ...args, length: "long" });
   assert.equal(r.lesson.steps.length, 8);
   assert.equal(r.incomplete, true);

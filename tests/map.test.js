@@ -114,7 +114,7 @@ test("Optimierung: das Häkchen heisst nur «fertig» – recherchiert zeigt der
 });
 
 test("Fortschritt: ein Balken im Punkt zeigt den Anteil gesehener Schritte, ohne Fortschritt keiner", () => {
-  const lessons = [{ id: "a", title: "A", steps: [1, 2, 3, 4] }, { id: "b", title: "B", steps: [1, 2] }];
+  const lessons = [{ id: "a", title: "A", steps: [{}, {}, {}, {}] }, { id: "b", title: "B", steps: [{}, {}] }]; // Schritte sind Objekte (Zahlen zählen wie in validateLesson nicht, Prüfung 8)
   const layout = layoutMap(lessons, [], {}, { a: { seen: [0, 1, 9] }, b: { seen: [] } });
   assert.equal(layout.nodes.find((n) => n.id === "a").progress, 0.5);
   assert.equal(layout.nodes.find((n) => n.id === "b").progress, 0);

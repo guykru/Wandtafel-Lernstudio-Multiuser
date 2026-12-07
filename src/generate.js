@@ -151,7 +151,8 @@ function rulesFor(kind, length, later = false, fromDoc = false) {
 
 // Die Markierung der Unterlage darf im Material nicht vorkommen – auch nicht, wenn sie erst durch das Entfernen entsteht (</unter</unterlage>lage>).
 const TAG = /<\s*\/?\s*unterlage\s*>/gi;
-function stripTag(text) { let t = String(text), prev; do { prev = t; t = t.replace(TAG, ""); } while (t !== prev); return t; }
+// Höchstens 8 Durchgänge (sonst quadratisch bei tief verschachtelten Marken, achte Prüfung); danach fallen alle «<» weg.
+function stripTag(text) { let t = String(text), prev, n = 0; do { prev = t; t = t.replace(TAG, ""); } while (t !== prev && ++n < 8); return t === prev ? t : t.replace(/</g, ""); }
 
 export function buildLessonPrompt({ topic, sourceText, profile, parentTitle, today, part, length, language, clear }) {
   const src = sourceText
@@ -320,7 +321,11 @@ export async function generateQuick(sample, args) {
       drafted = 0; draft(p.steps, p, p.steps.map((st) => String(st?.title ?? ""))); // geplante, nie geschriebene Schritte verschwinden sofort, auch während der Anhang noch kommt
       first = { value: p, cut: true, stepsClosed: false, broke: true };
     }
-    if (!first.cut && Array.isArray(first.value.steps)) {
+    // Vollständige Antwort, aber weniger Schritte als ihr eigener Plan: wie eine abgeschnittene behandeln, der Rest wird nachgeholt (achte Prüfung).
+    const planned = Array.isArray(first.value.outline) ? first.value.outline.filter((t) => typeof t === "string").slice(0, MAX_STEPS).length : 0;
+    const short = !first.cut && Array.isArray(first.value.steps) && first.value.steps.length > 0 && planned > Math.min(first.value.steps.length, MAX_STEPS);
+    if (short) saved = first;
+    else if (!first.cut && Array.isArray(first.value.steps)) {
       raw = first.value;
       // Enthält die Antwort den Anhang schon, braucht es keinen zweiten Aufruf.
       if (!raw.terms && !raw.cards) {
@@ -348,6 +353,9 @@ export async function generateQuick(sample, args) {
     let open = outline.length ? steps.length < outline.length : !one.stepsClosed;
     if (failed) open = false; // nach einem Abbruch nicht weiter nachfragen
     const known = new Set(steps.map((st) => normalizeTitle(String(st?.title ?? ""))));
+    const key = (st) => normalizeTitle(String(st?.title ?? ""));
+    const line1 = (st) => normalizeTitle(String(st?.lines?.[0]?.text ?? ""));
+    const same = (a, b) => !!key(a) && key(a) === key(b);
     while (open && calls < MAX_CALLS && steps.length < MAX_STEPS) {
       const done = steps.length;
       const to = outline.length ? Math.min(done + PART, outline.length) : null;
@@ -358,9 +366,8 @@ export async function generateQuick(sample, args) {
       let two, streamed = [];
       // Die Antwort kann schon geschriebene Schritte wiederholen: dann zählen nur die neuen. Ohne Plan nach Titel; mit Plan, wenn sie wieder bei
       // Schritt 1 beginnt (alle statt nur «done+1 bis to»): dann fällt der wiederholte Anfang weg. Mehr als der Plan vorsieht, wird nie angehängt (siebte Prüfung).
-      const key = (st) => normalizeTitle(String(st?.title ?? ""));
       const fresh = (got) => {
-        if (outline.length) { const ok = (t) => normalizeTitle(String(t ?? "")); let k = 0; /* wiederholt: Titel wie der vorhandene Schritt und wie der Plan an dieser Stelle, nicht wie der Plan für den neuen Schritt */ while (k < done && k < got.length && key(got[k]) && key(got[k]) === key(steps[k]) && key(got[k]) === ok(outline[k]) && key(got[k]) !== ok(outline[done + k])) k++; return (k === Math.min(done, got.length) ? got.slice(k) : got).slice(0, outline.length - done); } // auch ein abgebrochener wiederholter Anfang (höchstens done Schritte) fällt weg
+        if (outline.length) { const ok = (t) => normalizeTitle(String(t ?? "")); let k = 0; /* wiederholt: Titel wie der vorhandene Schritt an dieser Stelle und wie der Plan dort – oder, weicht der Titel vom Plan ab, mehr Schritte als noch fehlen können (achte Prüfung) –, nicht wie der Plan für den neuen Schritt */ const over = got.length > outline.length - done; while (k < done && k < got.length && same(got[k], steps[k]) && (over || key(got[k]) === ok(outline[k])) && key(got[k]) !== ok(outline[done + k])) k++; return (k === Math.min(done, got.length) ? got.slice(k) : got).slice(0, outline.length - done); } // auch ein abgebrochener wiederholter Anfang (höchstens done Schritte) fällt weg
         const seen = new Set(known); return got.filter((st) => { const k = key(st); if (k && seen.has(k)) return false; seen.add(k); return true; });
       };
       // Ein späterer Teil darf scheitern: was schon da ist, bleibt als unvollständige Lektion erhalten – auch die Schritte, die von diesem Teil schon vollständig ankamen.
@@ -377,7 +384,11 @@ export async function generateQuick(sample, args) {
       if (!more.length) break; // nichts Neues: weiteres Nachfragen bringt nichts
       open = outline.length ? steps.length < outline.length : !two.stepsClosed;
     }
-    incomplete = failed || open || (outline.length > 0 && steps.length < outline.length);
+    // Netz: steht ein Schritt trotzdem doppelt da (gleicher Titel und gleicher erster Satz), fällt die Wiederholung weg und die Lektion gilt als unvollständig.
+    const sigs = new Set(), uniq = steps.filter((st) => { const sg = key(st) && line1(st) ? `${key(st)}\u0000${line1(st)}` : ""; if (sg && sigs.has(sg)) return false; if (sg) sigs.add(sg); return true; });
+    const doubled = uniq.length < steps.length;
+    if (doubled) { steps.splice(0, steps.length, ...uniq); draft(steps, raw, outline); }
+    incomplete = failed || open || doubled || (outline.length > 0 && steps.length < outline.length);
     // Kam kein Schlussteil an, holt ein eigener, kleiner Aufruf Begriffe, Karten und Tipps nach (läuft er schon, wird er abgewartet).
     if (!closed && steps.length && (tailP || (!failed && calls < MAX_CALLS))) {
       const titles = outline.length ? outline.slice(0, steps.length) : steps.map((st) => String(st?.title ?? ""));

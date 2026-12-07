@@ -41,29 +41,31 @@ test("Zeitregler: Satz zur Station (Fokus, sonst Erscheinen, sonst Beschriftung)
   assert.equal(stationText(bare, 0, "b"), "Host Pool");
 });
 
-test("Zeitregler: nur bei Schritten mit Ablauf; Regler und ◀ ▶ setzen den Punkt an die Station, ohne Bewegung, und halten die Wiedergabe an", async () => {
+test("Ablauf über die Player-Leiste (Rückmeldung Guy 7.12.2026): kein eigener Zeitregler mehr; der Satzregler läuft nach den Sätzen weiter durch die Stationen, ohne Bewegung, und hält die Wiedergabe an", async () => {
   const app = await boot();
   await openLesson(app);
-  const box = app.$(".flow-scrub");
-  assert.ok(box && !box.hidden);
-  assert.match(box.textContent, /Ablauf mit 2 Stationen/);
-  app.$('[data-act="flow-next"]').click();
-  assert.equal(app.$('[data-act="flow-scrub"]').value, "1");
+  assert.equal(app.$(".flow-scrub"), null, "kein zweiter Regler mit ◀ ▶");
+  const seek = app.$("#seek"), change = () => seek.dispatchEvent(new app.win.Event("change", { bubbles: true }));
+  assert.equal(seek.max, "3", "2 Sätze + 2 Stationen");
+  seek.value = "2"; change();
+  assert.equal(app.$("#seek-label").textContent, "Ablauf 1 / 2");
   assert.ok(app.$("svg.board .flowdot.still"));
   assert.ok(app.$('svg.board [data-el="a"]').classList.contains("station"));
-  assert.match(box.textContent, /Station 1 von 2 · Der Benutzer meldet sich an\./);
-  const range = app.$('[data-act="flow-scrub"]'); range.value = "2"; range.dispatchEvent(new app.win.Event("input", { bubbles: true }));
+  assert.equal(seek.getAttribute("aria-valuetext"), "Station 1 von 2: Der Benutzer meldet sich an.");
+  seek.value = "3"; change();
   assert.ok(app.$('svg.board [data-el="b"]').classList.contains("station"));
   assert.ok(!app.$('svg.board [data-el="a"]').classList.contains("station"));
   assert.ok(!app.$('svg.board [data-el="b"]').classList.contains("hidden"), "die Station ist sichtbar");
   assert.equal(app.$$("svg.board .flowdot").length, 1);
-  assert.equal(range.getAttribute("aria-valuetext"), "Station 2 von 2: Er landet im Host Pool.");
+  assert.equal(seek.getAttribute("aria-valuetext"), "Station 2 von 2: Er landet im Host Pool.");
   assert.equal(app.$('[data-act="play"]').textContent, "Wiedergabe");
-  app.$('[data-act="flow-prev"]').click();
-  assert.equal(range.value, "1");
+  seek.value = "2"; seek.dispatchEvent(new app.win.Event("input", { bubbles: true }));
+  assert.equal(app.$("#seek-label").textContent, "Ablauf 1 / 2", "beim Ziehen steht die Station schon da");
+  seek.value = "0"; change(); await tick();
+  assert.match(app.$("#seek-label").textContent, /^Satz \d \/ 2$/, "zurück bei den Sätzen");
   app.$('[data-act="next"]').click();
   await waitFor(() => app.$("h3.step-title").textContent === "Schritt 2");
-  assert.ok(box.hidden, "Schritt ohne Ablauf: kein Zeitregler");
+  assert.equal(String(Number(seek.max) + 1), app.$("#seek-label").textContent.match(/\/ (\d+)$/)?.[1], "Schritt ohne Ablauf: nur Sätze");
 });
 
 // ---------- 11: Selbst zeichnen ----------
@@ -231,16 +233,15 @@ test("Prüfung P3-2: volle Tafel meldet es statt still zu verwerfen", async () =
   assert.equal(txt.value, "zuviel", "der Text bleibt stehen");
 });
 
-test("Prüfung P3-3: Zeitregler verschwindet beim Schrittwechsel, der Fokus bleibt in der Lektion", async () => {
+test("Prüfung P3-3: auf einer Station ⏭ drücken: der nächste Schritt hat wieder nur Sätze, der Fokus bleibt in der Lektion", async () => {
   const app = await boot();
   await openLesson(app);
-  app.$('[data-act="flow-next"]').focus();
+  const seek = app.$("#seek"); seek.focus(); seek.value = "2"; seek.dispatchEvent(new app.win.Event("change", { bubbles: true }));
   app.$('[data-act="next"]').click();
   await waitFor(() => app.$("h3.step-title").textContent === "Schritt 2");
-  assert.ok(app.$(".flow-scrub").hidden);
-  assert.equal(app.doc.activeElement, app.$("h3.step-title"));
+  assert.match(app.$("#seek-label").textContent, /^Satz /);
+  assert.ok(app.$(".frame").contains(app.doc.activeElement));
 });
-
 test("Prüfung P3-6/7: zweiter Finger stört den Strich nicht, Abbruch verwirft ihn; Notizen sind lesbar; «Rückgängig» per Tastatur", async () => {
   const app = await boot();
   await openLesson(app);
@@ -262,6 +263,7 @@ test("Prüfung P3-6/7: zweiter Finger stört den Strich nicht, Abbruch verwirft 
 });
 
 test("Prüfung P3-4: englische Texte des Zeitreglers und der neuen Meldungen", () => {
+  assert.equal(en("Ablauf 2 / 5"), "Flow 2 / 5");
   assert.equal(en("Station 2 von 5: Er landet im Host Pool."), "Station 2 of 5: Er landet im Host Pool.");
   assert.ok(en("Letzten rückgängig"));
   assert.ok(en("Auf diesem Schritt ist kein Platz mehr (höchstens 120 Striche und Notizen). Radiere zuerst etwas weg."));

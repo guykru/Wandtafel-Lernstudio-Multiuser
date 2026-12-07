@@ -372,3 +372,12 @@ test("Darstellung: «Wo bin ich?» steht als Abzeichen in der Kopfzeile neben de
   assert.match(css, /\.where-toggle\[aria-expanded="true"\] \{[^}]*color: var\(--chalk\)/);
   assert.doesNotMatch(css, /\.where-mini > summary/);
 });
+
+test("Achte Prüfung: Spielwiese ohne «Merke»-Satz zeigt nicht den Text «null»", async () => {
+  const { takeaway, ...ohne } = RULES; void takeaway;
+  const app = await boot({ answers: [JSON.stringify(ohne)] });
+  await openLesson(app);
+  app.$('[data-act="playground"]').click();
+  await waitFor(() => app.$(".playground h3"));
+  assert.doesNotMatch(app.$(".playground").textContent, /null|undefined/);
+});

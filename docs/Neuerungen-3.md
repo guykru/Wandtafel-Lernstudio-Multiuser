@@ -1,10 +1,75 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, 7.12.2026). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 ## Erklärungsbereich als ruhige Lesespalte (7.12.2026, PR 203)
 
 Wunsch Guy: den Bereich unter der Player-Leiste schöner, effizienter und moderner. Mockup mit drei Varianten (`mockups/erklaerung/`), Guy wählte A «Ruhige Lesespalte». Reiter als Schalter (Segmente) in Kreidetafel, Schiefer und fleXunite (Klar hell/dunkel hatte das schon); gesperrte Reiter blasser und hinten (`order`, Pfeiltasten überspringen sie wie bisher). `tabs.dot(id, n)` nimmt eine Zahl: «Fragen und Notizen» zeigt die Zahl der Notizen als Zähler (`data-count`), `true` (eingetroffene Antwort) lässt einen Zähler stehen. «Als Nächstes» ist jetzt ein Knopf in `.tabrow` neben den Reitern (vorher Text im Reiter «Erklärung»): Klick = nächster Schritt, im letzten Schritt `aria-disabled` (bleibt fokussierbar). Gesprochener Text: Satznummern (CSS-Zähler), aktueller Satz mit Akzent-Balken und leichtem Hintergrund, kommende Sätze ruhiger, Lesebreite 46rem. Handy: Reiter rollen seitlich, «Als Nächstes» als ganze Zeile. Im Chrome geprüft (Kreide 1280/390, Klar hell/dunkel 1280, keine Seitenrolle). Tests: `tests/erklaerung-lesespalte.test.js`.
+
+## Achte unabhängige Prüfung (7.12.2026, PR 204)
+
+Stand vorher: `main` nach PR 198. Veröffentlicht am 7.12.2026 (Version VERSION); der Task hat den neuen Text.
+
+Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröffentlichen. Sieben unabhängige Prüfer mit Fable 5.2 (Daten und Sicherung; Recherche und Quellen; Sicherheit; Lektion und Stimme; Wandtafel, Ansichten und Suche; Erzeugen und Doku; Messung im Chrome mit 5 Designs, 1280 und 390 px, Touch, ruhige Modi). Mitten in den Fixes war das Fable-Kontingent aufgebraucht; auf Guys Anweisung mit Opus 5.5 weitergemacht (Fixes fertig, Nachprüfung, Nachbefunde). 46 Befunde: keiner hoch, 15 mittel, 31 klein, dazu Guys Befund «nullnull». Nachprüfung (Opus 5.5): 4 Nachbefunde, alle behoben.
+
+**Guys Befund**
+- **«nullnull» in «Wo bin ich?»:** Hatte ein Schritt keinen Vorgänger oder Nachfolger, schrieb die Karte zweimal den Text «null» vor «Ganzes Thema als Poster». Behoben; derselbe Fehler steckte in der Regler-Spielwiese ohne «Merke»-Satz.
+
+**Suche, Wandtafel, Liste (PR 197/198)**
+- Suche und Tafel bleiben beim Wechsel Liste ↔ Tafel im Gleichschritt (vorher zeigte die Tafel alte oder keine Treffer).
+- Ein Treffer in einem zugeklappten Thema klappt das Thema auf (gezählt war er schon, sichtbar nicht). Verweis-Zeilen werden mitgedämpft bzw. hervorgehoben.
+- Der Fokus bleibt auf dem Treffer, wenn der Abgleich die Inhaltstreffer neu baut.
+- Bei 390 px springen die Ansicht-Knöpfe beim Tippen nicht mehr (vorher 48–52 px); unter dem Suchfeld steht dafür immer eine Zeile für die Trefferzahl.
+- «Als Liste» / «Als Tafel» in «Dunkel» und «Hell» jetzt pixelgleich (vorher 1 px). Die Vorschlagsliste der Suche ragt bei 320–390 px nicht mehr links hinaus.
+- Gedämpfte Zeilen der Listensuche lesbar: Kontrast 6,0–10,5:1 (vorher 2,0–3,1).
+
+**Darstellung (im Chrome gemessen)**
+- Fokusring von «Entdecken»/«Lernen» und «7 Tage»/«30 Tage» war auf drei Seiten abgeschnitten, der von «Aktualisieren» bei 390 px unsichtbar (1,0:1): jetzt vollständig sichtbar.
+- Überfahren in «Dunkel»/«Hell»: Themenpfeil, «Ganzes Thema als Poster», Menü «Mehr» jetzt ≥ 5,7:1 (vorher 4,0–4,2).
+- Touch: Auf-/Zuklappen und «Lektion löschen» in der Liste 44 × 44 px (vorher 26 × 28 und 34 × 34); weitere kleine Ziele angehoben.
+
+**Lektion, Stimme, Abgleich**
+- Der Abgleich nimmt keine laufende Arbeit mehr weg: eine laufende Frage («Kurz erklären», Sprachbefehl), eine offene, unbeantwortete Erklärung bei «Erklär es selbst» / «Tafel erklären», ein eigenes Diktat oder der Zeichenmodus. Die neue Fassung erscheint danach.
+- Eigenes Speichern (Markierungen, Bildschritt, «Neu erzeugen», «Alle erneuern») wird nicht mehr als fremde neue Fassung erkannt (Fortschritt blieb sonst kurz weg, falsche Meldung).
+- «stopp» und das Mikrofon halten auch die vorgelesene Auflösung von «Was wäre, wenn» und den Rückblick an. Das Diktat bringt gelöschten Text nicht zurück. Das Mikrofon lässt sich sofort wieder einschalten. Der Zähler «gesehen» zählt keine Abzweigungen mehr.
+- «Neu erzeugen» bestätigt: der Fokus bleibt auf dem Knopf.
+
+**Daten und Sicherung**
+- «Immer vertrauen»: Ändert ein Gerät das Feld ohne «Übernehmen», verschwinden die Einträge eines anderen Geräts nicht mehr (Folge von PR 194).
+- Eine eigene Änderung an einer übersetzten Lektion behält den aufbewahrten Wortlaut für «zurück».
+- Lektionen mit mehr als 16 gespeicherten Schritten gelten nach allen Schritten als fertig (eine Zählung für Liste, Wandtafel, Wochenrückblick, Lernpfad und «Weg zeigen»).
+- Sicherung einlesen: über 50 Aufträge werden genannt statt still weggelassen; die Erinnerung «letzte Sicherung» setzt nur zurück, wenn die Datei alle Lektionen enthielt; Bilder übersprungener Lektionen werden wieder gelöscht.
+- Übersetzen: Momente, eigene Striche und Übungsergebnisse bleiben beim Schritt. Das Ergebnis von «Alle übersetzen» ist auf Englisch ganz englisch.
+- Ein Prüfdatum vor dem Auftrag wird durch heute ersetzt.
+
+**Quellen und Propaganda-Schutz**
+- AMP-Kopien in der Pfadform (`cdn.ampproject.org/c/s/…`) zählen als Kopie der getragenen Seite (vorher Umgehung jeder Sperrliste und zweiter Beleg).
+- Eine eigene Sperre wie `news.com` sperrt `news.com.au` und dessen Kopien nicht mehr; Kopien einer eigenen Sperre zeigen «kein Beleg: deine Sperrliste».
+- «Immer vertrauen» nennt Wikipedia, Reddit, Stack Overflow, Quora und Kurzlinks unter «Gilt nicht …». Kurzlinks auch mit Unteradresse; neu v.gd, t.ly, shorturl.at, rebrand.ly, j.mp.
+
+**Sicherheit (Entscheid Claude)**
+- «Weg zeigen»: Verbindungen aus der Datenbank nur zwischen bekannten Lektionen und einzeilig im Claude-Auftrag (vorher Einschleusen von Text möglich).
+- Befehlswarnung erkennt 25 weitere übliche Schreibweisen von «herunterladen und starten» (z. B. `| INSTALL_EXEC=… sh -`, `| env bash`, `bash < a.sh`, `-OutF a.ps1; .\a.ps1`, `irm … | icm`); keine neuen Fehlalarme bei üblichen Befehlen; höchstens 49 ms bei 4000 Zeichen.
+- Präparierte Titel mit verschachtelten Markierungen froren Poster, «Wo bin ich?» und «Weg zeigen» ein (bis 46 s): jetzt unter 10 ms.
+- Begriffsprüfung bei «Unterlage prüfen» lehnt Rechner- und Domänennamen mit jeder Endung ab (`kunde.dev`, `SRV-FS01.Muster.tech`, `192.168.1.x` …); Dateinamen wie `README.md`, `install.sh`, `web.config` bleiben erlaubt.
+- Task-Text: Eine Adresse mit «?» oder «#» geht nie als Suchanfrage an die Websuche (Freigabelinks mit geheimem Teil).
+
+**Erzeugen**
+- Lektion in Teilen: ein Folge-Teil mit wiederholtem Anfang verdoppelt keine Schritte mehr, auch mit abweichenden Titeln; doppelte Schritte fallen weg, die Lektion heisst dann «unvollständig». Weniger Schritte als der eigene Plan: der Rest wird nachgeholt.
+
+**Task-Text (neu, mit veröffentlicht):** Gespeicherte Quellen, die die Websuche nicht findet, gelten als «nicht geprüft» statt «nicht erreichbar» (vorher erzwangen sie «geändert» und eine ganz neue Lektion); eine Ländervariante gilt als gefunden. Adressen mit «?»/«#» nur direkt abrufen.
+
+**Doku:** EINRICHTUNG.md nennt `vendor/` (ohne lädt kein PDF) und den Knopf «Gründlich recherchieren» in der Kopfzeile. Hinweis «Schnell / Gründlich» nennt beide Fälle der Schnellversion. Vermerke zu PR 196–198 und Stand-Zeilen nachgeführt. `docs/Sicherheit.md` nachgeführt.
+
+**Nicht behoben (bewusst):** wie siebte Prüfung (Kanäle gesperrter Sender auf t.me/x.com/youtube.com, Bilder aus Sicherung nicht neu gezeichnet, Dauer von `localStorage` im Artefakt ungeprüft). Begriffsprüfung: `Server.Firma` (zwei grosse Teile ohne Ziffer) und kleingeschriebene Namen mit `.md`, `.sh`, `.py`, `.go`, `.rs`, `.tf` gehen durch (häufiger Dateinamen als Domains). Namen wie `127.0.0.1.nip.io` sind per Muster nicht erkennbar.
+
+**Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
+
+Tests: `tests/p8-*.test.js` (19 Dateien) und Sperrtests in `tests/sicherheit.test.js`. Suite 2804 grün (zweimal, nach Einarbeiten von PR 200–202), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 469 Zeilen.
+
+## Ablauf-Regler in der Player-Leiste (7.12.2026, PR 202)
+
+Rückmeldung Guy: Der eigene Zeitregler unter der Tafel («Ablauf mit 3 Stationen: zieh den Regler oder nimm ◀ ▶») braucht es nicht, er doppelt die Player-Leiste. Er ist weg; damit die Funktion bleibt (vor allem in der ruhigen Darstellung, wo «Ablauf abspielen» fehlt), läuft der Satzregler bei Schritten mit Ablauf nach den Sätzen durch die Stationen weiter: Status «Ablauf n / N», `aria-valuetext` «Station n von N: …», die Wiedergabe hält an, der Punkt steht ohne Bewegung an der Station. `src/flow-scrub.js` liefert nur noch `flowStations` (Anzahl, «geh zu Station n») und `stationText`. Tests in `tests/ideen-paket-3.test.js` und `tests/p6-b-pruefung.test.js` angepasst.
 
 ## Play-Knopf mittig, eigener Regler (7.12.2026, PR 201)
 
@@ -20,9 +85,13 @@ Unabhängiger Prüfer (Opus): 3 Befunde mittel, 3 klein, alle behoben: Fokus bei
 
 Rückmeldung Guy zu PR 197: In der Liste fehlte die Suche. Sie bleibt jetzt in beiden Ansichten am gleichen Ort; in der Liste hebt sie passende Lektionen hervor (`hit`, übrige `dim`), «N Treffer» und Enter öffnen wie auf der Karte, Treffer im Inhalt erscheinen wie bisher darunter. Die Sortierung steht links in der Zeile von «Als Tafel» / «Als Poster» (auf dem Handy gekürzt). Zoom und «Tafel aufräumen» behalten in der Liste unsichtbar ihren Platz. Im Chrome nachgemessen: 30 von 30 Fällen ortsfest. Test in `tests/lesson-lower.test.js`.
 
+Veröffentlicht am 7.12.2026 (Version `1796639540-e2e4`).
+
 ## Ansicht-Knöpfe rechts und ortsfest (7.12.2026, PR 197)
 
 Wunsch Guy: «Als Liste» und «Als Poster» an den rechten Rand, beim Umschalten Tafel/Liste am gleichen Ort. Die Knöpfe stehen jetzt in einer eigenen Zeile, rechtsbündig (`.view-tools`, «Als Liste» mit fester Mindestbreite). In der Liste behalten Suche, Zoom und «Tafel aufräumen» unsichtbar und unerreichbar ihren Platz (Klasse `keep-space`), die Sortierung steht im Platz der Suche. Im Chrome gemessen: 5 Designs × 1280/820/390 px × kompakter und ausführlicher Kopf, 30 von 30 pixelgleich. Test in `tests/lesson-lower.test.js`.
+
+Veröffentlicht am 7.12.2026 (Version `1796639540-e2e4`).
 
 ## Abruf ohne Rückfrage (7.12.2026, PR 196)
 
@@ -102,7 +171,7 @@ Fünf unabhängige Prüfer (Fable 5.2) über die Neuerungen von PR 166 bis 181; 
 
 **Nicht geprüft:** echtes Mikrofon und echte Claude-Antworten (weiterhin Attrappen, jetzt nach dem Vertrag der Plattform), echte Datenbank, Safari/iPad, Vorleseprogramm.
 
-Tests: `tests/p6-*.test.js` (9 Dateien, 72 Tests). Suite 2562 grün, Lint sauber, `src/app.js` 448, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
+Tests: `tests/p6-*.test.js` (9 Dateien, 72 Tests). Suite 2562 grün, Lint sauber, `src/app.js` 448, `src/lesson-view.js` 469 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
 
 ## «Wo bin ich?» in der Kopfzeile (6.12.2026, PR 178)
 
@@ -813,6 +882,6 @@ Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröff
 
 **Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
 
-Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
+Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 469 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
 
 Veröffentlicht am 7.12.2026, Version `1796602008-3cbb`.

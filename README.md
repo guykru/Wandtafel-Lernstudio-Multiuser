@@ -50,7 +50,7 @@ Alle Lektionen als Netz, das mitwächst. Eine Lektion, die aus einer anderen ent
 
 - Thema eintippen und «Lektion erstellen». Oder aus: **Bildern** (eigene Screenshots), einer **Website**, eigenem **Text** oder einem **PDF** (bis rund 120 Seiten).
 - **Länge:** Normal (5–8 Schritte), Nach Thema (5–16), Lang (10–16) oder **Als Geschichte** (eine Person geht durch das Thema).
-- Zuerst entsteht eine **Schnellversion** aus dem Wissen von Claude (gekennzeichnet als «Schnellversion: evtl. veraltet»). Wer lieber wartet, stellt in den Einstellungen «Neue Lektion zu einem Thema» auf **«Gründlich»**: Dann geht ein Thema gleich an den Recherche-Task (einige Minuten); ohne eingetragenen Task entsteht die Schnellversion mit einem Hinweis. **«Gründlich recherchieren»** lässt den geplanten Task die Lektion mit aktuellen Quellen neu schreiben (siehe [Recherche](#recherche-und-warteschlange)).
+- Zuerst entsteht eine **Schnellversion** aus dem Wissen von Claude (gekennzeichnet als «Schnellversion: evtl. veraltet»). Wer lieber wartet, stellt in den Einstellungen «Neue Lektion zu einem Thema» auf **«Gründlich»**: Dann geht ein Thema gleich an den Recherche-Task (einige Minuten); ohne eingetragenen Task entsteht die Schnellversion, ebenso wenn der Task in diesem Fenster nicht startbar ist und auf «Nur von Hand» steht; beides mit einem Hinweis. **«Gründlich recherchieren»** lässt den geplanten Task die Lektion mit aktuellen Quellen neu schreiben (siehe [Recherche](#recherche-und-warteschlange)).
 - Gibt es das Thema schon, fragt die App: «Vorhandene öffnen» oder «Trotzdem neu erzeugen».
 - Vorwissen und Interessen aus den Einstellungen fliessen in Vergleiche und Beispiele ein.
 - Lektionen auf Deutsch (Schweizer Schreibweise) oder Englisch.

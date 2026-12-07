@@ -452,8 +452,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const have = new Set((await all("lessons")).map((l) => l.id));
       const localQueue = new Set((await all("queue")).map((q) => q.id)); // ein bestehender lokaler Eintrag gleicher ID bleibt, wie er ist (Nachprüfung 7)
       const texts = list(dump.queueText).filter((t) => okId(t.queueId) && Number.isInteger(t.part) && t.part >= 0 && typeof t.text === "string");
-      let queued = 0;
-      for (const q of list(dump.queue).slice(0, 50)) {
+      let queued = 0, queueDropped = 0; // höchstens 50 Aufträge; gezählt wird nach dem Aussortieren, und was darüber liegt, nennt die Meldung (Prüfung 8, a-4)
+      for (const q of list(dump.queue).slice(0, 5000)) {
+        if (!q || typeof q !== "object") continue;
         // Erledigt zählt nur ein Prüfauftrag mit Ergebnis, das noch in die Lektion muss (applyChecks prüft es wie jedes andere)
         const checked = hasResult(q) && q.result && typeof q.result === "object" && !Array.isArray(q.result) && JSON.stringify(q.result).length <= 100000;
         if (!okId(q.id) || !["research", "refresh", "check", "verify", "url", "pdf"].includes(q.type) || (q.status === "done" && !checked)) continue;
@@ -464,6 +465,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         // Text gehört nur zu einem PDF-Eintrag, lückenlos und begrenzt
         const parts = q.type === "pdf" ? texts.filter((t) => t.queueId === q.id).sort((a, b) => a.part - b.part) : [];
         if (q.type === "pdf" && (!parts.length || parts.length > 60 || parts.some((t, i) => t.part !== i))) continue;
+        if (queued >= 50) { queueDropped++; continue; }
         for (const t of parts) await db.doc(`queueText/${q.id}_${t.part}`).set({ queueId: q.id, part: t.part, text: t.text.slice(0, TEXT_PART) });
         // Sicherheit (Prüfung 5): Aufträge aus einer Datei laufen nicht von selbst; «Nochmals versuchen» gibt sie frei.
         const item = { id: q.id, type: q.type, status: "error", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
@@ -484,7 +486,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       }
       // Tipps: nur, wenn hier noch keine stehen
       if (Array.isArray(dump.tips) && !(await this.getTips()).length && cleanTips(dump.tips, 6).length) await this.saveTips(dump.tips);
-      return { lessons: ids.size, skipped, queue: queued };
+      return { lessons: ids.size, skipped, queue: queued, ...(queueDropped ? { queueDropped } : {}) };
     },
     listPositions({ fresh = false } = {}) { if (fresh) memo.delete("map"); return remembered("map", async () => Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }]))); },
     // Fortschritt aller Lektionen auf einmal (für Wandtafel und Liste)
@@ -527,7 +529,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
       if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
       for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms", "confirmedAt", "changedReason", "excluded", "watch"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k]; // excluded: Protokoll der ausgeschlossenen Quellen (Prüfung 7); watch: nicht die wegen einer eigenen Sperre geleerte Liste der Ansicht // auch das Ergebnis einer Änderungsprüfung (Prüfung 5.12. Nachmittag)
-      for (const k of ["sourceType", "status", "unverified"]) if (fresh[k] !== undefined) side[k] = fresh[k]; // Art und Stand der Unterlage: vom Aufräumen inzwischen nachgetragen (Prüfung 5.12. Abend, M5)
+      for (const k of ["sourceType", "status", "unverified", "original"]) if (fresh[k] !== undefined) side[k] = fresh[k]; // original: der aufbewahrte Wortlaut einer übersetzten Lektion bleibt; sein Fingerabdruck «of» entscheidet beim Zurückübersetzen (Prüfung 8, a-2) // Art und Stand der Unterlage: vom Aufräumen inzwischen nachgetragen (Prüfung 5.12. Abend, M5)
       // Die Ansicht zählt Schritte bereinigt: hat der gespeicherte Stand einen kaputten Schritt, zuerst roh → bereinigt umrechnen (M3)
       const vf = validateLesson(fresh).lesson, clean = Array.isArray(fresh.steps) && vf.steps.length !== fresh.steps.length ? vf : fresh;
       if (Array.isArray(clean.sources)) side.sources = supports(clean.sources); // Belege wandern mit ihrem Schritt
@@ -862,11 +864,14 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
           const min = q.type === "refresh" ? 2 : 1; // «unverändert» sucht nur 2-mal: weniger als die Mindestzahl ersetzt die bisherigen Angaben nicht (Prüfer, Befund 3)
           const practice = { ...old, requirements: req.length >= min ? req : (old.requirements ?? []), pitfalls: pit.length >= min ? pit : (old.pitfalls ?? []) };
-          const local = now(), two = (n) => String(n).padStart(2, "0");
+          const local = now(), two = (n) => String(n).padStart(2, "0"), dayOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+          // Ein Prüfdatum vor dem Anlegen des Auftrags kann nicht stimmen: dann gilt heute (Prüfung 8, b-5). Der frühere von Ortstag und UTC-Tag, damit die Zeitzone des Tasks nichts verwirft.
+          const born = Number.isFinite(Date.parse(q.createdAt)) ? [dayOf(new Date(q.createdAt)), new Date(q.createdAt).toISOString().slice(0, 10)].sort()[0] : "";
+          const checkedAt = v.checkedAt && !(born && v.checkedAt < born) ? v.checkedAt : dayOf(local);
           // Nur die geprüften Felder schreiben (Prüfung 12): eine gleichzeitige Änderung aus einem anderen Fenster (Bild, Markierung) bleibt.
           // practice nur mit den geprüften Feldern: update führt es mit dem Rest (z. B. der Anleitung) zusammen.
           // refresh «unverändert» ohne neue Probleme: die bisherigen bleiben (Prüfer, Befund 3)
-          const patch = { issues: q.type === "refresh" && !v.issues.length ? validateLesson(fresh).lesson.issues : v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, ...(Array.isArray(r.excluded) && r.excluded.length ? { excluded: mergeExcluded(r.excluded, fresh.excluded) } : {}), checkedAt: v.checkedAt || `${local.getFullYear()}-${two(local.getMonth() + 1)}-${two(local.getDate())}`, ...(fresh.building ? { building: false } : {}) };
+          const patch = { issues: q.type === "refresh" && !v.issues.length ? validateLesson(fresh).lesson.issues : v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, ...(Array.isArray(r.excluded) && r.excluded.length ? { excluded: mergeExcluded(r.excluded, fresh.excluded) } : {}), checkedAt, ...(fresh.building ? { building: false } : {}) };
           // Prüfung einer eigenen Unterlage: die veralteten Stellen ersetzen alle bisherigen (auch ausgeblendete); Schritte, Stand und Art bleiben.
           if (q.type === "refresh") patch.confirmedAt = patch.checkedAt; // geprüft, unverändert: Stand, Schritte und Fortschritt bleiben
           if (q.type === "verify") Object.assign(patch, { outdated: cleanOutdated(r.outdated, fresh, r.sources), verifiedAt: patch.checkedAt, verifyTerms: cleanTerms(q.terms) });
