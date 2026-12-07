@@ -17,7 +17,7 @@ const two = () => { const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLe
 const node = ($$, id) => $$("svg.map .node").find((n) => n.getAttribute("data-id") === id);
 const type = (win, el, v) => { el.value = v; el.dispatchEvent(new win.Event("input")); };
 const toList = async ({ $ }) => { $('[data-act="list-view"]').click(); await waitFor(() => !$("#lesson-list").hidden); };
-const toMap = async ({ $ }) => { $('[data-act="list-view"]').click(); await waitFor(() => !$(".mapwrap").hidden); };
+const toMap = async ({ $ }) => { $('[data-act="map-view"]').click(); await waitFor(() => !$(".mapwrap").hidden); };
 
 test("P8 E-1a: in der Liste gesucht, dann «Als Tafel»: die Tafel hebt die Treffer hervor", async () => {
   const app = await boot(two()), { $, $$, win } = app;

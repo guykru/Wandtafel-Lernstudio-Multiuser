@@ -747,6 +747,8 @@ svg.board .gone.now { transition: none; }
   .maptools .map-more.open > .more-items { display: grid; position: absolute; right: 0; top: 100%; z-index: 6; margin-top: 6px; min-width: 220px; gap: 4px; padding: 8px; background: var(--board-dark); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
   .maptools .map-more.open > .more-items > .icon-btn { width: 100%; height: auto; min-height: 44px; border-radius: 8px; font-size: 15px; padding: 0 12px; display: flex; justify-content: flex-start; gap: 10px; }
   .maptools.list-on .map-more .keep-space[hidden] { display: none !important; }
+  .compact-head .maptools > #map-search-msg { order: 1; } /* die Zeile der Trefferzahl (Prüfung 8) steht unter den Werkzeugen: keine leere Zeile zwischen Suche und Umschalter */
+  .compact-head .maptools > .tool-group { order: 0; }
 }
 /* Kontrastmodus des Systems: Namen statt Symbolen, die gewählte Ansicht in Systemfarben (Prüfer 4, 5) */
 @media (forced-colors: active) {

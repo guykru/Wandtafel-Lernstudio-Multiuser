@@ -26,7 +26,7 @@ import { saveBackup, backupSentences } from "./backup.js";
 import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
 import { routePart, routePaths } from "./route.js";
-import { mapMoreMenu } from "./map-more.js";
+import { mapMoreMenu, zoomGroupOf, viewButtons, toolGroup } from "./map-toolbar.js";
 import { planRound, showRound } from "./round.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
@@ -309,15 +309,8 @@ export function createMapView(ctx) {
           h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); reachable(arrangeBtn).focus?.(); } }))));
     } });
     arrangeBtn.disabled = arranging; // die Ansicht wurde während des Aufräumens neu gezeichnet
-    // Werkzeugleiste (Mockup «Werkzeugleiste», Guy 7.12.2026): Ansicht als Umschalter, Zoom als Gruppe, Nebenknöpfe nur mit Symbol.
-    arrangeBtn.classList.add("icon-btn"); arrangeBtn.title = "Tafel aufräumen";
-    let reachable = (b) => b; // wird mit dem Menü «…» gesetzt
-    const zoomPct = h("span", { class: "zoom-pct", "aria-hidden": "true", translate: "no", text: "100 %" });
-    const zoomGroup = h("span", { class: "zoom-group keep-space", role: "group", "aria-label": "Zoom" },
-      h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Tafel verkleinern", title: "Verkleinern", text: "−", onclick: () => zoomBy(0.8) }), zoomPct,
-      h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Tafel vergrössern", title: "Vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
-      h("span", { class: "zoom-sep", "aria-hidden": "true" }),
-      h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Tafel", text: "Ganze Tafel", onclick: zoomFit }));
+    arrangeBtn.classList.add("icon-btn"); arrangeBtn.title = "Tafel aufräumen"; let reachable = (b) => b; // Symbolknopf (Werkzeugleiste, Guy 7.12.2026); reachable kommt mit dem Menü «…»
+    const { node: zoomGroup, pct: zoomPct } = zoomGroupOf(h, { zoomBy, zoomFit });
     const mapTools = h("div", { class: "controls maptools" }, searchWrap, searchMsg, h("span", { class: "grow" }));
     const mapWrap = h("div", { class: "mapwrap" }, svg);
     tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.posterClose?.(); /* löschen geht nur auf Tafel oder Liste (Prüfer 3) */ mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
@@ -358,14 +351,8 @@ export function createMapView(ctx) {
     const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
     listSel.value = listSort;
     listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort2", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
-    // Umschalter Tafel · Liste · Poster: eine Wahl schliesst das Poster (Mockup «Werkzeugleiste», Guy 7.12.2026)
-    const showView = (list) => {
-      mapParts?.posterClose?.();
-      if (listOn !== list) { listOn = list; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ } }
-      refreshExtras();
-    };
-    const mapBtn = h("button", { type: "button", "data-act": "map-view", "aria-pressed": "true", text: "Tafel", onclick: () => showView(false) });
-    const listBtn = h("button", { type: "button", "data-act": "list-view", "aria-pressed": "false", text: "Liste", onclick: () => showView(true) });
+    const showView = (list) => { mapParts?.posterClose?.(); if (listOn !== list) { listOn = list; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ } } refreshExtras(); applySearch(); }; // Umschalter Tafel · Liste · Poster (Guy 7.12.2026); die Suche gilt in jeder Ansicht (Prüfung 8, E-1)
+    const { mapBtn, listBtn, sync: syncViews } = viewButtons(h, showView);
     // Erinnerung an die Sicherung: die Lektionen liegen sonst nur an einem Ort
     const BACKUP_DAYS = 14, DAY = 86400000;
     const backupText = h("span", {});
@@ -441,7 +428,7 @@ export function createMapView(ctx) {
           h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button.primary") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
       }
       const posterOn = !!mapParts?.posterOn?.();
-      mapBtn.setAttribute("aria-pressed", String(!listOn && !posterOn)); listBtn.setAttribute("aria-pressed", String(listOn && !posterOn));
+      syncViews(listOn, posterOn);
       mapParts?.mapTools.classList.toggle("list-on", listOn || posterOn);
       listSel.hidden = !listOn || posterOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
       listBox.hidden = !listOn || posterOn || lessons.length === 0;
@@ -477,12 +464,8 @@ export function createMapView(ctx) {
     const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); }, onToggle: () => refreshExtras() }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
     mapParts.posterOn = poster.isOpen; mapParts.posterClose = poster.closeQuiet;
     route.button.classList.add("icon-btn"); route.button.title = "Weg zeigen";
-    const moreMenu = mapMoreMenu(h, win, [{ button: arrangeBtn, box: arrangeBox }, { button: route.button, box: route.box }]); // Menü «…» auf schmalen Fenstern
-    reachable = moreMenu.reachable; mapParts.focusFallback = moreMenu.reachable; mapParts.moreSync = moreMenu.sync;
-    // Ansicht als Umschalter; die Sortierung der Liste steht im Platz des Zooms (beide in derselben Zelle): nichts verschiebt sich beim Umschalten
-    mapTools.appendChild(h("span", { class: "tool-group" },
-      h("span", { class: "view-seg", role: "group", "aria-label": "Ansicht" }, mapBtn, listBtn, poster.button),
-      h("span", { class: "zoom-slot" }, zoomGroup, listSel), moreMenu.node));
+    const moreMenu = mapMoreMenu(h, win, [{ button: arrangeBtn, box: arrangeBox }, { button: route.button, box: route.box }]); reachable = moreMenu.reachable; mapParts.focusFallback = moreMenu.reachable; mapParts.moreSync = moreMenu.sync; // Menü «…» auf schmalen Fenstern
+    mapTools.appendChild(toolGroup(h, { views: [mapBtn, listBtn, poster.button], zoom: zoomGroup, listSel, more: moreMenu.node }));
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
