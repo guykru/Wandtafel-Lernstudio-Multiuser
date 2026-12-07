@@ -700,7 +700,7 @@ test("image_rejected beim Erstellen zeigt eine verständliche Meldung", async ()
   const { $, submit, win } = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([{ throw: "image_rejected" }])), assets: fakeAssets() } });
   pick(win, $("#new-images"), [png(win)]); await tick();
   submit($("#new-form")); await tick(60);
-  assert.match($("#new-msg").textContent, /Claude konnte das Bild nicht annehmen/);
+  assert.match($("#new-msg").textContent, /Das KI-Modell konnte das Bild nicht annehmen/);
 });
 test("ohne Bildspeicher gibt es kein «Markierungen bearbeiten»", async () => {
   const { $, win } = await boot({ caps: { db: seededImage() } });

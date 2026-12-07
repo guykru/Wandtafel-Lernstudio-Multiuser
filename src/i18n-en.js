@@ -80,16 +80,16 @@ export const EN = new Map([
 "No voice"
 ],
 [
-"Erzeugen ist hier nicht möglich. Öffne die App in Claude.",
-"Creating lessons is not possible here. Open the app in Claude."
+"Erzeugen ist hier nicht möglich, weil kein KI-Modell verbunden ist.",
+"Creating lessons is not possible here because no AI model is connected."
 ],
 [
 "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",
 "Too many requests are open right now. Try again in a few minutes."
 ],
 [
-"Der Zugriff auf Claude wurde nicht erlaubt. Ohne ihn kann die App keine Lektionen erzeugen.",
-"Access to Claude was not allowed. Without it the app cannot create lessons."
+"Der Zugriff auf das KI-Modell wurde nicht erlaubt. Ohne ihn kann die App keine Lektionen erzeugen.",
+"Access to the AI model was not allowed. Without it the app cannot create lessons."
 ],
 [
 "Speichern ist hier nicht möglich.",
@@ -100,12 +100,12 @@ export const EN = new Map([
 "The app's storage is full."
 ],
 [
-"Claude konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
-"Claude could not accept the image. Try a smaller crop as PNG or JPEG."
+"Das KI-Modell konnte das Bild nicht annehmen. Versuch es mit einem kleineren Ausschnitt als PNG oder JPEG.",
+"The AI model could not accept the image. Try a smaller crop as PNG or JPEG."
 ],
 [
-"In diesem Fenster kann die App keine Bilder an Claude senden.",
-"In this window the app cannot send images to Claude."
+"In diesem Fenster kann die App keine Bilder an das KI-Modell senden.",
+"In this window the app cannot send images to the AI model."
 ],
 [
 "Das hat nicht geklappt. Versuch es nochmals.",
