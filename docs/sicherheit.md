@@ -1,0 +1,66 @@
+# Sicherheit
+
+Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus, die eine KI erzeugt hat. Fremd und damit nie vertrauenswürdig sind: Antworten der KI, Daten in der Datenbank einer Person, hochgeladene Bilder, und jede Anfrage aus dem Browser. Die Wandtafel prüft ihre Daten selbst (siehe `docs/Sicherheit.md` im Fork). Die Plattform sorgt dafür, dass eine Person nur ihre eigenen Daten erreicht und dass kein Schlüssel den Server verlässt, ausser zum Anbieter.
+
+## Schichten
+
+| Schicht | Massnahmen |
+|---|---|
+| Zugang | Nur Entra ID; Zuweisung erforderlich (Gruppe «Wandtafel Pilot»); Admin-Zustimmung nur für `openid profile email` |
+| Netz | Nur intern erreichbar (interner Load Balancer, private DNS-Zone); kein öffentlicher Ausgang ausser über die Hub-Firewall mit FQDN-Liste; NSGs je Subnetz; Key Vault und Storage nur über Private Endpoints, öffentlicher Zugang aus |
+| Cluster | Entra-Anmeldung mit Azure RBAC, lokale Konten aus; Audit-Log (`kube-audit-admin`); Pod Security Standard `restricted` in beiden Namespaces; NetworkPolicies (Cilium) |
+| Container je Person | eigene VM (Kata), eigene Disk, Nutzer 10001, Root-Dateisystem nur lesbar, alle Capabilities entfernt, Seccomp `RuntimeDefault`, kein Service-Account-Token, CPU-, Speicher- und Disk-Grenzen; nur vom Gateway erreichbar, nie zu privaten Adressen oder zum Metadatendienst |
+| Gateway | Rechte im Cluster nur für Pods und PVCs in `wandtafel-users` (kein `exec`, keine Secrets); Azure-Zugriff über Workload Identity mit genau drei Rollen |
+| Anwendung | getrennte Hostnamen, strenge Cookies, CSRF-Schutz, Host-Prüfung, strenge CSP, Einmal-Tickets, Grenzen je Person |
+
+## Geheimnisse
+
+- **Keine Geheimnisse im Cluster oder im Repository.** Das Gateway meldet sich bei Entra mit seinem Service-Account-Token an (Federated Credential), sowohl für die Anmeldung der Personen als auch für Key Vault, Blob und Speech. Speech läuft ohne Schlüssel (`disableLocalAuth`), Storage ohne Shared Key.
+- **KI-Schlüssel je Person** liegen im Key Vault (`wt-<id>-<anbieter>`). Nur das Gateway liest sie und hält sie höchstens 5 Minuten im Speicher.
+- Der **Container der Person speichert keinen Schlüssel.** Das Gateway hängt ihn nur an KI-Aufrufe (`/api/sample`) als Header an.
+- Der **Browser sieht nie einen Schlüssel.** Das Portal zeigt nur, ob ein Anbieter verbunden ist.
+- Schlüssel in Fehlermeldungen ersetzt der Broker durch `[redacted]` (`sk-ant-…`, `sk-…`, `gh?_…`, `github_pat_…`).
+- Jeder Container hat ein eigenes Zufalls-Token (32 Byte). Ohne dieses Token antwortet er mit 403; der Vergleich ist zeitkonstant.
+- Lokal verschlüsselt DPAPI jeden Schlüssel für das Windows-Konto (`secrets.json`).
+- TLS-Schlüssel und Zertifikat des Gateways liegen nur DPAPI-verschlüsselt auf dem PC des Betriebs und als Kubernetes-Secret `gateway-tls`.
+
+## Anmeldung
+
+- Authorization Code Flow mit PKCE (`S256`), `state` an den Browser gebunden (Cookie `wt_auth`, nur Pfad `/auth`, 10 Minuten, einmal verwendbar), `nonce` im ID-Token.
+- Geprüft werden Aussteller, Zielgruppe, Tenant, Ablauf, Nonce und das Vorhandensein der Object-ID. Die Signatur wird nicht geprüft, weil das Token direkt über TLS vom Token-Endpunkt kommt und sich das Gateway dort selbst ausweist (OIDC Core 3.1.3.7).
+- `returnTo` nimmt nur lokale Pfade an (beginnt mit `/`, nicht mit `//`).
+- Die App bekommt ihre Sitzung über ein Ticket, das einmal und nur 60 Sekunden gilt. Das Portal-Cookie öffnet die App-API nicht.
+- Sitzungen gelten 12 Stunden. «Abmelden» beendet alle Sitzungen der Person, auch in der App.
+
+## Web
+
+- **Getrennte Hostnamen** für Portal und App, also getrennte Cookies. Ein Fehler in der Wandtafel erreicht das Portal nicht.
+- **Cookies:** `HttpOnly`, `Secure`, `SameSite=Strict` (`wt_portal`, `wt_app`). Nur `wt_auth` ist `Lax`, weil es die Rückkehr von Entra überstehen muss.
+- **Host-Prüfung:** Jede Anfrage muss den erwarteten `Host` tragen (Schutz gegen DNS-Rebinding); sonst 421.
+- **CSRF:** Ändernde Aufrufe brauchen den Header `x-wt: 1` (erzwingt einen CORS-Preflight, der nie beantwortet wird) und, falls vorhanden, ein passendes `Origin`. Lesende Aufrufe werden abgelehnt, wenn `Sec-Fetch-Site` «cross-site» oder «same-site» meldet.
+- **CSP der Wandtafel:** `default-src 'none'`; Skripte nur vom eigenen Host plus Hashes der Inline-Skripte; `connect-src 'self'`; `font-src 'self'` (die Schrift liegt im Fork); `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`. Portal und Statusseiten haben eigene strenge Richtlinien.
+- **Weitere Header:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` und `Cross-Origin-Resource-Policy: same-origin`, `X-Frame-Options: DENY`.
+- **Bilder:** Nur PNG, JPEG, WebP und GIF; die Art wird am Dateianfang erkannt, nicht am angegebenen Typ. Ausgeliefert mit `Content-Security-Policy: default-src 'none'; sandbox`.
+- **Statische Dateien:** nur eine Liste aus dem Fork (`index.html`, `styles.css`, `src/*.js`, `vendor/**`).
+- **Foundry-Endpunkte** müssen auf `*.openai.azure.com`, `*.services.ai.azure.com` oder `*.cognitiveservices.azure.com` zeigen. So kann niemand das Gateway Schlüssel an beliebige Hosts schicken lassen.
+- **Grenzen je Person:** höchstens 4 gleichzeitige KI-Aufrufe, Prompt höchstens 256 KiB, höchstens 8 Bilder je Aufruf.
+
+## Daten
+
+- Die Datenbank kennt nur die Kennung, die der Server aus der Anmeldung ableitet. Der Browser wählt nie die Partition.
+- «Delete my data» löscht Container, Disk, Profil, alle Schlüssel und alle Sitzungen der Person.
+- Logs enthalten Kennungen, keine Namen, Mailadressen, Prompts oder Antworten.
+
+## Bekannte Grenzen
+
+| Punkt | Bewertung |
+|---|---|
+| Selbstsigniertes Zertifikat | genügt im privaten Pilot; für einen öffentlichen Zugang ein vertrauenswürdiges Zertifikat oder TLS am Frontend |
+| Sitzungen im Speicher eines einzelnen Gateways | Neustart meldet alle ab; für mehrere Gateways bräuchte es einen gemeinsamen Speicher |
+| Entfernen aus der Gruppe wirkt erst beim nächsten Anmelden | Sitzungen gelten bis 12 Stunden; sofort nur durch Neustart des Gateways |
+| Öffentlicher Endpunkt des API-Servers | geschützt durch Entra und Azure RBAC; zusätzlich möglich: autorisierte IP-Bereiche oder privater Cluster |
+| Speech über den öffentlichen Endpunkt | ohne Schlüssel, nur über die Firewall erreichbar; ein Private Endpoint wäre möglich |
+| Keine Ratenbegrenzung für die Anmeldung | Entra begrenzt selbst; für einen öffentlichen Zugang WAF davor |
+| Container-Token als Umgebungsvariable im Pod | sichtbar für alle, die Pods in `wandtafel-users` lesen dürfen (Betrieb, Gateway) |
+| GitHub-App-Tokens (`ghu_`) | laufen nach 8 Stunden ab, ohne Erneuerung |
+| Defender for Containers | hängt an der Defender-Richtlinie der Subscription und am Defender-Arbeitsbereich |

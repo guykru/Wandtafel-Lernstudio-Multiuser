@@ -1,0 +1,190 @@
+# Architektur
+
+## Idee
+
+Die Wandtafel ist eine statische Web-App (HTML, CSS, JavaScript ohne Build-Schritt). In claude.ai bekommt sie über `window.claude.use(name)` Fähigkeiten der Artifact-Laufzeit: eine Datenbank, KI-Aufrufe, Bilder, Downloads, Stimmen. Die Plattform bietet dieselben Fähigkeiten über ihre eigene API an. Dafür lädt sie vor den Skripten der Wandtafel `public/runtime.js`, das `window.claude` nachbildet. In claude.ai bleibt die echte Laufzeit aktiv, weil `runtime.js` nichts tut, wenn `window.claude` schon existiert.
+
+| Fähigkeit | Plattform | Bemerkung |
+|---|---|---|
+| `db` | SQLite je Person (`lib/store.js`) | gleiche Semantik wie die Datenbank-Nachbildung im Fork (`tests/fakes.js`), geprüft durch `tests/db-contract.test.js` |
+| `sample` | Modell-Broker (`lib/broker/`) | Anbieter und Modell je Stufe wählt die Person im Portal |
+| `assets` | Bilder je Person (`lib/assets.js`) | nur PNG, JPEG, WebP, GIF; der Dateianfang wird geprüft |
+| `downloads` | im Browser | |
+| `tts` | Azure AI Speech (`lib/tts.js`, `lib/speech.js`) | nur, wenn Speech eingerichtet ist |
+| `dictation`, `desktop`, `mcp` | nicht angeboten | die Wandtafel blendet Mikrofon und Recherche-Warteschlange dann aus |
+
+## Ein Image, drei Rollen
+
+`server.js` startet je nach `WT_MODE` eine von drei Rollen. Alle Rollen nutzen denselben Code für die Laufzeit-API (`lib/app-api.js`).
+
+| Rolle | Datei | Läuft | Aufgabe |
+|---|---|---|---|
+| `local` (Standard) | `modes/local.js` | auf dem PC | Portal, App, Laufzeit-API, Broker und Geheimnisse in einem Prozess |
+| `gateway` | `modes/gateway.js` | AKS, Namespace `wandtafel` | einziger Eingang: Anmeldung, Portal, Wandtafel-Dateien, Stimmen, Start und Stopp der Container, Proxy |
+| `user` | `modes/user.js` | AKS, Namespace `wandtafel-users`, ein Pod je Person | Laufzeit-API für genau eine Person: Datenbank, Bilder, KI-Aufrufe |
+
+## Komponenten auf Azure
+
+```mermaid
+flowchart TB
+  subgraph Client["Client-Netz (z. B. Test-VM über Bastion)"]
+    B[Browser]
+  end
+  subgraph Hub["Hub-VNet"]
+    FW[Azure Firewall]
+  end
+  subgraph Spoke["Spoke-VNet wt-vnet"]
+    ILB["Interner Load Balancer<br/>:443"]
+    subgraph AKS["AKS wt-aks (Kata-Knoten)"]
+      GW["Gateway<br/>ns wandtafel"]
+      U1["wt-u-…<br/>ns wandtafel-users"]
+      U2["wt-u-…"]
+    end
+    PE["Private Endpoints<br/>Key Vault, Blob"]
+    API["API-Server<br/>(VNet-Integration)"]
+  end
+  B -->|"portal./app.&lt;zone&gt; → ILB"| FW --> ILB --> GW
+  GW --> U1 & U2
+  GW --> PE
+  GW --> API
+  GW -->|Entra, Speech| FW
+  U1 -->|KI-Anbieter| FW
+  FW --> I((Internet))
+```
+
+| Baustein | Zweck |
+|---|---|
+| AKS `wt-aks` | Free-Tier, ein Knoten `Standard_D4s_v5` mit Kata-VM-Isolation, Azure Linux, Cilium, Entra-Anmeldung mit Azure RBAC, lokale Konten aus, Workload Identity |
+| Registry (Basic) | Image `wandtafel-host:<tag>` für Gateway und Container |
+| Storage (Blob) | ein JSON-Dokument je Person: Profil, gewählte Modelle, Container-Token |
+| Key Vault | KI-Schlüssel und -Tokens je Person |
+| Azure AI Speech | natürliche Stimmen, ohne Schlüssel (Entra-Token) |
+| Log Analytics `wt-law` | Audit-Log des Clusters (`kube-audit-admin`), 30 Tage, Tageslimit 0,1 GB |
+| Private DNS-Zone (`wandtafel.internal`) | `portal` und `app` zeigen auf den internen Load Balancer |
+
+## Anmeldung
+
+Portal und App liegen auf zwei Hostnamen (`portal.<zone>`, `app.<zone>`), damit sie getrennte Cookies haben. Die Anmeldung läuft nur über das Portal. Die App bekommt ihre Sitzung über ein Einmal-Ticket.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant P as Gateway (portal.)
+  participant E as Entra ID
+  participant A as Gateway (app.)
+  B->>P: GET /
+  P-->>B: 302 /auth/login
+  B->>P: GET /auth/login
+  P-->>B: 302 zu Entra (PKCE, state, nonce)<br/>Cookie wt_auth (Lax, Pfad /auth, 10 min)
+  B->>E: Anmeldung (Gruppe «Wandtafel Pilot»)
+  E-->>B: 302 /auth/callback?code&state
+  B->>P: GET /auth/callback
+  P->>E: Code einlösen, Client-Assertion = Service-Account-Token
+  E-->>P: ID-Token
+  P-->>B: 200 Weiterleitungsseite, Cookie wt_portal (Strict, 12 h)
+  B->>P: GET / (eigene Navigation, Cookie wird gesendet)
+  B->>P: POST /api/portal/launch
+  P-->>B: https://app.<zone>/__launch?ticket=… (einmalig, 60 s)
+  B->>A: GET /__launch?ticket=…
+  A-->>B: 302 /, Cookie wt_app (Strict, 12 h)
+```
+
+Einzelheiten:
+
+- **Kein Client-Geheimnis.** Die App-Registrierung vertraut dem Kubernetes-Service-Account `wandtafel/gateway` (Federated Credential). Das Gateway reicht dessen Token als Client-Assertion ein.
+- **Prüfung des ID-Tokens.** Aussteller, Zielgruppe, Tenant, Ablauf und Nonce werden geprüft. Die Signatur wird nicht geprüft, weil das Token direkt über TLS vom Token-Endpunkt kommt (OIDC Core 3.1.3.7).
+- **Weiterleitungsseite statt Redirect.** Entra schickt den Browser seitenübergreifend zum Callback. Browser senden `SameSite=Strict`-Cookies für den Rest einer solchen Redirect-Kette nicht. Ein 302 direkt nach `/` käme deshalb ohne Sitzung an und führte zurück zur Anmeldung (Endlosschleife). Die kleine Seite startet eine eigene Navigation vom Portal aus, und die sendet das Cookie.
+- **Kennung der Person.** Die ersten 32 Hex-Zeichen von `sha256("<tid>:<oid>")`. Sie ist in jedem Tenant gleich, verrät aber weder Name noch Mailadresse.
+- **Sitzungen liegen im Speicher des Gateways.** Nach einem Neustart des Gateways (zum Beispiel nach `deploy.ps1`) melden sich alle neu an. Profile, Schlüssel und Daten bleiben.
+
+## Container je Person
+
+```mermaid
+stateDiagram-v2
+  [*] --> fehlt
+  fehlt --> startet: erster Aufruf (Disk + Pod anlegen)
+  startet --> bereit: Readiness-Probe ok (17–20 s, Neustart ~11 s)
+  bereit --> fehlt: 30 min ohne Aktivität (Pod gelöscht, Disk bleibt)
+  bereit --> fehlt: «Delete my data» (Pod und Disk gelöscht)
+  startet --> fehlt: Fehler (Pod gelöscht, nächster Aufruf startet neu)
+```
+
+- Das Gateway legt je Person eine Disk (`PersistentVolumeClaim` `wt-u-<id>-data`, 4 GiB, `managed-csi`) und einen Pod `wt-u-<id>` an, mit RuntimeClass `kata-vm-isolation`. Jeder Container läuft so in einer eigenen leichten VM mit eigenem Kernel.
+- Bis der Container bereit ist, zeigt die App die Seite «Deine Wandtafel wird vorbereitet»; `public/preparing.js` fragt `/__status` ab und lädt dann neu.
+- Das Gateway leitet nur die Laufzeit-API weiter (`/api/db/*`, `/api/sample*`, `/api/assets*`, `/_blob/*`). Jede weitergeleitete Anfrage trägt das Token der Person (`x-wt-gw`). Der Container vergleicht es zeitkonstant.
+- **Der Container speichert keinen KI-Schlüssel.** Nur bei `/api/sample*` hängt das Gateway das Profil (Anbieter, Modelle) und bei `/api/sample` den Schlüssel als Header an. Eine Änderung im Portal gilt deshalb sofort.
+- Ein Knoten `D4s_v5` nimmt höchstens 8 Datendisks auf. Die `ResourceQuota` begrenzt daher die laufenden Container auf 8 (`deploy.ps1 -MaxUsers`). Ist die Grenze erreicht, sieht die neunte Person «All places on the platform are in use right now».
+- Alle 60 Sekunden stoppt das Gateway Container, die länger als `WT_IDLE_MINUTES` (Standard 30) nicht benutzt wurden.
+
+## Modell-Broker
+
+`lib/broker/` ist die einzige Stelle, die einen KI-Schlüssel benutzt. Er übersetzt `sample(prompt, { modelTier, images, onText })` in einen Aufruf beim gewählten Anbieter.
+
+| Anbieter | Anbindung | Zugang |
+|---|---|---|
+| Anthropic | Messages API (`api.anthropic.com`) | API-Schlüssel `sk-ant-…` |
+| GitHub Copilot | Copilot SDK (`@microsoft/copilot-sdk`), eine kurze Sitzung je Aufruf, ohne Werkzeuge und Gedächtnis | Fine-grained Token mit der Kontoberechtigung «Copilot Requests», oder lokal «Sign in with GitHub» (OAuth-App mit Device Flow) |
+| Microsoft Foundry | Azure OpenAI (Chat Completions) oder Claude in Foundry (Anthropic API) | Endpunkt `*.openai.azure.com`, `*.services.ai.azure.com` oder `*.cognitiveservices.azure.com` und Schlüssel |
+
+- Drei Stufen: `quick`, `default`, `complex`. Für jede wählt die Person ein Modell; `default` ist Pflicht.
+- Höchstens 4 gleichzeitige Aufrufe je Person, Prompt höchstens 256 KiB, höchstens 8 Bilder.
+- Antworten kommen gestreamt. Bricht ein Modell wegen der Länge ab, meldet der Broker `truncated: true`.
+- Fehler werden auf die Codes der Wandtafel abgebildet (`not_granted`, `rate_limited`, `image_rejected`, `images_unavailable`, `failed`). Schlüssel in Fehlermeldungen werden durch `[redacted]` ersetzt.
+
+## Stimmen
+
+`lib/tts.js` erzeugt jede Zeile einzeln als MP3 mit Azure AI Speech. Die App spielt sie zeilengenau ab und lädt die nächste Zeile, während die aktuelle läuft. Ergebnisse werden je Person zwischengespeichert (Gateway: `/cache/tts`, `emptyDir`).
+
+- Standard: `de-DE-SeraphinaMultilingualNeural` (spricht englische Begriffe in deutschem Text richtig aus) und `en-US-AvaMultilingualNeural`.
+- Die Wandtafel bekommt die Liste über die Sitzung (`tts.voices`). Die Wahl je Sprache treffen die Personen in der Wandtafel unter «Einstellungen › Stimme und Wiedergabe». Jede Zeile trägt die gewählte `voiceId`; unbekannte Kennungen fallen auf den Standard zurück.
+- Auf AKS holt sich das Gateway ein Entra-Token über Workload Identity. Lokal kommt es über das Azure-CLI-Profil der Plattform (`lib/azure-token.js`).
+
+## Datenhaltung
+
+| Daten | Ort | Gelöscht durch |
+|---|---|---|
+| Profil (Name, Mail, Anbieter, Modelle, Container-Token) | Blob `wandtafel/users/<id>.json` | «Delete my data» |
+| KI-Schlüssel | Key Vault, Geheimnis `wt-<id>-<anbieter>` (Soft Delete 7 Tage) | «Delete my data», «Disconnect» |
+| Lektionen, Einstellungen | `store.db` (SQLite) auf der Disk der Person | «Delete my data» |
+| Bilder | `assets/` auf der Disk der Person | «Delete my data» oder einzeln in der Wandtafel |
+| Stimmen-Cache | Gateway, `/cache/tts` (flüchtig) | Neustart des Gateways |
+| Sitzungen, Tickets | Speicher des Gateways | Neustart, Abmelden, Ablauf (12 h) |
+| Lokaler Prototyp | `%LOCALAPPDATA%\wandtafel-host` (`store.db`, `assets\`, `secrets.json` mit DPAPI) | «Delete my data» |
+
+## Netz
+
+| Bereich | Adressen | Zweck |
+|---|---|---|
+| `wt-vnet` | 10.11.0.0/16 | Spoke |
+| Subnetz `aks` | 10.11.0.0/22 | Knoten und interner Load Balancer (10.11.3.250) |
+| Subnetz `apiserver` | 10.11.4.0/28 | API-Server-VNet-Integration (delegiert) |
+| Subnetz `private-endpoints` | 10.11.5.0/24 | Key Vault, Blob |
+| Pods (Overlay) | 10.244.0.0/16 | nur im Cluster |
+| Services | 10.245.0.0/16 | nur im Cluster |
+
+- **Ausgehend nur über den Hub.** Die Route-Tabelle `wt-aks-to-hub` schickt `0.0.0.0/0` an die Firewall. AKS nutzt `outboundType: userDefinedRouting` und hat keine öffentliche IP.
+- **Firewall-Regeln** (Regelsammlungsgruppe `Wandtafel-AKS`, Quelle nur das Knoten-Subnetz): Clients → Load Balancer 443; NTP; FQDN-Tag `AzureKubernetesService` und Kernhosts; Registry und ihr Blob-Host; Defender und Azure Monitor; Speech; `api.anthropic.com`; `*.githubcopilot.com`, `api.github.com`, `github.com`; Foundry-Domänen.
+- **Netzwerkregeln vor Anwendungsregeln.** Azure Firewall wertet Netzwerkregeln zuerst aus. Breite Erlaubnisregeln des Hubs dürfen den Spoke-Bereich deshalb nicht enthalten, sonst wirkt die FQDN-Liste nicht.
+- **Kein Service Endpoint.** Storage und Key Vault sind nur über Private Endpoints erreichbar; ihr öffentlicher Zugang ist aus.
+- **Der API-Server** liegt mit einer internen Adresse im Subnetz `apiserver`. Knoten und Gateway brauchen dafür keine Firewall-Regel. Der öffentliche Endpunkt bleibt für `kubectl` vom PC aus (Entra-Anmeldung und Azure RBAC).
+- **NSGs** sind im Template deklariert, so ergänzt die NSG-Richtlinie der Subscription nichts, und ein erneutes Deployment zeigt keine Abweichung.
+
+Kubernetes-NetworkPolicies (Cilium):
+
+| Von | Darf zu |
+|---|---|
+| beliebig | Gateway Port 8443 |
+| Gateway | DNS, Private Endpoints, API-Server-Subnetz, Container Port 8080, HTTPS ins Internet (ohne private Bereiche und Metadatendienst) |
+| nur Gateway | Container Port 8080 |
+| Container | DNS und HTTPS ins Internet, nie private Adressen (weder andere Container noch API-Server, Knoten oder Private Endpoints) und nie den Metadatendienst (169.254.169.254, 168.63.129.16) |
+
+## Identitäten
+
+| Identität | Rechte | Wofür |
+|---|---|---|
+| `wt-aks-id` (Cluster) | Network Contributor auf den Subnetzen `aks` und `apiserver` und auf der Route-Tabelle | Load Balancer, VNet-Integration |
+| Kubelet-Identität | AcrPull auf der Registry | Images ziehen |
+| `wt-gateway-id` (Workload Identity für `wandtafel/gateway`) | Storage Blob Data Contributor auf dem Container `wandtafel`, Key Vault Secrets Officer, Cognitive Services Speech User | Profile, Schlüssel, Stimmen |
+| App-Registrierung «Wandtafel Platform (pilot)» | `openid profile email`, Zuweisung erforderlich (Gruppe «Wandtafel Pilot») | Anmeldung der Personen |
+| Betreiberin oder Betreiber (`adminObjectId`) | Azure Kubernetes Service RBAC Cluster Admin, Cognitive Services Speech User | `kubectl`, Stimmen im lokalen Prototyp |
+| Gateway im Cluster | Role `user-container-manager` in `wandtafel-users`: Pods und PVCs lesen, anlegen, löschen (kein `exec`, keine Secrets) | Container je Person |
