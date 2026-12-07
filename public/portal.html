@@ -11,12 +11,12 @@
 <body>
 <header>
   <h1>Wandtafel platform</h1>
-  <p class="sub">Local prototype · signed in as <strong id="who">…</strong></p>
+  <p class="sub"><span id="where">Local prototype</span> · signed in as <strong id="who">…</strong> <a id="signout" href="/auth/logout" hidden>Sign out</a></p>
 </header>
 <main>
   <section id="s-provider">
     <h2><span class="n">1</span> Connect your AI provider</h2>
-    <p class="hint">Wandtafel uses your own AI account. Your key or token is stored encrypted on this computer and is only used by the platform's model broker; the app in the browser never sees it.</p>
+    <p class="hint">Wandtafel uses your own AI account. Your key or token is stored encrypted <span id="where-stored">on this computer</span> and is only used for your AI calls; the app in the browser never sees it.</p>
     <div class="tabs" role="tablist">
       <button role="tab" data-p="anthropic">Anthropic</button>
       <button role="tab" data-p="github">GitHub Copilot</button>
@@ -28,7 +28,7 @@
       <button type="submit">Connect Anthropic</button>
     </form>
     <form class="pane" data-p="github" autocomplete="off">
-      <div class="row">
+      <div class="row" id="gh-device-row">
         <button type="button" id="gh-device">Sign in with GitHub</button>
         <span id="gh-device-state" class="hint"></span>
       </div>

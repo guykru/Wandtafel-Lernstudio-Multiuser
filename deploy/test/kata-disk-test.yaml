@@ -1,0 +1,56 @@
+# Feasibility check: can a Kata (pod sandboxing) pod use its own Azure Disk volume, and how long does a cold start take?
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wt-test
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: disk-test
+  namespace: wt-test
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: managed-csi
+  resources:
+    requests:
+      storage: 4Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: disk-test
+  namespace: wt-test
+spec:
+  runtimeClassName: kata-vm-isolation
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile: { type: RuntimeDefault }
+  containers:
+    - name: t
+      image: mcr.microsoft.com/azurelinux/base/core:3.0
+      command: ["/bin/sh", "-c"]
+      args:
+        - >-
+          set -e; echo "kernel: $(uname -r)";
+          if [ -f /data/marker ]; then echo "existing marker: $(cat /data/marker)"; fi;
+          date -u +%FT%TZ > /data/marker; sync; echo "wrote: $(cat /data/marker)";
+          df -h /data | tail -1; sleep 5
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: { drop: ["ALL"] }
+      resources:
+        requests: { cpu: 50m, memory: 64Mi }
+        limits: { memory: 256Mi }
+      volumeMounts:
+        - { name: data, mountPath: /data }
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: disk-test

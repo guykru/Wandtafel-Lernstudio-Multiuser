@@ -1,0 +1,62 @@
+// WT_MODE=gateway: the platform's entry point on AKS (see lib/gateway/gateway.js). Configuration comes from the
+// environment; Azure access uses workload identity, so the pod holds no secret. TLS terminates here (WT_TLS_DIR).
+import https from "node:https";
+import http from "node:http";
+import path from "node:path";
+import { readFileSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createBroker } from "../lib/broker/index.js";
+import { createTts } from "../lib/tts.js";
+import { createSpeech } from "../lib/speech.js";
+import { workloadIdentity, keyVault, blobJson } from "../lib/gateway/azure.js";
+import { kubeClient, createProvisioner } from "../lib/gateway/kube.js";
+import { createOidc } from "../lib/gateway/oidc.js";
+import { createUsers } from "../lib/gateway/users.js";
+import { createGateway } from "../lib/gateway/gateway.js";
+
+const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const env = (name, fallback) => { const v = process.env[name] ?? fallback; if (v === undefined) throw new Error(`${name} is required`); return v; };
+const log = (msg) => console.log(`${new Date().toISOString()} ${msg}`);
+
+const tenantId = env("AZURE_TENANT_ID");
+const wi = workloadIdentity({ tenantId, tokenFile: env("AZURE_FEDERATED_TOKEN_FILE") });
+const miClientId = env("AZURE_CLIENT_ID");
+const scopeToken = (scope) => ({ refresh } = {}) => wi.token(miClientId, scope, { refresh });
+
+const portalHost = env("WT_PORTAL_HOST"), appHost = env("WT_APP_HOST");
+const oidc = createOidc({ tenantId, clientId: env("WT_APP_CLIENT_ID"), redirectUri: `https://${portalHost}/auth/callback`, assertion: wi.assertion });
+const users = createUsers({
+  blob: blobJson({ account: env("WT_STORAGE_ACCOUNT"), container: env("WT_BLOB_CONTAINER", "wandtafel"), token: scopeToken("https://storage.azure.com/.default") }),
+  vault: keyVault({ vaultUri: env("WT_KEYVAULT_URI"), token: scopeToken("https://vault.azure.net/.default") }),
+});
+const provisioner = createProvisioner({
+  kube: kubeClient(), namespace: env("WT_USER_NAMESPACE", "wandtafel-users"), image: env("WT_USER_IMAGE"),
+  runtimeClass: env("WT_RUNTIME_CLASS", "kata-vm-isolation"), storageClass: env("WT_STORAGE_CLASS", "managed-csi"),
+  idleMs: Number(env("WT_IDLE_MINUTES", "30")) * 60 * 1000, log,
+});
+// The gateway checks credentials (list of models) when a user connects a provider; the AI calls themselves run in the user's container.
+const broker = createBroker({ store: { getProfile: () => null }, secrets: { get: async () => null }, dataDir: "/tmp/wt", anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com" });
+const speech = createSpeech(createTts({ endpoint: process.env.WT_SPEECH_ENDPOINT, token: process.env.WT_SPEECH_ENDPOINT ? scopeToken("https://cognitiveservices.azure.com/.default") : null, cacheDir: env("WT_CACHE_DIR", "/cache/tts") }));
+
+const gw = createGateway({ portalHost, appHost, scheme: "https", appDir: env("WT_APP_DIR", path.join(here, "wandtafel")), publicDir: path.join(here, "public"), oidc, users, provisioner, broker, speech, log });
+
+const tlsDir = env("WT_TLS_DIR", "/tls");
+const port = Number(env("PORT", "8443"));
+const server = existsSync(path.join(tlsDir, "tls.crt"))
+  ? https.createServer({ key: readFileSync(path.join(tlsDir, "tls.key")), cert: readFileSync(path.join(tlsDir, "tls.crt")) }, gw.handler)
+  : http.createServer(gw.handler);
+server.requestTimeout = 15 * 60 * 1000;
+server.listen(port, "0.0.0.0", () => log(`Gateway on :${port} for https://${portalHost} and https://${appHost}`));
+
+const reaper = setInterval(() => { provisioner.reap().then((ids) => ids.forEach((id) => gw.forget(id))).catch((e) => log(`reaper: ${e?.message}`)); }, 60_000);
+reaper.unref();
+
+let closing = false;
+const shutdown = async () => {
+  if (closing) return; closing = true;
+  server.close(); server.closeAllConnections?.();
+  await broker.stop?.();
+  process.exit(0);
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

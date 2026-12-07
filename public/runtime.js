@@ -22,18 +22,28 @@
     if (document.body) show(); else document.addEventListener("DOMContentLoaded", show, { once: true });
   }
 
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // On the platform each user has their own container; after a pause it starts again (503 "starting"): wait up to 90 s.
   async function call(method, url, { json, body, headers } = {}) {
-    let r;
-    try {
-      r = await fetch(url, {
-        method, credentials: "same-origin",
-        headers: { ...H, ...(json !== undefined ? { "content-type": "application/json" } : {}), ...headers },
-        body: json !== undefined ? JSON.stringify(json) : body,
-      });
-    } catch { throw err("unavailable", "network"); }
-    if (r.status === 401) signedOut();
-    if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch { /* no body */ } throw err(e.code || "failed", e.message || ""); }
-    return r;
+    const until = Date.now() + 90000;
+    for (;;) {
+      let r;
+      try {
+        r = await fetch(url, {
+          method, credentials: "same-origin",
+          headers: { ...H, ...(json !== undefined ? { "content-type": "application/json" } : {}), ...headers },
+          body: json !== undefined ? JSON.stringify(json) : body,
+        });
+      } catch { throw err("unavailable", "network"); }
+      if (r.status === 401) signedOut();
+      if (r.status === 503 && Date.now() < until) {
+        let e = {}; try { e = (await r.clone().json()).error || {}; } catch { /* no body */ }
+        if (e.code === "starting") { await sleep(Math.min(5000, (Number(r.headers.get("retry-after")) || 2) * 1000)); continue; }
+      }
+      if (!r.ok) { let e = {}; try { e = (await r.json()).error || {}; } catch { /* no body */ } throw err(e.code || "failed", e.message || ""); }
+      reopen();
+      return r;
+    }
   }
   const j = async (...a) => (await call(...a)).json();
   const q = (p) => "?path=" + encodeURIComponent(String(p));
@@ -60,6 +70,15 @@
     source.onerror = () => { lost = true; };
     // Changes may have been missed while the connection was down: read every watched collection again.
     source.onopen = () => { if (lost) { lost = false; for (const w of watchers) refresh(w); } };
+  }
+  // The live-update connection gave up (e.g. the user's container was stopped while idle): open it again after a
+  // successful request and read every watched collection, since changes may have been missed.
+  function reopen() {
+    if (!source || source.readyState !== 2) return;
+    source = null;
+    if (!watchers.size) return;
+    listen();
+    for (const w of watchers) refresh(w);
   }
   const db = {
     doc(path) {

@@ -7,7 +7,7 @@ let state = null;
 async function api(method, url, json) {
   const r = await fetch(url, { method, credentials: "same-origin", headers: { "x-wt": "1", ...(json ? { "content-type": "application/json" } : {}) }, body: json ? JSON.stringify(json) : undefined });
   let body = null; try { body = await r.json(); } catch { /* empty */ }
-  if (r.status === 401) { location.reload(); throw new Error("Reloading …"); }
+  if (r.status === 401) { location.href = body?.error?.login || location.href; throw new Error("Signing in …"); }
   if (!r.ok) throw new Error(body?.error?.message || messageOf(body?.error?.code) || `HTTP ${r.status}`);
   return body;
 }
@@ -33,7 +33,10 @@ function showTab(p) {
 
 function render(s) {
   state = s;
-  $("#who").textContent = s.user;
+  $("#who").textContent = s.userName && s.user && s.userName !== s.user ? `${s.userName} (${s.user})` : s.user || s.userName;
+  if (s.signOut) { $("#signout").hidden = false; $("#signout").href = s.signOut; $("#where").textContent = "Wandtafel platform"; $("#where-stored").textContent = "in the platform's Key Vault"; }
+  $("#gh-device-row").hidden = !s.githubDevice;
+  if (!s.githubDevice) $(".pane[data-p=github] details").open = true;
   const list = $("#connected"); list.replaceChildren();
   for (const [p, on] of Object.entries(s.connected)) {
     if (!on) continue;
