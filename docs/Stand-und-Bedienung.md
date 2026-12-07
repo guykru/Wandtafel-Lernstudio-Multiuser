@@ -149,11 +149,13 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 
 | Reiter | Inhalt | Wählbar |
 |---|---|---|
-| Erklärung | Gesprochener Text und «Als Nächstes» | Immer |
+| Erklärung | Gesprochener Text, nummeriert; der aktuelle Satz ist hinterlegt | Immer |
 | Befehle | Befehle des Schritts mit «Kopieren» | Wenn der Schritt Befehle hat |
 | Ausprobieren | Demo des Schritts | Wenn der Schritt eine Demo hat |
 | Fragen und Notizen | Fragefeld, Lernbegleiter, Antwort, «Meine Notizen» | Immer |
 | Üben (immer so benannt) | Fragen aus den Karteikarten; im Modus Lernen zusätzlich «Fehlersuche üben», «Erklär es selbst» und «Multiple Choice» | Wenn die Lektion Karten oder Lernhilfen hat |
+
+Seit 7.12.2026 (Variante A «Ruhige Lesespalte»): Die Reiter sind ein Schalter; leere Reiter sind blass und stehen hinten. «Fragen und Notizen» zeigt die Zahl der Notizen. **«Als Nächstes»** steht als Knopf rechts neben den Reitern (Handy: darunter) und geht per Klick zum nächsten Schritt; im letzten Schritt ist er gesperrt. Auf dem Handy rollen die Reiter seitlich.
 
 Trifft eine Antwort ein, während du in einem anderen Reiter tippst oder übst, bleibt der Reiter stehen: ein Punkt am Reiter «Fragen und Notizen» und eine Meldung zeigen die Antwort an (PR 167). Auf schmalen Bildschirmen rollen kleine Tafeln («Gesamtbild zeigen», «Tafel aufbauen», «Tafel erklären», «Weg zeigen») seitlich in ihrem Kasten.
 

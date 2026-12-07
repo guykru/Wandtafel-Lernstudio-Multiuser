@@ -42,10 +42,11 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
     if (!on && now === id) { now = usable()[0] ?? now; draw(); }
     if (had && now !== id) buttons.get(now)?.focus?.();
   };
-  // Punkt am Reiter: dieser Bereich hat gerade Inhalt.
+  // Punkt am Reiter: dieser Bereich hat gerade Inhalt. Eine Zahl erscheint als Zähler.
   const dot = (id, on) => {
     const b = buttons.get(id); if (!b) return;
     b.classList.toggle("has", !!on);
+    if (typeof on === "number" && on > 0) b.setAttribute("data-count", String(on)); else if (on !== true) b.removeAttribute("data-count"); // Zahl am Reiter (z. B. Notizen); true lässt einen Zähler stehen
     // Beschreibung statt zusammengesetztem Etikett: der Name des Reiters und «mit Inhalt» werden je für sich übersetzt.
     if (on) b.setAttribute("aria-describedby", hint.id); else b.removeAttribute("aria-describedby");
   };
