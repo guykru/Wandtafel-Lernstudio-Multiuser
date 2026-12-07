@@ -4,7 +4,7 @@ Stand: 7.12.2026 (zuletzt: achte unabhängige Prüfung, PR 204). Fortsetzung von
 
 ## Achte unabhängige Prüfung (7.12.2026, PR 204)
 
-Stand vorher: `main` nach PR 198. Veröffentlicht am 7.12.2026 (Version VERSION); der Task hat den neuen Text.
+Stand vorher: `main` nach PR 198. Veröffentlicht am 7.12.2026 (Version `1796646952-691c`); der Task hat den neuen Text.
 
 Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröffentlichen. Sieben unabhängige Prüfer mit Fable 5.2 (Daten und Sicherung; Recherche und Quellen; Sicherheit; Lektion und Stimme; Wandtafel, Ansichten und Suche; Erzeugen und Doku; Messung im Chrome mit 5 Designs, 1280 und 390 px, Touch, ruhige Modi). Mitten in den Fixes war das Fable-Kontingent aufgebraucht; auf Guys Anweisung mit Opus 5.5 weitergemacht (Fixes fertig, Nachprüfung, Nachbefunde). 46 Befunde: keiner hoch, 15 mittel, 31 klein, dazu Guys Befund «nullnull». Nachprüfung (Opus 5.5): 4 Nachbefunde, alle behoben.
 

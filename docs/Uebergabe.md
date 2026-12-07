@@ -16,14 +16,14 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 ## Stand
 
-- `main` nach PR 204 (achte unabhängige Prüfung, 7.12.2026). Veröffentlicht ist Version VERSION (PR 204). PR 191 (README mit Bildern) ist reine Doku.
+- `main` nach PR 204 (achte unabhängige Prüfung, 7.12.2026). Veröffentlicht ist Version `1796646952-691c` (PR 204). PR 191 (README mit Bildern) ist reine Doku.
 - Tests: 2804 grün, 0 übersprungen (PR 204), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450), `src/lesson-view.js` 460 (Grenze 480).
 - Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 204 (achte Prüfung: nicht gefundene Quellen «nicht geprüft», Adressen mit «?»/«#» nie als Suchanfrage, 7.12.2026; davor PR 196 Abruf ohne Rückfrage; davor PR 188 Propaganda-Schutz) mit Dauerfreigabe Guy (6.12.2026): jede Quelle, auch eine neue, darf ohne Rückfrage geprüft und abgerufen werden; die übrigen Regeln (pdf ohne Web, verify nur mit «terms», url nur öffentliche https-Adressen) gelten weiter. Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
-- **PR 204 (achte unabhängige Prüfung vom 7.12.2026: 46 Befunde, keiner hoch, dazu «nullnull» in «Wo bin ich?»; 4 Nachbefunde). Am 7.12.2026 zusammengeführt und veröffentlicht (Version VERSION); Task-Text geändert und am Task eingetragen.** Bericht: `pruefungen/pruefung-2026-12-07-achte.md` in den Projektdateien.
+- **PR 204 (achte unabhängige Prüfung vom 7.12.2026: 46 Befunde, keiner hoch, dazu «nullnull» in «Wo bin ich?»; 4 Nachbefunde). Am 7.12.2026 zusammengeführt und veröffentlicht (Version `1796646952-691c`); Task-Text geändert und am Task eingetragen.** Bericht: `pruefungen/pruefung-2026-12-07-achte.md` in den Projektdateien.
 - **PR 197 und PR 198 (Ansicht-Knöpfe rechts, Suche in der Liste). Am 7.12.2026 veröffentlicht (Version `1796639540-e2e4`).**
 - **PR 196 (Task-Text: Abruf ohne Rückfrage).** Keine App-Datei, Task am 7.12.2026 umgestellt.
 - **PR 194 (siebte unabhängige Prüfung vom 7.12.2026: 46 Befunde, keiner hoch; 10 Nachbefunde). Am 7.12.2026 zusammengeführt und veröffentlicht (Version `1796602008-3cbb`).** Geänderte App-Dateien: 27 unter `src/` (neu `src/claude-busy.js`) und `styles.css`. Task-Text unverändert, keine neuen Berechtigungen. Sichtbar neu: Hinweis «Übernehmen» bei abweichenden Quellenlisten (Einstellungen → Quellen der Recherche). Einzelheiten «Neuerungen 3», Abschnitt PR 194.
