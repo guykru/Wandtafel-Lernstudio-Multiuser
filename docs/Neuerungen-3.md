@@ -2,6 +2,10 @@
 
 Stand: 6.12.2026 (zuletzt: Propaganda aus der Recherche ausschliessen, PR 188). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+## Suche auch in der Liste (7.12.2026, PR 198)
+
+Rückmeldung Guy zu PR 197: In der Liste fehlte die Suche. Sie bleibt jetzt in beiden Ansichten am gleichen Ort; in der Liste hebt sie passende Lektionen hervor (`hit`, übrige `dim`), «N Treffer» und Enter öffnen wie auf der Karte, Treffer im Inhalt erscheinen wie bisher darunter. Die Sortierung steht links in der Zeile von «Als Tafel» / «Als Poster» (auf dem Handy gekürzt). Zoom und «Tafel aufräumen» behalten in der Liste unsichtbar ihren Platz. Im Chrome nachgemessen: 30 von 30 Fällen ortsfest. Test in `tests/lesson-lower.test.js`.
+
 ## Ansicht-Knöpfe rechts und ortsfest (7.12.2026, PR 197)
 
 Wunsch Guy: «Als Liste» und «Als Poster» an den rechten Rand, beim Umschalten Tafel/Liste am gleichen Ort. Die Knöpfe stehen jetzt in einer eigenen Zeile, rechtsbündig (`.view-tools`, «Als Liste» mit fester Mindestbreite). In der Liste behalten Suche, Zoom und «Tafel aufräumen» unsichtbar und unerreichbar ihren Platz (Klasse `keep-space`), die Sortierung steht im Platz der Suche. Im Chrome gemessen: 5 Designs × 1280/820/390 px × kompakter und ausführlicher Kopf, 30 von 30 pixelgleich. Test in `tests/lesson-lower.test.js`.

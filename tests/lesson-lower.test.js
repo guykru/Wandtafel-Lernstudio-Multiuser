@@ -99,14 +99,30 @@ test("Ansicht-Knöpfe: eigene Zeile rechts, in Tafel und Liste am gleichen Ort (
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
   const { $ } = await boot(db);
   const tools = $(".maptools .view-tools");
-  assert.deepEqual([...tools.children].map((b) => b.dataset.act), ["list-view", "poster"]); // nur die zwei Knöpfe, nichts, das beim Umschalten dazukommt
-  assert.equal($("#list-sort").parentElement, $(".maptools .search-wrap")); // Sortierung am Platz der Suche
+  assert.deepEqual([...tools.children].filter((b) => b.id !== "list-sort").map((b) => b.dataset.act), ["list-view", "poster"]);
+  assert.equal($("#list-sort").parentElement, $(".maptools .view-tools")); // Sortierung links in der Zeile der Knöpfe (die Suche bleibt in der Liste, Guy 7.12.2026)
   for (const act of ["zoom-out", "zoom-in", "zoom-fit"]) assert.ok($(`[data-act="${act}"]`).classList.contains("keep-space"), act);
   $('[data-act="list-view"]').click(); await tick();
   for (const act of ["zoom-out", "zoom-in", "zoom-fit"]) assert.equal($(`[data-act="${act}"]`).hidden, true, act); // verborgen, Platz bleibt (CSS)
   assert.match(css, /\.maptools \.view-tools \{[^}]*flex: 1 0 100%[^}]*justify-content: flex-end/);
   assert.match(css, /\.maptools\.list-on > \.keep-space\[hidden\] \{ display: inline-block !important; visibility: hidden; \}/);
-  assert.match(css, /\.maptools\.list-on > \.search-wrap\[hidden\] \{ display: inline-block !important; visibility: hidden; \}/);
+});
+
+test("Suche bleibt in der Liste und hebt passende Lektionen hervor (Guy 7.12.2026)", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "FSLogix Profile Container" });
+  const { $, $$, win } = await boot(db);
+  $('[data-act="list-view"]').click(); await tick();
+  await waitFor(() => $$("#lesson-list button.linklike[data-id]").length === 2);
+  const search = $("#map-search");
+  assert.equal(search.closest("[hidden]"), null); // sichtbar
+  search.value = "fslo"; search.dispatchEvent(new win.Event("input")); await tick();
+  const row = (id) => $$("#lesson-list button.linklike[data-id]").find((b) => b.getAttribute("data-id") === id)?.closest(".topic-row, tr");
+  assert.ok(row("l2").classList.contains("hit")); assert.ok(row("l1").classList.contains("dim"));
+  assert.equal($("#map-search-msg").textContent, "1 Treffer");
+  $('[data-act="list-view"]').click(); await tick(); $('[data-act="list-view"]').click(); await tick(); // neu gezeichnet: Markierung bleibt
+  await waitFor(() => row("l2")?.classList.contains("hit"));
+  search.value = ""; search.dispatchEvent(new win.Event("input")); await tick();
+  assert.equal($$("#lesson-list .hit, #lesson-list .dim").length, 0);
 });
 
 // Nachprüfung (30.11.2026)
