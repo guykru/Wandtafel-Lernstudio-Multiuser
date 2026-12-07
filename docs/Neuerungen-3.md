@@ -992,3 +992,13 @@ Entscheid Guy (7.12.2026): «Ja mitbauen», der Stand je Übung aus dem Mockup �
 Prüfer-Befunde behoben: Selbsttest im Modus Entdecken speichert nichts; der Reiter «Üben» liest den Stand frisch (anderes Gerät); Zeitpunkte in der Zukunft oder vor 2020 fallen beim Einlesen weg; «Empfohlen» rechnet in Kalendertagen wie der Text.
 
 Tests: `tests/uebungs-ergebnisse.test.js`, `tests/sicherheit.test.js` (Einlesen nur bekannter Übungen und Zahlen). Darstellung in Chrome bei 1280 und 390 px in allen fünf Designs geprüft.
+
+## PR 219: Karten unter der Wandtafel ohne Lücken (7.12.2026)
+
+Guy (7.12.2026): «besser positionieren», «Da hat es noch viel platz». Unter «Letzte 7 Tage» blieb eine grosse Lücke, und «Lernpfade» begann 14 px tiefer als die Karte rechts.
+
+- Die Karten (Lernpfade, Letzte 7 Tage, Meine Momente, Für später gemerkt, Tipps) stehen als Masonry: jede Karte rückt in die Spalte, die zuerst frei wird, ohne Lücke darüber. Umsetzung `src/card-columns.js`: Raster mit 2-px-Zeilen, jede Karte belegt so viele Zeilen, wie sie samt Abstand hoch ist; ein ResizeObserver rechnet bei jeder Grössenänderung nach. DOM- und Tab-Reihenfolge bleiben gleich.
+- Alle Karten oben bündig (`#paths` und `#moments` ohne eigenen Rand im Raster).
+- Auf dem Handy (bis 760 px) unverändert eine Spalte. Ohne ResizeObserver bleibt das bisherige Raster.
+
+Tests: `tests/fuss-karten.test.js`. Darstellung in Chrome bei 1280 und 390 px in allen fünf Designs geprüft.

@@ -1909,6 +1909,8 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .map-under [data-act="tidy"][aria-pressed="false"]::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
 .map-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin: 14px 0; }
 .map-cards > *, .map-cards > #week-box > section.week { margin: 0; min-width: 0; }
+.map-cards > #paths, .map-cards > #moments, .map-cards > #week-box > section.week { margin: 0; } /* oben bündig: #paths/#moments haben sonst 14px Rand (ID schlägt .map-cards > *) */
+.map-cards.masonry { grid-auto-rows: 2px; row-gap: 0; margin-bottom: 0; } /* Masonry (card-columns.js): Abstand steckt in der Spannweite */
 .map-cards > #week-box:empty, .map-cards > [hidden] { display: none; }
 .map-cards > #later, .map-cards > #tips { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; }
 :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .map-cards > #later, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .map-cards > #tips { background: var(--board); border: 1px solid var(--hair); border-radius: 20px; box-shadow: var(--shadow); }
