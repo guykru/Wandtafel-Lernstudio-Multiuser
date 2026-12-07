@@ -52,7 +52,7 @@ Umschalten unter Einstellungen → «Aussehen» → «Kopfbereich der Wandtafel�
 
 | Fassung | Aufbau |
 |---|---|
-| **Kompakt (Standard)** | Zuoberst eine Zeile: gefüllter Knopf «+ Neue Lektion», Suchfeld, Zoom, «Ganze Tafel», «Tafel aufräumen», «Als Liste». «Neue Lektion» klappt die Eingabe auf und zu. «Weiterlernen» ist eine schmale Zeile darunter. Ohne Lektionen ist die Eingabe offen – auch nachdem die letzte Lektion gelöscht wurde |
+| **Kompakt (Standard)** | Zuoberst eine Zeile: gefüllter Knopf «+ Neue Lektion», Suchfeld, Zoom, «Ganze Tafel», «Tafel aufräumen»; darunter rechts «Als Liste» und «Als Poster». «Neue Lektion» klappt die Eingabe auf und zu. «Weiterlernen» ist eine schmale Zeile darunter. Ohne Lektionen ist die Eingabe offen – auch nachdem die letzte Lektion gelöscht wurde |
 | Ausführlich | Die Eingabe ist immer sichtbar, darunter die Zeile mit den Werkzeugen. «Weiterlernen» steht rechts neben den Quellen |
 
 Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
@@ -82,7 +82,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Ein Thema, das schon anderswo hängt, steht an weiteren Stellen nur als markierter Verweis: «↪ Titel – steht schon unter: Elternthema».
 - **Kreise:** Verbinden sich Lektionen im Kreis, wird der Kreis an einer Stelle aufgetrennt. Führt von ausserhalb eine Verbindung in den Kreis, wird dort getrennt: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
 - Die flachen Sortierungen Titel, «Zuletzt gelernt» und Fortschritt bleiben wählbar.
-- In der Liste stehen Sortierung und «Als Tafel» rechts, wie «Als Liste» auf der Karte (auch auf schmalen Fenstern).
+- «Als Liste» / «Als Tafel» und «Als Poster» stehen in einer eigenen Zeile am rechten Rand und bleiben beim Umschalten genau am gleichen Ort (seit PR 197). In der Liste steht die Sortierung am Platz der Suche; Suche, Zoom und «Tafel aufräumen» sind dort unsichtbar, behalten aber ihren Platz.
 - **«Als Poster» (seit PR 173):** Alle Kästen eines Themas (mit Unterthemen) auf einem Bild, gleiche zusammengefasst, Begriffe ohne Lektion gestrichelt. Klick öffnet die Lektion beim Schritt, gestrichelt legt eine an. −/+ für die Grösse, «Als Bild herunterladen», Escape schliesst.
 - **«Tafel aufräumen»** ordnet Bäume neu an, Kinder unter den Eltern. Seit 30.11.2026 stehen verwandte Hauptthemen nebeneinander statt alphabetisch: verwandt sind Themen mit gemeinsamen Wörtern in Titel, Begriffen und Tipps oder mit einer Verbindung zwischen den Bäumen. Ohne Claude-Aufruf, bei gleichen Lektionen immer dieselbe Anordnung.
 - Auf schmalen Fenstern behält die Karte eine lesbare Mindestgrösse und lässt sich im Rahmen verschieben.
