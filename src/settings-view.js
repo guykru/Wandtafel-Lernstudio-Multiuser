@@ -14,8 +14,7 @@ import { renewBox } from "./renew-all.js";
 import { translateAllBox } from "./lesson-translate.js";
 import { taskBox } from "./task-box.js";
 import { usageBox } from "./usage-view.js";
-
-let offVoices = null;
+import { voiceChoice } from "./voice-choice.js";
 
 // Probehören der natürlichen Stimme in der Sprache neuer Lektionen, mit Fachbegriffen (6.12.2026)
 export const probeLine = (lang) => (lang === "en" ? { text: "The host pool distributes the sessions across the session hosts.", language: "en" } : { text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" });
@@ -158,29 +157,12 @@ export async function showSettings(ctx) {
     } });
     return [b, st];
   };
-  let sysSel = null, sysRow = null;
-  if (hasSystem) {
-    sysSel = h("select", { id: "set-system-voice" });
-    const fill = () => {
-      const keep = sysSel.value || s.systemVoice || "";
-      sysSel.replaceChildren(h("option", { value: "", text: "Standard von macOS" }),
-        ...voice.systemVoices().map((v) => h("option", { value: v.uri, text: v.name })));
-      sysSel.value = [...sysSel.options].some((o) => o.value === keep) ? keep : "";
-    };
-    fill();
-    // Nur ein Lauscher, auch wenn die Ansicht mehrmals aufgebaut wird
-    try {
-      if (offVoices) win.speechSynthesis.removeEventListener?.("voiceschanged", offVoices);
-      offVoices = () => { if (sysSel.isConnected) fill(); };
-      win.speechSynthesis.addEventListener("voiceschanged", offVoices);
-    } catch { /* Liste bleibt, wie sie ist */ }
-    const [preview, sysState] = probeButton("preview-voice", "system-voice-state", () => { voice.setSystemVoice(sysSel.value);
-      return voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" }).then(() => voice.setSystemVoice(state.settings.systemVoice)); });
-    sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview, sysState));
-  }
+  // Stimme je Sprache (7.12.2026, voice-choice.js): natürliche Stimmen der Plattform und eingebaute Stimmen, je für Deutsch und Englisch.
+  const choice = voiceChoice({ h, win, voice, s, state, probeButton, probeLine, speechRate });
   // Wahl der natürlichen Stimme (Guy, 2.12.2026): vier Stimmen der Plattform; «Probehören» liest in der Sprache neuer Lektionen, mit Fachbegriffen.
+  // Nennt die Plattform ihre Stimmen je Sprache (choice.hasNatural), gilt stattdessen diese Wahl.
   let claudeSel = null, claudeRow = null;
-  if (voice.available().includes("claude")) {
+  if (voice.available().includes("claude") && !choice.hasNatural) {
     claudeSel = h("select", { id: "set-claude-voice" }, ...CLAUDE_VOICES.map((v) => h("option", { value: v, text: CLAUDE_VOICE_LABEL[v] })));
     claudeSel.value = claudeVoiceOf(s.claudeVoice);
     const [hear, hearState] = probeButton("preview-claude-voice", "claude-voice-state", () =>
@@ -214,7 +196,7 @@ export async function showSettings(ctx) {
       patch.taskAutoLeft = [...left.filter((x) => x !== patch.queueTask && x !== oldTask), ...(oldTask ? [oldTask] : [])].slice(-5).join(" ");
     }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
-    state.settings = { ...state.settings, ...patch }; if ("trustHosts" in patch || "blockHosts" in patch) { setOwnLists(state.settings, { confirm: [...("trustHosts" in patch ? ["trust"] : []), ...("blockHosts" in patch ? ["block"] : [])] }); trustBox.refresh(); } /* hier eingetragen = auf diesem Gerät bestätigt, aber nur die geänderte Liste: die andere bleibt beim bestätigten Stand (Nachprüfung 7) */ /* nur bei einer Änderung hier: sonst brächte ein zweites Fenster alte Listen zurück */ applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+    state.settings = { ...state.settings, ...patch }; if ("trustHosts" in patch || "blockHosts" in patch) { setOwnLists(state.settings, { confirm: [...("trustHosts" in patch ? ["trust"] : []), ...("blockHosts" in patch ? ["block"] : [])] }); trustBox.refresh(); } /* hier eingetragen = auf diesem Gerät bestätigt, aber nur die geänderte Liste: die andere bleibt beim bestätigten Stand (Nachprüfung 7) */ /* nur bei einer Änderung hier: sonst brächte ein zweites Fenster alte Listen zurück */ applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); choice.apply(state.settings);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
       if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask, back); state.taskBox?.refresh?.(); } else if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
@@ -235,7 +217,7 @@ export async function showSettings(ctx) {
     setOwnLists(lists, { confirm: true }); state.settings = { ...state.settings, ...lists }; shown = { ...shown, ...lists }; return lists; } catch { return null; } };
   const trustBox = trustFields(h, deviceLists(), { pending: pendingLists, accept: acceptLists }); // die Felder zeigen, was auf diesem Gerät gilt, nicht den Stand der Datenbank (Nachprüfung 7)
   const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : "explore", queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...(sysSel ? { systemVoice: sysSel.value } : {}), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -275,7 +257,7 @@ export async function showSettings(ctx) {
       h("details", { id: "aids-more", class: "set-more" }, aidSum,
         h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))))),
     group("set-voice-group", "Stimme und Wiedergabe",
-      h("label", {}, "Standardstimme", voiceSel), claudeRow, sysRow,
+      h("label", {}, "Standardstimme", voiceSel), ...choice.rows.natural, claudeRow, ...choice.rows.system,
       h("label", {}, "Sprechtempo", rateSet),
       h("label", { class: "check" }, through, "Lektionen am Stück abspielen: bis zum Schluss, auch über Demos und Bilder hinweg"), playNote,
       h("label", { class: "check" }, auto, "Schritte automatisch nacheinander abspielen"),
@@ -347,7 +329,7 @@ export async function showSettings(ctx) {
       state.settings = await store.getSettings();
       keepSetting({ lastBackup: now().toISOString() }); // die eingelesene Datei ist die Sicherung
       applyTheme(state.settings.theme); applyCalm(calmOn()); applyPurpose(); applyUiLanguage(state.settings.uiLanguage);
-      voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+      voice.setMode(state.settings.voice); choice.apply(state.settings);
       const done = [`${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`,
         pics.restored ? `${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "", pics.failed ? `${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "",
         res.queue ? `${res.queue === 1 ? "1 Auftrag aus der Sicherung wartet" : `${res.queue} Aufträge aus der Sicherung warten`} in der Warteschlange auf deine Freigabe («Nochmals versuchen»).` : ""];

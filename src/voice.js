@@ -58,19 +58,23 @@ export function bestSystemVoice(voices, lang) {
     .sort((a, b) => score(b) - score(a) || String(a.name).localeCompare(String(b.name)))[0] ?? null;
 }
 
-// timer: Uhr für den geschätzten Wort-Takt (für Tests). claudeVoice(): die gewählte Natürliche Stimme (Einstellungen), bei jeder Lesung frisch gelesen.
-export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer, claudeVoice = () => "" } = {}) {
+// timer: Uhr für den geschätzten Wort-Takt (für Tests). claudeVoice(): die gewählte Stimme der Plattform (Einstellungen), bei jeder Lesung frisch gelesen.
+// naturalVoice(): die je Sprache gewählten natürlichen Stimmen ({ de, en }), nur für eine Plattform, die tts.voices nennt (7.12.2026).
+export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", systemVoiceEn = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer, claudeVoice = () => "", naturalVoice = () => ({}) } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
   let claudeOk = !!tts, lastClaudeStart = -Infinity, claudeAt = -Infinity; // claudeAt: letzter Aufruf der natürlichen Stimme (Beginn oder Ende)
   const systemOk = !!synth && typeof Utt === "function";
   let wanted = mode;
-  let chosenUri = systemVoice || "";
+  const chosenUri = { de: systemVoice || "", en: systemVoiceEn || "" }; // gewählte eingebaute Stimme je Sprache
   const rawVoices = () => { try { return systemOk ? Array.from(synth.getVoices?.() ?? []) : []; } catch { return []; } };
-  // Deutsche Stimmen des Systems, nach Name sortiert.
-  const systemVoices = () => rawVoices().filter((v) => /^de\b/i.test(v.lang ?? ""))
+  const famOf = (lang) => String(lang ?? "").slice(0, 2).toLowerCase();
+  // Stimmen des Systems für eine Sprache (Standard Deutsch), nach Name sortiert.
+  const systemVoices = (lang = "de") => rawVoices().filter((v) => famOf(langOf(v)) === famOf(lang))
     .map((v) => ({ name: v.name, lang: v.lang, uri: v.voiceURI }))
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
-  const chosenVoice = () => (chosenUri ? rawVoices().find((v) => v.voiceURI === chosenUri && /^de\b/i.test(v.lang ?? "")) : undefined);
+  const chosenVoice = (lang = "de") => { const uri = chosenUri[famOf(lang)]; return uri ? rawVoices().find((v) => v.voiceURI === uri && famOf(langOf(v)) === famOf(lang)) : undefined; };
+  // Natürliche Stimmen der Plattform je Sprache (Erweiterung der Wandtafel-Plattform; claude.ai nennt keine).
+  const naturalVoices = () => (tts?.voices && typeof tts.voices === "object" ? tts.voices : null);
   let run = 0;               // Laufnummer; ein neuer Lauf oder stop() macht alte ungültig
   let finish = null;         // löst den laufenden speak() auf
   let paused = false, resumeWaiters = [];
@@ -129,7 +133,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   if (tts?.onPosition) tts.onPosition(({ ms }) => { if (posCb) posCb(Number(ms) || 0); });
   const blockMode = () => typeof tts?.onPosition === "function";
 
-  async function speakClaude(lines, from, onLine, rate, alive, who) {
+  async function speakClaude(lines, from, onLine, rate, alive, who, chosen) {
     const parts = [];
     lines.forEach((l, i) => { if (i >= from) for (const t of splitText(l.text)) parts.push({ text: t, language: speechLanguage(l), id: String(i) }); });
     let last = -1;
@@ -189,7 +193,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
       };
       try {
         claudeAt = clock();
-        await tts.speak(b.marks ? [{ text: b.text, language: b.language, id: b.id }] : b.lines, { ...(now ? { rate: now } : {}), language: b.language, voice: who });
+        await tts.speak(b.marks ? [{ text: b.text, language: b.language, id: b.id }] : b.lines, { ...(now ? { rate: now } : {}), language: b.language, voice: who, ...(naturalVoices() ? { voices: chosen } : {}) });
         // Der Text ist zu Ende: Sätze, deren geschätzter Anfang noch ausstand, gelten als begonnen; das wirkliche Tempo führt die Schätzung nach.
         if (b.marks && alive()) {
           for (const m of b.marks) if (Number(m.id) > last) lineCb?.(m.id);
@@ -218,7 +222,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         if (!alive() || i >= lines.length) return resolve();
         const lang = speechLanguage(lines[i]);
         const all = rawVoices();
-        const own = (lang === "de" ? chosenVoice() : undefined) ?? bestSystemVoice(all, LANG[lang] ?? lang);
+        const own = chosenVoice(lang) ?? bestSystemVoice(all, LANG[lang] ?? lang);
         // Keine Stimme dieser Sprache (die Liste ist aber geladen): der Satz läuft ohne Ton, der Hinweis sagt warum.
         if (!own && all.length) {
           if (!noVoiceFor.has(lang)) { noVoiceFor.add(lang); onNotice("no_voice", { language: lang }); }
@@ -319,10 +323,12 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
     blocked: () => (wanted === "claude" && claudeOk && clock() < blockedUntil ? { code: blockCode, until: blockedUntil, known: blockKnown } : null),
     log: () => events.map((e) => ({ ...e })),
     systemVoices,
-    setSystemVoice(uri) { chosenUri = uri || ""; },
-    // claudeVoice: nur für diese Lesung eine andere Natürliche Stimme. probe: Probehören in den Einstellungen – bei Limit oder Ausfall
+    naturalVoices,
+    setSystemVoice(uri, lang = "de") { chosenUri[famOf(lang) === "en" ? "en" : "de"] = uri || ""; },
+    // claudeVoice: nur für diese Lesung eine andere Stimme der Plattform; naturalVoices: ebenso die natürliche Stimme je Sprache.
+    // probe: Probehören in den Einstellungen – bei Limit oder Ausfall
     // spricht keine Ersatzstimme (man soll die natürliche Stimme hören) und es entsteht keine Sperre, die danach Lektionen trifft.
-    speak(lines, { onLine = () => {}, onWord = null, rate, mode: once, claudeVoice: onceVoice, probe = false } = {}) {
+    speak(lines, { onLine = () => {}, onWord = null, rate, mode: once, claudeVoice: onceVoice, naturalVoices: onceNatural, probe = false } = {}) {
       liveRate = null;
       if (finish) silence();
       halt();
@@ -335,6 +341,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
         (async () => {
           let m = once && available().includes(once) ? once : effective(), from = 0;
           const who = claudeVoiceOf(onceVoice ?? (() => { try { return claudeVoice(); } catch { return ""; } })());
+          const chosen = (() => { let v = {}; try { v = { ...(naturalVoice() ?? {}) }; } catch { /* Standard */ } return { ...v, ...(onceNatural ?? {}) }; })();
           // Angehalten statt ersetzt: die Wiedergabe bleibt beim Satz stehen und geht mit «Wiedergabe» dort weiter.
           const halt = () => { finish = null; lineCb = null; active = null; utterance = null; stopWords(); resolve("halted"); };
           if (m === "claude") {
@@ -345,7 +352,7 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
             let retried = false, waited = false;
             for (;;) {
               active = "claude";
-              const r = await speakClaude(list, from, onLine, rate, alive, who);
+              const r = await speakClaude(list, from, onLine, rate, alive, who, chosen);
               if (r.ok || !alive()) { m = null; break; }
               from = r.resumeAt;
               // Zu lange pausiert: nach «Weiter» mit derselben Stimme weiter – aber nur einmal. Das Zeitlimit kann auch erst kurz nach «Wiedergabe» ankommen; whilePaused() wartet dann nicht.

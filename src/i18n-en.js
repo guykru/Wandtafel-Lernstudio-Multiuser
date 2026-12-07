@@ -732,6 +732,22 @@ export const EN = new Map([
 "Built-in voice (German)"
 ],
 [
+"Eingebaute Stimme (Englisch)",
+"Built-in voice (English)"
+],
+[
+"Natürliche Stimme (Deutsch)",
+"Natural voice (German)"
+],
+[
+"Natürliche Stimme (Englisch)",
+"Natural voice (English)"
+],
+[
+"Automatisch (beste Stimme)",
+"Automatic (best voice)"
+],
+[
 "Die Einstellungen konnten nicht geladen werden. Lade die App neu, bevor du speicherst.",
 "The settings could not be loaded. Reload the app before you save."
 ],

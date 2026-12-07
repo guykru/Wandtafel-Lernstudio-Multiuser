@@ -266,7 +266,7 @@ test("Profil: eingebaute Stimme wählen, probehören und speichern", async () =>
   const db = fakeDb(); const synth = fakeSynth();
   const { $, $$, submit } = await boot({ caps: { db }, hash: "#profil", prepare: withSynth(synth) });
   const sel = $("#set-system-voice");
-  assert.deepEqual($$("#set-system-voice option").map((o) => o.textContent), ["Standard von macOS", "Anna", "Petra (Premium)"]);
+  assert.deepEqual($$("#set-system-voice option").map((o) => o.textContent), ["Automatisch (beste Stimme)", "Anna", "Petra (Premium)"]);
   sel.value = "com.apple.voice.premium.de-DE.Petra";
   $('[data-act="preview-voice"]').click(); await tick();
   assert.equal(synth.spoken.at(-1).voice.name, "Petra (Premium)");
