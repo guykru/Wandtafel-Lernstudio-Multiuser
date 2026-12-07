@@ -138,7 +138,7 @@ test("Von Hand «Ruhig»: die Klasse steht am Wurzelelement, auch für Bildschri
   win.document.querySelector('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
   await waitFor(() => win.document.documentElement.classList.contains("narr-calm"));
 });
-test("Herabgestufte Recherche (keine gültige Quelle) nennt den Grund und wird nicht sofort aus Claude-Wissen ersetzt (N6)", async () => {
+test("Herabgestufte Recherche (keine gültige Quelle) nennt den Grund und wird nicht sofort aus KI-Wissen ersetzt (N6)", async () => {
   const { validateLesson } = await import("../src/schema.js"); const { renewPlan } = await import("../src/renew-all.js");
   const raw = { ...sampleLesson(), id: "o1", status: "researched", sources: [{ title: "Wiki", url: "https://de.wikipedia.org/wiki/X" }], watch: [{ title: "Video", url: "https://youtube.com/v", kind: "video" }] };
   const v = validateLesson(raw).lesson;

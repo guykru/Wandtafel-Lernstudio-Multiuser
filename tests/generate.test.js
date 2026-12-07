@@ -151,7 +151,7 @@ test("Screenshot ohne Thema muss gesendet werden; unbrauchbare Antwort ist 'fail
   await assert.rejects(generateFromImages(fakeSample(["Müll"]), { images: [{ assetId: "a", blob: blob(1), send: true }], today: "x" }), { code: "failed" });
   await assert.rejects(generateFromImages(null, { images: [{ assetId: "a", blob: blob(1), send: true }], today: "x" }), { code: "no_sample" });
 });
-test("generateImageStep: Claude schlägt Erklärung und Markierungen vor", async () => {
+test("generateImageStep: Die KI schlägt Erklärung und Markierungen vor", async () => {
   const reply = JSON.stringify({ title: "Scaling plan", image: { index: 0, alt: "Plan", spots: [{ id: "s1", x: 1, y: 1, w: 10, h: 10, label: "Schedule", text: "Zeitplan" }] }, lines: [{ text: "Hier der Zeitplan.", language: "de", reveal: ["s1"] }] });
   const sample = fakeSample([reply]);
   const step = await generateImageStep(sample, { lesson: sampleLesson(), stepIndex: 1, image: { assetId: "neu1", blob: blob(1), send: true }, profile: "" });

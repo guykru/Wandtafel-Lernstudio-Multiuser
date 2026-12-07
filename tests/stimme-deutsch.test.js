@@ -1,4 +1,4 @@
-// Wahl der Claude-Stimme (Guy, 2.12.2026): vier Stimmen, «Probehören» mit einem deutschen Satz, jede Lesung nennt die gewählte Stimme.
+// Wahl der natürlichen Stimme (Guy, 2.12.2026): vier Stimmen, «Probehören» mit einem deutschen Satz, jede Lesung nennt die gewählte Stimme.
 // Dazu: Wer die Oberfläche auf Englisch stellt, bekommt auch neue Lektionen auf Englisch (und zurück).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -27,12 +27,12 @@ const change = (win, el, value) => { el.value = value; el.dispatchEvent(new win.
 const withSynth = (synth) => (win) => { synth.voices = VOICES; win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance; };
 
 // --- Stimme (voice.js) ---
-test("Claude-Stimme: ohne Wahl geht «buttery» mit, wie bisher der Standard", async () => {
+test("Natürliche Stimme: ohne Wahl geht «buttery» mit, wie bisher der Standard", async () => {
   const tts = fakeTts(); const v = createVoice({ tts, mode: "claude", Utterance: FakeUtterance, wait: noWait });
   await v.speak([{ text: "Der Host Pool verteilt die Sitzungen.", language: "de" }]);
   assert.equal(tts.opts[0].voice, "buttery");
 });
-test("Claude-Stimme: die gewählte Stimme geht bei jeder Lesung mit, auch nach einem Wechsel", async () => {
+test("Natürliche Stimme: die gewählte Stimme geht bei jeder Lesung mit, auch nach einem Wechsel", async () => {
   let chosen = "airy";
   const tts = fakeTts(); const v = createVoice({ tts, mode: "claude", Utterance: FakeUtterance, wait: noWait, claudeVoice: () => chosen });
   await v.speak([{ text: "Erster Satz.", language: "de" }, { text: "Second line.", language: "en" }]);
@@ -41,7 +41,7 @@ test("Claude-Stimme: die gewählte Stimme geht bei jeder Lesung mit, auch nach e
   await v.speak([{ text: "Dritter Satz.", language: "de" }], { rate: 1.15 });
   assert.deepEqual(tts.opts.at(-1), { rate: 1.15, language: "de", voice: "rounded" });
 });
-test("Claude-Stimme: ein unbekannter Wert gilt als Standard", async () => {
+test("Natürliche Stimme: ein unbekannter Wert gilt als Standard", async () => {
   assert.deepEqual(CLAUDE_VOICES, ["buttery", "airy", "glassy", "rounded"]);
   assert.equal(claudeVoiceOf("glassy"), "glassy");
   assert.equal(claudeVoiceOf("loud"), "buttery");
@@ -50,14 +50,14 @@ test("Claude-Stimme: ein unbekannter Wert gilt als Standard", async () => {
   await v.speak([{ text: "Satz.", language: "de" }]);
   assert.equal(tts.opts[0].voice, "buttery");
 });
-test("Claude-Stimme: eine einmalige Wahl (Probehören) gilt nur für diese Lesung", async () => {
+test("Natürliche Stimme: eine einmalige Wahl (Probehören) gilt nur für diese Lesung", async () => {
   const tts = fakeTts(); const v = createVoice({ tts, mode: "system", synth: fakeSynth(), Utterance: FakeUtterance, wait: noWait, claudeVoice: () => "airy" });
   await v.speak([{ text: "Probe.", language: "de" }], { mode: "claude", claudeVoice: "glassy" });
   assert.equal(tts.opts[0].voice, "glassy");
   await v.speak([{ text: "Probe.", language: "de" }], { mode: "claude" });
   assert.equal(tts.opts[1].voice, "airy");
 });
-test("Claude-Stimme: auch der zusammenhängende Text (Block-Modus) und der zweite Versuch nennen die Stimme", async () => {
+test("Natürliche Stimme: auch der zusammenhängende Text (Block-Modus) und der zweite Versuch nennen die Stimme", async () => {
   let onLine = () => {}, n = 0;
   const tts = { calls: [], opts: [], onLine(cb) { onLine = cb; }, onPosition() {}, onState() {}, stop() {}, pause() {}, resume() {},
     async speak(lines, opts) { tts.calls.push(lines); tts.opts.push(opts); if (n++ === 0) throw { code: "upstream_error" }; for (const l of lines) onLine({ id: l.id }); } };
@@ -73,7 +73,7 @@ test("Einstellungen: claudeVoice ist «buttery», wenn nichts gewählt ist", () 
 });
 
 // --- Einstellungen in der App ---
-test("Einstellungen: Auswahl der vier Claude-Stimmen mit verständlichen Namen, gespeichert und in der Lektion verwendet", async () => {
+test("Einstellungen: Auswahl der vier Natürliche Stimmen mit verständlichen Namen, gespeichert und in der Lektion verwendet", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { autoPlay: false });
   const tts = fakeTts();
   const { $, $$, win } = await boot({ caps: { db, tts }, hash: "#profil" });
@@ -82,7 +82,7 @@ test("Einstellungen: Auswahl der vier Claude-Stimmen mit verständlichen Namen, 
   assert.ok($("#set-voice-group").contains(sel), "im Bereich «Stimme und Wiedergabe»");
   assert.deepEqual($$("#set-claude-voice option").map((o) => [o.value, o.textContent]), [["buttery", "Weich (Standard)"], ["airy", "Luftig"], ["glassy", "Klar"], ["rounded", "Rund"]]);
   assert.equal(sel.value, "buttery");
-  assert.ok(sel.closest("label")?.textContent.includes("Claude-Stimme"), "beschriftet");
+  assert.ok(sel.closest("label")?.textContent.includes("Natürliche Stimme"), "beschriftet");
   change(win, sel, "rounded");
   await waitFor(() => db.data.get("settings/main")?.claudeVoice === "rounded");
   win.location.hash = "#karte"; await tick(30);
@@ -91,7 +91,7 @@ test("Einstellungen: Auswahl der vier Claude-Stimmen mit verständlichen Namen, 
   await waitFor(() => tts.opts.length > 0, { timeout: 3000 });
   assert.ok(tts.opts.every((o) => o.voice === "rounded"), JSON.stringify(tts.opts));
 });
-test("Einstellungen: gespeicherte Claude-Stimme gilt gleich nach dem Start", async () => {
+test("Einstellungen: gespeicherte Natürliche Stimme gilt gleich nach dem Start", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { claudeVoice: "airy", autoPlay: false });
   const tts = fakeTts();
   const { $, win } = await boot({ caps: { db, tts } });
@@ -100,7 +100,7 @@ test("Einstellungen: gespeicherte Claude-Stimme gilt gleich nach dem Start", asy
   assert.equal(tts.opts[0].voice, "airy");
   assert.equal($("#set-claude-voice"), null);
 });
-test("Probehören: liest den deutschen Satz mit der Claude-Stimme in der eben gewählten Stimme, auch wenn sonst die eingebaute spricht", async () => {
+test("Probehören: liest den deutschen Satz mit der natürlichen Stimme in der eben gewählten Stimme, auch wenn sonst die eingebaute spricht", async () => {
   const db = fakeDb(); db.data.set("settings/main", { voice: "system", claudeVoice: "buttery" });
   const tts = fakeTts(); const synth = fakeSynth();
   const { $, win } = await boot({ caps: { db, tts }, hash: "#profil", prepare: withSynth(synth) });
@@ -125,7 +125,7 @@ test("Probehören bleibt deutsch, auch mit englischer Oberfläche", async () => 
   assert.equal(tts.calls[0][0].text, "Der Host Pool verteilt die Sitzungen auf die Session Hosts.");
   assert.equal(tts.opts[0].language, "de");
 });
-test("ohne Claude-Stimme im Fenster fehlt ihre Auswahl", async () => {
+test("ohne Natürliche Stimme im Fenster fehlt ihre Auswahl", async () => {
   const { $ } = await boot({ caps: { db: fakeDb() }, hash: "#profil", prepare: withSynth(fakeSynth()) });
   assert.equal($("#set-claude-voice"), null);
   assert.equal($('[data-act="preview-claude-voice"]'), null);
@@ -150,7 +150,7 @@ test("Oberfläche auf Englisch stellt auch neue Lektionen auf Englisch, zurück 
 // --- Englische Oberfläche: Texte ---
 test("Englisch: die neuen Texte sind übersetzt (mit “” statt «»)", () => {
   const en = new Map(EN);
-  for (const de of ["Claude-Stimme", "Weich (Standard)", "Luftig", "Klar", "Rund", "Probehören"]) {
+  for (const de of ["Natürliche Stimme", "Weich (Standard)", "Luftig", "Klar", "Rund", "Probehören"]) {
     assert.ok(en.has(de), `fehlt: ${de}`);
     assert.ok(!/[«»]/.test(en.get(de)), `Anführungszeichen: ${de}`);
   }

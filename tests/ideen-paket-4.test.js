@@ -108,7 +108,7 @@ test("Spielwiese: Regeln werden geprüft und gerechnet", () => {
   assert.equal(mergeExtras({}, x).play.sig, "s1");
 });
 
-test("Spielwiese in der Lektion: Claude schreibt die Regeln einmal; Regler rechnen ohne weiteren Aufruf; Reiter «Ausprobieren» auf allen Schritten", async () => {
+test("Spielwiese in der Lektion: Die KI schreibt die Regeln einmal; Regler rechnen ohne weiteren Aufruf; Reiter «Ausprobieren» auf allen Schritten", async () => {
   const app = await boot({ answers: [JSON.stringify(RULES)] });
   await openLesson(app);
   assert.ok(app.$('[data-act="playground"]').closest(".menu-claude"));
@@ -246,12 +246,12 @@ test("Darstellung P4: lange Beschriftungen gekürzt (Poster 16, kleine Karte 12 
 
 test("Paket 4: englische Oberfläche", () => {
   for (const t of ["Hineinschauen", "Herauszoomen", "Wieder die ganze Tafel.", "Regler-Spielwiese", "Als Poster", "Wissensposter", "Thema des Posters", "Kleiner", "Grösser", "Als Bild herunterladen", "Poster übergeben.", "Wo bin ich?",
-    "Zu diesem Thema gibt es keine Grössen zum Ausprobieren.", "Claude baut die Spielwiese …", "Die Spielwiese steht im Reiter «Ausprobieren».", "Dieser Schritt steht nicht auf dem Poster.", "Noch keine Lektion mit Tafel für ein Poster.",
+    "Zu diesem Thema gibt es keine Grössen zum Ausprobieren.", "Die KI baut die Spielwiese …", "Die Spielwiese steht im Reiter «Ausprobieren».", "Dieser Schritt steht nicht auf dem Poster.", "Noch keine Lektion mit Tafel für ein Poster.",
     "Kasten wählen: Lektion dort öffnen. Gestrichelt: noch keine Lektion, wählen legt sie an.", "Kasten wählen: Lektion dort öffnen. Gleiche Kästen aus allen Lektionen sind zu einem zusammengefasst.",
-    "Gerechnet wird in der App, nach Regeln, die Claude einmal für diese Lektion geschrieben hat.", "In einem Bildschritt lässt sich nicht hineinzoomen.", "Claude zeichnet schon das Innere. Einen Moment.", "Wo bin ich? Kleines Poster des Themas"]) assert.ok(en(t), t);
+    "Gerechnet wird in der App, nach Regeln, die die KI einmal für diese Lektion geschrieben hat.", "In einem Bildschritt lässt sich nicht hineinzoomen.", "Die KI zeichnet schon das Innere. Einen Moment.", "Wo bin ich? Kleines Poster des Themas"]) assert.ok(en(t), t);
   assert.equal(en("Du bist hier: FSLogix"), "You are here: FSLogix");
   assert.equal(en("Hineingeschaut: Schritt 1 › Host Pool. Noch nicht gespeichert; «Herauszoomen» oder Escape geht zurück, «Als Abzweigung anhängen» behält die Tafel."), "Zoomed in: Schritt 1 › Host Pool. Not saved yet; “Zoom out” or Escape goes back, “Attach as a branch” keeps the board.");
-  assert.equal(en("Claude zeichnet das Innere von «Host Pool» …"), "Claude is drawing the inside of “Host Pool” …");
+  assert.equal(en("Die KI zeichnet das Innere von «Host Pool» …"), "The AI is drawing the inside of “Host Pool” …");
   assert.equal(en("Hosts laufen: "), null, "Inhalt bleibt");
   assert.ok(en("Azure Virtual Desktop · 2 Lektionen"));
   assert.ok(en("Wissensposter: Azure Virtual Desktop"));
@@ -348,7 +348,7 @@ test("Prüfung P4: englische Oberfläche übersetzt Poster, kleine Karte und Spi
   await waitFor(() => app2.$(".playground h3")?.textContent === "Slider playground");
 });
 
-test("Prüfung P4: kein zweiter Claude-Aufruf, wenn sich die Lektion während des Wartens neu aufbaut", async () => {
+test("Prüfung P4: kein zweiter KI-Aufruf, wenn sich die Lektion während des Wartens neu aufbaut", async () => {
   const app = await boot({ answers: [JSON.stringify(RULES)] });
   await openLesson(app);
   const { playBusy } = await import("../src/playground.js");

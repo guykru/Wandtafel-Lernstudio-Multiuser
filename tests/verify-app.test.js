@@ -36,7 +36,7 @@ test("Dialog: öffnet mit Fokus, zeigt Vorschlag, Escape schliesst und gibt den 
   assert.match(dlg.textContent, /Unterlage mit Recherche prüfen/);
   assert.match(dlg.textContent, /Das bleibt/); assert.match(dlg.textContent, /Das kommt dazu/);
   assert.match(dlg.textContent, /Das geht ins Web: nur diese Suchbegriffe/);
-  assert.match(dlg.textContent, /Claude-Kontingent/);
+  assert.match(dlg.textContent, /KI-Kontingent/);
   assert.equal($$('#verify-dialog [data-act="term-remove"]')[0].getAttribute("aria-label"), "Begriff entfernen: Azure Virtual Desktop");
   key(win, dlg, "Escape"); await tick();
   assert.equal($("#verify-dialog"), null);

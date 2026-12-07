@@ -291,7 +291,7 @@ test("P7d: abgelehnte Stimme: der Hinweis nennt ihren Namen", async () => {
   await v.speak([{ text: "Test", language: "de" }], { mode: "claude", claudeVoice: "airy", probe: true });
   assert.deepEqual(notes, [["probe", { voice: "airy" }]]);
   const { probeText } = await import("../src/messages.js");
-  assert.equal(probeText("airy"), "Die Claude-Stimme «Luftig» ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.");
+  assert.equal(probeText("airy"), "Die natürliche Stimme «Luftig» ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.");
   assert.ok(en(probeText("airy")));
 });
 

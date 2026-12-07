@@ -1,4 +1,4 @@
-// Multiple Choice (Lernhilfe im Modus «Lernen»): Claude schreibt pro Lektion einmal Auswahlfragen; sie werden bei der Lektion gespeichert.
+// Multiple Choice (Lernhilfe im Modus «Lernen»): Die KI schreibt pro Lektion einmal Auswahlfragen; sie werden bei der Lektion gespeichert.
 import { cleanQuiz } from "./extras.js";
 import { flat } from "./explain.js";
 
@@ -57,7 +57,7 @@ export function parseQuiz(text) {
 }
 
 export async function generateQuiz(sample, { lesson, language = "de", clear = false }) {
-  if (!sample) throw { code: "no_sample", message: "Fragen von Claude sind hier nicht möglich." };
+  if (!sample) throw { code: "no_sample", message: "Fragen der KI sind hier nicht möglich." };
   let r;
   try { r = await sample(buildQuizPrompt({ lesson, language, clear }), { modelTier: "default", cache: false, usage: "Quiz" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }

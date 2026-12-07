@@ -60,7 +60,7 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
     } finally { running = false; show(); }
   } });
   const box = h("fieldset", { class: "group", id: "set-task", tabindex: "-1" }, h("legend", { text: "Recherche-Task" }),
-    h("p", { class: "meta", text: "Der Task recherchiert Lektionen gründlich, prüft Probleme und Praxis und liest Websites und Unterlagen ein. Jeder Lauf braucht viel Claude-Kontingent." }),
+    h("p", { class: "meta", text: "Der Task recherchiert Lektionen gründlich, prüft Probleme und Praxis und liest Websites und Unterlagen ein. Jeder Lauf braucht viel KI-Kontingent." }),
     ...idField, // Task-ID gleich oben: ohne sie läuft nichts (aufgeräumt 2.12.2026)
     h("fieldset", { class: "modes" }, h("legend", { text: "Wann er läuft" }),
       // Name des Felds ist nur die fette Zeile; Erklärung und nächster Lauf als Beschreibung (kürzer für Vorleseprogramme, Prüfung 11)

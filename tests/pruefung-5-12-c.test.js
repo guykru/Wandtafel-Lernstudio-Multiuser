@@ -338,8 +338,8 @@ test("Mittel 11: kommen während des Abarbeitens viele Aufträge dazu (Alle erne
   assert.equal(items.filter((x) => x.st !== "done").length, 0, `alle erledigt (Starts: ${fires.length})`);
 });
 
-// ---------- Mittel 12: Blättern ruft je Schritt die Claude-Stimme auf ----------
-test("Mittel 12: schnelles Blättern (gehaltene Pfeiltaste) startet die Claude-Stimme nur für den Schritt, bei dem man stehen bleibt", async () => {
+// ---------- Mittel 12: Blättern ruft je Schritt die natürliche Stimme auf ----------
+test("Mittel 12: schnelles Blättern (gehaltene Pfeiltaste) startet die natürliche Stimme nur für den Schritt, bei dem man stehen bleibt", async () => {
   const tts = fakeTts(); const waits = [];
   const v = createVoice({ tts, mode: "claude", wait: (ms) => { waits.push(ms); return new Promise((r) => setTimeout(r, ms >= 200 ? 30 : 0)); } });
   for (let i = 0; i < 10; i++) { v.speak([{ text: `Schritt ${i}.`, language: "de" }], { onLine() {} }); await tick(10); } // Tastenwiederholung
@@ -349,7 +349,7 @@ test("Mittel 12: schnelles Blättern (gehaltene Pfeiltaste) startet die Claude-S
   assert.match(JSON.stringify(tts.calls[1]), /Schritt 9/);
   assert.ok(waits.some((ms) => ms >= 200 && ms <= 400), "kurze Verzögerung vor dem Start");
 });
-test("Mittel 12: wird während der Verzögerung angehalten, beginnt die Claude-Stimme erst mit «Wiedergabe»", async () => {
+test("Mittel 12: wird während der Verzögerung angehalten, beginnt die natürliche Stimme erst mit «Wiedergabe»", async () => {
   const tts = fakeTts();
   const v = createVoice({ tts, mode: "claude", wait: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 20))) });
   v.speak([{ text: "Null.", language: "de" }], { onLine() {} }); await tick(5);

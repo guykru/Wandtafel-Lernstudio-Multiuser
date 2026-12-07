@@ -156,7 +156,7 @@ test("eine ungültige Task-ID verhindert nicht das Speichern der übrigen Einste
   const hint = win.document.getElementById(task.getAttribute("aria-describedby"));
   assert.match(hint.textContent, /6 bis 64/);
 });
-test("eine unbekannte Stimme in den Einstellungen fällt auf die Claude-Stimme zurück", async () => {
+test("eine unbekannte Stimme in den Einstellungen fällt auf die natürliche Stimme zurück", async () => {
   const { win, $ } = await boot({ db: seeded({ voice: "xyz" }) });
   win.location.hash = "#profil"; await tick(40);
   assert.equal($("#set-voice").value, "claude");

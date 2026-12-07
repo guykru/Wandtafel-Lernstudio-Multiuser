@@ -183,7 +183,7 @@ test("P6 D11: scheitert der Start, kommt «idle» genau einmal an; ohne Zustands
   assert.equal(d2.active, false);
 });
 
-test("P6 D2 (Entscheid Guy 6.12.2026): die Claude-Stimme bleibt, auch wenn «Hören» an ist; die eingebaute springt nicht ein", async () => {
+test("P6 D2 (Entscheid Guy 6.12.2026): die natürliche Stimme bleibt, auch wenn «Hören» an ist; die eingebaute springt nicht ein", async () => {
   const dict = fakeDictation(), synth = fakeSynth();
   const tts = { calls: 0, onLine() {}, onState() {}, onWord() {}, async speak() { tts.calls++; if (dict.active()) throw { code: "busy" }; }, stop() {}, pause() {}, resume() {} };
   const app = await boot({ dict, voice: "claude", tts, prepare: (win) => { synth.voices = VOICES; win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtterance; } });

@@ -45,7 +45,7 @@ test("Einstellungen: Wahl unter «Neue Lektionen», gespeichert", async () => {
   await waitFor(() => db.data.get("settings/main")?.newLessons === "thorough");
 });
 
-test("«Gründlich»: ein Thema geht als Recherche-Auftrag in die Warteschlange, ohne Claude-Aufruf in der App", async () => {
+test("«Gründlich»: ein Thema geht als Recherche-Auftrag in die Warteschlange, ohne KI-Aufruf in der App", async () => {
   const mcp = { callTool: async () => ({}) };
   const { win, db, calls, $ } = await boot({ settings: { newLessons: "thorough", queueTask: "trig_abcdefgh" }, caps: { mcp } });
   $("#new-topic").value = "Kubernetes";
@@ -90,5 +90,5 @@ test("«Schnell» (Standard): kein Auftrag in der Warteschlange", async () => {
 
 test("Englisch: die neuen Texte sind übersetzt", () => {
   for (const t of ["Neue Lektion zu einem Thema", "Schnell: sofort als Schnellversion", "Gründlich: gleich recherchieren",
-    "Schnell: Claude schreibt die Lektion sofort aus seinem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher; ohne eingetragenen Recherche-Task entsteht die Schnellversion.", "Kein Recherche-Task eingetragen: Es entsteht die Schnellversion.", "Wer lieber gleich recherchiert, stellt unter Einstellungen → Neue Lektionen «Gründlich» ein: Dann geht ein Thema direkt an den Recherche-Task."]) assert.ok(EN.has(t), t);
+    "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher; ohne eingetragenen Recherche-Task entsteht die Schnellversion.", "Kein Recherche-Task eingetragen: Es entsteht die Schnellversion.", "Wer lieber gleich recherchiert, stellt unter Einstellungen → Neue Lektionen «Gründlich» ein: Dann geht ein Thema direkt an den Recherche-Task."]) assert.ok(EN.has(t), t);
 });

@@ -17,7 +17,7 @@ import { usageBox } from "./usage-view.js";
 
 let offVoices = null;
 
-// Probehören der Claude-Stimme in der Sprache neuer Lektionen, mit Fachbegriffen (6.12.2026)
+// Probehören der natürlichen Stimme in der Sprache neuer Lektionen, mit Fachbegriffen (6.12.2026)
 export const probeLine = (lang) => (lang === "en" ? { text: "The host pool distributes the sessions across the session hosts.", language: "en" } : { text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" });
 export async function showSettings(ctx) {
   const { autoOn, fullscreen, reroute, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, fetchBlob, h, jumps, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, band } = ctx;
@@ -38,8 +38,8 @@ export async function showSettings(ctx) {
   const auto = h("input", { id: "set-autoplay", type: "checkbox" }); auto.checked = autoOn(); let autoChosen = !!s.autoChosen; auto.addEventListener("change", () => { autoChosen = true; });
   // Lernhilfen: nur im Modus «Lernen», jede für sich abschaltbar
   const AIDS = [["aidTrouble", "Fehlersuche üben: Fälle aus «In der Praxis» (im Reiter «Üben»)"], ["aidMixed", "Gemischte Wiederholung: alle fälligen Karten quer über die Lektionen"],
-    ["aidExplain", "Erklär es selbst: Rückmeldung von Claude auf deine eigenen Worte (ein kurzer Aufruf)"], ["aidHard", "Schwierige Karten: eigene Liste mit Sprung zum passenden Schritt"],
-    ["aidQuiz", "Multiple Choice: Auswahlfragen von Claude zur Lektion (ein Aufruf pro Lektion)"],
+    ["aidExplain", "Erklär es selbst: Rückmeldung der KI auf deine eigenen Worte (ein kurzer Aufruf)"], ["aidHard", "Schwierige Karten: eigene Liste mit Sprung zum passenden Schritt"],
+    ["aidQuiz", "Multiple Choice: Auswahlfragen der KI zur Lektion (ein Aufruf pro Lektion)"],
     ["aidRebuild", "Tafel aus dem Kopf aufbauen: Kästen in die richtige Reihenfolge setzen (im Reiter «Üben»)"], ["aidExplainBoard", "Tafel erklären: Du erklärst die Beziehungen, die Tafel zeigt, was fehlt (im Reiter «Üben»)"],
     ["aidIncident", "Störfall üben: eine Lage aus «In der Praxis», Schritt für Schritt prüfen (ein Aufruf pro Lektion)"], ["aidRound", "Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Zeile «Heute»)"]];
   const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
@@ -178,14 +178,14 @@ export async function showSettings(ctx) {
       return voice.speak([{ text: "So klingt diese Stimme an der Wandtafel.", language: "de" }], { mode: "system" }).then(() => voice.setSystemVoice(state.settings.systemVoice)); });
     sysRow = h("label", {}, "Eingebaute Stimme (Deutsch)", h("span", { class: "controls" }, sysSel, preview, sysState));
   }
-  // Wahl der Claude-Stimme (Guy, 2.12.2026): vier Stimmen der Plattform; «Probehören» liest in der Sprache neuer Lektionen, mit Fachbegriffen.
+  // Wahl der natürlichen Stimme (Guy, 2.12.2026): vier Stimmen der Plattform; «Probehören» liest in der Sprache neuer Lektionen, mit Fachbegriffen.
   let claudeSel = null, claudeRow = null;
   if (voice.available().includes("claude")) {
     claudeSel = h("select", { id: "set-claude-voice" }, ...CLAUDE_VOICES.map((v) => h("option", { value: v, text: CLAUDE_VOICE_LABEL[v] })));
     claudeSel.value = claudeVoiceOf(s.claudeVoice);
     const [hear, hearState] = probeButton("preview-claude-voice", "claude-voice-state", () =>
       voice.speak([probeLine(contentLanguage())], { mode: "claude", claudeVoice: claudeSel.value, rate: speechRate(), probe: true }));
-    claudeRow = h("label", {}, "Claude-Stimme", h("span", { class: "controls" }, claudeSel, hear, hearState));
+    claudeRow = h("label", {}, "Natürliche Stimme", h("span", { class: "controls" }, claudeSel, hear, hearState));
   }
   // Jede Änderung wird sofort gespeichert (kein Knopf): nacheinander, damit die letzte Eingabe gewinnt.
   let saving = Promise.resolve();
@@ -261,7 +261,7 @@ export async function showSettings(ctx) {
     group("set-new", "Neue Lektionen",
       h("p", { class: "meta", text: "Gilt für Lektionen, die ab jetzt entstehen." }),
       h("label", {}, "Neue Lektion zu einem Thema", newSel),
-      h("p", { class: "meta", text: "Schnell: Claude schreibt die Lektion sofort aus seinem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher; ohne eingetragenen Recherche-Task entsteht die Schnellversion." }),
+      h("p", { class: "meta", text: "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher; ohne eingetragenen Recherche-Task entsteht die Schnellversion." }),
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
@@ -284,7 +284,7 @@ export async function showSettings(ctx) {
       ctx.dictation?.available ? h("label", { class: "check" }, cmdBox, "Sprachbefehle: Knopf «Hören» (Taste H) in der Lektion, z. B. «weiter», «stopp», «langsamer», «Was ist …?»") : null,
       h("div", { class: "check-row" }, h("label", { class: "check" }, tidyBox, "Menü «Mehr» nach Nutzung ordnen (selten Benutztes nach 30 Tagen unter «Seltener benutzt»)"), tidyReset),
       h("fieldset", { class: "modes", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote, h("label", {}, "Bewegung der Kreide (Erzählmodus)", chalkSel)),
-      h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der Claude-Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)"))),
+      h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der natürlichen Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)"))),
     group("set-tech", "Daten und Technik",
       translateBox.box, renewBox(ctx), extra));
   const NAV = [["set-look", "Aussehen"], ["set-new", "Neue Lektionen"], ["set-task", "Recherche-Task"], ["set-sources", "Quellen"], ["set-learn", "Lernen"], ["set-voice-group", "Stimme"], ["set-tech", "Daten und Technik"]]; // in der Reihenfolge der Seite
@@ -367,7 +367,7 @@ export async function showSettings(ctx) {
     try { backupFile.value = ""; } catch { /* egal */ }
   });
   const backupSave = h("button", { type: "button", "data-act": "backup-save", text: "Sicherung herunterladen", onclick: async () => {
-    if (!downloads) { backupMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
+    if (!downloads) { backupMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App in einem normalen Browserfenster."; return; }
     try {
       backupMsg.textContent = "Die Sicherung wird zusammengestellt …";
       const r = await saveBackup({ store, downloads, fetchBlob, today });
@@ -389,24 +389,24 @@ export async function showSettings(ctx) {
   const statusBox = h("details", { id: "status-more", class: "set-more" }, h("summary", { text: `Dieses Fenster: ${FEATURES.filter(Boolean).length} von ${FEATURES.length} Funktionen verfügbar` }));
   extra.appendChild(statusBox);
   statusBox.appendChild(h("ul", { id: "status", class: "queue" },
-    h("li", { text: `Claude-Stimme: ${yes(voice.available().includes("claude"))}` }),
+    h("li", { text: `Natürliche Stimme: ${yes(voice.available().includes("claude"))}` }),
     h("li", { text: `Eingebaute Stimme: ${yes(hasSystem)}` }),
     h("li", { text: `Mikrofon: ${yes(dictation.available)}` }),
     h("li", { text: `Lektionen erzeugen: ${yes(!!sample)}` }),
     h("li", { text: `Speichern: ${yes(store.ready)}` }),
     h("li", { text: `Browser-Vollbild: ${yes(fullscreen.enabled())}` }),
     h("li", { text: `Bilder speichern: ${yes(!!assets)}` }),
-    h("li", { text: `Bilder an Claude senden: ${yes(canSendImages)}` })));
-  // Warum hat die Claude-Stimme nicht gesprochen? Die letzten Abbrüche dieser Sitzung, neueste zuerst.
+    h("li", { text: `Bilder an die KI senden: ${yes(canSendImages)}` })));
+  // Warum hat die natürliche Stimme nicht gesprochen? Die letzten Abbrüche dieser Sitzung, neueste zuerst.
   const voiceLog = voiceLogParts(voice.log()); // jedes Stück für sich: so lässt es sich übersetzen
   const logs = h("details", { id: "logs-more", class: "set-more" }, h("summary", { text: "Protokolle zur Fehlersuche" })); extra.appendChild(logs);
   logs.appendChild(h("details", { id: "voice-log" }, h("summary", { text: voiceLog.length === 1 ? "Stimme: 1 Eintrag in dieser Sitzung" : `Stimme: ${voiceLog.length} Einträge in dieser Sitzung` }),
-    voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((parts) => h("li", {}, ...parts.flatMap((t, i) => [...(i ? [" · "] : []), h("span", { text: t })])))) : h("p", { class: "meta", text: "Die Claude-Stimme wurde in dieser Sitzung nicht unterbrochen." })));
+    voiceLog.length ? h("ul", { class: "queue" }, ...voiceLog.map((parts) => h("li", {}, ...parts.flatMap((t, i) => [...(i ? [" · "] : []), h("span", { text: t })])))) : h("p", { class: "meta", text: "Die natürliche Stimme wurde in dieser Sitzung nicht unterbrochen." })));
   // Fehlersuche: Ist die Ansicht gesprungen, ohne dass du gescrollt hast? (Steht hier nichts, obwohl sie gesprungen ist, bewegt das Fenster ausserhalb der App.)
   const jumpLines = jumpLogLines(jumps.list());
   logs.appendChild(h("details", { id: "jump-log" }, h("summary", { text: jumpLines.length === 1 ? "Ansicht und Vollbild: 1 Eintrag in dieser Sitzung" : `Ansicht und Vollbild: ${jumpLines.length} Einträge in dieser Sitzung` }),
     jumpLines.length ? h("ul", { class: "queue" }, ...jumpLines.map((t) => h("li", { translate: "no", text: t }))) : h("p", { class: "meta", text: "Die App hat keinen Sprung der Ansicht bemerkt." })));
-  if (!voice.available().includes("claude")) doc.getElementById("set-voice-group")?.appendChild(h("p", { class: "meta", text: "Die Claude-Stimme gibt es nur im Hauptfenster der Claude-Desktop-App und in Chrome, nicht in der installierten Mac-App. Hier spricht die eingebaute Stimme." }));
+  if (!voice.available().includes("claude")) doc.getElementById("set-voice-group")?.appendChild(h("p", { class: "meta", text: "Die natürliche Stimme gibt es in diesem Fenster nicht. Hier spricht die eingebaute Stimme." }));
   if (hasSystem) doc.getElementById("set-voice-group")?.appendChild(h("p", { class: "meta", text: "Natürlichere Stimmen lädst du in den macOS-Systemeinstellungen unter Bedienungshilfen, Gesprochene Inhalte, Systemstimme, Stimmen verwalten. Danach erscheinen sie in der Auswahl." }));
   try {
     if (desktop && !desktop.fs && (await desktop.install.state()) === "available") {

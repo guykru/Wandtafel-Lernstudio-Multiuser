@@ -85,9 +85,9 @@ export function closeEscapables(doc, { quick = null, closeIntro = () => {} } = {
   doc.querySelector('[data-act="verify-cancel"]')?.click();
 }
 
-// Claude-Stimme in der Einbettung: claude.ai beendet dabei das Browser-Vollbild, die App kann es nicht halten (5.12.2026, Edge).
+// Natürliche Stimme in der Einbettung: claude.ai beendet dabei das Browser-Vollbild, die App kann es nicht halten (5.12.2026, Edge).
 // Einmal je Sitzung ein Hinweis oben in der Lektion: das Vollbild des Browsers selbst bleibt (Entscheid Guy: beide Tasten nennen).
-export const FS_HINT = "Das Vollbild wurde während der Claude-Stimme beendet; claude.ai erlaubt es hier nicht. Tipp: Das Vollbild des Browsers bleibt auch mit der Claude-Stimme – Windows: F11, macOS: Ctrl+Cmd+F. Die Ansicht der Lektion bleibt.";
+export const FS_HINT = "Das Vollbild wurde während des Vorlesens beendet. Tipp: Das Vollbild des Browsers bleibt auch beim Vorlesen – Windows: F11, macOS: Ctrl+Cmd+F. Die Ansicht der Lektion bleibt.";
 const HINT_KEY = "wandtafel.fsHint";
 export function fullscreenHint(doc, h, { storage = null, refocus = () => {} } = {}) {
   try { if (storage?.getItem(HINT_KEY)) return false; } catch { /* ohne Speicher: einmal je Ansicht */ }

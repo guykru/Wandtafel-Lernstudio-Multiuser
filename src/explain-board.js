@@ -88,12 +88,12 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     update();
     focusFirst(); // «Fertig» ist weg: der Fokus bleibt bei den Knöpfen, auch solange Claude prüft (Prüfung 13)
     if (!sample || !arrows.length) return;
-    const mine = ++asking; msg.textContent = "Claude prüft deine Erklärung …";
+    const mine = ++asking; msg.textContent = "Die KI prüft deine Erklärung …";
     try {
       const r = await sample(buildExplainBoardPrompt({ lesson, stepIndex: index, text: input.value, language: ctx.languageOf?.(lesson) ?? "de", clear: ctx.clearMode?.() ?? false }), { modelTier: "default", cache: false, usage: "Erklär es selbst" });
       if (mine !== asking || !done) return;
       feedback = parseExplainBoard(r?.text, elements);
-    } catch { /* ohne Rückmeldung von Claude bleibt die Auswertung der Tafel */ }
+    } catch { /* ohne Rückmeldung der KI bleibt die Auswertung der Tafel */ }
     // Nach der Antwort nur, wenn der Fokus hier liegt oder verloren ging – nie jemandem wegnehmen, der inzwischen anderswo tippt.
     if (mine === asking && done) { const may = !doc.activeElement || doc.activeElement === doc.body || actions.contains(doc.activeElement); update(); if (may) focusFirst(); }
   };

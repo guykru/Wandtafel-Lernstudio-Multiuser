@@ -78,7 +78,7 @@ test("E5: scheitert das Übersetzen nach dem Verlassen der Lektion, steht die Me
   sample.fail({ code: "rate_limited" }); await tick(60);
   await openLesson(app);
   assert.equal(app.db.data.get("lessons/l1").language, "de");
-  assert.match(app.$("#lesson-msg").textContent, /Claude hat gerade sein Limit erreicht/);
+  assert.match(app.$("#lesson-msg").textContent, /Die KI hat gerade ihr Limit erreicht/);
   // nur einmal
   app.win.location.hash = "#karte"; await waitFor(() => app.$("svg.map")); await tick(30);
   await openLesson(app);
@@ -94,7 +94,7 @@ test("E6: «Neu erzeugen» bestätigt während einer Übersetzung: Rückfrage zu
   app.$('[data-act="regenerate"]').click(); await waitFor(() => app.$('[data-act="regenerate-confirm"]'));
   app.$('[data-act="regenerate-confirm"]').focus();
   app.$('[data-act="regenerate-confirm"]').click(); await tick(40);
-  assert.equal(sample.calls.length, 1, "kein weiterer Claude-Aufruf");
+  assert.equal(sample.calls.length, 1, "kein weiterer KI-Aufruf");
   assert.equal(app.$('[data-act="regenerate-confirm"]'), null, "Rückfrage geschlossen");
   assert.equal(app.$("#lesson-msg").textContent, "Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist.");
   assert.equal(app.doc.activeElement, app.$('[data-act="regenerate"]'));

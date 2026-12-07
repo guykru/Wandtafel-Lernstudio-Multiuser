@@ -50,7 +50,7 @@ export function cleanFeedback(raw, stepCount) {
 export async function explainFeedback(sample, { lesson, text, language = "de", clear = false, question = "" }) {
   const mine = str(text);
   if (mine.length < MIN_TEXT) throw { code: "explain_short", message: "Schreib zwei, drei Sätze in eigenen Worten, damit eine Rückmeldung möglich ist." };
-  if (!sample) throw { code: "no_sample", message: "Eine Rückmeldung von Claude ist hier nicht möglich." };
+  if (!sample) throw { code: "no_sample", message: "Eine Rückmeldung der KI ist hier nicht möglich." };
   let r;
   try { r = await sample(buildExplainPrompt({ lesson, text: mine, language, clear, question }), { modelTier: "quick", cache: false, usage: "Erklär es selbst" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }

@@ -37,7 +37,7 @@ export function showLesson(ctx) {
   cur.flash = ""; cur.confirmed = false; cur.onIdle = cur.freshSwap ?? null; // ein wartender Neuaufbau der vorigen Ansicht ist mit diesem Aufbau erledigt
   const say = (t) => { msg.textContent = t; };
   // Steht der Grund schon dauerhaft oben, kommt er nicht noch einmal in die Meldezeile.
-  setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der Claude-Stimme sichtbar machen
+  setVoiceNotice((t) => { if (onLesson(cur) && msg.isConnected) { showVoiceHint(); if (voiceHint.hidden) say(t); } }); // Ausfall der natürlichen Stimme sichtbar machen
 
   const sourcesBox = sourcesPart(h, lesson.sources, { cloud: lesson.cloud, asOf: lesson.checkedAt || lesson.asOf, steps: (cur.draft?.original ?? lesson).steps, sourceType: lesson.sourceType, contested: lesson.contested, excluded: lesson.excluded, label: (i) => stepLabel(lesson, cur.draft && i >= cur.draft.at ? i + cur.draft.n : i) }); // "supports" zählt gespeicherte Schritte; bei einem offenen Entwurf wie die Ansicht nummeriert // Quellen mit sichtbarem Hostnamen (lesson-links.js)
   const own = lesson.sourceType === "document";
@@ -61,7 +61,7 @@ export function showLesson(ctx) {
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
   voiceSel.value = voice.available().includes(voice.wanted()) ? voice.wanted() : voice.mode(); // die gewählte Stimme, auch wenn sie gerade aussetzt
-  // Spricht nicht die gewählte Claude-Stimme (Limit, Ausfall, Fenster ohne sie), steht der Grund dauerhaft oben in der Lektion (ohne Scrollen sichtbar).
+  // Spricht nicht die gewählte Natürliche Stimme (Limit, Ausfall, Fenster ohne sie), steht der Grund dauerhaft oben in der Lektion (ohne Scrollen sichtbar).
   const voiceHint = h("p", { id: "voice-hint", class: "voice-hint", role: "status" });
   const showVoiceHint = () => { const t = voiceHintText(voice); if (voiceHint.textContent !== t) voiceHint.textContent = t; voiceHint.hidden = !t; };
   // Stumm (30.11.2026): ein Klick in der Bedienleiste schaltet die Stimme aus und wieder auf die vorherige.
@@ -191,7 +191,7 @@ export function showLesson(ctx) {
   rateSel.value = String(speechRate());
   rateSel.addEventListener("change", () => {
     keepSetting({ rate: Number(rateSel.value) });
-    // Gilt sofort. Die Claude-Stimme ändert das Tempo ohne Neustart (schont ihr Kontingent); sonst beginnt der laufende Satz noch einmal.
+    // Gilt sofort. Die natürliche Stimme ändert das Tempo ohne Neustart (schont ihr Kontingent); sonst beginnt der laufende Satz noch einmal.
     if (!voice.setRate(Number(rateSel.value)) && player.state().playing && player.isSpeaking() && !player.replaying()) player.resay(Math.max(0, player.position().line)); // «Am Stück anhören» bleibt dabei an
   });
   const focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
@@ -356,8 +356,8 @@ export function showLesson(ctx) {
       } finally { adding = false; addBtn.setAttribute("aria-disabled", "false"); release(mark); }
     });
     addBox = h("div", { class: "newtopic" }, h("label", { for: "add-image-file", text: "Bild wählen" }), file,
-      h("label", { class: "check" }, hold, "nicht an Claude senden"), h("div", { class: "controls" }, addBtn),
-      h("p", { class: "meta", text: canSendImages ? "Das Bild wird privat gespeichert und zum Erklären an Claude gesendet." : "Das Bild wird privat gespeichert. Du beschriftest es selbst." }));
+      h("label", { class: "check" }, hold, "nicht an die KI senden"), h("div", { class: "controls" }, addBtn),
+      h("p", { class: "meta", text: canSendImages ? "Das Bild wird privat gespeichert und zum Erklären an die KI gesendet." : "Das Bild wird privat gespeichert. Du beschriftest es selbst." }));
   }
 
   // Geprüfte Videos und Demos: ohne Demo-Schritt unten in der Lektion (sonst stehen sie unter der Demo)
@@ -392,7 +392,7 @@ export function showLesson(ctx) {
   }
   // Neu erzeugen: dieselbe Lektion mit den heutigen Möglichkeiten (lesson-regen.js)
   const { regenBox, regenBtn } = regenPart(ctx, cur, lesson, { editing, busy, busyOf, release, say, stale, sameStored, showNewer, stop: () => { player.stop(); updatePlay(); } }), trans = translatePart(ctx, cur, lesson, { busy, busyOf, release, say, stop: () => { player.stop(); updatePlay(); }, at: () => player.state().index, focusAfter: () => focusTitle(), building: () => growth.building() });
-  // Nur Schnellversionen aus Claude-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren. Eigene Bilder und Abzweigungen bleiben geschützt.
+  // Nur Schnellversionen aus KI-Wissen: recherchierte Lektionen haben «Aktualisieren» und würden ihre Quellen verlieren. Eigene Bilder und Abzweigungen bleiben geschützt.
   const noRegen = !sample || hasImages(lesson) || lesson.steps.some((st) => st?.branch) || lesson.sourceType !== "claude" || lesson.status === "researched" || lesson.downgraded === true;
   // Solange die Lektion entsteht, lässt sie sich nicht neu erzeugen und bekommt keine Bildschritte: das Entstehen würde beides überschreiben.
   function lockBuilding(on) { regenBtn.hidden = on || noRegen; if (addBox) { addBox.hidden = on; if (addBox.parentElement) addBox.parentElement.hidden = on; } }
@@ -425,7 +425,7 @@ export function showLesson(ctx) {
           h("div", { class: "moremenu-items" },
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)
             h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
-            h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft Claude auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile)))),
+            h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft die KI auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile)))),
       regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, tabs.bar,
       tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,

@@ -109,7 +109,7 @@ test("Stumm bringt auch eine Stimme zum Schweigen, die nicht die Wiedergabe der 
 test("«Ton ein» nach einem Lektionswechsel nimmt die Stimme aus den Einstellungen, nicht die erste verfügbare (W4)", async () => {
   const a = await app();
   const tts = { speak: async () => new Promise(() => {}), stop() {}, pause() {}, resume() {} };
-  // Claude-Stimme ist verfügbar, gewählt ist aber die eingebaute
+  // Natürliche Stimme ist verfügbar, gewählt ist aber die eingebaute
   const b = await (async () => {
     const synth = fakeSynth(); synth.auto = false;
     const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "Zweite", topic: "Zweite" });
@@ -164,7 +164,7 @@ test("Am Stück blättert nicht weiter, solange jemand die Demo bedient (W5)", a
   const free = unit({ listenThrough: () => true, busy: () => false });
   free.player.go(0); await waitFor(() => free.steps.at(-1) === 4);
 });
-test("Am Stück richtet sich nach der gewählten Stimme: Claude-Stimme am Limit ohne Ersatz läuft ohne Ton weiter (K3)", () => {
+test("Am Stück richtet sich nach der gewählten Stimme: Natürliche Stimme am Limit ohne Ersatz läuft ohne Ton weiter (K3)", () => {
   const src = readFileSync(new URL("../src/lesson-view.js", import.meta.url), "utf8");
   assert.match(src, /listenThrough: \(\) => state\.settings\.listenThrough !== false && voice\.wanted\(\) !== "off" && \(voice\.mode\(\) !== "off" \|\| !!voice\.blocked\(\)\)/);
 });

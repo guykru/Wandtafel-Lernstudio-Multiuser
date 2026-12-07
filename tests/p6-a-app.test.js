@@ -53,7 +53,7 @@ test("A2 Anders erklären: eine inzwischen getippte Frage geht nicht verloren, w
   assert.equal(now?.value, "Was passiert bei einem Ausfall des Brokers?", "der Entwurf baut die Ansicht neu auf: das Getippte ist weg");
 });
 
-test("A3 Anders erklären: nach Verlassen und Zurückkehren startet kein zweiter Claude-Aufruf (wie zoomBusy)", async () => {
+test("A3 Anders erklären: nach Verlassen und Zurückkehren startet kein zweiter KI-Aufruf (wie zoomBusy)", async () => {
   const sample = slowSample(), app = await boot({ sample }); await openLesson(app);
   app.$('[data-act="other-simple"]').click();
   await waitFor(() => sample.calls.length === 1);

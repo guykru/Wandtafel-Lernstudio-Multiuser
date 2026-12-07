@@ -792,7 +792,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       for (const q of list) await keepReason(q); // der Grund einer Neufassung geht mit dem Eintrag nicht verloren (Punkt 1)
       for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
         // Website und PDF: die Art der Lektion hält die App fest, auch wenn der Task sie nicht angibt. Sonst gälte eine eigene Unterlage
-        // als Claude-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026). Schon aufgeräumt (tidied): nichts mehr.
+        // als KI-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026). Schon aufgeräumt (tidied): nichts mehr.
         if (TIDY[q.type] && !q.tidied && !(await tidyTask(q))) continue; // nicht gespeichert: der Auftrag bleibt für den nächsten Start (Prüfer)
         for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
         await db.doc(`queue/${q.id}`).delete();

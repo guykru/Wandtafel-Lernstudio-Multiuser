@@ -1,9 +1,9 @@
 // Feste Texte der App: Beschriftungen und die Meldungen zu Fehlern.
-export const SOURCE_LABEL = { claude: "Claude-Wissen", document: "eigene Unterlage", website: "Website", research: "Recherche" };
-export const VOICE_LABEL = { claude: "Claude-Stimme", system: "Eingebaute Stimme", off: "Ohne Stimme" };
-export const CLAUDE_VOICE_LABEL = { buttery: "Weich (Standard)", airy: "Luftig", glassy: "Klar", rounded: "Rund" }; // Stimmen der Claude-Stimme
+export const SOURCE_LABEL = { claude: "KI-Wissen", document: "eigene Unterlage", website: "Website", research: "Recherche" };
+export const VOICE_LABEL = { claude: "Natürliche Stimme", system: "Eingebaute Stimme", off: "Ohne Stimme" };
+export const CLAUDE_VOICE_LABEL = { buttery: "Weich (Standard)", airy: "Luftig", glassy: "Klar", rounded: "Rund" }; // Stimmen der natürlichen Stimme
 // Probehören abgelehnt (Punkt 7d): der Hinweis nennt die Stimme.
-export const probeText = (v) => (CLAUDE_VOICE_LABEL[v] ? `Die Claude-Stimme «${CLAUDE_VOICE_LABEL[v]}» ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.` : "Die Claude-Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.");
+export const probeText = (v) => (CLAUDE_VOICE_LABEL[v] ? `Die natürliche Stimme «${CLAUDE_VOICE_LABEL[v]}» ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.` : "Die natürliche Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.");
 export const MESSAGES = {
   no_sample: "Erzeugen ist hier nicht möglich, weil kein KI-Modell verbunden ist.",
   rate_limited: "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",
