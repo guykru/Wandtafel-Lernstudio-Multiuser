@@ -8,6 +8,7 @@ import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
 import { stepLabel } from "./branch-view.js";
 import { keepLang, lessonLang } from "./content-lang.js";
+import { createTabs } from "./tabs.js";
 
 export function showCards(ctx) {
   const { baseCardsOf, reviewLesson, allLessons, reviewAll, again, aid, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win } = ctx;
@@ -30,12 +31,21 @@ export function showCards(ctx) {
   drawDue();
   if (!cur) { view.replaceChildren(dueAll, h("div", { class: "empty" }, h("p", { text: "Öffne zuerst eine Lektion auf der Wandtafel." }), h("a", { href: "#karte", text: "Zur Wandtafel" }))); return; }
   const lesson = cur.draft?.original ?? cur.lesson, cards = cardsOf(lesson, cur.id); // ohne offenen Entwurf (Antwort an der Tafel): «Zu Schritt …» öffnet die gespeicherte Lektion (Prüfung 13)
+  const learning = learnMode() && store.ready && cards.length > 0;
+  // Reiter statt Klappen untereinander (Mockup, Guy 7.12.2026): Fällig · Alle Karten · Schwierig · Zeig mir, wo
+  const tabs = createTabs(h, [...(learning ? [["cards-due", "Fällig"]] : []), ["cards-all", "Alle Karten"], ...(learning ? [["cards-hard", "Schwierig"]] : []), ["cards-quiz", "Zeig mir, wo"]], { label: "Karteikarten" });
   const box = h("div", {});
-  const quizBox = h("div", {});
-  const quizFrame = h("div", { class: "frame", id: "quiz" }, h("h2", { class: "hand", text: `Zeig mir, wo: ${lesson.title}` }), quizBox);
+  const all = learning ? h("div", {}) : box;
+  const quizBox = h("div", { id: "quiz" });
+  const hardBox = h("div", { id: "hard-cards" });
+  hardBox.addEventListener("aids-off", () => { hardBox.replaceChildren(); showTab("cards-hard", false); }); // Wechsel zu «Entdecken» während einer Wiederholung (app.js)
+  const panels = [learning ? tabs.panel("cards-due", box) : null, tabs.panel("cards-all", all), learning ? tabs.panel("cards-hard", hardBox) : null, tabs.panel("cards-quiz", quizBox)].filter(Boolean);
+  const showTab = (id, on) => { const b = [...tabs.bar.children].find((x) => x.id === "tab-" + id); if (!b) return; tabs.enable(id, on); b.hidden = !on; tabs.bar.hidden = [...tabs.bar.querySelectorAll('[role="tab"]')].filter((x) => !x.hidden).length < 2; };
+  tabs.dot("cards-all", cards.length);
   // Karten bearbeiten: eigene Karten und Änderungen liegen neben der Lektion und überstehen eine neue Fassung.
   const editBox = h("div", {});
   const editor = h("details", { id: "card-edit" }, h("summary", { text: "Karten bearbeiten" }), h("p", { class: "meta", text: "Eigene Karten und Änderungen bleiben erhalten, auch wenn die Lektion neu recherchiert wird." }), editBox);
+  const addNew = h("button", { type: "button", class: "card-add", "data-act": "card-add-open", text: "Neue Karte", onclick: () => { editor.open = true; editor.querySelector(".card-new input")?.focus?.(); } });
   const redraw = () => { if (state.current === cur && (win.location.hash || "") === "#karten") { again(); const d = view.querySelector("#card-edit"); if (d) { d.open = true; d.querySelector("summary")?.focus?.(); } } };
   const change = async (fn) => { await changeExtras(cur.id, fn); redraw(); };
   renderCardEditor(editBox, { cards, hiddenCount: hiddenCount(extrasOf(cur.id), baseCardsOf(lesson)), messageOf,
@@ -46,15 +56,17 @@ export function showCards(ctx) {
       redraw();
     },
     onRemove: (key) => change((x) => removeCard(x, baseCardsOf(lesson), key)), onRestore: () => change((x) => restoreHidden(x, baseCardsOf(lesson))) });
-  view.replaceChildren(dueAll, quizFrame, h("div", { class: "frame" }, h("h2", { class: "hand", text: `Karteikarten: ${lesson.title}` }), box, editor), h("p", {}, h("a", { href: "#lektion", text: "Zurück zur Lektion" })));
+  // Die Überschrift bleibt für Vorleseprogramme «Karteikarten: Titel»; sichtbar steht «Karteikarten» klein darüber
+  const head = h("div", { class: "cards-head" }, h("h2", { class: "hand" }, h("span", { class: "kicker", text: "Karteikarten" }), h("span", { class: "sr-only", text: ": " }), h("span", { class: "cards-title", text: lesson.title })), tabs.bar);
+  view.replaceChildren(dueAll, h("div", { class: "frame cards-frame" }, head, ...panels, h("div", { class: "cards-foot" }, editor, addNew)));
   for (const el of view.children) if (el !== dueAll) keepLang(el, lessonLang(lesson)); // Karten, schwierige Karten, Editor: Sprache der Lektion (Prüfung 16)
-  if (!renderQuiz(quizBox, lesson, { imageUrl })) quizFrame.remove();
+  const hasQuiz = !!renderQuiz(quizBox, lesson, { imageUrl });
+  showTab("cards-quiz", hasQuiz); if (!hasQuiz) quizBox.remove(); // ohne Aufgaben kein «Zeig mir, wo»
   const speak = (line) => voice.speak([line], { rate: speechRate() }); // im gewählten Sprechtempo
-  if (!learnMode() || !store.ready || !cards.length) { renderCards(box, cards, { speak, hush: () => voice.stop() }); return; }
-  // Modus Lernen: zuerst die fälligen Karten, darunter alle zum Durchblättern
-  const all = h("div", {});
-  box.after(h("details", { id: "all-cards" }, h("summary", { text: "Alle Karten ansehen" }), all));
+  if (!learning) { showTab("cards-hard", false); renderCards(box, cards, { speak, hush: () => voice.stop() }); return; }
+  // Modus Lernen: zuerst die fälligen Karten, im Reiter «Alle Karten» alle zum Durchblättern
   renderCards(all, cards, { speak, hush: () => voice.stop() });
+  showTab("cards-hard", false);
   safe(() => store.listProgress(), {}).then((progress) => {
     if (state.current !== cur || !box.isConnected) return;
     const states = { ...(progress[cur.id]?.cards ?? {}) };
@@ -62,20 +74,20 @@ export function showCards(ctx) {
     const after = () => { const t = nextDue(cards, states, now()); if (!t) return ""; const d = new Date(t); return `Die nächste Karte dieser Lektion ist am ${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} fällig.`; };
     // Schwierige Karten: mehrmals nicht gewusst, mit Sprung zum passenden Schritt
     const showHard = () => {
-      const old = box.querySelector("#hard-cards") ?? doc.getElementById("hard-cards"), open = !!old?.open, focused = !!old?.contains(doc.activeElement); old?.remove(); // aufgeklappt und Fokus bleiben erhalten
       const hard = aid("aidHard") ? hardCards(cards, states) : [];
-      if (hard.length) editor.before(h("details", { id: "hard-cards" }, h("summary", { text: hard.length === 1 ? "1 schwierige Karte" : `${hard.length} schwierige Karten` }),
-      h("p", { class: "meta", text: "Diese Karten hast du mehrmals nicht gewusst. Sie verschwinden hier, sobald sie sitzen." }),
+      const focused = hardBox.contains(doc.activeElement); // der Fokus bleibt im Reiter, wenn sich die Liste ändert
+      hardBox.replaceChildren(...(hard.length ? [h("p", { class: "meta", text: "Diese Karten hast du mehrmals nicht gewusst. Sie verschwinden hier, sobald sie sitzen." }),
       ...hard.map((x) => { const i = stepFor(x.card, lesson);
         return h("div", { class: "card-row" }, h("p", { translate: "no" }, h("strong", { text: x.card.front.text }), doc.createTextNode(" – " + x.card.back.text)),
           h("div", { class: "controls" }, h("span", { class: "meta", text: `${x.misses}-mal nicht gewusst` }),
-            i !== null ? h("button", { type: "button", "data-act": "hard-step", onclick: () => openLesson(cur.id, { play: false, startAt: i }) }, h("span", { text: `Zu Schritt ${stepLabel(lesson, i)}` })) : null)); })));
-      const fresh = doc.getElementById("hard-cards");
-      if (fresh && open) fresh.open = true;
-      if (fresh && focused) fresh.querySelector("summary")?.focus?.({ preventScroll: true });
+            i !== null ? h("button", { type: "button", "data-act": "hard-step", onclick: () => openLesson(cur.id, { play: false, startAt: i }) }, h("span", { text: `Zu Schritt ${stepLabel(lesson, i)}` })) : null)); })] : []));
+      tabs.dot("cards-hard", hard.length); showTab("cards-hard", hard.length > 0);
+      if (focused && !hardBox.contains(doc.activeElement)) (hardBox.querySelector("button") ?? tabs.bar.querySelector('[aria-selected="true"]'))?.focus?.({ preventScroll: true });
     };
     showHard();
     renderReview(box, cards, { speak, hush: () => voice.stop(), due: dueCards(cards, states, now()), after,
+      whenKnown: (i) => rate(states[cardKey(cards[i])], true, now())?.due, // Termin neben «Gewusst», bevor bewertet ist
+      onLeft: (n) => tabs.dot("cards-due", n),
       onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
       onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
   });
