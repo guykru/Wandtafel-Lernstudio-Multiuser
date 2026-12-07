@@ -4,6 +4,7 @@ import { validateLesson } from "./schema.js";
 import { withoutOwnBlock } from "./source-trust.js";
 import { translateLesson } from "./translate.js";
 import { lessonLang, noteCardMoves } from "./content-lang.js";
+import { followSteps } from "./extras.js";
 
 export const T_PENDING = "Für diese Lektion wartet ein Auftrag in der Warteschlange. Übersetze sie, wenn er fertig ist.";
 export const T_CHANGED = "Die Lektion wurde inzwischen geändert. Die Übersetzung wird nicht gespeichert.";
@@ -104,6 +105,9 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   if (moves.size && ((x0?.hidden ?? []).some((k) => moves.has(k)) || (x0?.cards ?? []).some((c) => moves.has(c?.from)))) {
     try { await changeExtras?.(id, (x) => ({ ...x, hidden: (x.hidden ?? []).map((k) => moves.get(k) ?? k), cards: (x.cards ?? []).map((c) => (moves.has(c?.from) ? { ...c, from: moves.get(c.from) } : c)) })); } catch { lost = true; }
   }
+  // Momente, eigene Striche und Übungsergebnisse hängen am Fingerabdruck des Schritts (Titel und Beschriftungen): er ist nach dem Übersetzen ein anderer, der Schritt derselbe (Prüfung 8, f-2)
+  const after = { ...validateLesson(out).lesson, id };
+  if (state.extras?.[id] && followSteps(state.extras[id], lesson, after)) { try { await changeExtras?.(id, (x) => followSteps(x, lesson, after) ?? x); } catch { /* bleibt beim alten Schritt: zurückübersetzen findet es wieder */ } }
   showTranslated(ctx, id, out, lost ? T_LOST : r.restored ? T_BACK : T_DONE);
   return { lesson: out, lost, restored: r.restored };
 }
@@ -149,6 +153,11 @@ export function translatePart(ctx, cur, lesson, { busy, busyOf, release, say, st
   return { hint, btn };
 }
 
+// Ergebnis von «Alle übersetzen», Satz für Satz: jeder Satz steht in der Anzeige in einem eigenen Element und lässt sich für sich übersetzen (Prüfung 8, f-5).
+export const translateNote = ({ stop, done, failed, lastError, rest, lost }) => [`${stop ? "Angehalten" : "Fertig"}: ${done === 1 ? "1 Lektion" : `${done} Lektionen`} übersetzt.`,
+  failed ? `${failed === 1 ? "1 Lektion" : `${failed} Lektionen`} nicht: ${lastError}` : "", !stop && rest > 0 ? (rest === 1 ? "1 Lektion wurde nicht mehr versucht." : `${rest} Lektionen wurden nicht mehr versucht.`) : "",
+  lost ? "Der Stand einiger Karteikarten liess sich nicht übernehmen." : ""].filter(Boolean);
+
 // Einstellungen: alle Lektionen in die Sprache neuer Lektionen übersetzen, eine nach der anderen, solange das Fenster offen ist.
 // Der Lauf lebt im Zustand der App (state.translateRun): wer die Einstellungen verlässt und wiederkommt, sieht ihn weiter und kann ihn anhalten.
 export function translateAllBox(ctx) {
@@ -170,7 +179,7 @@ export function translateAllBox(ctx) {
       box.replaceChildren(h("p", {}, h("b", { text: "Sprache der Lektionen" })), msg, h("div", { class: "controls" }, stopBtn));
       return stopBtn;
     }
-    if (state.translateNote) { msg.textContent = state.translateNote; state.translateNote = ""; } // Ergebnis eines Laufs, der hinter einer anderen Ansicht fertig wurde
+    if (state.translateNote?.length) { msg.replaceChildren(...[state.translateNote].flat().filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })])); state.translateNote = ""; } // je Satz ein Element: einzeln übersetzbar (Prüfung 8, f-5) // Ergebnis eines Laufs, der hinter einer anderen Ansicht fertig wurde
     const n = list().length, keptN = foreign().length - n;
     box.hidden = !sample || (!n && !keptN && !msg.textContent);
     const to = contentLanguage(), other = to === "en" ? "Deutsch" : "Englisch";
@@ -209,7 +218,7 @@ export function translateAllBox(ctx) {
     } finally {
       state.translateRun = null;
       const rest = todo.length - done - failed;
-      state.translateNote = [`${run.stopAsked ? "Angehalten" : "Fertig"}: ${done === 1 ? "1 Lektion" : `${done} Lektionen`} übersetzt.`, failed ? `${failed === 1 ? "1 Lektion" : `${failed} Lektionen`} nicht: ${lastError}` : "", !run.stopAsked && rest > 0 ? (rest === 1 ? "1 Lektion wurde nicht mehr versucht." : `${rest} Lektionen wurden nicht mehr versucht.`) : "", lostCards ? "Der Stand einiger Karteikarten liess sich nicht übernehmen." : ""].filter(Boolean).join(" ");
+      state.translateNote = translateNote({ stop: run.stopAsked, done, failed, lastError, rest, lost: lostCards });
       run.done();
     }
   }

@@ -19,7 +19,13 @@ export const PROPAGANDA = [
 ];
 
 // Kurzlink-Dienste verbergen das Ziel: nie ein Beleg (Prüfung 7)
-export const SHORTENERS = ["t.co", "bit.ly", "bitly.com", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "buff.ly", "lnkd.in", "cutt.ly", "rb.gy", "tiny.cc"];
+export const SHORTENERS = ["t.co", "bit.ly", "bitly.com", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "v.gd", "buff.ly", "lnkd.in", "cutt.ly", "rb.gy", "tiny.cc", "t.ly", "shorturl.at", "rebrand.ly", "j.mp"]; // auch mit Unteradresse (preview.tinyurl.com; Prüfung 8)
+// Offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten (Prüfung 10): zählen nie als Beleg, was immer der Task dazu einträgt. Seit Prüfung 8 hier, damit auch «Immer vertrauen» sie kennt.
+export const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "stackapps.com", "quora.com", "wikipedia.de", "wikidata.org", "wikimedia.org", "wikiversity.org", "wikiquote.org", "wikisource.org", "wikivoyage.org", "wikinews.org"]; // Wikimedia-Projekte und stackapps.com seit Prüfung 15
+// Kurzadressen der gesperrten Seiten (Prüfung 13); seit Prüfung 16 auch wikipedia.com und Nebenadressen von Reddit
+export const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co", "wikipedia.com", "redditmedia.com", "reddit.app.link"];
+// Spiegel der gesperrten Seiten (Prüfung vom 5.12.2026, Nachmittag)
+export const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com"];
 // Endung aus Buchstaben oder in Punycode («xn--p1ai» für .рф): Umlaut- und kyrillische Adressen werden in Punycode gespeichert (Prüfung 7)
 const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/;
 const puny = (host) => { if (/^[a-z0-9.-]*$/.test(host)) return host; try { return new URL(`https://${host}/`).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } };
@@ -55,7 +61,9 @@ export function setListStorage(storage) { memory = storage && typeof storage.get
 const remembered = () => { if (!memory) return null;
   try { const v = JSON.parse(memory.getItem(LIST_KEY) ?? "null"); return v && typeof v === "object" && !Array.isArray(v) ? { trust: parseHosts(v.trust), block: parseHosts(v.block), hold: parseHosts(v.hold) } : null; } catch { return null; } };
 const remember = (v) => { try { memory?.setItem(LIST_KEY, JSON.stringify(v)); return true; } catch { return false; } };
-const usable = (trust, block) => trust.filter((h) => !under(h, block) && !under(h, PROPAGANDA) && !SHARED.includes(h));
+// Nie vertrauenswürdig, was immer in «Immer vertrauen» steht: feste Sperrlisten (Propaganda, Mitmach-Lexika, Foren), Kurzlinks, Sammeldienste (Prüfung 8: vorher nur Propaganda und Sammeldienste)
+const neverTrust = (h) => under(h, PROPAGANDA) || under(h, BLOCKED) || under(h, MIRRORS) || under(h, BLOCKED_SHORT) || under(h, SHORTENERS) || SHARED.includes(h);
+const usable = (trust, block) => trust.filter((h) => !under(h, block) && !neverTrust(h));
 // Die eigenen Listen gelten für die ganze App (gesetzt, sobald die Einstellungen gelesen oder gespeichert sind). Steht eine Adresse in beiden, gilt «Nie verwenden».
 // confirm: die Listen wurden eben auf diesem Gerät eingetragen oder mit «Übernehmen» bestätigt.
 export function setOwnLists(settings, { confirm = false } = {}) {
@@ -83,22 +91,26 @@ export const deviceLists = () => ({ trustHosts: device.trust.join("\n"), blockHo
 // Sperren aus einer eingelesenen Sicherung: gelten erst nach «Übernehmen» (nur wo es eine Merkliste gibt).
 export function holdBlocks(hosts) { const mem = remembered(); if (!mem) return; remember({ ...mem, hold: [...new Set([...mem.hold, ...parseHosts(hosts).filter((h) => !mem.block.includes(h))])].slice(0, MAX_HOSTS) }); }
 // Einträge in «Immer vertrauen», die nie gelten: feste Sperrliste, Sammeldienst oder zugleich in «Nie verwenden».
-export const uselessTrust = (trustText, blockText) => { const block = parseHosts(blockText); return parseHosts(trustText).filter((h) => under(h, block) || under(h, PROPAGANDA) || SHARED.includes(h)); };
+export const uselessTrust = (trustText, blockText) => { const block = parseHosts(blockText); return parseHosts(trustText).filter((h) => under(h, block) || neverTrust(h)); };
 // Eine Prüfung ohne die eigene Sperrliste (beim Einlesen und Speichern: eine eigene Sperre soll umkehrbar bleiben und nichts dauerhaft herabstufen).
 export function withoutOwnBlock(fn) { const kept = own; own = { ...own, block: [] }; try { return fn(); } finally { own = kept; } }
 export const ownLists = () => ({ block: [...own.block], trust: [...own.trust] });
 export const propagandaHost = (host) => under(String(host ?? ""), PROPAGANDA);
-export const shortenerHost = (host) => SHORTENERS.includes(String(host ?? "").replace(/^www\./, ""));
+export const shortenerHost = (host) => under(String(host ?? ""), SHORTENERS);
 export const ownBlockedHost = (host) => under(String(host ?? ""), own.block);
 export const trustedUrl = (url) => { const h = hostOf(url); return !!h && under(h, own.trust); };
 // Warum eine gesperrte Adresse nicht zählt: "own" (eigene Liste), "propaganda" (feste Liste), sonst "forum" (Mitmach-Lexikon, Forum, Frage-Antwort-Seite).
-export const blockKind = (url) => { const h = hostOf(url); return ownBlockedHost(h) ? "own" : propagandaHost(h) ? "propaganda" : "forum"; };
+// Auch für Kopien (Lesedienst, Archiv, Übersetzer, EZproxy), die eine gesperrte Adresse in sich tragen (Prüfung 8): sonst stünde bei einer eigenen Sperre nur «kein Beleg».
+const names = (url, list) => { if (!list.length) return false; let t = String(url ?? "").normalize("NFKC").toLowerCase(); try { t = decodeURIComponent(t); } catch { /* bleibt */ }
+  return list.some((b) => { for (const f of [b, b.replace(/\./g, "-")]) for (let i = t.indexOf(f); i >= 0; i = t.indexOf(f, i + 1)) if (!/[a-z0-9]/.test(t[i - 1] ?? "") && !/[a-z0-9-]/.test(t[i + f.length] ?? "")) return true; return false; }); };
+export const blockKind = (url) => { const h = hostOf(url); return ownBlockedHost(h) ? "own" : propagandaHost(h) ? "propaganda" : names(url, own.block) ? "own" : names(url, PROPAGANDA) ? "propaganda" : "forum"; };
 export const BLOCK_TEXT = { own: "kein Beleg: deine Sperrliste", propaganda: "kein Beleg: Propaganda-Sperrliste", forum: "kein Beleg" };
 
 // Herausgeber einer Adresse, grob: die letzten zwei Namensteile (drei bei «co.uk», «com.au» usw.). Zwei Seiten desselben Herausgebers sind nicht unabhängig.
 const SECOND = ["co", "com", "org", "net", "ac", "gov", "edu", "gv", "or"];
 // Archiv-, Lese- und Übersetzerkopie: die getragene Adresse ("" = keine). Dieselbe Seite unter zwei Adressen ist ein Beleg, nicht zwei (Prüfung 7).
 const COPY_PATH = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "smry.ai"];
+export const AMP_PATH = /^\/(?:c|v|i|wp)\/(?:s\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?)$/i;
 function carriedUrl(url) {
   const host = hostOf(url).replace(/^www\./, ""); let raw = String(url ?? ""); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ }
   const tail = raw.replace(/^https?:\/\/[^/?#]*/i, ""), abs = (v) => (v ? (/^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, "")}`) : "");
@@ -108,6 +120,8 @@ function carriedUrl(url) {
   if (host === "webcache.googleusercontent.com") return abs(/[?&]q=cache:(?:[^:/]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
   if (/^translate\.google\.[a-z.]+$/.test(host)) return abs(/[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
   if (/^google\.[a-z.]+$/.test(host)) return abs(/^\/amp\/s\/([^\s?#]+)/i.exec(tail)?.[1]);
+  // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Seite> (Prüfung 8)
+  if (host === "cdn.ampproject.org" || host.endsWith(".cdn.ampproject.org")) { const m = AMP_PATH.exec(tail); if (m) return abs(m[1]); }
   for (const end of [".translate.goog", ".cdn.ampproject.org"]) if (host.endsWith(end)) return abs(host.slice(0, -end.length).replace(/--/g, "\u0000").replace(/-/g, ".").replace(/\u0000/g, "-"));
   return "";
 }

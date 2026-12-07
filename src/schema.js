@@ -1,6 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
-import { PROPAGANDA, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels } from "./source-trust.js";
+import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels } from "./source-trust.js";
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
@@ -16,14 +16,10 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const int = (v) => (Number.isInteger(v) ? v : null);
 
-// Sperrliste (Prüfung 10): offene Mitmach-Lexika, Foren und Frage-Antwort-Seiten zählen nie als Beleg, was immer der Task dazu einträgt.
-const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wikiwand.com", "reddit.com", "redd.it", "mathoverflow.net", "stackoverflow.com", "stackexchange.com", "superuser.com", "serverfault.com", "askubuntu.com", "stackapps.com", "quora.com", "wikipedia.de", "wikidata.org", "wikimedia.org", "wikiversity.org", "wikiquote.org", "wikisource.org", "wikivoyage.org", "wikinews.org"]; // Wikimedia-Projekte und stackapps.com seit Prüfung 15
+// Sperrlisten (Mitmach-Lexika, Foren, Kurzadressen, Spiegel): BLOCKED, BLOCKED_SHORT und MIRRORS stehen seit Prüfung 8 in source-trust.js.
 const hostOf = (u) => { try { return new URL(String(u)).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } }; // ohne Punkt am Ende: «wikipedia.org.» ist dieselbe Seite
 // Auch Kurzadressen, die Übersetzungs-Umleitung von Google (en-m-wikipedia-org.translate.goog) und archivierte Kopien (web.archive.org/web/…/https://…) der gesperrten Seiten (Prüfung 13).
 // Seit Prüfung 16 auch wikipedia.com, Nebenadressen von Reddit und Kopien im AMP-Cache von Google (www-reddit-com.cdn.ampproject.org).
-const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co", "wikipedia.com", "redditmedia.com", "reddit.app.link"];
-// Spiegel der gesperrten Seiten und Reddit-Oberflächen (redlib, teddit, libreddit, auf beliebigen Servern) seit der Prüfung vom 5.12.2026 (Nachmittag)
-const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com"];
 const BLOCKED_ALL = [...BLOCKED, ...BLOCKED_SHORT, ...MIRRORS];
 const MIRROR_LABEL = /(^|[.-])(redlib|libreddit|teddit|wikiless)([.-]|$)/;
 // Eine gesperrte Domain im Hostnamen vor einer fremden Domain («en.wikipedia.org.ezproxy…») oder im Pfad eines Lesedienstes oder Archivs,
@@ -33,8 +29,10 @@ const esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Die eigene Liste kann sich ändern: die Muster entstehen neu, sobald sie anders ist.
 let known = null;
 const every = () => { const own = ownLists().block, key = own.join(" "); if (known?.key === key) return known;
-  const all = [...BLOCKED_ALL, ...PROPAGANDA, ...own], alt = all.map(esc).join("|");
-  return (known = { key, all, mention: new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${alt})(?=$|[^a-z0-9-])`, "i"), mentionOwn: new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${alt})(?=\\.[a-z0-9])`, "i") }); };
+  const fixed = [...BLOCKED_ALL, ...PROPAGANDA], all = [...fixed, ...own], alt = all.map(esc).join("|"), before = (list, ahead) => new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${list.map(esc).join("|")})(?=${ahead})`, "i");
+  // Eigene Sperre vor nur einem weiteren Namensteil ist eine andere Seite («news.com» sperrt nicht «news.com.au»): erst ab zwei Teilen gilt sie als Kopie (EZproxy). Die festen Listen bleiben streng (Prüfung 8).
+  const fixedOwn = before(fixed, "\\.[a-z0-9]"), mineOwn = own.length ? before(own, "\\.[a-z0-9-]+\\.[a-z0-9]") : null;
+  return (known = { key, all, mention: new RegExp(`(?:^|[^a-z0-9-])(?:[a-z0-9-]+\\.)*(?:${alt})(?=$|[^a-z0-9-])`, "i"), mentionOwn: { test: (t) => fixedOwn.test(t) || !!mineOwn?.test(t) } }); };
 // Im eigenen Hostnamen zählt nur eine gesperrte Domain vor einer fremden (en.wikipedia.org.ezproxy…); die eigene Domain prüft blockedHost
 // (mentionOwn in every())
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
@@ -50,7 +48,8 @@ export const blockedSource = (url) => {
   const inner = /^(www\.)?archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]+\/)*?(https?:\/\/\S+)/i.exec(raw)?.[1]
     : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1]
       : /^translate\.google\.[a-z.]+$/.test(host) ? /[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] // Google Übersetzer mit der Adresse in u= (Prüfung 16), jede Länder-Domain
-        : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] : null; // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
+        : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
+          : /(^|\.)cdn\.ampproject\.org$/.test(host) ? AMP_PATH.exec(raw.replace(/^https?:\/\/[^/?#]*/i, ""))?.[1] : null; // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Adresse> (Prüfung 8)
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
   if (MIRROR_LABEL.test(host)) return true;
   if (host.split(".").slice(0, -1).some((lbl) => every().all.some((b) => { const t = b.replace(/\./g, "-"); return lbl === t || lbl.endsWith(`-${t}`); }))) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
@@ -318,19 +317,32 @@ export function cleanImage(raw) {
 // Unsichtbar: alle Formatzeichen (auch Tag-Zeichen U+E0000\u2026), dazu F\u00FCllzeichen und der Grapheme Joiner. \u2122 \u00AE \u00A9 fallen vorher weg (NFKC machte aus \u2122 \u00ABTM\u00BB).
 export const normTerm = (t) => (typeof t === "string" ? t.replace(/[\u2122\u00AE\u00A9\u2120]/gu, "").normalize("NFKC").replace(/[\u3002\uFF61]/gu, ".").replace(/[\p{Cf}\u034F\u115F\u1160\u3164\uFFA0]/gu, "").replace(/[ \t]+/g, " ").trim() : "");
 const HOST_END = "gmbh|ag|local|lan|intern|internal|corp|home|ch|swiss|zuerich|de|at|li|fr|it|eu|uk|nl|be|es|se|dk|no|fi|pl|cz|us|co|com|net|org|gov|edu|int|io|cloud|online|site|biz|info";
+// Seit Prüfung 8 umgekehrt: jedes «name.endung» gilt als Rechner- oder Domänenname, was immer die Endung ist (kunde.dev, Server01.firma, SRV01.KUNDE).
+// Erlaubt bleiben Dateiendungen, die keine Domain-Endung sind (Node.js, web.config), und Namen in Wortform wie «Az.Accounts» oder «System.Net.Http»
+// (jeder Teil beginnt gross, keiner mischt Buchstaben mit Ziffern oder Bindestrich).
+const FILE_END = /^(?:js|ts|jsx|tsx|mjs|json|yaml|yml|xml|config|conf|ini|exe|dll|msi|msix|bat|cmd|php|html|htm|css|txt|log|csv|pdf|docx|xlsx|pptx|vhd|vhdx|iso|sys|reg|admx|adml|lnk|toml|sql|pem|cer|crt|pfx|ica|rdp|cpp|java)$/;
+function hostLike(s) {
+  for (const m of s.matchAll(/(?:^|[^\p{L}\d.-])((?:[\p{L}\d-]+\.)+)(\p{L}{2,24})(?![\p{L}\d-])/gu)) {
+    const end = m[2], parts = m[1].split(".").filter(Boolean);
+    if (end === end.toLowerCase()) { if (!FILE_END.test(end)) return true; continue; }
+    if (end === end.toUpperCase()) return true;
+    if (parts.some((p) => /-/.test(p) || (/\d/.test(p) && /\p{L}/u.test(p)) || !/^\p{Lu}/u.test(p))) return true;
+  }
+  return false;
+}
 export function termProblem(t) {
   const s = normTerm(t);
   if (!s) return "Der Begriff ist leer.";
   if (/[\r\n\u0085\u2028\u2029]/.test(t)) return "Ein Begriff steht auf einer Zeile.";
   if (s.length > 60) return "Ein Begriff hat höchstens 60 Zeichen.";
-  if (/:\/\/|(^|\s)www\.|@/i.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web.";
-  if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)) return "IP-Adressen gehen nicht ins Web.";
+  if (/:\/\/|(^|\s)www\.|@|[([{]\s*at\s*[)\]}]/i.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web."; // auch «user(at)firma.ch» (Prüfung 8)
+  if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /(^|[^\p{L}\d.])\d{1,3}(\.(\d{1,3}|x{1,3}|\*)){3}(?![\p{L}\d])/iu.test(s) /* «192.168.1.x» (Prüfung 8) */ || /[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)) return "IP-Adressen gehen nicht ins Web.";
   if (/\\|\/\/|(^|\s)~?\/|^[a-z]:\//i.test(s)) return "Pfade gehen nicht ins Web."; // «TCP/IP» oder «CI/CD» bleiben erlaubt
   // Rechner- und Domänennamen: bekannte Endung (gross oder klein) oder klein geschrieben mit zwei Punkten. Erlaubt bleiben «Node.js»,
   // «ASP.NET», «.NET 8», «System.Net.Http» und Versionsnummern wie «7.4.1».
-  const host = s.replace(/\b(ASP|ADO|VB)\.NET\b/gi, "$1 NET").replace(/\bSystem\.(IO|Net)\b/g, "System $1").replace(/\bSocket\.IO\b/g, "Socket IO").replace(/\s*[[(]\.[\])]\s*/g, "."); // «firma[.]ch» zählt als Punkt
+  const host = s.replace(/\b(ASP|ADO|VB|ML)\.NET\b/gi, "$1 NET").replace(/\bSystem\.(IO|Net)\b/g, "System $1").replace(/\bSocket\.IO\b/g, "Socket IO").replace(/\s*[[(]\.[\])]\s*/g, "."); // «firma[.]ch» zählt als Punkt
   if (new RegExp(`(^|[\\s("'])[\\p{L}\\d-]+(\\.[\\p{L}\\d-]+)*\\.(${HOST_END})(?=$|[\\s/:),;!?"']|\\.(?:$|\\s))`, "iu").test(host)
-    || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]*\p{Ll}[\p{Ll}\d-]*){2,}(?=$|[\s/.,;:)])/u.test(host)) return "Rechner- und Domänennamen gehen nicht ins Web.";
+    || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]*\p{Ll}[\p{Ll}\d-]*){2,}(?=$|[\s/.,;:)])/u.test(host) || hostLike(host)) return "Rechner- und Domänennamen gehen nicht ins Web.";
   if (/^[\d\s.,'’:/()+-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";
   return "";
 }

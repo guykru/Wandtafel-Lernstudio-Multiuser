@@ -1,7 +1,8 @@
 // Lernpfade und Rückverweise, abgeleitet aus den Verbindungen der Wandtafel.
 import { normalizeTitle } from "./schema.js";
+import { stepCount, seenSteps } from "./step-count.js";
 
-const complete = (l, progress) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return n > 0 && new Set((progress?.[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size >= n; };
+const complete = (l, progress) => { const n = stepCount(l); return n > 0 && seenSteps(l, progress?.[l.id]?.seen) >= n; };
 
 // Jede Lektion ohne Eltern, die Unterlektionen hat, ist der Anfang eines Pfads. Reihenfolge: zuerst die Lektion, dann ihre Unterlektionen in die Tiefe.
 export function buildPaths(lessons, edges, progress = {}) {

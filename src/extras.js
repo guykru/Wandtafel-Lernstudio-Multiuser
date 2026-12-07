@@ -211,6 +211,25 @@ export function momentStep(lesson, m) {
   return null;
 }
 
+// Nach dem Übersetzen (Prüfung 8, f-2): Schritt i ist derselbe geblieben, sein Fingerabdruck (Titel, Beschriftungen) und seine Sätze sind neu.
+// Momente, eigene Striche und Übungsergebnisse ziehen auf den neuen Fingerabdruck um. before/after: die geprüfte Lektion vor und nach dem Übersetzen.
+// Liefert die neuen Extras oder null, wenn nichts umzieht (auch wenn die Schrittfolgen nicht zueinander passen).
+export function followSteps(extras, before, after) {
+  const n = before?.steps?.length ?? 0;
+  if (!n || n !== (after?.steps?.length ?? 0)) return null;
+  const x = cleanExtras(extras), sigs = new Map();
+  for (let i = 0; i < n; i++) { const a = stepSig(before, i), b = stepSig(after, i); if (a && b && a !== b && !sigs.has(a)) sigs.set(a, b); }
+  const moments = (x.moments ?? []).map((m) => {
+    const i = momentStep(before, m), line = i === null ? null : momentLine(before, m, i), text = line === null ? "" : String(after.steps[i]?.lines?.[line]?.text ?? "").trim();
+    return text ? { ...m, step: i, line, text, stepTitle: String(after.steps[i].title ?? ""), sig: m.sig ? stepSig(after, i) : "" } : m;
+  });
+  const ink = x.ink ? Object.fromEntries(Object.entries(x.ink).map(([k, v]) => [sigs.get(k) ?? k, v])) : null;
+  const kind = (src) => (src ? Object.fromEntries(Object.entries(src).map(([k, v]) => [k, v.sig && sigs.has(v.sig) ? { ...v, sig: sigs.get(v.sig) } : v])) : src);
+  const drill = x.drill ? { ...x.drill, rebuild: kind(x.drill.rebuild), ...(x.drill.explain ? { explain: kind(x.drill.explain) } : {}) } : null;
+  const next = cleanExtras({ ...x, moments, ...(ink ? { ink } : {}), ...(drill ? { drill } : {}) });
+  return JSON.stringify(next) === JSON.stringify(x) ? null : next;
+}
+
 // «Selbst zeichnen» (Ideen-Paket 3, Idee 11): eigene Striche je Schritt, gefunden über den Fingerabdruck des Schritts (stepSig).
 // Elemente in Tafel-Koordinaten: { t: "pen", p: [[x, y], …] }, { t: "arrow", a: [x, y], b: [x, y] }, { t: "note", x, y, text }.
 // Regler-Spielwiese (Paket 4): Regeln je Fassung der Lektion (sig), oder «keine Grössen» (none)

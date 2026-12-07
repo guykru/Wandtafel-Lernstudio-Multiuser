@@ -218,27 +218,49 @@ export function createMapView(ctx) {
     const searchBox = h("div", { id: "search-box" });
     let inside = [], insideKey = "[]";
     const openHit = (id, step) => openLesson(id, { play: false, startAt: step ?? undefined });
+    // Ein Treffer in einem zugeklappten Thema der Liste: für die Suche aufklappen, der eigene Stand (listClosed) bleibt (Prüfung 8, E-2)
+    const foldOf = (ul) => ul.parentElement?.querySelector(':scope > .topic-row > [data-act="topic-toggle"]');
+    const unfold = (ul, on) => {
+      const t = foldOf(ul); ul.hidden = !on; if (on) ul.setAttribute("data-found", ""); else ul.removeAttribute("data-found");
+      if (t) { t.setAttribute("aria-expanded", on ? "true" : "false"); t.setAttribute("aria-label", (t.getAttribute("aria-label") ?? "").replace(on ? /zeigen$/ : /verbergen$/, on ? "verbergen" : "zeigen")); t.textContent = on ? "▾" : "▸"; }
+    };
     const applySearch = (scroll) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
       const q = search.value.trim().toLowerCase();
-      // In der Liste: die Zeilen der Lektionen (Titelknopf mit data-id), sonst die Kästen der Karte (Wunsch Guy, 7.12.2026)
-      const rows = [...listBox.querySelectorAll("button.linklike[data-id]")].filter((b) => !b.closest(".topic-ref"));
-      for (const b of rows) { const r = b.closest(".topic-row, tr") ?? b; const hit = listOn && !!q && findAt(b.textContent ?? "", q) >= 0; r.classList.toggle("hit", hit); r.classList.toggle("dim", listOn && !!q && !hit); }
-      const nodes = listOn ? rows : [...svg.querySelectorAll(".node")];
-      let hitCount = 0, first = null;
-      for (const g of nodes) {
-        if (listOn) { if ((g.closest(".topic-row, tr") ?? g).classList.contains("hit")) { hitCount++; first ??= g; } continue; }
+      // Liste und Tafel werden immer beide markiert: nach «Als Tafel»/«Als Liste» stimmt die Ansicht mit dem Suchfeld überein (Prüfung 8, E-1).
+      // Liste: die Zeilen der Lektionen (Titelknopf mit data-id; Wunsch Guy, 7.12.2026). Verweis-Zeilen werden wie alle gedämpft oder
+      // hervorgehoben, zählen aber nicht und sind kein Ziel von Enter (E-5).
+      const found = [];
+      for (const ul of listBox.querySelectorAll("ul[data-found]")) unfold(ul, false);
+      for (const b of listBox.querySelectorAll("button.linklike[data-id]")) {
+        const r = b.closest(".topic-row, tr") ?? b, hit = !!q && findAt(b.textContent ?? "", q) >= 0;
+        r.classList.toggle("hit", hit); r.classList.toggle("dim", !!q && !hit);
+        if (!hit) continue;
+        if (listOn && !b.closest(".topic-ref")) found.push(b);
+        for (let ul = b.closest("ul[hidden]"); ul && listBox.contains(ul); ul = ul.parentElement?.closest("ul[hidden]")) unfold(ul, true);
+      }
+      for (const g of svg.querySelectorAll(".node")) {
         const hit = !!q && findAt(g.querySelector("title")?.textContent ?? "", q) >= 0; // Wortanfang, wie in den Vorschlägen
         g.classList.toggle("hit", hit); g.classList.toggle("dim", !!q && !hit);
-        if (hit) { hitCount++; first ??= g; }
+        if (hit && !listOn) found.push(g);
       }
-      // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen. Nur neu aufbauen, wenn sich die Treffer ändern (sonst ginge der Fokus verloren).
+      const hitCount = found.length, first = found[0] ?? null;
+      // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen. Nur neu aufbauen, wenn sich die Treffer ändern.
       inside = searchContent(allLessons(), state.extras, q);
       const key = JSON.stringify(inside);
-      if (key !== insideKey) { insideKey = key; const wasOpen = !!searchBox.querySelector(".search-more")?.open; searchBox.replaceChildren(renderSearch(doc, inside, openHit)); const d = searchBox.querySelector(".search-more"); if (d && wasOpen) d.open = true; } /* aufgeklappt bleibt beim Weitertippen aufgeklappt */
+      if (key !== insideKey) {
+        insideKey = key; const wasOpen = !!searchBox.querySelector(".search-more")?.open;
+        // Der Abgleich ändert die Treffer, während der Fokus auf einem steht: derselbe Treffer (Lektion, Art, Stelle), sonst die Überschrift, sonst das Suchfeld (Prüfung 8, E-3)
+        const at = searchBox.contains(doc.activeElement) ? doc.activeElement : null, kind = at?.classList.contains("search-hit") ? ".search-hit" : at?.classList.contains("chip") ? ".chip" : "summary";
+        const same = (root) => [...root.querySelectorAll(kind)].filter((n) => n.getAttribute("data-id") === at.getAttribute("data-id"));
+        const nth = at ? same(searchBox).indexOf(at) : -1;
+        searchBox.replaceChildren(renderSearch(doc, inside, openHit));
+        const d = searchBox.querySelector(".search-more"); if (d && wasOpen) d.open = true; /* aufgeklappt bleibt beim Weitertippen aufgeklappt */
+        if (at) { const peers = same(searchBox); (peers[nth] ?? peers.at(-1) ?? searchBox.querySelector("summary") ?? search).focus({ preventScroll: true }); }
+      }
       const n = inside.reduce((k, r) => k + r.hits.length, 0);
       searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : n ? (n === 1 ? "1 Treffer im Inhalt" : `${n} Treffer im Inhalt`) : "Kein Treffer") : "";
       if (scroll === true && first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
-      return listOn ? nodes.filter((g) => (g.closest(".topic-row, tr") ?? g).classList.contains("hit")) : nodes.filter((g) => g.classList.contains("hit"));
+      return found;
     };
     // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche auf der Karte vor.
     const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit });
@@ -325,12 +347,14 @@ export function createMapView(ctx) {
     try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort2") || "topic"; } catch { /* Standard */ }
     if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "topic"; // Schlüssel «listsort2»: eine Wahl aus der Zeit vor «Nach Thema» gilt nicht mehr
     const listBox = h("div", { id: "lesson-list" });
+    // Klick auf ein so aufgeklapptes Thema: es klappt zu (listview.js schaltet den eigenen Stand um; vorher gilt es dort als offen)
+    listBox.addEventListener("click", (ev) => { const t = ev.target?.closest?.('[data-act="topic-toggle"]'), ul = t?.closest("li")?.querySelector(":scope > ul[data-found]"); if (ul) { ul.removeAttribute("data-found"); listClosed.delete(t.closest("li").getAttribute("data-id")); } }, true);
     const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
     listSel.value = listSort;
     listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort2", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
     const listBtn = h("button", { type: "button", "data-act": "list-view", text: "Als Liste", onclick: () => {
       listOn = !listOn; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ }
-      refreshExtras();
+      refreshExtras(); applySearch(); // die neue Ansicht zeigt den Stand des Suchfelds (Prüfung 8, E-1)
     } });
     // Erinnerung an die Sicherung: die Lektionen liegen sonst nur an einem Ort
     const BACKUP_DAYS = 14, DAY = 86400000;

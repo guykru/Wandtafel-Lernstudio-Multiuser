@@ -54,16 +54,19 @@ export function parseExplainBoard(text, elements) {
 }
 
 // pause(): hält die Wiedergabe der Lektion an, bevor das Mikrofon zuhört (wie bei «Fragen»; Prüfung 5.12.2026 nachmittags).
-export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone = null, pause = () => {} } = {}) {
+// busy(fn): meldet der Lektion, wann hier gearbeitet wird (Text im Feld, laufende Prüfung, eigenes Diktat): dann baut der Abgleich sie nicht neu auf (Prüfung 8, d-2).
+export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone = null, pause = () => {}, busy = () => {} } = {}) {
   const { h, doc, dictation, setDictTarget, sample } = ctx, tr = (t) => ctx.translator?.text?.(t) ?? t;
   const steps = rebuildSteps(lesson);
   if (!steps.length) { el.replaceChildren(h("p", { class: "meta", text: "Dafür braucht ein Schritt mindestens drei Kästen auf der Tafel." })); return; }
-  let index = steps[0], elements = [], byId = new Map(), arrows = [], svg = null, done = false, feedback = null, asking = 0, take = 0, shown = "";
+  let index = steps[0], elements = [], byId = new Map(), arrows = [], svg = null, done = false, feedback = null, asking = 0, take = 0, shown = "", checking = 0;
   const boardBox = h("div", { class: "explain-board" }), msg = h("p", { class: "msg", role: "status" }), result = h("div", { class: "explain-result" }), actions = h("div", { class: "controls" });
   const input = h("textarea", { id: "explain-board-input", rows: "3", maxlength: "2000", "aria-label": "Deine Erklärung", placeholder: "Erkläre den Schritt in deinen Worten: was läuft wohin, und wozu? …" });
   const mic = h("button", { type: "button", "data-act": "explain-board-mic", text: "Mikrofon" });
   mic.hidden = !dictation?.available;
   let owner = 0; const mineNow = () => owner !== 0 && owner === take; // das Diktat schreibt gerade in dieses Feld
+  const restart = () => { if (mineNow()) dictation?.fresh?.(); }; // Feld geleert: das Diktat beginnt von vorn, statt den alten Text wieder davorzusetzen (Prüfung 8, d-4)
+  busy(() => input.isConnected && (!!input.value.trim() || checking > 0 || (mineNow() && !!dictation?.active)));
   mic.addEventListener("click", () => {
     if (dictation.listening && mineNow()) { dictation.stop(); return; } // hört ein anderes Ziel zu (Sprachbefehle, Fragefeld), übernimmt dieses Feld (Nachprüfung 6)
     // Das Diktat schreibt in dieses Feld, bis ein anderes Mikrofon es wieder für sich nimmt.
@@ -88,12 +91,12 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
     update();
     focusFirst(); // «Fertig» ist weg: der Fokus bleibt bei den Knöpfen, auch solange Claude prüft (Prüfung 13)
     if (!sample || !arrows.length) return;
-    const mine = ++asking; msg.textContent = "Claude prüft deine Erklärung …";
+    const mine = ++asking; msg.textContent = "Claude prüft deine Erklärung …"; checking++;
     try {
       const r = await sample(buildExplainBoardPrompt({ lesson, stepIndex: index, text: input.value, language: ctx.languageOf?.(lesson) ?? "de", clear: ctx.clearMode?.() ?? false }), { modelTier: "default", cache: false, usage: "Erklär es selbst" });
       if (mine !== asking || !done) return;
       feedback = parseExplainBoard(r?.text, elements);
-    } catch { /* ohne Rückmeldung von Claude bleibt die Auswertung der Tafel */ }
+    } catch { /* ohne Rückmeldung von Claude bleibt die Auswertung der Tafel */ } finally { checking--; }
     // Nach der Antwort nur, wenn der Fokus hier liegt oder verloren ging – nie jemandem wegnehmen, der inzwischen anderswo tippt.
     if (mine === asking && done) { const may = !doc.activeElement || doc.activeElement === doc.body || actions.contains(doc.activeElement); update(); if (may) focusFirst(); }
   };
@@ -134,11 +137,11 @@ export function renderExplainBoard(el, ctx, lesson, { goStep = () => {}, onDone 
       !done && input.value.trim() ? h("button", { type: "button", class: "primary", "data-act": "explain-board-done", text: "Fertig", onclick: () => { finish(); } }) : null,
       missing ? h("button", { type: "button", class: "primary", "data-act": "explain-board-more", text: "Fehlendes ergänzen", onclick: (ev) => { if (ev?.detail > 1) return; /* Doppelklick auf «Fertig» verwirft die Rückmeldung nicht (Prüfung 13) */ done = false; feedback = null; asking++; update(); input.focus?.(); const n = input.value.length; input.setSelectionRange?.(n, n); } }) : null,
       done ? h("button", { type: "button", "data-act": "explain-board-step", text: "Schritt nochmals ansehen", onclick: () => goStep(index) }) : null,
-      input.value.trim() || done ? h("button", { type: "button", "data-act": "explain-board-new", text: "Neu", onclick: (ev) => { if (ev?.detail > 1) return; input.value = ""; done = false; feedback = null; asking++; update(); input.focus?.(); } }) : null,
+      input.value.trim() || done ? h("button", { type: "button", "data-act": "explain-board-new", text: "Neu", onclick: (ev) => { if (ev?.detail > 1) return; input.value = ""; restart(); done = false; feedback = null; asking++; update(); input.focus?.(); } }) : null,
     ].filter(Boolean));
     if (at) ([...actions.querySelectorAll("button")].find((b) => b.getAttribute("data-act") === at) ?? actions.querySelector("button") ?? input).focus?.(); // der Knopf mit dem Fokus wurde ersetzt
   }
-  const picker = stepPicker(h, lesson, steps, (i) => { input.value = ""; done = false; feedback = null; asking++; pick(i); }, "explain-board-step-pick");
+  const picker = stepPicker(h, lesson, steps, (i) => { input.value = ""; restart(); done = false; feedback = null; asking++; pick(i); }, "explain-board-step-pick");
   el.replaceChildren(...[picker, boardBox, h("div", { class: "ask" }, input, mic), msg, result, actions].filter(Boolean));
   pick(index);
 }

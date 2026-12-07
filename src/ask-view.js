@@ -1,5 +1,5 @@
 // Fragen zur Lektion: Eingabefeld, Antwort (auf Wunsch mit kleiner Skizze), Lernbegleiter und Mikrofon.
-import { askQuestion } from "./ask.js";
+import { askQuestion, speakHushable } from "./ask.js";
 import { renderScene, revealAll } from "./scene.js";
 import { boardAnswer } from "./board-answer.js";
 import { branchAt } from "./branch-view.js";
@@ -20,6 +20,8 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
     if (asking) { if (question.trim()) say("Es läuft schon eine Frage. Warte auf die Antwort."); return; }
     if (question.trim() && claudeBusy.other(cur.id, "ask")) { say(WORKING); return; } // «Anders erklären» oder Hineinschauen läuft: die Frage bleibt im Feld (Prüfung 7)
     asking = !!question.trim(); onStart(); if (asking) claudeBusy.take(cur.id, "ask");
+    const fromField = typeof asked !== "string";
+    if (asking && fromField && mine) dictation.fresh?.(); // gesendet: wer weiterspricht, diktiert eine neue Frage, nicht die alte nochmals (Prüfung 8, d-4)
     try {
       if (question.trim()) { pause(); say("Antwort wird geschrieben …"); }
       // Die Frage wird zur Tafel: ein bis zwei Schritte, die auf der Tafel weiterzeichnen (nicht beim Lernbegleiter, der nur einen Denkanstoss gibt).
@@ -51,11 +53,10 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
       if (askInput.value === question) { askInput.value = ""; if (mine) dictation.fresh?.(); } // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes; ein weiteres Diktat beginnt von vorn
-      const reading = voice.speak([{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate() }); // im gewählten Sprechtempo
       // Ein Mikrofon (hier, «Tafel erklären», «Aufbauen») bringt die vorgelesene Antwort zum Schweigen (Prüfung 5.12. Abend, Klein)
-      cur.hushAnswer = () => { if (cur.hushAnswer === hush) { cur.hushAnswer = null; voice.stop(); } }; const hush = cur.hushAnswer;
-      Promise.resolve(reading).finally(() => { if (cur.hushAnswer === hush) cur.hushAnswer = null; });
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { if (asking) claudeBusy.free(cur.id, "ask"); asking = false; }
+      speakHushable(cur, voice, [{ text: answer.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate() }); // im gewählten Sprechtempo
+    } catch (e) { if (onLesson(cur)) { say(messageOf(e)); if (fromField && mine && askInput.value === question) dictation.fresh?.(question); /* die Frage steht noch im Feld: das Diktat hängt wieder an */ } }
+    finally { if (asking) { claudeBusy.free(cur.id, "ask"); setTimeout(() => cur.tryIdle?.(), 0); /* eine wartende Fassung erscheint, sobald nichts mehr läuft (Prüfung 8) */ } asking = false; }
   };
   // Lernbegleiter: antwortet mit Denkanstoss und Rückfrage statt mit der fertigen Lösung
   const tutorBox = h("input", { id: "tutor", type: "checkbox" }); tutorBox.checked = tutorOn();
@@ -77,7 +78,7 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
   if (!(cur.listening && dictation.active && !dictation.stopping)) claim();
   // Hört gerade ein anderes Ziel zu (Sprachbefehle, «Tafel erklären»), übernimmt das Fragefeld, statt das Diktat zu beenden (Prüfung 6)
   mic.addEventListener("click", () => {
-    if (dictation.active && mine) { dictation.stop(); return; }
+    if (dictation.active && !dictation.stopping && mine) { dictation.stop(); return; } // beendet die Plattform noch, zeigt der Knopf schon «Mikrofon»: der Klick startet neu (Prüfung 8, d-5)
     pause(); cur.hushAnswer?.(); claim();
     if (!dictation.listening) dictation.start();
   });

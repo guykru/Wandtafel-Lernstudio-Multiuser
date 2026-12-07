@@ -1651,11 +1651,11 @@ test("«Neu erzeugen»: eine unvollständige Fassung ersetzt die Lektion nicht; 
   const { $, win } = await boot({ caps: { db, sample } });
   await openL1($, win);
   $('[data-act="regenerate"]').click(); $('[data-act="regenerate-confirm"]').click(); await tick();
-  assert.equal($('[data-act="regenerate"]').disabled, true);
+  assert.equal($('[data-act="regenerate"]').getAttribute("aria-disabled"), "true"); // gesperrt, ohne den Fokus zu verlieren (Prüfung 8)
   release(); await tick(60);
   assert.equal(db.data.get("lessons/l1").steps[0].title, "Schritt 1", "alte Lektion bleibt");
   assert.match($("#lesson-msg").textContent, /unvollständig/);
-  assert.equal($('[data-act="regenerate"]').disabled, false);
+  assert.equal($('[data-act="regenerate"]').disabled, false); assert.equal($('[data-act="regenerate"]').hasAttribute("aria-disabled"), false);
   const db2 = fakeDb(); db2.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research" });
   const b = await boot({ caps: { db: db2, sample: fakeSample([]) } });
   await openL1(b.$, b.win);

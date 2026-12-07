@@ -121,7 +121,8 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
     const keys = hereKeys(lesson, i), on = boardLabels(lesson, i), near = neighbours(poster, keys, NEAR_MAX);
     const pos = members.length > 1 ? `Lektion ${members.findIndex((l) => l.id === id) + 1} von ${members.length} im Thema · Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}` : `Schritt ${stepLabel(lesson, i)} von ${mainCount(lesson)}`;
     const hint = (n) => { const t = targetOf(n, id, lesson); return !t ? "" : t.lesson === undefined ? `Schritt ${stepLabel(lesson, t.step)}` : `Lektion «${titleOf.get(t.lesson) ?? ""}»`; };
-    body.replaceChildren(
+    // fehlende Teile fallen weg: replaceChildren(null) schriebe den Text «null» in die Karte (Befund Guy, Prüfung 8)
+    body.replaceChildren(...[
       h("p", { class: "where-path", translate: "no", text: path.join(" › ") }),
       h("p", { class: "where-pos", text: pos }),
       on.length ? h("p", { class: "where-label", id: "where-on-label", text: "Auf dieser Tafel" }) : h("p", { class: "where-label", text: "Dieser Schritt steht nicht auf dem Poster." }),
@@ -129,7 +130,7 @@ export function wherePart(ctx, cur, lesson, { goStep }) {
       near.length ? h("p", { class: "where-label", id: "where-near-label", text: "Hängt damit zusammen" }) : null,
       near.length ? h("ul", { class: "where-near", "aria-labelledby": "where-near-label" }, ...near.map((n) => h("li", {},
         h("button", { type: "button", "data-key": n.key, onclick: () => pick(n) }, h("span", { class: "where-name", translate: "no", text: n.label }), h("span", { class: "where-hint", text: hint(n) }))))) : null,
-      h("button", { type: "button", class: "where-poster", "data-act": "where-poster", text: "Ganzes Thema als Poster", onclick: toPoster }), msg);
+      h("button", { type: "button", class: "where-poster", "data-act": "where-poster", text: "Ganzes Thema als Poster", onclick: toPoster }), msg].filter(Boolean));
     if (el.isConnected) place(); else win.requestAnimationFrame?.(place); // erst eingehängt lässt sich messen
     // Fokus beim Wechsel des Schritts nicht verlieren: derselbe Eintrag, sonst der erste Nachbar, sonst «Ganzes Thema als Poster»
     if (at) ([...body.querySelectorAll("[data-key]")].find((n) => n.getAttribute("data-key") === had) ?? [...body.querySelectorAll("[data-act]")].find((n) => n.getAttribute("data-act") === had) ?? body.querySelector(".where-near button, .where-poster"))?.focus({ preventScroll: true });

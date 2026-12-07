@@ -25,7 +25,7 @@ export function regenPart(ctx, cur, lesson, v) {
   const exists = () => allLessons().some((l) => l.id === cur.id);
   const regenBox = h("div", { id: "regen-box" });
   const regenBtn = h("button", { type: "button", "data-act": "regenerate", text: "Neu erzeugen", onclick: () => {
-    if (editing()) return;
+    if (editing() || regenBtn.getAttribute("aria-disabled") === "true") return;
     regenBox.replaceChildren(h("div", { class: "note" }, h("p", { text: "Diese Lektion neu erzeugen? Der bisherige Inhalt und dein Fortschritt darin werden ersetzt." }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "regenerate-confirm", text: "Neu erzeugen", onclick: confirm }),
@@ -36,8 +36,9 @@ export function regenPart(ctx, cur, lesson, v) {
     if (busyOf()) { regenBox.replaceChildren(); say(busyOf() === "image" ? "Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist." : T_RUNNING); regenBtn.focus?.(); return; }
     // Wie bei «Bild hinzufügen»: eine wartende Recherche würde die neue Fassung ohnehin ersetzen.
     if (pendingFor(cur.id)) { regenBox.replaceChildren(); say(waitingText(pendingFor(cur.id))); regenBtn.focus?.(); return; }
-    const mark = { kind: "regenerate" }; regenBtn.disabled = true; busy.set(cur.id, mark); cur.busy = "regenerate";
-    regenBox.replaceChildren(); stop(); say("Die Lektion wird neu erzeugt …");
+    // Gesperrt wird mit aria-disabled, und der Fokus geht vom entfernten Knopf der Rückfrage zurück auf «Neu erzeugen»: mit «disabled» fiele er an den Seitenanfang (Prüfung 8, f-4)
+    const mark = { kind: "regenerate" }; regenBtn.setAttribute("aria-disabled", "true"); busy.set(cur.id, mark); cur.busy = "regenerate";
+    regenBox.replaceChildren(); regenBtn.focus?.(); stop(); say("Die Lektion wird neu erzeugt …");
     try {
       const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: languageOf(lesson), clear: clearMode(), /* Sprache der Lektion, nicht die für neue Lektionen (Prüfung 16) */
         onProgress: (p) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … ${progressNote(p)}`); } });
@@ -68,7 +69,7 @@ export function regenPart(ctx, cur, lesson, v) {
       release(mark); // vor dem Öffnen: die neue Ansicht soll «Neu erzeugen» wieder anbieten
       if (onLesson(cur)) await openLesson(cur.id, { play: true });
       else showNewer(full, "Die neue Fassung ist da. Sie erscheint, sobald du hier fertig bist.");
-    } catch (e) { notice(messageOf(e)); } finally { release(mark); regenBtn.disabled = false; cur.busy = null; if (state.current?.id === cur.id && state.current !== cur) state.current.unlock?.(); }
+    } catch (e) { notice(messageOf(e)); } finally { release(mark); regenBtn.disabled = false; regenBtn.removeAttribute("aria-disabled"); cur.busy = null; if (state.current?.id === cur.id && state.current !== cur) state.current.unlock?.(); }
   }
   return { regenBox, regenBtn };
 }

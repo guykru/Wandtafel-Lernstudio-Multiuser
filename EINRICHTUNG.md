@@ -14,7 +14,7 @@ Du musst nichts von Hand programmieren. Claude erledigt die Schritte, du gibst d
 
 Gib Claude Zugriff auf das Repository (oder lade das ZIP hoch) und schreib:
 
-> Veröffentliche aus diesem Repository ein privates Artifact mit dem Titel «Wandtafel Lernstudio». Die Seite besteht aus `index.html`, `styles.css` und allen Dateien unter `src/`. Verändere keine Datei. Deklariere danach genau die Fähigkeiten aus `EINRICHTUNG.md`, Abschnitt «Fähigkeiten».
+> Veröffentliche aus diesem Repository ein privates Artifact mit dem Titel «Wandtafel Lernstudio». Die Seite besteht aus `index.html`, `styles.css` und allen Dateien unter `src/` und `vendor/` (ohne `vendor/pdfjs` lädt kein PDF). Verändere keine Datei. Deklariere danach genau die Fähigkeiten aus `EINRICHTUNG.md`, Abschnitt «Fähigkeiten».
 
 Notier dir zwei Angaben aus Claudes Antwort:
 
@@ -88,7 +88,7 @@ Wichtig: Der Text des Tasks enthält den slug deiner App. Ein Task mit fremdem s
 ## Schritt 4: Ausprobieren
 
 1. Gib auf der Wandtafel ein Thema ein und klick auf «Lektion erstellen». Beim ersten Mal fragt Claude nach deiner Zustimmung.
-2. Öffne in der Lektion «Mehr» → «Gründlich recherchieren» und danach auf der Wandtafel «Jetzt abarbeiten».
+2. Klick in der Kopfzeile der Lektion auf «Gründlich recherchieren» und danach auf der Wandtafel «Jetzt abarbeiten».
 3. Prüf unter «Einstellungen» → «Daten und Technik» → «Dieses Fenster», was in deinem Fenster verfügbar ist.
 
 ## Als Mac-App installieren
@@ -99,7 +99,7 @@ In Claude Desktop lässt sich das Artifact als eigene App installieren. Im Fenst
 
 Kommt eine neue Fassung ins Repository, schreib Claude:
 
-> Veröffentliche die geänderten Dateien aus dem Repository in meinem Artifact «Wandtafel Lernstudio». Falls sich `task/build-prompt.js` oder `src/generate.js` geändert haben, erzeuge den Task-Text neu mit meinem slug und aktualisiere den geplanten Task.
+> Veröffentliche die geänderten Dateien aus dem Repository (`index.html`, `styles.css`, `src/`, `vendor/`) in meinem Artifact «Wandtafel Lernstudio». Falls sich `task/build-prompt.js` oder `src/generate.js` geändert haben, erzeuge den Task-Text neu mit meinem slug und aktualisiere den geplanten Task.
 
 Deine Lektionen bleiben dabei erhalten. In der App lädt «Einstellungen» → «App aktualisieren» die neue Fassung.
 
