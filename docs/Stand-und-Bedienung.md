@@ -43,7 +43,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 |---|---|
 | Wandtafel | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Wandtafel: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
 | Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Wandtafel (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
-| Karteikarten | Modus Entdecken: durchblättern. Modus Lernen: fällige Karten wiederholen, darunter alle Karten und die schwierigen Karten (die Liste zieht nach jeder Bewertung nach). «Karten bearbeiten» für eigene Karten |
+| Karteikarten | Reiter «Fällig · Alle Karten · Schwierig · Zeig mir, wo» (seit PR 213). Modus Entdecken: durchblättern mit ‹ Umdrehen ›. Modus Lernen: fällige Karten wiederholen mit «Nochmals» (N) und «Gewusst» (G, darunter der nächste Termin); schwierige Karten im eigenen Reiter (zieht nach jeder Bewertung nach). «Karten bearbeiten» und «Neue Karte» in der Fusszeile |
 | Einstellungen | Seit PR 214 (7.12.2026): links die sieben Abschnitte mit Suchfeld, rechts eine Spalte in dieser Reihenfolge: Aussehen (Design als Farbmuster, Textgrösse, Kopfbereich, Sprache, Ruhige Darstellung, Animationen einzeln), Lernen (Modus, Version, Lernhilfen), Neue Lektionen, Stimme und Wiedergabe, Recherche-Task, Quellen der Recherche, Daten und Technik. Zeilen «Name links, Wert rechts», Schalter statt Häkchen, Umschalter für wenige Werte. Auf dem Handy eine Übersicht; ein Tipp öffnet einen Abschnitt, «‹ Einstellungen» führt zurück. Jede Änderung wird sofort gespeichert |
 
 ### Wandtafel: Kopfbereich
@@ -213,7 +213,7 @@ Jede ist unter Einstellungen → «Lernen» einzeln abschaltbar.
 | Erklär es selbst | Lektion, Reiter «Üben» | Du schreibst zwei, drei Sätze; Claude nennt, was stimmt, was fehlt und was nicht stimmt. Ein kurzer Aufruf |
 | Multiple Choice | Lektion, Reiter «Üben» | Auswahlfragen mit vier Antworten und kurzer Begründung. Claude schreibt sie beim ersten Aufklappen einmal, danach kommen sie aus dem Speicher |
 | Gemischte Wiederholung | Wandtafel, Zeile «Heute» | Ab zwei Lektionen mit fälligen Karten: alle fälligen Karten bunt gemischt |
-| Schwierige Karten | Karteikarten | Karten, die mindestens zweimal nicht gewusst wurden, mit Sprung zum passenden Schritt. Die Liste zieht nach jeder Bewertung nach und bleibt dabei aufgeklappt |
+| Schwierige Karten | Karteikarten | Karten, die mindestens zweimal nicht gewusst wurden, mit Sprung zum passenden Schritt. Eigener Reiter «Schwierig» mit Zahl; er zieht nach jeder Bewertung nach und bleibt dabei gewählt |
 
 ### Multiple Choice im Detail
 

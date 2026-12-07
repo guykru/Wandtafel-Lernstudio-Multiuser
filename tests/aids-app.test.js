@@ -25,6 +25,7 @@ const seeded = (settings = { purpose: "learn", autoPlay: false, voice: "off" }) 
 const openL1 = async ($, win) => { await waitFor(() => $('svg.map [data-id="l1"]')); $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await waitFor(() => $('[data-act="play"]') && $("#panel-test")); await tick(30); };
 const toggle = (el, win) => { el.open = true; el.dispatchEvent(new win.Event("toggle")); };
 
+const hardShown = ($) => { const t = $("#tab-cards-hard"); return !!t && !t.hidden; }; // Reiter «Schwierig» sichtbar
 test("Modus Entdecken: keine Lernhilfen – der Reiter heisst immer «Üben», weder Fehlersuche noch «Erklär es selbst»", async () => {
   const { $, win } = await boot({ db: seeded({ purpose: "explore", autoPlay: false, voice: "off" }) });
   await openL1($, win);
@@ -77,14 +78,14 @@ test("Schwierige Karten: Liste in den Karteikarten mit Sprung zum Schritt; im Mo
     db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 0, due: NOW.toISOString(), misses: 3 } } }); return db; };
   const a = await boot({ db: mk({ purpose: "learn", autoPlay: false, voice: "off" }) });
   await openL1(a.$, a.win); a.win.location.hash = "#karten"; await tick(60);
-  assert.match(a.$("#hard-cards summary").textContent, /1 schwierige Karte/);
+  assert.equal(hardShown(a.$), true); assert.equal(a.$("#tab-cards-hard").getAttribute("data-count"), "1"); // Reiter «Schwierig» mit Zahl (seit 7.12.2026 statt Klappe)
   assert.match(a.$("#hard-cards").textContent, /Host Pool\?.*3-mal nicht gewusst/s);
   const b = await boot({ db: mk({ purpose: "learn", autoPlay: false, voice: "off", aidHard: false }) });
   await openL1(b.$, b.win); b.win.location.hash = "#karten"; await tick(60);
-  assert.equal(b.$("#hard-cards"), null);
+  assert.equal(hardShown(b.$), false);
   const c = await boot({ db: mk({ purpose: "explore", autoPlay: false, voice: "off" }) });
   await openL1(c.$, c.win); c.win.location.hash = "#karten"; await tick(60);
-  assert.equal(c.$("#hard-cards"), null);
+  assert.equal(hardShown(c.$), false);
 });
 test("Gemischte Wiederholung: Knopf ab zwei Lektionen mit fälligen Karten; die Sitzung nennt die Lektion und speichert pro Lektion", async () => {
   const db = seeded();
@@ -143,9 +144,9 @@ test("Moduswechsel zu «Entdecken» beendet die gemischte Wiederholung und entfe
   assert.doesNotMatch(a.win.document.querySelector("#view").textContent, /Gemischte Wiederholung/);
   const b = await boot({ db: mk() });
   await openL1(b.$, b.win); b.win.location.hash = "#karten"; await tick(60);
-  assert.ok(b.$("#hard-cards"));
+  assert.equal(hardShown(b.$), true);
   b.$('#purpose [data-purpose="explore"]').click(); await tick(40);
-  assert.equal(b.$("#hard-cards"), null);
+  assert.equal(hardShown(b.$), false);
 });
 
 // ---------- Multiple Choice ----------
@@ -359,17 +360,17 @@ test("Schwierige Karten: die Liste zieht nach, sobald eine Karte beim Wiederhole
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 0, due: NOW.toISOString(), misses: 1 } } });
   const a = await boot({ db });
   await openL1(a.$, a.win); a.win.location.hash = "#karten"; await tick(60);
-  assert.equal(a.$("#hard-cards"), null);
+  assert.equal(hardShown(a.$), false);
   const btn = (t) => [...a.win.document.querySelectorAll("button")].find((b) => b.textContent === t);
   btn("Nochmals").click(); await tick(20);
-  assert.match(a.$("#hard-cards summary").textContent, /1 schwierige Karte/);
+  assert.equal(hardShown(a.$), true); assert.equal(a.$("#tab-cards-hard").getAttribute("data-count"), "1");
 });
-test("Schwierige Karten: eine aufgeklappte Liste bleibt beim Bewerten aufgeklappt", async () => {
+test("Schwierige Karten: eine gewählter Reiter bleibt beim Bewerten gewählt", async () => {
   const db = seeded({ purpose: "learn", autoPlay: false, voice: "off" });
   db.data.set("progress/l1", { lessonId: "l1", seen: [0], lastVisit: NOW.toISOString(), cards: { [cardKey({ front: "Host Pool?" })]: { box: 0, due: NOW.toISOString(), misses: 3 } } });
   const a = await boot({ db });
   await openL1(a.$, a.win); a.win.location.hash = "#karten"; await tick(60);
-  a.$("#hard-cards").open = true;
+  a.$("#tab-cards-hard").click();
   [...a.win.document.querySelectorAll("button")].find((b) => b.textContent === "Nochmals").click(); await tick(20);
-  assert.equal(a.$("#hard-cards").open, true);
+  assert.equal(a.$("#tab-cards-hard").getAttribute("aria-selected"), "true", "der Reiter «Schwierig» bleibt gewählt");
 });

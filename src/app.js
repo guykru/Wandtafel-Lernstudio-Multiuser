@@ -224,7 +224,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       // Die gemischte Wiederholung ist selbst eine Lernhilfe: sie endet mit dem Wechsel zu «Entdecken».
       if (!running || (state.mixed && id !== "learn")) { showCards(); return; }
       if (id === "learn") { doc.getElementById("review-note")?.remove(); return; }
-      doc.getElementById("hard-cards")?.remove(); doc.getElementById("due-all")?.remove(); // Lernhilfen («Heute fällig» auch, Prüfung 12): gehören nicht in den Modus «Entdecken»
+      doc.getElementById("hard-cards")?.dispatchEvent(new doc.defaultView.Event("aids-off")); doc.getElementById("due-all")?.remove(); // Lernhilfen («Heute fällig» auch, Prüfung 12): gehören nicht in den Modus «Entdecken»
       if (!doc.getElementById("review-note")) running.after(h("p", { id: "review-note", class: "meta", role: "status", text: "Der Modus «Entdecken» gilt, sobald diese Wiederholung fertig ist." }));
     }
     else if (here === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }

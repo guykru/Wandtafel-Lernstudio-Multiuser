@@ -1542,6 +1542,71 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .spoken p.now ~ p { opacity: .72; } /* kommende Sätze noch etwas ruhiger */
 @media (width <= 600px) { .tabrow > .tabs, .next-up { width: 100%; } .tabrow > .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); } .tabrow > .tabs [role="tab"] { flex: none; padding: 7px 11px; font-size: 14px; } .next-up { justify-content: space-between; } .spoken p { padding-left: 30px; } .spoken p::before { left: 2px; } }
 
+/* Karteikarten im Stil der Player-Leiste (Mockup, Guy 7.12.2026): Reiter oben rechts, Fortschritts-Striche, Karte mit Etikett und Vorlesen in der Ecke,
+   zwei grosse Bewertungsknöpfe, Bearbeiten in der Fusszeile. Die Knöpfe behalten ihren Namen als Text (Vorleseprogramme, Übersetzung). */
+:root { --k-prev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 5l-7 7 7 7'/%3E%3C/g%3E%3C/svg%3E"); --k-next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E"); --k-flip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 0 1 14-5.3L20 9'/%3E%3Cpath d='M20 4v5h-5'/%3E%3Cpath d='M20 12a8 8 0 0 1-14 5.3L4 15'/%3E%3Cpath d='M4 20v-5h5'/%3E%3C/g%3E%3C/svg%3E"); --k-spk: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9h4l5-4v14l-5-4H4z'/%3E%3Cpath d='M17 9.5a3.5 3.5 0 0 1 0 5M19.5 7a7 7 0 0 1 0 10'/%3E%3C/g%3E%3C/svg%3E"); --k-pen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16z'/%3E%3Cpath d='M13.5 6.5l4 4'/%3E%3C/g%3E%3C/svg%3E"); --k-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/g%3E%3C/svg%3E"); }
+.cards-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 18px; }
+.cards-head .kicker { display: block; margin: 0 0 2px; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 600; color: var(--chalk-dim); }
+.cards-head h2 { margin: 0; } .cards-head .cards-title { display: block; }
+.cards-head > .tabs { margin-bottom: 4px; }
+.cards-frame > .tabpanel:focus-visible { outline-offset: 4px; }
+.card-prog { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--chalk-dim); margin: 0 2px 8px; font-variant-numeric: tabular-nums; }
+.card-prog .count { color: var(--chalk); font-weight: 600; }
+.card-bars { display: flex; gap: 6px; margin-bottom: 18px; overflow: hidden; } .card-bars.fine { gap: 2px; } .card-bars.dense { gap: 0; }
+.card-bars i { flex: 1; min-width: 0; height: 5px; border-radius: 3px; background: var(--board-dark); }
+.card-bars i.seen { background: color-mix(in srgb, var(--chalk-dim) 55%, var(--board-dark)); }
+.card-bars i.ok { background: color-mix(in srgb, var(--accent) 45%, var(--board-dark)); }
+.card-bars i.again { background: var(--warn); }
+.card-bars i.now { background: var(--accent); }
+.flashcard { position: relative; display: flex; flex-direction: column; border: 1.5px solid color-mix(in srgb, var(--chalk) 55%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--chalk) 5%, var(--board)); box-shadow: 0 10px 24px rgba(0, 0, 0, .22); }
+.flashcard .card { border: 0; background: transparent; border-radius: 16px; min-height: 190px; padding: 6px 30px 20px; }
+.flashcard .card:focus-visible { outline-offset: -4px; }
+.card-top { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 8px 10px 0 18px; }
+.card-side { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--chalk-dim); }
+.flashcard.back .card-side { color: var(--accent); }
+.card-say.icon-btn { background: transparent; padding: 0; width: 40px; min-width: 40px; height: 40px; min-height: 40px; border: 0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--chalk); }
+.card-say.icon-btn::before, .card-nav .icon-btn::before, .cards-foot summary::before, .cards-foot .card-add::before, .card-nav .card-flip::before { content: ""; width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.card-say.icon-btn:hover { background: color-mix(in srgb, var(--chalk) 10%, transparent); }
+.card-say { --ico: var(--k-spk); }
+.card-foot { border-top: 1px dashed color-mix(in srgb, var(--chalk) 22%, transparent); padding: 8px 18px 12px; }
+.card-foot[hidden] { display: none; }
+.card-foot .review-answer { margin: 0; border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--chalk) 35%, transparent); border-radius: 0; background: transparent; font: inherit; padding: 6px 2px; }
+.card-foot .review-compare { margin: 0; font-size: 14px; }
+.review-rate, .card-nav { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px 14px; margin-top: 24px; }
+.review-rate button { min-height: 50px; min-width: 200px; border-radius: 14px; font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.review-rate button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+.review-rate [data-act="review-again"] { background: transparent; border: 1.5px solid color-mix(in srgb, var(--warn) 60%, transparent); color: var(--warn); }
+.review-rate [data-act="review-again"]::after, .review-rate [data-act="review-known"]::after { content: attr(aria-keyshortcuts); content: attr(aria-keyshortcuts) / ""; font-size: 11.5px; font-weight: 500; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; line-height: 17px; opacity: .65; }
+.review-rate .review-when { flex-basis: 100%; text-align: center; margin-top: -6px; font-size: 13px; color: var(--chalk-dim); }
+.review-keys { text-align: center; margin-top: 10px; }
+.card-nav .icon-btn { background: transparent; padding: 0; width: 46px; min-width: 46px; height: 46px; min-height: 46px; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 0; }
+.card-nav .icon-btn[aria-disabled="true"] { opacity: .35; cursor: default; }
+.card-nav .card-prev { --ico: var(--k-prev); } .card-nav .card-next { --ico: var(--k-next); }
+.card-nav .card-flip { --ico: var(--k-flip); min-height: 46px; border-radius: 999px; padding: 0 22px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; display: inline-flex; align-items: center; gap: 9px; }
+.cards-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; margin-top: 26px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--chalk) 14%, transparent); }
+.cards-foot #card-edit { border: 0; padding: 0; margin: 0; }
+.cards-foot #card-edit[open] { flex-basis: 100%; order: 2; }
+.cards-foot summary, .cards-foot .card-add { background: transparent; display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 0; border-radius: 9px; color: var(--chalk-dim); font-size: 14.5px; font-weight: 400; cursor: pointer; list-style: none; }
+.cards-foot #card-edit > summary { font-weight: 400; margin: 0; }
+.cards-foot summary::-webkit-details-marker { display: none; }
+.cards-foot summary:hover, .cards-foot .card-add:hover { background: color-mix(in srgb, var(--chalk) 8%, transparent); color: var(--chalk); }
+.cards-foot summary { --ico: var(--k-pen); } .cards-foot .card-add { --ico: var(--k-plus); }
+.cards-foot summary::before, .cards-foot .card-add::before { width: 17px; height: 17px; }
+.review-next:empty { min-height: 0; margin: 0; }
+.review-next:not(:empty) { text-align: center; margin: 0 0 12px; }
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) .flashcard { border: 1px solid color-mix(in srgb, var(--chalk) 16%, transparent); box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, .12)); }
+#hard-cards > .meta:first-child { margin-top: 0; }
+#due-all { border: 1px solid color-mix(in srgb, var(--chalk) 14%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--board-dark) 70%, transparent); padding: 12px 14px; }
+#due-all button.primary { border-radius: 999px; padding: 8px 18px; }
+@media (width <= 600px) {
+  .cards-head { align-items: flex-start; flex-direction: column; }
+  .cards-head > .tabs { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .flashcard .card { padding: 4px 18px 16px; min-height: 170px; }
+  .review-rate button { min-width: 0; flex: 1; }
+  .review-rate [data-act="review-reveal"] { flex-basis: 100%; }
+  .review-keys { display: none; }
+}
+@media (forced-colors: active) { .card-say.icon-btn, .card-nav .icon-btn { font-size: 14px; width: auto; padding: 0 10px; } .card-say.icon-btn::before, .card-nav .icon-btn::before { display: none; } }
 /* Einstellungen im Stil von Werkzeugleiste und Lesespalte (Mockup, Guy 7.12.2026): Abschnitte links mit Suche, Gruppen als ruhige Karten,
    Zeilen «Name links, Wert rechts», Schalter statt Häkchen, Umschalter für wenige Werte, Design als Farbmuster; Handy: Übersicht mit Unterseiten.
    Keine Übergänge (Ruhe). */
