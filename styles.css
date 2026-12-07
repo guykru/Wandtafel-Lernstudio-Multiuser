@@ -721,11 +721,13 @@ svg.board .gone.now { transition: none; }
    feste Mindestbreite, damit der Wechsel der Beschriftung nichts verschiebt. Abstand zwischen Eingabe und «Oder aus:» */
 .maptools .view-tools { display: flex; flex: 1 0 100%; justify-content: flex-end; flex-wrap: nowrap; gap: inherit; align-items: center; }
 .maptools [data-act="list-view"] { min-width: 7.6em; }
-/* In der Liste behalten Suche, Zoom und «Tafel aufräumen» ihren Platz (unsichtbar, nicht erreichbar): so bleibt die Zeile darunter stehen.
-   Die Sortierung der Liste steht am Platz der Suche. */
+/* In der Liste bleibt die Suche (sie hebt passende Zeilen hervor); Zoom und «Tafel aufräumen» behalten unsichtbar und unerreichbar ihren Platz:
+   so bleibt die Zeile darunter stehen. Die Sortierung der Liste steht links in der Zeile der Ansicht-Knöpfe. */
 .maptools.list-on > .keep-space[hidden] { display: inline-block !important; visibility: hidden; }
-.maptools.list-on > .search-wrap[hidden] { display: inline-block !important; visibility: hidden; }
-.maptools .search-wrap > #list-sort { position: absolute; left: 0; top: 50%; transform: translateY(-50%); max-width: 100%; visibility: visible; }
+.maptools .view-tools > #list-sort { margin-right: auto; flex: 0 1 12em; width: 0; min-width: 0; max-width: 14em; }
+.maptools .view-tools > button { flex: 0 0 auto; }
+#lesson-list .dim { opacity: .45; }
+#lesson-list .hit .linklike { color: var(--accent); font-weight: 700; }
 #new-form .sources { margin-top: 14px; }
 /* Abstände der geöffneten Quellenfelder */
 .source-fields { gap: 12px; margin: 14px 0 18px; }

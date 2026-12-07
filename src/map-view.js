@@ -220,9 +220,13 @@ export function createMapView(ctx) {
     const openHit = (id, step) => openLesson(id, { play: false, startAt: step ?? undefined });
     const applySearch = (scroll) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
       const q = search.value.trim().toLowerCase();
-      const nodes = [...svg.querySelectorAll(".node")];
+      // In der Liste: die Zeilen der Lektionen (Titelknopf mit data-id), sonst die Kästen der Karte (Wunsch Guy, 7.12.2026)
+      const rows = [...listBox.querySelectorAll("button.linklike[data-id]")].filter((b) => !b.closest(".topic-ref"));
+      for (const b of rows) { const r = b.closest(".topic-row, tr") ?? b; const hit = listOn && !!q && findAt(b.textContent ?? "", q) >= 0; r.classList.toggle("hit", hit); r.classList.toggle("dim", listOn && !!q && !hit); }
+      const nodes = listOn ? rows : [...svg.querySelectorAll(".node")];
       let hitCount = 0, first = null;
       for (const g of nodes) {
+        if (listOn) { if ((g.closest(".topic-row, tr") ?? g).classList.contains("hit")) { hitCount++; first ??= g; } continue; }
         const hit = !!q && findAt(g.querySelector("title")?.textContent ?? "", q) >= 0; // Wortanfang, wie in den Vorschlägen
         g.classList.toggle("hit", hit); g.classList.toggle("dim", !!q && !hit);
         if (hit) { hitCount++; first ??= g; }
@@ -234,7 +238,7 @@ export function createMapView(ctx) {
       const n = inside.reduce((k, r) => k + r.hits.length, 0);
       searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : n ? (n === 1 ? "1 Treffer im Inhalt" : `${n} Treffer im Inhalt`) : "Kein Treffer") : "";
       if (scroll === true && first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
-      return nodes.filter((g) => g.classList.contains("hit"));
+      return listOn ? nodes.filter((g) => (g.closest(".topic-row, tr") ?? g).classList.contains("hit")) : nodes.filter((g) => g.classList.contains("hit"));
     };
     // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche auf der Karte vor.
     const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit });
@@ -407,7 +411,7 @@ export function createMapView(ctx) {
       listSel.hidden = !listOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
       listBox.hidden = !listOn || lessons.length === 0;
       mapWrap.hidden = listOn;
-      for (const b of mapOnly) b.hidden = listOn; searchBox.hidden = listOn;
+      for (const b of mapOnly) b.hidden = listOn && b !== searchWrap && b !== searchMsg; // die Suche bleibt auch in der Liste (Wunsch Guy, 7.12.2026)
       arrangeBtn.hidden = listOn || !store.ready; arrangeBtn.classList.toggle("keep-space", !!store.ready); // ohne Speicher lässt sich keine Anordnung behalten
       tidyBtn.hidden = lessons.length === 0;
       const openIt = (id) => openLesson(id, { play: true });
@@ -417,6 +421,7 @@ export function createMapView(ctx) {
         due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null }));
       else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt, onDelete: deleteHere }));
       else listBox.replaceChildren();
+      if (listOn && search.value.trim()) applySearch(); // neu gezeichnete Liste: Treffer wieder markieren
       // Sicherung
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);
       const last = Date.parse(state.settings.lastBackup || "");
@@ -435,7 +440,7 @@ export function createMapView(ctx) {
     const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
     mapTools.appendChild(route.button);
     const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); } }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
-    searchWrap.appendChild(listSel); mapTools.appendChild(h("span", { class: "view-tools" }, listBtn, poster.button)); // eigene Zeile, rechtsbündig; Sortierung am Platz der Suche: nichts darüber verschiebt sich beim Umschalten
+    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn, poster.button)); // eigene Zeile, rechtsbündig; Sortierung links davon (nur in der Liste): nichts darüber verschiebt sich beim Umschalten
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
