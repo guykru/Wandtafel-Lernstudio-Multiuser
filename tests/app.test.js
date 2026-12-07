@@ -1862,7 +1862,8 @@ test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Tafel aufräu
   assert.equal($("#map-arrange-box").firstChild, null);
   $("#list-sort").value = "title"; $("#list-sort").dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
   assert.match($("#lesson-list").textContent, /27\.11\.2026/);
-  assert.equal($('[data-act="list-view"]').hasAttribute("aria-pressed"), false);
+  assert.equal($('[data-act="list-view"]').getAttribute("aria-pressed"), "true"); // Umschalter Tafel · Liste · Poster (Werkzeugleiste, 7.12.2026)
+  assert.equal($('[data-act="map-view"]').getAttribute("aria-pressed"), "false");
 });
 test("Sicherung einlesen gilt als Sicherung, wenn die Datei alle Lektionen enthält: die Erinnerung bleibt danach weg", async () => {
   const { $, win, db } = await threeLessons();

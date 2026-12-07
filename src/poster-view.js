@@ -10,13 +10,14 @@ const KEY = "wandtafel.posterTopic", MINI = "wandtafel.whereMini";
 const store = (win, k, v) => { try { if (v === undefined) return win.localStorage.getItem(k); win.localStorage.setItem(k, v); } catch { /* nur Komfort */ } return null; };
 
 // Knopf «Als Poster» und Bereich darunter. create(t): eine Lektion zu einem fehlenden Begriff anlegen (Eingabefeld der Wandtafel).
-export function posterPart(ctx, { create }) {
+export function posterPart(ctx, { create, onToggle = () => {} }) {
   const { h, doc, win, state, allLessons, openLesson, downloads, messageOf } = ctx, tr = (t) => ctx.translator?.text(t) ?? t;
   let scale = 1, topicId = store(win, KEY);
   const box = h("section", { id: "poster", class: "note poster-wrap", "aria-label": "Wissensposter" }); box.hidden = true;
-  const button = h("button", { type: "button", "data-act": "poster", "aria-expanded": "false", text: "Als Poster", onclick: () => (box.hidden ? open() : close()) });
+  const button = h("button", { type: "button", "data-act": "poster", "aria-expanded": "false", text: "Poster", onclick: () => (box.hidden ? open() : close()) });
   const msg = h("p", { class: "meta", role: "status" });
-  const close = () => { box.hidden = true; box.replaceChildren(); button.setAttribute("aria-expanded", "false"); button.focus({ preventScroll: true }); };
+  const closeQuiet = () => { if (box.hidden) return; box.hidden = true; box.replaceChildren(); button.setAttribute("aria-expanded", "false"); onToggle(); };
+  const close = () => { closeQuiet(); button.focus({ preventScroll: true }); };
   const draw = (focusSel = null) => {
     const lessons = allLessons(), topics = posterTopics(lessons, state.edges ?? []);
     if (!topics.length) { box.replaceChildren(h("p", { text: "Noch keine Lektion mit Tafel für ein Poster." }), h("div", { class: "controls" }, h("button", { type: "button", "data-act": "poster-close", text: "Schliessen", onclick: close }))); return; }
@@ -55,11 +56,11 @@ export function posterPart(ctx, { create }) {
     draw(); msg.textContent = "";
     if (at) (box.querySelector(sel) ?? box.querySelector('[data-act="poster-topic"], [data-act="poster-close"]'))?.focus({ preventScroll: true });
   };
-  const open = () => { box.hidden = false; button.setAttribute("aria-expanded", "true"); draw('[data-act="poster-topic"], [data-act="poster-close"]'); };
+  const open = () => { box.hidden = false; button.setAttribute("aria-expanded", "true"); onToggle(); draw('[data-act="poster-topic"], [data-act="poster-close"]'); };
   box.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); close(); } });
   const asked = takePosterRequest(); // aus «Wo bin ich?»: «Ganzes Thema als Poster»
   if (asked) { topicId = asked; win.setTimeout(() => { if (!box.isConnected || !box.hidden) return; open(); box.scrollIntoView?.({ block: "nearest" }); }, 0); }
-  return { button, box, refresh };
+  return { button, box, refresh, closeQuiet, isOpen: () => !box.hidden };
 }
 
 // «Wo bin ich?» (Variante A, Entscheid Guy, 6.12.2026): oben rechts an der Tafel eine kurze Liste statt einer kleinen Rasterkarte.

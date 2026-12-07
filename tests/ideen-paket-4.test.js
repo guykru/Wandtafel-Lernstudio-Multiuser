@@ -335,7 +335,7 @@ test("Prüfung P4: «Wo bin ich?» weicht Kästen oben rechts aus und verschwind
 
 test("Prüfung P4: englische Oberfläche übersetzt Poster, kleine Karte und Spielwiesen-Titel", async () => {
   const app2 = await boot({ more: true, answers: [JSON.stringify({ ...RULES, title: "" })], extraDb: { "settings/main": { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05", uiLanguage: "en" } } });
-  await waitFor(() => app2.doc.documentElement.lang === "en" && app2.$('[data-act="poster"]')?.textContent === "As a poster");
+  await waitFor(() => app2.doc.documentElement.lang === "en" && app2.$('[data-act="list-view"]')?.textContent === "List");
   app2.$('[data-act="poster"]').click();
   await waitFor(() => app2.$("svg.poster .poster-title"));
   await waitFor(() => /Knowledge poster: /.test(app2.$("svg.poster").getAttribute("aria-label")));

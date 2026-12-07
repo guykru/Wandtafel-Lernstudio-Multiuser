@@ -9,7 +9,7 @@ const l2 = lessonOf("l2", "Defender", [[box("a", 0, 1, "Alpha"), box("e", 1, 1, 
 test("P2: «Download as an image» in Englisch: Titel des Bildes ist englisch", async () => {
   const app = await boot({ lessons: [l1, l2], edges: [{ from: "l1", to: "l2" }], settings: { uiLanguage: "en", language: "en" } });
   await waitFor(() => app.$('svg.map [data-id="l2"]'));
-  await waitFor(() => app.$('[data-act="poster"]')?.textContent === "As a poster");
+  await waitFor(() => app.$('[data-act="list-view"]')?.textContent === "List");
   app.$('[data-act="poster"]').click();
   await waitFor(() => app.$("#poster svg title"));
   console.log("auf dem Bildschirm:", app.$("#poster svg text.poster-title").textContent);
