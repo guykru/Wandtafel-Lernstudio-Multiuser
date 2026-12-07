@@ -12,6 +12,7 @@ import { createBroker } from "./lib/broker/index.js";
 import { createGithubDevice } from "./lib/github-device.js";
 import { createHost } from "./lib/host.js";
 import { createTts } from "./lib/tts.js";
+import { azCliToken } from "./lib/azure-token.js";
 import { readFileSync } from "node:fs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,9 +26,14 @@ const assets = createAssets({ root: path.join(DATA, "assets") });
 const secrets = createSecrets({ file: path.join(DATA, "secrets.json") });
 const broker = createBroker({ store, secrets, dataDir: DATA, anthropicBaseUrl: process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com" });
 const github = createGithubDevice({ clientId: process.env.GITHUB_CLIENT_ID });
-// Natural voices (Azure AI Speech): region in platform.json, key in the DPAPI store (scripts/set-speech.js).
+// Natural voices (Azure AI Speech), configured in platform.json: keyless with speechEndpoint (+ azureConfigDir of the Azure CLI
+// profile that holds the role Cognitive Services Speech User), or with speechRegion and a key in the DPAPI store (scripts/set-speech.js).
 const platform = (() => { try { return JSON.parse(readFileSync(path.join(DATA, "platform.json"), "utf8")); } catch { return {}; } })();
-const tts = createTts({ region: process.env.WT_SPEECH_REGION ?? platform.speechRegion, key: async () => process.env.WT_SPEECH_KEY ?? await secrets.get("platform", "speech"), cacheDir: path.join(DATA, "tts-cache") });
+const tts = createTts({
+  endpoint: platform.speechEndpoint, token: platform.speechEndpoint ? azCliToken({ configDir: platform.azureConfigDir }) : null,
+  region: process.env.WT_SPEECH_REGION ?? platform.speechRegion, key: async () => process.env.WT_SPEECH_KEY ?? await secrets.get("platform", "speech"),
+  cacheDir: path.join(DATA, "tts-cache"),
+});
 const host = createHost({ appDir: APP_DIR, publicDir: path.join(here, "public"), store, assets, secrets, broker, github, tts, portalHost: `127.0.0.1:${PORT}`, appHost: `localhost:${APP_PORT}` });
 
 const portal = http.createServer(host.portal);

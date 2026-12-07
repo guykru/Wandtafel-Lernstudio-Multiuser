@@ -35,9 +35,20 @@ flowchart LR
   B --> X[Anthropic / Copilot SDK / Foundry]
 ```
 
-- `public/runtime.js` is injected before the app's scripts and provides `window.claude.use()` with `db`, `sample` (+ `limits`), `assets` and `downloads`. `tts`, `dictation`, `desktop` and `mcp` are not offered yet, so Wandtafel falls back to the browser voice and hides the microphone and the research queue.
+- `public/runtime.js` is injected before the app's scripts and provides `window.claude.use()` with `db`, `sample` (+ `limits`), `assets`, `downloads` and, when Speech is set up, `tts`. `dictation`, `desktop` and `mcp` are not offered yet, so Wandtafel hides the microphone and the research queue.
 - `lib/broker` maps `sample(prompt, { modelTier, images, onText })` to the user's provider and model for that level. Errors become Wandtafel's codes (`not_granted`, `rate_limited`, `image_rejected`, `images_unavailable`, `failed`); a stop for length becomes `truncated: true`.
+- `lib/tts.js` gives every user the same natural female voices, whichever AI provider they use: Azure AI Speech, one MP3 per line (exact line sync), the next line fetched while one plays, cached per user. Defaults: `de-DE-SeraphinaMultilingualNeural` (pronounces English terms in German text) and `en-US-AvaMultilingualNeural`; alternatives Leni (de-CH), Katja, Amala, Emma, Jenny, Sonia. Users choose in the portal; Wandtafel's own four voice styles pick among them.
 - The browser never sees a key or token. Only the broker reads them.
+
+## Speech setup
+
+Keyless (as in the sandbox, where policy sets `disableLocalAuth`): a Speech resource with a custom domain, the role *Cognitive Services Speech User* for the Azure CLI account in `azureConfigDir`, and in `%LOCALAPPDATA%\wandtafel-host\platform.json`:
+
+```json
+{ "speechEndpoint": "https://vdpoc-speech-jnaokjw4.cognitiveservices.azure.com", "azureConfigDir": "C:\\Users\\<you>\\AppData\\Local\\videodemo-poc\\azcfg" }
+```
+
+The server asks that CLI profile for a token (`az account get-access-token`) and renews it before it expires. Where keys are allowed instead: `az cognitiveservices account keys list ... --query key1 -o tsv | node scripts/set-speech.js <region>`.
 
 ## Security in this prototype
 
@@ -64,6 +75,6 @@ The conformance script checks, against the real provider: the credential, a JSON
 
 - Entra sign-in, Key Vault, Cosmos DB and AKS (step 2).
 - Research queue on the job engine, with a search provider (step 3). Needs `mcp` / `fire_trigger` replaced in the fork.
-- Azure AI Speech for `tts` and `dictation`.
+- Azure AI Speech for `dictation` (voice input).
 - Provider-neutral wording in the rest of the fork ("Claude-Wissen", "Claude-Stimme").
 - GitHub App tokens (`ghu_`) expire after 8 hours; refresh is not implemented, use an OAuth App (`gho_`) or a fine-grained token.

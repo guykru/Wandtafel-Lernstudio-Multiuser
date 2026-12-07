@@ -54,6 +54,24 @@ test("Azure Speech: request shape, cache per user, error codes", async (t) => {
   await assert.rejects(createTts({ cacheDir: dir }).synth("u1", { text: "a" }), (e) => e.code === "unavailable");
 });
 
+test("Azure Speech keyless: Entra token on the custom domain, one refresh after 401", async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "wt-tts-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const calls = [], tokens = [];
+  let first = true;
+  const fetchImpl = async (url, o) => { calls.push({ url, auth: o.headers.authorization, key: o.headers["ocp-apim-subscription-key"] }); if (first) { first = false; return new Response("", { status: 401 }); } return new Response(new Uint8Array([9]), { status: 200 }); };
+  const token = async ({ refresh }) => { tokens.push(refresh); return refresh ? "fresh" : "old"; };
+  const tts = createTts({ endpoint: "https://my-speech.cognitiveservices.azure.com/", token, cacheDir: dir, fetchImpl });
+  assert.equal(tts.enabled(), true);
+  await tts.synth("u", { text: "Hallo", language: "de" });
+  assert.deepEqual(tokens, [false, true]);
+  assert.deepEqual(calls.map((c) => [c.url, c.auth, c.key]), [
+    ["https://my-speech.cognitiveservices.azure.com/tts/cognitiveservices/v1", "Bearer old", undefined],
+    ["https://my-speech.cognitiveservices.azure.com/tts/cognitiveservices/v1", "Bearer fresh", undefined],
+  ]);
+  assert.equal(createTts({ endpoint: "https://x", cacheDir: dir }).enabled(), false, "an endpoint without a token source is off");
+});
+
 // Fake speech service for the HTTP and runtime tests: returns the text as "audio".
 const echoTts = (opts = {}) => ({
   calls: [],
