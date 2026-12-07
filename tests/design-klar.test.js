@@ -15,10 +15,10 @@ const lum = (hex) => {
 };
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test("Klar hell: weisse Seite, graue Tafelfläche, Blau als einziger Akzent", () => {
+test("Klar hell: hellgraue Seite, weisse Karte (Aufbau der Kreidetafel, 7.12.2026), Blau als einziger Akzent", () => {
   const t = tokens("paper");
-  assert.equal(t.page, "#FFFFFF");
-  assert.equal(t.board, "#F4F5F7");
+  assert.equal(t.page, "#F5F5F7");
+  assert.equal(t.board, "#FFFFFF");
   assert.equal(t["box-fill"], "#FFFFFF");
   assert.equal(t.accent, "#0B63CE");
 });
@@ -38,11 +38,11 @@ for (const theme of ["paper", "modern"]) {
     assert.ok(contrast(t["accent-ink"], t.accent) >= 4.5, "Schrift auf Akzent");
   });
 }
-test("Klar: Systemschrift, keine Holzrahmen, runde Knöpfe", () => {
+test("Klar: Systemschrift, Karte mit Haarlinie statt Holzrahmen, runde Knöpfe", () => {
   for (const theme of ["paper", "modern"]) assert.match(tokens(theme)["hand-font"], /^-apple-system/);
   const block = css.slice(css.indexOf("/* Design «Klar»"));
   assert.ok(block.length > 100, "eigener Abschnitt «Klar»");
-  assert.match(block, /\.frame \{[^}]*border: 0/);
+  assert.match(block, /:not\(\.focus-mode\) \.app \.frame \{ border: 1px solid var\(--hair\); border-radius: 22px; box-shadow: var\(--shadow\); \}/);
   assert.match(block, /button \{[^}]*border-radius: 999px/);
 });
 test("Kreidetafel bleibt unverändert", () => {
@@ -61,12 +61,40 @@ test("Klar: Zustände der Kartenpunkte (Treffer, gewählt, Aufräumen) kommen na
 test("Klar: Schnellversion gut sichtbar umrandet (chalk-dim wie die Legende)", () => {
   assert.match(klar(), /svg\.map \.node\.quick > rect:not\(\.bar\) \{[^}]*stroke: var\(--chalk-dim\)/);
 });
-test("Klar: klebende Leiste verdeckt weder Sprungmenü der Einstellungen noch fokussierte Elemente", () => {
+test("Klar: Kopfzeile wie die Kreidetafel, ohne Glasleiste und nicht klebend", () => {
   const b = klar();
-  assert.match(b, /\.settings-nav \{[^}]*top: var\(--topbar-h\)/);
-  assert.match(b, /scroll-padding-top: calc\(var\(--topbar-h\)/);
-  assert.match(b, /#settings-form fieldset\.group \{[^}]*scroll-margin-top: calc\(var\(--topbar-h\) \+/);
+  assert.doesNotMatch(b, /\.topbar \{[^}]*(backdrop-filter|position: sticky)/);
+  assert.doesNotMatch(b, /--topbar-h/);
+  assert.doesNotMatch(b, /\.topbar a\[aria-current="page"\] \{[^}]*border-color: transparent/, "aktiver Reiter bleibt umrandet");
 });
 test("Klar: Mini-Tafeln liegen auf der Seite, ihr Halo hat die Seitenfarbe", () => {
   assert.match(klar(), /svg\.board\.mini \{[^}]*--surface: var\(--page\)/);
 });
+// Aufbau der Kreidetafel im Stil Klar (Entscheid Guy, 7.12.2026)
+test("Klar: Tafel ohne eigene graue Insel, Linien der Wandtafel gestrichelt wie bei der Kreide", () => {
+  const b = klar();
+  assert.doesNotMatch(b, /\.boardwrap[^{]*\{[^}]*border-radius: 24px/);
+  assert.doesNotMatch(b, /svg\.map line \{[^}]*stroke-dasharray: none/);
+});
+test("Klar: Karte und Titel schlagen die älteren Regeln für helle Designs, aber nicht das Vollbild", () => {
+  const b = klar();
+  assert.match(b, /\[data-theme\]:not\(\.focus-mode\) \.app \.frame h2|\[data-theme\] \.app \.frame h2 \{ font-size: 28px/);
+  assert.match(b, /@media \(width <= 600px\) \{[^\n]*\.app \.frame h2 \{ font-size: 24px; \}/);
+  assert.match(css, /:root\.focus-mode \.frame \{ border-width: 0; padding: 0; background: none; box-shadow: none; \}/);
+});
+// Schiefertafel und fleXunite im selben Stil (Entscheid Guy, 7.12.2026): eigene Farben, Aufbau und Schrift wie «Klar»
+for (const theme of ["slate", "flexunite"]) {
+  test(`${theme}: Systemschrift, kein Holzrahmen, Haarlinie und Schatten; Farben lesbar (mind. 4,5:1)`, () => {
+    const t = tokens(theme);
+    assert.match(t["hand-font"], /^-apple-system/);
+    assert.equal(t["frame-width"], "0px");
+    assert.ok(t.hair && t.shadow, "Haarlinie und Schatten");
+    assert.match(t["box-fill"], /^#/, "Kästen gefüllt wie bei Klar");
+    for (const bg of ["page", "board", "box-fill", "board-dark"]) {
+      assert.ok(contrast(t.chalk, t[bg]) >= 4.5, `chalk auf ${bg}`);
+      assert.ok(contrast(t["chalk-dim"], t[bg]) >= 4.5, `chalk-dim auf ${bg}`);
+      assert.ok(contrast(t.accent, t[bg]) >= 4.5, `accent auf ${bg}`);
+    }
+    assert.match(klar(), new RegExp(`:root:is\\([^)]*\\[data-theme="${theme}"\\][^)]*\\)\\[data-theme\\]:not\\(\\.focus-mode\\) \\.app \\.frame \\{`));
+  });
+}

@@ -428,11 +428,11 @@ test("Klein: viele gleiche Rahmen – kein Rahmen schrumpft unter 30 px, die Bes
 test("Klar (Entscheid Guy): Eingabefelder und Auswahllisten haben einen feinen Rand in --line", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  const rule = css.split("\n").find((l) => /data-theme="paper"\]\) :is\(input, textarea, select\)/.test(l));
+  const rule = css.split("\n").find((l) => /data-theme="paper"\][^)]*\) :is\(input, textarea, select\)/.test(l));
   assert.ok(rule, "Klar-Regel für Felder fehlt");
   assert.match(rule, /border: 1px solid var\(--line\)/);
   assert.doesNotMatch(rule, /transparent|transition/);
-  assert.match(css, /data-theme="paper"\]\) #new-form > \.row > select \{ border: 1px solid var\(--line\)/, "Auswahl «Länge» in «Neue Lektion»");
+  assert.match(css, /data-theme="paper"\][^)]*\) #new-form > \.row > select \{ border: 1px solid var\(--line\)/, "Auswahl «Länge» in «Neue Lektion»");
 });
 
 // ---------- Nachbefunde des unabhängigen Prüfers ----------

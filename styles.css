@@ -1,18 +1,18 @@
 :root { --board:#2f4636; --board-dark:#273b2d; --wood:#6b4a2b; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --accent-ink:#412402; --line:#888780; --warn:#E07A6A;
   --page:#1d2a21; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(250, 199, 117, 0.14); --accent-mid:rgba(250, 199, 117, 0.32); }
-/* Design «Klar», dunkel (Entscheid Guy, 5.12.2026): fast schwarze Seite, graue Flächen, Systemschrift, ein helles Blau als Akzent */
-:root[data-theme="modern"] { --board:#16181C; --board-dark:#1F2226; --wood:#26292E; --chalk:#F2F3F5; --chalk-dim:#A1A6AE; --accent:#4C9AFF; --accent-ink:#06182F; --line:#4A4F57;
-  --page:#0E0F12; --hand-font:-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; --frame-width:0px; --box-fill:#2A2D33; --box-halo:#2A2D33; --accent-soft:rgba(76, 154, 255, 0.16); --accent-mid:rgba(76, 154, 255, 0.34); --shadow:0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35); --glass:rgba(14, 15, 18, 0.78); }
-/* Schiefertafel: Schiefergrau, Kreideweiss, ein warmes Gelb */
+/* Design «Klar», dunkel (Entscheid Guy, 5.12.2026; Aufbau der Kreidetafel seit 7.12.2026): fast schwarze Seite, dunkle Karte statt Holzrahmen, Systemschrift, ein helles Blau als Akzent */
+:root[data-theme="modern"] { --board:#18191D; --board-dark:#232529; --wood:#26292E; --chalk:#F2F3F5; --chalk-dim:#A1A6AE; --accent:#4C9AFF; --accent-ink:#06182F; --line:#4A4F57;
+  --page:#0E0F12; --hair:rgba(255, 255, 255, 0.08); --hand-font:-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; --frame-width:0px; --box-fill:#202226; --box-halo:#202226; --accent-soft:rgba(76, 154, 255, 0.16); --accent-mid:rgba(76, 154, 255, 0.34); --shadow:0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35); --glass:rgba(14, 15, 18, 0.78); }
+/* Schiefertafel (seit 7.12.2026 im Stil «Klar», Aufbau der Kreidetafel): Schiefergrau, Kreideweiss, ein warmes Gelb */
 :root[data-theme="slate"] { --board:#232B33; --board-dark:#1E242B; --wood:#3A444F; --chalk:#EEF1F4; --chalk-dim:#B4BDC7; --accent:#F2C14E; --accent-ink:#1A1403; --line:#7C8894;
-  --page:#14181D; --hand-font:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --frame-width:1px; --box-fill:#2B343E; --box-halo:#2B343E; --accent-soft:rgba(242, 193, 78, 0.14); --accent-mid:rgba(242, 193, 78, 0.32); }
-/* fleXunite im Kreidetafel-Stil: fast schwarz mit grünem Schein, Kreideschrift, das Grün der Marke als Akzent */
+  --page:#14181D; --hair:rgba(255, 255, 255, 0.08); --hand-font:-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; --frame-width:0px; --box-fill:#2B343E; --box-halo:#2B343E; --accent-soft:rgba(242, 193, 78, 0.14); --accent-mid:rgba(242, 193, 78, 0.32); --shadow:0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35); }
+/* fleXunite (seit 7.12.2026 im Stil «Klar», Aufbau der Kreidetafel): fast schwarz mit grünem Schein, Systemschrift, das Grün der Marke als Akzent */
 :root[data-theme="flexunite"] { --board:#0B1006; --board-dark:#111A0B; --wood:#2A3620; --chalk:#F4F7EF; --chalk-dim:#B7C4AA; --accent:#92D93F; --accent-ink:#0C1A02; --line:#6E7F60;
-  --page:#050704; --hand-font:"Caveat", "Bradley Hand", cursive; --frame-width:10px; --box-fill:none; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); }
-/* Design «Klar», hell (Entscheid Guy, 5.12.2026): weisse Seite, hellgraue Flächen, weisse Kästen mit weichem Schatten, Blau als Akzent */
+  --page:#050704; --hair:rgba(255, 255, 255, 0.09); --hand-font:-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; --frame-width:0px; --box-fill:#131C0C; --box-halo:#131C0C; --accent-soft:rgba(146, 217, 63, 0.14); --accent-mid:rgba(146, 217, 63, 0.32); --shadow:0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.35); }
+/* Design «Klar», hell (Entscheid Guy, 5.12.2026; Aufbau der Kreidetafel seit 7.12.2026): hellgraue Seite, weisse Karte statt Holzrahmen, Blau als Akzent */
 :root:not([data-theme]), :root[data-theme="chalk"], :root[data-theme="slate"] { --warn:#F0A092; } /* Kreide und Schiefer: Warnfarbe heller, mindestens 4.5:1 auf Tafel und Kästen (Prüfung 6) */
-:root[data-theme="paper"] { --board:#F4F5F7; --board-dark:#EDEEF1; --wood:#E3E5E9; --chalk:#16181D; --chalk-dim:#5F636A; --accent:#0B63CE; --accent-ink:#FFFFFF; --line:#C4C7CD; --warn:#B3261E;
-  --page:#FFFFFF; --hand-font:-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; --frame-width:0px; --box-fill:#FFFFFF; --box-halo:#FFFFFF; --accent-soft:rgba(11, 99, 206, 0.10); --accent-mid:rgba(11, 99, 206, 0.26); --shadow:0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.07); --glass:rgba(255, 255, 255, 0.82); color-scheme: light; }
+:root[data-theme="paper"] { --board:#FFFFFF; --board-dark:#F0F0F3; --wood:#E3E5E9; --chalk:#16181D; --chalk-dim:#5F636A; --accent:#0B63CE; --accent-ink:#FFFFFF; --line:#C4C7CD; --warn:#B3261E;
+  --page:#F5F5F7; --hair:rgba(0, 0, 0, 0.08); --hand-font:-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; --frame-width:0px; --box-fill:#FFFFFF; --box-halo:#FFFFFF; --accent-soft:rgba(11, 99, 206, 0.10); --accent-mid:rgba(11, 99, 206, 0.26); --shadow:0 1px 2px rgba(16, 24, 40, 0.06), 0 8px 24px rgba(16, 24, 40, 0.07); --glass:rgba(255, 255, 255, 0.82); color-scheme: light; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--page); color: var(--chalk); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.55; }
@@ -181,21 +181,21 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 .queue li button { padding: 2px 8px; font-size: 13px; margin-left: 4px; }
 #view:focus { outline: none; }
 /* Feinheiten des dunklen Designs: Schriftgrössen für die serifenlose Schrift, weniger Zierde */
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .topbar h1 { font-size: 22px; font-weight: 600; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .frame { border-radius: 12px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .frame h2 { font-size: 22px; font-weight: 600; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) h3.hand { font-size: 17px; font-weight: 600; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.lbl { font-size: calc(19px * var(--fit, 1)); font-weight: 500; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.lbl.small { font-size: calc(15px * var(--fit, 1)); }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub { font-size: calc(14px * var(--fit, 1)); }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board .stroke { stroke-width: 1.8; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.map .node text { font-size: 15px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .chip { font-size: 15px; padding: 3px 14px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .card { font-size: 22px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .quiz-task { font-size: 20px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .spotinfo .label, :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .note .hand, :root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .win .bar { font-size: 17px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .empty .hand { font-size: 24px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .badge.researched { background: var(--accent); color: var(--accent-ink); }
+:root[data-theme]:not([data-theme="chalk"]) .topbar h1 { font-size: 22px; font-weight: 600; }
+:root[data-theme]:not([data-theme="chalk"]) .frame { border-radius: 12px; }
+:root[data-theme]:not([data-theme="chalk"]) .frame h2 { font-size: 22px; font-weight: 600; }
+:root[data-theme]:not([data-theme="chalk"]) h3.hand { font-size: 17px; font-weight: 600; }
+:root[data-theme]:not([data-theme="chalk"]) svg.board text.lbl { font-size: calc(19px * var(--fit, 1)); font-weight: 500; }
+:root[data-theme]:not([data-theme="chalk"]) svg.board text.lbl.small { font-size: calc(15px * var(--fit, 1)); }
+:root[data-theme]:not([data-theme="chalk"]) svg.board text.sub { font-size: calc(14px * var(--fit, 1)); }
+:root[data-theme]:not([data-theme="chalk"]) svg.board .stroke { stroke-width: 1.8; }
+:root[data-theme]:not([data-theme="chalk"]) svg.map .node text { font-size: 15px; }
+:root[data-theme]:not([data-theme="chalk"]) .chip { font-size: 15px; padding: 3px 14px; }
+:root[data-theme]:not([data-theme="chalk"]) .card { font-size: 22px; }
+:root[data-theme]:not([data-theme="chalk"]) .quiz-task { font-size: 20px; }
+:root[data-theme]:not([data-theme="chalk"]) .spotinfo .label, :root[data-theme]:not([data-theme="chalk"]) .note .hand, :root[data-theme]:not([data-theme="chalk"]) .win .bar { font-size: 17px; }
+:root[data-theme]:not([data-theme="chalk"]) .empty .hand { font-size: 24px; }
+:root[data-theme]:not([data-theme="chalk"]) .badge.researched { background: var(--accent); color: var(--accent-ink); }
 
 /* Schrittübersicht */
 .steps { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0; }
@@ -596,7 +596,7 @@ svg.board .swap-in { animation: swap-in .6s ease-out; } @keyframes swap-in { fro
 :root[data-text="large"] .spoken, :root[data-text="large"] .tabpanel, :root[data-text="large"] #glossary, :root[data-text="large"] .glossary, :root[data-text="large"] .intro { font-size: 1.15rem; }
 :root[data-text="xlarge"] .spoken, :root[data-text="xlarge"] .tabpanel, :root[data-text="xlarge"] #glossary, :root[data-text="xlarge"] .glossary, :root[data-text="xlarge"] .intro { font-size: 1.3rem; }
 :root[data-text="large"] .card { font-size: 34px; } :root[data-text="xlarge"] .card { font-size: 38px; }
-:root[data-text="large"][data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .card { font-size: 25px; } :root[data-text="xlarge"][data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) .card { font-size: 29px; }
+:root[data-text="large"][data-theme]:not([data-theme="chalk"]) .card { font-size: 25px; } :root[data-text="xlarge"][data-theme]:not([data-theme="chalk"]) .card { font-size: 29px; }
 :root[data-text="large"][data-theme="flexunite"] .spoken p.now { font-size: 1.85rem; } :root[data-text="xlarge"][data-theme="flexunite"] .spoken p.now { font-size: 2.1rem; }
 /* Schnellsuche */
 #quick-open { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); display: grid; justify-items: center; align-content: start; padding: 12vh 16px 16px; }
@@ -935,8 +935,8 @@ svg.board .gone.now { transition: none; }
 /* Unterzeile enger gesetzt, wenn sie sonst nicht in den Kasten passt */
 svg.board text.sub.tight { font-size: calc(15px * var(--fit, 1)); }
 svg.board text.sub.tiny { font-size: calc(14px * var(--fit, 1)); }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tiny { font-size: 11px; }
-:root[data-theme]:not([data-theme="chalk"]):not([data-theme="flexunite"]) svg.board text.sub.tight { font-size: 12px; }
+:root[data-theme]:not([data-theme="chalk"]) svg.board text.sub.tiny { font-size: 11px; }
+:root[data-theme]:not([data-theme="chalk"]) svg.board text.sub.tight { font-size: 12px; }
 
 /* ---------- Erzählmodus (30.11.2026): Verknüpfung Text ↔ Tafel, Notiz, Bewegung (src/narrate.js, src/narrate-board.js) ---------- */
 /* Farbtöne: Kontrast ≥ 4.5:1 auf allen Designs (geprüft in tests/narrate.test.js) */
@@ -1245,56 +1245,48 @@ details.unchecked-list [data-act="unchecked-go"] { text-align: left; white-space
 /* Design «Klar» (Entscheid Guy, 5.12.2026, Mockup https://claude.ai/artifact/KmMxwFKQx8Cy2NqBcDhMEd): ersetzt «Hell» (paper) und «Dunkel» (modern).
    Viel Weissraum, Systemschrift, Flächen statt Rahmen, runde Knöpfe, weiche Schatten. Keine Übergänge: «Ruhige Darstellung» bleibt ohne Bewegung.
    Grundregeln mit :where() (niedrige Spezifität), damit eigene Regeln einzelner Bausteine weiter gelten. */
-:where(:root[data-theme="modern"], :root[data-theme="paper"]) body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-:where(:root[data-theme="modern"], :root[data-theme="paper"]) button { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; }
-:where(:root[data-theme="modern"], :root[data-theme="paper"]) button:hover { border-color: transparent; background: color-mix(in srgb, var(--chalk) 10%, var(--board-dark)); }
-:is(:root[data-theme="modern"], :root[data-theme="paper"]) label.filebtn { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; } /* Dateiknopf wie die Knöpfe im Design «Klar» */
-:is(:root[data-theme="modern"], :root[data-theme="paper"]) label.filebtn:hover { background: color-mix(in srgb, var(--chalk) 10%, var(--board-dark)); }
-:is(:root[data-theme="modern"], :root[data-theme="paper"]) .settings-nav button:hover { color: var(--chalk); } /* Akzent auf der dunkleren Fläche beim Überfahren: Kontrast 4,0 bis 4,2 (Prüfung 7); der Rand bleibt Akzent */
-:where(:root[data-theme="modern"], :root[data-theme="paper"]) button.primary { background: var(--accent); color: var(--accent-ink); }
-:where(:root[data-theme="modern"], :root[data-theme="paper"]) button.primary:hover { background: color-mix(in srgb, var(--chalk) 12%, var(--accent)); }
-:where(:root[data-theme="modern"], :root[data-theme="paper"]) :is(input, textarea, select) { border: 1px solid var(--line); border-radius: 12px; /* feiner Rand: Felder heben sich von ihrer Fläche ab (Entscheid Guy, 5.12.2026) */ }
-:root:is([data-theme="modern"], [data-theme="paper"]) #new-form > .row > select { border: 1px solid var(--line); border-radius: 10px; min-height: 36px; } /* auch die Länge in der Eingabezeile hebt sich ab */
-:root:is([data-theme="modern"], [data-theme="paper"]) .topbar { margin: -16px -16px 20px; padding: 6px 16px; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid color-mix(in srgb, var(--chalk) 10%, transparent); }
-@media (min-width: 700px) {
-  :root:is([data-theme="modern"], [data-theme="paper"]) { --topbar-h: 56px; scroll-padding-top: calc(var(--topbar-h) + 8px); }
-  :root:is([data-theme="modern"], [data-theme="paper"]) .topbar { position: sticky; top: 0; z-index: 6; }
-  :root:is([data-theme="modern"], [data-theme="paper"]) .settings-nav { top: var(--topbar-h); }
-  :root:is([data-theme="modern"], [data-theme="paper"]) #settings-form fieldset.group { scroll-margin-top: calc(var(--topbar-h) + 64px); }
-} /* auf dem Telefon nicht klebend: die Leiste ist dort mehrzeilig */
-:root:is([data-theme="modern"], [data-theme="paper"]) .topbar h1.hand { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .topbar a { color: var(--chalk-dim); border-color: transparent; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .topbar a[aria-current="page"] { color: var(--chalk); border-color: transparent; font-weight: 600; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .frame { background: var(--page); border: 0; border-radius: 0; padding: 8px 0; }
-:root:is([data-theme="modern"], [data-theme="paper"])[data-theme] .app .frame h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .frame > .playbar, :root:is([data-theme="modern"], [data-theme="paper"]) .settings-nav { background: var(--page); }
-:root:is([data-theme="modern"], [data-theme="paper"]) .boardwrap, :root:is([data-theme="modern"], [data-theme="paper"]) svg.map { background: var(--board); border-radius: 24px; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .boardwrap { padding: 12px; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .tabs { display: inline-flex; max-width: 100%; padding: 4px; border: 0; border-radius: 14px; background: var(--board-dark); }
-:root:is([data-theme="modern"], [data-theme="paper"]) .tabs [role="tab"] { border: 0; border-radius: 10px; background: transparent; color: var(--chalk-dim); }
-:root:is([data-theme="modern"], [data-theme="paper"]) .tabs [role="tab"][aria-selected="true"] { background: var(--box-fill); color: var(--chalk); box-shadow: var(--shadow); }
-:root:is([data-theme="modern"], [data-theme="paper"]) .moremenu > summary { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .moremenu[open] > summary { border-color: transparent; background: var(--accent-soft); }
-:root:is([data-theme="modern"], [data-theme="paper"]).focus-mode svg.board:not(.mini) { --surface: var(--board); }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.board .el-box rect.stroke { rx: 14px; filter: drop-shadow(0 4px 10px color-mix(in srgb, #000 10%, transparent)); }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map line { stroke: var(--line); stroke-dasharray: none; }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map .node > rect:not(.bar) { rx: 14px; fill: var(--box-fill); stroke: color-mix(in srgb, var(--chalk) 14%, transparent); stroke-width: 1; filter: drop-shadow(0 4px 10px color-mix(in srgb, #000 10%, transparent)); }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map .node.quick > rect:not(.bar) { stroke-dasharray: 5 4; stroke: var(--chalk-dim); stroke-width: 1.5; }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map .node.researched > rect:not(.bar) { stroke: var(--accent); stroke-width: 2; fill: var(--box-fill); }
-:root:is([data-theme="modern"], [data-theme="paper"])[data-theme] svg.map .node text { font-size: 15px; font-weight: 600; }
-:root:is([data-theme="modern"], [data-theme="paper"])[data-theme] svg.map .node .old-mark text { font-weight: 400; }
+:where(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+:where(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) button { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; }
+:where(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) button:hover { border-color: transparent; background: color-mix(in srgb, var(--chalk) 10%, var(--board-dark)); }
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) label.filebtn { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; } /* Dateiknopf wie die Knöpfe im Design «Klar» */
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) label.filebtn:hover { background: color-mix(in srgb, var(--chalk) 10%, var(--board-dark)); }
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) .settings-nav button:hover { color: var(--chalk); } /* Akzent auf der dunkleren Fläche beim Überfahren: Kontrast 4,0 bis 4,2 (Prüfung 7); der Rand bleibt Akzent */
+:where(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) button.primary { background: var(--accent); color: var(--accent-ink); }
+:where(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) button.primary:hover { background: color-mix(in srgb, var(--chalk) 12%, var(--accent)); }
+:where(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) :is(input, textarea, select) { border: 1px solid var(--line); border-radius: 12px; /* feiner Rand: Felder heben sich von ihrer Fläche ab (Entscheid Guy, 5.12.2026) */ }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) #new-form > .row > select { border: 1px solid var(--line); border-radius: 10px; min-height: 36px; } /* auch die Länge in der Eingabezeile hebt sich ab */
+/* Aufbau wie die Kreidetafel (Entscheid Guy, 7.12.2026): Kopfzeile ohne Glasleiste, aktiver Reiter umrandet, alles in einer Karte statt im Holzrahmen */
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .topbar h1.hand { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .topbar a { border-radius: 999px; padding: 4px 12px; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .topbar a[aria-current="page"] { font-weight: 500; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme]:not(.focus-mode) .app .frame { border: 1px solid var(--hair); border-radius: 22px; box-shadow: var(--shadow); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] .app .frame h2 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .frame > .playbar { border-top-color: var(--hair); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .tabs { display: inline-flex; max-width: 100%; padding: 4px; border: 0; border-radius: 14px; background: var(--board-dark); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .tabs [role="tab"] { border: 0; border-radius: 10px; background: transparent; color: var(--chalk-dim); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .tabs [role="tab"][aria-selected="true"] { background: var(--box-fill); color: var(--chalk); box-shadow: var(--shadow); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .moremenu > summary { border-color: transparent; background: var(--board-dark); border-radius: 999px; padding: 7px 16px; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .moremenu[open] > summary { border-color: transparent; background: var(--accent-soft); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]).focus-mode svg.board:not(.mini) { --surface: var(--board); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.board .el-box rect.stroke { rx: 14px; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map line { stroke: var(--line); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node > rect:not(.bar) { rx: 14px; fill: var(--box-fill); stroke: var(--line); stroke-width: 1.2; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.quick > rect:not(.bar) { stroke-dasharray: 5 4; stroke: var(--chalk-dim); stroke-width: 1.5; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.researched > rect:not(.bar) { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] svg.map .node text { font-size: 15px; font-weight: 600; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] svg.map .node .old-mark text { font-weight: 400; }
 /* Zustände nach der Grundregel wiederholen (sonst gewinnt sie: Nachbefund der Prüfung) */
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map .node.hit > rect:not(.bar) { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map .node.picked > rect:not(.bar) { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map.tidy .node > rect:not(.bar) { stroke: var(--warn); stroke-dasharray: 6 3; }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map.tidy .node:not(.picked) > rect:not(.bar) { stroke: var(--chalk-dim); stroke-dasharray: none; }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.map.tidy .node.picked > rect:not(.bar) { stroke: var(--warn); stroke-width: 4; stroke-dasharray: 10 4; fill: color-mix(in srgb, var(--warn) 14%, var(--box-fill)); }
-:root:is([data-theme="modern"], [data-theme="paper"]) svg.board.mini { --surface: var(--page); }
-:root:is([data-theme="modern"], [data-theme="paper"]) .boardwrap svg.board.mini { --surface: var(--board); }
-:root:is([data-theme="modern"], [data-theme="paper"]) #paths, :root:is([data-theme="modern"], [data-theme="paper"]) section.week, :root:is([data-theme="modern"], [data-theme="paper"]) .low-box, :root:is([data-theme="modern"], [data-theme="paper"]) .tip-card { border: 0; border-radius: 20px; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .topbar .logo { width: 28px; height: 28px; }
-:root:is([data-theme="modern"], [data-theme="paper"]) .topbar .logo rect { fill: var(--chalk); }
-:root:is([data-theme="modern"], [data-theme="paper"]) .topbar .logo polyline { stroke: var(--page); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.hit > rect:not(.bar) { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map .node.picked > rect:not(.bar) { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map.tidy .node > rect:not(.bar) { stroke: var(--warn); stroke-dasharray: 6 3; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map.tidy .node:not(.picked) > rect:not(.bar) { stroke: var(--chalk-dim); stroke-dasharray: none; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.map.tidy .node.picked > rect:not(.bar) { stroke: var(--warn); stroke-width: 4; stroke-dasharray: 10 4; fill: color-mix(in srgb, var(--warn) 14%, var(--box-fill)); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) svg.board.mini { --surface: var(--page); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .boardwrap svg.board.mini { --surface: var(--board); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) #paths, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) section.week, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .low-box, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .tip-card { border: 1px solid var(--hair); border-radius: 20px; background: var(--board); box-shadow: var(--shadow); }
+@media (width <= 600px) { :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme] .app .frame h2 { font-size: 24px; } :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"])[data-theme]:not(.focus-mode) .app .frame { border-radius: 18px; } }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .topbar .logo rect { fill: var(--chalk); }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .topbar .logo polyline { stroke: var(--page); }
 /* Denkfehler (Idee 6, 6.12.2026): das falsche Bild in der Warnfarbe; im Inhalt ein kleines Abzeichen */
 svg.board .el.wrong:not(.lit) .stroke { stroke: var(--warn) !important; stroke-dasharray: none; } /* die Hervorhebung beim Vorlesen bleibt sichtbar */
 svg.board .el.el-arrow.wrong .stroke { fill: none !important; }
@@ -1518,8 +1510,8 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .compact-head .maptools #map-search-msg { flex: 1 0 100%; line-height: 20px; min-height: 20px; margin: 0; }
   .compact-head .suggest { min-width: 0; } /* so breit wie das Feld: es steht je nach Breite links oder rechts, die Liste bleibt im Fenster */ /* eigene Zeile, auch leer: die Trefferzahl verschiebt die Knöpfe darunter nicht */
 }
-:is(:root[data-theme="modern"], :root[data-theme="paper"]) :is(button.topic-toggle, .where-poster):hover { background: none; } /* Akzentschrift auf dunklerer Fläche: Kontrast unter 4,5 */
-:is(:root[data-theme="modern"], :root[data-theme="paper"]) :is(.menu-tiles > button, .menu-tiles > a, .menu-claude > button):hover { color: var(--chalk); } /* der Rand bzw. die Fläche bleibt Akzent */
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) :is(button.topic-toggle, .where-poster):hover { background: none; } /* Akzentschrift auf dunklerer Fläche: Kontrast unter 4,5 */
+:is(:root[data-theme="modern"], :root[data-theme="paper"], :root[data-theme="slate"], :root[data-theme="flexunite"]) :is(.menu-tiles > button, .menu-tiles > a, .menu-claude > button):hover { color: var(--chalk); } /* der Rand bzw. die Fläche bleibt Akzent */
 @media (pointer: coarse) {
   button.topic-toggle { flex-basis: 44px; width: 44px; min-height: 44px; }
   .row-delete { width: 44px; min-height: 44px; }

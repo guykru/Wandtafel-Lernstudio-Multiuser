@@ -26,7 +26,7 @@ test("P7 «Sicherung einlesen»: bei Touch 44 px hoch wie der Knopf daneben", ()
 });
 
 test("P7 Einstellungen: Abschnitts-Knöpfe behalten beim Überfahren in «Klar» die Textfarbe (Kontrast)", () => {
-  assert.match(css, /:is\(:root\[data-theme="modern"\], :root\[data-theme="paper"\]\) \.settings-nav button:hover \{ color: var\(--chalk\); \}/);
+  assert.match(css, /:is\(:root\[data-theme="modern"\], :root\[data-theme="paper"\][^)]*\) \.settings-nav button:hover \{ color: var\(--chalk\); \}/);
 });
 
 test("P7 Zielgrössen: Poster-Link und Aufklapp-Zeilen mindestens 24 px, bei Touch 44 px", () => {
