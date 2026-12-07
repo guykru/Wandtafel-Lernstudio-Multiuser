@@ -1,6 +1,6 @@
 // Tastenkürzel in der Lektion: welche Taste welche Aktion meint, und die Liste dazu.
-// In Feldern, Reitern, Menüs und der Schnellsuche gehören die Tasten dem Element; auf Knöpfen und Links gilt alles ausser der Leertaste.
-const OWN = "input, textarea, select, [contenteditable], #edit-box, [role=tab], [role=option], .moremenu, #quick-open, svg.board";
+// In Feldern, Reitern, offenen Menüs und der Schnellsuche gehören die Tasten dem Element; auf Knöpfen und Links gilt alles ausser der Leertaste.
+const OWN = "input, textarea, select, [contenteditable], #edit-box, [role=tab], [role=option], .moremenu[open], #quick-open, svg.board";
 const PRESS = "button, a, summary";
 
 // Liefert "toggle" | "next" | "prev" | "replay" | "focus" | "mute" | "mark" | "help" | "step:<n>" oder null.

@@ -147,7 +147,7 @@ test("Schmal: der Schrittzähler bleibt sichtbar, solange «Inhalt» zu ist (W7)
   a.$('[data-act="toc"]').click(); await tick();
   assert.equal(root.classList.contains("toc-closed"), false);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
-  assert.match(css, /:root:not\(\.focus-mode\):not\(\.toc-closed\) \.frame > \.playbar > \.count \{ position: absolute/);
+  assert.match(css, /:root:not\(\.focus-mode\):not\(\.toc-closed\) \.frame > \.playbar \.pb-status > \.count \{ position: absolute/);
 });
 function unit(opts) {
   const raw = sampleLesson(); raw.steps[0].demo = { type: "toggle", prompt: "p", switches: [{ id: "s", label: "L", on: false }], outcomes: [], fallback: "f" };
