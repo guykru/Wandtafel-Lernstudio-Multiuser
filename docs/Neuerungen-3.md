@@ -2,7 +2,7 @@
 
 Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
-## Player-Leiste bleibt auf der Tafel (7.12.2026, PR NN)
+## Player-Leiste bleibt auf der Tafel (7.12.2026, PR 212)
 
 Rückmeldung Guy: Bei langen Schrittnamen ragten Regler, «Satz n / N» und die Schritt-Striche rechts über den Rahmen. Ursache: `1fr` heisst `minmax(auto, 1fr)`; die Namen (`nowrap`) machten die Spalte so breit wie alle Namen zusammen. Jetzt `minmax(0, 1fr)` in der Leiste und im Regler-Block, `min-width: 0` an den Strichen, Regler ohne Browser-Rand. Im Browser nachgemessen: 5 Designs × 1280/1024/820/390 px, kein Überstand. Test in `tests/player-leiste.test.js`.
 
