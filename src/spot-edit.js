@@ -14,7 +14,7 @@ export function spotEditing(ctx, { lesson, player, updatePlay, editBox, imageEl,
     const save = h("button", { type: "button", class: "primary", "data-act": "spots-save", text: "Speichern", onclick: async () => {
       try { await saveEdited(lesson.steps.map((st, k) => (k === i ? { ...st, image: ed.getImage() } : st)), i); } catch (e) { say(messageOf(e)); }
     } });
-    const cancel = h("button", { type: "button", text: "Abbrechen", onclick: () => { player.show(i); (view.querySelector('[data-act="edit-spots"]') ?? playBtn)?.focus?.(); } }); // Fokus zurück auf «Markierungen bearbeiten» (Prüfung 14)
+    const cancel = h("button", { type: "button", text: "Abbrechen", onclick: () => { player.show(i); const t = view.querySelector('[data-act="edit-spots"]'); (t?.closest("details:not([open])")?.querySelector("summary") ?? t ?? playBtn)?.focus?.(); } }); // Fokus zurück auf «Markierungen bearbeiten» (Prüfung 14); der Knopf liegt im Menü ⋯: dann aufs Menü
     const del = h("button", { type: "button", "data-act": "step-delete", text: "Bildschritt löschen", onclick: () => {
       if (lesson.steps.length <= 1) { say("Der letzte Schritt lässt sich nicht löschen. Lösch stattdessen die Lektion."); return; }
       const yes = h("button", { type: "button", "data-act": "step-delete-confirm", text: "Endgültig löschen", onclick: async () => {

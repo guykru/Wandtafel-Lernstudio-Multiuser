@@ -546,7 +546,8 @@ test("P14-C2: «Abbrechen» im Markierungseditor und in der Rückfrage zum Lösc
   assert.equal(doc.activeElement?.getAttribute("data-act"), "step-delete");
   const cancel = [...doc.querySelectorAll("button")].find((b) => b.textContent === "Abbrechen");
   cancel.focus(); cancel.click(); await tick();
-  assert.equal(doc.activeElement?.getAttribute("data-act"), "edit-spots");
+  // «Markierungen bearbeiten» liegt im zugeklappten Menü ⋯ (Player-Leiste): dort lässt sich im Browser nichts fokussieren, darum das Menü selbst
+  assert.equal(doc.activeElement, $("#lesson-more > summary"));
 });
 test("auf einem Tafelschritt gibt es kein «Markierungen bearbeiten»", async () => {
   const { $, win } = await boot({ caps: { db: seeded(), assets: fakeAssets() } });

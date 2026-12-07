@@ -7,6 +7,7 @@ import { sampleLesson, waitFor } from "./helpers.js";
 import { startApp } from "../src/app.js";
 import { makeDom } from "./dom.js";
 import { placeForWidth } from "../src/player-bar.js";
+import { lessonAction } from "../src/keys.js";
 
 const NOW = new Date("2026-11-28T11:00:00Z");
 const tick = (ms = 15) => new Promise((r) => setTimeout(r, ms));
@@ -92,4 +93,30 @@ test("Player-Leiste: CSS zeigt Symbole statt Text und hält den Namen für Vorle
   assert.match(css, /\.playbar\.player \.ico \{[^}]*font-size: 0/);
   assert.match(css, /\.playbar\.player \[data-act="play"\]\[data-state="pause"\]::before/);
   assert.doesNotMatch(css.slice(css.indexOf("/* Player-Leiste der Lektion")), /transition|animation/, "Ruhe: keine Bewegung in der Player-Leiste");
+});
+
+test("placeForWidth: wandert der fokussierte Knopf ins zugeklappte Menü, bekommt das Menü den Fokus", () => {
+  const win = makeDom('<!DOCTYPE html><body><div id="r"><button id="a"></button><span class="pb-sep"></span><details><summary>Mehr</summary><div id="m"></div></details></div></body>');
+  const doc = win.document; win.matchMedia = () => ({ matches: true });
+  const a = doc.getElementById("a");
+  a.focus(); placeForWidth({ win, doc, right: doc.getElementById("r"), menuBox: doc.getElementById("m"), buttons: [a] })();
+  assert.equal(a.parentNode.id, "m"); assert.equal(doc.activeElement, doc.querySelector("summary"));
+});
+
+test("Tasten: nach einer Aktion im Menü ⋯ (Fokus auf dem zugeklappten Menü) wirken ←, →, R wieder; im offenen Menü nicht", () => {
+  const win = makeDom('<!DOCTYPE html><body><details class="moremenu"><summary>Mehr</summary><div><button>x</button></div></details></body>');
+  const doc = win.document, d = doc.querySelector("details"), s = doc.querySelector("summary");
+  const ev = (key, target) => ({ key, target, repeat: false, shiftKey: false });
+  assert.equal(lessonAction(ev("ArrowRight", s)), "next");
+  assert.equal(lessonAction(ev("r", s)), "replay");
+  assert.equal(lessonAction(ev(" ", s)), null, "Leertaste gehört dem Menü");
+  d.open = true;
+  assert.equal(lessonAction(ev("ArrowRight", doc.querySelector("details button"))), null);
+});
+
+test("Player-Leiste: Tooltip des Play-Knopfs bleibt deutsch gesetzt (die Übersetzung macht der Beobachter)", () => {
+  const src = readFileSync(new URL("../src/lesson-view.js", import.meta.url), "utf8");
+  assert.match(src, /playBtn\.title = on \? "Pause \(Leertaste\)" : "Wiedergabe \(Leertaste\)"/);
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /100vh - 225px/); assert.match(css, /\.undo-stack \{ bottom: 165px; \}/);
 });

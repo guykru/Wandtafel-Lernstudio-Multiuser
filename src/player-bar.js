@@ -29,7 +29,7 @@ export function placeForWidth({ win, doc, right, menuBox, buttons }) {
       const into = small ? menuBox : right; if (b.parentNode === into) continue;
       const had = doc.activeElement === b;
       if (small) menuBox.appendChild(b); else right.insertBefore(b, sep ?? null);
-      if (had) b.focus({ preventScroll: true });
+      if (had) (small && b.closest("details:not([open])")?.querySelector("summary") || b).focus({ preventScroll: true }); // im zugeklappten Menü lässt sich nichts fokussieren: dann das Menü selbst
     }
   };
 }

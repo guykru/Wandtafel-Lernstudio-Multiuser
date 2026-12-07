@@ -211,7 +211,7 @@ svg.board.quiz [role="button"]:hover .stroke, svg.board.quiz [role="button"]:foc
 :root.focus-mode #narration-hint, :root.focus-mode #translate-hint, :root.focus-mode .frame > .voice-hint { display: none; } /* Hinweise nicht im Vollbild (Prüfung 12): die Breitenformel rechnet nur mit Tafel und Bedienung */
 :root.focus-mode .app { max-width: none; padding: 8px 16px; }
 :root.focus-mode .frame { border-width: 0; padding: 0; background: none; box-shadow: none; }
-:root.focus-mode .boardwrap > svg.board { display: block; width: min(100%, calc((100vh - 190px) * 960 / 520)); margin-inline: auto; } /* Breite statt max-height: so deckt sich die Zeichnung mit dem Element (wichtig für den Zoom-Mittelpunkt) */
+:root.focus-mode .boardwrap > svg.board { display: block; width: min(100%, calc((100vh - 225px) * 960 / 520)); margin-inline: auto; } /* Breite statt max-height: so deckt sich die Zeichnung mit dem Element (wichtig für den Zoom-Mittelpunkt) */
 
 /* Spul-Balken */
 .seekbar { display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; }
@@ -642,7 +642,7 @@ section.week .chips { margin: 12px 0 0; align-items: center; } section.week > p.
 @media (max-width: 760px) { #paths .path { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; } #paths .path .path-bar { grid-column: 1 / -1; grid-row: 2; } #paths .path-next, #paths .path-done { grid-column: 1 / -1; justify-self: start; } #tips .tips, .low-box .tips { grid-template-columns: minmax(0, 1fr); } .week-top h3 { flex-basis: 100%; } }
 @media print { #paths, section.week, #tips { display: none; } }
 :root.focus-mode #intro { display: none; }
-:root:has(.playbar) .undo-stack { bottom: 132px; }
+:root:has(.playbar) .undo-stack { bottom: 165px; } /* über der Player-Leiste */
 /* Vorschläge unter dem Suchfeld der Landkarte */
 .search-wrap { position: relative; display: inline-block; max-width: 100%; } .search-wrap[hidden] { display: none; }
 .maptools .search-wrap { width: min(320px, 100%); } .compact-head .maptools .search-wrap { flex: 1 1 220px; width: auto; } .maptools .search-wrap #map-search { width: 100%; }
@@ -1462,3 +1462,4 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .playbar.player .pb-steps.named .pb-seg > small { display: none; }
 }
 @media (width <= 900px) { .playbar.player .pb-steps.named .pb-seg > small { display: none; } }
+:root.focus-mode .playbar.player .pb-steps.named .pb-seg > small { display: none; } /* Vollbild: die Tafel braucht die Höhe */
