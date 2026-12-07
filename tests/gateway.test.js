@@ -23,7 +23,7 @@ const listen = (handler, host = "127.0.0.1", port = 0) => new Promise((resolve, 
 const jwt = (claims) => `${Buffer.from('{"alg":"none"}').toString("base64url")}.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.sig`;
 const setCookies = (r) => (r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).filter((c) => !c.endsWith("="));
 
-async function setup(t, { podReady = true, costs = null } = {}) {
+async function setup(t, { podReady = true, costs = null, podHandler = null } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), "wt-gw-"));
   const servers = [], closers = [];
   t.after(async () => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } for (const c of closers) c(); await rm(dir, { recursive: true, force: true }); });
@@ -41,13 +41,13 @@ async function setup(t, { podReady = true, costs = null } = {}) {
 
   // The user's container: a real user server with a fake AI provider.
   const ai = { calls: [] };
-  const fakeAnthropic = { async complete(req) { ai.calls.push(req); req.onDelta?.("Hallo"); return { text: "Hallo", truncated: false }; }, async listModels({ auth }) { ai.listed = auth; return [{ id: "claude-test", name: "Claude Test", vision: true }]; } };
+  const fakeAnthropic = { async complete(req) { ai.calls.push(req); if (req.prompt === "fail") throw new Error("provider down"); req.onDelta?.("Hallo"); return { text: "Hallo", truncated: false }; }, async listModels({ auth }) { ai.listed = auth; return [{ id: "claude-test", name: "Claude Test", vision: true }]; } };
   const store = createStore({ file: path.join(dir, "store.db"), exclusive: true });
   closers.push(() => store.close());
   const id = userIdOf(TENANT, "oid-anna");
   const kubeState = { pods: new Map(), pvcs: new Map(), ready: podReady, created: [] };
   let podToken = null;
-  const userServer = await listen((req, res) => createUserServer({ userId: id, podToken, store, assets: createAssets({ root: path.join(dir, "assets") }), broker: createBroker({ store, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), dataDir: dir })(req, res));
+  const userServer = await listen((req, res) => (podHandler ? podHandler(req, res) : createUserServer({ userId: id, podToken, store, assets: createAssets({ root: path.join(dir, "assets") }), broker: createBroker({ store, secrets: { get: async () => null }, dataDir: dir, adapters: { anthropic: fakeAnthropic } }), dataDir: dir })(req, res)));
   servers.push(userServer);
 
   // Fake Kubernetes API.
@@ -117,6 +117,19 @@ async function signIn(s) {
   assert.ok(s.idp.calls.at(-1).code_verifier);
   return setCookies(r2).filter((c) => c.startsWith("wt_portal=")).join("; ");
 }
+// What a browser sends when the portal opens the app (same site, a navigation). Node's fetch replaces sec-fetch-mode,
+// so launch links are opened with http.request.
+const FROM_PORTAL = { "sec-fetch-site": "same-site", "sec-fetch-mode": "navigate" };
+function openLink(url, headers = FROM_PORTAL) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, { headers }, (res) => {
+      res.resume();
+      const raw = res.headers["set-cookie"] ?? [];
+      resolve({ status: res.statusCode, location: res.headers.location, raw, cookie: raw.map((c) => c.split(";")[0]).filter((c) => !c.endsWith("=")).join("; ") });
+    });
+    req.on("error", reject); req.end();
+  });
+}
 const J = (cookie, method = "GET", body) => ({ method, headers: { cookie, "x-wt": "1", ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
 
 test("gateway: Entra sign-in, portal, container per user, proxy with credential, idle stop, account deletion", async (t) => {
@@ -148,9 +161,9 @@ test("gateway: Entra sign-in, portal, container per user, proxy with credential,
   assert.equal(JSON.stringify(pod).includes("sk-ant"), false, "the container gets no credential");
   assert.ok(s.kubeState.pvcs.has(`wt-u-${s.id}-data`));
 
-  const l = await fetch(url, { redirect: "manual" });
-  const ac = setCookies(l).join("; ");
-  assert.match(l.headers.getSetCookie()[0], /wt_app=.*HttpOnly; SameSite=Strict/);
+  const l = await openLink(url);
+  const ac = l.cookie;
+  assert.match(l.raw[0], /wt_app=.*HttpOnly; SameSite=Strict/);
   const home = await fetch(s.app + "/", { headers: { cookie: ac } });
   assert.match(await home.text(), /__platform\/runtime\.js/);
   const sess = await (await fetch(s.app + "/api/session", J(ac))).json();
@@ -225,7 +238,7 @@ test("gateway: while the container starts, the app shows a waiting page and API 
   await fetch(s.portal + "/api/portal/connect", J(pc, "POST", { provider: "anthropic", secret: "sk-ant-x" }));
   await fetch(s.portal + "/api/portal/profile", J(pc, "PUT", { models: { default: "claude-test" } }));
   const { url } = await (await fetch(s.portal + "/api/portal/launch", J(pc, "POST"))).json();
-  const ac = setCookies(await fetch(url, { redirect: "manual" })).join("; ");
+  const ac = (await openLink(url)).cookie;
   const home = await fetch(s.app + "/", { headers: { cookie: ac } });
   assert.match(await home.text(), /wird vorbereitet/);
   assert.match(home.headers.get("content-security-policy"), /script-src 'self'/);
@@ -294,7 +307,7 @@ test("gateway: the admin role opens an overview of people, load and costs; nothi
   assert.equal(fakeCosts.refresh, true);
   // An app session does not open the admin API, and the app host has none.
   const { url } = await (await fetch(s.portal + "/api/portal/launch", J(pc, "POST"))).json();
-  const ac = setCookies(await fetch(url, { redirect: "manual" })).join("; ");
+  const ac = (await openLink(url)).cookie;
   assert.equal((await fetch(s.app + "/api/admin/overview", J(ac))).status, 404);
   assert.equal((await fetch(s.portal + "/api/admin/overview", J(ac))).status, 401);
 });
@@ -308,4 +321,85 @@ test("gateway: a returning person sees the previous sign-in; without the role th
   assert.ok(st.previousLogin, "second visit");
   assert.equal(st.admin, false);
   assert.equal((await fetch(s.portal + "/api/admin/costs", J(pc))).status, 403);
+});
+
+// A signed-in person with a provider, models and an app session.
+async function ready(s) {
+  const pc = await signIn(s);
+  await fetch(s.portal + "/api/portal/connect", J(pc, "POST", { provider: "anthropic", secret: "sk-ant-secret-value" }));
+  await fetch(s.portal + "/api/portal/profile", J(pc, "PUT", { models: { default: "claude-test" } }));
+  const { url } = await (await fetch(s.portal + "/api/portal/launch", J(pc, "POST"))).json();
+  return { pc, url, ac: (await openLink(url)).cookie };
+}
+
+test("gateway: after sign-in only paths on the portal itself (no way out with \\, tabs or //)", async (t) => {
+  const s = await setup(t);
+  for (const [returnTo, expected] of [["/%5Cevil.example/x", "/"], ["/%09/evil.example", "/"], ["/%5C%5Cevil.example", "/"], ["//evil.example", "/"], ["https://evil.example", "/"], ["/?expired=1", "/?expired=1"], ["/%23admin", "/#admin"]]) {
+    const r1 = await fetch(`${s.portal}/auth/login?returnTo=${returnTo}`, { redirect: "manual" });
+    const to = new URL(r1.headers.get("location"));
+    s.idp.nonce = to.searchParams.get("nonce");
+    const r2 = await fetch(`${s.portal}/auth/callback?code=x&state=${to.searchParams.get("state")}`, { redirect: "manual", headers: { cookie: setCookies(r1).join("; ") } });
+    const target = /content="0;url=([^"]*)"/.exec(await r2.text())[1].replace(/&amp;/g, "&");
+    assert.equal(target, expected, returnTo);
+    assert.equal(new URL(target, s.portal + "/auth/callback").origin, s.portal, returnTo);
+  }
+});
+
+test("gateway: a launch link only works when the portal opens it (a forwarded link does not swap sessions)", async (t) => {
+  const s = await setup(t);
+  const pc = await signIn(s);
+  await fetch(s.portal + "/api/portal/connect", J(pc, "POST", { provider: "anthropic", secret: "sk-ant-x" }));
+  await fetch(s.portal + "/api/portal/profile", J(pc, "PUT", { models: { default: "claude-test" } }));
+  for (const headers of [{}, { "sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate" }, { "sec-fetch-site": "none", "sec-fetch-mode": "navigate" }, { "sec-fetch-site": "same-origin", "sec-fetch-mode": "navigate" }, { "sec-fetch-site": "same-site", "sec-fetch-mode": "cors" }]) {
+    const { url } = await (await fetch(s.portal + "/api/portal/launch", J(pc, "POST"))).json();
+    const r = await openLink(url, headers);
+    assert.equal(r.status, 302, JSON.stringify(headers));
+    assert.equal(r.location, `${s.portal}/?expired=1`);
+    assert.equal(r.cookie, "", "no session");
+    assert.equal((await openLink(url)).location, `${s.portal}/?expired=1`, "and the ticket is used up");
+  }
+});
+
+test("gateway: when the container breaks off a response, the browser's response ends too", async (t) => {
+  let mode = "events";
+  const s = await setup(t, { podHandler: (req, res) => {
+    if (req.url.startsWith("/api/db/events") || req.url.startsWith("/api/sample")) {
+      res.writeHead(200, { "content-type": mode === "events" ? "text/event-stream" : "application/x-ndjson" });
+      res.write(mode === "events" ? ": ok\n\n" : '{"d":"Hal"}\n');
+      setTimeout(() => res.socket.destroy(), 50);
+      return;
+    }
+    res.writeHead(404); res.end();
+  } });
+  const { ac } = await ready(s);
+  for (mode of ["events", "sample"]) {
+    const r = await fetch(s.app + (mode === "events" ? "/api/db/events" : "/api/sample"), mode === "events" ? J(ac) : J(ac, "POST", { prompt: "x" }));
+    assert.equal(r.status, 200);
+    const outcome = await Promise.race([r.text().then(() => "ended", () => "ended"), new Promise((res) => setTimeout(() => res("still open"), 3000))]);
+    assert.equal(outcome, "ended", mode);
+  }
+});
+
+test("gateway: only plain response headers pass from a container; the platform's security headers always apply", async (t) => {
+  const s = await setup(t, { podHandler: (req, res) => {
+    res.writeHead(200, { "content-type": "text/html", "set-cookie": "wt_portal=fixed; Domain=example", location: "https://evil.example/", "content-security-policy": "default-src *", "x-custom": "1" });
+    res.end("<script>alert(1)</script>");
+  } });
+  const { ac } = await ready(s);
+  const r = await fetch(s.app + "/_blob/a0123456789abcdef01234567", J(ac));
+  assert.equal(r.headers.get("set-cookie"), null);
+  assert.equal(r.headers.get("location"), null);
+  assert.equal(r.headers.get("x-custom"), null);
+  assert.equal(r.headers.get("content-security-policy"), "default-src 'none'; sandbox");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+});
+
+test("gateway: AI errors inside the answer stream are counted", async (t) => {
+  const s = await setup(t);
+  const { pc, ac } = await ready(s);
+  await (await fetch(s.app + "/api/sample", J(ac, "POST", { prompt: "fail", modelTier: "default" }))).text();
+  await (await fetch(s.app + "/api/sample", J(ac, "POST", { prompt: "ok", modelTier: "default" }))).text();
+  const st = await (await fetch(s.portal + "/api/portal/state", J(pc))).json();
+  assert.equal(st.usage.aiCalls, 2);
+  assert.equal(st.usage.aiErrors, 1);
 });

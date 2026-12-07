@@ -34,7 +34,7 @@ export async function startHost({ adapters = {}, users = ["local"], profile, sec
     const app6 = await listen((q, r) => host.app(q, r), "::1", app.address().port).catch(() => null);
     const portalHost = `127.0.0.1:${portal.address().port}`, appHost = `localhost:${app.address().port}`;
     host = createHost({ appDir: APP_DIR, publicDir: path.join(ROOT, "public"), store, assets, secrets, broker, tts, user, portalHost, appHost, allowHost: () => true });
-    hosts.push({ user, portal, app, app6, portalUrl: `http://${portalHost}`, appUrl: `http://${appHost}` });
+    hosts.push({ user, portal, app, app6, portalUrl: `http://${portalHost}`, appUrl: `http://${appHost}`, loginUrl: host.loginUrl });
   }
   return {
     dir, store, assets, secrets, broker, hosts, ...hosts[0],
@@ -45,7 +45,7 @@ export async function startHost({ adapters = {}, users = ["local"], profile, sec
 const cookieOf = (res) => (res.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");
 
 export async function portalSession(h) {
-  const r = await fetch(h.portalUrl + "/");
+  const r = await fetch(h.loginUrl, { redirect: "manual" });
   return cookieOf(r);
 }
 

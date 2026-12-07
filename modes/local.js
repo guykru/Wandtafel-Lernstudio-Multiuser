@@ -38,7 +38,7 @@ const host = createHost({ appDir: APP_DIR, publicDir: path.join(here, "public"),
 
 const portal = http.createServer(host.portal);
 const app4 = http.createServer(host.app), app6 = http.createServer(host.app);
-portal.listen(PORT, "127.0.0.1", () => console.log(`Portal: http://127.0.0.1:${PORT}/`));
+portal.listen(PORT, "127.0.0.1", () => console.log(`Portal: ${host.loginUrl}  (open this link; the key in it protects the portal from other accounts and programs on this PC)`));
 app4.listen(APP_PORT, "127.0.0.1", () => console.log(`App:    http://localhost:${APP_PORT}/  (serving ${APP_DIR})${tts.enabled() ? "" : "  · natural voices off (run scripts/set-speech.js)"}`));
 app6.listen(APP_PORT, "::1").on("error", () => { /* no IPv6 loopback: IPv4 is enough */ });
 

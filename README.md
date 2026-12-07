@@ -48,7 +48,7 @@ Lokaler Prototyp (Windows, Node.js 24 oder neuer):
 ```powershell
 cd C:\Repos\wandtafel-host
 npm ci
-npm start          # Portal: http://127.0.0.1:8787/   App: http://localhost:8788/
+npm start          # gibt den Portal-Link aus (http://127.0.0.1:8787/?k=…); App: http://localhost:8788/
 npm test           # Unit- und HTTP-Tests mit nachgebildeten Anbietern
 ```
 

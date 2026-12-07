@@ -336,19 +336,22 @@ function renderStatus() {
   if (st.busy) startPolling(); else stopPolling();
 }
 
+// While the environment starts or stops: ask every 3 s, at most 80 times per busy phase, and not while the tab is hidden.
 function startPolling() {
   if (ui.poll) return;
-  let n = 0;
-  const step = async () => {
-    ui.poll = null;
-    if (!S || ++n > 80) return;
-    try { S.environment = await api("GET", "/api/portal/environment"); renderStatus(); }
-    catch (e) { if (e instanceof SignedOut) return fail(e); }
-    if (envState().busy && !ui.poll) ui.poll = setTimeout(step, 3000);
-  };
-  ui.poll = setTimeout(step, 3000);
+  ui.polls ??= 0;
+  ui.poll = setTimeout(pollStep, 3000);
 }
-function stopPolling() { clearTimeout(ui.poll); ui.poll = null; }
+async function pollStep() {
+  ui.poll = null;
+  if (!S) return;
+  if (document.hidden) { ui.poll = setTimeout(pollStep, 3000); return; }
+  if (++ui.polls > 80) return;
+  try { S.environment = await api("GET", "/api/portal/environment"); }
+  catch (e) { if (e instanceof SignedOut) return fail(e); }
+  renderStatus();
+}
+function stopPolling() { clearTimeout(ui.poll); ui.poll = null; ui.polls = 0; }
 
 function stepStates() {
   const p = !!S.provider, m = !!S.models?.default;

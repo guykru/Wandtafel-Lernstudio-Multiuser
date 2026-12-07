@@ -195,11 +195,13 @@
     const waitResume = () => (paused ? new Promise((r) => waiters.push(r)) : Promise.resolve());
     async function fetchLine(line, opts) {
       const language = line.language || opts.language || "de";
-      const voiceId = opts.voices?.[String(language).slice(0, 2).toLowerCase()];
+      // An app that passes the platform's voices per language has replaced the four styles with that choice.
+      const platformVoices = opts.voices && typeof opts.voices === "object" ? opts.voices : null;
+      const voiceId = platformVoices?.[String(language).slice(0, 2).toLowerCase()];
       let r;
       try {
         r = await fetch("/api/tts", { method: "POST", credentials: "same-origin", headers: { ...H, "content-type": "application/json" },
-          body: JSON.stringify({ text: line.text, language, voice: opts.voice, ...(typeof voiceId === "string" && voiceId ? { voiceId } : {}) }) });
+          body: JSON.stringify({ text: line.text, language, ...(platformVoices ? { voiceIds: platformVoices } : { voice: opts.voice }), ...(typeof voiceId === "string" && voiceId ? { voiceId } : {}) }) });
       } catch { throw err("unavailable", "network"); }
       if (r.status === 401) signedOut();
       if (!r.ok) {

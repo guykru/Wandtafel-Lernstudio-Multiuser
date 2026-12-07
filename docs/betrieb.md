@@ -68,6 +68,8 @@ Die Rolle bekommt, wer `entra.ps1` ausführt. Weitere Personen:
 .\deploy\entra.ps1 -Admins person@example.org, zweite@example.org
 ```
 
+`-Admins` nimmt Object-IDs, Benutzerprinzipalnamen und Mailadressen; eingeladene Gäste findet das Skript über die Adresse, mit der sie eingeladen wurden.
+
 Oder im Entra Admin Center unter «Unternehmensanwendungen › Wandtafel Platform (pilot) › Benutzer und Gruppen» eine Person oder Gruppe der Rolle «Wandtafel Admin» zuweisen. Die Rolle gilt ab der nächsten Anmeldung; die Person meldet sich also einmal ab und wieder an. Die Verwaltung zeigt nur Daten an und ändert nichts.
 
 | Anzeige | Woher |
@@ -169,6 +171,9 @@ Danach den neuen `wandtafel-internal.cer` auf allen Clients importieren. Das Abl
 | Alle Personen plötzlich abgemeldet | Gateway neu gestartet (Deployment, Knoten-Update, Cluster-Start) | neu anmelden; Daten bleiben |
 | Bastion im Hub «Failed», Client-VM nicht erreichbar | Problem des Hubs, nicht der Plattform | Bastion-Konfiguration unverändert erneut anwenden (setzt den Zustand meist in 10–15 Minuten zurück), sonst neu anlegen; bis dahin `tunnel.ps1` |
 | Bereich «Verwaltung» fehlt | Rolle `Wandtafel.Admin` fehlt oder Sitzung älter als die Zuweisung | Rolle zuweisen (`entra.ps1 -Admins …`), abmelden und neu anmelden |
+| «Der Link war abgelaufen» beim Öffnen der Wandtafel | Der Startlink gilt 60 Sekunden, einmal, und nur, wenn das Portal ihn öffnet; ein weitergegebener oder gespeicherter Link funktioniert absichtlich nicht | im Portal «Wandtafel öffnen» |
+| `entra.ps1` bricht mit «Several … are named» oder «belongs to someone else» ab | Im Tenant gibt es eine gleichnamige App oder Gruppe | die fremde entfernen lassen oder die richtigen IDs in `deploy/environment.json` unter `entra` eintragen |
+| Lokaler Prototyp zeigt nur «Öffne das Portal mit dem Link …» | Portal ohne den Schlüssel aus dem Konsolenfenster geöffnet | den Link aus der Ausgabe von `npm start` öffnen |
 | Verwaltung: «Keine Berechtigung … Cost Management Reader» | Rolle für `wt-gateway-id` fehlt auf einer Ressourcengruppe | `.\deploy\infra.ps1 deploy` |
 | Verwaltung: «Cost Management ist gerade ausgelastet» | Cost Management drosselt Abfragen (HTTP 429) | später erneut; das Gateway fragt höchstens einmal pro Stunde ab |
 | Verwaltung: Speicher je Person fehlt | Container läuft nicht, oder er läuft noch mit einem Image vor der Verwaltung | nach dem nächsten Start des Containers sichtbar |

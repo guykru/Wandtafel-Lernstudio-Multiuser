@@ -24,8 +24,13 @@ $out = Get-PlatformOutputs
 if (-not $out) { throw 'Run .\deploy\infra.ps1 deploy first.' }
 if (-not $PortalHost) { $PortalHost = "portal.$($out.dnsZone)" }
 if (-not $AppHost) { $AppHost = "app.$($out.dnsZone)" }
-$appClientId = az ad app list --display-name 'Wandtafel Platform (pilot)' --query '[0].appId' -o tsv
-if (-not $appClientId) { throw 'Run .\deploy\entra.ps1 first.' }
+# The sign-in app: by the id entra.ps1 saved, otherwise by its exact name (exactly one match).
+$appClientId = $Environment.entra.appId
+if (-not $appClientId) {
+  $apps = @(az ad app list --filter "displayName eq 'Wandtafel Platform (pilot)'" --query '[].appId' -o tsv)
+  if ($apps.Count -ne 1) { throw "Expected exactly one app 'Wandtafel Platform (pilot)', found $($apps.Count). Run .\deploy\entra.ps1 (it saves the id in the environment file)." }
+  $appClientId = $apps[0]
+}
 $acr = $out.acrLoginServer
 
 $hostSha = git -C $root rev-parse --short HEAD

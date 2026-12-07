@@ -16,7 +16,7 @@ test("voices: female defaults per language, Wandtafel's styles, the user's choic
   assert.equal(voiceFor({ language: "de", style: "airy" }).voice.id, "de-CH-LeniNeural");
   assert.equal(voiceFor({ language: "de", style: "nonsense" }).voice.id, "de-DE-SeraphinaMultilingualNeural");
   assert.equal(voiceFor({ language: "de", choice: { de: "de-CH-LeniNeural" } }).voice.id, "de-CH-LeniNeural");
-  assert.equal(voiceFor({ language: "de", style: "airy", choice: { de: "de-CH-LeniNeural" } }).voice.id, "de-DE-SeraphinaMultilingualNeural");
+  assert.equal(voiceFor({ language: "de", style: "airy", choice: { de: "de-CH-LeniNeural" } }).voice.id, "de-CH-LeniNeural", "a chosen voice wins over the style");
   assert.equal(voiceFor({ language: "de", choice: { de: "de-DE-BerndNeural" } }).voice.id, "de-DE-SeraphinaMultilingualNeural", "unknown choices are ignored");
   const fr = voiceFor({ language: "fr" });
   assert.equal(fr.voice.multilingual, true);
@@ -27,7 +27,8 @@ test("voices: female defaults per language, Wandtafel's styles, the user's choic
     assert.equal(list.filter((v) => v.gender === "male").length, 4);
   }
   assert.equal(voiceFor({ language: "de", choice: { de: "de-DE-FlorianMultilingualNeural" } }).voice.id, "de-DE-FlorianMultilingualNeural", "a male voice can be chosen");
-  assert.equal(voiceFor({ language: "de", style: "airy", choice: { de: "de-DE-FlorianMultilingualNeural" } }).voice.gender, "male", "styles stay with the chosen gender");
+  assert.equal(voiceFor({ language: "de", style: "airy", choice: { de: "de-DE-FlorianMultilingualNeural" } }).voice.id, "de-DE-FlorianMultilingualNeural", "the chosen voice, whatever style the app still sends");
+  assert.equal(voiceFor({ language: "de", style: "airy", choice: { de: "de-CH-JanNeural" } }).voice.id, "de-CH-JanNeural");
   assert.equal(voiceFor({ language: "en", style: "rounded" }).voice.gender, "female");
   assert.equal(voiceFor({ language: "fr", choice: { de: "de-DE-FlorianMultilingualNeural" } }).voice.id, "de-DE-FlorianMultilingualNeural", "other languages: the chosen multilingual voice");
 });
@@ -102,12 +103,16 @@ test("runtime tts: lines play in order with the voice chosen per language; the n
   assert.equal(voice.voices.de.find((v) => v.id === "de-CH-JanNeural").gender, "male");
   const seen = [];
   voice.onLine(({ line, id }) => seen.push([line, id]));
-  await voice.speak([{ text: "Erster Satz.", language: "de", id: "0" }, { text: "Second line.", language: "en", id: "1" }, { text: "Dritter.", language: "de", id: "2" }], { rate: 1.2, language: "de", voice: "buttery", voices: { de: "de-CH-LeniNeural", en: "en-GB-SoniaNeural" } });
+  await voice.speak([{ text: "Erster Satz.", language: "de", id: "0" }, { text: "Second line.", language: "en", id: "1" }, { text: "Dritter.", language: "de", id: "2" }], { rate: 1.2, language: "de", voice: "airy", voices: { de: "de-CH-LeniNeural", en: "en-GB-SoniaNeural" } });
   assert.deepEqual(plain(seen), [[0, "0"], [1, "1"], [2, "2"]]);
-  assert.deepEqual(tts.calls.map((c) => [c.text, c.language, c.style, JSON.stringify(c.choice)]), [["Erster Satz.", "de", "buttery", '{"de":"de-CH-LeniNeural"}'], ["Second line.", "en", "buttery", '{"en":"en-GB-SoniaNeural"}'], ["Dritter.", "de", "buttery", '{"de":"de-CH-LeniNeural"}']]);
+  const both = '{"de":"de-CH-LeniNeural","en":"en-GB-SoniaNeural"}';
+  assert.deepEqual(tts.calls.map((c) => [c.text, c.language, c.style, JSON.stringify(c.choice)]), [["Erster Satz.", "de", undefined, both], ["Second line.", "en", undefined, both], ["Dritter.", "de", undefined, both]], "with the platform's voices the app's old style is not sent");
   assert.ok(log.filter((l) => l[0] === "play").every((l) => l[2] === 1.2), "rate goes to playbackRate");
   await voice.speak([{ text: "Ohne Wahl.", language: "de", id: "0" }], { language: "de", voice: "buttery" });
   assert.equal(JSON.stringify(tts.calls.at(-1).choice), "{}", "no choice: the platform default");
+  assert.equal(tts.calls.at(-1).style, "buttery", "an app without the platform's voices keeps its styles");
+  await voice.speak([{ text: "Bonjour.", language: "fr", id: "0" }], { language: "de", voices: { de: "de-DE-FlorianMultilingualNeural", en: "" } });
+  assert.equal(voiceFor(tts.calls.at(-1)).voice.id, "de-DE-FlorianMultilingualNeural", "a French line: the chosen multilingual German voice");
 });
 test("runtime tts: stop ends speak at once; pause holds the next line; errors carry Wandtafel's codes", async (t) => {
   const tts = echoTts({ fail: (r) => (r.text === "Zu viel." ? { code: "rate_limited", retryAfterMs: 9000 } : null) });

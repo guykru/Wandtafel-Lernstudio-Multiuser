@@ -15,6 +15,7 @@ $env:WT_ENVIRONMENT = "$PWD\deploy\environment.test.json"; .\deploy\infra.ps1 wh
 | `location` | ja | Region aller Ressourcen (muss Kata unterstützen) |
 | `deploymentName` | nein | Name des Subscription-Deployments, Standard `wandtafel`; die Skripte lesen dessen Ausgaben |
 | `parameters` | ja | Parameter für `main.bicep` (siehe unten); `location` setzt das Skript selbst |
+| `entra` | nein | `appId`, `appObjectId`, `groupId` der App-Registrierung und der Gruppe «Wandtafel Pilot». `entra.ps1` trägt sie beim ersten Lauf ein; danach verwenden `entra.ps1` und `deploy.ps1` nur noch diese IDs. |
 
 Die Skripte ergänzen drei Parameter selbst: `adminObjectId` (angemeldete Person), `acrDataHost` (Blob-Host der Registry) und `defenderWorkspaceId` (gefunden, falls nicht unter `parameters` gesetzt).
 

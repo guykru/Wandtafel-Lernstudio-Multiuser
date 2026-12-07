@@ -20,7 +20,8 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 - **KI-Schlüssel je Person** liegen im Key Vault (`wt-<id>-<anbieter>`). Nur das Gateway liest sie und hält sie höchstens 5 Minuten im Speicher.
 - Der **Container der Person speichert keinen Schlüssel.** Das Gateway hängt ihn nur an KI-Aufrufe (`/api/sample`) als Header an.
 - Der **Browser sieht nie einen Schlüssel.** Das Portal zeigt nur, ob ein Anbieter verbunden ist.
-- Schlüssel in Fehlermeldungen ersetzt der Broker durch `[redacted]` (`sk-ant-…`, `sk-…`, `gh?_…`, `github_pat_…`).
+- Schlüssel in Fehlermeldungen und Logs ersetzt der Broker durch `[redacted]`: die Formate der Anbieter (`sk-ant-…`, `sk-…`, `gh?_…`, `github_pat_…`), Bearer-Tokens, Schlüssel-Header (`api-key`, `x-api-key`, `authorization`) und schlüsselähnliche Zeichenketten (32 Hex-Zeichen, 84 Zeichen).
+- **Keine Weiterleitungen mit Schlüssel:** Aufrufe an Anthropic und Foundry folgen keinem Redirect (`redirect: "error"`), sonst ginge der Schlüssel an den Host, auf den der Redirect zeigt. Der Folgelink von Cost Management wird nur zu `management.azure.com` verfolgt.
 - Jeder Container hat ein eigenes Zufalls-Token (32 Byte). Ohne dieses Token antwortet er mit 403; der Vergleich ist zeitkonstant.
 - Lokal verschlüsselt DPAPI jeden Schlüssel für das Windows-Konto (`secrets.json`).
 - TLS-Schlüssel und Zertifikat des Gateways liegen nur DPAPI-verschlüsselt auf dem PC des Betriebs und als Kubernetes-Secret `gateway-tls`.
@@ -29,8 +30,8 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 
 - Authorization Code Flow mit PKCE (`S256`), `state` an den Browser gebunden (Cookie `wt_auth`, nur Pfad `/auth`, 10 Minuten, einmal verwendbar), `nonce` im ID-Token.
 - Geprüft werden Aussteller, Zielgruppe, Tenant, Ablauf, Nonce und das Vorhandensein der Object-ID. Die Signatur wird nicht geprüft, weil das Token direkt über TLS vom Token-Endpunkt kommt und sich das Gateway dort selbst ausweist (OIDC Core 3.1.3.7).
-- `returnTo` nimmt nur lokale Pfade an (beginnt mit `/`, nicht mit `//`).
-- Die App bekommt ihre Sitzung über ein Ticket, das einmal und nur 60 Sekunden gilt. Das Portal-Cookie öffnet die App-API nicht.
+- `returnTo` nimmt nur Pfade auf dem Portal selbst an: Werte mit `\` oder Steuerzeichen (Browser lesen `\` als `/` und entfernen Tabulatoren) und alles, was auf einen anderen Host zeigt, werden zu `/`.
+- Die App bekommt ihre Sitzung über ein Ticket, das einmal und nur 60 Sekunden gilt. Es gilt nur, wenn das Portal den Link öffnet (`Sec-Fetch-Site: same-site`, `Sec-Fetch-Mode: navigate`); ein weitergegebener, getippter oder gespeicherter Link öffnet keine Sitzung. So kann niemand eine andere Person in seine eigene Wandtafel schicken. Das Portal-Cookie öffnet die App-API nicht.
 - Sitzungen gelten 12 Stunden. «Abmelden» beendet alle Sitzungen der Person, auch in der App.
 - Die Admin-Rolle wird beim Anmelden aus dem Claim `roles` gelesen und gilt für diese Portal-Sitzung. Eine App-Sitzung öffnet die Verwaltung nie, und der App-Host kennt ihre Pfade nicht.
 
@@ -43,6 +44,8 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 - **CSP der Wandtafel:** `default-src 'none'`; Skripte nur vom eigenen Host plus Hashes der Inline-Skripte; `connect-src 'self'`; `font-src 'self'` (die Schrift liegt im Fork); `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`. Portal und Statusseiten haben eigene strenge Richtlinien.
 - **Weitere Header:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` und `Cross-Origin-Resource-Policy: same-origin`, `X-Frame-Options: DENY`.
 - **Bilder:** Nur PNG, JPEG, WebP und GIF; die Art wird am Dateianfang erkannt, nicht am angegebenen Typ. Ausgeliefert mit `Content-Security-Policy: default-src 'none'; sandbox`.
+- **Antworten der Container:** Das Gateway übernimmt nur einfache Header (`content-type`, `content-length`, `cache-control`, `etag`, `last-modified`, `retry-after`) und setzt immer seine eigenen Sicherheits-Header und `Content-Security-Policy: default-src 'none'; sandbox`. Ein manipulierter Container kann so weder Cookies setzen noch umleiten noch eine Seite ausliefern.
+- **KI-Aufrufe** fragen Kubernetes jedes Mal nach der aktuellen Adresse des Containers, statt dem 15-Sekunden-Zwischenspeicher zu trauen: Der Schlüssel geht nie an eine inzwischen neu vergebene Adresse.
 - **Statische Dateien:** nur eine Liste aus dem Fork (`index.html`, `styles.css`, `src/*.js`, `vendor/**`).
 - **Foundry-Endpunkte** müssen auf `*.openai.azure.com`, `*.services.ai.azure.com` oder `*.cognitiveservices.azure.com` zeigen. So kann niemand das Gateway Schlüssel an beliebige Hosts schicken lassen.
 - **Grenzen je Person:** höchstens 4 gleichzeitige KI-Aufrufe, Prompt höchstens 256 KiB, höchstens 8 Bilder je Aufruf.
@@ -50,8 +53,13 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 ## Daten
 
 - Die Datenbank kennt nur die Kennung, die der Server aus der Anmeldung ableitet. Der Browser wählt nie die Partition.
-- «Meine Daten löschen» löscht Container, Disk, Profil, alle Schlüssel und alle Sitzungen der Person.
+- «Meine Daten löschen» löscht Container, Disk, Profil, alle Schlüssel und alle Sitzungen der Person. Schreibvorgänge auf das Profil laufen je Person nacheinander; ein gleichzeitiges Schreiben der Nutzungszahlen kann ein gelöschtes Profil nicht wieder anlegen.
 - Logs enthalten Kennungen, keine Namen, Mailadressen, Prompts oder Antworten.
+
+## Betrieb
+
+- Die Skripte finden App-Registrierung und Gruppe über ihre IDs (`deploy/environment.json`, `entra`). Beim ersten Lauf sucht `entra.ps1` nach dem genauen Namen, verlangt genau einen Treffer, der niemand anderem gehört, und speichert die IDs. Eine gleichnamige App, die jemand anders im Tenant anlegt, wird so nie verwendet.
+- Der lokale Prototyp öffnet das Portal nur mit dem Link aus dem Konsolenfenster (Schlüssel im Parameter `k`). Andere Konten und Programme auf dem PC erreichen zwar `127.0.0.1`, bekommen aber kein Cookie.
 
 ## Bekannte Grenzen
 
@@ -63,6 +71,10 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 | Öffentlicher Endpunkt des API-Servers | geschützt durch Entra und Azure RBAC; zusätzlich möglich: autorisierte IP-Bereiche oder privater Cluster |
 | Speech über den öffentlichen Endpunkt | ohne Schlüssel, nur über die Firewall erreichbar; ein Private Endpoint wäre möglich |
 | Keine Ratenbegrenzung für die Anmeldung | Entra begrenzt selbst; für einen öffentlichen Zugang WAF davor |
-| Container-Token als Umgebungsvariable im Pod | sichtbar für alle, die Pods in `wandtafel-users` lesen dürfen (Betrieb, Gateway) |
+| Container-Token als Umgebungsvariable im Pod | sichtbar für alle, die Pods in `wandtafel-users` lesen dürfen (Betrieb, Gateway), und im Audit-Log (`wt-law`, Anfrage beim Anlegen des Pods); besser wäre ein Secret je Pod |
 | GitHub-App-Tokens (`ghu_`) | laufen nach 8 Stunden ab, ohne Erneuerung |
 | Defender for Containers | hängt an der Defender-Richtlinie der Subscription und am Defender-Arbeitsbereich |
+| Ausgehender Verkehr eines übernommenen Containers | Container und Knoten teilen sich die Adresse an der Firewall. Ein übernommener Container kann deshalb alles erreichen, was die Knoten dürfen (FQDN-Tag von AKS, `management.azure.com`, Azure Monitor, GitHub, beliebige Foundry-Ressourcen), und über DNS Daten hinausschicken. Er bekommt bei KI-Aufrufen den Schlüssel seiner Person. Betroffen wäre nur diese eine Person. Abhilfe später: KI-Aufrufe im Gateway (der Container bräuchte dann keinen Internetzugang mehr) oder FQDN-Regeln von Cilium (Advanced Container Networking Services). |
+| NSGs der Subnetze | Die NSG des Knoten-Subnetzes erlaubt nur zusätzlich; die Standardregel `AllowVnetInBound` lässt das Hub-VNet durch, an der Firewall vorbei. Für die Private Endpoints gilt die NSG nicht (`privateEndpointNetworkPolicies` aus). Abhilfe: ausdrückliche Deny-Regeln und Netzwerkrichtlinien für Private Endpoints. |
+| Pods, die das Gateway anlegt | Nur der Pod Security Standard `restricted` begrenzt sie. Eine ValidatingAdmissionPolicy könnte RuntimeClass (Kata), Registry und Disk-Namen festschreiben. |
+| NTP-Regel der Firewall | UDP 123 zu beliebigen Zielen (nur für Knoten; Pods dürfen kein UDP außer DNS) |

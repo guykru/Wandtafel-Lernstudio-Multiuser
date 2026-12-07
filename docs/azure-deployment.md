@@ -119,6 +119,8 @@ Legt an oder aktualisiert:
 
 Ein neuer Cluster hat einen neuen Aussteller. Nach einem Neuaufbau `entra.ps1` deshalb erneut ausführen; die Federated Credential wird umgestellt.
 
+Beim ersten Lauf sucht das Skript App und Gruppe über ihren genauen Namen. Es bricht ab, wenn es mehrere gibt oder eine davon jemand anderem gehört, und speichert die IDs in `deploy/environment.json` unter `entra`. Ab dann verwenden `entra.ps1` und `deploy.ps1` nur diese IDs.
+
 ### 7. Image bauen und ausrollen
 
 ```powershell
@@ -204,7 +206,7 @@ az cognitiveservices account purge --subscription $Platform.Subscription -g $o.r
 
 Der Code setzt kein privates Netz voraus. Für einen öffentlichen Zugang:
 
-1. Öffentliche Hostnamen wählen und mit `deploy.ps1 -PortalHost … -AppHost …` setzen. Portal und App müssen auf getrennten Hostnamen bleiben (getrennte Cookies).
+1. Öffentliche Hostnamen wählen und mit `deploy.ps1 -PortalHost … -AppHost …` setzen. Portal und App müssen auf getrennten Hostnamen bleiben (getrennte Cookies), aber unter derselben registrierbaren Domain liegen (zum Beispiel `portal.example.org` und `app.example.org`): Das Gateway öffnet eine App-Sitzung nur, wenn der Browser den Wechsel vom Portal als «same-site» meldet.
 2. `https://<portal-host>/auth/callback` als Redirect-URI eintragen: `entra.ps1 -PortalHost …`.
 3. Ein vertrauenswürdiges Zertifikat in das Secret `gateway-tls` legen, oder TLS vor dem Gateway beenden.
 4. Den internen Load Balancer veröffentlichen: Front Door mit Private Link und WAF, Application Gateway, oder eine DNAT-Regel auf der Hub-Firewall. Das Gateway prüft den `Host`-Header; das Frontend muss den ursprünglichen Hostnamen weitergeben.

@@ -25,7 +25,7 @@ npm ci
 npm start
 ```
 
-- Portal: <http://127.0.0.1:8787/>. Hier verbindet man einen Anbieter, wählt ein Modell je Stufe und öffnet die Wandtafel.
+- Portal: der Link, den `npm start` ausgibt (`http://127.0.0.1:8787/?k=…`). Der Schlüssel im Link schützt das Portal vor anderen Konten und Programmen auf dem PC, die `127.0.0.1` ebenfalls erreichen. Nach dem ersten Öffnen genügt <http://127.0.0.1:8787/>, solange der Browser offen bleibt. Hier verbindet man einen Anbieter, wählt ein Modell je Stufe und öffnet die Wandtafel.
 - App: <http://localhost:8788/>. Das ist die Wandtafel aus `..\wandtafel`. Sie wird aus dem Portal geöffnet, das ein Einmal-Ticket übergibt.
 
 Portal und App laufen absichtlich auf verschiedenen Hostnamen (`127.0.0.1` und `localhost`), damit sie wie auf der Plattform getrennte Cookies haben. Andere Loopback-Adressen (zum Beispiel `127.0.0.2`) sind auf verwalteten Windows-PCs durch einen Netzwerkfilter pro Anfrage 0,5–2 s langsamer.
