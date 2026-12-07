@@ -17,11 +17,19 @@ test("voices: female defaults per language, Wandtafel's styles, the user's choic
   assert.equal(voiceFor({ language: "de", style: "nonsense" }).voice.id, "de-DE-SeraphinaMultilingualNeural");
   assert.equal(voiceFor({ language: "de", choice: { de: "de-CH-LeniNeural" } }).voice.id, "de-CH-LeniNeural");
   assert.equal(voiceFor({ language: "de", style: "airy", choice: { de: "de-CH-LeniNeural" } }).voice.id, "de-DE-SeraphinaMultilingualNeural");
-  assert.equal(voiceFor({ language: "de", choice: { de: "de-DE-ConradNeural" } }).voice.id, "de-DE-SeraphinaMultilingualNeural", "unknown choices are ignored");
+  assert.equal(voiceFor({ language: "de", choice: { de: "de-DE-BerndNeural" } }).voice.id, "de-DE-SeraphinaMultilingualNeural", "unknown choices are ignored");
   const fr = voiceFor({ language: "fr" });
   assert.equal(fr.voice.multilingual, true);
   assert.equal(fr.locale, "fr-FR");
-  for (const list of Object.values(VOICES)) for (const v of list) assert.doesNotMatch(v.id, /Conrad|Florian|Killian|Andrew|Brian/, "female voices only");
+  for (const list of Object.values(VOICES)) {
+    assert.equal(list[0].gender, "female", "female default");
+    assert.deepEqual([...new Set(list.map((v) => v.gender))], ["female", "male"], "female voices first, then male");
+    assert.equal(list.filter((v) => v.gender === "male").length, 4);
+  }
+  assert.equal(voiceFor({ language: "de", choice: { de: "de-DE-FlorianMultilingualNeural" } }).voice.id, "de-DE-FlorianMultilingualNeural", "a male voice can be chosen");
+  assert.equal(voiceFor({ language: "de", style: "airy", choice: { de: "de-DE-FlorianMultilingualNeural" } }).voice.gender, "male", "styles stay with the chosen gender");
+  assert.equal(voiceFor({ language: "en", style: "rounded" }).voice.gender, "female");
+  assert.equal(voiceFor({ language: "fr", choice: { de: "de-DE-FlorianMultilingualNeural" } }).voice.id, "de-DE-FlorianMultilingualNeural", "other languages: the chosen multilingual voice");
 });
 
 test("SSML: text is escaped; only multilingual voices get a lang element", () => {
@@ -90,7 +98,8 @@ test("runtime tts: lines play in order with the voice chosen per language; the n
   t.after(() => rt.close());
   const voice = await rt.claude.use("tts");
   assert.deepEqual(plain(voice.voices.de.map((v) => v.id)), VOICES.de.map((v) => v.id), "the platform lists its voices for Einstellungen");
-  assert.equal(voice.voices.en[0].name, "Ava (US, multilingual)");
+  assert.equal(voice.voices.en[0].name, "Ava (weiblich, USA, mehrsprachig)");
+  assert.equal(voice.voices.de.find((v) => v.id === "de-CH-JanNeural").gender, "male");
   const seen = [];
   voice.onLine(({ line, id }) => seen.push([line, id]));
   await voice.speak([{ text: "Erster Satz.", language: "de", id: "0" }, { text: "Second line.", language: "en", id: "1" }, { text: "Dritter.", language: "de", id: "2" }], { rate: 1.2, language: "de", voice: "buttery", voices: { de: "de-CH-LeniNeural", en: "en-GB-SoniaNeural" } });
@@ -150,7 +159,7 @@ test("voices: an unknown voice id falls back to the default; the portal only rep
   const h = await startHost({ profile: { provider: "anthropic", models: { default: "m" } }, tts });
   t.after(() => h.close());
   const c = await appSession(h);
-  const r = await fetch(h.appUrl + "/api/tts", { method: "POST", headers: { cookie: c, "x-wt": "1", "content-type": "application/json" }, body: JSON.stringify({ text: "Hallo", language: "de", voiceId: "de-DE-ConradNeural" }) });
+  const r = await fetch(h.appUrl + "/api/tts", { method: "POST", headers: { cookie: c, "x-wt": "1", "content-type": "application/json" }, body: JSON.stringify({ text: "Hallo", language: "de", voiceId: "de-DE-BerndNeural" }) });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("x-tts-voice"), "de-DE-SeraphinaMultilingualNeural");
   const pc = await portalSession(h);

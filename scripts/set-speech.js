@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createSecrets } from "../lib/secrets.js";
+import { VOICES } from "../lib/tts.js";
 
 const region = String(process.argv[2] ?? "").trim().toLowerCase();
 if (!/^[a-z0-9]{3,40}$/.test(region)) { console.error("Usage: <key on stdin> | node scripts/set-speech.js <region, e.g. switzerlandnorth>"); process.exit(2); }
@@ -16,7 +17,7 @@ if (!/^[A-Za-z0-9]{32,100}$/.test(key)) { console.error("No valid key on stdin."
 const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/voices/list`, { headers: { "ocp-apim-subscription-key": key } });
 if (!res.ok) { console.error(`The key was not accepted in ${region} (HTTP ${res.status}).`); process.exit(1); }
 const voices = await res.json();
-const wanted = ["de-DE-SeraphinaMultilingualNeural", "de-CH-LeniNeural", "de-DE-KatjaNeural", "de-DE-AmalaNeural", "en-US-AvaMultilingualNeural", "en-US-EmmaMultilingualNeural", "en-US-JennyNeural", "en-GB-SoniaNeural"];
+const wanted = Object.values(VOICES).flat().map((v) => v.id);
 const missing = wanted.filter((v) => !voices.some((x) => x.ShortName === v));
 
 await createSecrets({ file: path.join(DATA, "secrets.json") }).put("platform", "speech", key);
