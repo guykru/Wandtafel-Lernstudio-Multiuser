@@ -39,7 +39,7 @@ test("CSS: Platzhalter lesbar, Fokusrahmen auch an Links und «summary», Kästc
 test("Löschmodus: markierte Lektionen sind rot und durchgestrichen, nicht gelb wie «Recherchiert»; die Legende ruht", () => {
   assert.match(css, /svg\.map\.tidy \.node\.picked rect:first-of-type \{ stroke: var\(--warn\);/);
   assert.match(css, /svg\.map\.tidy \.node\.picked text \{[^}]*line-through/);
-  assert.match(css, /\.frame:has\(svg\.map\.tidy\) \+ \.legend \{ display: none; \}/);
+  assert.match(css, /\.frame:has\(svg\.map\.tidy\) \+ \.map-under \.legend \{ display: none; \}/); // seit «weitere Teile» 5 steht die Legende in .map-under
 });
 test("Eigene Unterlage: Symbol sitzt auf der Ecke; Legende und Anleitung erklären es", () => {
   assert.match(read("map.js"), /class: "own-mark", transform: `translate\(2 \$\{MAP\.nodeH - 2\}\)`/);

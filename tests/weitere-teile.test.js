@@ -149,3 +149,24 @@ test("Üben (CSS): Kacheln im Raster, offene Übung allein; im Modus Entdecken (
   assert.match(part, /\.tabpanel\.tiles\.tile-open/);
   assert.match(part, /\.tabpanel\.tiles\.single \.tile-head/);
 });
+
+// ---------- 5 Unter der Wandtafel ----------
+test("Unter der Wandtafel: Legende und «Lektionen löschen» in einer Zeile, darunter die Karten in einem Raster; Merkliste mit Hinweis", async () => {
+  const db = learnDb(); db.data.set("settings/later", { items: ["Conditional Access"] });
+  const { $ } = await boot({ db });
+  await waitFor(() => $("#map-legend") && !$("#map-legend").hidden);
+  const under = $(".map-under");
+  assert.ok(under && under.contains($("#map-legend")) && under.contains($('[data-act="tidy"]')), "Legende und Löschen in einer Zeile");
+  const grid = $(".map-cards");
+  assert.ok(grid, "Raster der Karten");
+  for (const id of ["#paths", "#week-box", "#later", "#tips"]) assert.ok(grid.contains($(id)), id);
+  assert.equal(under.compareDocumentPosition(grid) & 4, 4);
+  assert.match($("#later").textContent, /× nimmt/);
+});
+test("Unter der Wandtafel (CSS): zwei Spalten, Merkliste mit × im Etikett, im Löschmodus keine Legende", () => {
+  const part = css.slice(css.indexOf("/* Unter der Wandtafel (Mockup «weitere Teile» 5"));
+  assert.ok(part.length > 100);
+  assert.match(part, /\.map-cards \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(part, /\[data-act="later-remove"\][^{]*\{[^}]*font-size: 0/);
+  assert.match(css, /\.frame:has\(svg\.map\.tidy\) \+ \.map-under \.legend \{ display: none; \}/);
+});

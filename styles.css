@@ -1043,7 +1043,7 @@ svg.map.tidy .node:not(.picked) rect { stroke: var(--chalk-dim); stroke-dasharra
 svg.map.tidy .node.picked rect:first-of-type { stroke: var(--warn); stroke-width: 5; stroke-dasharray: 10 4; fill: color-mix(in srgb, var(--warn) 22%, var(--board-dark)); }
 svg.map.tidy .node:not(.picked) text { fill: var(--chalk); }
 svg.map.tidy .node.picked text { fill: var(--chalk); text-decoration: line-through; }
-.frame:has(svg.map.tidy) + .legend { display: none; }
+.frame:has(svg.map.tidy) + .map-under .legend { display: none; }
 @media (max-width: 600px) {
   /* Liste «Nach Thema»: Titel auf eigener Zeile, Abzeichen darunter, Balken und Zähler in der Zeile danach */
   .topiclist .topic-row { flex-wrap: wrap; }
@@ -1884,3 +1884,43 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .tabpanel.tiles:not(.single).tile-open .tile-grid > details[open] > summary.tile-sum::after { content: none; }
 }
 @media (forced-colors: active) { .tabpanel.tiles summary.tile-sum::before, .tabpanel.tiles summary.tile-sum::after, .tabpanel.tiles .tile-back::before { display: none; } }
+
+/* Unter der Wandtafel (Mockup «weitere Teile» 5, Guy 7.12.2026): eine ruhige Zeile mit Legende und «Lektionen löschen», darunter gleich gebaute Karten in zwei Spalten.
+   Merkliste: × im Etikett statt eines eigenen Knopfs «Entfernen» (der Name für Vorleseprogramme bleibt «… von der Merkliste entfernen»). Keine Bewegung. */
+.map-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 10px 0 0; }
+.map-under > .legend { margin: 0; }
+.map-under > .tidy-row { margin: 0 0 0 auto; }
+.map-under [data-act="tidy"][aria-pressed="false"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h16M9%207V4h6v3M6%207l1%2013h10l1-13%22/%3E%3C/svg%3E"); display: inline-flex; align-items: center; gap: 7px; border-color: transparent; background: none; color: var(--chalk-dim); font-size: 13.5px; }
+.map-under [data-act="tidy"][aria-pressed="false"]:hover { color: var(--chalk); border-color: var(--line); }
+.map-under [data-act="tidy"][aria-pressed="false"]::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.map-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin: 14px 0; }
+.map-cards > *, .map-cards > #week-box > section.week { margin: 0; min-width: 0; }
+.map-cards > #week-box:empty, .map-cards > [hidden] { display: none; }
+.map-cards > #later, .map-cards > #tips { background: var(--board); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 14px 18px; }
+:root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .map-cards > #later, :root:is([data-theme="modern"], [data-theme="paper"], [data-theme="slate"], [data-theme="flexunite"]) .map-cards > #tips { background: var(--board); border: 1px solid var(--hair); border-radius: 20px; box-shadow: var(--shadow); }
+.map-cards > #later > h3, .map-cards > #tips h3 { margin: 0 0 10px; }
+.map-cards > #later > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-cards #later > div > p { display: inline-flex; align-items: center; gap: 2px; margin: 0; padding: 0 5px 0 0; border: 1.5px solid color-mix(in srgb, var(--chalk) 40%, transparent); border-radius: 999px; }
+.map-cards #later > div > p > .chip { border: 0; margin: 0; }
+.map-cards #later > div > p > [data-act="later-remove"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M6%206l12%2012M18%206L6%2018%22/%3E%3C/svg%3E"); font-size: 0; width: 22px; height: 22px; min-width: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--chalk) 10%, transparent); color: var(--chalk-dim); }
+.map-cards #later > div > p > [data-act="later-remove"]:hover { color: var(--chalk); background: color-mix(in srgb, var(--warn) 30%, transparent); }
+.map-cards #later > div > p > [data-act="later-remove"]::before { content: ""; width: 11px; height: 11px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+@media (pointer: coarse) { .map-cards #later > div > p > [data-act="later-remove"] { width: 36px; height: 36px; min-width: 36px; min-height: 36px; } }
+.map-cards #later .later-hint { margin: 10px 0 0; }
+.map-cards #tips .box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; margin-bottom: 4px; }
+.map-cards #tips .box-head h3 { margin: 0; }
+.map-cards #tips [data-act="more-tips"] { font-size: 0; width: 36px; min-width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--chalk-dim); flex: none; }
+.map-cards #tips [data-act="more-tips"]:hover { color: var(--chalk); background: var(--accent-soft); }
+.map-cards #tips [data-act="more-tips"]::before { width: 18px; height: 18px; margin: 0; }
+.map-cards #tips .tips { display: block; }
+.map-cards #tips .tip-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 10px 0; background: none; border: 0; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: 0; box-shadow: none; }
+.map-cards #tips .tip-card:first-child { border-top: 0; padding-top: 4px; }
+.map-cards #tips .tip-card > .tip-title { grid-column: 1; grid-row: 1; }
+.map-cards #tips .tip-card > .tip-why { grid-column: 1; grid-row: 2; font-size: 13px; }
+.map-cards #tips .tip-card > .tip { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; white-space: nowrap; }
+.map-cards #paths .path { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; } /* halbe Breite: Titel und Zahl, darunter Balken und Knopf */
+.map-cards #paths .path .path-bar { grid-column: 1 / -1; grid-row: 2; }
+.map-cards #paths .path-next, .map-cards #paths .path-done { grid-column: 1 / -1; justify-self: start; }
+@media (width <= 760px) { .map-cards { grid-template-columns: minmax(0, 1fr); } }
+@media (width <= 600px) { .map-cards #tips .tip-card { grid-template-columns: minmax(0, 1fr); } .map-cards #tips .tip-card > .tip { grid-column: 1; grid-row: 3; justify-self: start; margin-top: 6px; } }
+@media (forced-colors: active) { .map-cards #later > div > p > [data-act="later-remove"], .map-cards #tips [data-act="more-tips"] { font-size: 14px; width: auto; padding: 0 8px; } .map-cards #later > div > p > [data-act="later-remove"]::before, .map-under [data-act="tidy"]::before { display: none; } }
