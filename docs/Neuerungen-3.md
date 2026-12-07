@@ -1,7 +1,18 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 7.12.2026 (zuletzt: Erklärungsbereich als ruhige Lesespalte, PR 203). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 7.12.2026 (zuletzt: Karteikarten im Stil der Player-Leiste, PR 213). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+
+## Karteikarten im Stil der Player-Leiste (7.12.2026, PR 213)
+
+Wunsch Guy: Karteikarten im gleichen modernen Stil wie Werkzeugleiste, Player-Leiste und Lesespalte. Mockup `mockups/karteikarten-einstellungen/karteikarten-vorschlag.png`, Guy wählte «Beide, ohne Wischen».
+
+- Reiter «Fällig · Alle Karten · Schwierig · Zeig mir, wo» (`src/tabs.js`) mit Zahlen statt Klappen untereinander; leere Reiter verschwinden, bei nur einem Reiter auch die Leiste. Die Überschrift bleibt für Vorleseprogramme «Karteikarten: Titel».
+- Fortschritts-Striche je Karte (bei vielen Karten enger), Karte mit Etikett «Frage» / «Antwort», Vorlesen als Symbol in der Ecke, eigene Antwort in der Fusszeile der Karte.
+- «Nochmals» und «Gewusst» als grosse Knöpfe mit Tasten N / G; unter «Gewusst» steht vor dem Bewerten der nächste Termin (`whenKnown`, auch in der gemischten Wiederholung).
+- Entdecken: ‹ Umdrehen › in der Mitte. «Karten bearbeiten» und «Neue Karte» in der Fusszeile; «Zurück zur Lektion» entfällt.
+- Wechsel zu «Entdecken» während einer Wiederholung leert den Reiter «Schwierig» (Ereignis `aids-off` statt Entfernen des Elements).
+- Prüfer (Opus): 6 Befunde behoben (Antwortfeld blieb nach Aufdecken ohne Antwort weg, Überlauf der Striche, Übersetzung «Zeig mir, wo», Lektionstitel `translate="no"`, Tastenkürzel nicht im Namen der Knöpfe, Tasten mit Fokus auf dem Bereich). Tests: `tests/karteikarten-modern.test.js`.
 ## Player-Leiste bleibt auf der Tafel (7.12.2026, PR 212)
 
 Rückmeldung Guy: Bei langen Schrittnamen ragten Regler, «Satz n / N» und die Schritt-Striche rechts über den Rahmen. Ursache: `1fr` heisst `minmax(auto, 1fr)`; die Namen (`nowrap`) machten die Spalte so breit wie alle Namen zusammen. Jetzt `minmax(0, 1fr)` in der Leiste und im Regler-Block, `min-width: 0` an den Strichen, Regler ohne Browser-Rand. Im Browser nachgemessen: 5 Designs × 1280/1024/820/390 px, kein Überstand. Test in `tests/player-leiste.test.js`.
