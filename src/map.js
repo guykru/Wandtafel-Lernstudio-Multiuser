@@ -1,5 +1,6 @@
 // Wissenslandkarte: Lektionen als Netz. Gespeicherte Positionen haben Vorrang.
 import { isResearched, isVerifiedDoc } from "./schema.js";
+import { stepCount, seenSteps } from "./step-count.js";
 export const MAP = { w: 960, h: 560, minH: 320, nodeW: 180, nodeH: 56, gapX: 24, gapY: 18, margin: 120 };
 const NS = "http://www.w3.org/2000/svg";
 // Die Karte wächst nach rechts und unten mit; nur der linke und obere Rand ist fest.
@@ -160,7 +161,7 @@ export function layoutMap(lessons, edges, positions = {}, progress = {}) {
   }
   for (const l of pendingNodes) place(l.id, 20, 20);
   // Fortschritt: Anteil der gesehenen Schritte (nur Schritte, die es noch gibt)
-  const seenOf = (l) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return { steps: n, seen: new Set((progress[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size }; };
+  const seenOf = (l) => ({ steps: stepCount(l), seen: seenSteps(l, progress[l.id]?.seen) }); // gezählt wie in der Lektion (step-count.js, Prüfung 8)
   const nodes = list.map((l) => { const { steps, seen } = seenOf(l); return { id: l.id, title: String(l.title ?? ""), status: isResearched(l) || isVerifiedDoc(l) ? "researched" : "quick", own: l.sourceType === "document", verified: isVerifiedDoc(l), old: Array.isArray(l.outdated) ? Math.min(12, l.outdated.filter((x) => x?.hidden !== true).length) : 0, /* ausgeblendete zählen nicht (wie Schrittliste und Spickzettel) */ /* geprüfte Unterlage: gelber Rahmen, «N veraltet» (3.12.2026) */ web: l.sourceType === "website", steps, seen, progress: steps ? seen / steps : 0, ...pos.get(l.id) }; });
   const center = (id) => { const p = pos.get(id); return { x: p.x + MAP.nodeW / 2, y: p.y + MAP.nodeH / 2 }; };
   // Grundgrösse, solange alles hineinpasst; sonst so gross wie nötig, mit Rand zum Weiterbauen.

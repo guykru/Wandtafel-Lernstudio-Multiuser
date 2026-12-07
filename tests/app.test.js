@@ -1652,11 +1652,11 @@ test("«Neu erzeugen»: eine unvollständige Fassung ersetzt die Lektion nicht; 
   const { $, win } = await boot({ caps: { db, sample } });
   await openL1($, win);
   $('[data-act="regenerate"]').click(); $('[data-act="regenerate-confirm"]').click(); await tick();
-  assert.equal($('[data-act="regenerate"]').disabled, true);
+  assert.equal($('[data-act="regenerate"]').getAttribute("aria-disabled"), "true"); // gesperrt, ohne den Fokus zu verlieren (Prüfung 8)
   release(); await tick(60);
   assert.equal(db.data.get("lessons/l1").steps[0].title, "Schritt 1", "alte Lektion bleibt");
   assert.match($("#lesson-msg").textContent, /unvollständig/);
-  assert.equal($('[data-act="regenerate"]').disabled, false);
+  assert.equal($('[data-act="regenerate"]').disabled, false); assert.equal($('[data-act="regenerate"]').hasAttribute("aria-disabled"), false);
   const db2 = fakeDb(); db2.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research" });
   const b = await boot({ caps: { db: db2, sample: fakeSample([]) } });
   await openL1(b.$, b.win);
@@ -1864,11 +1864,12 @@ test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Tafel aufräu
   assert.match($("#lesson-list").textContent, /27\.11\.2026/);
   assert.equal($('[data-act="list-view"]').hasAttribute("aria-pressed"), false);
 });
-test("Sicherung einlesen gilt als Sicherung: die Erinnerung bleibt danach weg", async () => {
+test("Sicherung einlesen gilt als Sicherung, wenn die Datei alle Lektionen enthält: die Erinnerung bleibt danach weg", async () => {
   const { $, win, db } = await threeLessons();
   win.location.hash = "#profil"; await tick(40);
-  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
-  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click(); await tick(120);
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: ["l1", "hp", "fs"].map((id) => ({ ...sampleLesson(), id })) });
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click();
+  await waitFor(() => db.data.get("settings/main").lastBackup);
   assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
 });
 test("P15-A5: nach «Einlesen» und «Abbrechen» beim Einlesen einer Sicherung bleibt der Fokus beim Feld der Sicherung", async () => {

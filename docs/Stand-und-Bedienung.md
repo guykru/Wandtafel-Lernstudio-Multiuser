@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 5.12.2026 (zuletzt: dritte Prüfung vom 5.12.2026, PR 157). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 7.12.2026 (zuletzt: achte unabhängige Prüfung, PR 204). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -234,7 +234,7 @@ Notizen, eigene Karten, ausgeblendete Karten und die Auswahlfragen liegen in der
 
 ## Neue Lektion: sofort starten (seit 30.11.2026)
 
-Gilt für neue Lektionen aus der Eingabe der Wandtafel (Thema oder eingefügter Text). Ausnahme seit 6.12.2026 (PR 193): Steht in den Einstellungen «Neue Lektion zu einem Thema» auf «Gründlich», geht ein reines Thema als Auftrag an den Recherche-Task und die Lektion erscheint erst nach einigen Minuten; ohne eingetragenen Recherche-Task entsteht die Schnellversion mit einem Hinweis. Bilder, eigener Text und PDF entstehen wie bisher.
+Gilt für neue Lektionen aus der Eingabe der Wandtafel (Thema oder eingefügter Text). Ausnahme seit 6.12.2026 (PR 193): Steht in den Einstellungen «Neue Lektion zu einem Thema» auf «Gründlich», geht ein reines Thema als Auftrag an den Recherche-Task und die Lektion erscheint erst nach einigen Minuten; ohne eingetragenen Recherche-Task entsteht die Schnellversion, ebenso wenn der Task in diesem Fenster nicht startbar ist und auf «Nur von Hand» steht; beides mit einem Hinweis. Bilder, eigener Text und PDF entstehen wie bisher.
 
 | Was | Wie |
 |---|---|

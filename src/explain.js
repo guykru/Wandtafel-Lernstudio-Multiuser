@@ -7,7 +7,14 @@ const str = (v) => (typeof v === "string" ? v.trim() : "");
 // Text aus Lektion oder Eingabe für den Auftrag: eine Zeile, ohne die Markierungen, die den Rahmen bilden.
 // Wiederholt, bis nichts mehr zu entfernen ist: sonst setzt «><<<>>» nach dem ersten Durchgang eine neue Markierung zusammen.
 // unmark: nur die Markierungen entfernen, Zeilenumbrüche bleiben (für mehrzeiliges Material).
-export const unmark = (v) => { let s = typeof v === "string" ? v : v == null ? "" : String(v), before; do { before = s; s = s.replace(/<{2,}|>{2,}/g, ""); } while (s !== before); return s; };
+// Höchstens UNMARK_PASSES Durchgänge: ein präparierter Text («><»×n + «<>»×n) verliert je Durchgang nur das innerste Paar und liefe sonst
+// quadratisch (achte Prüfung). Ist er danach noch nicht sauber, fallen alle spitzen Klammern weg; gewöhnlicher Text braucht ein bis zwei Durchgänge.
+const UNMARK_PASSES = 8;
+export const unmark = (v) => {
+  let s = typeof v === "string" ? v : v == null ? "" : String(v), before, n = 0;
+  do { before = s; s = s.replace(/<{2,}|>{2,}/g, ""); } while (s !== before && ++n < UNMARK_PASSES);
+  return s === before ? s : s.replace(/[<>]/g, "");
+};
 export const flat = (v) => unmark(str(v)).replace(/\s+/g, " ");
 
 // Leitfragen (Paket B): statt eines leeren Felds drei konkrete Fragen zur Auswahl – Zweck, Ausfall, Vergleich mit Bekanntem.

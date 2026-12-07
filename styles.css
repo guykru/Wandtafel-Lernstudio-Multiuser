@@ -710,13 +710,15 @@ svg.board .gone.now { transition: none; }
 /* «Als Liste» / «Als Tafel» und «Als Poster»: eigene Zeile, rechtsbündig, in Tafel und Liste am gleichen Ort (Wunsch Guy, 7.12.2026);
    feste Mindestbreite, damit der Wechsel der Beschriftung nichts verschiebt. Abstand zwischen Eingabe und «Oder aus:» */
 .maptools .view-tools { display: flex; flex: 1 0 100%; justify-content: flex-end; flex-wrap: nowrap; gap: inherit; align-items: center; }
-.maptools [data-act="list-view"] { min-width: 7.6em; }
+.maptools [data-act="list-view"] { min-width: 8em; } /* 8 em: «Als Tafel» passt auch mit dem breiteren Innenabstand in «Klar» (Prüfung 8) */
 /* In der Liste bleibt die Suche (sie hebt passende Zeilen hervor); Zoom und «Tafel aufräumen» behalten unsichtbar und unerreichbar ihren Platz:
    so bleibt die Zeile darunter stehen. Die Sortierung der Liste steht links in der Zeile der Ansicht-Knöpfe. */
 .maptools.list-on > .keep-space[hidden] { display: inline-block !important; visibility: hidden; }
 .maptools .view-tools > #list-sort { margin-right: auto; flex: 0 1 12em; width: 0; min-width: 0; max-width: 14em; }
 .maptools .view-tools > button { flex: 0 0 auto; }
-#lesson-list .dim { opacity: .45; }
+/* Gedämpfte Zeilen der Suche: Text in der gedämpften Schriftfarbe statt Deckkraft, damit er lesbar bleibt (mind. 4,5:1, Prüfung 8); nur Balken werden blass */
+#lesson-list .dim .linklike:not(:hover):not(:focus-visible), #lesson-list .dim .topic-toggle:not(:hover):not(:focus-visible) { color: var(--chalk-dim); }
+#lesson-list .dim .topic-bar { opacity: .45; }
 #lesson-list .hit .linklike { color: var(--accent); font-weight: 700; }
 #new-form .sources { margin-top: 14px; }
 /* Abstände der geöffneten Quellenfelder */
@@ -846,7 +848,7 @@ svg.board .gone.now { transition: none; }
 /* Einstellungen-Leiste, Warteschlange, Vorschläge, Lösch-Liste: Feinschliff */
 .settings-nav #settings-msg { flex-basis: 100%; order: 10; margin: 0; min-height: 0; } .settings-nav #settings-msg:empty { display: none; } /* «Gespeichert» bleibt in der klebenden Leiste sichtbar */
 :root[data-theme="paper"] #set-queue-task[aria-invalid="true"] { border-color: #B3261E; }
-.compact-head .suggest { left: auto; right: 0; max-width: calc(100vw - 32px); } /* Vorschläge ragen auf schmalen Fenstern nicht über den Rand */
+.compact-head .suggest { max-width: calc(100vw - 32px); } /* Vorschläge ragen auf schmalen Fenstern nicht über den Rand; links am Feld verankert, das links steht (Prüfung 8) */
 .topiclist .topic-main { flex-wrap: nowrap; } .topiclist .topic-main > .linklike { min-width: 0; overflow-wrap: anywhere; } .topiclist .topic-main > .badge { flex: none; }
 
 /* Abschluss der Lektion (Paket B, Variante A): Karte unter dem Erklärtext */
@@ -1466,3 +1468,19 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 }
 @media (width <= 900px) { .playbar.player .pb-steps.named .pb-seg > small { display: none; } }
 :root.focus-mode .playbar.player .pb-steps.named .pb-seg > small { display: none; } /* Vollbild: die Tafel braucht die Höhe */
+/* Achte Prüfung (7.12.2026): Darstellung, im Chrome gemessen. Keine Bewegung. */
+.purpose button:focus-visible, #usage .usage-range button:focus-visible { outline-offset: -2px; } /* der Rahmen mit overflow: hidden schnitte den Ring ab */
+@media screen and (max-width: 600px) {
+  .lesson-info:not(:has(details[open])) .research-top:focus-visible { outline-color: var(--accent-ink); } /* Ring innen auf der Akzentfläche: in der Schriftfarbe des Knopfs */
+  .compact-head .maptools #map-search-msg { flex: 1 0 100%; line-height: 20px; min-height: 20px; margin: 0; }
+  .compact-head .suggest { min-width: 0; } /* so breit wie das Feld: es steht je nach Breite links oder rechts, die Liste bleibt im Fenster */ /* eigene Zeile, auch leer: die Trefferzahl verschiebt die Knöpfe darunter nicht */
+}
+:is(:root[data-theme="modern"], :root[data-theme="paper"]) :is(button.topic-toggle, .where-poster):hover { background: none; } /* Akzentschrift auf dunklerer Fläche: Kontrast unter 4,5 */
+:is(:root[data-theme="modern"], :root[data-theme="paper"]) :is(.menu-tiles > button, .menu-tiles > a, .menu-claude > button):hover { color: var(--chalk); } /* der Rand bzw. die Fläche bleibt Akzent */
+@media (pointer: coarse) {
+  button.topic-toggle { flex-basis: 44px; width: 44px; min-height: 44px; }
+  .row-delete { width: 44px; min-height: 44px; }
+  #usage .usage-range button { min-height: 44px; }
+  [data-act="poster-smaller"], [data-act="poster-bigger"] { min-width: 44px; }
+  #settings-form #anim-set label.check, #settings-form #set-narration label.check { min-height: 44px; }
+}

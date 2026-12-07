@@ -12,7 +12,7 @@ import { stepLabel } from "./branch-view.js";
 // zeigt oder versteckt und die Zahl der sichtbaren zurückgibt (so gilt ein Moduswechsel sofort, ohne die Lektion neu aufzubauen).
 export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   const { h, aid, sample, languageOf, clearMode, messageOf, onLesson, extrasOf, changeExtras } = ctx;
-  const out = [], keys = new Map();
+  const out = [], keys = new Map(), working = []; // working: je Lernhilfe «hier wird gearbeitet» (Prüfung 8, d-2)
   // Fehlersuche üben: aus den häufigen Fehlern in «In der Praxis», ohne Aufruf von Claude
   const pitfalls = (lesson.practice?.pitfalls ?? []).filter((p) => p?.symptom && (p.cause || p.fix));
   if (pitfalls.length) {
@@ -26,7 +26,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     // Leitfragen statt leerem Feld: eine wählen, die Antwort darauf in eigenen Worten (Vorwissen nur, wenn es eingeschaltet ist).
     const st = ctx.state?.settings ?? {};
     const qs = guideQuestions(lesson, st.profileOn ? String(st.profile ?? "") : "");
-    let question = qs[0];
+    let question = qs[0], answered = null; // answered: Text, zu dem die Rückmeldung schon da ist (Nachprüfung 8)
     const input = h("textarea", { id: "explain-input", rows: "4", maxlength: "1500", "aria-label": "Deine Erklärung in eigenen Worten", placeholder: question });
     const choose = h("fieldset", { class: "explain-q" }, h("legend", { class: "meta", text: "Wähl eine Leitfrage:" }),
       ...qs.map((q, k) => { const r = h("input", { type: "radio", name: "explain-q", value: String(k) }); r.checked = k === 0;
@@ -41,7 +41,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       try {
         const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode(), question });
         if (!onLesson(cur) || !result.isConnected) return;
-        msg.textContent = "";
+        msg.textContent = ""; answered = input.value;
         result.replaceChildren(...[list("Das stimmt", f.right, "ok"), list("Das fehlt noch", f.gaps, "gap"), list("Das stimmt so nicht", f.wrong, "bad"),
           f.step !== null ? h("p", {}, h("button", { type: "button", "data-act": "explain-step", onclick: () => goStep(f.step) }, h("span", { text: `Schritt ${stepLabel(lesson, f.step)} nochmals ansehen` }))) : null].filter(Boolean));
       } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { send.setAttribute("aria-disabled", "false"); }
@@ -49,6 +49,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const box = h("details", { id: "explain", class: "selftest" }, h("summary", { text: "Erklär es selbst" }),
       h("p", { class: "meta", text: "Schreib in eigenen Worten, was du aus der Lektion mitnimmst. Claude sagt dir, was stimmt, was fehlt und was nicht stimmt." }),
       choose, input, h("div", { class: "controls" }, send), msg, result);
+    working.push(() => !box.hidden && (send.getAttribute("aria-disabled") === "true" || (box.open && !!input.value.trim() && input.value !== answered))); // Claude liest sie, oder eine offene, noch nicht beantwortete Erklärung (Nachprüfung 8: zugeklappt oder beantwortet hält sie keine neue Fassung auf)
     out.push(box); keys.set(box, "aidExplain");
   }
   // Multiple Choice: Claude schreibt die Fragen beim ersten Aufklappen einmal; danach kommen sie aus dem Speicher.
@@ -97,7 +98,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     tidy(); foot.hidden = true; stale.hidden = true; // erst mit den Fragen zeigen
     box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidQuiz")) return; if (stored().length) show(); else make(); });
     // Solange Claude schreibt oder Fragen angefangen sind, wird die Lektion nicht unter den Händen neu aufgebaut.
-    cur.aidBusy = () => busy || (box.open && !box.hidden && !!body.querySelector(".mc-q"));
+    working.push(() => busy || (box.open && !box.hidden && !!body.querySelector(".mc-q")));
     out.push(box); keys.set(box, "aidQuiz");
   }
   // Tafel aus dem Kopf aufbauen und «Tafel erklären»: an einer Tafel mit mindestens drei Kästen, ohne Aufruf von Claude
@@ -109,7 +110,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
       // Ergebnis von «Aufbauen» bei der Lektion speichern: die Fünf-Minuten-Runde wiederholt gezielt (Lerntest 1.12.2026)
       const onDone = (r) => { if (r?.total) changeExtras(cur.id, (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())).catch(() => {}); };
-      box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep, onDone, pause: () => { cur.player?.pause?.(); cur.hushAnswer?.(); } }); }); // pause: auch eine vorgelesene Antwort (Prüfung 5.12. Abend)
+      box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep, onDone, busy: (fn) => working.push(() => !box.hidden && fn(box.open)), pause: () => { cur.player?.pause?.(); cur.hushAnswer?.(); } }); }); // pause: auch eine vorgelesene Antwort (Prüfung 5.12. Abend)
       out.push(box); keys.set(box, key);
     }
   }
@@ -142,6 +143,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
         if (back) body.querySelector("button:not([disabled])")?.focus?.();
       } finally { busy = false; }
     };
+    working.push(() => busy);
     const box = h("details", { id: "incident", class: "selftest" }, h("summary", { text: "Störfall üben" }),
       h("p", { class: "meta", text: "Eine Lage aus «In der Praxis»: Du wählst, was du prüfst. Die Tafel zeigt, was jede Prüfung ergibt." }), body, msg);
     box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidIncident")) return; if (stored()) show(); else make(); });
@@ -149,5 +151,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   }
   const sync = () => { let n = 0; for (const [box, key] of keys) { box.hidden = !aid(key); if (!box.hidden) n++; } return n; };
   sync();
+  // Solange Claude schreibt oder prüft, etwas angefangen ist oder ein eigenes Diktat läuft, wird die Lektion nicht unter den Händen neu aufgebaut.
+  cur.aidBusy = () => working.some((fn) => fn());
   return { nodes: out, sync };
 }

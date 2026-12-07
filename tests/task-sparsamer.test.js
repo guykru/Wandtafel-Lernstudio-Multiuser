@@ -75,7 +75,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   // Propaganda-Schutz (6.12.2026, Entscheid Guy): Ausschlussregeln, Warnzeichen, zwei unabhängige Belege, Protokoll, dazu die Dauerfreigabe (PR 186): rund 4400 Bytes mehr (Grenze plus 9800).
   // Sicherheitsprüfung (6.12.2026): Seiten, die sich als Person oder App ausgeben, Selbstauskünfte, Abruf nur aus Suchergebnissen, settings tabu: rund 1250 Bytes mehr (Grenze plus 11100).
   // Abruf ohne Rückfrage (7.12.2026, Wunsch Guy): nur Adressen aus Such- oder Abrufergebnissen, gespeicherte Adressen zuerst suchen: rund 1100 Bytes mehr (Grenze plus 12200).
-  assert.ok(Buffer.byteLength(base) < 37207 + 12200 && base.length < 36823 + 12200, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Prüfung 8 (7.12.2026): nicht gefundene gespeicherte Quelle gilt als «nicht geprüft», Ländervariante gilt als gefunden, Adresse mit «?» oder «#» geht nie in die Websuche: rund 950 Bytes mehr (Grenze plus 13200).
+  assert.ok(Buffer.byteLength(base) < 37207 + 13200 && base.length < 36823 + 13200, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

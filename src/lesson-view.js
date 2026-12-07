@@ -11,7 +11,7 @@ import { generateQuick, generateImageStep, progressNote } from "./generate.js";
 import { regenPart, takeFlash } from "./lesson-regen.js"; import { translatePart } from "./lesson-translate.js"; import { keepLang } from "./content-lang.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
 import { deleteImages, imageUrl } from "./images.js";
 import { spotEditing } from "./spot-edit.js"; import { flowStations } from "./flow-scrub.js"; import { inkPart } from "./ink-part.js"; import { tidyMenu } from "./menu-tidy.js";
-import { askPart } from "./ask-view.js";
+import { askPart } from "./ask-view.js"; import { ownEdit } from "./sync.js";
 import { researchButton } from "./research-progress.js"; import { confirmText, confirmLaterText, shownConfirmed } from "./renew-policy.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
@@ -56,7 +56,7 @@ export function showLesson(ctx) {
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); }; cur.offerRewrite = (t) => { if (onLesson(cur)) rb.offerRewrite(t); };
-  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.askBusy?.() && !ink.active() && /* laufende Frage dieser Ansicht, Lernhilfe in Arbeit, Zeichnen (Prüfung 8) */ !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
 
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
@@ -108,7 +108,7 @@ export function showLesson(ctx) {
   if (growth.building() && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
   const strip = stepStrip(h, { lang, total: () => total(), steps: () => lesson.steps, label: (k) => lab(k), seen: seenSet, at: () => player.state().index, go: (k) => toStep(k) }); // Player-Leiste (player-bar.js)
   const showCount = (i) => {
-    count.textContent = `Schritt ${lab(i)} / ${mainTotal()} · ${seenSet.size} gesehen`; strip.draw(i);
+    count.textContent = `Schritt ${lab(i)} / ${mainTotal()} · ${[...seenSet].filter((k) => !lesson.steps[k]?.branch).length} gesehen`; strip.draw(i); // Abzweigungen zählen nicht (Prüfung 8, d-6)
     stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
   };
   // Vorhersehbar: immer sichtbar, was als Nächstes kommt
@@ -304,12 +304,12 @@ export function showLesson(ctx) {
     if (stale()) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." }; if (pendingFor(cur.id)?.type === "verify" && [...Array(lesson.steps.length).keys()].some((k) => stored(k) !== k)) throw { code: "busy_verify", message: VERIFY_BUSY }; // Schritte verschieben sich: nicht während einer Unterlagen-Prüfung (M2) // andere Fassung als die hier gezeigte: nichts speichern (Markierungen, Schritt löschen, Bild)
     const moveOld = (list) => moveOutdated(list, stored), moveSup = (list) => moveSupports(list, stored), next = validateLesson({ ...lesson, steps, outdated: moveOld(lesson.outdated), sources: moveSup(lesson.sources) }).lesson; // veraltete Stellen wandern mit ihrem Schritt
     let full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
-    const before = state.signatures.get(cur.id);
+    const before = state.signatures.get(cur.id), end = ownEdit(state, cur.id); // der Abgleich übergeht die Lektion, bis sie gespeichert ist (Prüfung 8, a-5)
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
     // saveEdit behält, was andere inzwischen daneben geschrieben haben (Anleitung, Prüfergebnis); die Ansicht zeigt danach genau das Gespeicherte.
     try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored, outdated: moveOld, supports: moveSup })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
-    catch (e) { state.signatures.set(cur.id, before); throw e; }
-    state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
+    catch (e) { state.signatures.set(cur.id, before); end(true); throw e; }
+    state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l)); end();
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.
     const seen = [...seenSet].map(remap).filter((i) => Number.isInteger(i) && i >= 0 && i < full.steps.length);
     store.remapSeen(cur.id, stored, seen, full.steps.length).catch(() => {}); // unter der Sperre aus dem gespeicherten Stand: was ein anderes Fenster gesehen hat, bleibt
@@ -416,7 +416,7 @@ export function showLesson(ctx) {
   };
   cur.applyMode();
   const toPlay = () => playBtn.focus?.({ preventScroll: true });
-  const recapBox = cur.recap = recap ? recapCard(ctx, { lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
+  const recapBox = cur.recap = recap ? recapCard(ctx, { cur, lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
   view.replaceChildren(...[
     h("div", { class: "frame" },
       h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),

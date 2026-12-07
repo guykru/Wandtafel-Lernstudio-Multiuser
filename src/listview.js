@@ -1,12 +1,13 @@
 // Lektionen als Liste: bei vielen Lektionen übersichtlicher als das Netz der Wandtafel.
 import { topicTree } from "./map.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
+import { stepCount, seenSteps } from "./step-count.js";
 
 export const LIST_SORTS = [["topic", "Nach Thema"], ["title", "Titel"], ["recent", "Zuletzt gelernt"], ["progress", "Fortschritt"]];
 
-const stepsOf = (l) => (Array.isArray(l.steps) ? l.steps.length : 0);
+const stepsOf = stepCount; // wie die Lektion sie zeigt: höchstens 16, ohne unbrauchbare (Prüfung 8)
 // Gesehene Schritte, begrenzt auf die Schritte, die es noch gibt.
-export const seenCount = (l, progress) => new Set((progress?.[l.id]?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf(l))).size;
+export const seenCount = (l, progress) => seenSteps(l, progress?.[l.id]?.seen);
 export const share = (l, progress) => (stepsOf(l) ? seenCount(l, progress) / stepsOf(l) : 0);
 
 // Tag in der Zeit des Geräts, z. B. 27.11.2026
@@ -63,7 +64,7 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
     if (sub) {
       const toggle = el("button", undefined, { type: "button", class: "topic-toggle", "data-act": "topic-toggle", "data-id": `toggle:${l.id}`, id: uid() });
       toggle.setAttribute("aria-labelledby", `${toggle.id} ${title.id}`); // «Unterthemen verbergen» + Titel: so ist klar, zu welchem Thema der Knopf gehört
-      const what = node.children.length ? "Unterthemen" : "Verweise";
+      const what = node.children.length ? "Unterthemen" : "Verweise"; toggle.setAttribute("data-what", what); // Grundtext für die Suche in map-view.js (Nachprüfung 8)
       const set = () => { const shut = closed.has(l.id); sub.hidden = shut; toggle.setAttribute("aria-expanded", shut ? "false" : "true"); toggle.setAttribute("aria-label", `${what} ${shut ? "zeigen" : "verbergen"}`); toggle.textContent = shut ? "▸" : "▾"; };
       toggle.addEventListener("click", () => { if (closed.has(l.id)) closed.delete(l.id); else closed.add(l.id); set(); });
       set(); row.appendChild(toggle);

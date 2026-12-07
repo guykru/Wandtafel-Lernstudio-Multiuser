@@ -68,3 +68,13 @@ export function createDictation(d, { onPartial = () => {}, onFinal = () => {}, o
   }
   return api;
 }
+
+// Etwas vorlesen, das sich anhalten lässt (Antwort, Auflösung von «Was wäre, wenn», Rückblick; Prüfung 8, d-3): meldet sich als cur.hushAnswer an.
+// Der Sprachbefehl «stopp» und jedes Mikrofon bringen es so zum Schweigen (die Stimme diktierte sich sonst selbst ins Feld).
+export function speakHushable(cur, voice, parts, opt) {
+  const reading = voice?.speak?.(parts, opt);
+  const hush = () => { if (cur.hushAnswer === hush) { cur.hushAnswer = null; voice?.stop?.(); } };
+  cur.hushAnswer = hush;
+  Promise.resolve(reading).catch(() => {}).finally(() => { if (cur.hushAnswer === hush) cur.hushAnswer = null; });
+  return reading;
+}

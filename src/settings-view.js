@@ -1,6 +1,6 @@
 // Ansicht «Einstellungen». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { openProfileQuiz } from "./profile-quiz-view.js";
-import { trustFields } from "./trust-settings.js"; import { setOwnLists, pendingLists, deviceLists } from "./source-trust.js";
+import { trustFields } from "./trust-settings.js"; import { setOwnLists, pendingLists, deviceLists, parseHosts, MAX_HOSTS } from "./source-trust.js";
 import { resetUse } from "./menu-tidy.js";
 import { cleanLength, cleanLanguage } from "./generate.js";
 import { restoreImages, saveBackup, backupSentences } from "./backup.js";
@@ -213,8 +213,14 @@ export async function showSettings(ctx) {
       patch.taskAuto = back; // ein neuer Task läuft nur von Hand, bis er selbst umgestellt ist
       patch.taskAutoLeft = [...left.filter((x) => x !== patch.queueTask && x !== oldTask), ...(oldTask ? [oldTask] : [])].slice(-5).join(" ");
     }
+    // Einträge in «Immer vertrauen», die ein anderes Gerät eingetragen hat und die hier noch nicht übernommen sind, stehen nicht im Feld:
+    // sie bleiben in der Datenbank (sonst verschwänden sie dort ohne Hinweis), gelten hier aber weiter erst nach «Übernehmen» (Prüfung 8, a-1).
+    let fieldTrust = null;
+    if ("trustHosts" in patch) { const typed = parseHosts(patch.trustHosts), held = (pendingLists()?.trustNew ?? []).filter((x) => !typed.includes(x));
+      if (held.length) { fieldTrust = patch.trustHosts; patch.trustHosts = [...typed, ...held].slice(0, MAX_HOSTS).join("\n"); } }
     // Nur eine neu gewählte Stimme hebt deren Sperre auf.
-    state.settings = { ...state.settings, ...patch }; if ("trustHosts" in patch || "blockHosts" in patch) { setOwnLists(state.settings, { confirm: [...("trustHosts" in patch ? ["trust"] : []), ...("blockHosts" in patch ? ["block"] : [])] }); trustBox.refresh(); } /* hier eingetragen = auf diesem Gerät bestätigt, aber nur die geänderte Liste: die andere bleibt beim bestätigten Stand (Nachprüfung 7) */ /* nur bei einer Änderung hier: sonst brächte ein zweites Fenster alte Listen zurück */ applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
+    state.settings = { ...state.settings, ...patch }; if ("trustHosts" in patch || "blockHosts" in patch) { const confirm = [...("trustHosts" in patch ? ["trust"] : []), ...("blockHosts" in patch ? ["block"] : [])];
+      if (fieldTrust !== null) { setOwnLists({ ...state.settings, trustHosts: fieldTrust }, { confirm }); setOwnLists(state.settings); } else setOwnLists(state.settings, { confirm }); trustBox.refresh(); } /* hier eingetragen = auf diesem Gerät bestätigt, aber nur die geänderte Liste: die andere bleibt beim bestätigten Stand (Nachprüfung 7) */ /* nur bei einer Änderung hier: sonst brächte ein zweites Fenster alte Listen zurück */ applyPurpose(); applyUiLanguage(now.uiLanguage); applyCalm(now.calm); if ("voice" in patch) voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
     try {
       if (Object.keys(patch).length) state.settings = { ...(await store.patchSettings(patch)), ...state.settings, ...patch };
       if ("queueTask" in patch) { ctx.confirmTask?.(TASK_ID.test(patch.queueTask) ? patch.queueTask : ""); showConfirm(); if (oldTask !== null) { showOld(oldTask, !patch.queueTask, back); state.taskBox?.refresh?.(); } else if (back) { taskOld.hidden = true; taskOld.replaceChildren(); state.taskBox?.refresh?.(); } /* auch beim Leeren (Prüfung 5.12. Nachmittag, Mittel 1) */ } // eine hier eingetragene ID gilt auf diesem Gerät als bestätigt
@@ -261,7 +267,7 @@ export async function showSettings(ctx) {
     group("set-new", "Neue Lektionen",
       h("p", { class: "meta", text: "Gilt für Lektionen, die ab jetzt entstehen." }),
       h("label", {}, "Neue Lektion zu einem Thema", newSel),
-      h("p", { class: "meta", text: "Schnell: Claude schreibt die Lektion sofort aus seinem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher; ohne eingetragenen Recherche-Task entsteht die Schnellversion." }),
+      h("p", { class: "meta", text: "Schnell: Claude schreibt die Lektion sofort aus seinem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher. Ohne eingetragenen Recherche-Task entsteht die Schnellversion; ebenso, wenn er sich in diesem Fenster nicht starten lässt und auf «Nur von Hand» steht." }),
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
@@ -337,6 +343,8 @@ export async function showSettings(ctx) {
           await deleteImages(assets, pics.uploaded.filter((id) => !used.has(id)));
           throw replaced ? { code: e?.code, message: e?.message, replaced, total } : e; // mittendrin abgebrochen: die Meldung nennt den Stand (F4)
         } finally { store.resumeWatch(); }
+        // Bilder von Lektionen, die das Einlesen übersprungen hat (Kennung, keine Schritte): auf sie zeigt nichts, also wieder löschen (Prüfung 8, c-3)
+        if (pics.uploaded.length) { const used = await store.listLessons().then((ls) => new Set(ls.flatMap(imageAssetIds)), () => null); if (used) await deleteImages(assets, pics.uploaded.filter((id) => !used.has(id))); }
         if (pics.moved) await store.saveImageMap(pics.moved).catch(() => {}); // beim nächsten Einlesen derselben Datei nichts doppelt hochladen
         state.extras = await store.listExtras({ fresh: true }); state.queue = await store.listQueue(); state.tips = await store.getTips();
         state.lessons = await store.listLessons();
@@ -345,12 +353,15 @@ export async function showSettings(ctx) {
       } finally { state.importing = false; }
       // Eingelesene Einstellungen gelten sofort, sonst schriebe das nächste Speichern die alten zurück.
       state.settings = await store.getSettings();
-      keepSetting({ lastBackup: now().toISOString() }); // die eingelesene Datei ist die Sicherung
+      // Die eingelesene Datei ist die Sicherung – aber nur, wenn jede Lektion der App in ihr stand; sonst erinnert die App weiter an die Sicherung (Prüfung 8, a-6)
+      const inFile = new Set(pics.dump.lessons.map((l) => l?.id));
+      if (state.lessons.every((l) => inFile.has(l.id))) keepSetting({ lastBackup: now().toISOString() });
       applyTheme(state.settings.theme); applyCalm(calmOn()); applyPurpose(); applyUiLanguage(state.settings.uiLanguage);
       voice.setMode(state.settings.voice); voice.setSystemVoice(state.settings.systemVoice);
       const done = [`${res.lessons} ${res.lessons === 1 ? "Lektion" : "Lektionen"} eingelesen${res.skipped ? `, ${res.skipped} übersprungen` : ""}. Einträge mit derselben Kennung wurden ersetzt.`,
         pics.restored ? `${pics.restored === 1 ? "1 Bild" : `${pics.restored} Bilder`} wiederhergestellt.` : "", pics.failed ? `${pics.failed === 1 ? "1 Bild liess" : `${pics.failed} Bilder liessen`} sich nicht wiederherstellen.` : "",
-        res.queue ? `${res.queue === 1 ? "1 Auftrag aus der Sicherung wartet" : `${res.queue} Aufträge aus der Sicherung warten`} in der Warteschlange auf deine Freigabe («Nochmals versuchen»).` : ""];
+        res.queue ? `${res.queue === 1 ? "1 Auftrag aus der Sicherung wartet" : `${res.queue} Aufträge aus der Sicherung warten`} in der Warteschlange auf deine Freigabe («Nochmals versuchen»).` : "",
+        res.queueDropped ? `${res.queueDropped === 1 ? "1 weiterer Auftrag wurde" : `${res.queueDropped} weitere Aufträge wurden`} nicht eingelesen (höchstens 50).` : ""];
       // Inzwischen in einer anderen Ansicht: die Einstellungen nicht darüberzeichnen, sondern jene Ansicht mit dem neuen Stand zeigen – die Meldung kommt als Hinweis oben.
       if ((win.location.hash || "#karte") !== "#profil") { reroute(); band("import-band", done.filter(Boolean)); return; }
       await again();
