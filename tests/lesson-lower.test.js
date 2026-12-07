@@ -157,6 +157,14 @@ test("Prüfer 2, 3: beim Poster keine Sortierung; «Lektionen löschen» schlies
   assert.equal($("#lesson-list").hidden, false);
 });
 
+test("Symbolknöpfe der Werkzeugleiste: Symbol mittig (inline-flex statt Raster, Guy 7.12.2026)", async () => {
+  const fs = await import("node:fs");
+  const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const rule = css.match(/\.maptools \.zoom-group > button, \.maptools \.tool-group \.icon-btn \{([^}]*)\}/)[1];
+  assert.match(rule, /display: inline-flex; align-items: center; justify-content: center;/);
+  assert.doesNotMatch(rule, /inline-grid/);
+});
+
 test("Poster ist die dritte Ansicht: Tafel weicht, «Tafel» schliesst das Poster", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
   const { $ } = await boot(db);
