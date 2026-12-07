@@ -6,15 +6,14 @@
 #   .\deploy\infra.ps1 stop
 #   .\deploy\infra.ps1 status
 # Afterwards: .\deploy\entra.ps1 (sign-in app) and .\deploy\deploy.ps1 (image and Kubernetes objects).
-# Settings for this environment are in deploy\main.parameters.json. The scripts use their own Azure CLI profile
-# (%LOCALAPPDATA%\wandtafel-ops\azcfg), so your normal az sign-in stays as it is.
+# Settings for this environment are in deploy\environment.json (from environment.example.json, not committed). The
+# scripts use their own Azure CLI profile (%LOCALAPPDATA%\wandtafel-ops\azcfg), so your normal az sign-in stays as it is.
 param(
   [Parameter(Mandatory)][ValidateSet('login', 'whatif', 'deploy', 'start', 'stop', 'status')][string]$Action
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 $template = Join-Path $PSScriptRoot 'main.bicep'
-$parameterFile = Join-Path $PSScriptRoot 'main.parameters.json'
 New-Item -ItemType Directory -Force $BuildDir | Out-Null
 
 # The registry (Basic) sends image layers from a shared blob host. The firewall must allow exactly that host, so
@@ -47,12 +46,26 @@ function Get-AcrDataHost([string]$acrName) {
   }
 }
 
+# ARM parameter file from deploy\environment.json: everything under "parameters", plus the location.
+function Write-ParameterFile {
+  $values = [ordered]@{ location = @{ value = $Platform.Location } }
+  if ($Environment.parameters) { $Environment.parameters.PSObject.Properties | ForEach-Object { $values[$_.Name] = @{ value = $_.Value } } }
+  $file = Join-Path $BuildDir 'main.parameters.json'
+  @{ '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#'; contentVersion = '1.0.0.0'; parameters = $values } |
+    ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8 $file
+  $file
+}
+
 function Get-DeploymentArguments([string]$acrDataHost) {
   $me = az ad signed-in-user show --query id -o tsv
-  $defender = az resource list --subscription $Platform.Subscription --resource-type Microsoft.OperationalInsights/workspaces `
-    --query "[?starts_with(name, 'DefaultWorkspace-$($Platform.Subscription)')].id | sort(@)" -o tsv 2>$null | Where-Object { $_ -match '-CHN$' } | Select-Object -First 1
+  # Defender for Containers writes to the subscription's default workspace in the platform's region, unless set.
+  $defender = $Environment.parameters.defenderWorkspaceId
+  if (-not $defender) {
+    $defender = az resource list --subscription $Platform.Subscription --resource-type Microsoft.OperationalInsights/workspaces `
+      --query "[?starts_with(name, 'DefaultWorkspace-$($Platform.Subscription)') && location=='$($Platform.Location)'].id | sort(@) | [0]" -o tsv 2>$null
+  }
   @('--subscription', $Platform.Subscription, '--name', $Platform.Deployment, '--location', $Platform.Location,
-    '--template-file', $template, '--parameters', "@$parameterFile",
+    '--template-file', $template, '--parameters', "@$(Write-ParameterFile)",
     '--parameters', "adminObjectId=$me", "acrDataHost=$acrDataHost", "defenderWorkspaceId=$defender")
 }
 

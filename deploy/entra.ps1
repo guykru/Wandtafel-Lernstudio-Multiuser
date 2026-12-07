@@ -1,4 +1,4 @@
-# Entra objects for the Wandtafel platform (sandbox tenant). Idempotent; run with an account that may create apps
+# Entra objects for the Wandtafel platform (in the platform's tenant). Idempotent; run with an account that may create apps
 # and grant admin consent (e.g. Global Administrator activated in PIM).
 #   .\deploy\entra.ps1
 # Creates or updates:

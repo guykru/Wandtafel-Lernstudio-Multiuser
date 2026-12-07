@@ -7,11 +7,21 @@ if (-not $env:AZURE_CONFIG_DIR) { $env:AZURE_CONFIG_DIR = Join-Path $Ops 'azcfg'
 if (Test-Path $OpsBin) { $env:PATH = "$OpsBin;$env:PATH" }
 $env:PYTHONIOENCODING = 'utf-8'
 
+# Values of this environment (tenant, subscription, hub, client networks): deploy\environment.json, not committed.
+# Start from deploy\environment.example.json; WT_ENVIRONMENT may point to another file.
+$EnvironmentFile = if ($env:WT_ENVIRONMENT) { $env:WT_ENVIRONMENT } else { Join-Path $PSScriptRoot 'environment.json' }
+if (-not (Test-Path $EnvironmentFile)) {
+  throw "Missing $EnvironmentFile. Copy deploy\environment.example.json to deploy\environment.json and fill in your values (docs\konfiguration.md)."
+}
+$Environment = Get-Content -Raw $EnvironmentFile | ConvertFrom-Json
+foreach ($k in 'tenantId', 'subscriptionId', 'location') {
+  if (-not $Environment.$k) { throw "$EnvironmentFile`: '$k' is missing." }
+}
 $Platform = @{
-  Tenant       = '95a89542-21b4-4fb2-b2b6-c91aa4cceaa6'
-  Subscription = 'a1646ab0-a469-4c5a-a2db-44a7e61a87f2'
-  Location     = 'switzerlandnorth'
-  Deployment   = 'wandtafel'
+  Tenant       = $Environment.tenantId
+  Subscription = $Environment.subscriptionId
+  Location     = $Environment.location
+  Deployment   = if ($Environment.deploymentName) { $Environment.deploymentName } else { 'wandtafel' }
 }
 
 # Outputs of the subscription deployment (main.bicep) as a hashtable, or $null before the first deployment.

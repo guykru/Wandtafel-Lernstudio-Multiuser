@@ -1,3 +1,17 @@
 node_modules/
 data/
 *.log
+# Values of one environment (tenant, subscriptions, networks): start from deploy/environment.example.json
+deploy/environment.json
+deploy/environment.*.json
+!deploy/environment.example.json
+# Certificates and keys never belong in the repository
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.crt
+*.dpapi
+.env
+.env.*

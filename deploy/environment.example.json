@@ -1,0 +1,26 @@
+{
+  "$comment": "Copy to deploy/environment.json (ignored by git) and fill in. Field reference: docs/konfiguration.md",
+  "tenantId": "00000000-0000-0000-0000-000000000000",
+  "subscriptionId": "00000000-0000-0000-0000-000000000000",
+  "location": "switzerlandnorth",
+  "deploymentName": "wandtafel",
+  "parameters": {
+    "resourceGroupName": "wandtafel",
+    "prefix": "wt",
+    "dnsZone": "wandtafel.internal",
+    "hub": {
+      "subscriptionId": "00000000-0000-0000-0000-000000000000",
+      "resourceGroup": "rg-connectivity",
+      "vnetName": "vnet-hub",
+      "firewallPolicyName": "afwp-hub",
+      "firewallIp": "10.0.0.4",
+      "ruleCollectionGroupPriority": 300
+    },
+    "clients": {
+      "prefixes": [ "10.20.1.0/24" ],
+      "vnetIds": [ "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-clients/providers/Microsoft.Network/virtualNetworks/vnet-clients" ],
+      "routeTableIds": [ "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-clients/providers/Microsoft.Network/routeTables/rt-clients" ]
+    },
+    "budgetAmount": 100
+  }
+}
