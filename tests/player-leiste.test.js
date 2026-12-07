@@ -130,3 +130,12 @@ test("Player-Leiste: Symbole genau mittig (eine Zelle, kein zweites Rasterfeld f
   assert.match(part, /\.playbar\.player \.seekbar input\[type="range"\]::-webkit-slider-thumb \{/);
   assert.match(part, /\.playbar\.player \.seekbar input\[type="range"\]::-moz-range-thumb \{/);
 });
+
+test("Player-Leiste bleibt auf der Tafel (Rückmeldung Guy 7.12.2026): lange Schrittnamen dürfen Regler und Striche nicht über den Rahmen schieben", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8"), part = css.slice(css.indexOf("/* Player-Leiste der Lektion"));
+  // 1fr heisst minmax(auto, 1fr): die Namen (nowrap) machten die Spalte so breit wie alle Namen zusammen
+  assert.match(part, /\.frame > \.playbar\.player \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\);/);
+  assert.match(part, /\.playbar\.player > \.seekbar \{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*min-width: 0;/);
+  assert.match(part, /\.playbar\.player \.pb-steps \{[^}]*min-width: 0;/);
+  assert.match(part, /\.playbar\.player \.seekbar input\[type="range"\] \{[^}]*margin: 0;/);
+});
