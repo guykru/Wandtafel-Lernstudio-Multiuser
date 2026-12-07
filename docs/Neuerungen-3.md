@@ -2,6 +2,10 @@
 
 Stand: 6.12.2026 (zuletzt: Propaganda aus der Recherche ausschliessen, PR 188). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+## Ansicht-Knöpfe rechts und ortsfest (7.12.2026, PR 197)
+
+Wunsch Guy: «Als Liste» und «Als Poster» an den rechten Rand, beim Umschalten Tafel/Liste am gleichen Ort. Die Knöpfe stehen jetzt in einer eigenen Zeile, rechtsbündig (`.view-tools`, «Als Liste» mit fester Mindestbreite). In der Liste behalten Suche, Zoom und «Tafel aufräumen» unsichtbar und unerreichbar ihren Platz (Klasse `keep-space`), die Sortierung steht im Platz der Suche. Im Chrome gemessen: 5 Designs × 1280/820/390 px × kompakter und ausführlicher Kopf, 30 von 30 pixelgleich. Test in `tests/lesson-lower.test.js`.
+
 ## Abruf ohne Rückfrage (7.12.2026, PR 196)
 
 Wunsch Guy: Der Task soll beim Lesen von Webseiten nicht mehr um Freigabe fragen. Ursache (Lauf vom 7.12.2026, 10:38): Die Plattform fragt vor jedem Abruf einer Adresse, die im Lauf nicht wörtlich in einem Such- oder Abrufergebnis stand. Das betraf vor allem die gespeicherten Quellen einer Lektion (aus der Datenbank), die bei «Erneuern» bei jedem Lauf wieder abgerufen werden. Die Erlaubnis in `.claude/settings.json` (WebFetch) und die Dauerfreigabe im Task-Text ändern daran nichts. Neu im Task-Text: Adressen aus der Datenbank werden zuerst gesucht (Adresse, sonst Titel als Suchanfrage) und dann aus dem Suchergebnis abgerufen; keine selbst veränderten Adressen; wird eine nicht gefunden, gilt sie als nicht erreichbar (nur bei type «url» trotzdem direkt). Task `trig_015bdWM4QxBAXc5r1M4ea2PY` am 7.12.2026 umgestellt. Keine App-Datei geändert.
