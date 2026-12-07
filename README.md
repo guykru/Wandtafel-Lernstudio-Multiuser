@@ -115,7 +115,12 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 | **Entdecken** (Standard) | Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern. |
 | **Lernen** | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Wandtafel zeigt, was fällig ist. Dazu die Lernhilfen im Reiter «Üben», einzeln abschaltbar. |
 
-![Karteikarten](docs/bilder/karteikarten.png)
+| | |
+|---|---|
+| ![Karteikarten im Modus Entdecken](docs/bilder/karteikarten.png) **Entdecken:** ein Strich je Karte, Karte mit «Frage» / «Antwort», Vorlesen in der Ecke; ‹ Umdrehen › zum Durchblättern. | ![Karteikarten im Modus Lernen](docs/bilder/karteikarten-lernen.png) **Lernen:** Reiter «Fällig · Alle Karten · Schwierig · Zeig mir, wo» mit Zahlen; grosse Knöpfe «Nochmals» (N) und «Gewusst» (G), darunter der nächste Termin. |
+
+«Karten bearbeiten» und «Neue Karte» stehen in der Fusszeile.
+
 
 - Eigene Karteikarten schreiben, Karten ändern oder ausblenden; das bleibt auch bei einer neuen Fassung der Lektion.
 - Liste der schwierigen Karten; gemischte Wiederholung über alle Lektionen; Multiple Choice wird von der App geprüft.
@@ -149,9 +154,9 @@ Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert
 
 ## Einstellungen
 
-Kästen mit Sprungmarken: Aussehen, Neue Lektionen, Recherche-Task, Quellen der Recherche, Lernen, Stimme und Wiedergabe, Daten und Technik. Jede Änderung wird sofort gespeichert.
+Links die Abschnitte mit Suchfeld (Aussehen, Lernen, Neue Lektionen, Stimme, Recherche-Task, Quellen, Daten und Technik); der Abschnitt, in dem du liest, ist hervorgehoben. Die Suche springt zur passenden Einstellung und klappt Eingeklapptes auf, Enter zum nächsten Treffer. Rechts Gruppen als Karten: Name links, Wert rechts, Schalter, Umschalter für Textgrösse und Sprechtempo, Farbmuster für das Design. Auf dem Handy zuerst die Übersicht der Abschnitte, «‹ Einstellungen» führt zurück. Jede Änderung wird sofort gespeichert.
 
-<img src="docs/bilder/einstellungen.png" alt="Einstellungen" width="640">
+![Einstellungen](docs/bilder/einstellungen.png)
 
 - **Aussehen:** Design, Textgrösse (Normal, Gross, Sehr gross), Kopf der Wandtafel (Kompakt oder Ausführlich), Sprache der Bedienoberfläche, «Ruhige Darstellung» (keinerlei Bewegung), Animationen einzeln.
 - **Neue Lektionen:** «Neue Lektion zu einem Thema» (Schnell oder Gründlich), Vorwissen, Interessen, «Fragebogen ausfüllen», Länge, Sprache.

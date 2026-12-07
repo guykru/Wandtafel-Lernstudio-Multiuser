@@ -114,8 +114,14 @@ def fragen(b):
 def karteikarten(b):
     page = lesson(b); page.evaluate("location.hash = '#karten'"); page.wait_for_timeout(800); shot(page, "karteikarten")
 @scene
+def karteikarten_lernen(b):
+    page = lesson(b, settings={"purpose": "learn"}); page.evaluate("location.hash = '#karten'"); page.wait_for_timeout(900)
+    b2 = page.get_by_role("button", name="Antwort zeigen")
+    if b2.count(): b2.first.click(); page.wait_for_timeout(500)
+    shot(page, "karteikarten-lernen")
+@scene
 def einstellungen(b):
-    page = boot(b); page.evaluate("location.hash = '#profil'"); page.wait_for_selector("#set-theme"); page.wait_for_timeout(800); shot(page, "einstellungen", full=True)
+    page = boot(b); page.evaluate("location.hash = '#profil'"); page.wait_for_selector("#set-theme"); page.wait_for_timeout(800); shot(page, "einstellungen")
 @scene
 def ueben(b):
     page = lesson(b, settings={"purpose": "learn"}); tab(page, "Üben"); shot(page, "ueben")
