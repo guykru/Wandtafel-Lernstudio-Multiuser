@@ -145,7 +145,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   let voiceNotice = null;
   const VOICE_NOTES = {
     not_granted: "Vorlesen ist für diese App ausgeschaltet. Einschalten lässt es sich im Menü «Berechtigungen» des Artifacts; oder wähl im Menü «Mehr» die eingebaute Stimme.",
-    busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».", probe: "Die Claude-Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.",
+    no_voice: "Für diese Sprache ist auf diesem Gerät keine eingebaute Stimme installiert. Die Sätze laufen ohne Ton weiter; der Text steht auf dem Bildschirm.", busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».", probe: "Die Claude-Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.",
     invalid_argument: "Diesen Abschnitt kann die Claude-Stimme nicht vorlesen. Er läuft ohne Ton weiter; der Text steht auf dem Bildschirm.",
   };
   // Die Claude-Stimme wird nie von selbst durch die eingebaute ersetzt: Bei Limit oder Ausfall läuft die Lektion ohne Ton weiter und der Grund steht da.

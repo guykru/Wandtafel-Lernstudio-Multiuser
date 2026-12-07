@@ -115,7 +115,7 @@ test("gewählte Systemstimme gilt für deutsche Zeilen, nicht für andere Sprach
   v.setSystemVoice("com.apple.voice.premium.de-DE.Petra");
   await v.speak(mixed, { onLine() {} });
   assert.equal(synth.spoken[0].voice.name, "Petra (Premium)");
-  assert.equal(synth.spoken[1].voice, undefined);
+  assert.equal(synth.spoken[1].voice.name, "Samantha", "englische Zeilen: die beste englische Stimme, nicht die gewählte deutsche (7.12.2026)");
   assert.equal(synth.spoken[1].lang, "en-US");
 });
 test("unbekannte Systemstimme wird ignoriert", async () => {
@@ -123,8 +123,8 @@ test("unbekannte Systemstimme wird ignoriert", async () => {
   const v = mk({ tts: null, synth, mode: "system" });
   v.setSystemVoice("gibt-es-nicht");
   await v.speak(lines, { onLine() {} });
-  assert.equal(synth.spoken[0].voice, undefined);
-  assert.equal(synth.spoken[0].lang, "de-CH");
+  assert.equal(synth.spoken[0].voice.name, "Petra (Premium)", "statt der unbekannten: die beste deutsche Stimme (7.12.2026)");
+  assert.equal(synth.spoken[0].lang, "de-DE");
 });
 test("speak mit mode 'system' nutzt die Systemstimme, auch wenn Claude gewählt ist", async () => {
   const tts = fakeTts(); const synth = fakeSynth();

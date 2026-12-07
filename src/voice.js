@@ -44,6 +44,20 @@ export function speechLanguage(line) {
 export const CLAUDE_VOICES = ["buttery", "airy", "glassy", "rounded"];
 export const claudeVoiceOf = (v) => (CLAUDE_VOICES.includes(v) ? v : CLAUDE_VOICES[0]);
 
+// Eingebaute Stimme ohne eigene Wahl (7.12.2026): die beste Stimme der Sprache – natürliche (Online, Natural, Premium …) und weibliche
+// zuerst, bei Gleichstand die passende Region. Ohne Stimme der Sprache null: eine englische Stimme läse Deutsch mit falscher Aussprache.
+const NATURAL_VOICE = /\b(Natural|Online|Neural|Premium|Enhanced|Google)\b/i;
+const FEMALE_VOICE = /\b(Seraphina|Katja|Amala|Leni|Louisa|Maja|Tanja|Elke|Gisela|Klarissa|Hedda|Anna|Petra|Helena|Marlene|Vicki|Ava|Emma|Jenny|Aria|Michelle|Sonia|Libby|Maisie|Hazel|Susan|Zira|Samantha|Karen|Moira|Tessa|Serena|Victoria|Allison|Female)\b/i;
+const MALE_VOICE = /\b(David|Mark|Stefan|Conrad|Killian|Florian|Jan|Klaus|Ralf|Bernd|Christoph|Kasper|Markus|Yannick|Guy|Andrew|Brian|Christopher|Eric|Ryan|Thomas|Daniel|George|Alex|Fred|Tom|Male)\b/i;
+const langOf = (v) => String(v?.lang ?? "").toLowerCase().replace("_", "-");
+export function bestSystemVoice(voices, lang) {
+  const want = String(lang ?? "").toLowerCase().replace("_", "-"), fam = want.slice(0, 2);
+  if (!fam) return null;
+  const score = (v) => (NATURAL_VOICE.test(v.name) ? 8 : 0) + (FEMALE_VOICE.test(v.name) ? 4 : 0) - (MALE_VOICE.test(v.name) ? 4 : 0) + (langOf(v) === want ? 1 : 0);
+  return Array.from(voices ?? []).filter((v) => langOf(v).slice(0, 2) === fam)
+    .sort((a, b) => score(b) - score(a) || String(a.name).localeCompare(String(b.name)))[0] ?? null;
+}
+
 // timer: Uhr für den geschätzten Wort-Takt (für Tests). claudeVoice(): die gewählte Claude-Stimme (Einstellungen), bei jeder Lesung frisch gelesen.
 export function createVoice({ tts = null, synth = null, mode = "claude", systemVoice = "", Utterance, wait = realWait, onNotice = () => {}, clock = () => Date.now(), fallback = () => false, timer = realTimer, claudeVoice = () => "" } = {}) {
   const Utt = Utterance ?? globalThis.SpeechSynthesisUtterance;
@@ -196,17 +210,26 @@ export function createVoice({ tts = null, synth = null, mode = "claude", systemV
   }
 
   const holds = new Set(); // Fristen der laufenden Sätze: halten mit der Pause an
+  const noVoiceFor = new Set(); // Sprachen ohne eingebaute Stimme: der Hinweis kommt je Sprache einmal
   function speakSystem(lines, from, onLine, rate, alive) {
     return new Promise((resolve) => {
       const next = async (i) => {
         await whilePaused(); // ein Satzende mitten in der Pause startet keinen neuen Satz (Prüfung 5.12.2026, Befund 5)
         if (!alive() || i >= lines.length) return resolve();
+        const lang = speechLanguage(lines[i]);
+        const all = rawVoices();
+        const own = (lang === "de" ? chosenVoice() : undefined) ?? bestSystemVoice(all, LANG[lang] ?? lang);
+        // Keine Stimme dieser Sprache (die Liste ist aber geladen): der Satz läuft ohne Ton, der Hinweis sagt warum.
+        if (!own && all.length) {
+          if (!noVoiceFor.has(lang)) { noVoiceFor.add(lang); onNotice("no_voice", { language: lang }); }
+          onLine(i); startWords(i, lines[i].text, Math.max(1500, lines[i].text.length * 60));
+          await silentRest(lines[i].text);
+          return next(i + 1);
+        }
         const u = new Utt(lines[i].text);
         utterance = u;
-        const lang = speechLanguage(lines[i]);
-        const own = lang === "de" ? chosenVoice() : undefined;
         if (own) { u.voice = own; u.lang = own.lang; }
-        else u.lang = LANG[lang] ?? lang;
+        else u.lang = LANG[lang] ?? lang; // Stimmen noch nicht geladen: der Browser wählt nach der Sprache
         if (rate) u.rate = rate;
         const per = pace / (Number(rate) || 1);
         // Jeder Satz endet genau einmal: mit onend, mit onerror oder nach der Frist (ein ausbleibendes Satzende hielte die Wiedergabe sonst an).
