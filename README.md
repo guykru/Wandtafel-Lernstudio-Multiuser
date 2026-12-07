@@ -1,6 +1,6 @@
-# Wandtafel host (local prototype)
+# Wandtafel host
 
-Runs Guy's Wandtafel Lernstudio outside claude.ai, with the AI provider each user chooses: Anthropic, GitHub Copilot or Microsoft Foundry. This is step 1 of the platform plan: everything runs on one PC, nothing is pushed anywhere.
+Runs Guy's Wandtafel Lernstudio outside claude.ai, with the AI provider each user chooses: Anthropic, GitHub Copilot or Microsoft Foundry. Step 1 runs everything on one PC; step 2 (below) runs one container per user on AKS, reachable only from the private network. Nothing is pushed anywhere.
 
 ## Run it
 
@@ -73,7 +73,50 @@ The conformance script checks, against the real provider: the credential, a JSON
 
 ## Not yet done
 
-- Entra sign-in, Key Vault, Cosmos DB and AKS (step 2).
 - Research queue on the job engine, with a search provider (step 3). Needs `mcp` / `fire_trigger` replaced in the fork.
 - Azure AI Speech for `dictation` (voice input).
 - GitHub App tokens (`ghu_`) expire after 8 hours; refresh is not implemented, use an OAuth App (`gho_`) or a fine-grained token.
+
+## Step 2: on AKS, one container per user, private only
+
+The same image runs in three modes (`WT_MODE`): `local` (the prototype above), `gateway` and `user`.
+
+```mermaid
+flowchart LR
+  VM["VM in EIA-test<br/>(Bastion)"] -->|"portal. / app.wandtafel.internal<br/>private DNS → 10.10.3.250"| FW[Hub firewall]
+  FW --> GW["Gateway (ns wandtafel, runc)<br/>ILB 10.10.3.250:443"]
+  GW -->|Entra sign-in, PKCE| E[Entra ID]
+  GW --> KV[(Key Vault, PE<br/>AI keys per user)]
+  GW --> BL[(Blob, PE<br/>profiles)]
+  GW --> SP[Azure AI Speech]
+  GW -->|"proxy + x-wt-gw token"| U["User container per user<br/>(ns wandtafel-users, Kata VM)<br/>SQLite + images on own disk"]
+  U -->|"AI calls, key only in the request"| FW2[Hub firewall] --> AI[Anthropic / Copilot / Foundry]
+```
+
+- **Sign-in.** Entra app *Wandtafel Platform (pilot)* in the sandbox tenant, assignment required, group *Wandtafel Pilot* (members or invited guests). The gateway uses no client secret: its Kubernetes service-account token is the client assertion (federated credential, subject `system:serviceaccount:wandtafel:gateway`). The same token gets Key Vault, Blob and Speech access through the managed identity `vdpoc-wandtafel-gw-id`.
+- **User id** = first 32 hex chars of sha256(`tid:oid`). Profile in Blob `users/<id>.json`, AI key in Key Vault `wt-<id>-<provider>`.
+- **User containers.** On first use the gateway creates a Secret (container token), a disk (PVC, `managed-csi`), a Deployment (Kata, 1 replica) and a Service. The "Wandtafel wird vorbereitet" page waits until it is ready (about 17–20 s, restart about 11 s). After 30 idle minutes the container stops and the disk stays. A node takes at most 8 disks, so `ResourceQuota pods=8`. User containers hold no AI key: the gateway adds profile and key only to `/api/sample*` requests.
+- **Network.** Internal load balancer only. NetworkPolicies: user containers accept traffic only from the gateway; outbound DNS, gateway and 443 to the internet (no private ranges, no IMDS). AKS uses `outboundType userDefinedRouting`, 0/0 → hub firewall 10.150.0.4 (route table `vdpoc-aks-to-hub`); rule collection group *Wandtafel-AKS* (priority 300) in `AWD-azfwpolicy-westeurope`. Key Vault and Storage have public access disabled and are reached through private endpoints.
+- **TLS.** Self-signed certificate for both names (`deploy.ps1 -NewCertificate` replaces it). The public part is `%LOCALAPPDATA%\wandtafel-build\wandtafel-internal.cer`; trust it on a VM with `Import-Certificate -FilePath wandtafel-internal.cer -CertStoreLocation Cert:\LocalMachine\Root`.
+
+### Deploy
+
+```powershell
+az deployment group create -g learning -n wandtafel-platform -f deploy\wandtafel.bicep -p deploy\wandtafel.parameters.json
+.\deploy\entra.ps1          # app registration, group, federated credential (idempotent)
+.\deploy\deploy.ps1         # build the image in ACR (host + fork), apply deploy\k8s\wandtafel.yaml
+# in-cluster self-test: Entra, Key Vault, Blob, Speech, a user container with its own disk
+Get-Content -Raw deploy\checks\selftest.mjs | kubectl -n wandtafel exec -i deploy/gateway -- node --input-type=module -
+```
+
+Add a user: invite them as a guest (or use a member) and add them to the group *Wandtafel Pilot*.
+
+### Making it public later
+
+Nothing in the code assumes a private network. To publish:
+
+1. Choose public host names and set them in `deploy.ps1 -PortalHost … -AppHost …`. Portal and app must stay on separate host names (separate cookies).
+2. Add `https://<portal host>/auth/callback` as a redirect URI of the app registration (`entra.ps1`).
+3. Put a trusted certificate into the `gateway-tls` secret, or terminate TLS in front of the gateway.
+4. Publish the internal load balancer through Front Door (Private Link to the ILB, with WAF), Application Gateway, or a DNAT rule on the hub firewall. The gateway keeps checking the `Host` header, so the front end must forward the original host name.
+5. Allow external identities as needed (guests now, Entra External ID later).
