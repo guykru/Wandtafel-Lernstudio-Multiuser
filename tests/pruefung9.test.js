@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { setupNarr, el, tick } from "./narr-helpers.js";
 import { waitFor, sampleLesson } from "./helpers.js";
 import { makeDom, makeSvg } from "./dom.js";
@@ -335,7 +336,7 @@ test("Task-Text: Versuchszähler, Laufkennung, Abruf, Umleitung, Adressprüfung,
   assert.match(t, /fällt bei type "url" nur die Suche nach "watch" aus/);
 });
 test("task/build-prompt.js: ein ungültiger slug kommt nicht in den Text (Sicherheit K7)", () => {
-  const out = execFileSync(process.execPath, [new URL("../task/build-prompt.js", import.meta.url).pathname, "x y; rm"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL("../task/build-prompt.js", import.meta.url)), "x y; rm"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   assert.doesNotMatch(out, /x y; rm/); assert.match(out, /<SLUG-DEINER-APP>/);
 });
 
