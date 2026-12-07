@@ -81,6 +81,10 @@ Wunsch Guy: die Steuerung der Lektion «analog der Werkzeugleiste» modernisiere
 
 Unabhängiger Prüfer (Opus): 3 Befunde mittel, 3 klein, alle behoben: Fokus beim Schmalwerden und nach «Abbrechen» im Markierungseditor geht aufs Menü statt verloren (im zugeklappten `details` lässt sich nichts fokussieren); Tasten nach einer Menü-Aktion; Tooltip des Play-Knopfs deutsch gesetzt (der Beobachter übersetzt); Vollbild-Tafel `100vh - 225px` und Kurznamen im Vollbild aus; Rückgängig-Hinweis über der Leiste (`bottom: 165px`). Tests: `tests/player-leiste.test.js`.
 
+## Symbole der Werkzeugleiste mittig (7.12.2026, PR NN)
+
+Rückmeldung Guy: Das Quadrat «Ganze Tafel» sass höher als −, 100 % und +. Ursache: Die Symbolknöpfe waren ein Raster (`inline-grid`); der verborgene Name (Schriftgrösse 0) bekam eine eigene Rasterzeile und schob das Symbol nach oben (betraf auch «Tafel aufräumen», «Weg zeigen» und «…»). Jetzt `inline-flex`, mittig. Im Chrome gemessen (Pixel des Symbols gegen die Mitte des Knopfs): 5 Designs × 1280/390, alle Abweichungen unter 1,5 px (vorher bis 5,5 px).
+
 ## Moderne Werkzeugleiste der Wandtafel (7.12.2026, PR 199)
 
 Wunsch Guy: Werkzeugleiste schöner und moderner; Mockup (Ideen 1 bis 3) freigegeben («Umsetzen wie vorgeschlagen»).
