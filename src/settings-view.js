@@ -62,7 +62,7 @@ export async function showSettings(ctx) {
   // Am Stück (Standard seit 30.11.2026): die Wiedergabe läuft bis zum Schluss; die beiden Schalter darunter gelten nur, wenn das aus ist.
   const through = h("input", { id: "set-listen-through", type: "checkbox" }); through.checked = s.listenThrough !== false;
   // Erzählmodus (30.11.2026): wie Schrift, Stimme und Tafel zusammenspielen. Unbekannte Werte gelten als Erzählmodus.
-  const NARR = [["story", "Erzählmodus (mit Bewegung)"], ["calm", "Ruhig: Satz am Kasten"], ["classic", "Wie bisher (pro Satz)"]];
+  const NARR = [["story", "Erzählmodus (mit Bewegung)"], ["calm", "Ruhig: Satz am Kasten"], ["classic", "Klassisch: Satz für Satz"]];
   const narrNow = NARR.some(([v]) => v === s.narration) ? s.narration : "story";
   const narrRadios = NARR.map(([v]) => { const r = h("input", { type: "radio", name: "narration", value: v, id: `set-narr-${v}`, "aria-describedby": "narration-note" }); r.checked = v === narrNow; return r; });
   const narrNote = h("p", { id: "narration-note", class: "meta" });

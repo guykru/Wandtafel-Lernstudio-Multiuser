@@ -125,7 +125,7 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 
 - **Claude-Stimme** (Weich, Luftig, Klar oder Rund) im Hauptfenster von Claude Desktop und in Chrome; sonst die **eingebaute Stimme** des Systems. Bei Limit oder Ausfall springt die eingebaute ein (abschaltbar); der Grund steht oben in der Lektion.
 - Sprechtempo, Stumm, «Am Stück anhören», Pause bei Demos; ein Tempowechsel startet die Lesung nicht neu.
-- **Satz und Tafel:** Erzählmodus (der Satz steht am Kasten, mit Bewegung), Ruhig oder wie bisher.
+- **Satz und Tafel:** Erzählmodus (der Satz steht am Kasten, mit Bewegung), Ruhig oder Klassisch (Satz für Satz).
 - **Sprachbefehle** (Einstellungen → «Stimme und Wiedergabe», dann Knopf «Hören» oder Taste H): «weiter», «zurück», «nochmal», «stopp», «los», «langsamer», «schneller», «anders erklären», «einfacher», «merken», «stumm», «Ton an», «Was ist …?». Nur wo das Diktat geht (Chrome, Claude Desktop). Mit der Claude-Stimme hält das Vorlesen an, solange «Hören» an ist; freihändig geht es mit der eingebauten Stimme.
 
 ## Recherche und Warteschlange

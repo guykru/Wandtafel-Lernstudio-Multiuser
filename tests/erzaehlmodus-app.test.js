@@ -48,11 +48,11 @@ test("Sicherung: narration geht mit, unbekannte Werte werden abgewiesen", async 
   assert.equal((await b.getSettings()).narration, "calm");
 });
 test("Englische Oberfläche: neue Texte sind übersetzt", () => {
-  for (const t of ["Schrift, Stimme und Tafel", "Erzählmodus (mit Bewegung)", "Ruhig: Satz am Kasten", "Wie bisher (pro Satz)"]) assert.ok(EN.has(t), t);
+  for (const t of ["Schrift, Stimme und Tafel", "Erzählmodus (mit Bewegung)", "Ruhig: Satz am Kasten", "Klassisch: Satz für Satz"]) assert.ok(EN.has(t), t);
 });
 
 const openL1 = async ($, win) => { $('svg.map [data-id="l1"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(30); };
-test("Lektion: Standard Erzählmodus – Wörter verknüpft, Element und Wort im selben Farbton; «Wie bisher» ohne", async () => {
+test("Lektion: Standard Erzählmodus – Wörter verknüpft, Element und Wort im selben Farbton; «Klassisch» ohne", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("settings/main", { voice: "off", autoPlay: false, calm: false });
   const { win, $ } = await boot(db);
   await openL1($, win);
@@ -104,7 +104,7 @@ test("Hinweis: «Ruhig bleiben» schliesst ihn für immer und ändert sonst nich
   const again = await boot(db); await openL1(again.$, again.win);
   assert.equal(again.$("#narration-hint"), null);
 });
-test("Hinweis erscheint nicht: Ruhige Darstellung aus, «Ruhig» oder «Wie bisher» gewählt, Animationen aus, System meldet «Bewegung reduzieren»", async () => {
+test("Hinweis erscheint nicht: Ruhige Darstellung aus, «Ruhig» oder «Klassisch» gewählt, Animationen aus, System meldet «Bewegung reduzieren»", async () => {
   for (const settings of [{ calm: false }, { narration: "calm" }, { narration: "classic" }, { anim: false }]) {
     const { win, $ } = await boot(lessonDb(settings)); await openL1($, win);
     assert.equal($("#narration-hint"), null, JSON.stringify(settings));
