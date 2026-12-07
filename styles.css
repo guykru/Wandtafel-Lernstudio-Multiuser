@@ -1752,7 +1752,12 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .app { padding-bottom: calc(var(--tabbar-h) + 16px); }
   .frame > .playbar { bottom: var(--tabbar-h); }
   .undo-stack { bottom: calc(var(--tabbar-h) + 12px); }
+  :root:has(.playbar) .undo-stack { bottom: calc(var(--tabbar-h) + 165px); }
+  :root.focus-mode .frame > .playbar { bottom: 0; } /* im Vollbild ist die Leiste unten verborgen */
+  :root.focus-mode:has(.playbar) .undo-stack { bottom: 165px; }
+  html { scroll-padding-bottom: calc(var(--tabbar-h) + 12px); } /* der Tastaturfokus bleibt über der Leiste */
 }
+@media (width <= 360px) { .topbar .logo { display: none; } }
 @media (width <= 600px) and (forced-colors: active) { .topbar > a::before, .topbar-more::before { display: none; } .topbar-more { font-size: 14px; width: auto; } }
 
 /* Kopf der Lektion (Mockup «weitere Teile» 2, Guy 7.12.2026): Titel mit Aktionen rechts, Angaben als ruhige Zeile, darunter «Inhalt · Quellen · In der Praxis» als Textreiter.
@@ -1786,15 +1791,18 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .lesson-info.lesson-links > .toc-toggle[aria-expanded="true"]::after, .lesson-info.lesson-links > details[open] > summary::after { transform: rotate(180deg); }
 .lesson-info.lesson-links > .toc-toggle:hover, .lesson-info.lesson-links > details > summary:hover { color: var(--chalk); border-color: transparent; }
 .lesson-info.lesson-links > .toc-toggle[aria-expanded="true"], .lesson-info.lesson-links > details[open] > summary { background: var(--accent-soft); color: var(--chalk); font-weight: 600; border-color: transparent; }
-.lesson-info.lesson-links > details[open] { display: contents; } /* offen: der Reiter bleibt in der Zeile, der Inhalt steht darunter über die ganze Breite */
-.lesson-info.lesson-links > details[open]::details-content { display: contents; }
+@supports selector(::details-content) { /* ältere Browser (Safari vor 18.4): Inhalt bleibt in der Klappe */
+  .lesson-info.lesson-links > details[open] { display: contents; } /* offen: der Reiter bleibt in der Zeile, der Inhalt steht darunter über die ganze Breite */
+  .lesson-info.lesson-links > details[open]::details-content { display: contents; }
+}
 .lesson-info.lesson-links > details[open] > summary { margin: 0; }
 .lesson-links .links-panel { order: 1; flex: 1 1 100%; min-width: 0; margin-top: 6px; padding: 12px 16px; border-radius: 14px; background: var(--board-dark); font-size: 13px; color: var(--chalk-dim); }
 @media (width <= 600px) {
   .frame > .head { gap: 8px; }
   :root[data-theme="chalk"] .frame > .head .head-title h2 { font-size: 28px; line-height: 1.15; }
   .frame > .head .kick { font-size: 11px; }
-  .head-acts > button.where-toggle, .lesson-info.head-acts > .research-top, .lesson-info.head-acts > .research-top[aria-disabled="true"] { font-size: 0; width: 40px; min-width: 40px; height: 40px; padding: 0; justify-content: center; border: 1.5px solid var(--line); }
+  .frame > .head:has(.research-top[data-state="busy"]:not([hidden])) { flex-wrap: wrap; }
+  .head-acts > button.where-toggle, .lesson-info.head-acts > .research-top:not([data-state="busy"]) { font-size: 0; width: 40px; min-width: 40px; height: 40px; padding: 0; justify-content: center; border: 1.5px solid var(--line); }
   .head-acts > button.where-toggle::before, .head-acts > .research-top::before { width: 19px; height: 19px; }
   .frame > .lesson-meta { font-size: 13px; }
   .lesson-info.lesson-links > .toc-toggle, .lesson-info.lesson-links > details > summary { font-size: 13.5px; padding: 6px 8px; }

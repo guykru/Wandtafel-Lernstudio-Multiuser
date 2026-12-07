@@ -35,7 +35,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 - Rechts neben dem Umschalter der Modi: Symbol-Knopf **«Ganzer Bildschirm»** (Browser-Vollbild, gilt in jeder Ansicht). Er fehlt, wenn das Fenster kein Browser-Vollbild erlaubt.
 - **Cmd+K / Ctrl+K** (seit PR 166 auch mit Aktionen wie «Vergleichen mit …», «Gesamtbild zeigen», «Modus Lernen» und zuletzt «Neue Lektion zu «…»», das nur einträgt): Auf der Wandtafel springt es ins Suchfeld. In den anderen Ansichten öffnet es das schwebende Suchfenster (Pfeiltasten wählen, Enter öffnet, Escape schliesst; solange es offen ist, gehören alle Tasten ihm). Auf dem Mac bleibt Ctrl+K in Textfeldern beim System. Einen Knopf «Suchen» gibt es seit 30.11.2026 nicht mehr.
 - **Info-Knopf «i»** (rechts vom Umschalter Entdecken/Lernen): blendet über der Ansicht die Anleitung «So funktioniert die App» ein, seit 30.11.2026 in sechs Abschnitten zum Aufklappen: Lektion erstellen, In der Lektion, Wandtafel, Entdecken und Lernen, Einstellungen und Sicherung, Tastenkürzel. Nochmals drücken oder «Verstanden» schliesst. Von selbst erscheint der Kasten nie.
-- **Handy (bis 600 px, seit PR 215):** oben nur «Lernstudio», Entdecken/Lernen und das Menü «…» (Anleitung, Ganzer Bildschirm; Escape schliesst). Die Reiter stehen als Leiste am unteren Rand; Karteikarten zeigt die Zahl fälliger Karten.
+- **Handy (bis 600 px, seit PR 216):** oben nur «Lernstudio», Entdecken/Lernen und das Menü «…» (Anleitung, Ganzer Bildschirm; Escape schliesst). Die Reiter stehen als Leiste am unteren Rand; Karteikarten zeigt die Zahl fälliger Karten.
 - Darunter können schliessbare Hinweise stehen (z. B. das Ergebnis eines Einlesens, wenn du die Einstellungen inzwischen verlassen hast).
 
 ## Ansichten
@@ -90,9 +90,9 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 
 - **Fragebogen «Was du schon kannst» (seit 6.12.2026):** Einladung in der Zeile «Heute» mit «Fragebogen starten», «Später» (bis zum nächsten Start) und «Nicht mehr fragen». Fünf Fragen (Rolle, Gebiete, wie gut, Hobbies, Art der Erklärung), jede überspringbar; danach eine Zusammenfassung, die du ändern kannst: «In Einstellungen übernehmen», «Zum Bisherigen ergänzen» oder «Verwerfen». Gespeichert wird nur dort. Jederzeit über Einstellungen → Neue Lektionen → «Fragebogen ausfüllen».
 
-### Wandtafel: unterer Teil (seit 30.11.2026, Mockup A; seit PR 215 als Karten)
+### Wandtafel: unterer Teil (seit 30.11.2026, Mockup A; seit PR 216 als Karten)
 
-Seit PR 215: Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; darunter Lernpfade, Letzte 7 Tage, «Für später gemerkt» (Chips mit ×) und Tipps als Karten in zwei Spalten (schmal eine).
+Seit PR 216: Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; darunter Lernpfade, Letzte 7 Tage, «Für später gemerkt» (Chips mit ×) und Tipps als Karten in zwei Spalten (schmal eine).
 
 | Teil | Aufbau |
 |---|---|
@@ -132,9 +132,9 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
 
 ## Lektion
 
-- **Kopf (seit PR 215):** links «Thema · Lektion k von n» (nur bei mehreren Lektionen) und Titel, rechts «Wo bin ich?» und «Gründlich recherchieren». Darunter die Angaben-Zeile (Stand, Schritte, Abzeichen; im Vollbild verborgen) und die Reiter Inhalt · Quellen · In der Praxis. Quellen stehen als Zeilen mit Etiketten und einem Strich je Schritt.
-- **Reiter «Üben» (seit PR 215):** Kacheln in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Dauer und Hinweis auf Claude. Klick öffnet die Übung, «Alle Übungen» führt zurück.
-- **Kopf (bis PR 215, Variante B):** Abzeichen in einer Zeile: «Inhalt» (klappt das Inhaltsverzeichnis zu/auf, bleibt gespeichert), «Stand …», «n Schritte · ~m Min.» (klare Version), «Quelle: Website» (nur bei Website), «Quellen», «In der Praxis», «aktuelle Probleme» (orange) und gelb «Cloud-Thema: ändert sich oft» bzw. «Schnellversion: evtl. veraltet». «Recherchiert» bleibt oben rechts.
+- **Kopf (seit PR 216):** links «Thema · Lektion k von n» (nur bei mehreren Lektionen) und Titel, rechts «Wo bin ich?» und «Gründlich recherchieren». Darunter die Angaben-Zeile (Stand, Schritte, Abzeichen; im Vollbild verborgen) und die Reiter Inhalt · Quellen · In der Praxis. Quellen stehen als Zeilen mit Etiketten und einem Strich je Schritt.
+- **Reiter «Üben» (seit PR 216):** Kacheln in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Dauer und Hinweis auf Claude. Klick öffnet die Übung, «Alle Übungen» führt zurück.
+- **Kopf (bis PR 216, Variante B):** Abzeichen in einer Zeile: «Inhalt» (klappt das Inhaltsverzeichnis zu/auf, bleibt gespeichert), «Stand …», «n Schritte · ~m Min.» (klare Version), «Quelle: Website» (nur bei Website), «Quellen», «In der Praxis», «aktuelle Probleme» (orange) und gelb «Cloud-Thema: ändert sich oft» bzw. «Schnellversion: evtl. veraltet». «Recherchiert» bleibt oben rechts.
 - **Inhaltsverzeichnis:** alle Schritte mit vollem Titel in drei Spalten (von oben nach unten), gesehene mit Häkchen, der aktuelle gelb; schmal eine Spalte.
 - **Schritte:** Gesehene Schritte tragen ein Häkchen.
 - **Bedienleiste (Player-Leiste, seit 7.12.2026):** oben «Schritt 1 / 5 · 2 gesehen» und «Satz 3 / 4», darunter der Satzregler und ein Strich je Schritt (gesehen golden, laufender hervorgehoben; Klick springt hin; bei bis zu 8 Schritten und breitem Fenster mit Kurznamen). Darunter links «Anders erklären», in der Mitte ⏮ ▶ ⏭ mit rundem Play-Knopf (der einzige farbige), rechts «Hören», Stumm, Merken und Vollbild als Symbole ohne Rahmen (Name im Tooltip) und das Menü ⋯ («Mehr»). Im Menü ⋯ oben «Schritt wiederholen» und «Markierungen bearbeiten». Die Leiste bleibt beim Scrollen am unteren Fensterrand (auf Fenstern unter 520 px Höhe nicht).

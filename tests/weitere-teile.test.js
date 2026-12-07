@@ -170,3 +170,30 @@ test("Unter der Wandtafel (CSS): zwei Spalten, Merkliste mit × im Etikett, im L
   assert.match(part, /\[data-act="later-remove"\][^{]*\{[^}]*font-size: 0/);
   assert.match(css, /\.frame:has\(svg\.map\.tidy\) \+ \.map-under \.legend \{ display: none; \}/);
 });
+
+// ---------- Befunde der unabhängigen Prüfung ----------
+test("Prüfung: nach einem Eintrag im Menü «…» liegt der Fokus auf «…», nicht im verborgenen Menü", async () => {
+  const { $, win } = await boot();
+  const more = $('[data-act="topbar-more"]'); more.click();
+  const info = $('[data-act="intro"]'); info.focus(); info.click(); await tick();
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  assert.equal(win.document.activeElement, more);
+});
+test("Prüfung: die Zahl am Reiter «Karteikarten» zieht in der Ansicht Karteikarten nach", async () => {
+  const { $, win } = await boot({ db: learnDb({ purpose: "learn" }) });
+  await waitFor(() => !$("#due").hidden);
+  const link = $('.topbar a[href="#karten"]'); link.setAttribute("data-count", "9");
+  win.location.hash = "#karten"; win.dispatchEvent(new win.HashChangeEvent("hashchange"));
+  await waitFor(() => link.getAttribute("data-count") === "2");
+});
+test("Prüfung: Recherche-Knopf meldet Ruhe oder Auftrag (auf dem Handy nur in Ruhe ein reines Symbol)", async () => {
+  const { $ } = await lessonView(learnDb());
+  assert.equal($(".research-top").dataset.state, "idle");
+  assert.match(css, /\.research-top:not\(\[data-state="busy"\]\) \{ font-size: 0;/);
+});
+test("Prüfung: Handy-CSS: Vollbild-Leiste am Rand, Rückgängig über der Wiedergabe-Leiste, Fokus über der Reiterleiste, Klappen-Trick nur mit ::details-content", () => {
+  assert.match(css, /:root\.focus-mode \.frame > \.playbar \{ bottom: 0; \}/);
+  assert.match(css, /:root:has\(\.playbar\) \.undo-stack \{ bottom: calc\(var\(--tabbar-h\) \+ 165px\); \}/);
+  assert.match(css, /html \{ scroll-padding-bottom: calc\(var\(--tabbar-h\) \+ 12px\); \}/);
+  assert.match(css, /@supports selector\(::details-content\) \{[^}]*\n\s*\.lesson-info\.lesson-links > details\[open\] \{ display: contents; \}/);
+});

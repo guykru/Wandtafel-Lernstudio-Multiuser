@@ -7,7 +7,8 @@ export function topbarMenu(h, win, buttons) {
   const isOpen = () => node.classList.contains("open");
   const set = (on) => { node.classList.toggle("open", on); more.setAttribute("aria-expanded", String(on)); };
   more.addEventListener("click", () => set(!isOpen()));
-  items.addEventListener("click", (ev) => { if (ev.target.closest?.("button") && isOpen()) set(false); });
+  // Nach der Aktion schliesst das Menü; der Fokus darf nicht im verborgenen Menü bleiben oder auf <body> fallen (Prüfung PR 216).
+  items.addEventListener("click", (ev) => { if (!ev.target.closest?.("button") || !isOpen()) return; set(false); const a = node.ownerDocument.activeElement; if (!a || a === node.ownerDocument.body || items.contains(a)) more.focus(); });
   node.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && isOpen()) { ev.preventDefault(); ev.stopPropagation(); set(false); more.focus(); } });
   node.addEventListener("focusout", (ev) => { if (ev.relatedTarget && !node.contains(ev.relatedTarget)) set(false); });
   // Im zugeklappten Menü lässt sich ein Knopf nicht fokussieren (z. B. «i» nach dem Schliessen der Anleitung): dann bekommt «…» den Fokus.

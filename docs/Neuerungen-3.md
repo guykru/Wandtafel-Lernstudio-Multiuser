@@ -960,7 +960,7 @@ Entscheid Guy (7.12.2026): Die Designs übernehmen Aufbau und Anordnung der Krei
 
 Tests: `tests/design-klar.test.js` (erweitert). Suite 2818 grün, Lint sauber.
 
-## PR 215: Fünf weitere Teile im modernen Stil (7.12.2026)
+## PR 216: Fünf weitere Teile im modernen Stil (7.12.2026)
 
 Entscheid Guy (7.12.2026): «Alle 5 Punkte umsetzen» (Mockups `mockups/weitere-teile/` in den Projektdateien), in allen fünf Designs.
 
@@ -971,3 +971,5 @@ Entscheid Guy (7.12.2026): «Alle 5 Punkte umsetzen» (Mockups `mockups/weitere-
 5. **Unter der Wandtafel:** Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; Lernpfade, Letzte 7 Tage, Für später gemerkt (Chips mit ×, Hinweis) und Tipps als Karten im Raster (schmal eine Spalte), «Neue Tipps» als Symbol.
 
 Tests: `tests/weitere-teile.test.js`; angepasst an den neuen Kopf: check, lesson-head, kopf-abzeichen, app, ui-app, pruefung10b/c, verify-app, verify-en. Darstellung in Chrome bei 1280 und 390 px in Kreide, Schiefer, fleXunite, Dunkel und Hell geprüft.
+
+Prüfer-Befunde behoben: Fokus nach einem Eintrag im Menü «…» auf «…»; im Vollbild liegt die Wiedergabe-Leiste am Rand; Rückgängig-Meldungen über der Wiedergabe-Leiste; Tastaturfokus scrollt über die Reiterleiste; Recherche-Knopf auf dem Handy zeigt bei Auftrag oder Fehler wieder den Text; Zahl am Reiter «Karteikarten» zieht nach jeder Bewertung nach; bei 320 px kein seitlicher Überlauf; Klappen-Darstellung nur in Browsern mit `::details-content` (ältere Safari: Inhalt bleibt in der Klappe). Bewusst so: Bei offener Klappe «Quellen» springt Tab zuerst in deren Inhalt, dann zum nächsten Reiter.
