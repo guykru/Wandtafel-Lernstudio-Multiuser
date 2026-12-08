@@ -101,7 +101,7 @@ function readReply(parsed, part, limits, cut = false) {
 export const textsPrint = (texts) => { const str = JSON.stringify(texts); let x = 5381; for (let i = 0; i < str.length; i++) x = ((x << 5) + x + str.charCodeAt(i)) | 0; return `${(x >>> 0).toString(36)}.${str.length}`; };
 // to: "de" | "en". Gibt { lesson, cardMoves: [[alterSchlüssel, neuerSchlüssel]] } zurück; die übergebene Lektion bleibt unverändert.
 // original: { language, texts } – der aufbewahrte Wortlaut vor der letzten Übersetzung (Entscheid Guy, 6.12.2026). Passt er zur Zielsprache und zum Aufbau
-// (gleich viele Textstellen) und wurde seither kein Text geändert (original.of = Fingerabdruck der damals übersetzten Texte), kommt er ohne Claude-Aufruf
+// (gleich viele Textstellen) und wurde seither kein Text geändert (original.of = Fingerabdruck der damals übersetzten Texte), kommt er ohne KI-Aufruf
 // zurück (restored). Ohne Fingerabdruck (aufbewahrt vor der siebten Prüfung) lässt sich das nicht beurteilen: dann übersetzt Claude neu, statt neuere Texte
 // (Anleitung neu erzeugt, Prüfergebnis) mit dem alten Wortlaut zu überschreiben. texts und of im Ergebnis: der Wortlaut vor diesem Aufruf und der Fingerabdruck danach, zum Aufbewahren.
 export async function translateLesson(sample, lesson, to, { onProgress, original } = {}) {

@@ -269,7 +269,7 @@ function gatedTts() {
   return t;
 }
 const mkPlayer = (voice, rate, lesson = sampleLesson()) => { const w = makeDom(); const demo = w.document.createElement("div"); return { demo, p: createPlayer({ lesson, svg: makeSvg(w), textEl: w.document.createElement("div"), demoEl: demo, voice, wait: noWait, rate }) }; };
-test("Prüfung 7/Nachprüfung 4: Claude-Stimme und Stimme aus setzen nach einem Tempowechsel in der Pause fort, statt neu zu beginnen", async () => {
+test("Prüfung 7/Nachprüfung 4: Natürliche Stimme und Stimme aus setzen nach einem Tempowechsel in der Pause fort, statt neu zu beginnen", async () => {
   const tts = gatedTts(); let r = 1;
   const a = mkPlayer(createVoice({ tts, mode: "claude" }), () => r);
   a.p.go(0); await tick(); a.p.pause(); r = 1.3; a.p.play(); await tick();

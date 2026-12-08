@@ -165,13 +165,13 @@ export function createMapView(ctx) {
       images = h("input", { id: "new-images", type: "file", multiple: true, accept: "image/png,image/jpeg,image/webp", "aria-label": "Screenshots auswählen" });
       imageList = h("div", { id: "image-list" });
       const hint = h("p", { id: "image-hint", class: "meta", text: canSendImages
-        ? "Die Bilder werden privat in der App gespeichert und zum Erklären an Claude gesendet. Ein einzelner Screenshot ohne Thema reicht: Die App baut daraus eine Lektion zu allem, was darauf zu sehen ist."
-        : "Die Bilder werden privat in der App gespeichert. In diesem Fenster kann die App sie nicht an Claude senden, du beschriftest sie selbst." });
+        ? "Die Bilder werden privat in der App gespeichert und zum Erklären an die KI gesendet. Ein einzelner Screenshot ohne Thema reicht: Die App baut daraus eine Lektion zu allem, was darauf zu sehen ist."
+        : "Die Bilder werden privat in der App gespeichert. In diesem Fenster kann die App sie nicht an die KI senden, du beschriftest sie selbst." });
       images.addEventListener("change", () => {
         imageList.replaceChildren(...Array.from(images.files ?? []).map((f) => {
           const hold = h("input", { type: "checkbox", class: "img-hold" });
           if (!canSendImages) { hold.checked = true; hold.disabled = true; }
-          return h("label", { class: "check" }, hold, `${f.name} – nicht an Claude senden`);
+          return h("label", { class: "check" }, hold, `${f.name} – nicht an die KI senden`);
         }));
       });
       imageBox = h("div", { class: "newtopic" }, h("span", { text: "Screenshots (bis zu 8)" }), images, imageList, hint);

@@ -6,10 +6,10 @@ import { drainMessage } from "./queue-drain.js";
 import { ownEdit } from "./sync.js";
 import { canSkipRewrite, isRecent } from "./renew-policy.js";
 
-const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld gelten als Claude-Wissen
+const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld gelten als KI-Wissen
 
-// queued: Claude-Wissen und Recherche (eigene Unterlagen und Websites würden zur Web-Recherche über ihr Thema), ohne wartende.
-// now: nur Schnellversionen aus Claude-Wissen (recherchierte verlören ihre Quellen).
+// queued: KI-Wissen und Recherche (eigene Unterlagen und Websites würden zur Web-Recherche über ihr Thema), ohne wartende.
+// now: nur Schnellversionen aus KI-Wissen (recherchierte verlören ihre Quellen).
 // Nie: Lektionen mit eigenen Bildern oder eigenen Abzweigungen (sie würden ersetzt) und Lektionen, die gerade entstehen.
 // Ein Entwurf mit building, älter als 15 Minuten, ist hängengeblieben (Fenster mitten im Entstehen geschlossen, wie in live-create.js) und wird erneuert (Prüfung 12).
 const STALE = 15 * 60000;
@@ -23,7 +23,7 @@ export function renewPlan(lessons, { pending = () => null, building = () => fals
   const free = list.filter((l) => !hasImages(l) && !hasBranches(l));
   return {
     queued: free.filter((l) => ["claude", "research"].includes(kind(l)) && !pending(l.id)),
-    now: free.filter((l) => kind(l) === "claude" && !isResearched(l) && l.status !== "researched" && !pending(l.id)), // eine herabgestufte Recherche wird nicht «sofort» aus Claude-Wissen ersetzt
+    now: free.filter((l) => kind(l) === "claude" && !isResearched(l) && l.status !== "researched" && !pending(l.id)), // eine herabgestufte Recherche wird nicht «sofort» aus KI-Wissen ersetzt
     skippedImages, skippedBranches,
     skippedOwn: free.filter((l) => ["document", "website"].includes(kind(l))),
   };
@@ -135,7 +135,7 @@ export function renewBox(ctx) {
     const p = plan();
     msg.textContent = "";
     confirm([`${n(p.queued.length, "Lektion", "Lektionen")} in die Warteschlange stellen?`,
-      "Der geplante Task recherchiert sie nacheinander, ein Auftrag pro Lauf; die App startet Lauf um Lauf, solange dieses Fenster offen ist. Das braucht viel Claude-Kontingent; den Rest arbeitet «Jetzt abarbeiten» ab (Einstellungen → «Recherche-Task» oder Wandtafel).",
+      "Der geplante Task recherchiert sie nacheinander, ein Auftrag pro Lauf; die App startet Lauf um Lauf, solange dieses Fenster offen ist. Das braucht viel KI-Kontingent; den Rest arbeitet «Jetzt abarbeiten» ab (Einstellungen → «Recherche-Task» oder Wandtafel).",
       "Gesehene Schritte beginnen danach neu, der Kartenstand bleibt.",
       p.skippedImages.length ? (p.skippedImages.length === 1 ? "1 Lektion mit eigenen Bildern bleibt, wie sie ist." : `${p.skippedImages.length} Lektionen mit eigenen Bildern bleiben, wie sie sind.`) : "",
       p.skippedBranches.length ? (p.skippedBranches.length === 1 ? "1 Lektion mit eigenen Abzweigungen bleibt, wie sie ist." : `${p.skippedBranches.length} Lektionen mit eigenen Abzweigungen bleiben, wie sie sind.`) : "",
@@ -160,7 +160,7 @@ export function renewBox(ctx) {
   nowBtn.addEventListener("click", () => {
     const p = plan();
     msg.textContent = "";
-    confirm([`${n(p.now.length, "Schnellversion", "Schnellversionen")} neu erzeugen?`, "Das braucht dein Claude-Kontingent und läuft, solange dieses Fenster offen ist.",
+    confirm([`${n(p.now.length, "Schnellversion", "Schnellversionen")} neu erzeugen?`, "Das braucht dein KI-Kontingent und läuft, solange dieses Fenster offen ist.",
       "Gesehene Schritte beginnen neu, der Kartenstand bleibt.", "Recherchierte Lektionen, eigene Unterlagen und Lektionen mit eigenen Bildern oder Abzweigungen bleiben, wie sie sind."], () => start(), nowBtn);
   });
   // Zeigt das Ergebnis; false, wenn dieser Kasten nicht mehr angezeigt wird (dann zeigt es der nächste).

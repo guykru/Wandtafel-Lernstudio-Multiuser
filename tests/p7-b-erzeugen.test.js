@@ -67,8 +67,8 @@ test("Vergleich: läuft der Aufruf noch, löst Verlassen, Zurückkehren und noch
   go("#karte"); await waitFor(() => !$("#compare-box")?.isConnected);
   go("#lektion");
   await open();
-  await waitFor(() => /Claude vergleicht/.test($("#compare-box").textContent));
+  await waitFor(() => /Die KI vergleicht/.test($("#compare-box").textContent));
   release();
-  await waitFor(() => !/Claude vergleicht/.test($("#compare-box").textContent));
+  await waitFor(() => !/Die KI vergleicht/.test($("#compare-box").textContent));
   assert.equal(n, 1);
 });

@@ -174,7 +174,7 @@ test("Einstellungen → Daten und Technik: Verbrauch als Tabelle, sortiert, mit 
   // Task und Hinweise
   assert.equal($("#usage-task").textContent, "Recherche-Task: 9 Aufträge (5 Lektionen, 3 Prüfungen, 1 Website). Dauer im Mittel 4 min.");
   assert.match(box.textContent, /Gezählt auf diesem Gerät\. Zeichen sind gemessen, Tokens geschätzt\./);
-  assert.match(box.textContent, /Den wirklichen Verbrauch zeigt die Nutzungsanzeige von Claude\./);
+  assert.match(box.textContent, /Den wirklichen Verbrauch zeigt die Nutzungsanzeige deines KI-Anbieters\./);
   assert.doesNotMatch(box.textContent, /nur diese Sitzung/);
   // Zurücksetzen: Fokus bleibt auf dem Knopf
   const reset = $('#usage [data-act="usage-reset"]');
@@ -227,14 +227,14 @@ test("englische Oberfläche: die Verbrauchsanzeige ist ganz übersetzt", async (
   await waitFor(() => /Usage of this app/.test($("#usage h3")?.textContent ?? ""));
   const text = $("#usage").textContent;
   for (const en of ["Usage of this app", "7 days", "30 days", "Function", "Calls", "sent", "received", "approx. tokens", "Total", "Question", "Reset counters",
-    "Counted on this device.", "Characters are measured, tokens estimated.", "The actual usage is shown by Claude's usage display."]) assert.ok(text.includes(en), `fehlt: ${en}`);
+    "Counted on this device.", "Characters are measured, tokens estimated.", "The actual usage is shown by your AI provider's usage display."]) assert.ok(text.includes(en), `fehlt: ${en}`);
   assert.equal($("#usage-task").textContent, "Research task: 2 jobs (2 lessons), 1 of them “unchanged”. Average duration 5 min.");
   for (const de of ["Funktion", "Aufrufe", "gesendet", "Summe", "Zähler", "Gezählt", "Recherche", "Aufträge", "Erklär", "Anhang", "Frage"]) assert.ok(!text.includes(de), `nicht übersetzt: ${de}`);
 });
 test("alle festen Texte der Verbrauchsanzeige haben eine Übersetzung", () => {
   const de = ["Verbrauch dieser App", "7 Tage", "30 Tage", "Zeitraum", "Funktion", "Aufrufe", "gesendet", "empfangen", "ca. Tokens", "Summe", "Verbrauch je Funktion, nach geschätzten Tokens sortiert",
     "Noch keine Aufrufe in diesem Zeitraum.", "Gezählt auf diesem Gerät.", "Gezählt wird nur diese Sitzung: Der Browser-Speicher ist hier nicht verfügbar.", "Zeichen sind gemessen, Tokens geschätzt.",
-    "Den wirklichen Verbrauch zeigt die Nutzungsanzeige von Claude.", "Zähler zurücksetzen", "Zähler zurückgesetzt.", "Recherche-Task: keine erledigten Aufträge in diesem Zeitraum.",
+    "Den wirklichen Verbrauch zeigt die Nutzungsanzeige deines KI-Anbieters.", "Zähler zurücksetzen", "Zähler zurückgesetzt.", "Recherche-Task: keine erledigten Aufträge in diesem Zeitraum.",
     "Recherche-Task: 1 Auftrag", "Recherche-Task: 12 Aufträge", "1 Lektion", "4 Lektionen", "1 Prüfung", "3 Prüfungen", "1 Website", "2 Websites", "2 PDFs", ", davon 1 «unverändert».", ", davon 3 «unverändert».",
     "Dauer im Mittel 4 min.", "Dauer im Mittel unter 1 min.",
     "Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Andere"];

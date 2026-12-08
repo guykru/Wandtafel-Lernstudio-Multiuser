@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 const prompt = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
@@ -14,7 +15,7 @@ test("Task-Text: genau ein Auftrag pro Lauf, erst beim Reservieren auf «working
   assert.doesNotMatch(prompt, /Eintrag einem eigenen Subagenten|Subagenten für einzelne Einträge/); // keine Unteraufträge je Eintrag: Regeln gehen sonst verloren
 });
 test("queue-prompt.md entspricht build-prompt.js", () => {
-  const built = execFileSync(process.execPath, [new URL("../task/build-prompt.js", import.meta.url).pathname], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const built = execFileSync(process.execPath, [fileURLToPath(new URL("../task/build-prompt.js", import.meta.url))], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   assert.equal(built, prompt);
 });
 

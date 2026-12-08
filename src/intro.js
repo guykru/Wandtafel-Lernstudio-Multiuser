@@ -8,13 +8,13 @@ const GUIDE = [
     "Statt eines Themas geht auch eine Quelle: unter «Oder aus:» Bilder, eine Website-Adresse, eigener Text oder ein PDF.",
     "Neben dem Feld legst du die Länge fest: Normal (5–8 Schritte), Nach Thema oder Lang.",
     "Die Lektion öffnet, sobald Schritt 1 fertig ist; die übrigen Schritte erscheinen nach und nach.",
-    "Zuerst entsteht eine Schnellversion aus dem Wissen von Claude. «Gründlich recherchieren» oben in der Lektion prüft sie gegen aktuelle Quellen und sucht ein passendes Video.",
+    "Zuerst entsteht eine Schnellversion aus dem Wissen der KI. «Gründlich recherchieren» oben in der Lektion prüft sie gegen aktuelle Quellen und sucht ein passendes Video.",
     "Wer lieber gleich recherchiert, stellt unter Einstellungen → Neue Lektionen «Gründlich» ein: Dann geht ein Thema direkt an den Recherche-Task.",
     "Bekannte aktuelle Probleme stehen oben als Abzeichen; «Nur Probleme und Praxis prüfen» frischt sie auf, ohne die Lektion zu ersetzen.",
   ]],
   ["2. In der Lektion", [
     "Oben: Abzeichen mit Stand, Umfang, Quellen und «In der Praxis». «Inhalt» klappt die Liste der Schritte auf und zu.",
-    "Claude zeichnet jeden Schritt an die Tafel und liest dazu vor. Mit «Wiedergabe» läuft die Lektion bis zum Schluss; «Pause» hält an. «Zurück», «Weiter» und «Schritt wiederholen» springen, «Stumm» schaltet die Stimme aus und ein – ohne Stimme gehst du im eigenen Tempo weiter.",
+    "Die KI zeichnet jeden Schritt an die Tafel und liest dazu vor. Mit «Wiedergabe» läuft die Lektion bis zum Schluss; «Pause» hält an. «Zurück», «Weiter» und «Schritt wiederholen» springen, «Stumm» schaltet die Stimme aus und ein – ohne Stimme gehst du im eigenen Tempo weiter.",
     "Unter der Tafel die Reiter: Erklärung (der gesprochene Text), Befehle, Ausprobieren (Demo zum Anklicken), Fragen und Notizen, Üben.",
     "Ganz unten: Begriffe zum Vertiefen, «Wie weiter?» mit passenden nächsten Themen und «Wird erwähnt in».",
     "«Mehr» enthält Stimme und Tempo, «Schritt für Schritt anhören» (hält nach jedem Schritt; ist «am Stück» ausgeschaltet, steht dort «Am Stück anhören»), «Spickzettel» zum Drucken, «Neu erzeugen» und die Karteikarten.",
@@ -36,9 +36,9 @@ const GUIDE = [
   ["5. Einstellungen und Sicherung", [
     "«Aussehen»: Design, Textgrösse, Sprache der Oberfläche und «Ruhige Darstellung» (ohne Animationen).",
     "«Lernen»: Modus und Version – «Klar strukturiert» erklärt wörtlich und mit festem Aufbau.",
-    "«Neue Lektionen»: dein Vorwissen und deine Interessen, damit Claude passende Vergleiche wählt.",
-    "«Stimme und Wiedergabe»: Claude-Stimme oder eingebaute Stimme, Tempo, und ob Lektionen am Stück oder Schritt für Schritt laufen.",
-    "«Recherche-Task»: Der Task recherchiert gründlich und braucht dafür viel Claude-Kontingent. Standard ist «Nur von Hand»: Er läuft nur, wenn du ihn anstösst; «Jetzt abarbeiten» arbeitet die Warteschlange ab. Wahlweise «Automatisch alle 3 Stunden».",
+    "«Neue Lektionen»: dein Vorwissen und deine Interessen, damit die KI passende Vergleiche wählt.",
+    "«Stimme und Wiedergabe»: natürliche oder eingebaute Stimme, Tempo, und ob Lektionen am Stück oder Schritt für Schritt laufen.",
+    "«Recherche-Task»: Der Task recherchiert gründlich und braucht dafür viel KI-Kontingent. Standard ist «Nur von Hand»: Er läuft nur, wenn du ihn anstösst; «Jetzt abarbeiten» arbeitet die Warteschlange ab. Wahlweise «Automatisch alle 3 Stunden».",
     "«Daten und Technik»: Lade regelmässig eine Sicherung herunter. Die Lektionen liegen sonst nur in dieser App.",
   ]],
 ];

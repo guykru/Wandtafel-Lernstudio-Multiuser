@@ -55,7 +55,7 @@ export function buildIncidentPrompt({ lesson, language = "de", clear = false }) 
 }
 export const canIncident = (lesson) => boards(lesson).length > 0 && ((lesson.practice?.pitfalls ?? []).length > 0 || (lesson.issues ?? []).length > 0);
 export async function generateIncident(sample, { lesson, language, clear }) {
-  if (!sample) throw { code: "no_sample", message: "Ein Störfall von Claude ist hier nicht möglich." };
+  if (!sample) throw { code: "no_sample", message: "Ein Störfall der KI ist hier nicht möglich." };
   let r;
   try { r = await sample(buildIncidentPrompt({ lesson, language, clear }), { modelTier: "default", cache: false, usage: "Störfall" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }

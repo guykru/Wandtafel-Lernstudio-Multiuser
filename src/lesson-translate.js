@@ -1,5 +1,5 @@
 // Lektion übersetzen (Mockup freigegeben von Guy, 6.12.2026): Hinweis in der Lektion, Eintrag im Menü «Mehr» und
-// «Alle übersetzen» in den Einstellungen. Ein Claude-Aufruf pro Lektion (bei langen Lektionen mehrere); Fortschritt und Karten bleiben.
+// «Alle übersetzen» in den Einstellungen. Ein KI-Aufruf pro Lektion (bei langen Lektionen mehrere); Fortschritt und Karten bleiben.
 import { validateLesson } from "./schema.js";
 import { withoutOwnBlock } from "./source-trust.js";
 import { translateLesson } from "./translate.js";
@@ -14,7 +14,7 @@ export const T_DONE = "Die Lektion ist übersetzt.";
 const T_BACK = "Die frühere Fassung ist wieder da.";
 const T_LOST = "Die Lektion ist übersetzt. Der Stand einiger Karteikarten liess sich nicht übernehmen.";
 const T_FAILED = "Die Übersetzung hat nicht geklappt. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.";
-const T_LIMIT = "Claude hat gerade sein Limit erreicht. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.";
+const T_LIMIT = "Die KI hat gerade ihr Limit erreicht. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.";
 const LANG = { de: "Deutsch", en: "Englisch" };
 // Eigene Meldungen dieses Teils, sonst die allgemeinen der App
 const OWN = ["pending", "changed", "gone", "building", "translate_limit", "translate_failed"];
@@ -82,7 +82,7 @@ export async function translateAndSave(ctx, id, to, { onProgress } = {}) {
   if (building(raw1)) throw { code: "building", message: T_BUILDING };
   if (pendingFor?.(id)) throw { code: "pending", message: T_PENDING };
   // Felder, die nur gespeichert und nicht geprüft werden, bleiben; ein neuer Stempel macht daraus eine Bearbeitung (der Fortschritt bleibt in allen Fenstern)
-  // original: der Wortlaut von eben bleibt aufbewahrt – zurückwechseln stellt ihn ohne Claude-Aufruf wieder her (Entscheid Guy, 6.12.2026)
+  // original: der Wortlaut von eben bleibt aufbewahrt – zurückwechseln stellt ihn ohne KI-Aufruf wieder her (Entscheid Guy, 6.12.2026)
   // Eine Herabstufung, die nur von der eigenen Sperrliste kommt, wird nicht gespeichert: die Sperre bleibt umkehrbar (Nachprüfung 7)
   const plain = withoutOwnBlock(() => validateLesson(raw1).lesson), kept = { status: plain.status, downgraded: plain.downgraded, ...(!r.lesson.watch?.length && plain.watch?.length ? { watch: plain.watch } : {}) };
   const out = { ...raw1, ...r.lesson, ...kept, id, original: { language: r.from, texts: r.texts, of: r.of }, editedAt: `${now().toISOString()}~t${Math.random().toString(36).slice(2, 8)}` };
@@ -121,7 +121,7 @@ export function translatePart(ctx, cur, lesson, { busy, busyOf, release, say, st
   const kept = () => (state.settings?.keepLang ?? []).includes(lesson.id);
   const hint = sample && from !== to && !kept() && lesson.id
     ? h("div", { id: "translate-hint", class: "note", role: "group", "aria-label": "Hinweis zur Sprache der Lektion" },
-      h("p", { text: `Diese Lektion ist auf ${LANG[from]}. ${toLabel(to)}? Schritte, Quellen, Fortschritt und Karten bleiben. Braucht einen Claude-Aufruf.` }),
+      h("p", { text: `Diese Lektion ist auf ${LANG[from]}. ${toLabel(to)}? Schritte, Quellen, Fortschritt und Karten bleiben. Braucht einen KI-Aufruf.` }),
       h("div", { class: "controls" },
         h("button", { type: "button", class: "primary", "data-act": "translate-hint", text: toLabel(to), onclick: () => run(to) }),
         h("button", { type: "button", "data-act": "translate-keep", text: from === "en" ? "Englisch behalten" : "Deutsch behalten", onclick: () => {
@@ -189,7 +189,7 @@ export function translateAllBox(ctx) {
         ...(keptN ? [" ", h("span", { text: keptN === 1 ? `1 Lektion bleibt auf ${other}, weil du es so gewählt hast.` : `${keptN} Lektionen bleiben auf ${other}, weil du es so gewählt hast.` })] : [])),
       ...(n ? [h("div", { class: "controls" }, h("button", { type: "button", class: "primary", "data-act": "translate-all", text: n === 1 ? `1 Lektion auf ${LANG[to]} übersetzen` : `${n} Lektionen auf ${LANG[to]} übersetzen`, onclick: runAll }))] : []),
       msg,
-      ...(n ? [h("p", { class: "meta", text: "Braucht einen Claude-Aufruf pro Lektion und läuft, solange dieses Fenster offen ist. Eigene Bilder und Abzweigungen bleiben; übersetzt werden nur Texte." })] : []));
+      ...(n ? [h("p", { class: "meta", text: "Braucht einen KI-Aufruf pro Lektion und läuft, solange dieses Fenster offen ist. Eigene Bilder und Abzweigungen bleiben; übersetzt werden nur Texte." })] : []));
     return null;
   }
   async function runAll() {

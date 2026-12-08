@@ -58,7 +58,7 @@ test("f-2: ohne Momente, Striche und Übungen schreibt das Übersetzen keine Ext
   assert.equal(followSteps(null, lesson, lesson), null);
 });
 
-const ERR = { limit: "Claude hat gerade sein Limit erreicht. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.", failed: "Die Übersetzung hat nicht geklappt. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.",
+const ERR = { limit: "Die KI hat gerade ihr Limit erreicht. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.", failed: "Die Übersetzung hat nicht geklappt. Die Lektion bleibt, wie sie ist. Versuch es später nochmals.",
   running: "Für diese Lektion läuft schon eine Arbeit. Warte, bis sie fertig ist.", changed: "Die Lektion wurde inzwischen geändert. Die Übersetzung wird nicht gespeichert.", gone: "Die Lektion gibt es nicht mehr.",
   pending: "Für diese Lektion wartet ein Auftrag in der Warteschlange. Übersetze sie, wenn er fertig ist.", building: "Die Lektion entsteht noch. Übersetze sie, wenn sie fertig ist." };
 

@@ -7,7 +7,7 @@ import { sampleLesson } from "./helpers.js";
 const L = (id, extra = {}) => ({ ...sampleLesson(), id, title: `Lektion ${id}`, topic: `Thema ${id}`, sourceType: "claude", status: "quick", ...extra });
 const withImage = (l) => ({ ...l, steps: [{ ...l.steps[0], image: { assetId: "x" } }, ...l.steps.slice(1)] });
 
-test("Plan: Warteschlange nur für Claude-Wissen und Recherche (keine eigenen Unterlagen, keine Websites), ohne Bilder, ohne wartende und entstehende; sofort nur Schnellversionen", () => {
+test("Plan: Warteschlange nur für KI-Wissen und Recherche (keine eigenen Unterlagen, keine Websites), ohne Bilder, ohne wartende und entstehende; sofort nur Schnellversionen", () => {
   const lessons = [L("a"), L("b", { status: "researched", sourceType: "research", sources: [{ title: "Doku", url: "https://learn.microsoft.com/a" }] }), withImage(L("c")), L("d", { sourceType: "document" }), L("e"), L("f", { sourceType: "website" }), L("g", { building: true })];
   const queue = [{ lessonId: "e", status: "open" }];
   const p = renewPlan(lessons, { pending: (id) => queue.find((q) => q.lessonId === id) });
@@ -15,7 +15,7 @@ test("Plan: Warteschlange nur für Claude-Wissen und Recherche (keine eigenen Un
   assert.deepEqual(p.now.map((l) => l.id), ["a"]);
   assert.deepEqual(p.skippedImages.map((l) => l.id), ["c"]);
   assert.deepEqual(p.skippedOwn.map((l) => l.id), ["d", "f"]);
-  const { sourceType, ...old } = L("x"); // ältere Lektionen ohne Feld gelten als Claude-Wissen
+  const { sourceType, ...old } = L("x"); // ältere Lektionen ohne Feld gelten als KI-Wissen
   assert.deepEqual(renewPlan([old]).now.map((l) => l.id), ["x"]);
   assert.deepEqual(renewPlan([L("h")], { building: (id) => id === "h" }).now, []);
 });

@@ -1,4 +1,4 @@
-// Vollbild-Hinweis (5.12.2026, Entscheid Guy): endet das Browser-Vollbild während der Claude-Stimme ohne Taste, einmal je Sitzung F11 / Ctrl+Cmd+F nennen.
+// Vollbild-Hinweis (5.12.2026, Entscheid Guy): endet das Browser-Vollbild während der natürlichen Stimme ohne Taste, einmal je Sitzung F11 / Ctrl+Cmd+F nennen.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startApp as rawApp } from "../src/app.js";
@@ -23,9 +23,9 @@ async function bootFs({ voice = "claude", ss = new Map() } = {}) {
   return { win, $, fake, doc: win.document, ss, tts };
 }
 
-test("Hinweis: endet das Vollbild der Lektion ohne Taste, während die Claude-Stimme spricht, nennt die App beide Tasten – einmal je Sitzung", async () => {
+test("Hinweis: endet das Vollbild der Lektion ohne Taste, während die natürliche Stimme spricht, nennt die App beide Tasten – einmal je Sitzung", async () => {
   const a = await bootFs();
-  a.$('[data-act="play"]').click(); await waitFor(() => a.tts.calls.length >= 1); // die Claude-Stimme spricht (Aufruf eben)
+  a.$('[data-act="play"]').click(); await waitFor(() => a.tts.calls.length >= 1); // die natürliche Stimme spricht (Aufruf eben)
   a.$('[data-act="focus"]').click(); await waitFor(() => a.doc.fullscreenElement);
   a.fake.leave(); await tick();
   const box = a.$("#fs-hint");
@@ -39,11 +39,11 @@ test("Hinweis: endet das Vollbild der Lektion ohne Taste, während die Claude-St
   a.fake.leave(); await tick();
   assert.equal(a.$("#fs-hint"), null, "nur einmal je Sitzung");
 });
-test("Hinweis: nicht ohne Claude-Stimme, nicht nach Escape und nicht ohne Vollbild-Ansicht der Lektion", async () => {
-  const b = await bootFs({ voice: "off" }); // ohne Claude-Stimme (die Test-DOM hat keine eingebaute)
+test("Hinweis: nicht ohne Natürliche Stimme, nicht nach Escape und nicht ohne Vollbild-Ansicht der Lektion", async () => {
+  const b = await bootFs({ voice: "off" }); // ohne Natürliche Stimme (die Test-DOM hat keine eingebaute)
   b.$('[data-act="focus"]').click(); await waitFor(() => b.doc.fullscreenElement);
   b.fake.leave(); await tick();
-  assert.equal(b.$("#fs-hint"), null, "ohne Claude-Stimme");
+  assert.equal(b.$("#fs-hint"), null, "ohne Natürliche Stimme");
   const c = await bootFs();
   c.$('[data-act="focus"]').click(); await waitFor(() => c.doc.fullscreenElement);
   c.doc.body.dispatchEvent(new c.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -57,9 +57,9 @@ test("Hinweis: nicht ohne Claude-Stimme, nicht nach Escape und nicht ohne Vollbi
 test("Hinweis: englisch übersetzt", () => {
   assert.ok(EN.has(FS_HINT)); assert.ok(EN.has("Verstanden"));
 });
-// Prüfung 5.12.2026 Abend, M1: Claude-Stimme gewählt, aber sie spricht nicht (pausiert, der letzte Aufruf liegt über 2 s zurück):
+// Prüfung 5.12.2026 Abend, M1: Natürliche Stimme gewählt, aber sie spricht nicht (pausiert, der letzte Aufruf liegt über 2 s zurück):
 // kein Hinweis, und der Merker «einmal je Sitzung» bleibt für den echten Fall.
-test("Hinweis: nicht, wenn die gewählte Claude-Stimme pausiert ist und länger schweigt; der echte Fall danach zeigt ihn noch", async (t) => {
+test("Hinweis: nicht, wenn die gewählte Natürliche Stimme pausiert ist und länger schweigt; der echte Fall danach zeigt ihn noch", async (t) => {
   const a = await bootFs();
   const real = Date.now; let skew = 0; Date.now = () => real() + skew; t.after(() => { Date.now = real; });
   a.$('[data-act="focus"]').click(); await waitFor(() => a.doc.fullscreenElement);
@@ -77,8 +77,8 @@ test("Hinweis: nicht, wenn die gewählte Claude-Stimme pausiert ist und länger 
   a.fake.leave(); await tick();
   assert.ok(a.$("#fs-hint"), "jetzt der echte Fall");
 });
-// Prüfung 5.12.2026 Abend, Klein: endet das Vollbild mit F11 oder durch die Claude-Stimme, war es kein Escape: die Schnellsuche bleibt offen.
-test("ohne Escape beendet (F11, Claude-Stimme): Schnellsuche bleibt offen", async () => {
+// Prüfung 5.12.2026 Abend, Klein: endet das Vollbild mit F11 oder durch die natürliche Stimme, war es kein Escape: die Schnellsuche bleibt offen.
+test("ohne Escape beendet (F11, Natürliche Stimme): Schnellsuche bleibt offen", async () => {
   const a = await bootFs();
   a.$('.topbar [data-act="fullscreen"]').click(); await waitFor(() => a.doc.fullscreenElement);
   a.doc.body.dispatchEvent(new a.win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); await tick();
@@ -90,5 +90,5 @@ test("ohne Escape beendet (F11, Claude-Stimme): Schnellsuche bleibt offen", asyn
   b.$('[data-act="focus"]').click(); await waitFor(() => b.doc.fullscreenElement);
   b.doc.body.dispatchEvent(new b.win.KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true })); await tick();
   b.fake.leave(); await tick();
-  assert.equal(b.$("#quick-open").hidden, false, "Claude-Stimme");
+  assert.equal(b.$("#quick-open").hidden, false, "Natürliche Stimme");
 });

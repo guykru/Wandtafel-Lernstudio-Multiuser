@@ -242,7 +242,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     play() {
       if (speaking && !playing) {
         // In der Pause wurde das Tempo geändert und die eingebaute Stimme spricht: sie kann es nicht übernehmen, also den Satz im neuen Tempo neu beginnen.
-        // Die Claude-Stimme übernimmt es selbst (ein Neustart zählt zum Kontingent), ohne Stimme gibt es kein Tempo: dort einfach fortsetzen.
+        // Die natürliche Stimme übernimmt es selbst (ein Neustart zählt zum Kontingent), ohne Stimme gibt es kein Tempo: dort einfach fortsetzen.
         if ((rate() !== spokenRate && voice.mode?.() === "system") || (!again && chosen() !== spokenMode)) go(index, Math.max(0, line), true);
         else { setPlaying(true); narr.resume(); voice.resume(); }
       }

@@ -22,7 +22,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     box.addEventListener("toggle", () => { if (box.open && !body.firstChild) renderTrouble(body, pitfalls, { onDone: (r) => keepTile(ctx, cur, "trouble", r) }); });
     out.push(box); keys.set(box, "aidTrouble");
   }
-  // Erklär es selbst: eigene Worte, Rückmeldung von Claude (ein kurzer Aufruf)
+  // Erklär es selbst: eigene Worte, Rückmeldung der KI (ein kurzer Aufruf)
   if (sample) {
     // Leitfragen statt leerem Feld: eine wählen, die Antwort darauf in eigenen Worten (Vorwissen nur, wenn es eingeschaltet ist).
     const st = ctx.state?.settings ?? {};
@@ -38,7 +38,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const list = (title, items, cls) => (items.length ? h("div", { class: `explain-list ${cls}` }, h("p", { class: "meta", text: title }), h("ul", { translate: "no" }, ...items.map((t) => h("li", { text: t })))) : null);
     const send = h("button", { type: "button", class: "primary", "data-act": "explain-send", text: "Rückmeldung holen", onclick: async () => {
       if (send.getAttribute("aria-disabled") === "true" || !aid("aidExplain")) return; // aria-disabled: der Fokus bleibt (Prüfung 14) // nur im Modus «Lernen»
-      send.setAttribute("aria-disabled", "true"); msg.textContent = "Claude liest deine Erklärung …"; result.replaceChildren();
+      send.setAttribute("aria-disabled", "true"); msg.textContent = "Die KI liest deine Erklärung …"; result.replaceChildren();
       try {
         const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode(), question });
         if (!onLesson(cur) || !result.isConnected) return;
@@ -48,12 +48,12 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       } catch (e) { if (onLesson(cur)) msg.textContent = messageOf(e); } finally { send.setAttribute("aria-disabled", "false"); }
     } });
     const box = h("details", { id: "explain", class: "selftest" }, h("summary", { text: "Erklär es selbst" }),
-      h("p", { class: "meta", text: "Schreib in eigenen Worten, was du aus der Lektion mitnimmst. Claude sagt dir, was stimmt, was fehlt und was nicht stimmt." }),
+      h("p", { class: "meta", text: "Schreib in eigenen Worten, was du aus der Lektion mitnimmst. Die KI sagt dir, was stimmt, was fehlt und was nicht stimmt." }),
       choose, input, h("div", { class: "controls" }, send), msg, result);
     working.push(() => !box.hidden && (send.getAttribute("aria-disabled") === "true" || (box.open && !!input.value.trim() && input.value !== answered))); // Claude liest sie, oder eine offene, noch nicht beantwortete Erklärung (Nachprüfung 8: zugeklappt oder beantwortet hält sie keine neue Fassung auf)
     out.push(box); keys.set(box, "aidExplain");
   }
-  // Multiple Choice: Claude schreibt die Fragen beim ersten Aufklappen einmal; danach kommen sie aus dem Speicher.
+  // Multiple Choice: Die KI schreibt die Fragen beim ersten Aufklappen einmal; danach kommen sie aus dem Speicher.
   if (sample || extrasOf(cur.id).quiz.length) {
     const { store, state, doc, signature, allLessons } = ctx;
     const body = h("div", {}), msg = h("p", { class: "msg", role: "status", tabindex: "-1" });
@@ -74,7 +74,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     };
     const make = async (replace = false) => {
       if (busy || !aid("aidQuiz")) return; // nur im Modus «Lernen»
-      busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Fragen …"; tidy();
+      busy = true; body.replaceChildren(); msg.textContent = "Die KI schreibt die Fragen …"; tidy();
       if (mayFocus() && replace) msg.focus?.();
       try {
         if (!replace) { await refresh(); if (stored().length) { if (onLesson(cur) && aid("aidQuiz")) show(mayFocus()); return; } }
@@ -95,7 +95,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       } finally { busy = false; tidy(); }
     };
     box = h("details", { id: "mc", class: "selftest" }, h("summary", { text: "Multiple Choice" }),
-      h("p", { class: "meta", text: "Auswahlfragen zur Lektion. Claude schreibt sie einmal; danach bleiben sie gespeichert." }), body, msg, stale, ...(sample ? [foot] : []));
+      h("p", { class: "meta", text: "Auswahlfragen zur Lektion. Die KI schreibt sie einmal; danach bleiben sie gespeichert." }), body, msg, stale, ...(sample ? [foot] : []));
     tidy(); foot.hidden = true; stale.hidden = true; // erst mit den Fragen zeigen
     box.addEventListener("toggle", () => { if (!box.open || body.firstChild || busy || !aid("aidQuiz")) return; if (stored().length) show(); else make(); });
     // Solange Claude schreibt oder Fragen angefangen sind, wird die Lektion nicht unter den Händen neu aufgebaut.
@@ -106,7 +106,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   if (rebuildSteps(lesson).length) {
     for (const [id, key, title, lead, render] of [
       ["rebuild", "aidRebuild", "Tafel aus dem Kopf aufbauen", "Die Tafel ist leer. Setz die Kästen in der Reihenfolge, in der die Erklärung sie brachte. Danach siehst du, wo du abgewichen bist. Keine Note.", renderRebuild],
-      ["explain-board", "aidExplainBoard", "Tafel erklären", "Du erklärst den Schritt per Stimme oder Text. Es zählen die Beziehungen: Ein Pfeil leuchtet auf, wenn du sagst, was dort läuft oder wozu er nötig ist. Mit «Fertig» gibt Claude eine kurze Rückmeldung.", renderExplainBoard]]) {
+      ["explain-board", "aidExplainBoard", "Tafel erklären", "Du erklärst den Schritt per Stimme oder Text. Es zählen die Beziehungen: Ein Pfeil leuchtet auf, wenn du sagst, was dort läuft oder wozu er nötig ist. Mit «Fertig» gibt die KI eine kurze Rückmeldung.", renderExplainBoard]]) {
       const body = h("div", {});
       const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
       // Ergebnis von «Aufbauen» bei der Lektion speichern: die Fünf-Minuten-Runde wiederholt gezielt (Lerntest 1.12.2026)
@@ -115,7 +115,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       out.push(box); keys.set(box, key);
     }
   }
-  // Störfall-Szenario: Claude schreibt die Lage einmal (aus «In der Praxis» und «Aktuelle Probleme»); danach kommt sie aus dem Speicher.
+  // Störfall-Szenario: Die KI schreibt die Lage einmal (aus «In der Praxis» und «Aktuelle Probleme»); danach kommt sie aus dem Speicher.
   if (canIncident(lesson) && (sample || extrasOf(cur.id).incident)) {
     const { store, state, signature, allLessons, doc } = ctx;
     const body = h("div", {}), msg = h("p", { class: "msg", role: "status" });
@@ -124,7 +124,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
     const show = () => { const inc = stored(); const x = extrasOf(cur.id); msg.textContent = inc && x.incidentSig && signature && x.incidentSig !== signature(lesson) ? "Die Lektion wurde seither geändert. Der Störfall passt vielleicht nicht mehr ganz." : ""; if (inc) renderIncident(body, ctx, lesson, inc, { onNew: sample ? () => make(true) : null, onDone: (r) => { if (r) keepTile(ctx, cur, "incident", {}, (x) => setDrill(x, "incident", r, ctx.now?.() ?? new Date())); } }); };
     const make = async (replace = false) => {
       if (busy || !aid("aidIncident")) return;
-      busy = true; body.replaceChildren(); msg.textContent = "Claude schreibt die Lage …";
+      busy = true; body.replaceChildren(); msg.textContent = "Die KI schreibt die Lage …";
       // Der gedrückte Knopf ist weg: der Fokus geht zur Meldung und danach zur neuen Lage – ausser man ist inzwischen anderswo (Prüfung 13).
       const lost = () => !doc.activeElement || doc.activeElement === doc.body || doc.activeElement === msg || body.contains(doc.activeElement);
       const toBody = () => { if (lost()) body.querySelector("button:not([disabled])")?.focus?.(); };

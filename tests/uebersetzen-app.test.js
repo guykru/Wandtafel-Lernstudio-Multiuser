@@ -135,7 +135,7 @@ test("Einstellungen: am Limit hört «Alle übersetzen» auf und sagt es", async
   win.location.hash = "#profil";
   await waitFor(() => $('[data-act="translate-all"]'));
   $('[data-act="translate-all"]').click();
-  await waitFor(() => /Fertig: 0 Lektionen übersetzt\. 1 Lektion nicht: Claude hat gerade sein Limit erreicht/.test($("#translate-all").textContent));
+  await waitFor(() => /Fertig: 0 Lektionen übersetzt\. 1 Lektion nicht: Die KI hat gerade ihr Limit erreicht/.test($("#translate-all").textContent));
   assert.equal(sample.n, 1, "kein zweiter Versuch");
   assert.equal(db.data.get("lessons/l1").language, "de");
 });

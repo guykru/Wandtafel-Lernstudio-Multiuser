@@ -130,7 +130,7 @@ test("Üben: Kacheln in Gruppen mit Satz und Dauer; eine geöffnete Übung steht
   assert.ok(panel.classList.contains("tiles"));
   assert.deepEqual($$("#panel-test .tile-group:not([hidden]) > .tile-head").map((p) => p.textContent), ["Wissen prüfen", "Praxis"].filter((g) => $$("#panel-test .tile-head").some((p) => p.textContent === g)));
   assert.match($("#trouble > summary").textContent, /^Fehlersuche üben: 1 Fall/);
-  assert.equal($("#trouble > summary .tile-meta > span").textContent, "ca. 3 Min. · ohne Claude");
+  assert.equal($("#trouble > summary .tile-meta > span").textContent, "ca. 3 Min. · ohne KI");
   assert.ok($("#selftest > summary .tile-desc"));
   const back = $('[data-act="tiles-back"]');
   assert.equal(back.hidden, true);

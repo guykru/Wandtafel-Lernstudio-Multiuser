@@ -60,7 +60,7 @@ export function buildPractice(doc, { practice, fromSource = false, note = "", ca
     if (btn.getAttribute("aria-disabled") === "true") return; // aria-disabled statt disabled: der Fokus bleibt (Prüfung 14)
     if (!canGenerate) { msg.textContent = "Erzeugen ist in diesem Fenster nicht möglich."; return; }
     btn.setAttribute("aria-disabled", "true"); msg.textContent = "Die Anleitung wird erzeugt …";
-    try { show(await onGenerate(via.value)); msg.textContent = "Die Anleitung beruht auf Claude-Wissen. Prüf Namen und Befehle, bevor du sie in einer produktiven Umgebung ausführst."; }
+    try { show(await onGenerate(via.value)); msg.textContent = "Die Anleitung beruht auf KI-Wissen. Prüf Namen und Befehle, bevor du sie in einer produktiven Umgebung ausführst."; }
     catch (e) { msg.textContent = messageOf(e) || "Die Anleitung konnte nicht erzeugt werden. Versuch es nochmals."; }
     finally { btn.setAttribute("aria-disabled", "false"); }
   });

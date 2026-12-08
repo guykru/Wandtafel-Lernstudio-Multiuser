@@ -96,7 +96,7 @@ export function routePart(ctx, { parts }) {
       const a = doc.getElementById("route-from").value, b = doc.getElementById("route-to").value;
       if (busy) return;
       if (a === b) { msg.textContent = "Wähle zwei verschiedene Lektionen."; return; }
-      busy = true; msg.textContent = "Claude sucht den Weg …"; result.replaceChildren();
+      busy = true; msg.textContent = "Die KI sucht den Weg …"; result.replaceChildren();
       try {
         const list = allLessons(), r = await sample(buildRoutePrompt({ lessons: list, edges: state.edges ?? [], from: a, to: b, language: contentLanguage(), clear: clearMode() }), { modelTier: "default", cache: false, usage: "Lernpfad" });
         const route = cleanRoute(parseLessonText(String(r?.text ?? "")), list, a, b);
