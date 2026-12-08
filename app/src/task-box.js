@@ -3,7 +3,7 @@ import { scheduleLine, scheduleText } from "./task-schedule.js";
 import { runText } from "./queue-run.js";
 import { drainMessage } from "./queue-drain.js";
 
-export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-ID samt Hinweisen (aus den Einstellungen)
+export function taskBox(ctx, { idField = [], newField = [] } = {}) { // idField: Feld der Task-ID samt Hinweisen (aus den Einstellungen)
   const { h, state, now, store, scheduler, queueRun, queueCounts, nextRunText, drain, freshTask } = ctx;
   let serverNext = state.taskNext ?? ""; // vom Task gemeldeter nächster Lauf (nur in diesem Fenster bekannt)
   const auto = () => state.settings.taskAuto === true;
@@ -62,6 +62,7 @@ export function taskBox(ctx, { idField = [] } = {}) { // idField: Feld der Task-
   const box = h("fieldset", { class: "group", id: "set-task", tabindex: "-1" }, h("legend", { text: "Recherche-Task" }),
     h("p", { class: "meta", text: "Der Task recherchiert Lektionen gründlich, prüft Probleme und Praxis und liest Websites und Unterlagen ein. Jeder Lauf braucht viel KI-Kontingent." }),
     ...idField, // Task-ID gleich oben: ohne sie läuft nichts (aufgeräumt 2.12.2026)
+    ...newField, // «Neue Lektion zu einem Thema»: Schnell oder Gründlich (8.12.2026)
     h("fieldset", { class: "modes" }, h("legend", { text: "Wann er läuft" }),
       // Name des Felds ist nur die fette Zeile; Erklärung und nächster Lauf als Beschreibung (kürzer für Vorleseprogramme, Prüfung 11)
       h("label", { class: "mode" }, manualRadio, h("span", {}, h("strong", { id: "task-manual-name", text: "Nur von Hand" }), " ",

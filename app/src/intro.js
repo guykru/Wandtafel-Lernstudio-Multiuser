@@ -9,7 +9,7 @@ const GUIDE = [
     "Neben dem Feld legst du die Länge fest: Normal (5–8 Schritte), Nach Thema oder Lang.",
     "Die Lektion öffnet, sobald Schritt 1 fertig ist; die übrigen Schritte erscheinen nach und nach.",
     "Zuerst entsteht eine Schnellversion aus dem Wissen der KI. «Gründlich recherchieren» oben in der Lektion prüft sie gegen aktuelle Quellen und sucht ein passendes Video.",
-    "Wer lieber gleich recherchiert, stellt unter Einstellungen → Neue Lektionen «Gründlich» ein: Dann geht ein Thema direkt an den Recherche-Task.",
+    "Wer lieber gleich recherchiert, stellt unter Einstellungen → Recherche-Task «Gründlich» ein: Dann geht ein Thema direkt an den Recherche-Task.",
     "Bekannte aktuelle Probleme stehen oben als Abzeichen; «Nur Probleme und Praxis prüfen» frischt sie auf, ohne die Lektion zu ersetzen.",
   ]],
   ["2. In der Lektion", [

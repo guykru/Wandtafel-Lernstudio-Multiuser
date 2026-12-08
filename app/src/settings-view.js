@@ -233,6 +233,11 @@ export async function showSettings(ctx) {
   const animSum = h("summary", {}), aidSum = h("summary", {});
   const sums = () => { animSum.textContent = `Animationen einzeln (${calm.checked || !animBoxes[0][2].checked ? 0 : count(animBoxes.slice(1))} von ${animBoxes.length - 1} ein)`; /* gesperrte zählen nicht */ aidSum.textContent = `Lernhilfen im Modus «Lernen» (${count(aidBoxes)} von ${aidBoxes.length} ein)`; };
   sums();
+  // Schnell/Gründlich gehört zur Recherche (Guy, 8.12.2026): steht im Abschnitt «Recherche-Task»
+  const newField = [
+      h("label", {}, "Neue Lektion zu einem Thema", newSel),
+      h("p", { class: "meta", text: "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher. Ohne eingetragenen Recherche-Task entsteht die Schnellversion; ebenso, wenn er sich in diesem Fenster nicht starten lässt und auf «Nur von Hand» steht." })
+  ];
   const group = (id, legend, ...kids) => h("fieldset", { class: "group", id, tabindex: "-1" }, h("legend", { text: legend }), ...kids);
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); },
     onchange: (ev) => { sums(); showNarr(); if (ev.target?.id === "backup-file") return; save(); } }, // die Sicherungsdatei ist keine Einstellung
@@ -251,8 +256,6 @@ export async function showSettings(ctx) {
         h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))))),
     group("set-new", "Neue Lektionen",
       h("p", { class: "meta", text: "Gilt für Lektionen, die ab jetzt entstehen." }),
-      h("label", {}, "Neue Lektion zu einem Thema", newSel),
-      h("p", { class: "meta", text: "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher. Ohne eingetragenen Recherche-Task entsteht die Schnellversion; ebenso, wenn er sich in diesem Fenster nicht starten lässt und auf «Nur von Hand» steht." }),
       h("label", {}, "Dein Vorwissen", prof),
       h("label", { class: "check" }, profOn, "Vorwissen für Vergleiche verwenden"),
       h("label", {}, "Deine Interessen (Beispiele knüpfen daran an, wenn es passt)", interests),
@@ -269,7 +272,7 @@ export async function showSettings(ctx) {
       h("div", { class: "check-row" }, h("label", { class: "check" }, tidyBox, "Menü «Mehr» nach Nutzung ordnen (selten Benutztes nach 30 Tagen unter «Seltener benutzt»)"), tidyReset),
       h("fieldset", { class: "modes seg-radios", id: "set-narration" }, h("legend", { text: "Schrift, Stimme und Tafel" }), ...NARR.map(([, label], i) => h("label", { class: "check" }, narrRadios[i], label)), narrNote, h("label", {}, "Bewegung der Kreide (Erzählmodus)", chalkSel)),
       h("label", { class: "check" }, fallback, "Bei Limit oder Ausfall der natürlichen Stimme springt die eingebaute Stimme ein (sonst läuft die Lektion ohne Ton weiter)")),
-    ctx.scheduler ? taskBox(ctx, { idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld]),
+    ctx.scheduler ? taskBox(ctx, { newField, idField: [h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld] }) : group("set-task", "Recherche-Task", ...[h("label", {}, "Geplanter Task (ID, siehe EINRICHTUNG.md)", taskId), taskHint, taskConfirm, taskOld], ...newField),
     trustBox.box,
     group("set-tech", "Daten und Technik",
       translateBox.box, renewBox(ctx), extra));
