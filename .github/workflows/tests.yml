@@ -44,5 +44,7 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - run: npm test
+      # Private repositories get runners with 2 cores. npm test runs 4 test files at once; that slows the
+      # timing tests (budget 200 ms) beyond their limit. Same suite, one file per core.
+      - run: node --test --test-concurrency=2 tests/*.test.js
       - run: npx --no-install eslint --quiet src

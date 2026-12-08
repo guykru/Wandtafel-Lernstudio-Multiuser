@@ -41,7 +41,7 @@ Tests gehören zum Bereich, den sie prüfen.
 
 - Die GitHub Action **«Tests»** (`.github/workflows/tests.yml`) läuft bei jedem PR auf `main` und prüft:
   - Plattform: `npm test` im Hauptordner
-  - Wandtafel-App: `npm test` und Lint in `app/`
+  - Wandtafel-App: dieselbe Suite wie `npm test` (auf dem Runner mit 2 statt 4 Dateien gleichzeitig) und Lint in `app/`
 - Zusammengeführt wird nur, wenn die Prüfung grün ist.
 - Vor dem PR lokal laufen lassen: `npm test` im Hauptordner und `cd app && npm test`.
 
