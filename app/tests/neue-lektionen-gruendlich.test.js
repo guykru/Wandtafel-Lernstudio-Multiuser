@@ -1,4 +1,4 @@
-// Einstellung «Neue Lektionen: Schnell / Gründlich» (Guy, 6.12.2026): ein Thema aus dem Feld «Neue Lektion»
+// Einstellung «Recherche-Task: Schnell / Gründlich» (Guy, 6.12.2026): ein Thema aus dem Feld «Neue Lektion»
 // entsteht entweder sofort als Schnellversion oder geht gleich als Recherche-Auftrag an den Task.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -33,10 +33,10 @@ test("Standard ist «Schnell»; die Sicherung nimmt nur gültige Werte", async (
   assert.equal(db.data.get("settings/main").newLessons, "thorough");
 });
 
-test("Einstellungen: Wahl unter «Neue Lektionen», gespeichert", async () => {
+test("Einstellungen: Wahl unter «Recherche-Task», gespeichert", async () => {
   const { win, db, $ } = await boot();
   go(win, "#profil"); await waitFor(() => $("#set-new-mode"));
-  const group = $("#set-new");
+  const group = $("#set-task");
   assert.ok(group.contains($("#set-new-mode")));
   assert.deepEqual([...$("#set-new-mode").options].map((o) => o.value), ["quick", "thorough"]);
   assert.equal($("#set-new-mode").value, "quick");
@@ -90,5 +90,5 @@ test("«Schnell» (Standard): kein Auftrag in der Warteschlange", async () => {
 
 test("Englisch: die neuen Texte sind übersetzt", () => {
   for (const t of ["Neue Lektion zu einem Thema", "Schnell: sofort als Schnellversion", "Gründlich: gleich recherchieren",
-    "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher. Ohne eingetragenen Recherche-Task entsteht die Schnellversion; ebenso, wenn er sich in diesem Fenster nicht starten lässt und auf «Nur von Hand» steht.", "Kein Recherche-Task eingetragen: Es entsteht die Schnellversion.", "Wer lieber gleich recherchiert, stellt unter Einstellungen → Neue Lektionen «Gründlich» ein: Dann geht ein Thema direkt an den Recherche-Task."]) assert.ok(EN.has(t), t);
+    "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher. Ohne eingetragenen Recherche-Task entsteht die Schnellversion; ebenso, wenn er sich in diesem Fenster nicht starten lässt und auf «Nur von Hand» steht.", "Kein Recherche-Task eingetragen: Es entsteht die Schnellversion.", "Wer lieber gleich recherchiert, stellt unter Einstellungen → Recherche-Task «Gründlich» ein: Dann geht ein Thema direkt an den Recherche-Task."]) assert.ok(EN.has(t), t);
 });

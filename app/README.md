@@ -141,7 +141,7 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert Aufträge aus der Warteschlange und schreibt die Lektion mit Quellen neu.
 
 - **Aufträge:** «Gründlich recherchieren», «Aktualisieren», «Nur Probleme und Praxis prüfen» (Schritte, Bilder und Fortschritt bleiben), Lektionen aus Website oder PDF, «Alle Lektionen erneuern» (mit «Wozu?»).
-- **Start:** Ein neuer Auftrag startet den Task sofort. Einstellungen → «Recherche-Task»: «Nur von Hand» (Standard) oder «Automatisch» (alle 3 Stunden von 7 bis 22 Uhr). «Jetzt abarbeiten» erledigt die ganze Warteschlange Lauf um Lauf, solange das Fenster offen ist. Jeder Lauf erledigt einen Auftrag.
+- **Start:** Ein neuer Auftrag startet den Task sofort. Einstellungen → «Recherche-Task»: «Neue Lektion zu einem Thema» (Schnell oder Gründlich), «Nur von Hand» (Standard) oder «Automatisch» (alle 3 Stunden von 7 bis 22 Uhr). «Jetzt abarbeiten» erledigt die ganze Warteschlange Lauf um Lauf, solange das Fenster offen ist. Jeder Lauf erledigt einen Auftrag.
 - **Quellen:** Hersteller, Wissenschaft und renommierte Fach-Blogs, mit Belegen pro Aussage («belegt Schritt 2, 5 · Probleme»). Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Beleg. Bei Cloud-Themen ist eine Quelle älter als 12 Monate markiert.
 - **Schutz vor Propaganda und Desinformation:**
   - Eine feste Sperrliste staatlich gelenkter Propaganda-Medien und bekannter Desinformationsseiten zählt nie als Beleg, auch nicht als Unterseite, Übersetzung oder archivierte Kopie.
@@ -163,7 +163,7 @@ Links die Abschnitte mit Suchfeld (Aussehen, Lernen, Neue Lektionen, Stimme, Rec
 ![Einstellungen](docs/bilder/einstellungen.png)
 
 - **Aussehen:** Design, Textgrösse (Normal, Gross, Sehr gross), Kopf der Wandtafel (Kompakt oder Ausführlich), Sprache der Bedienoberfläche, «Ruhige Darstellung» (keinerlei Bewegung), Animationen einzeln.
-- **Neue Lektionen:** «Neue Lektion zu einem Thema» (Schnell oder Gründlich), Vorwissen, Interessen, «Fragebogen ausfüllen», Länge, Sprache.
+- **Neue Lektionen:** Vorwissen, Interessen, «Fragebogen ausfüllen», Länge, Sprache.
 - **Lernen:** Modus, Version «Klar strukturiert» (eindeutige, wörtliche Sprache, fester Aufbau, ruhige Darstellung; für Lernende im Autismus-Spektrum optimiert) oder «Standard», Lernhilfen einzeln.
 - **Daten und Technik:** Sicherung, «Alle Lektionen erneuern», Lektionen übersetzen, «App aktualisieren», Verbrauch, Zustand des Fensters und Protokolle.
 
