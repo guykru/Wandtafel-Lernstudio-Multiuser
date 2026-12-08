@@ -5,6 +5,8 @@ Stand: 8.12.2026 (zuletzt: neunte unabhängige Prüfung, PR 222). Neueste Abschn
 
 ## Neunte unabhängige Prüfung (8.12.2026, PR 222)
 
+Am 8.12.2026 zusammengeführt und zusammen mit PR 221 veröffentlicht (Version `1796739365-e7da`). Task-Text unverändert. Übernommen ins Repository `wandtafel-lernstudio-multiuser` (dort PR 6).
+
 Auftrag Guy: die ganze App unabhängig mit Fable 5.2 prüfen, optimieren, Fehler beheben; Sichtbares zuerst zeigen. Sieben Prüfer (Fable 5.2), 63 Befunde (2 hoch, 14 mittel, 47 klein); Nachprüfung durch zwei Prüfer (Opus 5.5), 9 Nachbefunde, 8 behoben. Bericht: Projektdatei `pruefungen/pruefung-2026-12-08-neunte.md`.
 
 **Quellen und Propaganda-Schutz**
