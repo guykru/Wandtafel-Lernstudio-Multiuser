@@ -1,12 +1,14 @@
 # Architektur
 
+![Wandtafel-Plattform auf Azure: Überblick](bilder/architektur-ueberblick.svg)
+
 ## Idee
 
 Die Wandtafel ist eine statische Web-App (HTML, CSS, JavaScript ohne Build-Schritt). In claude.ai bekommt sie über `window.claude.use(name)` Fähigkeiten der Artifact-Laufzeit: eine Datenbank, KI-Aufrufe, Bilder, Downloads, Stimmen. Die Plattform bietet dieselben Fähigkeiten über ihre eigene API an. Dafür lädt sie vor den Skripten der Wandtafel `public/runtime.js`, das `window.claude` nachbildet. In claude.ai bleibt die echte Laufzeit aktiv, weil `runtime.js` nichts tut, wenn `window.claude` schon existiert.
 
 | Fähigkeit | Plattform | Bemerkung |
 |---|---|---|
-| `db` | SQLite je Person (`lib/store.js`) | gleiche Semantik wie die Datenbank-Nachbildung im Fork (`tests/fakes.js`), geprüft durch `tests/db-contract.test.js` |
+| `db` | SQLite je Person (`lib/store.js`) | gleiche Semantik wie die Datenbank-Nachbildung der Wandtafel (`app/tests/fakes.js`), geprüft durch `tests/db-contract.test.js` |
 | `sample` | Modell-Broker (`lib/broker/`) | Anbieter und Modell je Stufe wählt die Person im Portal |
 | `assets` | Bilder je Person (`lib/assets.js`) | nur PNG, JPEG, WebP, GIF; der Dateianfang wird geprüft |
 | `downloads` | im Browser | |
@@ -22,6 +24,25 @@ Die Wandtafel ist eine statische Web-App (HTML, CSS, JavaScript ohne Build-Schri
 | `local` (Standard) | `modes/local.js` | auf dem PC | Portal, App, Laufzeit-API, Broker und Geheimnisse in einem Prozess |
 | `gateway` | `modes/gateway.js` | AKS, Namespace `wandtafel` | einziger Eingang: Anmeldung, Portal, Wandtafel-Dateien, Stimmen, Start und Stopp der Container, Proxy |
 | `user` | `modes/user.js` | AKS, Namespace `wandtafel-users`, ein Pod je Person | Laufzeit-API für genau eine Person: Datenbank, Bilder, KI-Aufrufe |
+
+## Weg einer Anfrage
+
+Was das Gateway selbst beantwortet und was es an den Container der Person weiterreicht:
+
+```mermaid
+flowchart LR
+  B["Wandtafel im Browser<br/>(runtime.js)"] --> G{"Gateway<br/>app-Host"}
+  G -->|"index.html, styles.css,<br/>src, vendor, runtime.js"| F["Dateien im Image<br/>(feste Liste)"]
+  G -->|"/api/session"| S["Sitzung: Anbieter,<br/>Modelle, Stimmen"]
+  G -->|"/api/tts"| SP["Azure AI Speech<br/>(Cache im Gateway)"]
+  G -->|"/api/db/*, /api/assets*, /_blob/*<br/>+ Token x-wt-gw"| C["Container der Person"]
+  G -->|"/api/sample*<br/>+ Token, Profil, Schlüssel"| C
+  C --> DB[("SQLite und Bilder<br/>auf der eigenen Disk")]
+  C -->|"Modell-Broker"| AI["KI-Anbieter"]
+```
+
+- Läuft der Container noch nicht, legt das Gateway Pod und Disk an. Die App zeigt so lange «Deine Wandtafel wird vorbereitet».
+- Für KI-Aufrufe fragt das Gateway Kubernetes jedes Mal nach der aktuellen Adresse des Containers, damit der Schlüssel nie an einen veralteten Pod geht.
 
 ## Komponenten auf Azure
 
@@ -150,6 +171,14 @@ stateDiagram-v2
 
 `lib/broker/` ist die einzige Stelle, die einen KI-Schlüssel benutzt. Er übersetzt `sample(prompt, { modelTier, images, onText })` in einen Aufruf beim gewählten Anbieter.
 
+```mermaid
+flowchart LR
+  W["sample() der Wandtafel<br/>Stufe quick, default, complex"] --> BR["Modell-Broker im Container<br/>Stufe → Modell der Person<br/>höchstens 4 parallel, 256 KiB, 8 Bilder<br/>Antwort gestreamt, Schlüssel in Meldungen geschwärzt"]
+  BR -->|"API-Schlüssel"| AN["Anthropic<br/>Messages API"]
+  BR -->|"Fine-grained Token"| GH["GitHub Copilot<br/>Copilot SDK"]
+  BR -->|"Endpunkt + Schlüssel"| FO["Microsoft Foundry<br/>Azure OpenAI oder Claude"]
+```
+
 | Anbieter | Anbindung | Zugang |
 |---|---|---|
 | Anthropic | Messages API (`api.anthropic.com`) | API-Schlüssel `sk-ant-…` |
@@ -170,6 +199,15 @@ stateDiagram-v2
 - Auf AKS holt sich das Gateway ein Entra-Token über Workload Identity. Lokal kommt es über das Azure-CLI-Profil der Plattform (`lib/azure-token.js`).
 
 ## Datenhaltung
+
+```mermaid
+flowchart LR
+  P["Portal"] -->|"Profil, Modelle, Nutzung"| BL[("Blob Storage")]
+  P -->|"KI-Schlüssel"| KV[("Key Vault")]
+  W["Wandtafel"] -->|"Lektionen, Einstellungen"| DB[("store.db<br/>Disk der Person")]
+  W -->|"Bilder"| AS[("assets/<br/>Disk der Person")]
+  W -->|"Stimmen"| TC["Stimmen-Cache<br/>im Gateway, flüchtig"]
+```
 
 | Daten | Ort | Gelöscht durch |
 |---|---|---|
@@ -200,6 +238,17 @@ stateDiagram-v2
 - **NSGs** sind im Template deklariert, so ergänzt die NSG-Richtlinie der Subscription nichts, und ein erneutes Deployment zeigt keine Abweichung. Das Knoten-Subnetz lässt nur Clients (Port 443 zum Load Balancer), den Cluster selbst (Knoten, Pod-Bereich, API-Server-Subnetz) und die Proben des Azure Load Balancers herein; eine Deny-Regel (Priorität 4096) sperrt alles andere, auch Hosts im Hub, die sonst über `AllowVnetInBound` an der Firewall vorbeikämen. Die Private Endpoints nehmen nur HTTPS aus dem Cluster an; dafür ist im Subnetz `privateEndpointNetworkPolicies` eingeschaltet.
 
 Kubernetes-NetworkPolicies (Cilium):
+
+```mermaid
+flowchart LR
+  ILB["Clients über den<br/>internen Load Balancer"] -->|"8443"| GW["Gateway"]
+  GW -->|"8080"| U["Container je Person"]
+  GW --> PE["Private Endpoints"]
+  GW --> API["API-Server-Subnetz"]
+  GW -->|"HTTPS"| NET(("Internet über<br/>die Hub-Firewall"))
+  U -->|"DNS, HTTPS"| NET
+  U --x|"gesperrt"| PRIV["andere Container, Knoten,<br/>API-Server, Private Endpoints,<br/>Metadatendienst"]
+```
 
 | Von | Darf zu |
 |---|---|

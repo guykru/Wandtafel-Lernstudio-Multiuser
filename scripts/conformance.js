@@ -12,7 +12,7 @@ import { createBroker } from "../lib/broker/index.js";
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const DATA = process.env.WT_DATA_DIR ?? path.join(process.env.LOCALAPPDATA ?? os.homedir(), "wandtafel-host");
-const APP_DIR = process.env.WT_APP_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "wandtafel");
+const APP_DIR = process.env.WT_APP_DIR ?? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "app");
 const USER = opt("user") ?? "local";
 
 const store = createStore({ file: path.join(DATA, "store.db") });

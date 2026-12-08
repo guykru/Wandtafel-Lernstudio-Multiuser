@@ -6,7 +6,7 @@
 param(
   [string]$PortalHost,
   [string]$AppHost,
-  [string]$AppDir = (Join-Path $PSScriptRoot '..\..\wandtafel'),
+  [string]$AppDir = (Join-Path $PSScriptRoot '..\app'),
   [int]$IdleMinutes = 30,
   [int]$MaxUsers = 8,
   [switch]$SkipBuild,
@@ -34,7 +34,8 @@ if (-not $appClientId) {
 $acr = $out.acrLoginServer
 
 $hostSha = git -C $root rev-parse --short HEAD
-$appSha = git -C $AppDir rev-parse --short HEAD
+# Last commit that changed the app (app/ in this repository, or the HEAD of a separate checkout given with -AppDir).
+$appSha = git -C $AppDir log -1 --format=%h -- .
 $dirty = (git -C $root status --porcelain) -or (git -C $AppDir status --porcelain -- index.html styles.css src vendor)
 $tag = "h$hostSha-a$appSha" + $(if ($dirty) { '-' + (Get-Date -Format 'MMddHHmm') } else { '' })
 

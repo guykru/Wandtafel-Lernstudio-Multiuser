@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA = process.env.WT_DATA_DIR ?? path.join(process.env.LOCALAPPDATA ?? os.homedir(), "wandtafel-host");
-const APP_DIR = process.env.WT_APP_DIR ?? path.resolve(here, "..", "wandtafel");
+const APP_DIR = process.env.WT_APP_DIR ?? path.join(here, "app");
 const PORT = Number(process.env.WT_PORT ?? 8787);
 const APP_PORT = Number(process.env.WT_APP_PORT ?? PORT + 1);
 

@@ -41,12 +41,12 @@ Die Plattform nimmt Schlüssel für KI-Anbieter entgegen und führt Inhalte aus,
 - **Cookies:** `HttpOnly`, `Secure`, `SameSite=Strict` (`wt_portal`, `wt_app`). Nur `wt_auth` ist `Lax`, weil es die Rückkehr von Entra überstehen muss.
 - **Host-Prüfung:** Jede Anfrage muss den erwarteten `Host` tragen (Schutz gegen DNS-Rebinding); sonst 421.
 - **CSRF:** Ändernde Aufrufe brauchen den Header `x-wt: 1` (erzwingt einen CORS-Preflight, der nie beantwortet wird) und, falls vorhanden, ein passendes `Origin`. Lesende Aufrufe werden abgelehnt, wenn `Sec-Fetch-Site` «cross-site» oder «same-site» meldet.
-- **CSP der Wandtafel:** `default-src 'none'`; Skripte nur vom eigenen Host plus Hashes der Inline-Skripte; `connect-src 'self'`; `font-src 'self'` (die Schrift liegt im Fork); `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`. Portal und Statusseiten haben eigene strenge Richtlinien.
+- **CSP der Wandtafel:** `default-src 'none'`; Skripte nur vom eigenen Host plus Hashes der Inline-Skripte; `connect-src 'self'`; `font-src 'self'` (die Schrift liegt in `app/vendor`); `frame-ancestors 'none'`, `base-uri 'none'`, `form-action 'none'`, `object-src 'none'`. Portal und Statusseiten haben eigene strenge Richtlinien.
 - **Weitere Header:** `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy` und `Cross-Origin-Resource-Policy: same-origin`, `X-Frame-Options: DENY`.
 - **Bilder:** Nur PNG, JPEG, WebP und GIF; die Art wird am Dateianfang erkannt, nicht am angegebenen Typ. Ausgeliefert mit `Content-Security-Policy: default-src 'none'; sandbox`.
 - **Antworten der Container:** Das Gateway übernimmt nur einfache Header (`content-type`, `content-length`, `cache-control`, `etag`, `last-modified`, `retry-after`) und setzt immer seine eigenen Sicherheits-Header und `Content-Security-Policy: default-src 'none'; sandbox`. Ein manipulierter Container kann so weder Cookies setzen noch umleiten noch eine Seite ausliefern.
 - **KI-Aufrufe** fragen Kubernetes jedes Mal nach der aktuellen Adresse des Containers, statt dem 15-Sekunden-Zwischenspeicher zu trauen: Der Schlüssel geht nie an eine inzwischen neu vergebene Adresse.
-- **Statische Dateien:** nur eine Liste aus dem Fork (`index.html`, `styles.css`, `src/*.js`, `vendor/**`).
+- **Statische Dateien:** nur eine Liste aus `app/` (`index.html`, `styles.css`, `src/*.js`, `vendor/**`).
 - **Foundry-Endpunkte** müssen auf `*.openai.azure.com`, `*.services.ai.azure.com` oder `*.cognitiveservices.azure.com` zeigen. So kann niemand das Gateway Schlüssel an beliebige Hosts schicken lassen.
 - **Grenzen je Person:** höchstens 4 gleichzeitige KI-Aufrufe, Prompt höchstens 256 KiB, höchstens 8 Bilder je Aufruf.
 

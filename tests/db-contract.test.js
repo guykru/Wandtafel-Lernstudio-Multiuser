@@ -1,4 +1,4 @@
-// The runtime's db must behave like Wandtafel's own fake of Claude's db (tests/fakes.js in the fork).
+// The runtime's db must behave like Wandtafel's own fake of Claude's db (app/tests/fakes.js).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";

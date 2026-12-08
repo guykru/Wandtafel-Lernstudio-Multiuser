@@ -60,7 +60,7 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 |---|---|---|
 | `infra.ps1` | `login`, `whatif`, `deploy`, `start`, `stop`, `status` | Azure-Anmeldung mit MFA und Infrastruktur |
 | `entra.ps1` | `-PortalHost` (Standard `portal.<zone>`), `-ServiceAccount` (Standard `system:serviceaccount:wandtafel:gateway`), `-Admins` (UPNs, Mailadressen oder Object-IDs) | Gruppe, App-Registrierung mit App-Rollen, Federated Credential, Service Principal, Zustimmung, Admin-Rolle für die ausführende Person und `-Admins` |
-| `deploy.ps1` | `-PortalHost`, `-AppHost` (Standard `portal.<zone>`, `app.<zone>`), `-AppDir` (Standard `..\wandtafel`), `-IdleMinutes` (30), `-MaxUsers` (8), `-SkipBuild`, `-NewCertificate` | Image bauen, Kubernetes-Objekte anwenden, TLS |
+| `deploy.ps1` | `-PortalHost`, `-AppHost` (Standard `portal.<zone>`, `app.<zone>`), `-AppDir` (Standard `app`), `-IdleMinutes` (30), `-MaxUsers` (8), `-SkipBuild`, `-NewCertificate` | Image bauen, Kubernetes-Objekte anwenden, TLS |
 | `tunnel.ps1` | `-NoBrowser`, `-LocalPort` (443) | Tunnel zum Gateway und Edge-Fenster |
 | `common.ps1` | – | wird von allen eingebunden: Umgebung laden, eigenes CLI-Profil, `Get-PlatformOutputs`, `Connect-PlatformCluster` |
 
@@ -85,7 +85,7 @@ Wer `network` überschreibt, gibt das ganze Objekt an. `ilbIp` muss im Knoten-Su
 |---|---|---|
 | `WT_MODE` | `local` | Rolle |
 | `WT_DATA_DIR` | `%LOCALAPPDATA%\wandtafel-host` | Datenordner |
-| `WT_APP_DIR` | `..\wandtafel` | Fork, der ausgeliefert wird |
+| `WT_APP_DIR` | `app` | Wandtafel, die ausgeliefert wird |
 | `WT_PORT` / `WT_APP_PORT` | `8787` / `8788` | Ports von Portal und App |
 | `GITHUB_CLIENT_ID` | – | Client-ID einer GitHub-OAuth-App mit Device Flow; schaltet «Mit GitHub anmelden» ein |
 | `ANTHROPIC_BASE_URL` | `https://api.anthropic.com` | Endpunkt von Anthropic |

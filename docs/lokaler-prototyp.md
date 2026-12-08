@@ -6,27 +6,25 @@ Der Prototyp betreibt die ganze Plattform in einem Node-Prozess auf einem Window
 
 - Windows (die Schlüssel werden mit DPAPI für das Windows-Konto verschlüsselt).
 - Node.js 24 oder neuer (`node:sqlite`).
-- Der Fork der Wandtafel daneben, auf dem Branch `platform`:
+- Das Repository geklont; die Wandtafel liegt darin im Ordner `app/`:
 
   ```powershell
   cd C:\Repos
-  git clone <url-des-forks> wandtafel
-  git -C wandtafel switch platform
-  git clone <url-dieses-repos> wandtafel-host
+  git clone <url-dieses-repos> wandtafel-platform
   ```
 
-- Die Repositories nicht in einen OneDrive-Ordner legen. `npm ci` legt `node_modules` mit fremden README-Dateien an, deren Beispiele DLP-Richtlinien als Zugangsdaten erkennen können.
+- Das Repository nicht in einen OneDrive-Ordner legen. `npm ci` legt `node_modules` mit fremden README-Dateien an, deren Beispiele DLP-Richtlinien als Zugangsdaten erkennen können.
 
 ## Starten
 
 ```powershell
-cd C:\Repos\wandtafel-host
+cd C:\Repos\wandtafel-platform
 npm ci
 npm start
 ```
 
 - Portal: der Link, den `npm start` ausgibt (`http://127.0.0.1:8787/?k=…`). Der Schlüssel im Link schützt das Portal vor anderen Konten und Programmen auf dem PC, die `127.0.0.1` ebenfalls erreichen. Nach dem ersten Öffnen genügt <http://127.0.0.1:8787/>, solange der Browser offen bleibt. Hier verbindet man einen Anbieter, wählt ein Modell je Stufe und öffnet die Wandtafel.
-- App: <http://localhost:8788/>. Das ist die Wandtafel aus `..\wandtafel`. Sie wird aus dem Portal geöffnet, das ein Einmal-Ticket übergibt.
+- App: <http://localhost:8788/>. Das ist die Wandtafel aus `app/`. Sie wird aus dem Portal geöffnet, das ein Einmal-Ticket übergibt.
 
 Portal und App laufen absichtlich auf verschiedenen Hostnamen (`127.0.0.1` und `localhost`), damit sie wie auf der Plattform getrennte Cookies haben. Andere Loopback-Adressen (zum Beispiel `127.0.0.2`) sind auf verwalteten Windows-PCs durch einen Netzwerkfilter pro Anfrage 0,5–2 s langsamer.
 
@@ -91,13 +89,14 @@ node scripts/conformance.js --provider github --skip-lesson
 ```
 
 - `npm test` deckt Portal, App, Datenbank, Bilder, Geheimnisse, Broker, Stimmen und das Gateway ab, mit Anmeldung, Containern, Proxy, Leerlauf-Stopp und Löschen. Das Gateway wird dabei mit nachgebildetem Entra, Key Vault, Blob und Kubernetes geprüft.
-- `tests/db-contract.test.js` führt dieselben Operationen gegen die Datenbank-Nachbildung des Forks (`..\wandtafel\tests\fakes.js`) und gegen die Plattform aus und erwartet gleiche Ergebnisse.
+- `tests/db-contract.test.js` führt dieselben Operationen gegen die Datenbank-Nachbildung der Wandtafel (`app\tests\fakes.js`) und gegen die Plattform aus und erwartet gleiche Ergebnisse.
 - `scripts/conformance.js` prüft gegen den echten Anbieter: Zugang, reine JSON-Antwort, Streaming, Abbruch wegen Länge, Bildeingabe, Ablehnung eines falschen Schlüssels und eine ganze Lektion, erzeugt mit `generateQuick` der Wandtafel.
 
-Die Tests des Forks laufen getrennt:
+Die Tests der Wandtafel laufen getrennt, mit eigenen Abhängigkeiten:
 
 ```powershell
-cd C:\Repos\wandtafel
+cd C:\Repos\wandtafel-platform\app
 npm ci
-npm test
+npm test       # rund 2900 Tests, 4–6 Minuten
+npm run lint
 ```

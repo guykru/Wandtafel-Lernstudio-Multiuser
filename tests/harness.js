@@ -13,7 +13,7 @@ import { createHost } from "../lib/host.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, "..");
-export const APP_DIR = process.env.WT_APP_DIR ?? path.resolve(ROOT, "..", "wandtafel");
+export const APP_DIR = process.env.WT_APP_DIR ?? path.join(ROOT, "app");
 export const plainCodec = { protect: async (s) => Buffer.from(s).toString("base64"), unprotect: async (s) => Buffer.from(s, "base64").toString() };
 
 const listen = (handler, ip, port = 0) => new Promise((resolve, reject) => { const s = http.createServer(handler); s.once("error", reject); s.listen(port, ip, () => resolve(s)); });

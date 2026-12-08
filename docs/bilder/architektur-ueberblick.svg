@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="t d" font-family="Segoe UI, -apple-system, Helvetica, Arial, sans-serif">
+  <title id="t">Wandtafel-Plattform auf Azure – Überblick</title>
+  <desc id="d">Personen öffnen Portal und Wandtafel im privaten Netz. Das Gateway im AKS-Cluster meldet sie mit Entra ID an und leitet die Laufzeit-API an einen eigenen, VM-isolierten Container je Person weiter. Schlüssel liegen im Key Vault, Profile im Blob Storage. Ausgehender Verkehr zu den KI-Anbietern und Azure-Diensten läuft nur über die Hub-Firewall.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#323130"/>
+    </marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#8a8886"/>
+    </marker>
+    <style>
+      .h { font-size: 14px; font-weight: 600; fill: #201f1e; }
+      .s { font-size: 11px; fill: #484644; }
+      .m { font-size: 11px; fill: #605e5c; }
+      .l { font-size: 12px; font-weight: 600; }
+      .ln { stroke: #323130; stroke-width: 1.6; fill: none; marker-end: url(#a); }
+      .dl { stroke: #8a8886; stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; marker-end: url(#g); }
+      .al { font-size: 10px; fill: #484644; }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="758" rx="14" fill="#ffffff" stroke="#d2d0ce"/>
+  <text x="40" y="46" font-size="24" font-weight="700" fill="#201f1e">Wandtafel-Plattform auf Azure</text>
+  <text x="40" y="70" font-size="14" fill="#605e5c">Guys Wandtafel Lernstudio als gehosteter Dienst: ein isolierter Container je Person, KI-Anbieter frei wählbar</text>
+
+  <!-- Personen -->
+  <rect x="30" y="120" width="200" height="230" rx="10" fill="#faf9f8" stroke="#8a8886"/>
+  <text x="45" y="145" class="h">Personen</text>
+  <rect x="45" y="158" width="170" height="80" rx="8" fill="#ffffff" stroke="#a19f9d"/>
+  <text x="58" y="180" class="l" fill="#201f1e">Portal</text>
+  <text x="58" y="198" class="m">portal.&lt;zone&gt;</text>
+  <text x="58" y="216" class="s">Anbieter, Modelle, Daten</text>
+  <rect x="45" y="250" width="170" height="85" rx="8" fill="#ffffff" stroke="#a19f9d"/>
+  <text x="58" y="272" class="l" fill="#201f1e">Wandtafel</text>
+  <text x="58" y="290" class="m">app.&lt;zone&gt;</text>
+  <text x="58" y="308" class="s">Lektionen über</text>
+  <text x="58" y="324" class="s">window.claude</text>
+
+  <!-- Betrieb -->
+  <rect x="30" y="380" width="200" height="210" rx="10" fill="#faf9f8" stroke="#8a8886" stroke-dasharray="5 4"/>
+  <text x="45" y="405" class="h">Betrieb vom PC</text>
+  <text x="45" y="430" class="s">infra.ps1 · Azure (Bicep)</text>
+  <text x="45" y="452" class="s">entra.ps1 · Anmeldung</text>
+  <text x="45" y="474" class="s">deploy.ps1 · Image, Kubernetes</text>
+  <text x="45" y="496" class="s">tunnel.ps1 · Zugang ohne VM</text>
+  <text x="45" y="518" class="s">selftest.mjs · Prüfung im Cluster</text>
+  <text x="45" y="548" class="m">PowerShell 7, Azure CLI,</text>
+  <text x="45" y="564" class="m">Anmeldung mit MFA</text>
+
+  <!-- Entra ID -->
+  <rect x="455" y="95" width="305" height="55" rx="10" fill="#f4eff9" stroke="#5c2d91"/>
+  <text x="470" y="118" class="h">Microsoft Entra ID</text>
+  <text x="470" y="137" class="s">Anmeldung · Gruppe «Wandtafel Pilot» · App-Rollen</text>
+
+  <!-- Spoke -->
+  <rect x="270" y="180" width="660" height="410" rx="12" fill="#f3f8fd" stroke="#0078d4"/>
+  <text x="285" y="200" class="l" fill="#005a9e">Spoke-VNet (privat)</text>
+
+  <rect x="285" y="235" width="140" height="100" rx="8" fill="#ffffff" stroke="#0078d4"/>
+  <text x="297" y="257" class="l" fill="#201f1e">Interner</text>
+  <text x="297" y="273" class="l" fill="#201f1e">Load Balancer</text>
+  <text x="297" y="293" class="s">HTTPS 443</text>
+  <text x="297" y="309" class="m">private DNS-Zone</text>
+  <text x="297" y="324" class="m">portal. und app.</text>
+
+  <!-- AKS -->
+  <rect x="440" y="210" width="470" height="250" rx="10" fill="#ffffff" stroke="#326ce5"/>
+  <text x="560" y="230" class="l" fill="#326ce5">AKS · Kata-VM-Isolation · Entra + Azure RBAC</text>
+
+  <rect x="455" y="250" width="170" height="195" rx="8" fill="#e8f1fb" stroke="#0078d4"/>
+  <text x="468" y="272" class="h">Gateway</text>
+  <text x="468" y="288" class="m">Namespace wandtafel</text>
+  <text x="468" y="312" class="s">Anmeldung mit Entra</text>
+  <text x="468" y="330" class="s">Portal und Wandtafel</text>
+  <text x="468" y="348" class="s">Proxy mit Token je Person</text>
+  <text x="468" y="366" class="s">Start, Stopp, Leerlauf</text>
+  <text x="468" y="384" class="s">Stimmen, Verwaltung</text>
+  <text x="468" y="414" class="m">einziger Eingang,</text>
+  <text x="468" y="430" class="m">keine Geheimnisse</text>
+
+  <rect x="640" y="250" width="255" height="195" rx="8" fill="#eff7ef" stroke="#107c10"/>
+  <text x="653" y="270" class="m">Namespace wandtafel-users · ein Pod je Person</text>
+  <rect x="671" y="285" width="215" height="138" rx="8" fill="#ffffff" stroke="#9fd89f"/>
+  <rect x="663" y="291" width="215" height="138" rx="8" fill="#ffffff" stroke="#6bb86b"/>
+  <rect x="655" y="297" width="215" height="138" rx="8" fill="#ffffff" stroke="#107c10"/>
+  <text x="667" y="318" class="h">Container je Person</text>
+  <text x="667" y="337" class="s">eigene Kata-VM, Nutzer 10001</text>
+  <text x="667" y="354" class="s">Laufzeit-API: SQLite, Bilder</text>
+  <text x="667" y="371" class="s">KI-Broker, Schlüssel je Aufruf</text>
+  <rect x="667" y="386" width="140" height="34" rx="6" fill="#eff7ef" stroke="#107c10"/>
+  <text x="679" y="401" class="s">eigene Disk · 4 GiB</text>
+  <text x="679" y="414" class="m">Lektionen, Bilder</text>
+
+  <!-- Private Endpoints -->
+  <rect x="440" y="495" width="220" height="70" rx="8" fill="#fff8e6" stroke="#c19c00"/>
+  <text x="453" y="520" class="h">Key Vault</text>
+  <text x="453" y="540" class="s">KI-Schlüssel je Person</text>
+  <rect x="680" y="495" width="170" height="70" rx="8" fill="#fff8e6" stroke="#c19c00"/>
+  <text x="693" y="520" class="h">Blob Storage</text>
+  <text x="693" y="540" class="s">Profile, Modelle, Nutzung</text>
+  <text x="440" y="582" class="m">Private Endpoints · Zugriff per Workload Identity, ohne Geheimnis</text>
+
+  <!-- Hub -->
+  <rect x="270" y="620" width="660" height="60" rx="10" fill="#fdf1f1" stroke="#d13438"/>
+  <text x="285" y="645" class="h">Hub-VNet · Azure Firewall</text>
+  <text x="285" y="665" class="s">Ausgehend nur über die FQDN-Liste: KI-Anbieter, Azure-Dienste, AKS. Eingehend nur Clients auf Port 443.</text>
+
+  <!-- KI-Anbieter -->
+  <rect x="970" y="180" width="200" height="230" rx="10" fill="#faf9f8" stroke="#8a8886"/>
+  <text x="985" y="205" class="h">KI-Anbieter</text>
+  <text x="985" y="223" class="m">je Person im Portal gewählt</text>
+  <rect x="985" y="240" width="170" height="45" rx="8" fill="#ffffff" stroke="#a19f9d"/>
+  <text x="997" y="259" class="l" fill="#201f1e">Anthropic</text>
+  <text x="997" y="276" class="m">Messages API</text>
+  <rect x="985" y="295" width="170" height="45" rx="8" fill="#ffffff" stroke="#a19f9d"/>
+  <text x="997" y="314" class="l" fill="#201f1e">GitHub Copilot</text>
+  <text x="997" y="331" class="m">Copilot SDK</text>
+  <rect x="985" y="350" width="170" height="45" rx="8" fill="#ffffff" stroke="#a19f9d"/>
+  <text x="997" y="369" class="l" fill="#201f1e">Microsoft Foundry</text>
+  <text x="997" y="386" class="m">Azure OpenAI, Claude</text>
+
+  <!-- Azure-Dienste -->
+  <rect x="970" y="440" width="200" height="240" rx="10" fill="#faf9f8" stroke="#8a8886"/>
+  <text x="985" y="465" class="h">Azure-Dienste</text>
+  <text x="985" y="492" class="l" fill="#201f1e">Azure AI Speech</text>
+  <text x="985" y="508" class="m">Stimmen, ohne Schlüssel</text>
+  <text x="985" y="535" class="l" fill="#201f1e">Container Registry</text>
+  <text x="985" y="551" class="m">ein Image, drei Rollen</text>
+  <text x="985" y="578" class="l" fill="#201f1e">Log Analytics</text>
+  <text x="985" y="594" class="m">Audit-Log des Clusters</text>
+  <text x="985" y="621" class="l" fill="#201f1e">Cost Management</text>
+  <text x="985" y="637" class="m">Kosten in der Verwaltung</text>
+
+  <!-- Pfeile -->
+  <path class="ln" d="M230 140 L453 122"/>
+  <text x="330" y="123" class="al">Anmeldung</text>
+  <path class="ln" d="M230 285 L283 285"/>
+  <text x="257" y="277" class="al" text-anchor="middle">HTTPS</text>
+  <text x="257" y="299" class="al" text-anchor="middle">via Hub</text>
+  <path class="ln" d="M425 285 L453 285"/>
+  <path class="ln" d="M540 250 L540 152"/>
+  <text x="547" y="172" class="al">OIDC, PKCE</text>
+  <path class="ln" d="M625 360 L653 360"/>
+  <path class="ln" d="M520 445 L520 493"/>
+  <path class="ln" d="M595 445 L595 478 L765 478 L765 493"/>
+  <path class="ln" d="M885 445 L885 618"/>
+  <text x="878" y="607" class="al" text-anchor="end">KI-Aufrufe</text>
+  <path class="ln" d="M930 640 L945 640 L945 300 L968 300"/>
+  <path class="ln" d="M930 665 L968 665"/>
+  <path class="dl" d="M230 430 L438 430"/>
+  <text x="335" y="422" class="al" text-anchor="middle">Bicep, kubectl (Entra)</text>
+
+  <!-- Legende -->
+  <path class="ln" d="M40 724 L80 724"/>
+  <text x="88" y="728" class="s">Anfrage</text>
+  <path class="dl" d="M150 724 L190 724"/>
+  <text x="198" y="728" class="s">Betrieb</text>
+  <text x="270" y="728" class="m">Alle Wege ins Internet laufen über die Hub-Firewall; Speicher und Key Vault sind nur über Private Endpoints erreichbar. Details: docs/architektur.md</text>
+</svg>

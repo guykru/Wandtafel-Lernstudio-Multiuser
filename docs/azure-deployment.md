@@ -2,6 +2,24 @@
 
 Alles in Azure entsteht aus `deploy/main.bicep`, von null auf. Drei Skripte führen durch den Aufbau: `infra.ps1` (Azure), `entra.ps1` (Anmeldung) und `deploy.ps1` (Image und Kubernetes). Für die Prüfung vom PC aus gibt es `tunnel.ps1`. Alle Skripte sind idempotent und dürfen wiederholt laufen.
 
+```mermaid
+flowchart LR
+  subgraph PC["PC des Betriebs (PowerShell 7, Azure CLI)"]
+    R["Repository<br/>Plattform + app/"]
+    I["infra.ps1"]
+    E["entra.ps1"]
+    D["deploy.ps1"]
+    T["tunnel.ps1"]
+  end
+  I -->|"Bicep: main.bicep"| AZ["Azure<br/>Spoke-VNet, Hub-Regeln, AKS,<br/>Registry, Key Vault, Storage,<br/>Speech, private DNS"]
+  E -->|"Microsoft Graph"| EN["Entra ID<br/>App-Registrierung, Gruppe,<br/>Federated Credential, App-Rollen"]
+  R --> D
+  D -->|"Build-Kontext<br/>Plattform + app/src, vendor"| ACR["Container Registry<br/>wandtafel-host:h…-a…"]
+  D -->|"kubectl apply"| K["AKS<br/>Gateway, Quota, RBAC,<br/>Admission, NetworkPolicies, TLS"]
+  ACR -->|"Image"| K
+  T -.->|"port-forward 443"| K
+```
+
 ## Was entsteht
 
 | Template | Ziel | Inhalt |
@@ -52,17 +70,15 @@ Namen mit Suffix werden aus Subscription und Ressourcengruppe abgeleitet, zum Be
 
 ## Aufbau Schritt für Schritt
 
-### 1. Repositories holen
+### 1. Repository holen
 
 ```powershell
 cd C:\Repos
-git clone <url-dieses-repos> wandtafel-host
-git clone <url-des-forks> wandtafel
-git -C wandtafel switch platform
-cd wandtafel-host
+git clone <url-dieses-repos> wandtafel-platform
+cd wandtafel-platform
 ```
 
-`deploy.ps1` erwartet den Fork unter `..\wandtafel` (sonst `-AppDir` angeben).
+Die Wandtafel liegt im Ordner `app/`. `deploy.ps1` nimmt sie von dort (mit `-AppDir` lässt sich ein anderer Ordner angeben).
 
 ### 2. Umgebung beschreiben
 
@@ -127,8 +143,8 @@ Beim ersten Lauf sucht das Skript App und Gruppe über ihren genauen Namen. Es b
 .\deploy\deploy.ps1
 ```
 
-1. Stellt in `%LOCALAPPDATA%\wandtafel-build\ctx` den Build-Kontext zusammen: dieses Repository (ohne Tests und Deploy) und aus dem Fork `index.html`, `styles.css`, `src` und `vendor`.
-2. Baut das Image in der Registry: `wandtafel-host:h<commit-host>-a<commit-fork>`. Bei nicht eingecheckten Änderungen wird ein Zeitstempel angehängt (`-MMddHHmm`).
+1. Stellt in `%LOCALAPPDATA%\wandtafel-build\ctx` den Build-Kontext zusammen: die Plattform (ohne Tests und Deploy) und aus `app/` die Dateien `index.html`, `styles.css`, `src` und `vendor`.
+2. Baut das Image in der Registry: `wandtafel-host:h<commit>-a<letzter-commit-in-app>`. Bei nicht eingecheckten Änderungen wird ein Zeitstempel angehängt (`-MMddHHmm`).
 3. Holt die Zugangsdaten für den Cluster (Entra über `kubelogin`).
 4. Wendet `deploy/k8s/wandtafel.yaml` an (Namespaces, Quota, RBAC, Admission-Regeln für die Container der Personen, Gateway, interner Load Balancer, NetworkPolicies) und setzt die Platzhalter ein.
 5. TLS: Beim ersten Lauf erzeugt das Skript ein selbstsigniertes Zertifikat für `portal.<zone>` und `app.<zone>` (RSA 3072, 2 Jahre). Schlüssel und Zertifikat liegen DPAPI-verschlüsselt in `%LOCALAPPDATA%\wandtafel-build\tls\gateway-tls.dpapi`, der öffentliche Teil in `wandtafel-internal.cer`. Spätere Läufe und neue Cluster bekommen dasselbe Zertifikat, so vertrauen die Clients weiter.
@@ -163,11 +179,12 @@ Auf einer Client-VM `https://portal.<zone>/` öffnen, anmelden, Anbieter verbind
 
 | Änderung | Vorgehen |
 |---|---|
-| Code im Host-Repository oder im Fork | committen, dann `.\deploy\deploy.ps1` |
+| Code der Plattform oder der Wandtafel (`app/`) | committen, dann `.\deploy\deploy.ps1` |
 | nur Manifeste oder Skript-Parameter (zum Beispiel `-IdleMinutes`) | `.\deploy\deploy.ps1 -SkipBuild` |
 | Infrastruktur (Bicep, `environment.json`) | `.\deploy\infra.ps1 whatif`, dann `deploy` |
 | Cluster neu aufgebaut | `infra.ps1 deploy`, `entra.ps1`, `deploy.ps1` |
-| auf eine frühere Version zurück | beide Repositories auf die frühere Version auschecken, `.\deploy\deploy.ps1 -SkipBuild` (das Image mit diesem Tag liegt noch in der Registry) |
+| neue Fassung von Guys Wandtafel | siehe [app/docs/Plattform.md](../app/docs/Plattform.md#neue-fassung-von-main-übernehmen), dann `.\deploy\deploy.ps1` |
+| auf eine frühere Version zurück | das Repository auf die frühere Version auschecken, `.\deploy\deploy.ps1 -SkipBuild` (das Image mit diesem Tag liegt noch in der Registry) |
 
 Hinweise:
 
