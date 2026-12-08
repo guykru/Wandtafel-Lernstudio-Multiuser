@@ -48,7 +48,7 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
   if (!sample) return null;
   const zoom = async (label) => {
     const d = cur.draft;
-    if (zoomBusy.has(cur.id)) { say("Claude zeichnet schon das Innere. Einen Moment."); return; }
+    if (zoomBusy.has(cur.id)) { say("Die KI zeichnet schon das Innere. Einen Moment."); return; }
     if (claudeBusy.other(cur.id, "zoom")) { say(WORKING); return; } // eine Frage oder «Anders erklären» läuft (Prüfung 7)
     if (d && !d.zoom) { say("Häng die Antwort an der Tafel zuerst an oder verwirf sie."); return; }
     const i = index(), oi = d ? originalIndex(cur, i) : i, deeper = !!d && oi === null; // auf der hineingezoomten Tafel: tiefer; auf einem Originalschritt: dort neu (Prüfung P4)
@@ -58,7 +58,7 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
     if (from.lesson.steps.length >= MAX_STEPS) { say(`Die Lektion ist voll (höchstens ${MAX_STEPS} Schritte). Eine weitere Tafel passt nicht mehr.`); return; }
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
     const path = deeper ? [...d.zoom, label] : [`${languageOf(lesson) === "en" ? "Step" : "Schritt"} ${stepLabel(src, base)}`, label];
-    zoomBusy.add(cur.id); claudeBusy.take(cur.id, "zoom"); pause(); say(`Claude zeichnet das Innere von «${label}» …`);
+    zoomBusy.add(cur.id); claudeBusy.take(cur.id, "zoom"); pause(); say(`Die KI zeichnet das Innere von «${label}» …`);
     try {
       const r = await zoomIn(sample, { lesson: src, stepIndex: si, label, path, base, profile: profile?.() ?? "", language: languageOf(lesson), clear: clearMode() });
       if (!onLesson(cur)) return;

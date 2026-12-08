@@ -123,11 +123,11 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
           h("button", { type: "button", "data-act": "what-if-skip", text: "Ohne Tipp auflösen", onclick: () => { picked.clear(); solve(true); } })));
       return;
     }
-    if (phase === "wait") { side.replaceChildren(h("p", { class: "meta", role: "status", tabindex: "-1", text: "Claude denkt die Folgen durch …" })); return; }
+    if (phase === "wait") { side.replaceChildren(h("p", { class: "meta", role: "status", tabindex: "-1", text: "Die KI denkt die Folgen durch …" })); return; }
     const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { hush?.(); applyWhatIf(svg, null); close(); back()?.focus?.({ preventScroll: true }); } });
     if (phase === "error") { side.replaceChildren(h("p", { class: "msg", role: "status", text: res }), h("div", { class: "controls" }, reset)); return; }
     const total = res.effects.length, got = res.effects.filter((e) => picked.has(e.id)).length, how = { direct: "direkt", indirect: "indirekt" };
-    const head = guessed ? (total ? `${got} von ${total} erkannt` : picked.size ? "Laut Claude ist kein anderer Kasten betroffen." : "Richtig: kein anderer Kasten ist betroffen.")
+    const head = guessed ? (total ? `${got} von ${total} erkannt` : picked.size ? "Laut der KI ist kein anderer Kasten betroffen." : "Richtig: kein anderer Kasten ist betroffen.")
       : total ? `Betroffen: ${total} ${total === 1 ? "Kasten" : "Kästen"}` : "Kein anderer Kasten ist betroffen.";
     const card = ctx.changeExtras ? h("button", { type: "button", "data-act": "what-if-card", text: "Als Karteikarte merken", onclick: async () => {
       if (card.getAttribute("aria-disabled") === "true") return;

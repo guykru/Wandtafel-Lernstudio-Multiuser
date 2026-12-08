@@ -597,7 +597,7 @@ export function validateLesson(raw) {
     usedProfile: r.usedProfile === true,
     // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema, auch die Primärquelle braucht eine zweite, unabhängige
     ...((e) => (e.length ? { excluded: e } : {}))(r.unverified === true ? [] : cleanExcluded(r.excluded)), ...(r.contested === true ? { contested: true } : {}),
-    // Recherche ohne vertrauenswürdige Quelle: Lektion aus Claude-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
+    // Recherche ohne vertrauenswürdige Quelle: Lektion aus KI-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
     ...(r.unverified === true ? { unverified: true } : {}),
     cloud: r.cloud === true,
     terms: arr(r.terms).filter((t) => isObj(t) && str(t.term).trim()).slice(0, 30).map((t) => ({ term: t.term.trim().slice(0, 200), hint: str(t.hint).slice(0, 1000) })),
@@ -614,7 +614,7 @@ export function validateLesson(raw) {
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
   // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
-  // Herabgestuft (downgraded): gilt als Schnellversion, wird aber nicht «sofort» aus Claude-Wissen ersetzt; die Lektion nennt den Grund.
+  // Herabgestuft (downgraded): gilt als Schnellversion, wird aber nicht «sofort» aus KI-Wissen ersetzt; die Lektion nennt den Grund.
   // Schon herabgestuft (eine zweite Prüfung, eine Sicherung): bleibt es, samt den Links zum Selbst-Ansehen (Prüfung 5.12. Abend)
   else if (base.status === "quick" && r.downgraded === true && base.sourceType !== "document" && base.sourceType !== "website") base.downgraded = true;
   else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked && !x.check /* Quellen einer Prüfung belegen die Schritte nicht (Prüfung 15) */)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }

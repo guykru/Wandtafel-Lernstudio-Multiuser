@@ -39,7 +39,7 @@ test("Tipps: Sprache bleibt beim Speichern und kommt von der Erzeugung", async (
   assert.deepEqual(await generateTips(sample, { titles: [], language: "de" }), [{ topic: "Scaling plans", why: "because", language: "de" }]);
 });
 
-test("Probehören der Claude-Stimme in der Sprache neuer Lektionen", () => {
+test("Probehören der natürlichen Stimme in der Sprache neuer Lektionen", () => {
   assert.deepEqual(probeLine("de"), { text: "Der Host Pool verteilt die Sitzungen auf die Session Hosts.", language: "de" });
   assert.deepEqual(probeLine("en"), { text: "The host pool distributes the sessions across the session hosts.", language: "en" });
 });

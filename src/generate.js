@@ -539,7 +539,7 @@ export async function generateFromImages(sample, { topic, images = [], profile, 
   if (!t && images.length > 1) throw { code: "need_topic", message: "Gib bei mehreren Bildern ein Thema an." };
   const sendable = images.filter((i) => i.send);
   if (!sendable.length) {
-    if (!t) throw { code: "empty", message: "Ein Screenshot ohne Thema muss an Claude gesendet werden." };
+    if (!t) throw { code: "empty", message: "Ein Screenshot ohne Thema muss an die KI gesendet werden." };
     const { lesson, problems, incomplete, noAppendix } = await generateQuick(sample, { topic: t, title: t, profile, today, language, clear });
     return { lesson: validateLesson({ ...lesson, steps: fitSteps(lesson.steps, images.map((i) => emptyImageStep(i.assetId, language))) }).lesson, problems, incomplete, noAppendix };
   }

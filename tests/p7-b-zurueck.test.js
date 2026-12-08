@@ -19,7 +19,7 @@ function setup() {
   return { db, store, ctx, lesson };
 }
 
-test("Unverändert: zurück geht es ohne Claude-Aufruf, der alte Wortlaut steht wieder da", async () => {
+test("Unverändert: zurück geht es ohne KI-Aufruf, der alte Wortlaut steht wieder da", async () => {
   const { db, ctx, lesson } = setup();
   await translateAndSave(ctx, "l1", "en");
   assert.equal(typeof db.data.get("lessons/l1").original.of, "string", "Fingerabdruck aufbewahrt");

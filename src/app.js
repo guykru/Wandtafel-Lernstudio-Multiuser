@@ -69,7 +69,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   root.replaceChildren(h("div", { class: "app" }, nav, bands, view));
 
   const [db, rawSample, tts, dictationCap, desktop, assets, mcp, downloads] = await Promise.all(["db", "sample", "tts", "dictation", "desktop", "assets", "mcp", "downloads"].map(use));
-  const usage = createUsage({ storage: (() => { try { return win.localStorage; } catch { return null; } })(), now }), sample = meter(rawSample, usage); // Verbrauchsanzeige: jeder Claude-Aufruf wird gezählt (usage.js)
+  const usage = createUsage({ storage: (() => { try { return win.localStorage; } catch { return null; } })(), now }), sample = meter(rawSample, usage); // Verbrauchsanzeige: jeder KI-Aufruf wird gezählt (usage.js)
   // Der geplante Task, der die Warteschlange abarbeitet; «Jetzt abarbeiten» startet ihn ausser der Reihe.
   // Die ID des Tasks steht in den Einstellungen (jede Kopie der App hat ihren eigenen Task).
   const QUEUE_TASK = { server: "Claude Code Remote", tool: "fire_trigger" };
@@ -110,7 +110,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     drain.last = { ...st, at: now().getTime() }; if (!["running", "done"].includes(st.kind)) for (const q of state.queue) if (q.first && effectiveStatus(q, now()) === "open") (state.failedStart ??= new Set()).add(q.id); /* endet das Abarbeiten vorher: «Jetzt starten» für vorgezogene Aufträge */ if (st.kind === "running" && !drainTick) { drainTick = setTimeout(drainPoll, 60000); drainTick?.unref?.(); }
     mapView?.refreshQueue?.(); state.taskBox?.refresh(); state.current?.updateResearch?.();
   } });
-  // Kann dieses Fenster Bilder an Claude senden? (ohne Nachfrage, kostet nichts)
+  // Kann dieses Fenster Bilder an die KI senden? (ohne Nachfrage, kostet nichts)
   let imageLimits = null;
   if (sample?.limits) imageLimits = (await safe(() => sample.limits(), null))?.images ?? null;
   const canSendImages = !!sample && !!imageLimits;
@@ -141,9 +141,9 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.settings = { ...state.settings, ...patch };
     if (store.ready && settingsLoaded) store.patchSettings(patch).catch(() => {}); // nur das Geänderte: ein anderes Fenster behält seine Änderungen
   };
-  // Fällt die Claude-Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
+  // Fällt die natürliche Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
   let voiceNotice = null;
-  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, claudeVoice: () => state.settings.claudeVoice, wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
+  const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, systemVoiceEn: state.settings.systemVoiceEn, claudeVoice: () => state.settings.claudeVoice, naturalVoice: () => ({ de: state.settings.naturalVoiceDe, en: state.settings.naturalVoiceEn }), wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
     onNotice: (code, info) => {
       const t = voiceText(code, info);
       if (voiceNotice) { voiceNotice(t); return; }
@@ -229,7 +229,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (focusBtn) { focusBtn.setAttribute("aria-pressed", on ? "true" : "false"); focusBtn.textContent = on ? "Vollbild beenden" : "Vollbild"; } fullscreen.follow(!!on); // das Browser-Vollbild geht mit (fullscreen.js)
   };
   const session = (() => { try { return win.sessionStorage; } catch { return null; } })(); const jumps = createJumpLog(win, { context: () => { const c = state.current; const i = c?.player?.position?.().index; return `${win.location.hash || "#karte"}${Number.isInteger(i) ? `, Schritt ${i + 1}` : ""}, Stimme: ${voice.mode()}${c?.player?.state?.().playing ? ", läuft" : ""}`; } , storage: session, every: (fn, ms) => { globalThis.setInterval(fn, ms).unref?.(); }, /* unref: hält unter Node (Tests) den Prozess nicht offen */ visible: () => doc.visibilityState !== "hidden", navType: () => win.performance?.getEntriesByType?.("navigation")?.[0]?.type ?? "", discarded: () => doc.wasDiscarded === true });
-  const fullscreen = createFullscreen(doc, { storage: session, log: (t) => jumps.event(t), onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: (why) => { jumps.event(`Browser-Vollbild von aussen beendet (${why})`); const byVoice = /^ohne Taste/.test(why) && voice.mode() === "claude" && voice.claudeSpeaking(); if (doc.visibilityState !== "hidden" && !/F11/.test(why) && !byVoice) closeEscapables(doc, { quick, closeIntro: () => infoBtn.click() }); /* F11 oder Claude-Stimme: kein Escape, nichts schliessen (Prüfung 5.12. Abend) */ if (byVoice && doc.documentElement.classList.contains("focus-mode")) fullscreenHint(doc, h, { storage: session, refocus: () => (focusBtn?.isConnected ? focusBtn : view).focus({ preventScroll: true }) }); } /* Claude-Stimme in der Einbettung: Hinweis auf das Vollbild des Browsers (Entscheid Guy, 5.12.2026) */ }); nav.appendChild(fullscreen.button(h)); // die Vollbild-Ansicht der Lektion bleibt stehen (Prüfung 5.12. Nachmittag)
+  const fullscreen = createFullscreen(doc, { storage: session, log: (t) => jumps.event(t), onChange: (on) => jumps.event(on ? "Browser-Vollbild ein" : "Browser-Vollbild aus"), onExit: (why) => { jumps.event(`Browser-Vollbild von aussen beendet (${why})`); const byVoice = /^ohne Taste/.test(why) && voice.mode() === "claude" && voice.claudeSpeaking(); if (doc.visibilityState !== "hidden" && !/F11/.test(why) && !byVoice) closeEscapables(doc, { quick, closeIntro: () => infoBtn.click() }); /* F11 oder natürlichen Stimme: kein Escape, nichts schliessen (Prüfung 5.12. Abend) */ if (byVoice && doc.documentElement.classList.contains("focus-mode")) fullscreenHint(doc, h, { storage: session, refocus: () => (focusBtn?.isConnected ? focusBtn : view).focus({ preventScroll: true }) }); } /* Natürliche Stimme in der Einbettung: Hinweis auf das Vollbild des Browsers (Entscheid Guy, 5.12.2026) */ }); nav.appendChild(fullscreen.button(h)); // die Vollbild-Ansicht der Lektion bleibt stehen (Prüfung 5.12. Nachmittag)
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.

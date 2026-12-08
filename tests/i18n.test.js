@@ -48,9 +48,9 @@ test("jedes Muster ist ein gültiger Ausdruck und jede Übersetzung nicht leer",
 });
 
 test("Reste: fehlendes Datum und der eingeklappte Problem-Kasten sind übersetzt", () => {
-  const { root, tr } = setup("<p>Stand: unbekannt · Quelle: Claude-Wissen</p><summary>3 aktuelle Probleme mit dieser Technologie</summary><summary>1 aktuelles Problem mit dieser Technologie</summary><legend>Stimme und Wiedergabe</legend>");
+  const { root, tr } = setup("<p>Stand: unbekannt · Quelle: KI-Wissen</p><summary>3 aktuelle Probleme mit dieser Technologie</summary><summary>1 aktuelles Problem mit dieser Technologie</summary><legend>Stimme und Wiedergabe</legend>");
   tr.enable();
-  assert.equal(root.querySelector("p").textContent, "As of: unknown · Source: Claude's knowledge");
+  assert.equal(root.querySelector("p").textContent, "As of: unknown · Source: AI knowledge");
   assert.equal(root.querySelectorAll("summary")[0].textContent, "3 current issues with this technology");
   assert.equal(root.querySelectorAll("summary")[1].textContent, "1 current issue with this technology");
   assert.equal(root.querySelector("legend").textContent, "Voice and playback");
@@ -105,9 +105,9 @@ test("neue Texte: Liste nach Thema ist übersetzt", async () => {
 test("neue Texte: Multiple Choice ist übersetzt", async () => {
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");
   const tr = (t) => EN.get(t) ?? EN_PATTERNS.map(([re, to]) => (re.test(t) ? t.replace(re, to) : null)).find(Boolean) ?? null;
-  for (const t of ["Multiple Choice", "Auswahlfragen zur Lektion. Claude schreibt sie einmal; danach bleiben sie gespeichert.", "Claude schreibt die Fragen …", "Nochmals versuchen", "Frage 1 von 5", "Richtig.", "Nicht richtig.", "Richtig ist:",
+  for (const t of ["Multiple Choice", "Auswahlfragen zur Lektion. Die KI schreibt sie einmal; danach bleiben sie gespeichert.", "Die KI schreibt die Fragen …", "Nochmals versuchen", "Frage 1 von 5", "Richtig.", "Nicht richtig.", "Richtig ist:",
     "Nächste Frage", "Ergebnis zeigen", "3 von 5 richtig.", "Nochmals", "Neue Fragen erzeugen", "Die Lektion wurde seither geändert. Die Fragen passen vielleicht nicht mehr ganz.",
-    "Multiple Choice: Auswahlfragen von Claude zur Lektion (ein Aufruf pro Lektion)"]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
+    "Multiple Choice: Auswahlfragen der KI zur Lektion (ein Aufruf pro Lektion)"]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
 });
 test("neue Texte: Notizen, Selbsttest, eigene Karten, Rückblick, Sicherung und Teil-Aktualisierung sind übersetzt", async () => {
   const { EN, EN_PATTERNS } = await import("../src/i18n-en.js");

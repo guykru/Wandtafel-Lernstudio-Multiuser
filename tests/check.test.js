@@ -199,7 +199,7 @@ test("Ergebnis kommt an, während «Karteikarten» offen ist: die Ansicht bleibt
 });
 
 // ---------- Stimme in der App ----------
-test("Limit der Claude-Stimme mit ausgeschaltetem Einspringen: keine eingebaute Stimme, die Schritte laufen ohne Ton von selbst weiter und die Meldung nennt die Wartezeit", async () => {
+test("Limit der natürlichen Stimme mit ausgeschaltetem Einspringen: keine eingebaute Stimme, die Schritte laufen ohne Ton von selbst weiter und die Meldung nennt die Wartezeit", async () => {
   const { fakeSynth, FakeUtterance } = await import("./fakes.js");
   const db = fakeDb(); db.data.set("lessons/l1", base()); db.data.set("settings/main", { voiceTakeover: false, autoPlay: true, autoChosen: true }); // Weiterlaufen selbst gewählt (in «Klar strukturiert» sonst aus)
   const win = makeDom('<!DOCTYPE html><body><div id="app"></div></body>');
@@ -217,7 +217,7 @@ test("Limit der Claude-Stimme mit ausgeschaltetem Einspringen: keine eingebaute 
   assert.equal($("#voice-mode").value, "claude");
   assert.ok(db.data.get("progress/l1").seen.length >= 2, "die Schritte sind von selbst weitergegangen");
   win.location.hash = "#profil"; await tick(30);
-  assert.match($("#voice-log").textContent, /Limit der Claude-Stimme erreicht · Lektion läuft ohne Ton weiter/);
+  assert.match($("#voice-log").textContent, /Limit der natürlichen Stimme erreicht · Lektion läuft ohne Ton weiter/);
 });
 test("Standard: bei Limit springt die eingebaute Stimme ein, mit Hinweis; der Schalter lässt sich ausschalten", async () => {
   const { fakeSynth, FakeUtterance } = await import("./fakes.js");
@@ -263,7 +263,7 @@ test("Hinweis zur Stimme steht dauerhaft unter den Bedienknöpfen – auch in de
   const $ = (s) => win.document.querySelector(s);
   await openL1($, win); await tick(40); // öffnet und spielt ab: der erste Versuch scheitert am Limit
   assert.equal($("#voice-hint").hidden, false);
-  assert.match($("#voice-hint").textContent, /Die Claude-Stimme hat ihr Limit erreicht und ist etwa um \d{2}:\d{2} Uhr wieder frei\. Bis dahin spricht die eingebaute Stimme\./);
+  assert.match($("#voice-hint").textContent, /Die natürliche Stimme hat ihr Limit erreicht und ist etwa um \d{2}:\d{2} Uhr wieder frei\. Bis dahin spricht die eingebaute Stimme\./);
   win.location.hash = "#karte"; await tick(30);
   $('svg.map [data-id="l2"]').dispatchEvent(new win.MouseEvent("click", { bubbles: true })); await tick(40);
   assert.equal($(".frame h2").textContent, "Zweite");
@@ -326,7 +326,7 @@ test("applyChecks: Datum und Art einer bestehenden Quelle bleiben, wenn das Prü
 });
 
 // Menü «Mehr» als Kacheln (Variante B, Entscheid Guy 1.12.2026)
-test("Menü «Mehr»: Stimme und Tempo oben, Kacheln mit Symbol, Claude-Aufrufe getrennt darunter", async () => {
+test("Menü «Mehr»: Stimme und Tempo oben, Kacheln mit Symbol, KI-Aufrufe getrennt darunter", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", base());
   const { $, win } = await boot(db);
   await openL1($, win);
@@ -336,7 +336,7 @@ test("Menü «Mehr»: Stimme und Tempo oben, Kacheln mit Symbol, Claude-Aufrufe 
   const tiles = [...m.querySelectorAll(".menu-tiles > [data-act]")].map((b) => b.getAttribute("data-act"));
   assert.deepEqual(tiles, ["listen-all", "step-wise", "ink", "flow", "overview", "sheet", "cards"]);
   const claude = m.querySelector(".menu-claude");
-  assert.equal(claude.querySelector(".menu-head").textContent, "Ruft Claude auf");
+  assert.equal(claude.querySelector(".menu-head").textContent, "Ruft die KI auf");
   assert.ok(claude.contains($('[data-act="check"]')));
   assert.ok(!m.querySelector(".menu-tiles").contains($('[data-act="check"]')));
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -344,7 +344,7 @@ test("Menü «Mehr»: Stimme und Tempo oben, Kacheln mit Symbol, Claude-Aufrufe 
   for (const a of ["listen-all", "step-wise", "ink", "flow", "overview", "sheet", "cards"]) assert.match(css, new RegExp(`\\.menu-tiles > \\[data-act="${a}"\\]::before`), a);
   const block = css.slice(css.indexOf("/* Menü «Mehr» als Kacheln"));
   assert.doesNotMatch(block.slice(0, block.indexOf("/* Ende Menü")), /transition|animation/);
-  assert.ok((await import("../src/i18n-en.js")).EN.has("Ruft Claude auf"));
+  assert.ok((await import("../src/i18n-en.js")).EN.has("Ruft die KI auf"));
 });
 
 // «Am Stück» ist Standard: die Kachel dreht um (Wunsch Guy, 1.12.2026)

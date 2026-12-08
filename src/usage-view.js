@@ -51,6 +51,6 @@ export function usageBox({ h, usage }) {
       h("div", { class: "usage-range", role: "group", "aria-label": "Zeitraum" }, ...toggles)),
     body, task,
     h("p", { class: "meta" }, h("span", { text: where }), " ", h("span", { text: "Zeichen sind gemessen, Tokens geschätzt." })),
-    h("p", { class: "meta", text: "Den wirklichen Verbrauch zeigt die Nutzungsanzeige von Claude." }),
+    h("p", { class: "meta", text: "Den wirklichen Verbrauch zeigt die Nutzungsanzeige deines KI-Anbieters." }),
     h("p", {}, reset), status);
 }

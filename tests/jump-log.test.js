@@ -6,7 +6,7 @@ import { makeDom } from "./dom.js";
 function setup() {
   const win = makeDom(); let t = 10000, y = 0;
   Object.defineProperty(win, "scrollY", { get: () => y, configurable: true });
-  const log = createJumpLog(win, { clock: () => t, context: () => "Schritt 2, Claude-Stimme" });
+  const log = createJumpLog(win, { clock: () => t, context: () => "Schritt 2, Natürliche Stimme" });
   const scroll = (to) => { y = to; win.dispatchEvent(new win.Event("scroll")); };
   return { win, log, scroll, tick: (ms) => { t += ms; }, now: () => t };
 }
@@ -15,7 +15,7 @@ test("ein Sprung ohne Eingabe wird festgehalten, mit Zeit, Strecke, Fokus und Zu
   scroll(400);
   const l = log.list();
   assert.equal(l.length, 1);
-  assert.equal(l[0].from, 0); assert.equal(l[0].to, 400); assert.equal(l[0].context, "Schritt 2, Claude-Stimme");
+  assert.equal(l[0].from, 0); assert.equal(l[0].to, 400); assert.equal(l[0].context, "Schritt 2, Natürliche Stimme");
 });
 test("Scrollen kurz nach Mausrad, Taste oder Klick zählt nicht; kleine Bewegungen auch nicht", () => {
   const { win, log, scroll, tick } = setup();
@@ -32,7 +32,7 @@ test("höchstens 30 Einträge; die Zeilen sind lesbar und die neueste steht zuer
   for (let i = 1; i <= 35; i++) { tick(1000); scroll(i % 2 ? 500 : 0); }
   assert.equal(log.list().length, 30);
   const lines = jumpLogLines(log.list());
-  assert.match(lines[0], /^\d{2}:\d{2}:\d{2} · von 0 nach 500 · Fokus: .+ · Schritt 2, Claude-Stimme · Auslöser: kein Aufruf aus der App \(Browser oder Umgebung\)$/);
+  assert.match(lines[0], /^\d{2}:\d{2}:\d{2} · von 0 nach 500 · Fokus: .+ · Schritt 2, Natürliche Stimme · Auslöser: kein Aufruf aus der App \(Browser oder Umgebung\)$/);
   assert.deepEqual(jumpLogLines(null), []);
   assert.match(jumpLogLines([{ at: 0, from: 1, to: 200, height: [600, 520], focus: "", context: "" }])[0], /Fensterhöhe 600 → 520 · Fokus: –$/);
 });

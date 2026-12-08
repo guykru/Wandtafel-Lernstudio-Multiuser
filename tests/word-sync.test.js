@@ -64,7 +64,7 @@ test("Stimme aus: Wort-Takt aus der bekannten Dauer; Pause hält ihn an", async 
   v.resume(); timer.advance(1100); assert.deepEqual(words, [0, 1, 2, 3]);
   release(); assert.equal(await done, "done");
 });
-test("Claude-Stimme: Schätzung je Zeile, angehalten mit der Pause; ohne onWord keine Uhr", async () => {
+test("Natürliche Stimme: Schätzung je Zeile, angehalten mit der Pause; ohne onWord keine Uhr", async () => {
   const timer = fakeTimer(), words = [];
   const tts = fakeTts(); let finish; tts.speak = async (lines) => { tts.calls.push(lines); tts.cb({ id: lines[0].id }); await new Promise((r) => { finish = r; }); };
   tts.onLine = (cb) => { tts.cb = cb; };

@@ -1,4 +1,4 @@
-// Entscheid Guy (6.12.2026): Beim Übersetzen bleibt die bisherige Fassung aufbewahrt; zurückwechseln stellt ihren Wortlaut ohne Claude-Aufruf wieder her.
+// Entscheid Guy (6.12.2026): Beim Übersetzen bleibt die bisherige Fassung aufbewahrt; zurückwechseln stellt ihren Wortlaut ohne KI-Aufruf wieder her.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { translateLesson } from "../src/translate.js";
@@ -23,7 +23,7 @@ function setup() {
   return { lesson, state, ctx, shown };
 }
 
-test("hin und zurück: der deutsche Wortlaut kommt genau zurück, ohne zweiten Claude-Aufruf", async () => {
+test("hin und zurück: der deutsche Wortlaut kommt genau zurück, ohne zweiten KI-Aufruf", async () => {
   const { lesson, state, ctx } = setup();
   const en = await translateAndSave(ctx, "l1", "en");
   assert.equal(en.lesson.title, "EN:Azure Virtual Desktop");

@@ -14,7 +14,7 @@ const standNote = (lesson, quick, formatDate, hint) => {
   // Eine Teil-Aktualisierung hat genau diese Kästen geprüft: ihr Datum gilt, wenn es neuer ist als der Stand der Lektion.
   if (/^\d{4}-\d{2}-\d{2}$/.test(lesson.checkedAt ?? "") && lesson.checkedAt >= (lesson.asOf ?? "")) return `Geprüft am ${formatDate(lesson.checkedAt)} anhand aktueller Quellen.`;
   const dated = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "");
-  if (quick) return dated ? `Stand Claude-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. ${hint}` : `Stand Claude-Wissen, evtl. veraltet. ${hint}`;
+  if (quick) return dated ? `Stand KI-Wissen vom ${formatDate(lesson.asOf)}, evtl. veraltet. ${hint}` : `Stand KI-Wissen, evtl. veraltet. ${hint}`;
   return dated ? `Recherchiert am ${formatDate(lesson.asOf)}.` : "Recherchiert.";
 };
 
@@ -80,7 +80,7 @@ export function sheetPart(ctx, lesson, id) {
         catch { sheetMsg.textContent = "Drucken ist in diesem Fenster nicht möglich. Lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
       } }),
       h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
-        if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App im Hauptfenster von Claude oder in Chrome."; return; }
+        if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App in einem normalen Browserfenster."; return; }
         const L = Object.fromEntries(Object.entries({ outdated: "Seit der Unterlage geändert", steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE }).map(([k, v]) => [k, translator.text(v)]));
         try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage, extrasOf(id)) }); sheetMsg.textContent = "Spickzettel übergeben."; }
         catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
@@ -160,15 +160,15 @@ export function checkPart(ctx, cur, lesson, say) {
   return b;
 }
 
-// Dauerhafter Hinweis unter den Bedienknöpfen, wenn nicht die gewählte Claude-Stimme spricht. Leer, wenn alles so ist wie gewählt.
+// Dauerhafter Hinweis unter den Bedienknöpfen, wenn nicht die gewählte Natürliche Stimme spricht. Leer, wenn alles so ist wie gewählt.
 export function voiceHintText(voice) {
   if (voice.wanted() !== "claude") return "";
   const system = voice.mode() === "system";
-  if (!voice.available().includes("claude")) return system ? "In diesem Fenster gibt es die Claude-Stimme nicht (nur im Hauptfenster der Claude-Desktop-App und in Chrome). Es spricht die eingebaute Stimme." : "";
+  if (!voice.available().includes("claude")) return system ? "In diesem Fenster gibt es die natürliche Stimme nicht. Es spricht die eingebaute Stimme." : "";
   const b = voice.blocked();
   if (!b) return "";
   const d = new Date(b.until), two = (n) => String(n).padStart(2, "0");
-  const head = b.code === "rate_limited" ? "Die Claude-Stimme hat ihr Limit erreicht" : "Die Claude-Stimme ist gerade nicht erreichbar";
+  const head = b.code === "rate_limited" ? "Die natürliche Stimme hat ihr Limit erreicht" : "Die natürliche Stimme ist gerade nicht erreichbar";
   const when = b.known ? ` und ist etwa um ${two(d.getHours())}:${two(d.getMinutes())} Uhr wieder frei` : "";
   return `${head}${when}. Bis dahin ${system ? "spricht die eingebaute Stimme" : "läuft die Lektion ohne Ton"}.`;
 }

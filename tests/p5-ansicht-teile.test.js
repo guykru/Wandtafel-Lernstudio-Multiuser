@@ -65,7 +65,7 @@ test("Was wäre, wenn: «Auflösen» lässt den Fokus auf der Wartemeldung; die 
   const solve = box.querySelector('[data-act="what-if-solve"]'); solve.focus(); solve.click(); await tick();
   assert.ok(!lost(doc), "Fokus nicht auf body");
   assert.equal(doc.activeElement.getAttribute("role"), "status");
-  assert.match(doc.activeElement.textContent, /Claude denkt/);
+  assert.match(doc.activeElement.textContent, /Die KI denkt/);
   doc.getElementById("elsewhere").focus(); // die Person tippt inzwischen anderswo
   answer(); await waitFor(() => box.querySelector('[data-act="what-if-reset"]'));
   await tick();

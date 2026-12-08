@@ -1,8 +1,8 @@
-// Lesbare Zeilen aus dem Protokoll der Stimme (siehe voice.js): wann die Claude-Stimme abgebrochen hat, warum und was danach geschah.
+// Lesbare Zeilen aus dem Protokoll der Stimme (siehe voice.js): wann die natürliche Stimme abgebrochen hat, warum und was danach geschah.
 const WHY = {
-  viewer_stopped: "von dir beendet (Stopp oder Escape)", hidden: "Fenster oder Tab war verborgen", interrupted: "Mikrofon oder eine Rückfrage von Claude kam dazwischen",
-  time_limit: "zu lange pausiert", replaced: "durch eine neue Wiedergabe ersetzt", stopped: "von der App beendet", rate_limited: "Limit der Claude-Stimme erreicht",
-  unavailable: "Claude-Stimme nicht verfügbar", upstream_error: "Fehler des Sprachdienstes", not_granted: "Vorlesen ist für die App ausgeschaltet", busy: "Mikrofon war belegt",
+  viewer_stopped: "von dir beendet (Stopp oder Escape)", hidden: "Fenster oder Tab war verborgen", interrupted: "Mikrofon oder eine Rückfrage kam dazwischen",
+  time_limit: "zu lange pausiert", replaced: "durch eine neue Wiedergabe ersetzt", stopped: "von der App beendet", rate_limited: "Limit der natürlichen Stimme erreicht",
+  unavailable: "Natürliche Stimme nicht verfügbar", upstream_error: "Fehler des Sprachdienstes", not_granted: "Vorlesen ist für die App ausgeschaltet", busy: "Mikrofon war belegt",
   no_gesture: "noch kein Klick in der Seite, oder kurz nach Stopp oder Escape", invalid_argument: "Text wurde abgelehnt",
 };
 const THEN = { halted: "Wiedergabe angehalten", retried: "neu versucht", waited: "geht nach «Wiedergabe» beim Satz weiter", resumed: "geht beim Satz weiter", silent: "Lektion läuft ohne Ton weiter", system: "eingebaute Stimme ist eingesprungen" };

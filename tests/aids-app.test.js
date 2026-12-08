@@ -208,7 +208,7 @@ test("Multiple Choice: wechselt der Modus, während Claude schreibt, wird nichts
   const { $, win } = await boot({ db, sample });
   await openL1($, win);
   toggle($("#mc"), win); await tick(20);
-  assert.match($("#mc").textContent, /Claude schreibt die Fragen/);
+  assert.match($("#mc").textContent, /Die KI schreibt die Fragen/);
   $('#purpose [data-purpose="explore"]').click(); await tick(20);
   release(); await tick(60);
   assert.equal(db.data.has("extras/l1"), false);

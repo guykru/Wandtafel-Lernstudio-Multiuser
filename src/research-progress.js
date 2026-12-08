@@ -84,8 +84,8 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     if (!running && OURS.includes(said())) say(""); // die einmalige Ansage gilt nicht mehr
     button.setAttribute("aria-disabled", pending && !canBoost(pending) ? "true" : "false");
     // Der Klick startet den Task sofort: das sagen Beschriftung und title (Prüfung 12: «Wartet auf …» klang nach einem blossen Zustand).
-    if (pending && restartable(pending)) button.title = "Klick: den Task nochmals starten (braucht Claude-Kontingent)";
-    else if (pending && canBoost(pending)) button.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe und startet den Task jetzt (braucht Claude-Kontingent)"; else button.removeAttribute("title");
+    if (pending && restartable(pending)) button.title = "Klick: den Task nochmals starten (braucht KI-Kontingent)";
+    else if (pending && canBoost(pending)) button.title = "Klick: dieser Auftrag kommt als Nächstes an die Reihe und startet den Task jetzt (braucht KI-Kontingent)"; else button.removeAttribute("title");
   }
   // Nach dem Start: läuft schon ein Lauf mit einem anderen Auftrag, kommt dieser erst danach an die Reihe.
   const busyElsewhere = (id) => state.queue.some((q) => q.id !== id && effectiveStatus(q, now()) === "working");

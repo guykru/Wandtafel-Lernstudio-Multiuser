@@ -38,7 +38,7 @@ test("A: Sprachbefehl «stopp», während eine Antwort vorgelesen wird, bringt d
 });
 
 const OTHER = JSON.stringify({ steps: [{ title: "Anders", scene: { elements: [{ type: "box", id: "x", col: 0, row: 0, label: "Pool" }] }, lines: [{ text: "Ein Pool ist wie ein Parkhaus.", reveal: ["x"] }] }] });
-const BUSY = "Claude arbeitet schon an dieser Lektion. Bitte warte kurz.";
+const BUSY = "Die KI arbeitet schon an dieser Lektion. Bitte warte kurz.";
 
 test("C: Frage läuft: «Anders erklären» startet keinen zweiten Aufruf, sondern meldet es; die Antwort kommt an", async () => {
   let answer; const calls = [];
@@ -54,7 +54,7 @@ test("C: Frage läuft: «Anders erklären» startet keinen zweiten Aufruf, sonde
   const before = calls.length;
   $('[data-act="other-simple"]').click();
   await waitFor(() => $("#lesson-msg").textContent === BUSY);
-  assert.equal(calls.length, before, "kein zweiter Claude-Aufruf");
+  assert.equal(calls.length, before, "kein zweiter KI-Aufruf");
   assert.equal($("#draft-bar"), null);
   answer();
   await waitFor(() => win.document.body.textContent.includes("Antwort auf die Frage."));

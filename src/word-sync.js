@@ -14,7 +14,7 @@ export function wordAtChar(words, charIndex) {
   return k < 0 ? words.length - 1 : k;
 }
 
-// Geschätzte Dauer eines Satzes der Claude-Stimme in Millisekunden je Zeichen bei Tempo 1 (wird nach jedem Satz nachgeführt).
+// Geschätzte Dauer eines Satzes der natürlichen Stimme in Millisekunden je Zeichen bei Tempo 1 (wird nach jedem Satz nachgeführt).
 export const MS_PER_CHAR = 62;
 
 // Schätzung, wenn die Stimme keine Wortgrenzen meldet: Die Wörter kommen gleichmässig über die erwartete Dauer,

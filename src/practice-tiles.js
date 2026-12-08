@@ -4,13 +4,13 @@
 import { setTile } from "./extras.js";
 
 export const TILE_TEXT = {
-  selftest: ["Fragen aus den Karteikarten, mit eigener Antwort.", "ca. 2 Min. · ohne Claude"],
-  mc: ["Auswahlfragen zur Lektion, sofort ausgewertet.", "ca. 2 Min. · Claude schreibt die Fragen einmal"],
-  explain: ["In eigenen Worten; Claude sagt, was stimmt und was fehlt.", "ca. 3 Min. · 1 Claude-Aufruf"],
-  rebuild: ["Die Kästen in der richtigen Reihenfolge setzen. Keine Note.", "ca. 2 Min. · ohne Claude"],
-  "explain-board": ["Per Stimme oder Text; Pfeile leuchten, wenn du sie erklärst.", "ca. 3 Min. · 1 Claude-Aufruf"],
-  trouble: ["Symptom lesen, Ursache finden.", "ca. 3 Min. · ohne Claude"],
-  incident: ["Eine Lage aus der Praxis; du entscheidest, was du prüfst.", "ca. 5 Min. · Claude schreibt die Lage einmal"],
+  selftest: ["Fragen aus den Karteikarten, mit eigener Antwort.", "ca. 2 Min. · ohne KI"],
+  mc: ["Auswahlfragen zur Lektion, sofort ausgewertet.", "ca. 2 Min. · die KI schreibt die Fragen einmal"],
+  explain: ["In eigenen Worten; die KI sagt, was stimmt und was fehlt.", "ca. 3 Min. · 1 KI-Aufruf"],
+  rebuild: ["Die Kästen in der richtigen Reihenfolge setzen. Keine Note.", "ca. 2 Min. · ohne KI"],
+  "explain-board": ["Per Stimme oder Text; Pfeile leuchten, wenn du sie erklärst.", "ca. 3 Min. · 1 KI-Aufruf"],
+  trouble: ["Symptom lesen, Ursache finden.", "ca. 3 Min. · ohne KI"],
+  incident: ["Eine Lage aus der Praxis; du entscheidest, was du prüfst.", "ca. 5 Min. · die KI schreibt die Lage einmal"],
 };
 const GROUPS = [["Wissen prüfen", ["selftest", "mc", "explain"]], ["An der Tafel", ["rebuild", "explain-board"]], ["Praxis", ["trouble", "incident"]]];
 

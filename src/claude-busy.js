@@ -1,7 +1,7 @@
 // Eine Sperre je Lektion für Frage, «Anders erklären» und Hineinschauen (Prüfung 7): Jedes dieser Ergebnisse baut die Ansicht um
 // oder ersetzt den Entwurf; liefen zwei zugleich, ginge das spätere still verloren (der Aufruf wäre verbraucht).
 const held = new Map(); // Lektion → { kind: "ask" | "other" | "zoom", n: laufende Aufrufe dieser Art }
-export const WORKING = "Claude arbeitet schon an dieser Lektion. Bitte warte kurz.";
+export const WORKING = "Die KI arbeitet schon an dieser Lektion. Bitte warte kurz.";
 export const claudeBusy = {
   // Art des laufenden Aufrufs, wenn es ein anderer ist als kind (sonst null)
   other: (id, kind) => (held.has(id) && held.get(id).kind !== kind ? held.get(id).kind : null),

@@ -1,4 +1,4 @@
-// Verbrauchsanzeige (Spec 2026-12-04, Festlegung 3): zählt die Claude-Aufrufe dieser App und die erledigten Aufträge des Recherche-Tasks.
+// Verbrauchsanzeige (Spec 2026-12-04, Festlegung 3): zählt die KI-Aufrufe dieser App und die erledigten Aufträge des Recherche-Tasks.
 // Gespeichert werden nur Summen je Tag und Funktion, höchstens 30 Tage, auf diesem Gerät (localStorage). Nie Inhalte: keine Prompts,
 // Antworten, Themen, Titel oder Lektions-IDs. Funktionsnamen und Stufen kommen aus festen Listen; alles andere wird «Andere».
 export const USAGE_KEY = "wandtafel.usage";

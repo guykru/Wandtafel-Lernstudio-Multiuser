@@ -158,7 +158,7 @@ test("K1: Wer die Karteikarten verlässt, hört nichts mehr – auch wenn die Le
   win.location.hash = "#karte"; await tick(60);
   assert.ok(tts.stopped > before, "die laufende Lesung wird beendet");
 });
-test("K2: Eine Änderung an einer anderen Einstellung hebt die Sperre der Claude-Stimme nicht auf", async () => {
+test("K2: Eine Änderung an einer anderen Einstellung hebt die Sperre der natürlichen Stimme nicht auf", async () => {
   const tts = fakeTts({ fail: "rate_limited" });
   const { $, win } = await boot({ db: seeded({ autoPlay: false, voice: "claude", purpose: "learn" }), caps: { tts } });
   await openL1($, win);
@@ -169,7 +169,7 @@ test("K2: Eine Änderung an einer anderen Einstellung hebt die Sperre der Claude
   $("#set-aidQuiz").checked = false; $("#set-aidQuiz").dispatchEvent(new win.Event("change", { bubbles: true })); await tick(60);
   win.location.hash = "#lektion"; await tick(60);
   $('[data-act="play"]').click(); await tick(60);
-  assert.equal(tts.calls.length, n, "kein neuer Versuch mit der gesperrten Claude-Stimme");
+  assert.equal(tts.calls.length, n, "kein neuer Versuch mit der gesperrten Natürliche Stimme");
 });
 test("K3: Selbsttest bewertet nicht weiter, wenn mittendrin auf «Entdecken» gewechselt wird", async () => {
   const db = seeded({ autoPlay: false, voice: "off", purpose: "learn" });
@@ -196,7 +196,7 @@ test("K5: Das Protokoll der Stimme und der Hinweis mit Uhrzeit sind übersetzbar
   const parts = voiceLogParts([{ at: new Date(2026, 10, 29, 11, 0).getTime(), code: "busy", outcome: "halted" }, { at: 0, code: "seltsam", reason: "x", outcome: "system" }]);
   assert.deepEqual(parts[1], ["11:00 Uhr", "Mikrofon war belegt", "Wiedergabe angehalten"]);
   for (const line of parts) for (const t of line) assert.ok(tr(t), `nicht übersetzt: ${t}`);
-  for (const head of ["Die Claude-Stimme hat ihr Limit erreicht", "Die Claude-Stimme ist gerade nicht erreichbar"]) for (const tail of ["spricht die eingebaute Stimme", "läuft die Lektion ohne Ton"])
+  for (const head of ["Die natürliche Stimme hat ihr Limit erreicht", "Die natürliche Stimme ist gerade nicht erreichbar"]) for (const tail of ["spricht die eingebaute Stimme", "läuft die Lektion ohne Ton"])
     for (const when of ["", " und ist etwa um 12:05 Uhr wieder frei"]) assert.ok(tr(`${head}${when}. Bis dahin ${tail}.`), `${head}${when} … ${tail}`);
 });
 test("K6: Der Punkt am Reiter wird über eine eigene, übersetzbare Beschreibung angesagt, nicht über ein zusammengesetztes Etikett", () => {
@@ -275,7 +275,7 @@ test("K9: Lässt sich die Datenbank beim Start nicht lesen, sagt die App das, st
   const { win } = await boot({ db });
   assert.match(win.document.body.textContent, /Die Lektionen konnten nicht geladen werden/);
 });
-test("K8: Die Claude-Stimme beginnt den nächsten Teil eines langen Schritts nicht, solange pausiert ist", async () => {
+test("K8: Die natürliche Stimme beginnt den nächsten Teil eines langen Schritts nicht, solange pausiert ist", async () => {
   const { createVoice } = await import("../src/voice.js");
   const { FakeUtterance } = await import("./fakes.js");
   const calls = []; let release;

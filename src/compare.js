@@ -60,7 +60,7 @@ export function comparePart(ctx, cur, lesson) {
       if (!other && !word) { msg.textContent = "Wähle eine Lektion oder gib einen Begriff ein."; return; }
       const a = { title: lesson.title, text: lessonText(lesson) }, b = other ? { title: other.title, text: lessonText(other) } : { title: word, text: "" };
       const cache = (state.compare ??= new Map()), key = compareKey(lesson, other, word);
-      busy = true; msg.textContent = "Claude vergleicht …"; result.replaceChildren();
+      busy = true; msg.textContent = "Die KI vergleicht …"; result.replaceChildren();
       try {
         let c = cache.get(key);
         if (!c) {

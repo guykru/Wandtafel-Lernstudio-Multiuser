@@ -52,7 +52,7 @@ export function verifyDialog(ctx, lesson, { button, start, say }) {
       h("div", { class: "controls" }, input, h("button", { type: "button", "data-act": "term-add", text: "Begriff hinzufügen", onclick: add })),
       h("p", { class: "meta", text: "Nie vorgeschlagen: Namen von Personen, Firmen und Kunden, Servernamen, Adressen, IP-Adressen, Kennwörter." }),
       h("div", { class: "controls" }, startBtn, h("button", { type: "button", "data-act": "verify-cancel", text: "Abbrechen", onclick: () => close() })),
-      h("p", { class: "meta", text: "Startet den Recherche-Task und braucht Claude-Kontingent." }),
+      h("p", { class: "meta", text: "Startet den Recherche-Task und braucht KI-Kontingent." }),
       msg);
     dlg.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); } });
     box.replaceChildren(dlg);
@@ -60,7 +60,7 @@ export function verifyDialog(ctx, lesson, { button, start, say }) {
     title.focus();
     // Ohne bestätigte Begriffe schlägt Claude welche vor; scheitert das, tippt Guy selbst.
     if (!terms.length && sample) {
-      msg.textContent = "Claude schlägt Suchbegriffe vor …";
+      msg.textContent = "Die KI schlägt Suchbegriffe vor …";
       suggestTerms(sample, lesson).then((got) => {
         if (my !== alive) return;
         if (!terms.length) { terms = got; draw(); }

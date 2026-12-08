@@ -1,4 +1,4 @@
-// Regler-Spielwiese (Ideen-Paket 4, Idee 4): Claude schreibt einmal pro Lektion Regeln (Regler und Formeln), gerechnet wird danach in der App,
+// Regler-Spielwiese (Ideen-Paket 4, Idee 4): Die KI schreibt einmal pro Lektion Regeln (Regler und Formeln), gerechnet wird danach in der App,
 // ohne weiteren Aufruf. Nur wo das Thema Grössen hat. Die Formeln laufen in einem eigenen kleinen Rechner (kein eval).
 import { flat } from "./explain.js";
 import { parseLessonText } from "./schema.js";
@@ -123,18 +123,18 @@ export function playPart(ctx, cur, lesson, { say, opened }) {
       return h("label", { class: "play-slider", translate: "no" }, h("span", {}, `${x.label}: `, val), input);
     });
     box.replaceChildren((rules.title ? h("h3", { class: "hand", translate: "no", text: rules.title }) : h("h3", { class: "hand", text: "Regler-Spielwiese" })), ...sliders, outBox, ...(rules.takeaway ? [h("p", { class: "meta" }, "Merke:", " ", h("span", { translate: "no", text: rules.takeaway }))] : []),
-      h("p", { class: "meta", text: "Gerechnet wird in der App, nach Regeln, die Claude einmal für diese Lektion geschrieben hat." }));
+      h("p", { class: "meta", text: "Gerechnet wird in der App, nach Regeln, die die KI einmal für diese Lektion geschrieben hat." }));
     update();
   };
   const tile = sample && changeExtras ? h("button", { type: "button", "data-act": "playground", text: "Regler-Spielwiese", onclick: async () => {
     const p = saved();
     if (p?.rules) { opened(); return; }
     if (p?.none) { say("Zu diesem Thema gibt es keine Grössen zum Ausprobieren."); return; }
-    if (playBusy.has(cur.id)) { say("Claude baut die Spielwiese …"); return; }
-    playBusy.add(cur.id); say("Claude baut die Spielwiese …");
+    if (playBusy.has(cur.id)) { say("Die KI baut die Spielwiese …"); return; }
+    playBusy.add(cur.id); say("Die KI baut die Spielwiese …");
     try {
       const r = await makeRules(sample, { lesson: cur.draft?.original ?? lesson, language: lang, clear: clearMode() });
-      if (ctx.allLessons && !ctx.allLessons().some((l) => l.id === cur.id)) { const v = livePlay?.id === cur.id ? livePlay : me; if (onLesson(v.cur)) v.say(""); return; } // inzwischen gelöscht: nichts mehr für sie speichern, die Meldung «Claude baut …» räumen
+      if (ctx.allLessons && !ctx.allLessons().some((l) => l.id === cur.id)) { const v = livePlay?.id === cur.id ? livePlay : me; if (onLesson(v.cur)) v.say(""); return; } // inzwischen gelöscht: nichts mehr für sie speichern, die Meldung «Die KI baut …» räumen
       await changeExtras(cur.id, (x) => ({ ...x, play: { sig, ...r } }));
       const v = livePlay?.id === cur.id ? livePlay : me; // die Ansicht wurde inzwischen neu aufgebaut: dort zeigen und melden
       if (!onLesson(v.cur)) return;

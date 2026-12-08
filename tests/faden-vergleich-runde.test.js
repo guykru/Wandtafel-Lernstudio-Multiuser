@@ -143,7 +143,7 @@ test("Englisch: die neuen Texte sind übersetzt", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
   for (const t of ["Weg zeigen", "Roter Faden", "Von", "Nach", "Als Lernpfad speichern", "Schliessen", "Fehlende Lektion erzeugen: Entra Kerberos", "Erzeuge zuerst die fehlende Lektion.", "Vergleichen mit …", "Mit", "oder ein Begriff", "Nur Unterschiede zeigen", "Alles zeigen",
     "Fünf-Minuten-Runde", "Runde starten", "Umdrehen", "Gewusst", "Nochmals", "Überspringen", "Erledigt, weiter", "Zur Wandtafel", "Fertig nach 4:40", "Heute:", "4 Karten", "1 Karte", "1 Tafel", "1 Störfall", "1 Fall", "Karte 2 von 4", "rund 5 Minuten", "5-Minuten-Runde",
-    "Claude sucht den Weg …", "Claude vergleicht …", "Gespeichert unter «Lernpfade» auf der Wandtafel: Kerberos → Azure Files."]) assert.ok(lookup(EN, pats, t), t);
+    "Die KI sucht den Weg …", "Die KI vergleicht …", "Gespeichert unter «Lernpfade» auf der Wandtafel: Kerberos → Azure Files."]) assert.ok(lookup(EN, pats, t), t);
 });
 test("Nachprüfung: «gemeinsam» und «fehlt:» laufen über die Übersetzung und sind englisch vorhanden", () => {
   const up = (t) => `<${t}>`;

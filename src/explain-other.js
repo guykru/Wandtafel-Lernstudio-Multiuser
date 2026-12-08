@@ -1,5 +1,5 @@
 // Paket 2 der Ideen (6.12.2026): «Anders erklären» (Idee 1) und «Moment merken» (Idee 7) in der Lektion.
-// Anders erklären: Claude zeichnet den Schritt auf einer neuen Tafel nochmals, mit Vergleich, einfacher oder technischer. Er erscheint als Entwurf (wie eine Tafel-Antwort)
+// Anders erklären: Die KI zeichnet den Schritt auf einer neuen Tafel nochmals, mit Vergleich, einfacher oder technischer. Er erscheint als Entwurf (wie eine Tafel-Antwort)
 // und lässt sich als Abzweigung behalten oder verwerfen («Zurück zum Original»).
 import { ICON_NAMES, MAX_STEPS, parseLessonText, validateLesson } from "./schema.js";
 import { flat } from "./explain.js";
@@ -69,13 +69,13 @@ export function otherPart(ctx, cur, lesson, { say, index, pause, ok, show }) {
   const pick = async (kind) => {
     menu.open = false; menu.querySelector("summary")?.focus(); // der gewählte Knopf ist nun verborgen
     const { base, at } = branchAt(lesson, index()), step = lesson.steps[base]; // bei einer Abzweigung («2a») wird ihr Schritt («2») anders erklärt
-    if (otherBusy.has(cur.id)) { say("Claude erklärt schon anders. Einen Moment."); return; }
+    if (otherBusy.has(cur.id)) { say("Die KI erklärt schon anders. Einen Moment."); return; }
     if (claudeBusy.other(cur.id, "other")) { say(WORKING); return; } // eine Frage oder Hineinschauen läuft: ein Ergebnis ginge sonst still verloren (Prüfung 7)
     if (cur.draft) { say("Häng die Antwort an der Tafel zuerst an oder verwirf sie."); return; }
     if (!step || step.image) { say("Ein Bildschritt lässt sich nicht anders erklären."); return; }
     if (lesson.steps.length >= MAX_STEPS) { say(`Die Lektion ist voll (höchstens ${MAX_STEPS} Schritte). Eine weitere Erklärung passt nicht mehr.`); return; }
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
-    otherBusy.add(cur.id); claudeBusy.take(cur.id, "other"); pause(); say("Claude erklärt den Schritt anders …");
+    otherBusy.add(cur.id); claudeBusy.take(cur.id, "other"); pause(); say("Die KI erklärt den Schritt anders …");
     try {
       const { steps, question } = await explainOther(sample, { lesson, stepIndex: base, kind, profile: profile?.() ?? "", language: languageOf(lesson), clear: clearMode() });
       if (!onLesson(cur)) return;

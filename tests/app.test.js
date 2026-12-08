@@ -256,7 +256,7 @@ const withSynth = (synth) => (win) => { synth.voices = VOICES; win.speechSynthes
 test("Profil zeigt, was in diesem Fenster verfügbar ist", async () => {
   const { $ } = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) }, hash: "#profil", prepare: withSynth(fakeSynth()) });
   const text = $("#status").textContent;
-  assert.match(text, /Claude-Stimme: nicht verfügbar/);
+  assert.match(text, /Natürliche Stimme: nicht verfügbar/);
   assert.match(text, /Eingebaute Stimme: verfügbar/);
   assert.match(text, /Mikrofon: nicht verfügbar/);
   assert.match(text, /Lektionen erzeugen: verfügbar/);
@@ -266,7 +266,7 @@ test("Profil: eingebaute Stimme wählen, probehören und speichern", async () =>
   const db = fakeDb(); const synth = fakeSynth();
   const { $, $$, submit } = await boot({ caps: { db }, hash: "#profil", prepare: withSynth(synth) });
   const sel = $("#set-system-voice");
-  assert.deepEqual($$("#set-system-voice option").map((o) => o.textContent), ["Standard von macOS", "Anna", "Petra (Premium)"]);
+  assert.deepEqual($$("#set-system-voice option").map((o) => o.textContent), ["Automatisch (beste Stimme)", "Anna", "Petra (Premium)"]);
   sel.value = "com.apple.voice.premium.de-DE.Petra";
   $('[data-act="preview-voice"]').click(); await tick();
   assert.equal(synth.spoken.at(-1).voice.name, "Petra (Premium)");
@@ -472,10 +472,10 @@ const imageLesson = () => ({ ...sampleLesson(), id: "l1", steps: [
   ...sampleLesson().steps.slice(0, 3)] });
 const seededImage = () => { const db = fakeDb(); db.data.set("lessons/l1", imageLesson()); db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false }); return db; };
 
-test("ein Screenshot ohne Thema wird gespeichert, an Claude gesendet und als Bildschritt gezeigt", async () => {
+test("ein Screenshot ohne Thema wird gespeichert, an die KI gesendet und als Bildschritt gezeigt", async () => {
   const db = fakeDb(); const assets = fakeAssets(); const sample = withImages(fakeSample([shotReply()]));
   const { $, submit, win } = await boot({ caps: { db, sample, assets } });
-  assert.match($("#image-hint").textContent, /privat in der App gespeichert und zum Erklären an Claude gesendet/);
+  assert.match($("#image-hint").textContent, /privat in der App gespeichert und zum Erklären an die KI gesendet/);
   pick(win, $("#new-images"), [png(win)]); await tick();
   submit($("#new-form")); await tick(60);
   assert.equal(assets.uploads.length, 1);
@@ -487,7 +487,7 @@ test("ein Screenshot ohne Thema wird gespeichert, an Claude gesendet und als Bil
   assert.equal($(".shot button.spot").getAttribute("aria-label"), "Create");
   assert.equal($('[data-act="research"]').hidden, false, "eigene Unterlage mit Textschritten: prüfbar, der Bildschritt wird übersprungen (3.12.2026)");
 });
-test("«nicht an Claude senden» mit Thema: kein Bild im Aufruf, leerer Bildschritt", async () => {
+test("«nicht an die KI senden» mit Thema: kein Bild im Aufruf, leerer Bildschritt", async () => {
   const db = fakeDb(); const assets = fakeAssets(); const sample = withImages(fakeSample([JSON.stringify(sampleLesson())]));
   const { $, submit, win } = await boot({ caps: { db, sample, assets } });
   $("#new-topic").value = "AVD";
@@ -602,10 +602,10 @@ test("Bild hinzufügen bei 16 Schritten wird abgelehnt, ohne hochzuladen", async
   assert.match($("#lesson-msg").textContent, /höchstens 16 Schritte/);
   assert.equal(assets.uploads.length, 0);
 });
-test("Profil zeigt, ob Bilder gespeichert und an Claude gesendet werden können", async () => {
+test("Profil zeigt, ob Bilder gespeichert und an die KI gesendet werden können", async () => {
   const a = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([])), assets: fakeAssets() }, hash: "#profil" });
   assert.match(a.$("#status").textContent, /Bilder speichern: verfügbar/);
-  assert.match(a.$("#status").textContent, /Bilder an Claude senden: verfügbar/);
+  assert.match(a.$("#status").textContent, /Bilder an die KI senden: verfügbar/);
   const b = await boot({ caps: { db: fakeDb(), sample: fakeSample([]) }, hash: "#profil" });
   assert.match(b.$("#status").textContent, /Bilder speichern: nicht verfügbar/);
 });
@@ -617,7 +617,7 @@ test("Lektionsansicht schreibt nie das Wort «null» auf die Seite", async () =>
   await openL1(b.$, b.win);
   assert.doesNotMatch(b.$("#view").textContent, /null|undefined/);
 });
-test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes Claude-Wissen, Marke «Eigene Unterlage»", async () => {
+test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes KI-Wissen, Marke «Eigene Unterlage»", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...imageLesson(), sourceType: "document", cloud: true });
   const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
   await openL1($, win);
@@ -627,7 +627,7 @@ test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes Claude-Wissen, 
 });
 const addReply = () => JSON.stringify({ title: "Neu", image: { index: 0, alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] });
 const quiet = (db) => { db.data.set("settings/main", { profile: "", profileOn: false, voice: "off", autoPlay: false }); return db; };
-test("Bild hinzufügen mit «nicht an Claude senden»: der Haken zählt beim Klick, es geht kein Bild an Claude", async () => {
+test("Bild hinzufügen mit «nicht an die KI senden»: der Haken zählt beim Klick, es geht kein Bild an Claude", async () => {
   const db = quiet(seeded()); const assets = fakeAssets(); const sample = withImages(fakeSample([addReply()]));
   const { $, win } = await boot({ caps: { db, sample, assets } });
   await openL1($, win);
@@ -701,7 +701,7 @@ test("image_rejected beim Erstellen zeigt eine verständliche Meldung", async ()
   const { $, submit, win } = await boot({ caps: { db: fakeDb(), sample: withImages(fakeSample([{ throw: "image_rejected" }])), assets: fakeAssets() } });
   pick(win, $("#new-images"), [png(win)]); await tick();
   submit($("#new-form")); await tick(60);
-  assert.match($("#new-msg").textContent, /Claude konnte das Bild nicht annehmen/);
+  assert.match($("#new-msg").textContent, /Das KI-Modell konnte das Bild nicht annehmen/);
 });
 test("ohne Bildspeicher gibt es kein «Markierungen bearbeiten»", async () => {
   const { $, win } = await boot({ caps: { db: seededImage() } });
@@ -1015,7 +1015,7 @@ test("aktuelle Probleme werden ausdrücklich genannt; der Knopf erklärt den Tro
   const { $, sample } = await richLesson([sub]);
   assert.match($("#issues").textContent, /1 aktuelles Problem/);
   assert.match($("#issues").textContent, /Onboarding hängt/);
-  assert.match($("#issues").textContent, /Claude-Wissen/, "Schnellversion ist gekennzeichnet");
+  assert.match($("#issues").textContent, /KI-Wissen/, "Schnellversion ist gekennzeichnet");
   $('#issues [data-act="troubleshoot"]').click(); await tick(40);
   assert.match(sample.calls[0].input, /Thema: Troubleshooting: Onboarding hängt/);
 });
@@ -2390,14 +2390,14 @@ test("Escape, das das Menü «Mehr» oder das Vollbild schliesst, wird beanspruc
   win.document.dispatchEvent(ev3);
   assert.equal(ev3.defaultPrevented, false); // nichts mehr zu schliessen: Escape bleibt der Stopp der Plattform
 });
-test("Ausfall der Claude-Stimme wird in der Lektion gemeldet", async () => {
+test("Ausfall der natürlichen Stimme wird in der Lektion gemeldet", async () => {
   const db = seeded(); db.data.set("settings/main", { autoPlay: false, voice: "claude" });
   const synth = fakeSynth();
   const tts = fakeTts({ fail: "rate_limited" });
   const { $, win } = await boot({ caps: { db, tts }, prepare: withSynth(synth) });
   await openL1($, win); await tick(20);
   $('[data-act="play"]').click(); await tick(80);
-  assert.match($("#view").textContent, /Claude-Stimme hat ihr Limit erreicht/);
+  assert.match($("#view").textContent, /Die natürliche Stimme hat ihr Limit erreicht/);
 });
 test("nach dem Einlesen einer Sicherung zeigt die Lektion die eingelesene Fassung, nicht die alte", async () => {
   const db = fakeDb(); const l = { ...sampleLesson(), id: "l1" };
