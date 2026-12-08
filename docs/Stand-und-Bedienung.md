@@ -92,7 +92,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 
 ### Wandtafel: unterer Teil (seit 30.11.2026, Mockup A; seit PR 216 als Karten)
 
-Seit PR 216: Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; darunter Lernpfade, Letzte 7 Tage, «Für später gemerkt» (Chips mit ×) und Tipps als Karten in zwei Spalten (schmal eine).
+Seit PR 216: Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; darunter Lernpfade, Letzte 7 Tage, «Für später gemerkt» (Chips mit ×) und Tipps als Karten in zwei Spalten (schmal eine). Seit PR 221 reicht die Tipps-Karte über beide Spalten, darin zwei Spalten Tipps.
 
 | Teil | Aufbau |
 |---|---|
