@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Sicherheit
 
-Stand: Sicherheitsprüfung vom 6.12.2026 (Fable 5.2, drei unabhängige Prüfer); nachgeführt nach der neunten unabhängigen Prüfung vom 8.12.2026 (PR NNN). Regel: Sicherheitsfragen entscheidet Claude selbst (CLAUDE.md, Abschnitt «Sicherheit»).
+Stand: Sicherheitsprüfung vom 6.12.2026 (Fable 5.2, drei unabhängige Prüfer); nachgeführt nach der neunten unabhängigen Prüfung vom 8.12.2026 (PR 222). Regel: Sicherheitsfragen entscheidet Claude selbst (CLAUDE.md, Abschnitt «Sicherheit»).
 
 ## Bedrohungsbild
 
