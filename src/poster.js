@@ -19,7 +19,7 @@ export function topicMembers(lessons, edges, id) {
 }
 // Hauptthemen mit mindestens einer Tafel (für die Auswahl auf der Wandtafel)
 // Es zählt die ganze Familie: ein Hauptthema nur aus Bildern, dessen Unterlektionen Tafeln haben, ist wählbar (Prüfung 6).
-export const posterTopics = (lessons, edges) => { const board = (n) => (n.lesson.steps ?? []).some((s) => s && !s.image) || n.children.some(board); return topicTree(lessons, edges).filter(board).map((n) => n.lesson); };
+export const posterTopics = (lessons, edges) => { const board = (n) => (Array.isArray(n.lesson.steps) ? n.lesson.steps : [] /* Rohdaten: «steps» kann alles sein (Prüfung 9) */).some((s) => s && !s.image) || n.children.some(board); return topicTree(lessons, edges).filter(board).map((n) => n.lesson); };
 
 // Kästen und Pfeile je Schritt einer Lektion. Gemerkt je Lektionsobjekt: Lektionen werden nie verändert, der Abgleich gibt
 // unveränderte als dasselbe Objekt zurück; so rechnet «Wo bin ich?» beim Zeichnen der Lektion nicht alles neu (Prüfung 6).
@@ -29,7 +29,7 @@ function stepBoxes(l) {
   const out = [];
   (Array.isArray(l.steps) ? l.steps : []).forEach((st, i) => {
     if (!st || st.image || st.branch) return;
-    let els = []; try { els = sceneOf(l, i).elements; } catch { return; }
+    let els = []; try { els = sceneOf(l, i).elements.filter((e) => e && typeof e === "object"); } catch { return; } // ein Element «null» in Rohdaten (Prüfung 9)
     const keyOf = new Map(), boxes = [], arrows = [];
     for (const e of els) {
       const k = e.type === "box" || e.type === "icon" ? posterKey(e.label) : "";

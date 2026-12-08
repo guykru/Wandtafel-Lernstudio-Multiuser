@@ -30,6 +30,9 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
     hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001"));
   const mapKey = (list) => list.map(nodeKey).join("\u0002");
   let lastKey = null, edgeTick = null;
+  // Der Fortschritt trägt die Kennung der Fassung, an der gelernt wurde (neunte Prüfung, A1): ein Fenster, das geschlafen hat, löscht beim Aufwachen
+  // nicht mehr, was ein anderes Gerät schon an der neuen Fassung gelernt hat. Wer die neue Fassung schreibt, setzt selbst zurück.
+  store.trackVersions?.((id) => state.signatures.get(id));
   // kurzer Fingerabdruck (FNV-1a): erkennt auch Änderungen gleicher Länge
   const hashOf = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
   state.resync = () => run(state.lessons);
@@ -86,7 +89,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
       const edited = grown || (!!edit && edit !== wasEdit);
-      const reset = () => store.resetProgress(l.id).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
+      const reset = () => store.resetProgress(l.id, { version: sig }).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
       const waits = !edited && state.current?.id === l.id && where() === "#lektion" && state.current.canRefresh?.() === false && !!state.current.tryIdle; // die neue Fassung wartet: der Fortschritt beginnt erst mit ihr neu
       // Wartet die neue Fassung, beginnt der Fortschritt trotzdem gleich neu (Prüfung 12: wer zuerst eine andere Lektion öffnet, behielte sonst den alten Stand) und beim Erscheinen nochmals.
       if (!edited) reset();

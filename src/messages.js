@@ -4,6 +4,21 @@ export const VOICE_LABEL = { claude: "Natürliche Stimme", system: "Eingebaute S
 export const CLAUDE_VOICE_LABEL = { buttery: "Weich (Standard)", airy: "Luftig", glassy: "Klar", rounded: "Rund" }; // Stimmen der natürlichen Stimme
 // Probehören abgelehnt (Punkt 7d): der Hinweis nennt die Stimme.
 export const probeText = (v) => (CLAUDE_VOICE_LABEL[v] ? `Die natürliche Stimme «${CLAUDE_VOICE_LABEL[v]}» ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.` : "Die natürliche Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.");
+// Fällt die natürliche Stimme aus, sagt die offene Ansicht warum.
+const VOICE_NOTES = {
+  not_granted: "Vorlesen ist für diese App ausgeschaltet. Einschalten lässt es sich im Menü «Berechtigungen» des Artifacts; oder wähl im Menü «Mehr» die eingebaute Stimme.",
+  no_voice: "Für diese Sprache ist auf diesem Gerät keine eingebaute Stimme installiert. Die Sätze laufen ohne Ton weiter; der Text steht auf dem Bildschirm.", busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».", probe: "Die natürliche Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.",
+  invalid_argument: "Diesen Abschnitt kann die natürliche Stimme nicht vorlesen. Er läuft ohne Ton weiter; der Text steht auf dem Bildschirm.",
+};
+// Die natürliche Stimme wird nie von selbst durch die eingebaute ersetzt: Bei Limit oder Ausfall läuft die Lektion ohne Ton weiter und der Grund steht da.
+export const voiceText = (code, info) => {
+  const then = info?.fallback ? "spricht die eingebaute Stimme." : "läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.";
+  if (code === "rate_limited") {
+    const min = Math.ceil((info?.retryAfterMs ?? 0) / 60000);
+    return `Die natürliche Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}. Bis dahin ${then}`;
+  }
+  return code === "probe" ? probeText(info?.voice) : VOICE_NOTES[code] ?? `Die natürliche Stimme ist gerade nicht erreichbar. Vorläufig ${then}`; // Probehören: mit dem Namen der Stimme (Punkt 7d)
+};
 export const MESSAGES = {
   no_sample: "Erzeugen ist hier nicht möglich, weil kein KI-Modell verbunden ist.",
   rate_limited: "Im Moment sind zu viele Anfragen offen. Versuch es in ein paar Minuten nochmals.",

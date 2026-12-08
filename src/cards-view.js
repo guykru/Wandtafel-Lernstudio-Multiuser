@@ -21,6 +21,7 @@ export function showCards(ctx) {
   // Nach jeder Bewertung neu gezeichnet (Prüfung 14): sonst stand nach dem Wiederholen noch die alte Zahl da.
   let dueRun = 0; // nur das zuletzt begonnene Neuzeichnen zählt: ein älteres, das später ankommt, zeigte sonst die alte Zahl (Nachprüfung 14)
   const drawDue = (fresh = false) => { const run = ++dueRun; return (learnMode() && store.ready ? safe(() => store.listProgress({ fresh }), {}) : Promise.resolve(null)).then((progress) => {
+    if (!progress && run === dueRun && !learnMode()) markDue(doc.querySelector('.topbar a[href="#karten"]'), 0); // «Entdecken»: keine Zahl am Reiter (neunte Prüfung, E3)
     if (!progress || !dueAll.isConnected || run !== dueRun) return;
     const due = dueSummary(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
     const total = due.reduce((n, d) => n + d.due, 0); markDue(doc.querySelector('.topbar a[href="#karten"]'), total); // Zahl am Reiter (Handy) zieht nach jeder Bewertung nach
@@ -34,7 +35,7 @@ export function showCards(ctx) {
   const lesson = cur.draft?.original ?? cur.lesson, cards = cardsOf(lesson, cur.id); // ohne offenen Entwurf (Antwort an der Tafel): «Zu Schritt …» öffnet die gespeicherte Lektion (Prüfung 13)
   const learning = learnMode() && store.ready && cards.length > 0;
   // Reiter statt Klappen untereinander (Mockup, Guy 7.12.2026): Fällig · Alle Karten · Schwierig · Zeig mir, wo
-  const tabs = createTabs(h, [...(learning ? [["cards-due", "Fällig"]] : []), ["cards-all", "Alle Karten"], ...(learning ? [["cards-hard", "Schwierig"]] : []), ["cards-quiz", "Zeig mir, wo"]], { label: "Karteikarten" });
+  const tabs = createTabs(h, [...(learning ? [["cards-due", "Fällig"]] : []), ["cards-all", "Alle Karten"], ...(learning ? [["cards-hard", "Schwierig"]] : []), ["cards-quiz", "Zeig mir, wo"]], { label: "Karteikarten", onPick: () => voice.stop() }); // ein Reiterwechsel bringt «Vorlesen» zum Schweigen, wie Blättern und Umdrehen (neunte Prüfung, D3)
   const box = h("div", {});
   const all = learning ? h("div", {}) : box;
   const quizBox = h("div", { id: "quiz" });

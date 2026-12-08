@@ -50,9 +50,11 @@ export function standSkipText(sk) {
   return sum ? [`${sum} übersprungen:`, ...parts.map(([k, t]) => `${k} ${t}`)] : [];
 }
 
-export async function renewQueued(lessons, { enqueue, start, base = () => ({}) }) {
+// done: Abschluss der Serie (store.queueBatch: gescheiterte Aufträge derselben Lektionen ablösen), auch nach einem Fehler und vor dem Start.
+export async function renewQueued(lessons, { enqueue, start, base = () => ({}), done = async () => {} }) {
   let count = 0, error = null;
   try { for (const l of lessons) { await enqueue({ type: isResearched(l) ? "refresh" : "research", lessonId: l.id, topic: l.topic || l.title, ...base(l) }); count++; } } catch (e) { error = e; }
+  try { await done(); } catch { /* nur Aufräumen */ }
   const message = count ? await start() : ""; // auch nach einem Fehler: was angelegt ist, soll laufen
   return { count, message, error };
 }
@@ -131,6 +133,9 @@ export function renewBox(ctx) {
     yes.focus?.();
   };
   const base = (l) => ({ profile: profile(), length: lessonLength(), language: languageOf(l), mode: clearMode() ? "clear" : "normal" });
+  // Eine Serie von Aufträgen: Einstellungen und Warteschlange werden nicht je Auftrag neu gelesen (neunte Prüfung, B9).
+  const queued = () => { const batch = store.queueBatch?.() ?? { enqueue: (item) => store.enqueue(item), done: async () => {} };
+    return { done: batch.done, enqueue: async (item) => { const id = await batch.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } }; };
   qBtn.addEventListener("click", () => {
     const p = plan();
     msg.textContent = "";
@@ -142,7 +147,7 @@ export function renewBox(ctx) {
       p.skippedOwn.length ? (p.skippedOwn.length === 1 ? "1 Lektion aus einer eigenen Unterlage oder Website bleibt, wie sie ist." : `${p.skippedOwn.length} Lektionen aus eigenen Unterlagen oder Websites bleiben, wie sie sind.`) : ""], async () => {
       queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
       try {
-        const r = await renewQueued(plan().queued, { base, start: startAll, enqueue: async (item) => { const id = await store.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } });
+        const r = await renewQueued(plan().queued, { base, start: startAll, ...queued() });
         sentences(msg, [r.count === 1 ? "1 Lektion steht in der Warteschlange." : `${r.count} Lektionen stehen in der Warteschlange.`, r.error ? messageOf(r.error) : "", r.message]);
       } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); qBtn.focus?.(); }
     }, qBtn);
@@ -152,7 +157,7 @@ export function renewBox(ctx) {
     if (!list.length || queuing || run) return;
     queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
     try {
-      const r = await renewQueued(list, { base: (l) => ({ ...base(l), ifChanged: true }), start: startAll, enqueue: async (item) => { const id = await store.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } });
+      const r = await renewQueued(list, { base: (l) => ({ ...base(l), ifChanged: true }), start: startAll, ...queued() });
       sentences(msg, [r.count === 1 ? "1 Lektion wird geprüft." : `${r.count} Lektionen werden geprüft.`, r.error ? messageOf(r.error) : "", r.message]);
     } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); (checkBtn.disabled ? standRadio : checkBtn).focus?.(); } // der Fokus bleibt im Kasten
   });

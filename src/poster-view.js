@@ -14,11 +14,17 @@ export function posterPart(ctx, { create, onToggle = () => {} }) {
   const { h, doc, win, state, allLessons, openLesson, downloads, messageOf } = ctx, tr = (t) => ctx.translator?.text(t) ?? t;
   let scale = 1, topicId = store(win, KEY);
   const box = h("section", { id: "poster", class: "note poster-wrap", "aria-label": "Wissensposter" }); box.hidden = true;
-  const button = h("button", { type: "button", "data-act": "poster", "aria-expanded": "false", text: "Poster", onclick: () => (box.hidden ? open() : close()) });
+  const button = h("button", { type: "button", "data-act": "poster", "aria-pressed": "false", text: "Poster", onclick: () => (box.hidden ? open() : close()) });
   const msg = h("p", { class: "meta", role: "status" });
-  const closeQuiet = () => { if (box.hidden) return; box.hidden = true; box.replaceChildren(); button.setAttribute("aria-expanded", "false"); onToggle(); };
+  const closeQuiet = () => { if (box.hidden) return; box.hidden = true; box.replaceChildren(); button.setAttribute("aria-pressed", "false"); onToggle(); };
   const close = () => { closeQuiet(); button.focus({ preventScroll: true }); };
+  // Wirft das Zeichnen (z. B. ein kaputtes Dokument aus der Datenbank), bleibt die Ansicht nicht leer hängen:
+  // Meldung und «Schliessen» stehen da, der Weg zurück zur Tafel ist offen (neunte Prüfung, E8).
   const draw = (focusSel = null) => {
+    try { paint(focusSel); }
+    catch (e) { box.replaceChildren(h("p", { role: "status", text: messageOf(e) }), h("div", { class: "controls" }, h("button", { type: "button", "data-act": "poster-close", text: "Schliessen", onclick: close }))); if (focusSel) box.querySelector('[data-act="poster-close"]').focus({ preventScroll: true }); }
+  };
+  const paint = (focusSel) => {
     const lessons = allLessons(), topics = posterTopics(lessons, state.edges ?? []);
     if (!topics.length) { box.replaceChildren(h("p", { text: "Noch keine Lektion mit Tafel für ein Poster." }), h("div", { class: "controls" }, h("button", { type: "button", "data-act": "poster-close", text: "Schliessen", onclick: close }))); return; }
     if (!topics.some((l) => l.id === topicId)) { const up = topicMembers(lessons, state.edges ?? [], topicId).root?.id; topicId = topics.some((l) => l.id === up) ? up : topics[0].id; } // eine Unterlektion (aus «Wo bin ich?» vor dem Laden der Verbindungen): ihr Hauptthema, nicht das erste der Liste (Prüfung 7)
@@ -56,7 +62,7 @@ export function posterPart(ctx, { create, onToggle = () => {} }) {
     draw(); msg.textContent = "";
     if (at) (box.querySelector(sel) ?? box.querySelector('[data-act="poster-topic"], [data-act="poster-close"]'))?.focus({ preventScroll: true });
   };
-  const open = () => { box.hidden = false; button.setAttribute("aria-expanded", "true"); onToggle(); draw('[data-act="poster-topic"], [data-act="poster-close"]'); };
+  const open = () => { box.hidden = false; button.setAttribute("aria-pressed", "true"); onToggle(); draw('[data-act="poster-topic"], [data-act="poster-close"]'); };
   box.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !ev.defaultPrevented) { ev.preventDefault(); close(); } });
   const asked = takePosterRequest(); // aus «Wo bin ich?»: «Ganzes Thema als Poster»
   if (asked) { topicId = asked; win.setTimeout(() => { if (!box.isConnected || !box.hidden) return; open(); box.scrollIntoView?.({ block: "nearest" }); }, 0); }
