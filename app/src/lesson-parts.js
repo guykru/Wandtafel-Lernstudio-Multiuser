@@ -70,21 +70,31 @@ export function sheetPart(ctx, lesson, id) {
   const sheetBtn = h("button", { type: "button", "data-act": "sheet", "aria-pressed": "false", text: "Spickzettel", onclick: () => {
     if (sheetBox.firstChild) { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); dropPrint(); return; }
     const sheetMsg = h("span", { id: "sheet-msg", class: "msg", role: "status" });
+    const saveBtn = h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
+          if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App in einem normalen Browserfenster."; return; }
+          const L = Object.fromEntries(Object.entries({ outdated: "Seit der Unterlage geändert", steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE }).map(([k, v]) => [k, translator.text(v)]));
+          try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage, extrasOf(id)) }); sheetMsg.textContent = "Spickzettel übergeben."; }
+          catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
+        } });
     const tools = h("div", { class: "controls sheet-tools" },
       h("button", { type: "button", "data-act": "sheet-print", text: "Drucken", onclick: () => {
         // Eine Kopie direkt unter body: beim Drucken ist nur sie sichtbar (siehe @media print).
         dropPrint();
         const copy = sheetBox.querySelector("#sheet")?.cloneNode(true);
         if (copy) { copy.removeAttribute("id"); doc.body.appendChild(h("div", { id: "print-root" }, copy)); win.addEventListener?.("afterprint", dropPrint, { once: true }); }
-        try { if (typeof win.print !== "function") throw new Error("no print"); win.print(); sheetMsg.textContent = "Öffnet sich kein Druckdialog, lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
-        catch { sheetMsg.textContent = "Drucken ist in diesem Fenster nicht möglich. Lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; }
+        // In claude.ai läuft die App in einem Fenster ohne «allow-modals»: print() wird dann stillschweigend ignoriert, auch «beforeprint» kommt nicht.
+        // Kam es nicht, gibt es hier keinen Druckdialog – dann den Spickzettel gleich als Datei übergeben.
+        let dialog = false; const seen = () => { dialog = true; };
+        win.addEventListener?.("beforeprint", seen, { once: true });
+        let failed = false;
+        try { if (typeof win.print !== "function") throw new Error("no print"); win.print(); } catch { failed = true; }
+        win.removeEventListener?.("beforeprint", seen);
+        if (!failed && (dialog || !win.addEventListener)) { sheetMsg.textContent = "Öffnet sich kein Druckdialog, lade den Spickzettel als Datei herunter und druck ihn aus dem Browser."; return; }
+        dropPrint();
+        sheetMsg.textContent = "Drucken ist in diesem Fenster nicht möglich. Lade den Spickzettel als Datei herunter und druck ihn aus dem Browser.";
+        saveBtn.click();
       } }),
-      h("button", { type: "button", "data-act": "sheet-save", text: "Als Datei herunterladen", onclick: async () => {
-        if (!downloads) { sheetMsg.textContent = "Herunterladen ist in diesem Fenster nicht möglich. Öffne die App in einem normalen Browserfenster."; return; }
-        const L = Object.fromEntries(Object.entries({ outdated: "Seit der Unterlage geändert", steps: "Schritte", terms: "Begriffe", commands: "Befehle", issues: "Aktuelle Probleme", step: "Schritt", asOf: "Stand", practice: "In der Praxis", requirements: "Voraussetzungen und Abhängigkeiten", pitfalls: "Häufige Fehler", guide: "Schritt-für-Schritt-Anleitung", notes: "Meine Notizen", fromSource: FROM_SOURCE, risk: RISK_NOTE }).map(([k, v]) => [k, translator.text(v)]));
-        try { await downloads.save({ filename: sheetFilename(lesson.title), data: sheetHtml(lesson, L, state.settings.uiLanguage, extrasOf(id)) }); sheetMsg.textContent = "Spickzettel übergeben."; }
-        catch { sheetMsg.textContent = "Der Spickzettel wurde nicht gespeichert. Versuch es nochmals."; }
-      } }),
+      saveBtn,
       h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); dropPrint(); view.querySelector("#lesson-more summary")?.focus(); } }), sheetMsg);
     sheetBox.replaceChildren(tools, buildSheet(doc, lesson, extrasOf(id)));
     sheetBtn.setAttribute("aria-pressed", "true");
