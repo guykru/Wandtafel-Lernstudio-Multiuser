@@ -122,6 +122,7 @@ const COPY_PATH = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "smry.
 const REDIRECTS = [[/^google\.[a-z.]+$/, /^\/url\?/i, "q|url"], [/^(?:[a-z0-9-]+\.)?bing\.com$/, /^\/ck\/a\?/i, "u"], [/^duckduckgo\.com$/, /^\/l\/?\?/i, "uddg"],
   [/^lm?\.facebook\.com$/, /^\/l\.php\?/i, "u"], [/^translate\.yandex\.[a-z.]+$/, /^\/translate\/?\?/i, "url"]];
 export const AMP_PATH = /^\/(?:c|v|i|wp)\/(?:s\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?)$/i;
+const hostLike = (v) => /^(?:https?:\/\/)?(?:[^/@\s]*@)?(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+(?:[:/?#]|$)/i.test(String(v ?? "")); // beginnt mit einem Hostnamen mit Punkt
 function carriedUrl(url) {
   const host = hostOf(url).replace(/^www\./, ""); let raw = String(url ?? ""); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ }
   const tail = raw.replace(/^https?:\/\/[^/?#]*/i, ""), abs = (v) => (v ? (/^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, "")}`) : "");
@@ -130,12 +131,12 @@ function carriedUrl(url) {
   if (COPY_PATH.includes(host)) return abs(/^\/(?:proxy\/?\?[^#]*?(?:url|q)=)?(https?:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?)$/i.exec(tail)?.[1]);
   if (host === "webcache.googleusercontent.com") return abs(/[?&]q=cache:(?:[^:/]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
   if (/^translate\.google\.[a-z.]+$/.test(host)) return abs(/[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
-  if (/^google\.[a-z.]+$/.test(host) && /^\/amp\//i.test(tail)) return abs(/^\/amp\/(?:s\/)?([^\s?#]+)/i.exec(tail)?.[1]);
+  if (/^google\.[a-z.]+$/.test(host) && /^\/amp\//i.test(tail)) { const v = /^\/amp\/(?:s\/)?([^\s?#]+)/i.exec(tail)?.[1] ?? ""; return hostLike(v) ? abs(v) : ""; }
   // Reine Umleitungen tragen die Seite in der Abfrage: dieselbe Seite direkt und über die Umleitung ist ein Herausgeber, nicht zwei (Prüfung 9).
   for (const [h, path, key] of REDIRECTS) if (h.test(host) && path.test(tail)) {
     const v = new RegExp(`[?&](?:${key})=(https?:\\/\\/[^&\\s]+|[^&#\\s]+)`, "i").exec(tail)?.[1] ?? "";
-    if (host.endsWith("bing.com")) { try { return abs(/^a1/.test(v) ? atob(v.slice(2).replace(/-/g, "+").replace(/_/g, "/")) : ""); } catch { return ""; } }
-    return abs(v);
+    if (host.endsWith("bing.com")) { try { const d = /^a1/.test(v) ? atob(v.slice(2).replace(/-/g, "+").replace(/_/g, "/")) : ""; return hostLike(d) ? abs(d) : ""; } catch { return ""; } }
+    return hostLike(v) ? abs(v) : ""; // nur eine Adresse mit Hostnamen; «q=foo» ist ein Suchwort, kein Herausgeber (Nachprüfung 9)
   }
   // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Seite> (Prüfung 8)
   if (host === "cdn.ampproject.org" || host.endsWith(".cdn.ampproject.org")) { const m = AMP_PATH.exec(tail); if (m) return abs(m[1]); }

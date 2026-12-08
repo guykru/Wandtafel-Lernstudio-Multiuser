@@ -27,6 +27,7 @@ const KEYWORDS = /^(?:then|do|else|elif|if|while|until|!)$/; // Schlüsselwörte
 const INTERPRETER = /^(?:(?:ba|z|da|k|c|tc|fi|a)?sh|python[\d.]*|perl|ruby|node|php|pwsh|powershell|cmd|start|start-process|saps|invoke-item|ii|rundll32|wscript|cscript|java|call|osascript)(?:\.exe)?$/i;
 const STARTER = /^(?:cmd|start|start-process|saps|call)(?:\.exe)?$/i; // starten ein weiteres Programm: «cmd /c start a.exe», «Start-Process msiexec -ArgumentList "/i a.msi"»
 const INSTALLER = /^(?:msiexec(?:\.exe)?|dpkg|rpm|apt|apt-get|yum|dnf|zypper|installer|gdebi|pip[\d.]*|npm)$/i;
+const CODE_OPT = [[/^(?:perl|ruby)[\d.]*(?:\.exe)?$/, /^-[A-Za-z0-9]*[eE]$/], [/^node(?:\.exe)?$/, /^(?:-e|-p|-pe|--eval|--print)$/], [/^php[\d.]*(?:\.exe)?$/, /^-r$/]];
 const isOption = (t) => t.startsWith("-") || /^\/[a-z?]{1,2}$/i.test(t) || /^\/\/\w+$/.test(t); // auch «//nologo» (cscript)
 // Die Datei, die ein Interpreter startet: das erste Argument, das keine Option ist. Ein Optionswert davor (-ExecutionPolicy Bypass, -o errexit,
 // -W ignore) wird übersprungen, wenn er kein Dateiname sein kann (ohne Punkt und Schrägstrich): «python3 -u analyze.py data.csv» startet analyze.py.
@@ -47,6 +48,14 @@ function runsFile(segment, files, depth = 0) {
   if (i >= t.length) return false;
   const head = base(t[i]), rest = t.slice(i + 1);
   if (files.has(head)) return true;
+  // Nachprüfung 9: «cmd /c <Befehl>» und «/k» – der Befehl danach wird wie ein eigenes Stück geprüft (cmd /c type a.bat zeigt nur an, cmd /c a.bat startet).
+  const cmdAt = /^cmd(?:\.exe)?$/.test(head) ? rest.findIndex((x) => /^\/[ck]$/i.test(x)) : -1;
+  if (cmdAt >= 0) return depth < 2 && runsFile(rest.slice(cmdAt + 1).join(" "), files, depth + 1);
+  // Code oder Modul statt Datei: nach «perl -ne», «ruby -e», «node -e», «php -r» folgt Code, die Dateien danach sind Daten (perl -ne 'print' a.log).
+  if (CODE_OPT.some(([h, o]) => h.test(head) && rest.some((x) => o.test(x)))) return false;
+  // «python3 -m json.tool r.json» liest r.json nur; gestartet wird das Modul – gewarnt wird, wenn es selbst die geladene Datei ist (python3 -m i nach curl -o i.py).
+  const mAt = /^python/.test(head) ? rest.indexOf("-m") : -1;
+  if (mAt >= 0) { const mod = (rest[mAt + 1] ?? "").toLowerCase(); return !!mod && (files.has(`${mod}.py`) || files.has(mod)); }
   const firstArg = scriptArg(rest);
   // bash -c 'source a.sh', powershell -Command .\a.ps1: der Befehl nach -c wird wie ein eigenes Stück geprüft
   const cAt = INTERPRETER.test(head) ? rest.findIndex((x) => /^-(?:c|command)$/i.test(x)) : -1;
@@ -103,8 +112,8 @@ const HIDDEN = [
   new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n;]*\|&?\s*(?:sudo|doas)\s+(?:-i|-s|su)(?![\w-])`, "i"), // … | sudo -i, | sudo su: die Root-Shell liest das Skript
   // Achte Prüfung: Pipe an «. /dev/stdin» oder «source /dev/stdin», an cmd, an eine Shell auf einem anderen Rechner (ssh … bash), an su und an Invoke-Command (icm)
   new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n;]*\|&?\s*(?:(?:\.|source)\s+/dev/(?:stdin|fd/0)|(?:cmd(?:\.exe)?|osascript)(?![\w.-])|(?:sudo\s+)?su(?![\w.-])|(?:ssh|wsl(?:\.exe)?|chroot|docker|podman|kubectl)\s[^\n|;]{0,200}?(?<![\w.-])(?:ba|z|da|k)?sh(?![\w.-])|(?:icm|Invoke-Command)(?![\w-]))`, "i"),
-  // Neunte Prüfung: Geladenes an eine Startdatei der Shell oder an die SSH-Schlüssel anhängen; PowerShell: … | ForEach-Object { . $_ }
-  { test: (x) => /bashrc|bash_profile|bash_login|profile|zshrc|zprofile|zshenv|authorized_keys/i.test(x) && new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n;]*>>?[ \t]*["']?[^\s"';&|>]{0,200}?(?:\.(?:bashrc|bash_profile|bash_login|profile|zshrc|zprofile|zshenv)|authorized_keys)(?![\w.-])`, "i").test(x) }, // der billige Vortest hält die Prüfung auf langen Befehlen schnell
+  // Neunte Prüfung: Geladenes an eine Startdatei der Shell oder an die SSH-Schlüssel anhängen oder sie damit ersetzen (>, >>, -o, --output, | tee); PowerShell: … | ForEach-Object { . $_ }
+  { test: (x) => /bashrc|bash_profile|bash_login|profile|zshrc|zprofile|zshenv|authorized_keys/i.test(x) && new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n;]*(?:>>?[ \t]*|[ \t](?:-[A-Za-z]{0,8}o|--output|--output-document)(?:[ \t]+|=)|\|[ \t]*tee[ \t]+(?:-a[ \t]+)?)["']?[^\s"';&|>]{0,200}?(?:\.(?:bashrc|bash_profile|bash_login|profile|zshrc|zprofile|zshenv)|authorized_keys)(?![\w.-])`, "i").test(x) }, // der billige Vortest hält die Prüfung auf langen Befehlen schnell
   { test: (x) => x.includes("$_") && new RegExp(String.raw`(?<![\w-])${LOADERS}(?![\w-])[^\n;]*\|\s*(?:ForEach-Object|foreach|%)\s*\{\s*[.&]\s*\(?\s*\$_`, "i").test(x) },
   /(?<![\w-])python[\d.]*\s+-c\b(?=[^\n]*(?:urlopen|urlretrieve|requests\.get|http\.client))[^\n]*(?:exec|eval)\s*\(/i,
 ];

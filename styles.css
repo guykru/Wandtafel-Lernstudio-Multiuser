@@ -1959,7 +1959,21 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 
 /* Neunte Prüfung (8.12.2026), sichtbare Vorschläge mit Guys Ja: schmale Handys, Markierung bei «Zeig mir, wo», Tippziele, Lesbarkeit */
 /* F1: Bis 380 px bricht die Werkzeuggruppe der Wandtafel um (346 px breit liess die Seite seitlich schieben); bis 340 px etwas kleinere Kopfzeile, damit sie in die Breite passt */
-@media (width <= 380px) { .maptools .tool-group { flex-wrap: wrap; row-gap: 6px; } }
+/* Nachprüfung: Mit dem blossen Umbruch stand «…» bei 340–375 px allein links in einer dritten Zeile und sein Menü halb ausserhalb des Bildschirms.
+   Darum: bis 380 px rücken die Gruppen enger zusammen (eine Zeile bis 360 px, auch mit 44-px-Zielen); darunter zwei volle Zeilen:
+   oben die Ansicht, unten Zoom und «…» ganz rechts. Das Menü «…» öffnet so immer im Bild. */
+@media (width <= 380px) {
+  .maptools .tool-group { flex-wrap: wrap; justify-content: flex-end; gap: 6px 4px; } /* bricht doch einmal etwas um, steht es rechts (Menü rechtsbündig) */
+  .maptools .tool-group > .view-seg { margin-right: auto; padding: 1px; gap: 0; }
+  .maptools .tool-group > .zoom-slot { margin-left: 0; }
+  .maptools .zoom-group { padding: 0; gap: 0; }
+}
+@media (width <= 359px) {
+  .maptools .tool-group { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .maptools .tool-group > .view-seg { grid-column: 1 / -1; display: flex; margin-right: 0; }
+  .maptools .tool-group > .view-seg > button { flex: 1; justify-content: center; }
+  .maptools .tool-group > .zoom-slot > .zoom-group { justify-content: space-around; }
+}
 @media (width <= 340px) {
   .topbar h1, :root[data-theme] .topbar h1.hand { font-size: 19px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .topbar .purpose button { padding: 4px 6px; }
@@ -1980,7 +1994,24 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 /* F9: Lesbarkeit mindestens 4,5:1 */
 .spoken p.now ~ p { opacity: .92; } /* kommende Sätze: noch etwas ruhiger, aber lesbar (Papier 5,1:1) */
 :root[data-theme="paper"] ::placeholder { opacity: 1; }
-.sources .src-meta > .src-tag { color: color-mix(in srgb, var(--chalk-dim) 75%, var(--chalk)); }
+.sources .src-meta > .src-tag:not(.src-trust) { color: color-mix(in srgb, var(--chalk-dim) 75%, var(--chalk)); } /* «deine Vertrauensliste» bleibt grün (Nachprüfung) */
 :root[data-theme="paper"] .sources .src-meta > .src-trust { color: #0F5A25; }
 .next-up[aria-disabled="true"] { opacity: 1; } /* gesperrt, aber eine Information: Text bleibt lesbar */
 .next-up[aria-disabled="true"]:hover { background: transparent; border-color: color-mix(in srgb, var(--line) 70%, transparent); color: var(--chalk-dim); }
+/* Nachprüfung, Player-Leiste auf schmalen Handys: Die drei Spalten waren gleich breit (1fr · auto · 1fr); passte die rechte Gruppe nicht in ihre Spalte,
+   lag «Stumm» über «Weiter» und ein Tippen auf «Weiter» traf «Stumm» (320–375 px, mit «Hören» bis etwa 490 px). Jetzt ist jede Seitenspalte mindestens
+   so breit wie ihr Inhalt; reicht der Platz, bleibt die Mitte genau in der Mitte wie bisher. */
+@media (width <= 600px) { .frame > .playbar.player { grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); } }
+@media (width <= 400px) { .frame > .playbar.player { column-gap: 2px; } .playbar.player .pb-mid { gap: 4px; } }
+@media (width <= 339px) { /* sehr schmal: Ziele 40 × 44 px, damit alle sechs Knöpfe in einer Zeile bleiben */
+  .playbar.player .ico, .playbar.player .pb-right > [data-act="listen"], .playbar.player .pb-right > [data-act="mute"], .playbar.player .pb-left .other-menu > summary { width: 40px; }
+  .frame > .playbar.player [data-act="play"] { width: 48px; height: 48px; }
+  .playbar.player .pb-mid { gap: 2px; }
+}
+@media (width <= 420px) { /* mit «Hören» (Sprachbefehle) sind es sieben Knöpfe: die rechte Gruppe steht dann in einer eigenen Zeile darunter, die Reihenfolge bleibt */
+  .frame > .playbar.player:has(.pb-right > [data-act="listen"]) { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .frame > .playbar.player:has(.pb-right > [data-act="listen"]) > .pb-mid { justify-self: center; }
+  .frame > .playbar.player:has(.pb-right > [data-act="listen"]) > .pb-right { grid-column: 1 / -1; }
+}
+/* Nachprüfung, Einstellungen bei 320 px: ein Umschalter, der nicht in die Zeile passt (z. B. Tempo mit «Schnell»), bricht um statt über den Rahmen zu ragen */
+@media (width <= 359px) { #settings-form .set-row > .seg { flex-wrap: wrap; } }

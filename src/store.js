@@ -266,7 +266,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   const readDoc = async (ref) => { const s = await ref.get(); return s.exists ? s.data() : null; };
   // make: die Felder oder eine Funktion, die sie aus dem frisch gelesenen Stand bildet (null: nichts zu schreiben).
   // add: ein Schritt, der danach in «seen» stehen muss (markSeen); nach dem Schreiben wird nachgelesen und die Vereinigung nachgetragen.
-  const ownVisit = new Map(); // lastVisit, das dieses Fenster zuletzt selbst geschrieben hat (resetProgress, since)
+  // Kennung der Fassung, an der dieses Fenster lernt (neunte Prüfung, A1): steht im Fortschritt («ver»), damit ein anderes Gerät erkennt,
+  // ob er schon zur neuen Fassung gehört. Die Kennung liefert der Abgleich (trackVersions); ohne sie wird keine geschrieben.
+  let versionOf = null;
+  const verOf = (lessonId) => { let v; try { v = versionOf?.(lessonId); } catch { v = undefined; } return typeof v === "string" && v ? { ver: v.slice(0, 120) } : {}; };
   async function writeProgress(lessonId, make, { add } = {}) {
     const ref = db.doc(`progress/${lessonId}`);
     return locked(ref, async (lease) => {
@@ -277,7 +280,6 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const fields = typeof make === "function" ? make(cur) : make;
       if (!fields) return;
       const data = clone({ lessonId, ...fields });
-      if (typeof data.lastVisit === "string" && data.lastVisit) ownVisit.set(lessonId, data.lastVisit);
       if (cur) { try { await ref.update(data); } catch (e) { if (!gone(e) || (await readDoc(ref))) throw e; await ref.set(data); } } // inzwischen gelöscht: neu anlegen
       else await ref.set(data); // Anlegen: ohne Ersatzwerte, nur die eigenen Felder
       if (safe && lease.valid() && add === undefined) return;
@@ -416,7 +418,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
         // Ohne Kartenstand in der Datei bleibt der eigene (Prüfung 12: eine ältere Sicherung löschte sonst alle Wiederholungstermine).
         if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { const cards = keep(pr).cards ? keep(pr) : keep(await one(`progress/${id}`));
-          await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: pastVisit(pr.lastVisit), ...cards }); withProgress.add(id); }
+          await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: pastVisit(pr.lastVisit), ...(typeof pr.ver === "string" && pr.ver ? { ver: pr.ver.slice(0, 120) } : {}), ...cards }); withProgress.add(id); }
       });
       // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
       await grouped([...ids].filter((id) => !withProgress.has(id)), async (id) => {
@@ -515,9 +517,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     setSeen(lessonId, seen) { return inTurn(lessonId, () => this.setSeenNow(lessonId, seen)); },
     rateCard(lessonId, key, known) { return inTurn(lessonId, () => this.rateCardNow(lessonId, key, known)); },
     // Neue Fassung einer Lektion: die gesehenen Schritte beginnen neu, der Kartenstand bleibt (er hängt am Kartentext).
-    // since (Abgleich, neunte Prüfung A1): Zeitpunkt, zu dem dieses Fenster die Lektion zuletzt gesehen hat. Fortschritt, den ein anderes Gerät
-    // erst danach geschrieben hat, kann schon zur neuen Fassung gehören und bleibt. Ohne since (wer die neue Fassung schreibt) wird immer zurückgesetzt.
-    resetProgress(lessonId, { since } = {}) {
+    // version (Abgleich, neunte Prüfung A1): Kennung der neuen Fassung. Trägt der gespeicherte Fortschritt schon diese Kennung (ein anderes Gerät
+    // hat an der neuen Fassung gelernt), bleibt er. Ohne Kennung im Fortschritt (alte Dokumente, Task) oder ohne version (wer die neue Fassung schreibt) wird zurückgesetzt.
+    trackVersions(fn) { versionOf = typeof fn === "function" ? fn : null; },
+    resetProgress(lessonId, { version } = {}) {
       return inTurn(lessonId, async () => {
         if (!ready) return;
         const ref = db.doc(`progress/${lessonId}`);
@@ -525,8 +528,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         // Liefert, ob es gesehene Schritte gab (dann muss die Wandtafel neu zeichnen).
         let had = false, skipped = false;
         await locked(ref, async () => { const cur = await readDoc(ref);
-          if (Number.isFinite(since) && typeof cur?.lastVisit === "string" && cur.lastVisit !== ownVisit.get(lessonId) && Date.parse(cur.lastVisit) > since) { skipped = true; return; }
-          had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "" }); else await ref.delete(); });
+          if (typeof version === "string" && version && cur?.ver === version.slice(0, 120)) { skipped = true; return; }
+          had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "", ver: "" }); else await ref.delete(); });
         // Neue Fassung: die Übungsergebnisse der Kacheln gehörten zur alten (neunte Prüfung, A6); sie zeigen wieder «neu».
         if (!skipped && cleanExtras(await one(`extras/${lessonId}`)).tiles) await this.changeExtras(lessonId, ({ tiles, ...rest }) => rest).catch(() => {});
         return had;
@@ -561,7 +564,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       return inTurn(lessonId, async () => {
         if (!ready) return;
         const ok = (i) => Number.isInteger(i) && i >= 0 && i < count;
-        await writeProgress(lessonId, (p) => ({ seen: [...new Set([...(Array.isArray(p?.seen) ? p.seen : []).map(remap), ...own].filter(ok))].sort((a, b) => a - b), lastVisit: now().toISOString() }));
+        await writeProgress(lessonId, (p) => ({ seen: [...new Set([...(Array.isArray(p?.seen) ? p.seen : []).map(remap), ...own].filter(ok))].sort((a, b) => a - b), lastVisit: now().toISOString(), ...verOf(lessonId) }));
       });
     },
     async saveGuide(id, guide, via) {
@@ -576,19 +579,20 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async markSeenNow(lessonId, stepIndex) {
       if (!ready) return;
       // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde (ohne Sperre geprüft, damit ein blosses Blättern nichts sperrt)
-      const recent = (p) => (Array.isArray(p?.seen) ? p.seen : []).includes(stepIndex) && (() => { const age = now().getTime() - Date.parse(visitOf(p?.lastVisit)); return age >= 0 && age < 3600000; })(); // ein Datum in der Zukunft ist nie «eben besucht» (neunte Prüfung, A4)
+      const mine = verOf(lessonId); // an einer anderen Fassung «eben besucht» zählt nicht: die Kennung muss nachgeführt werden
+      const recent = (p) => (Array.isArray(p?.seen) ? p.seen : []).includes(stepIndex) && (!mine.ver || p?.ver === mine.ver) && (() => { const age = now().getTime() - Date.parse(visitOf(p?.lastVisit)); return age >= 0 && age < 3600000; })(); // ein Datum in der Zukunft ist nie «eben besucht» (neunte Prüfung, A4)
       if (recent(await one(`progress/${lessonId}`))) return;
       // Die Liste «seen» ersetzt das update ganz: deshalb aus dem unter der Sperre frisch gelesenen Stand bilden (bestehende Daten: seen als Array)
       await writeProgress(lessonId, (p) => {
         if (recent(p)) return null;
         const seen = Array.isArray(p?.seen) ? p.seen : [];
-        return { seen: seen.includes(stepIndex) ? seen : [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() };
+        return { seen: seen.includes(stepIndex) ? seen : [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString(), ...mine };
       }, { add: stepIndex });
     },
     async setSeenNow(lessonId, seen) {
       if (!ready) return;
       const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
-      await writeProgress(lessonId, { seen: clean, lastVisit: now().toISOString() });
+      await writeProgress(lessonId, { seen: clean, lastVisit: now().toISOString(), ...verOf(lessonId) });
     },
     // Übersetzte Lektion (6.12.2026): alle Wiederholungsstände in einem Schreiben umziehen. Treffen zwei auf denselben neuen
     // Schlüssel, gilt der erste; ein alter Stand am Ziel, der nicht umzieht, wird ersetzt. Gibt die Zahl der umgezogenen zurück.

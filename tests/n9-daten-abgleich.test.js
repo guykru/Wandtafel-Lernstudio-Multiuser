@@ -13,7 +13,7 @@ const device = (db, now) => {
   const state = { lessons: [], signatures: new Map(), edits: new Map(), local: new Map(), current: null };
   const resets = [];
   const spy = { ...store, resetProgress: (...a) => { const p = store.resetProgress(...a); resets.push(p); return p; } };
-  const run = createLessonSync({ state, store: spy, live: { skip: () => false, other: () => null }, win: { location: { hash: "#karte" } }, validateLesson, signature, sideOf: () => "", stopCurrent() {}, showLesson() {}, showCards() {}, openLesson() {}, mapView: { active: () => false, refresh() {} }, now });
+  const run = createLessonSync({ state, store: spy, live: { skip: () => false, other: () => null }, win: { location: { hash: "#karte" } }, validateLesson, signature, sideOf: () => "", stopCurrent() {}, showLesson() {}, showCards() {}, openLesson() {}, mapView: { active: () => false, refresh() {} } });
   return { store, state, run, settled: async () => { await waitFor(() => resets.length > 0); await Promise.allSettled(resets); } };
 };
 const NEXT = () => ({ ...sampleLesson(), status: "researched", asOf: "2026-12-08", sourceType: "research", sources: [{ title: "a", url: "https://learn.microsoft.com/a", kind: "vendor" }] });

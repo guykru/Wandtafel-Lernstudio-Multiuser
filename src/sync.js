@@ -19,7 +19,7 @@ export function ownEdit(state, id) {
   let open = true;
   return (failed = false) => { if (!open) return; open = false; if (--e.n > 0) return; m.delete(id); if (failed && e.skipped) state.resync?.(); };
 }
-export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {}, now = () => new Date() }) {
+export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
   const where = () => win.location.hash || "#karte";
   // Je Lektions-Objekt nur einmal rechnen (Prüfung 5, L1): der Abgleich liefert für unveränderte Lektionen dasselbe Objekt wieder (store.js, watch).
   const once = (fn) => { const memo = new WeakMap(); return (l) => { if (!l || typeof l !== "object") return fn(l); let v = memo.get(l); if (v === undefined) { v = fn(l); memo.set(l, v); } return v; }; };
@@ -30,9 +30,9 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
     hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001"));
   const mapKey = (list) => list.map(nodeKey).join("\u0002");
   let lastKey = null, edgeTick = null;
-  // Wann dieses Fenster eine Lektion zuletzt im Abgleich gesehen hat (neunte Prüfung, A1): Fortschritt, den ein anderes Gerät erst danach geschrieben hat,
-  // kann schon zur neuen Fassung gehören und bleibt (ein Fenster, das geschlafen hat, löschte ihn sonst beim Aufwachen). Wer die neue Fassung schreibt, setzt selbst zurück.
-  const knownAt = new Map();
+  // Der Fortschritt trägt die Kennung der Fassung, an der gelernt wurde (neunte Prüfung, A1): ein Fenster, das geschlafen hat, löscht beim Aufwachen
+  // nicht mehr, was ein anderes Gerät schon an der neuen Fassung gelernt hat. Wer die neue Fassung schreibt, setzt selbst zurück.
+  store.trackVersions?.((id) => state.signatures.get(id));
   // kurzer Fingerabdruck (FNV-1a): erkennt auch Änderungen gleicher Länge
   const hashOf = (s) => { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); };
   state.resync = () => run(state.lessons);
@@ -43,13 +43,12 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
     const ids = new Set(list.map((l) => l.id));
     // Nur eine Lektion, die schon einmal in der Liste stand, gilt als gelöscht (eine eben erzeugte kann noch unterwegs sein).
     const wasListed = !!state.current && state.signatures.has(state.current.id);
-    for (const id of [...state.signatures.keys()]) if (!ids.has(id)) { state.signatures.delete(id); state.edits.delete(id); knownAt.delete(id); }
+    for (const id of [...state.signatures.keys()]) if (!ids.has(id)) { state.signatures.delete(id); state.edits.delete(id); }
     if (state.current && wasListed && !ids.has(state.current.id) && !state.local.has(state.current.id) && !state.importing) {
       stopCurrent(); state.current = null;
       if (where() === "#lektion") showLesson(); else if (where() === "#karten") showCards();
     }
     for (const l of list) {
-      const since = knownAt.get(l.id); knownAt.set(l.id, now().getTime());
       const own = state.ownEdits?.get(l.id); if (own) { own.skipped = true; continue; } // eigene Änderung unterwegs: die Kennung der neuen Fassung bleibt stehen
       const sig = signature(l), old = state.signatures.get(l.id);
       state.signatures.set(l.id, sig);
@@ -90,7 +89,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
       const edited = grown || (!!edit && edit !== wasEdit);
-      const reset = () => store.resetProgress(l.id, { since }).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
+      const reset = () => store.resetProgress(l.id, { version: sig }).then((had) => { if (had && mapView.active()) mapView.refresh(); }).catch(() => {}); // die Karte zeigt sonst weiter «fertig»
       const waits = !edited && state.current?.id === l.id && where() === "#lektion" && state.current.canRefresh?.() === false && !!state.current.tryIdle; // die neue Fassung wartet: der Fortschritt beginnt erst mit ihr neu
       // Wartet die neue Fassung, beginnt der Fortschritt trotzdem gleich neu (Prüfung 12: wer zuerst eine andere Lektion öffnet, behielte sonst den alten Stand) und beim Erscheinen nochmals.
       if (!edited) reset();

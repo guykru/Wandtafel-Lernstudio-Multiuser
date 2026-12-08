@@ -53,7 +53,9 @@ test("F8 Finger: Ziele 44 px bei den genannten Elementen", () => {
 test("F9 Lesbarkeit: kommende Sätze, Platzhalter in Papier, Quellen-Abzeichen, gesperrter Hinweis «letzter Schritt»", () => {
   assert.match(rule(".spoken p.now ~ p"), /opacity: \.92/);
   assert.match(nine, /:root\[data-theme="paper"\] ::placeholder \{ opacity: 1; \}/);
-  assert.match(rule(".sources .src-meta > .src-tag"), /color: color-mix\(in srgb, var\(--chalk-dim\) 75%, var\(--chalk\)\)/);
+  // nicht für «deine Vertrauensliste»: sie bleibt in allen Designs grün (Nachprüfung: die Regel ohne :not überschrieb das Grün mit gleicher Gewichtung)
+  assert.match(rule(".sources .src-meta > .src-tag:not(.src-trust)"), /color: color-mix\(in srgb, var\(--chalk-dim\) 75%, var\(--chalk\)\)/);
+  assert.doesNotMatch(nine, /\.src-meta > \.src-tag \{/);
   assert.match(rule(':root[data-theme="paper"] .sources .src-meta > .src-trust'), /color: #0F5A25/);
   assert.match(rule('.next-up[aria-disabled="true"]'), /opacity: 1/, "die allgemeine Regel für gesperrte Knöpfe (.55) gilt hier nicht");
   const hover = rule('.next-up[aria-disabled="true"]:hover');
@@ -72,4 +74,31 @@ test("F9 Zahlen: die gewählten Farben erreichen 4,5:1 (Papier)", () => {
   assert.ok(ratio(tagFg, tagBg) >= 4.5, "src-tag " + ratio(tagFg, tagBg).toFixed(2));
   const trustBg = mix("#1E7B34", white, 0.16);
   assert.ok(ratio("#0F5A25", trustBg) >= 4.5, "src-trust " + ratio("#0F5A25", trustBg).toFixed(2));
+});
+
+// Nachprüfung der Darstellung (im Chromium gemessen, 5 Designs, 320–390 px mit Touch)
+test("Nachprüfung F1: «…» der Wandtafel steht nie allein links (sein Menü lag sonst halb ausserhalb des Bildschirms)", () => {
+  const b380 = block("@media (width <= 380px)");
+  assert.match(b380, /\.maptools \.tool-group \{[^}]*justify-content: flex-end/, "bricht etwas um, steht es rechts: das Menü ist rechtsbündig");
+  assert.match(b380, /\.tool-group > \.view-seg \{[^}]*margin-right: auto[^}]*padding: 1px/);
+  assert.match(b380, /\.maptools \.zoom-group \{ padding: 0; gap: 0; \}/, "enger: eine Zeile bis 360 px auch mit 44-px-Zielen");
+  const b359 = block("@media (width <= 359px) {\n  .maptools .tool-group");
+  assert.match(b359, /\.maptools \.tool-group \{ display: grid; grid-template-columns: minmax\(0, 1fr\) auto; \}/);
+  assert.match(b359, /\.tool-group > \.view-seg \{ grid-column: 1 \/ -1;/, "zwei volle Zeilen: oben die Ansicht, unten Zoom und «…» ganz rechts");
+});
+
+test("Nachprüfung Player-Leiste: die Seitenspalten sind mindestens so breit wie ihr Inhalt, «Stumm» liegt nie über «Weiter»", () => {
+  assert.match(nine, /@media \(width <= 600px\) \{ \.frame > \.playbar\.player \{ grid-template-columns: minmax\(min-content, 1fr\) auto minmax\(min-content, 1fr\); \} \}/);
+  const tiny = block("@media (width <= 339px)");
+  assert.match(tiny, /width: 40px/); assert.doesNotMatch(tiny, /[^-]height: (?!48px)/, "die Höhe der Ziele bleibt 44 px");
+  const mic = block("@media (width <= 420px) { /* mit «Hören»");
+  assert.match(mic, /:has\(\.pb-right > \[data-act="listen"\]\) > \.pb-right \{ grid-column: 1 \/ -1; \}/, "mit «Hören» steht die rechte Gruppe in einer eigenen Zeile");
+  assert.doesNotMatch(mic, /order:/, "die Reihenfolge für Tastatur und Vorleseprogramm bleibt die sichtbare");
+  // steht nach der alten Regel mit gleich breiten Spalten
+  assert.ok(css.indexOf("grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)") < css.indexOf("minmax(min-content, 1fr) auto minmax(min-content, 1fr)"));
+});
+
+test("Nachprüfung Einstellungen 320 px: ein zu breiter Umschalter bricht um", () => {
+  assert.match(nine, /@media \(width <= 359px\) \{ #settings-form \.set-row > \.seg \{ flex-wrap: wrap; \} \}/);
+  assert.ok(css.indexOf("#settings-form .set-row > .seg { flex-wrap: nowrap; }") < css.lastIndexOf("#settings-form .set-row > .seg { flex-wrap: wrap; }"));
 });

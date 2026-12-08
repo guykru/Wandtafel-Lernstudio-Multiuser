@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Übergabe
 
-Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) und PR 151 (Design «Klar») zusammengeführt und veröffentlicht (Version `1796480254-bf7f`); Danach PR 154 (Paket 2, kleine Befunde) zusammengeführt, zu veröffentlichen; **Task-Text geändert**. Davor: PR 148 (Prüfung vom 5.12.2026, zweites Paket) veröffentlicht (Version `1796475244-5e95`). Davor: PR 146 (Befunde 1 bis 8) veröffentlicht (Version `1796473187-0906`). Davor: PR 144 (Linien und Beschriftungen im Tafelbild) veröffentlicht (Version `1796463677-7da9`). Davor: PR 140 (Mehr Quellen, Belege pro Aussage) veröffentlicht (Version `1796420788-c982`). Davor: PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
+Stand: 8.12.2026, `main` nach PR 221; PR NNN (neunte unabhängige Prüfung) offen bzw. zu veröffentlichen, PR 221 zu veröffentlichen; Task-Text seit PR 204 unverändert. Frühere Stände: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) und PR 151 (Design «Klar») zusammengeführt und veröffentlicht (Version `1796480254-bf7f`); Danach PR 154 (Paket 2, kleine Befunde) zusammengeführt, zu veröffentlichen; **Task-Text geändert**. Davor: PR 148 (Prüfung vom 5.12.2026, zweites Paket) veröffentlicht (Version `1796475244-5e95`). Davor: PR 146 (Befunde 1 bis 8) veröffentlicht (Version `1796473187-0906`). Davor: PR 144 (Linien und Beschriftungen im Tafelbild) veröffentlicht (Version `1796463677-7da9`). Davor: PR 140 (Mehr Quellen, Belege pro Aussage) veröffentlicht (Version `1796420788-c982`). Davor: PR 135 (Paket offene Punkte) veröffentlicht (Version `1796404621-8a8b`). Davor: PR 126 (Erneuern sparsamer und Verbrauchsanzeige) veröffentlicht; Abnahme nicht bestanden, Änderungsprüfung mit PR 127 abgeschaltet (Schalter `IF_CHANGED = false`). Ursache untersucht und Task-Text geschärft mit PR 129; mit PR 132 wieder eingeschaltet, erneute Abnahme bestanden (Version `1796399509-b6b2`). Dieses Dokument sagt der nächsten Sitzung, wo die Arbeit steht. Es liegt an zwei Orten mit gleichem Inhalt: `docs/Uebergabe.md` im Repository (für Claude Code) und «Wandtafel Lernstudio – Übergabe» im claude.ai-Projekt «Learning Tool» (für Chats). Wer arbeitet, ersetzt es am Ende durch den neuen Stand.
 
 ## Arbeitsteilung (Entscheid Guy, 2.12.2026)
 
@@ -16,13 +16,29 @@ Stand: 5.12.2026, PR 152 (vertiefte Prüfung vom 5.12.2026 Nachmittag, Paket 1) 
 
 ## Stand
 
-- `main` nach PR 204 (achte unabhängige Prüfung, 7.12.2026). Veröffentlicht ist Version `1796646952-691c` (PR 204). PR 191 (README mit Bildern) ist reine Doku.
-- Tests: 2804 grün, 0 übersprungen (PR 204), Lint sauber, `src/app.js` 449 Zeilen (Grenze 450), `src/lesson-view.js` 460 (Grenze 480).
+- `main` nach PR 221 (8.12.2026), dazu PR NNN (neunte unabhängige Prüfung, 8.12.2026). Veröffentlicht sind PR 199 bis 220; PR 221 und PR NNN noch nicht. Reine Doku: PR 191, 206, 208, 211, 215, 218.
+- Seit PR 204 dazugekommen (Einzelheiten «Neuerungen 3»):
+  - PR 199/207 moderne Werkzeugleiste der Wandtafel, Symbole mittig (`src/map-toolbar.js`).
+  - PR 200–202, 212 Lektions-Steuerung als Player-Leiste (`src/player-bar.js`), bleibt auf der Tafel.
+  - PR 203 Erklärungsbereich als ruhige Lesespalte.
+  - PR 210 Hell, Dunkel, Schiefertafel und fleXunite im Aufbau der Kreidetafel.
+  - PR 213 Karteikarten im Stil der Player-Leiste (Reiter, Striche, N / G).
+  - PR 214 Einstellungen mit Abschnitten links und Suche (`src/settings-layout.js`).
+  - PR 216 fünf weitere Teile modern: Kopfzeile auf dem Handy (`src/topbar.js`, Reiter unten, Menü «…»), Kopf der Lektion mit Reitern, «Üben» als Kacheln (`src/practice-tiles.js`), Quellen als Zeilen, Karten unter der Wandtafel.
+  - PR 217 Übungsergebnisse in den Kacheln «Üben» (Stand je Übung, «Empfohlen»).
+  - PR 219 Karten unter der Wandtafel ohne Lücken (`src/card-columns.js`).
+  - PR 220 «Zeig mir, wo»: gesuchte Stelle blinkt deutlich.
+  - PR 221 Tipps-Karte über die ganze Breite.
+  - PR NNN neunte Prüfung: 63 Befunde (2 hoch), elf sichtbare Änderungen mit Guys Ja; Bericht `pruefungen/pruefung-2026-12-08-neunte.md` in den Projektdateien.
+- Tests: 2975 grün, 0 übersprungen (PR NNN), Lint sauber, `src/app.js` 436 Zeilen (Grenze 450), `src/lesson-view.js` 474 (Grenze 480), `src/map-view.js` 479 (Grenze 480).
 - Recherche-Task `trig_015bdWM4QxBAXc5r1M4ea2PY` (am 4.12.2026 von Guy ausserhalb des Projekts neu angelegt, ohne feste Sitzung; in der App unter `settings/main.queueTask` eingetragen): «Nur von Hand», Opus 5.5, Text von PR 204 (achte Prüfung: nicht gefundene Quellen «nicht geprüft», Adressen mit «?»/«#» nie als Suchanfrage, 7.12.2026; davor PR 196 Abruf ohne Rückfrage; davor PR 188 Propaganda-Schutz) mit Dauerfreigabe Guy (6.12.2026): jede Quelle, auch eine neue, darf ohne Rückfrage geprüft und abgerufen werden; die übrigen Regeln (pdf ohne Web, verify nur mit «terms», url nur öffentliche https-Adressen) gelten weiter. Der beim Projekt-Upgrade entstandene Projekt-Task `trig_011QbDnpoVS3zoEpTh9i7yUz` liess sich aus der App nicht starten («Sofort starten hat nicht geklappt») und wurde am 4.12.2026 von Guy gelöscht.
 - GitHub: nur noch Branch `main` (alte Branches am 2.12.2026 von Guy gelöscht); «Automatically delete head branches» ist an, Branches zusammengeführter PRs verschwinden von selbst. Sitzungen dürfen keine Branches löschen (Proxy-Sperre).
 
 ## Zu veröffentlichen
 
+- **PR NNN (neunte unabhängige Prüfung vom 8.12.2026: 63 Befunde, 2 hoch; 9 Nachbefunde, 8 behoben). Zu veröffentlichen.** Geänderte App-Dateien: `styles.css` und 36 unter `src/` (neu `src/days.js`). Task-Text unverändert, keine neuen Berechtigungen. Sichtbar neu: elf Punkte mit Guys Ja, siehe «Neuerungen 3», Abschnitt «Neunte unabhängige Prüfung».
+- **PR 221 (Tipps-Karte über die ganze Breite). Zusammengeführt am 8.12.2026, zu veröffentlichen** (zusammen mit PR NNN). Geänderte App-Datei: `styles.css`.
+- PR 199 bis 220: veröffentlicht (7.12.2026).
 - **PR 204 (achte unabhängige Prüfung vom 7.12.2026: 46 Befunde, keiner hoch, dazu «nullnull» in «Wo bin ich?»; 4 Nachbefunde). Am 7.12.2026 zusammengeführt und veröffentlicht (Version `1796646952-691c`); Task-Text geändert und am Task eingetragen.** Bericht: `pruefungen/pruefung-2026-12-07-achte.md` in den Projektdateien.
 - **PR 197 und PR 198 (Ansicht-Knöpfe rechts, Suche in der Liste). Am 7.12.2026 veröffentlicht (Version `1796639540-e2e4`).**
 - **PR 196 (Task-Text: Abruf ohne Rückfrage).** Keine App-Datei, Task am 7.12.2026 umgestellt.

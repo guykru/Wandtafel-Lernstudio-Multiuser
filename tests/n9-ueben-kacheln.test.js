@@ -42,17 +42,17 @@ test("A6: nach einer neuen Fassung (resetProgress) zeigen die Kacheln wieder «n
   await s.saveLesson(sampleLesson()); await s.markSeen("l1", 0);
   await s.changeExtras("l1", (x) => setTile(x, "mc", { hits: 5, total: 5 }, new Date(Date.now() - 86400000)));
   await s.changeExtras("l1", (x) => ({ ...x, notes: [{ id: "n1", step: 0, stepTitle: "T", question: "Q?", answer: "A", at: new Date().toISOString() }] }));
-  await s.resetProgress("l1", { since: Date.now() + 60000 }); // alles ältere gilt als zurückgesetzt …
+  await s.resetProgress("l1", { version: "v2" }); // der Fortschritt trägt keine Kennung der neuen Fassung: zurücksetzen
   assert.equal((await s.getExtras("l1")).tiles, undefined);
   assert.equal((await s.getExtras("l1")).notes.length, 1, "eigene Notizen bleiben");
 });
 
-test("A6: ein anderes Gerät hat nach dem letzten Abgleich weitergelernt: das Zurücksetzen entfällt, die Ergebnisse bleiben", async () => {
+test("A6: ein anderes Gerät hat schon an der neuen Fassung gelernt: das Zurücksetzen entfällt, die Ergebnisse bleiben", async () => {
   const db = fakeDb(), s = createStore(db, { storage: null });
   await s.saveLesson(sampleLesson()); await s.markSeen("l1", 0);
   await s.changeExtras("l1", (x) => setTile(x, "mc", { hits: 5, total: 5 }, new Date()));
   const other = createStore(db, { storage: null });
-  await other.markSeen("l1", 1); // anderes Fenster schreibt lastVisit
-  await s.resetProgress("l1", { since: Date.now() - 3600000 });
+  other.trackVersions(() => "v2"); await other.markSeen("l1", 1); // anderes Fenster lernt an der neuen Fassung
+  await s.resetProgress("l1", { version: "v2" });
   assert.ok((await s.getExtras("l1")).tiles?.mc, "Ergebnis blieb");
 });

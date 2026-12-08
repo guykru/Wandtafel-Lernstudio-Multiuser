@@ -356,7 +356,7 @@ export function termProblem(t) {
     .replace(new RegExp(`(?<=[\\p{L}\\d])(?: \\.|\\. )(?=(?:${HOST_END})(?:$|\\s))`, "gu"), "."); // «kunde .ch», «kunde. ch»: nur vor einer klein geschriebenen bekannten Endung («Microsoft .NET» bleibt)
   // Kennungen aus einem Verzeichnis oder Netz (Prüfung 9): GUID (Tenant-ID), SID, MAC-Adresse, IBAN, LDAP-Namen (DC=, CN=, OU=)
   if (/(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-f])/i.test(s) || /(?<![\p{L}\d])S-1-\d+(?:-\d+){2,}/u.test(s) || /(?<![0-9a-f])[0-9a-f]{2}(?:-[0-9a-f]{2}){5}(?![0-9a-f-])/i.test(s) || /(?<![0-9a-f.])[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}(?![0-9a-f.])/i.test(s)
-    || /(?<![A-Z\d])[A-Z]{2}\d{2}(?: ?[A-Z\d]{4}){3,7}(?: ?[A-Z\d]{1,3})?(?![A-Z\d])/.test(s) || /(?<![\p{L}\d])(?:DC|CN|OU)=\S/u.test(s)) return "Rechner- und Domänennamen gehen nicht ins Web.";
+    || /(?<![A-Z\d])[A-Z]{2}\d{2}(?: ?[A-Z\d]{4}){3,7}(?: ?[A-Z\d]{1,3})?(?![A-Z\d])/.test(s) || /(?<![\p{L}\d])(?:DC|CN|OU)=[\p{L}\d]/u.test(s) /* «Common Name (CN=)» ist eine Erklärung, kein Name (Nachprüfung 9) */) return "Rechner- und Domänennamen gehen nicht ins Web.";
   if (new RegExp(`(^|[\\s("'])[\\p{L}\\d-]+(\\.[\\p{L}\\d-]+)*\\.(${HOST_END})(?=$|[\\s/:),;!?"']|\\.(?:$|\\s))`, "iu").test(host)
     || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]*\p{Ll}[\p{Ll}\d-]*){2,}(?=$|[\s/.,;:)])/u.test(host) || hostLike(host)) return "Rechner- und Domänennamen gehen nicht ins Web.";
   if (/^[\d\s.,'’:/()+-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";
