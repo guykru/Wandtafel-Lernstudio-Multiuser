@@ -1,0 +1,12 @@
+# Wandtafel-Plattform – Regeln für Claude
+
+Guy und Albrecht arbeiten gemeinsam in diesem Repository. Für die Wandtafel-App unter `app/` gilt zusätzlich `app/CLAUDE.md`.
+
+## Zusammenarbeit (Entscheid Guy, 8.12.2026)
+
+Verbindlich ist `CONTRIBUTING.md`. Kurz:
+
+- **Bereich zuerst:** Jede Arbeit hat ein GitHub Issue mit Zuweisung (Vorlage «Arbeit an einem Bereich»), das den Bereich und die Dateien nennt. Vor der Arbeit offene Issues prüfen: Ist ein Bereich oder eine Datei dem anderen zugewiesen, dort nichts ändern und Guy bzw. Albrecht fragen. Fehlt ein Issue, es anlegen und der Person zuweisen, für die Claude arbeitet.
+- **Nie direkt auf `main` pushen.** Immer eigener Branch und Pull Request auf `main`, mit `Closes #N`.
+- **Gegenseitige Freigabe:** Ein PR wird erst zusammengeführt, wenn der andere ihn auf GitHub mit «Approve» freigegeben hat. PRs, die Claude für Guy erstellt, gibt Albrecht frei (und umgekehrt). Claude führt keinen PR ohne diese Freigabe zusammen, auch nicht auf Bitte im Chat; nach dem Erstellen den anderen als Reviewer eintragen.
+- **Tests:** Die GitHub Action «Tests» muss grün sein (Plattform `npm test`, App `cd app && npm test` und Lint).
