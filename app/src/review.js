@@ -1,0 +1,62 @@
+// Liegt der Termin der Karte nach heute? Dann zählt ein «Gewusst» nicht nochmals (Prüfung 12 im Selbsttest, Prüfung 14 überall:
+// sonst stiege eine Karte an einem Tag mehrere Fächer, z. B. aus einem zweiten Fenster mit altem Stand).
+export function notDueYet(state, now) {
+  const t = Date.parse(state?.due ?? "");
+  return Number.isFinite(t) && t >= new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+}
+
+// Wiederholen nach Abstand (Leitner-Fächer): gewusst → nächstes Fach mit längerem Abstand, nicht gewusst → zurück an den Anfang.
+export const INTERVALS = [1, 3, 7, 14, 30]; // Tage bis zur nächsten Wiederholung, pro Fach 1 bis 5
+
+// misses: wie oft die Karte nicht gewusst wurde (für die Liste «Schwierige Karten»); fehlt, solange es keinen Fehler gab.
+export function rate(state, known, now) {
+  const before = Number.isInteger(state?.misses) && state.misses > 0 ? Math.min(99, state.misses) : 0;
+  const misses = known ? before : Math.min(99, before + 1);
+  const more = misses ? { misses } : {};
+  if (!known) return { box: 0, due: now.toISOString(), ...more };
+  const box = Math.min(INTERVALS.length, (Number.isInteger(state?.box) ? Math.max(0, state.box) : 0) + 1);
+  // In Kalendertagen zur selben Uhrzeit (Prüfung 12): mit festen 24 Stunden verschöbe die Sommerzeitumstellung den Termin um einen Tag.
+  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + INTERVALS[box - 1], now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+  return { box, due: due.toISOString(), ...more };
+}
+
+// Schlüssel einer Karte: hängt am Text der Vorderseite, nicht an ihrer Position. So bleibt der Stand, wenn eine neue Fassung die Karten umstellt.
+// Text einer Kartenseite; eine Seite darf auch als blosser Text vorliegen (so wie es die Prüfung der Lektion annimmt).
+const textOf = (side) => (typeof side === "string" ? side : typeof side?.text === "string" ? side.text : "").trim();
+export function cardKey(card) {
+  const text = textOf(card?.front).toLowerCase().replace(/\s+/g, " ");
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return "c_" + h.toString(16).padStart(8, "0");
+}
+const usable = (c) => !!textOf(c?.front) && !!textOf(c?.back);
+const startOfTomorrow = (now) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+
+// Indizes der fälligen Karten: neue Karten und solche, deren Termin heute oder früher liegt (Zeit des Geräts).
+// Karten ohne Text zählen nie; von Karten mit gleicher Vorderseite zählt nur die erste (sie teilen sich einen Stand).
+export function dueCards(cards, states, now) {
+  const list = Array.isArray(cards) ? cards : [];
+  const end = startOfTomorrow(now), seen = new Set();
+  return list.map((_, i) => i).filter((i) => {
+    if (!usable(list[i])) return false;
+    const key = cardKey(list[i]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    const t = Date.parse(states?.[key]?.due ?? "");
+    return !Number.isFinite(t) || t < end;
+  });
+}
+
+// Fällige Karten pro Lektion, nur Lektionen mit Fälligem.
+export function dueSummary(lessons, progress, now) {
+  // Nur angefangene Lektionen: sonst wären am ersten Tag die Karten aller Lektionen fällig.
+  const started = (l) => !!progress?.[l.id]?.lastVisit || Object.keys(progress?.[l.id]?.cards ?? {}).length > 0;
+  return lessons.filter(started).map((l) => ({ id: l.id, title: String(l.title ?? ""), due: dueCards(l.cards, progress?.[l.id]?.cards, now).length })).filter((x) => x.due > 0);
+}
+
+// Der früheste künftige Termin einer Lektion (ISO) oder "".
+export function nextDue(cards, states, now) {
+  const end = startOfTomorrow(now);
+  const times = (Array.isArray(cards) ? cards : []).filter(usable).map((c) => Date.parse(states?.[cardKey(c)]?.due ?? "")).filter((t) => Number.isFinite(t) && t >= end);
+  return times.length ? new Date(Math.min(...times)).toISOString() : "";
+}

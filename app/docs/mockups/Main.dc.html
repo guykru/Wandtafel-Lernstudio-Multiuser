@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>A – Tafel folgt der Stimme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2D06B}a:hover{color:#fff}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #F2D06B;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:1200px;height:1000px;box-sizing:border-box;padding:40px 48px;background:#1B2620;color:#F2EFE6;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:20px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px">
+    <div>
+      <div style="font-family:Kalam,cursive;font-size:34px;color:#F2EFE6">A · Tafel folgt der Stimme</div>
+      <div style="font-size:15px;color:#C9D3CB;margin-top:6px">Kasten erscheint beim Wort · Wörter und Kästen tragen dieselbe Farbe · ohne Bewegung (passt zu «Ruhige Darstellung»)</div>
+    </div>
+    <div style="display:flex;gap:8px" role="group" aria-label="Vergleich">
+      <button onClick="{{showOld}}" aria-pressed="{{oldPressed}}" style="{{oldBtn}}">Heute</button>
+      <button onClick="{{showNew}}" aria-pressed="{{newPressed}}" style="{{newBtn}}">Neu</button>
+    </div>
+  </div>
+
+  <div style="position:relative;width:1104px;height:400px;background:#24352B;border:10px solid #5B4030;border-radius:6px;box-sizing:border-box">
+    <svg width="1084" height="380" style="position:absolute;left:0;top:0" aria-hidden="true">
+      <line x1="230" y1="190" x2="330" y2="190" stroke="#F2EFE6" stroke-width="3" opacity="{{a1}}"></line>
+      <line x1="540" y1="190" x2="660" y2="190" stroke="#F2EFE6" stroke-width="3" opacity="{{a2}}"></line>
+    </svg>
+    <sc-for list="{{els}}" as="el" hint-placeholder-count="4">
+      <button onMouseEnter="{{el.enter}}" onMouseLeave="{{el.leave}}" onFocus="{{el.enter}}" onBlur="{{el.leave}}" aria-label="{{el.aria}}" style="{{el.style}}">
+        <span style="font-weight:700;font-size:20px">{{el.label}}</span>
+        <span style="font-size:14px;opacity:.85">{{el.sub}}</span>
+      </button>
+    </sc-for>
+    <sc-if value="{{pointer}}" hint-placeholder-val="{{ false }}">
+      <div style="{{pointerStyle}}" aria-hidden="true">◀</div>
+    </sc-if>
+  </div>
+
+  <div style="display:flex;gap:16px;align-items:center">
+    <button onClick="{{play}}" style="padding:12px 22px;border-radius:8px;border:none;background:#F2D06B;color:#1B2620;font-weight:700;min-height:44px">{{playLabel}}</button>
+    <div style="font-size:14px;color:#C9D3CB">{{status}}</div>
+  </div>
+
+  <div style="background:#223028;border-radius:8px;padding:20px 24px;font-size:21px;line-height:1.7">
+    <sc-for list="{{sents}}" as="s" hint-placeholder-count="2">
+      <p style="{{s.style}}">
+        <sc-for list="{{s.words}}" as="w" hint-placeholder-count="10">
+          <span onMouseEnter="{{w.enter}}" onMouseLeave="{{w.leave}}" style="{{w.style}}">{{w.t}}</span>
+        </sc-for>
+      </p>
+    </sc-for>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;font-size:14px;color:#C9D3CB;line-height:1.5">
+    <div><b style="color:#F2EFE6">Heute:</b> Alle Kästen eines Satzes erscheinen am Satzanfang, der Zeiger springt einmal pro Satz. Im Text ist der ganze Satz hervorgehoben.</div>
+    <div><b style="color:#F2EFE6">Neu:</b> Ein Kasten erscheint, wenn die Stimme sein Wort sagt; der Zeiger zeigt dorthin. Das gesprochene Wort ist fett. Wort und Kasten haben dieselbe Farbe – fahre über ein Wort oder einen Kasten, das Gegenstück leuchtet.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"speed":{"editor":"range","default":320,"min":150,"max":600,"step":10,"unit":"ms","section":"Wiedergabe"},"$preview":{"width":1200,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { i: -1, mode: 'new', hover: null, playing: false }; }
+  componentWillUnmount(){ clearInterval(this.timer); }
+  data(){
+    const S = [
+      ['Bei','der','Anmeldung','startet','der',['Citrix-VDA','vda'],'die','Sitzung','des',['Benutzers.','user']],
+      ['Der','VDA','holt','das','Profil','aus','dem',['Profil-Container','pc'],'auf','der',['Dateifreigabe.','share']]
+    ];
+    const words = []; S.forEach((s, si) => s.forEach((w) => words.push(Array.isArray(w) ? { t: w[0], link: w[1], s: si } : { t: w, link: null, s: si })));
+    return words;
+  }
+  renderVals(){
+    const W = this.data(); const { i, mode, hover, playing } = this.state; const neu = mode === 'new';
+    const tint = { user: '#D9C7F2', vda: '#8EC1F0', pc: '#F0B46E', share: '#7FD1BE' };
+    const curS = i < 0 ? -1 : W[i].s;
+    const shown = new Set(); let focus = null;
+    W.forEach((w, k) => { if (!w.link) return; const on = neu ? k <= i : (curS >= 0 && w.s <= curS); if (on) { shown.add(w.link); if (neu ? k <= i : w.s === curS) focus = w.link; } });
+    const E = [
+      { id: 'user', label: 'Benutzer', sub: 'meldet sich an', x: 30, y: 140, w: 200, h: 100 },
+      { id: 'vda', label: 'Citrix-VDA', sub: 'Sitzung', x: 330, y: 140, w: 210, h: 100 },
+      { id: 'share', label: 'Dateifreigabe', sub: '', x: 660, y: 30, w: 390, h: 320, group: true },
+      { id: 'pc', label: 'Profil-Container', sub: 'VHDX', x: 730, y: 140, w: 250, h: 100 }
+    ];
+    const els = E.map((e) => {
+      const vis = shown.has(e.id); const lit = hover === e.id || (neu && focus === e.id);
+      const col = neu ? tint[e.id] : '#F2EFE6';
+      const st = `position:absolute;left:${e.x}px;top:${e.y}px;width:${e.w}px;height:${e.h}px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:${e.group ? 'flex-start' : 'center'};gap:4px;padding:${e.group ? '14px' : '0'};background:${e.group ? 'transparent' : 'rgba(255,255,255,.04)'};color:${col};border:${e.group ? '2px dashed' : '3px solid'} ${col};border-radius:10px;visibility:${vis ? 'visible' : 'hidden'};box-shadow:${lit ? '0 0 0 4px #F2D06B' : 'none'}`;
+      return { ...e, style: st, aria: e.label, enter: () => this.setState({ hover: e.id }), leave: () => this.setState({ hover: null }) };
+    });
+    const fe = E.find((e) => e.id === focus);
+    const sents = [0, 1].map((si) => ({
+      style: `margin:0 0 6px;padding:4px 8px;border-radius:6px;background:${!neu && curS === si ? 'rgba(242,208,107,.16)' : 'transparent'}`,
+      words: W.map((w, k) => ({ w, k })).filter((x) => x.w.s === si).map(({ w, k }) => {
+        const linked = neu && w.link; const cur = neu && k === i; const lit = hover && w.link === hover;
+        return { t: w.t + ' ', style: `font-weight:${cur ? 700 : 400};color:${linked ? tint[w.link] : '#F2EFE6'};text-decoration:${linked ? 'underline' : 'none'};text-underline-offset:5px;text-decoration-thickness:2px;background:${lit ? 'rgba(242,208,107,.25)' : 'transparent'};border-radius:4px;cursor:${w.link ? 'default' : 'auto'}`,
+          enter: () => w.link && this.setState({ hover: w.link }), leave: () => this.setState({ hover: null }) };
+      })
+    }));
+    const play = () => {
+      clearInterval(this.timer);
+      if (playing) { this.setState({ playing: false }); return; }
+      this.setState({ i: -1, playing: true });
+      this.timer = setInterval(() => {
+        const n = this.state.i + 1;
+        if (n >= W.length) { clearInterval(this.timer); this.setState({ playing: false }); return; }
+        this.setState({ i: n });
+      }, this.props.speed ?? 320);
+    };
+    const btn = (on) => `padding:10px 18px;min-height:44px;border-radius:8px;border:2px solid #F2D06B;background:${on ? '#F2D06B' : 'transparent'};color:${on ? '#1B2620' : '#F2D06B'};font-weight:700`;
+    return {
+      els, sents, play,
+      playLabel: playing ? 'Anhalten' : (i >= W.length - 1 ? 'Nochmals abspielen' : 'Abspielen'),
+      status: i < 0 ? 'Abspielen zeigt, wie Stimme, Text und Tafel zusammenlaufen.' : `Stimme bei: «${W[i].t.replace('.', '')}»`,
+      pointer: !!fe, pointerStyle: fe ? `position:absolute;left:${fe.x + fe.w + 8}px;top:${fe.y + fe.h / 2 - 18}px;font-size:30px;color:#F2D06B` : '',
+      a1: shown.has('vda') && shown.has('user') ? 1 : 0, a2: shown.has('pc') ? 1 : 0,
+      showOld: () => this.setState({ mode: 'old' }), showNew: () => this.setState({ mode: 'new' }),
+      oldPressed: neu ? 'false' : 'true', newPressed: neu ? 'true' : 'false', oldBtn: btn(!neu), newBtn: btn(neu)
+    };
+  }
+}
+</script>
+</body>
+</html>

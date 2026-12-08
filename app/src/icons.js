@@ -1,0 +1,26 @@
+// Piktogramme im Kreidestil, gezeichnet in einem 24x24-Feld. Nur Linien, keine Füllung.
+// Form: ["path", d] | ["circle", cx, cy, r] | ["rect", x, y, w, h, rx]
+export const ICONS = {
+  user: [["circle", 12, 8, 4], ["path", "M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"]],
+  users: [["circle", 9, 8, 3.5], ["path", "M2 20c0-3.8 3.1-6 7-6s7 2.2 7 6"], ["circle", 17, 9, 2.8], ["path", "M17.5 14c2.8.3 4.5 2.2 4.5 5"]],
+  server: [["rect", 3, 3, 18, 7, 2], ["rect", 3, 14, 18, 7, 2], ["circle", 7, 6.5, 0.6], ["circle", 7, 17.5, 0.6], ["path", "M11 6.5h6M11 17.5h6"]],
+  cloud: [["path", "M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z"]],
+  database: [["path", "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"], ["path", "M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"], ["path", "M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"]],
+  disk: [["rect", 3, 5, 18, 14, 2], ["circle", 12, 12, 3.5], ["circle", 17.5, 16.5, 0.6]],
+  lock: [["rect", 5, 11, 14, 10, 2], ["path", "M8 11V8a4 4 0 0 1 8 0v3"]],
+  key: [["circle", 8, 15, 4], ["path", "M11 12l9-9M17 6l3 3M14 9l2 2"]],
+  shield: [["path", "M12 3l8 3v6c0 4.5-3.2 7.9-8 9-4.8-1.1-8-4.5-8-9V6z"]],
+  network: [["circle", 12, 5, 2.5], ["circle", 5, 19, 2.5], ["circle", 19, 19, 2.5], ["path", "M12 7.5v5M12 12.5L6.5 17M12 12.5l5.5 4.5"]],
+  clock: [["circle", 12, 12, 9], ["path", "M12 7v5l3.5 2"]],
+  desktop: [["rect", 3, 4, 18, 12, 2], ["path", "M9 20h6M12 16v4"]],
+  laptop: [["rect", 5, 5, 14, 10, 1.5], ["path", "M2 19h20"]],
+  mobile: [["rect", 7, 2, 10, 20, 2], ["circle", 12, 18.5, 0.6]],
+  folder: [["path", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"]],
+  file: [["path", "M6 3h8l4 4v14H6z"], ["path", "M14 3v4h4"]],
+  globe: [["circle", 12, 12, 9], ["path", "M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"]],
+  gear: [["circle", 12, 12, 3], ["path", "M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"]],
+  mail: [["rect", 3, 5, 18, 14, 2], ["path", "M3 7l9 6 9-6"]],
+  app: [["rect", 3, 4, 18, 16, 2], ["path", "M3 9h18"], ["circle", 6, 6.5, 0.5]],
+  warning: [["path", "M12 3l10 18H2z"], ["path", "M12 10v5"], ["circle", 12, 18, 0.5]],
+  check: [["circle", 12, 12, 9], ["path", "M8 12.5l3 3 5-6"]],
+};

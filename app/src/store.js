@@ -1,0 +1,901 @@
+// DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
+import { readAnswers } from "./profile-quiz.js";
+import { effectiveStatus } from "./queue.js";
+import { cleanRoutes } from "./route.js";
+import { rate, notDueYet } from "./review.js";
+import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource } from "./schema.js";
+import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
+import { cleanOutdated, cleanTerms } from "./verify.js";
+import { LENGTHS } from "./generate.js";
+import { canSkipRewrite } from "./renew-policy.js";
+import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock } from "./source-trust.js";
+const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
+
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [] };
+// Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
+const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
+  purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long", "story"], newLessons: ["quick", "thorough"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
+const QUEUE_ALLOWED = { length: LENGTHS, language: ["de", "en"], mode: ["clear", "normal"] };
+// Aufträge, deren Ergebnis im Warteschlangen-Eintrag liegt und die App an die Lektion legt (Teil-Aktualisierung, Prüfung einer eigenen Unterlage)
+const CHECKS = ["check", "verify"];
+// Ergebnis im Auftrag, das noch in die Lektion muss: Prüfaufträge und ein refresh, der nach der Änderungsprüfung «unverändert» endete (4.12.2026).
+// "unchanged": false (oder ein Feld "changed") ist nur der Grund für «geändert» (die Lektion ist schon neu geschrieben); ein anderes, unbrauchbares Ergebnis endet in applyChecks als Fehler.
+const isReason = (r) => r.unchanged !== true && (r.unchanged === false || r.unchanged === "false" || "changed" in r); // Grund für «geändert» (Prüfer, Befund 7)
+const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.type === "refresh" && !!q.result && typeof q.result === "object" && !Array.isArray(q.result) && !isReason(q.result)));
+const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100 };
+// Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
+const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
+const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
+export const TEXT_PART = 20000;
+// Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
+// Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
+const normUrl = (u) => { try { const x = new URL(String(u)); x.hash = ""; if (x.pathname.length > 1) x.pathname = x.pathname.replace(/\/+$/, ""); return x.href.replace(/\/$/, ""); } catch { return String(u ?? ""); } };
+
+// Einstellungen aus der Datenbank gelten nie ungeprüft (Sicherheitsprüfung 12.2026): dorthin könnte auch ein fehlgeleiteter Task schreiben.
+// Falscher Typ oder unbekannter Wert: der Standard; Freitexte gekürzt; Quellenlisten nur gültige Hostnamen. Unbekannte Felder bleiben, wie sie sind.
+export function cleanSettings(doc) {
+  const raw = doc && typeof doc === "object" && !Array.isArray(doc) ? doc : {}, out = { ...DEFAULT_SETTINGS, ...raw };
+  for (const key of Object.keys(DEFAULT_SETTINGS)) {
+    const v = out[key], d = DEFAULT_SETTINGS[key];
+    if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : Array.isArray(d) ? Array.isArray(v) : typeof v === typeof d)) { out[key] = Array.isArray(d) ? [] : d; continue; }
+    if (ALLOWED[key] && !ALLOWED[key].includes(v)) out[key] = d;
+    else if (key === "rate" && !(v >= 0.5 && v <= 2)) out[key] = d;
+    else if (key === "keepLang") out[key] = v.filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)).slice(-500);
+    else if (key === "trustHosts" || key === "blockHosts") out[key] = parseHosts(v).join("\n");
+    else if (key === "profileQuiz") out[key] = v.length <= 20000 ? v : "";
+    else if (typeof v === "string") out[key] = v.slice(0, LIMIT[key] ?? 4000);
+  }
+  return out;
+}
+
+export function profileOf(settings) {
+  const line = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 500); // gekürzt auch beim Lesen (Sicherheitsprüfung 12.2026) // einzeilig: kein Zeilenumbruch aus den Feldern gelangt in einen Aufruf (Prüfung 6)
+  const known = settings?.profileOn ? line(settings.profile) : "";
+  const likes = line(settings?.interests);
+  return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
+}
+const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
+const clone = (v) => JSON.parse(JSON.stringify(v));
+// Liest eine Prüfung eine schon bekannte Quelle, kommen ihre Belege dazu (validateLesson prüft und sortiert danach).
+const addSupports = (to, more) => { if (Array.isArray(more) && more.length) to.supports = [...(Array.isArray(to.supports) ? to.supports : []), ...more.slice(0, 40)]; };
+const newId = () => globalThis.crypto.randomUUID();
+
+// Zustand der Karteikarten: { "c_<Schlüssel aus dem Kartentext>": { box, due } }, nur brauchbare Einträge.
+const cleanCards = (raw) => {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw)) {
+    if (!/^c_[0-9a-f]{8}$/.test(k) || !v || typeof v !== "object") continue; // Schlüssel aus dem Kartentext (siehe review.js)
+    if (!Number.isInteger(v.box) || v.box < 0 || v.box > 5 || !Number.isFinite(Date.parse(v.due))) continue;
+    out[k] = { box: v.box, due: new Date(v.due).toISOString(), ...(Number.isInteger(v.misses) && v.misses > 0 ? { misses: Math.min(99, v.misses) } : {}) };
+  }
+  return out;
+};
+// Was beim Schreiben der gesehenen Schritte erhalten bleibt
+const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(cards).length ? { cards } : {}; };
+
+// later: für die verzögerte zweite Prüfung der Extras (Tests können sie ersetzen)
+// Felder, die nur eine Prüfung der App setzt (applyChecks, verify): eine Lektion aus Website oder PDF bringt sie nicht selbst mit.
+// research/refresh (Prüfung 5.12. Abend, M6): die Art ist "research"; nur die Abzeichen einer eigenen Unterlage fallen weg, Stand und Belege bleiben.
+const TIDY = { pdf: "document", url: "website", research: "research", refresh: "research" }; // Art der Lektion je Auftrag
+function unbadged(l, kind) {
+  const fix = {};
+  if (l.sourceType !== kind) fix.sourceType = kind;
+  if (kind === "research") {
+    if (l.verifiedAt) fix.verifiedAt = "";
+    if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
+    if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
+    return Object.keys(fix).length ? fix : null;
+  }
+  for (const k of ["checkedAt", "verifiedAt", "confirmedAt"]) if (l[k]) fix[k] = "";
+  if (Array.isArray(l.outdated) && l.outdated.length) fix.outdated = [];
+  if (Array.isArray(l.verifyTerms) && l.verifyTerms.length) fix.verifyTerms = [];
+  if (l.changedReason != null) fix.changedReason = null; // auch Grund einer Neufassung und Prüf-Merkmale der Quellen (Prüfung 5.12. Abend)
+  if (l.status === "researched") fix.status = "quick";
+  const badge = (x) => x && typeof x === "object" && ("supports" in x || "check" in x || "kind" in x);
+  if (Array.isArray(l.sources) && l.sources.some(badge)) fix.sources = l.sources.map((x) => { if (!badge(x)) return x; const { supports: _, check: __, kind: ___, ...rest } = x; return rest; });
+  return Object.keys(fix).length ? fix : null;
+}
+// storage: Merkliste der bestätigten Quellenlisten je Gerät (localStorage des Fensters; in Tests ohne Fenster keine)
+const deviceStorage = () => { try { return globalThis.window?.localStorage ?? null; } catch { return null; } };
+export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); }, storage = deviceStorage() } = {}) {
+  setListStorage(storage);
+  // Die Wandtafel fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
+  // jeder eigene Schreibvorgang in eine Sammlung macht deren Liste sofort wieder frisch.
+  const memo = new Map();
+  const TTL = 2000;
+  const remembered = (name, read) => {
+    const hit = memo.get(name), t = now().getTime();
+    if (hit && t - hit.at >= 0 && t - hit.at < TTL) return hit.value;
+    const value = read();
+    memo.set(name, { at: t, value });
+    value.catch(() => { if (memo.get(name)?.value === value) memo.delete(name); });
+    return value;
+  };
+  const forget = (path) => memo.delete(String(path).split("/")[0]);
+  const db = rawDb && {
+    doc(path) {
+      const d = rawDb.doc(path);
+      // Vor und nach dem Schreiben vergessen: wer während des Schreibens liest, soll danach keinen alten Stand behalten.
+      const fresh = (p) => { forget(path); return Promise.resolve(p).finally(() => forget(path)); };
+      return { get: () => d.get(), set: (v) => fresh(d.set(v)), update: (v) => fresh(d.update(v)), delete: () => fresh(d.delete()),
+        ...(typeof d.acquire === "function" ? { acquire: (o) => d.acquire(o) } : {}) }; // kurze Sperre, falls die db sie kennt
+    },
+    collection: (name) => rawDb.collection(name),
+  };
+  const turns = new Map();
+  const wished = new Map(); let wishNo = 0; // zuletzt gewünschte Werte der Einstellungen in diesem Fenster (patchSettings)
+  const inTurn = (key, fn) => {
+    const run = (turns.get(key) ?? Promise.resolve()).then(fn, fn);
+    const tail = run.catch(() => {});
+    turns.set(key, tail);
+    tail.then(() => { if (turns.get(key) === tail) turns.delete(key); });
+    return run;
+  };
+  const ready = !!db;
+  const changes = new Map(); // Lektion -> Nummer der jüngsten eigenen Änderung der Extras (für die verzögerte Prüfung)
+  const pending = new Map(); // normalisierter Titel -> Promise<{id, created}>
+
+  async function all(name) {
+    if (!ready) return [];
+    const snap = await db.collection(name).get();
+    return snap.docs.map((d) => ({ ...clone(d.data()), id: d.id }));
+  }
+  async function one(path) {
+    if (!ready) return null;
+    const snap = await db.doc(path).get();
+    return snap.exists ? clone(snap.data()) : null;
+  }
+  function watch(name, cb, onError = () => {}) {
+    if (!ready) return () => {};
+    // Wirft schon das Anmelden, gilt das wie ein Fehler des Abgleichs – die App läuft mit dem geladenen Stand weiter.
+    // Je Dokument bleibt der Roh-Text: ist er gleich geblieben, bekommt der Aufrufer dasselbe Objekt wie beim letzten Mal (Prüfung 5, L1).
+    // Der Abgleich rechnet dann nur für geänderte Lektionen neu. Diese Objekte dürfen nicht verändert werden (in den Tests sind sie eingefroren).
+    let kept = new Map(), waiting = null;
+    const deliver = (snap) => {
+      const next = new Map();
+      const list = snap.docs.map((d) => { const raw = JSON.stringify(d.data()), hit = kept.get(d.id), v = hit && hit.raw === raw ? hit.v : sealed({ ...JSON.parse(raw), id: d.id }); next.set(d.id, { raw, v }); return v; });
+      kept = next; cb(list);
+    };
+    // Angehalten (pauseWatch, beim Einlesen und Sammel-Löschen): nur der letzte Stand wird gemerkt und danach einmal zugestellt.
+    const w = { flush() { if (!waiting) return; const snap = waiting; waiting = null; deliver(snap); } };
+    try {
+      const off = db.collection(name).onSnapshot((snap) => { if (held > 0) waiting = snap; else deliver(snap); }, onError);
+      watchers.add(w);
+      return () => { watchers.delete(w); waiting = null; return typeof off === "function" ? off() : undefined; };
+    } catch (e) { onError(e); return () => {}; }
+  }
+  const watchers = new Set(); let held = 0;
+  const FREEZE = !!globalThis.process?.env?.WANDTAFEL_FREEZE; // nur für Tests: wer ein Objekt aus dem Abgleich verändert, bekommt einen Fehler
+  const sealed = (v) => { if (FREEZE && v && typeof v === "object" && !Object.isFrozen(v)) { Object.freeze(v); for (const x of Object.values(v)) sealed(x); } return v; };
+  const pauseWatch = () => { held++; };
+  const resumeWatch = () => { if (held > 0 && --held === 0) for (const w of [...watchers]) { try { w.flush(); } catch { /* der nächste Snapshot bringt den Stand wieder */ } } };
+  // In Gruppen gleichzeitig schreiben (Einlesen, Prüfung 5, L3). Eine angefangene Gruppe läuft zu Ende; danach geht der erste Fehler an den Aufrufer.
+  const grouped = async (items, fn, size = 8) => {
+    for (let i = 0; i < items.length; i += size) { const bad = (await Promise.allSettled(items.slice(i, i + size).map((x) => fn(x)))).find((r) => r.status === "rejected"); if (bad) throw bad.reason; }
+  };
+
+  async function saveLesson(lesson) {
+    if (!ready) NO_DB();
+    const id = lesson.id || newId();
+    await db.doc(`lessons/${id}`).set(clone({ ...lesson, id, titleKey: normalizeTitle(lesson.title) }));
+    return id;
+  }
+  // known: die Lektionen, die die App schon im Speicher hat (state.lessons aus dem Abgleich, auch zum Löschen vorgemerkte); dann wird nicht alles neu gelesen.
+  async function findByTitle(title, known = null) {
+    const key = normalizeTitle(title);
+    if (!key) return null;
+    const match = (list) => list.find((l) => normalizeTitle(l.title) === key) ?? list.find((l) => normalizeTitle(l.topic) === key);
+    // Zuerst die Liste aus dem Speicher (schnell); ohne Treffer doch die Datenbank: eine eben entstandene Lektion oder ein fehlgeschlagenes Laden darf kein Duplikat erzeugen.
+    const fast = Array.isArray(known) ? match(known) : null;
+    if (fast) return fast.id;
+    const lessons = await all("lessons");
+    const hit = match(lessons);
+    if (hit) return hit.id;
+    // Eine Lektion kann nach der Recherche anders heissen: die Kante merkt sich den Begriff.
+    const ids = new Set(lessons.map((l) => l.id));
+    const edge = (await all("edges")).find((e) => normalizeTitle(e.term) === key && ids.has(e.to));
+    return edge ? edge.to : null;
+  }
+  // Fortschritt: nur die eigenen Felder schreiben (update), damit ein anderes Fenster, das gleichzeitig andere Felder ändert
+  // (gesehene Schritte hier, Kartenstand dort), nichts verliert. update der echten db verlangt das Dokument (sonst invalid_argument)
+  // und führt verschachtelte Objekte rekursiv zusammen; Arrays (seen) werden ersetzt.
+  // Lesen und Schreiben laufen deshalb unter der kurzen Sperre der db (acquire): sonst ersetzt ein Fenster die Liste «seen»,
+  // die ein anderes eben um einen Schritt ergänzt hat (Prüfung 7). Die db kennt keine Freigabe: die Sperre läuft nach ttlMs ab,
+  // dasselbe Fenster verlängert sie sofort, ein anderes wartet so lange.
+  const holder = newId(); // Halter der kurzen Sperre (acquire), je Fenster
+  const gone = (e) => ["invalid_argument", "not_found"].includes(e?.code);
+  // refresh «geändert» (Punkt 1): der Grund aus dem Eintrag kommt als changedReason an die neu geschriebene Lektion – nur einmal, nur bereinigt.
+  const keepReason = async (q) => {
+    const r = q?.result;
+    if (q?.type !== "refresh" || q.status !== "done" || !r || typeof r !== "object" || Array.isArray(r) || !isReason(r) || typeof q.lessonId !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId)) return;
+    const l = await one(`lessons/${q.lessonId}`), t = now(), two = (n) => String(n).padStart(2, "0");
+    const c = l ? reasonOf(r, l, `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`) : null;
+    if (c && JSON.stringify(l.changedReason ?? null) !== JSON.stringify(c)) { try { await db.doc(`lessons/${q.lessonId}`).update(clone({ changedReason: c })); } catch (e) { if (!gone(e)) throw e; } }
+    await db.doc(`queue/${q.id}`).delete().catch(() => {}); // nur einmal: sonst hinge er an einer späteren Fassung oder wechselte mit einem zweiten Grund ab (Prüfer, Befund 3)
+  };
+  // Website und PDF: sobald der Auftrag erledigt ist (einmal, Marke tidied), Art festhalten und Prüf-Abzeichen entfernen, die die Lektion
+  // selbst mitbringt – eingeschleuster Text könnte sie setzen. Spätere echte Prüfungen bleiben so unberührt (Prüfung 5.12. Nachmittag, Mittel 2, Prüfer).
+  const tidyTask = async (q) => {
+    const kind = TIDY[q?.type];
+    if (!kind || q.status !== "done" || q.tidied || hasResult(q) || typeof q.id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(q.id)) return false; // refresh «unverändert» schreibt keine Lektion
+    const lid = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : q.id; // research/refresh: id der Lektion (sonst die des Auftrags)
+    const l = /^[A-Za-z0-9_-]{1,80}$/.test(lid) ? await one(`lessons/${lid}`).catch(() => undefined) : null;
+    if (l === undefined) return false; // Lesen gescheitert: wie beim Schreibfehler später nochmals (Prüfung 6.12.2026)
+    let ok = true; // gescheitertes Schreiben: nicht als aufgeräumt markieren, der nächste Abgleich versucht es nochmals (Prüfung 5.12. Abend)
+    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${lid}`).update(clone(fix)).catch(() => { ok = false; }); }
+    if (!ok) return false;
+    await db.doc(`queue/${q.id}`).update({ tidied: true }).catch(() => {});
+    return true;
+  };
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); }); // kurz und begrenzt (nicht unref: sonst endete ein Warten unter Node nie)
+  // Sperre mit Zeitlimit (Nachprüfung 7): hängt acquire, geht es nach rund 2,5 s ohne Sperre weiter, statt alle Schreibvorgänge der Lektion aufzuhalten;
+  // danach wird acquire 30 s lang nicht mehr gefragt (sonst wartete jedes weitere Schreiben wieder so lange).
+  const TTL_LOCK = 1000, SURE = 0.7 * TTL_LOCK;
+  let lockHungAt = -Infinity;
+  let taskUnsaved = false; // switchTask: das letzte Speichern der Wahl ist hier gescheitert
+  const timed = (p, ms = 2500) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej({ code: "timeout" }), ms); })]).finally(() => clearTimeout(t)); };
+  const askLock = (ref) => timed(Promise.resolve().then(() => ref.acquire({ holder, ttlMs: TTL_LOCK })));
+  // fn(lease): lease.valid() sagt, ob die Sperre jetzt sicher noch gilt. Solange fn läuft, wird sie alle 300 ms verlängert;
+  // eine Verlängerung, die nicht klappt, zählt nicht. So läuft sie nicht mitten in einem langsamen Schreiben ab.
+  async function locked(ref, fn) {
+    if (typeof ref.acquire === "function") {
+      for (let i = 0; i < 40; i++) {
+        let lease = null;
+        if (Date.now() - lockHungAt < 30000) break;
+        try { lease = await askLock(ref); } catch (e) { if (e?.code === "timeout") lockHungAt = Date.now(); break; } // Fehler oder Zeitlimit: ohne Sperre weiter wie unten
+        if (lease?.acquired) {
+          let since = Date.now(), lost = false;
+          const beat = globalThis.setInterval(() => { askLock(ref).then((r) => { if (r?.acquired && !lost) since = Date.now(); else lost = true; }, () => { lost = true; }); }, 300);
+          beat.unref?.();
+          try { return await fn({ held: true, valid: () => !lost && Date.now() - since < SURE }); } finally { globalThis.clearInterval(beat); }
+        }
+        await pause(40 + Math.random() * 80);
+      }
+    }
+    return fn({ held: false, valid: () => false }); // ohne Sperre: Schreiben mit Nachlesen und Nachtragen (nur bestmöglich, siehe Doku)
+  }
+  const readDoc = async (ref) => { const s = await ref.get(); return s.exists ? s.data() : null; };
+  // make: die Felder oder eine Funktion, die sie aus dem frisch gelesenen Stand bildet (null: nichts zu schreiben).
+  // add: ein Schritt, der danach in «seen» stehen muss (markSeen); nach dem Schreiben wird nachgelesen und die Vereinigung nachgetragen.
+  async function writeProgress(lessonId, make, { add } = {}) {
+    const ref = db.doc(`progress/${lessonId}`);
+    return locked(ref, async (lease) => {
+      let cur = await readDoc(ref);
+      // Gilt die Sperre nicht mehr sicher (Lesen dauerte zu lange, Verlängerung abgelehnt): unmittelbar vor dem Schreiben frisch lesen, Weg ohne Sperre
+      const safe = lease.valid();
+      if (lease.held && !safe) cur = await readDoc(ref);
+      const fields = typeof make === "function" ? make(cur) : make;
+      if (!fields) return;
+      const data = clone({ lessonId, ...fields });
+      if (cur) { try { await ref.update(data); } catch (e) { if (!gone(e) || (await readDoc(ref))) throw e; await ref.set(data); } } // inzwischen gelöscht: neu anlegen
+      else await ref.set(data); // Anlegen: ohne Ersatzwerte, nur die eigenen Felder
+      if (safe && lease.valid() && add === undefined) return;
+      // Nachlesen und fehlende eigene Felder nachtragen (ein gleichzeitiges Schreiben eines anderen Fensters hat sie vielleicht ersetzt);
+      // mit sicherer Sperre nur den eigenen Schritt in «seen»
+      const after = await readDoc(ref);
+      if (!after) { await ref.set(data); return; }
+      const sure = safe && lease.valid();
+      const missing = {};
+      for (const [k, v] of Object.entries(data)) {
+        if (k === "seen" && add !== undefined) { const has = Array.isArray(after.seen) ? after.seen : []; if (!has.includes(add)) missing.seen = [...new Set([...has, ...v])].sort((a, b) => a - b); }
+        else if (!sure && JSON.stringify(after[k]) !== JSON.stringify(k === "cards" && after[k] ? { ...after[k], ...v } : v)) missing[k] = v;
+      }
+      if (Object.keys(missing).length) await ref.update(missing);
+    });
+  }
+  const writeExtras = (lessonId, x) => (isEmpty(x) ? db.doc(`extras/${lessonId}`).delete() : db.doc(`extras/${lessonId}`).set({ lessonId, ...x }));
+  // Weicht der gespeicherte Stand von «mine» ab, die Änderung einmal auf ihn anwenden. Ist sie schon enthalten (duplicate_card), bleibt er.
+  // loud: andere Fehler gehen an den Aufrufer (seine Änderung ist dann nicht gespeichert); in der verzögerten Prüfung gibt es keinen Aufrufer mehr.
+  async function reconcileExtras(lessonId, change, mine, loud) {
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const after = cleanExtras(await one(`extras/${lessonId}`));
+    if (same(after, mine)) return mine;
+    let again;
+    try { again = cleanExtras(change(after)); } catch (e) { if (e?.code === "duplicate_card" || !loud) return after; throw e; }
+    if (!same(again, after)) await writeExtras(lessonId, again);
+    return again;
+  }
+  async function addEdge(from, to, term) {
+    if (!from || from === to) return;
+    const ref = db.doc(`edges/${from}_${to}`);
+    if (!(await ref.get()).exists) await ref.set({ from, to, term });
+  }
+
+  return {
+    ready,
+    listLessons: () => all("lessons"),
+    async getLesson(id) { const l = await one(`lessons/${id}`); return l ? { ...l, id } : null; },
+    saveLesson,
+    findByTitle,
+    async linkTerm(fromId, term, createLesson, known = null) {
+      if (!ready) NO_DB();
+      const key = normalizeTitle(term);
+      let p = pending.get(key);
+      if (!p) {
+        p = (async () => {
+          const existing = await findByTitle(term, known);
+          if (existing) return { id: existing, created: false };
+          const lesson = await createLesson();
+          return { id: await saveLesson(lesson), created: true };
+        })();
+        pending.set(key, p);
+        p.then(() => pending.delete(key), () => pending.delete(key));
+      }
+      const result = await p;
+      await addEdge(fromId, result.id, String(term).trim());
+      return result;
+    },
+    // Löscht die Lektion mit allem, was nur zu ihr gehört. Andere Lektionen bleiben unberührt.
+    // Zuerst die Lektion selbst (Prüfung 16): scheitert das, ist nichts weg – vorher waren Notizen, eigene Karten und Fortschritt schon gelöscht.
+    // Das Aufräumen danach ist bestmöglich; was liegen bleibt, gehört zu keiner Lektion mehr und wird übergangen.
+    // known: [Kanten, Warteschlange] aus deleteContext() – das Sammel-Löschen liest beides einmal statt je Lektion (Prüfung 5, L2); was gelöscht ist, fällt aus known.
+    async deleteLesson(id, known = null) {
+      if (!ready) NO_DB();
+      const [edges, queue] = Array.isArray(known) ? known : await Promise.all([all("edges"), all("queue")]);
+      // Aufträge der Lektion: mit lessonId, oder (Website, PDF, neues Thema) mit der Kennung der Lektion selbst (Prüfung 5, F2)
+      const own = (q) => (typeof q.lessonId === "string" && q.lessonId ? q.lessonId : q.id) === id, touches = (e) => e.from === id || e.to === id;
+      const jobs = queue.filter(own);
+      // Wartende Aufträge vorher (Nachprüfung 16): sonst verbrauchte der Task für eine gelöschte Lektion einen ganzen Lauf. Scheitert das, ist nichts gelöscht.
+      for (const q of jobs) await db.doc(`queue/${q.id}`).delete();
+      if (Array.isArray(known)) known[1] = queue.filter((q) => !own(q));
+      await db.doc(`lessons/${id}`).delete();
+      if (Array.isArray(known)) known[0] = edges.filter((e) => !touches(e)); // jede Verbindung nur einmal löschen, auch wenn beide Enden gehen
+      const tidy = async (path) => { try { await db.doc(path).delete(); } catch { /* bleibt liegen, gehört zu keiner Lektion */ } };
+      // Aufräumen gleichzeitig (Prüfung 5, L2). Text der Aufträge begrenzt wie in removeQueue.
+      await Promise.all([...jobs.flatMap((q) => Array.from({ length: Number.isInteger(q.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0 }, (_, i) => tidy(`queueText/${q.id}_${i}`))),
+        ...edges.filter(touches).map((e) => tidy(`edges/${e.id}`)), tidy(`map/${id}`), tidy(`progress/${id}`), tidy(`extras/${id}`)]);
+    },
+    deleteContext: () => (ready ? Promise.all([all("edges"), all("queue")]) : Promise.resolve(null)),
+    pauseWatch, resumeWatch,
+    // fresh: true liest sicher neu (vor Schritten, die auf dem Stand aufbauen und ihn überschreiben)
+    listEdges: ({ fresh = false } = {}) => { if (fresh) memo.delete("edges"); return remembered("edges", () => all("edges")); },
+    async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
+    async deletePosition(id) { if (ready) await db.doc(`map/${id}`).delete(); },
+    // Sicherung: alles, was die App selbst speichert. Bilder hängt die Ansicht an (siehe backup.js), weil sie nicht in der Datenbank liegen.
+    async exportAll() {
+      if (!ready) NO_DB();
+      const [lessons, edges, map, progress, extras, queueAll, texts] = await Promise.all(["lessons", "edges", "map", "progress", "extras", "queue", "queueText"].map(all));
+      // Erledigte Prüfaufträge, deren Ergebnis noch nicht in der Lektion steht (applyChecks), gehen mit: sonst wäre die Prüfung verloren
+      const queue = queueAll.filter((q) => q.status !== "done" || (hasResult(q) && q.result && typeof q.result === "object"));
+      const open = new Set(queue.map((q) => q.id));
+      return { app: "wandtafel-lernstudio", version: 2, exportedAt: now().toISOString(), lessons, edges, map, progress, extras, queue,
+        queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
+        tips: await this.getTips(), settings: (await one("settings/main")) ?? null, later: await this.getLater(), routes: await this.getRoutes() };
+    },
+    async importAll(dump, { onLesson = () => {} } = {}) {
+      if (!ready) NO_DB();
+      if (!dump || dump.app !== "wandtafel-lernstudio" || !Array.isArray(dump.lessons)) throw { code: "bad_backup", message: "Das ist keine Sicherung dieser App." };
+      // Obergrenzen (Sicherheit, Prüfung 7): eine riesige Datei soll die App nicht minutenlang blockieren; geprüft, bevor etwas geschrieben wird
+      const count = (v) => (Array.isArray(v) ? v.length : 0);
+      if (dump.lessons.length > 2000 || count(dump.edges) > 10000 || count(dump.extras) > 2000) {
+        throw { code: "bad_backup", message: "Die Sicherung ist zu gross: höchstens 2000 Lektionen, 10000 Verbindungen und 2000 Einträge mit Notizen und eigenen Karten." };
+      }
+      const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
+      let ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
+      const ids = new Set(), stepsOf = new Map(); // stepsOf: Zahl der Schritte je Lektion (begrenzt «seen», Prüfung 5.12. Nachmittag)
+      // Geschrieben wird in Gruppen von 8 gleichzeitig (Prüfung 5, L3); die Sammlungen kommen nacheinander wie bisher.
+      // Kommt eine Kennung in der Datei mehrfach vor, gilt wie beim Schreiben nacheinander der letzte brauchbare Eintrag.
+      let skipped = 0, written = 0;
+      const fresh = new Map();
+      for (const raw of dump.lessons) {
+        if (!raw || typeof raw !== "object" || !okId(raw.id)) { skipped++; continue; }
+        const { lesson, problems } = withoutOwnBlock(() => validateLesson(raw)); // ohne die eigene Sperrliste: sie gilt beim Anzeigen und bleibt umkehrbar, stuft aber nichts dauerhaft herab (Prüfung 7)
+        // Eine unbrauchbare Lektion ersetzt die eigene nicht durch den Platzhalter «konnte nicht dargestellt werden» (Prüfung 12).
+        if (problems.includes("Keine Schritte") || problems.includes("Lektion unbrauchbar")) { skipped++; continue; }
+        // Aufbewahrter Wortlaut vor dem Übersetzen (PR 164) bleibt beim Einlesen erhalten, bereinigt und begrenzt (Prüfung 5)
+        const o = raw.original, texts = Array.isArray(o?.texts) && o.texts.length <= 2000 && o.texts.every((t) => typeof t === "string" && t.length <= 20000) ? o.texts : null;
+        fresh.set(raw.id, texts && ["de", "en"].includes(o.language) ? { ...lesson, original: { language: o.language, texts: [...texts], ...(typeof o.of === "string" && o.of.length <= 40 ? { of: o.of } : {}) } } : lesson);
+      }
+      await grouped([...fresh], async ([id, lesson]) => {
+        // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
+        await saveLesson({ ...lesson, id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
+        ids.add(id); stepsOf.set(id, lesson.steps.length);
+        try { onLesson(++written, fresh.size); } catch { /* nur Anzeige */ } // so viele Lektionen sind schon ersetzt (Meldung nach einem Abbruch, F4)
+      });
+      const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
+      const links = new Map();
+      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) links.set(`${e.from}_${e.to}`, { from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
+      await grouped([...links], ([key, e]) => db.doc(`edges/${key}`).set(e));
+      // Je ID nur einmal und höchstens 2000 (Nachprüfung 7): eine Datei mit Tausenden Wiederholungen schreibt nicht tausendfach
+      const once = (arr, key) => { const seen = new Set(); return arr.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 2000); };
+      await grouped(once(list(dump.map), (m) => m.id).filter((m) => ids.has(m.id) && Number.isFinite(m.x) && Number.isFinite(m.y)), (m) => db.doc(`map/${m.id}`).set({ x: Math.max(-20000, Math.min(20000, Math.round(m.x))), y: Math.max(-20000, Math.min(20000, Math.round(m.y))) }));
+      const withProgress = new Set();
+      await grouped(once(list(dump.progress), (pr) => (okId(pr.lessonId) ? pr.lessonId : pr.id)), async (pr) => {
+        const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
+        // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
+        // Ohne Kartenstand in der Datei bleibt der eigene (Prüfung 12: eine ältere Sicherung löschte sonst alle Wiederholungstermine).
+        if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { const cards = keep(pr).cards ? keep(pr) : keep(await one(`progress/${id}`));
+          await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...cards }); withProgress.add(id); }
+      });
+      // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
+      await grouped([...ids].filter((id) => !withProgress.has(id)), async (id) => {
+        const old = await one(`progress/${id}`);
+        if (!old) return;
+        if (keep(old).cards) await db.doc(`progress/${id}`).set({ lessonId: id, seen: [], lastVisit: "", ...keep(old) });
+        else await db.doc(`progress/${id}`).delete();
+      });
+      // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
+      if (dump.settings && typeof dump.settings === "object" && !Array.isArray(dump.settings)) {
+        const mine = (await one("settings/main")) ?? {};
+        const next = { ...DEFAULT_SETTINGS, ...mine };
+        for (const key of Object.keys(DEFAULT_SETTINGS)) {
+          if (["queueTask", "taskAuto", "taskAutoLeft", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
+          const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
+          if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
+          // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
+          if (ALLOWED[key] && !ALLOWED[key].includes(v)) continue;
+          if (key === "rate" && !(v >= 0.5 && v <= 2)) continue;
+          if (key === "profileQuiz") { const q = readAnswers(v); next[key] = q ? JSON.stringify(q) : ""; continue; } // Antworten des Fragebogens nur in bekannter Form
+          if (key === "keepLang") { if (!Array.isArray(v)) continue; next[key] = [...new Set([...(Array.isArray(next.keepLang) ? next.keepLang : []), ...v].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500); continue; } // «Deutsch behalten» je Lektion (6.12.2026)
+          if (key === "blockHosts") { next[key] = parseHosts(`${mine.blockHosts ?? ""}\n${v}`).join("\n"); holdBlocks(parseHosts(v).filter((h) => !parseHosts(mine.blockHosts).includes(h))); /* neue Sperren aus der Datei gelten erst nach «Übernehmen» in den Einstellungen (Prüfung 7) */ continue; } // «Nie verwenden» wird vereinigt: eine Datei hebt keine eigene Sperre auf
+          if (key === "trustHosts") { if (!parseHosts(mine.trustHosts).length) next[key] = parseHosts(v).join("\n"); continue; } // «Immer vertrauen» kommt nur aus der Datei, wenn hier noch nichts steht: eine fremde Datei macht keine Seite glaubwürdig (Sicherheitsprüfung 12.2026) // eigene Quellenlisten: nur gültige Hostnamen (sie fliessen in jeden Recherche-Auftrag)
+          next[key] = typeof v === "string" && LIMIT[key] ? v.slice(0, LIMIT[key]) : v;
+        }
+        await db.doc("settings/main").set(clone(next));
+        setOwnLists(next);
+        ownProfile = profileOf(next); // eingelesene Aufträge tragen das Profil, das jetzt gilt (Prüfung 5.12. Abend)
+      }
+      // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
+      if (Array.isArray(dump.routes)) { const mine = await this.getRoutes(), have = new Set(mine.map((r) => r.ids.join())); await this.saveRoutes([...mine, ...cleanRoutes(dump.routes).filter((r) => !have.has(r.ids.join()))]); }
+      if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string").map((t) => t.slice(0, 200))]);
+      // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
+      const notes = new Map(); // je Lektion nacheinander (mehrere Einträge bauen aufeinander auf), die Lektionen in Gruppen
+      for (const x of list(dump.extras)) if (ids.has(x.id)) notes.set(x.id, [...(notes.get(x.id) ?? []), x]);
+      await grouped([...notes], async ([id, items]) => {
+        for (const x of items) {
+          const next = mergeExtras(await one(`extras/${id}`), x); // Vorhandenes bleibt, die Datei ergänzt
+          if (!isEmpty(next)) await db.doc(`extras/${id}`).set({ lessonId: id, ...next });
+        }
+      });
+      // Warteschlange: was beim Sichern offen war, ist wieder offen. Ein neues Thema, dessen Lektion es schon gibt, wurde inzwischen erledigt.
+      const have = new Set((await all("lessons")).map((l) => l.id));
+      const localQueue = new Set((await all("queue")).map((q) => q.id)); // ein bestehender lokaler Eintrag gleicher ID bleibt, wie er ist (Nachprüfung 7)
+      const texts = list(dump.queueText).filter((t) => okId(t.queueId) && Number.isInteger(t.part) && t.part >= 0 && typeof t.text === "string");
+      let queued = 0, queueDropped = 0; // höchstens 50 Aufträge; gezählt wird nach dem Aussortieren, und was darüber liegt, nennt die Meldung (Prüfung 8, a-4)
+      for (const q of list(dump.queue).slice(0, 5000)) {
+        if (!q || typeof q !== "object") continue;
+        // Erledigt zählt nur ein Prüfauftrag mit Ergebnis, das noch in die Lektion muss (applyChecks prüft es wie jedes andere)
+        const checked = hasResult(q) && q.result && typeof q.result === "object" && !Array.isArray(q.result) && JSON.stringify(q.result).length <= 100000;
+        if (!okId(q.id) || !["research", "refresh", "check", "verify", "url", "pdf"].includes(q.type) || (q.status === "done" && !checked)) continue;
+        if (["refresh", ...CHECKS].includes(q.type) && typeof q.lessonId !== "string") continue;
+        if (q.type === "url" && !/^https:\/\/\S+$/.test(typeof q.url === "string" ? q.url : "")) continue;
+        if (q.lessonId !== undefined ? !ids.has(q.lessonId) : have.has(q.id)) continue;
+        if (localQueue.has(q.id)) continue;
+        // Text gehört nur zu einem PDF-Eintrag, lückenlos und begrenzt
+        const parts = q.type === "pdf" ? texts.filter((t) => t.queueId === q.id).sort((a, b) => a.part - b.part) : [];
+        if (q.type === "pdf" && (!parts.length || parts.length > 60 || parts.some((t, i) => t.part !== i))) continue;
+        if (queued >= 50) { queueDropped++; continue; }
+        for (const t of parts) await db.doc(`queueText/${q.id}_${t.part}`).set({ queueId: q.id, part: t.part, text: t.text.slice(0, TEXT_PART) });
+        // Sicherheit (Prüfung 5): Aufträge aus einer Datei laufen nicht von selbst; «Nochmals versuchen» gibt sie frei.
+        const item = { id: q.id, type: q.type, status: "error", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
+        for (const k of ["topic", "url", "lessonId", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, k === "topic" ? 200 : 2000);
+        // Sicherheit (Prüfung 6): Länge, Sprache und Version nur mit erlaubten Werten; das Profil ist das eigene (es fliesst in den Auftrag an Claude)
+        if (QUEUE_ALLOWED.length.includes(q.length)) item.length = q.length;
+        if (QUEUE_ALLOWED.language.includes(q.language)) item.language = q.language;
+        if (QUEUE_ALLOWED.mode.includes(q.mode)) item.mode = q.mode;
+        item.profile = ownProfile;
+        Object.assign(item, withLists({ type: item.type })); // die eigenen Quellenlisten, nie die aus der Datei
+        if (q.type === "verify") item.terms = cleanTerms(q.terms); // nur gültige Begriffe gehen ins Web
+        if (q.type === "refresh" && q.ifChanged === true) item.ifChanged = true; // Änderungsprüfung vor dem Neuschreiben
+        item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";
+        if (parts.length) item.textParts = parts.length;
+        if (checked) { item.status = "done"; item.result = clone(q.result); delete item.error; }
+        await db.doc(`queue/${q.id}`).set(item);
+        queued++;
+      }
+      // Tipps: nur, wenn hier noch keine stehen
+      if (Array.isArray(dump.tips) && !(await this.getTips()).length && cleanTips(dump.tips, 6).length) await this.saveTips(dump.tips);
+      return { lessons: ids.size, skipped, queue: queued, ...(queueDropped ? { queueDropped } : {}) };
+    },
+    listPositions({ fresh = false } = {}) { if (fresh) memo.delete("map"); return remembered("map", async () => Object.fromEntries((await all("map")).map((p) => [p.id, { x: p.x, y: p.y }]))); },
+    // Fortschritt aller Lektionen auf einmal (für Wandtafel und Liste)
+    listProgress({ fresh = false } = {}) {
+      if (!ready) return Promise.resolve({});
+      if (fresh) memo.delete("progress");
+      return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards: cleanCards(p.cards) }])));
+    },
+
+    async getProgress(lessonId) {
+      const p = await one(`progress/${lessonId}`);
+      return { lessonId, seen: Array.isArray(p?.seen) ? p.seen : [], lastVisit: p?.lastVisit ?? "" };
+    },
+    // Alle Schreibvorgänge am Fortschritt einer Lektion laufen nacheinander: sonst überschreibt der zweite, was der erste gelesen hat.
+    markSeen(lessonId, stepIndex) { return inTurn(lessonId, () => this.markSeenNow(lessonId, stepIndex)); },
+    setSeen(lessonId, seen) { return inTurn(lessonId, () => this.setSeenNow(lessonId, seen)); },
+    rateCard(lessonId, key, known) { return inTurn(lessonId, () => this.rateCardNow(lessonId, key, known)); },
+    // Neue Fassung einer Lektion: die gesehenen Schritte beginnen neu, der Kartenstand bleibt (er hängt am Kartentext).
+    resetProgress(lessonId) {
+      return inTurn(lessonId, async () => {
+        if (!ready) return;
+        const ref = db.doc(`progress/${lessonId}`);
+        // unter der Sperre: der Kartenstand bleibt, auch einer, den ein anderes Fenster eben geschrieben hat
+        // Liefert, ob es gesehene Schritte gab (dann muss die Wandtafel neu zeichnen).
+        let had = false;
+        await locked(ref, async () => { const cur = await readDoc(ref); had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "" }); else await ref.delete(); });
+        return had;
+      });
+    },
+    // Die Anleitung «In der Praxis» kommt in die Fassung, die jetzt gespeichert ist – nicht in die, die beim Öffnen galt.
+    // Eigene Änderung an den Schritten speichern (Abzweigung, Markierung, Bildschritt). Was ein anderes Fenster oder der Task
+    // inzwischen daneben geschrieben hat (Anleitung, «Aktuelle Probleme», Quellen), kommt aus dem frisch gelesenen Stand (Prüfung 13).
+    // same(fresh): stammt der gespeicherte Stand noch von der Fassung, auf der die Änderung beruht? Sonst nichts schreiben (Prüfung 15:
+    // eine Änderung aus einem anderen Fenster ginge verloren, eine dort gelöschte Lektion entstünde wieder).
+    // outdated(list): rechnet die Schrittnummern der veralteten Stellen auf die neue Schrittfolge um (Abzweigung, Bildschritt).
+    // supports(list): dasselbe für die Schritte, die eine Quelle belegt ("supports", 4.12.2026).
+    async saveEdit(lesson, { same = null, outdated = (list) => list, supports = (list) => list } = {}) {
+      if (!ready) NO_DB();
+      const fresh = await one(`lessons/${lesson.id}`), side = {};
+      if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
+      if (same && !same(fresh)) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." };
+      for (const k of ["issues", "practice", "sources", "checkedAt", "verifiedAt", "verifyTerms", "confirmedAt", "changedReason", "excluded", "watch"]) if (fresh && fresh[k] !== undefined) side[k] = fresh[k]; // excluded: Protokoll der ausgeschlossenen Quellen (Prüfung 7); watch: nicht die wegen einer eigenen Sperre geleerte Liste der Ansicht // auch das Ergebnis einer Änderungsprüfung (Prüfung 5.12. Nachmittag)
+      for (const k of ["sourceType", "status", "unverified", "original"]) if (fresh[k] !== undefined) side[k] = fresh[k]; // original: der aufbewahrte Wortlaut einer übersetzten Lektion bleibt; sein Fingerabdruck «of» entscheidet beim Zurückübersetzen (Prüfung 8, a-2) // Art und Stand der Unterlage: vom Aufräumen inzwischen nachgetragen (Prüfung 5.12. Abend, M5)
+      // Die Ansicht zählt Schritte bereinigt: hat der gespeicherte Stand einen kaputten Schritt, zuerst roh → bereinigt umrechnen (M3)
+      const vf = validateLesson(fresh).lesson, clean = Array.isArray(fresh.steps) && vf.steps.length !== fresh.steps.length ? vf : fresh;
+      if (Array.isArray(clean.sources)) side.sources = supports(clean.sources); // Belege wandern mit ihrem Schritt
+      if (Array.isArray(clean.outdated)) side.outdated = outdated(clean.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
+      const full = { ...lesson, ...side };
+      if (fresh.downgraded === true) full.downgraded = true; else delete full.downgraded; // «herabgestuft» folgt dem gespeicherten Stand, nicht der eigenen Sperrliste von jetzt (Prüfung 7)
+      await saveLesson(full);
+      return full;
+    },
+    // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen: aus dem unter der Sperre frisch gelesenen Stand
+    // (was ein anderes Fenster inzwischen gesehen hat, bleibt), dazu die eigenen (schon umgerechnet). count: Zahl der Schritte danach.
+    remapSeen(lessonId, remap, own = [], count = Infinity) {
+      return inTurn(lessonId, async () => {
+        if (!ready) return;
+        const ok = (i) => Number.isInteger(i) && i >= 0 && i < count;
+        await writeProgress(lessonId, (p) => ({ seen: [...new Set([...(Array.isArray(p?.seen) ? p.seen : []).map(remap), ...own].filter(ok))].sort((a, b) => a - b), lastVisit: now().toISOString() }));
+      });
+    },
+    async saveGuide(id, guide, via) {
+      if (!ready) NO_DB();
+      const fresh = await one(`lessons/${id}`);
+      if (!fresh) throw { code: "not_found", message: "Die Lektion gibt es nicht mehr." };
+      const practice = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
+      delete fresh.building; delete fresh.buildingAt; // eine Bearbeitung beendet eine hängengebliebene Entstehen-Markierung
+      await db.doc(`lessons/${id}`).set({ ...fresh, practice: { requirements: [], pitfalls: [], ...practice, guide, guideVia: via === "cli" ? "cli" : "portal" } });
+      return fresh;
+    },
+    async markSeenNow(lessonId, stepIndex) {
+      if (!ready) return;
+      // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde (ohne Sperre geprüft, damit ein blosses Blättern nichts sperrt)
+      const recent = (p) => (Array.isArray(p?.seen) ? p.seen : []).includes(stepIndex) && now().getTime() - Date.parse(p?.lastVisit || "") < 3600000;
+      if (recent(await one(`progress/${lessonId}`))) return;
+      // Die Liste «seen» ersetzt das update ganz: deshalb aus dem unter der Sperre frisch gelesenen Stand bilden (bestehende Daten: seen als Array)
+      await writeProgress(lessonId, (p) => {
+        if (recent(p)) return null;
+        const seen = Array.isArray(p?.seen) ? p.seen : [];
+        return { seen: seen.includes(stepIndex) ? seen : [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() };
+      }, { add: stepIndex });
+    },
+    async setSeenNow(lessonId, seen) {
+      if (!ready) return;
+      const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
+      await writeProgress(lessonId, { seen: clean, lastVisit: now().toISOString() });
+    },
+    // Übersetzte Lektion (6.12.2026): alle Wiederholungsstände in einem Schreiben umziehen. Treffen zwei auf denselben neuen
+    // Schlüssel, gilt der erste; ein alter Stand am Ziel, der nicht umzieht, wird ersetzt. Gibt die Zahl der umgezogenen zurück.
+    moveCardStates(lessonId, pairs) {
+      return inTurn(lessonId, async () => {
+        const ok = (k) => /^c_[0-9a-f]{8}$/.test(String(k));
+        const list = (Array.isArray(pairs) ? pairs : []).filter(([a, b]) => ok(a) && ok(b) && a !== b);
+        if (!ready || !list.length) return 0;
+        const ref = db.doc(`progress/${lessonId}`);
+        return locked(ref, async (lease) => {
+          const p = await readDoc(ref);
+          const cards = cleanCards(p?.cards), from = new Map(), taken = new Set();
+          for (const [a, b] of list) if (cards[a] && !taken.has(b)) { from.set(a, b); taken.add(b); }
+          if (!from.size) return 0;
+          const next = { ...cards };
+          for (const a of from.keys()) delete next[a];
+          for (const [a, b] of from) next[b] = cards[a];
+          if (lease.valid()) await ref.set(clone({ ...p, lessonId, cards: next }));
+          else await ref.update(clone({ cards: { ...Object.fromEntries([...from.keys()].filter((a) => !taken.has(a)).map((a) => [a, null])), ...Object.fromEntries([...from].map(([a, b]) => [b, { misses: 0, ...cards[a] }])) } }));
+          return from.size;
+        });
+      });
+    },
+    // Wiederholen nach Abstand: Bewertung einer Karteikarte (Fach und nächster Termin)
+    // Eine Karte hat eine neue Vorderseite bekommen: ihr Wiederholungsstand zieht auf den neuen Schlüssel um.
+    moveCardState(lessonId, from, to) {
+      return inTurn(lessonId, async () => {
+        const ok = (k) => /^c_[0-9a-f]{8}$/.test(String(k));
+        if (!ready || !ok(from) || !ok(to) || from === to) return false;
+        const ref = db.doc(`progress/${lessonId}`);
+        return locked(ref, async (lease) => {
+          const p = await readDoc(ref);
+          const cards = cleanCards(p?.cards);
+          if (!cards[from]) return false; // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt
+          const state = cards[from];
+          if (lease.valid()) {
+            // Unter der sicher noch gültigen Sperre: einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen), also das ganze frisch gelesene Dokument
+            cards[to] = state; delete cards[from];
+            await ref.set(clone({ ...p, lessonId, cards }));
+          } else {
+            // Ohne Sperre nie das ganze Dokument (es überschriebe gleichzeitige Änderungen): neuer Schlüssel, der alte auf null (cleanCards übergeht ihn)
+            await ref.update(clone({ cards: { [to]: { misses: 0, ...state }, [from]: null } }));
+          }
+          return true;
+        });
+      });
+    },
+    // Welche Bilder einer Sicherung schon hochgeladen wurden (alte Kennung → neue), damit ein zweites Einlesen sie nicht verdoppelt.
+    async getImageMap() {
+      const m = (await one("settings/images"))?.map, okKey = (k) => typeof k === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(k);
+      return m && typeof m === "object" && !Array.isArray(m) ? Object.fromEntries(Object.entries(m).filter(([k, v]) => okKey(k) && okKey(v)).slice(-500)) : {};
+    },
+    async saveImageMap(more) {
+      if (!ready) return;
+      const okKey = (k) => typeof k === "string" && /^[A-Za-z0-9_-]{1,120}$/.test(k);
+      const next = { ...(await this.getImageMap()), ...Object.fromEntries(Object.entries(more ?? {}).filter(([k, v]) => okKey(k) && okKey(v))) };
+      await db.doc("settings/images").set({ map: Object.fromEntries(Object.entries(next).slice(-500)) });
+    },
+    async rateCardNow(lessonId, key, known) {
+      if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
+      let next = null;
+      // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
+      await writeProgress(lessonId, (p) => { const st = cleanCards(p?.cards)[key], t = now();
+        if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
+        next = rate(st, known, t); return { cards: { [key]: { misses: 0, ...next } } }; });
+      return next;
+    },
+    // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
+    listExtras({ fresh = false } = {}) {
+      if (!ready) return Promise.resolve({});
+      if (fresh) memo.delete("extras");
+      return remembered("extras", async () => Object.fromEntries((await all("extras")).map((x) => [x.id, cleanExtras(x)]).filter(([, x]) => !isEmpty(x))));
+    },
+    async getExtras(lessonId) { return cleanExtras(await one(`extras/${lessonId}`)); },
+    // Liest den gespeicherten Stand, wendet die Änderung an und schreibt ihn; nacheinander pro Lektion.
+    changeExtras(lessonId, change) {
+      const turn = `x:${lessonId}`;
+      return inTurn(turn, async () => {
+        if (!ready) NO_DB();
+        const mineNo = (changes.get(lessonId) ?? 0) + 1; // Zähler je Lektion: die jüngste eigene Änderung
+        changes.set(lessonId, mineNo);
+        const next = cleanExtras(change(cleanExtras(await one(`extras/${lessonId}`))));
+        await writeExtras(lessonId, next);
+        // Ein anderes Fenster kann zwischen Lesen und Schreiben dasselbe Dokument geschrieben haben (es liest und schreibt das Ganze):
+        // gleich nachlesen und einmal zusammenführen; ein Schreiben, das noch unterwegs war, fängt eine zweite, kurz und zufällig verzögerte Prüfung.
+        const settled = await reconcileExtras(lessonId, change, next, true);
+        // Folgte inzwischen eine neuere eigene Änderung derselben Lektion, gilt deren Prüfung: diese hier verfällt (sonst holte sie z. B. eine eben gelöschte Karte zurück, Prüfung 7).
+        later(() => inTurn(turn, () => (changes.get(lessonId) === mineNo ? reconcileExtras(lessonId, change, settled, false) : null)).catch(() => {}), 80 + Math.random() * 120);
+        return settled;
+      });
+    },
+    async getSettings() { const got = cleanSettings(await one("settings/main")); setOwnLists(got); return got; },
+    // Liest erst nach laufenden patchSettings dieses Fensters (gleiche Reihe): sonst überholt das Lesen ein eben begonnenes Speichern (Nachprüfung 7)
+    readSettings() { return inTurn("settings", () => timed(this.getSettings(), 3000)); }, // hängt das Lesen, gibt es die Reihe nach 3 s frei: sonst warteten alle späteren Speicherungen (Prüfung 15)
+    // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
+    async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, 30) : []; },
+    // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Wandtafel.
+    async getRoutes() { return cleanRoutes((await one("settings/routes"))?.routes); },
+    async saveRoutes(routes) { if (!ready) NO_DB(); await db.doc("settings/routes").set({ routes: cleanRoutes(routes) }); },
+    async saveLater(items) { if (!ready) NO_DB(); await db.doc("settings/later").set({ items: [...new Set(items.map((t) => String(t).trim()).filter(Boolean))].slice(0, 30) }); },
+    async getTips() { return cleanTips((await one("settings/tips"))?.items, 6); },
+    async saveTips(items) { if (!ready) NO_DB(); await db.doc("settings/tips").set({ items: cleanTips(items, 6), asOf: now().toISOString() }); },
+    async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); setOwnLists(s); },
+    // Einzelne Felder ändern, auf dem frisch gelesenen Stand: so überschreiben sich zwei Fenster nicht gegenseitig.
+    // Nacheinander (inTurn): zwei Änderungen kurz hintereinander lesen sonst denselben alten Stand und die zweite verschluckt die erste.
+    // Zeitplan des Recherche-Tasks umstellen, ohne dass zwei Fenster es gleichzeitig tun (2.12.2026): kurze Sperre der db auf settings/main,
+    // solange change() läuft (alle 300 ms verlängert). Belegt → { state: "busy" }. Steht die Wahl schon so (anderes Fenster) → { state: "same" }.
+    // change(): stellt um und liefert { state: "ok", … } oder einen Fehlerstand. Danach wird die Wahl gespeichert (saved: false, wenn das scheitert).
+    async switchTask(want, change, { from = null } = {}) {
+      if (!ready) NO_DB();
+      const ref = db.doc("settings/main");
+      // «same» nur, wenn ein anderes Fenster wirklich umgestellt hat: die db weicht vom hier geglaubten Stand (from) ab und steht schon auf want.
+      // Scheiterte hier vorher das Speichern, steht die db noch auf dem alten Wert; dann wäre «same» falsch (Review 2.12.2026).
+      // Lesen höchstens 3 s; scheitert es, geht es ohne Abkürzung weiter.
+      // Scheiterte hier zuletzt das Speichern (taskUnsaved), lässt sich das nicht von einem anderen Fenster unterscheiden: keine Abkürzung.
+      let unread = false;
+      const same = async () => { if (taskUnsaved || unread) return false; try { const v = (await timed(one("settings/main"), 3000))?.taskAuto === true; return v === want && from !== null && v !== from; } catch { unread = true; return false; } };
+      if (await same()) return { state: "same" };
+      let beat = null;
+      if (typeof ref.acquire === "function" && Date.now() - lockHungAt >= 30000) {
+        let lease = null;
+        // Längere Sperre als beim Fortschritt: ein Fenster im Hintergrund verlängert seltener (gedrosselte Zeitgeber)
+        try { lease = await timed(Promise.resolve().then(() => ref.acquire({ holder, ttlMs: 5000 }))); } catch (e) { if (e?.code === "timeout") lockHungAt = Date.now(); }
+        if (lease && lease.acquired === false) return { state: "busy" };
+        if (lease?.acquired) { beat = globalThis.setInterval(() => { Promise.resolve().then(() => ref.acquire({ holder, ttlMs: 5000 })).catch(() => {}); }, 1000); beat.unref?.(); }
+      }
+      try {
+        if (await same()) return { state: "same" }; // inzwischen vom anderen Fenster umgestellt
+        const r = await change();
+        if (r?.state !== "ok") return r;
+        try { await timed(this.patchSettings({ taskAuto: want }), 5000); taskUnsaved = false; return { ...r, saved: true }; } catch { taskUnsaved = true; return { ...r, saved: false }; }
+      } finally { if (beat) globalThis.clearInterval(beat); }
+    },
+    // Nur die geänderten Felder schreiben (Prüfung 12): ein anderes Fenster, das gleichzeitig etwas anderes umstellt, behält seine Änderung.
+    // Verschachtelte Werte und ein noch fehlendes Dokument schreiben das ganze Dokument (update führte Objekte zusammen bzw. verlangt das Dokument).
+    // Höchstens 5 s je Speichern in der Reihe (Prüfung 16): ein hängendes Schreiben hielt sonst jedes spätere Speichern und Lesen der Einstellungen auf.
+    // Landet ein abgelaufenes Schreiben später doch, schriebe es einen älteren Wert über einen neueren (Nachprüfung 16):
+    // danach gilt für jedes Feld wieder, was dieses Fenster zuletzt speichern wollte (wished: Feld → { v, n }).
+    patchSettings(patch) {
+      if (!ready) NO_DB();
+      const n = ++wishNo; for (const [k, v] of Object.entries(patch ?? {})) wished.set(k, { v, n });
+      return inTurn("settings", () => {
+        const work = this.patchSettingsNow(patch);
+        return timed(work, 5000).catch((e) => {
+          if (e?.code === "timeout") work.then(() => {
+            const again = {}; for (const [k, w] of wished) if (w.n > n || (Object.hasOwn(patch, k) && JSON.stringify(w.v) !== JSON.stringify(patch[k]))) again[k] = w.v;
+            if (Object.keys(again).length) this.patchSettings(again).catch(() => {});
+          }, () => {});
+          throw e;
+        });
+      });
+    },
+    async patchSettingsNow(patch) { // ohne Reihe und Zeitlimit: nur über patchSettings aufrufen
+      const ref = db.doc("settings/main"), cur = await one("settings/main");
+      const flat = Object.values(patch).every((v) => !v || typeof v !== "object" || Array.isArray(v));
+      if (cur && flat) { try { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? cur), ...patch }; } catch (e) { if (!gone(e)) throw e; } }
+      // Das Dokument fehlt noch (erste Nutzung): unter der kurzen Sperre anlegen. Hat es ein anderes Fenster im selben Moment
+      // angelegt, kommt nur das eigene Feld dazu, statt dessen Änderung mit Standardwerten zu überschreiben (Prüfung 13).
+      if (!cur && flat) return locked(ref, async () => {
+        const again = await one("settings/main");
+        if (again) { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...again, ...patch }; }
+        const made = { ...DEFAULT_SETTINGS, ...patch }; await ref.set(clone(made)); return made;
+      });
+      const next = { ...DEFAULT_SETTINGS, ...(cur ?? {}), ...patch }; await ref.set(clone(next)); return next;
+    },
+    async enqueue(item, text) {
+      if (!ready) NO_DB();
+      if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
+      if (item?.type === "url") item = { ...item, url: new URL(item.url).href }; // eine Schreibweise für alle Programme (Prüfung 7)
+      if (RESEARCH_TYPES.includes(item?.type)) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
+      const id = newId();
+      let textParts = 0;
+      try {
+        if (typeof text === "string" && text) {
+          for (let i = 0; i * TEXT_PART < text.length; i++) {
+            await db.doc(`queueText/${id}_${i}`).set({ queueId: id, part: i, text: text.slice(i * TEXT_PART, (i + 1) * TEXT_PART) });
+            textParts++;
+          }
+        }
+        await db.doc(`queue/${id}`).set(clone({ ...withLists(item), ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+      } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
+      // Ein neuer Auftrag löst gescheiterte derselben Lektion ab: sonst stünde ihr Fehler für immer in der Lektion (Prüfung 10).
+      if (typeof item.lessonId === "string" && item.lessonId) for (const q of await all("queue").catch(() => [])) if (q.id !== id && q.lessonId === item.lessonId && q.status === "error" && !q.textParts) await db.doc(`queue/${q.id}`).delete().catch(() => {});
+      return id;
+    },
+    // Vorrang für einen wartenden Auftrag (aus der Lektion): nur dieses Feld, nur solange er offen ist.
+    async prioritize(id) { if (!ready) NO_DB(); const q = await one(`queue/${id}`); if (!q || ["done", "error"].includes(q.status) || effectiveStatus(q, now()) !== "open") return false; await db.doc(`queue/${id}`).update({ first: true }); return true; }, // auch ein hängender Eintrag (gilt wieder als offen)
+    listQueue: () => all("queue"),
+    async removeQueue(id) {
+      if (!ready) NO_DB();
+      const q = await one(`queue/${id}`);
+      // Die Zahl der Textteile kommt aus der Datenbank (Task, Sicherung): begrenzt wie beim Einlesen (höchstens 60 Teile)
+      const parts = Number.isInteger(q?.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0;
+      for (let i = 0; i < parts; i++) await db.doc(`queueText/${id}_${i}`).delete();
+      await db.doc(`queue/${id}`).delete();
+    },
+    // Während der Sitzung (watchQueue): erledigte Website- und PDF-Aufträge gleich aufräumen, nicht erst beim nächsten Start.
+    async tidyTaskLessons(list) { if (!ready) return; for (const q of Array.isArray(list) ? list : []) await tidyTask(q); },
+    async retryQueue(id) {
+      if (!ready) NO_DB();
+      const q = await one(`queue/${id}`);
+      if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
+      if (q.type === "url" && !publicHttps(q.url)) throw { code: "bad_url", message: BAD_URL }; // z. B. aus einer eingelesenen Sicherung
+      // Ein Auftrag, der die Lektion ersetzt, wird nicht freigegeben, wenn sie inzwischen eigene Bilder oder Abzweigungen hat (Prüfung 5.12.2026, Befund 1)
+      const target = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : ["url", "pdf"].includes(q.type) ? String(q.id ?? "") : ""; // Website und PDF: die Lektion trägt die id des Auftrags
+      if (!["check", "verify"].includes(q.type) && target) {
+        const l = /^[A-Za-z0-9_-]{1,80}$/.test(target) ? await one(`lessons/${target}`) : null;
+        if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || st.branch))) throw { code: "own_parts", message: OWN_PARTS };
+      }
+      if (RESEARCH_TYPES.includes(q.type)) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
+      const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
+      await db.doc(`queue/${id}`).set({ ...withLists(rest), status: "open" }); // mit den Quellenlisten von jetzt
+    },
+    // Erledigte Einträge bleiben nicht liegen.
+    async pruneQueue(queue = null) {
+      if (!ready) return;
+      // Prüfaufträge («check») räumt applyChecks selbst weg, sobald ihr Ergebnis in der Lektion steht – sonst ginge es hier verloren.
+      const list = Array.isArray(queue) ? queue : await all("queue");
+      for (const q of list) await keepReason(q); // der Grund einer Neufassung geht mit dem Eintrag nicht verloren (Punkt 1)
+      for (const q of list.filter((x) => x.status === "done" && !hasResult(x))) {
+        // Website und PDF: die Art der Lektion hält die App fest, auch wenn der Task sie nicht angibt. Sonst gälte eine eigene Unterlage
+        // als KI-Wissen, und «Alle erneuern» schickte ihr Thema in eine Websuche (Prüfung 5.12.2026). Schon aufgeräumt (tidied): nichts mehr.
+        if (TIDY[q.type] && !q.tidied && !(await tidyTask(q))) continue; // nicht gespeichert: der Auftrag bleibt für den nächsten Start (Prüfer)
+        for (let i = 0; i < Math.min(Number.isInteger(q.textParts) ? q.textParts : 0, 200); i++) await db.doc(`queueText/${q.id}_${i}`).delete().catch(() => {}); // der Text eines PDF-Auftrags geht mit
+        await db.doc(`queue/${q.id}`).delete();
+      }
+    },
+    // Hinweis einer veralteten Stelle aus- oder einblenden: schreibt nur outdated.
+    async setOutdatedHidden(id, index, hidden) {
+      if (!ready) NO_DB();
+      const l = await one(`lessons/${id}`);
+      const list = Array.isArray(l?.outdated) ? l.outdated : [];
+      // index zählt in der angezeigten (bereinigten) Liste: verworfene Einträge davor verschieben sie gegenüber der gespeicherten (Prüfung 5.12. Abend)
+      // Jeder Roh-Eintrag trägt seine Nummer als Marke in der Adresse durch die Bereinigung: so zählt auch bei gleichlautenden Einträgen der angezeigte (Prüfer)
+      const marked = l ? { ...l, outdated: list.map((x, i) => (x && typeof x === "object" && typeof x.url === "string" ? { ...x, url: `${x.url}#~ot${i}` } : x)) } : null;
+      const shown = marked ? validateLesson(marked).lesson.outdated[index] : null, at = shown ? Number(/#~ot(\d+)$/.exec(shown.url)?.[1] ?? -1) : -1;
+      if (at < 0) return false;
+      const outdated = list.map((x, i) => { if (i !== at) return x; const { hidden: _, ...rest } = x; return hidden ? { ...rest, hidden: true } : rest; });
+      await db.doc(`lessons/${id}`).update(clone({ outdated }));
+      return true;
+    },
+    // Teil-Aktualisierung: Der Task legt sein Ergebnis im Warteschlangen-Eintrag ab; hier kommt es in die Lektion.
+    // Schritte, Stand und Karten der Lektion bleiben unberührt – so bleibt auch der Fortschritt.
+    applyChecks(queue = null) {
+      return inTurn("checks", async () => {
+        if (!ready) return [];
+        const done = [], list = Array.isArray(queue) ? queue : await all("queue");
+        for (const q of list) await keepReason(q); // refresh «geändert»: Grund an die neue Fassung (Punkt 1)
+        for (const q of list.filter(hasResult)) {
+          const r = q.result, okLesson = typeof q.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId);
+          const fresh = okLesson ? await one(`lessons/${q.lessonId}`) : null;
+          if (!fresh) { await db.doc(`queue/${q.id}`).delete(); continue; } // die Lektion gibt es nicht mehr
+          // Ohne brauchbares Ergebnis bleibt die Lektion, wie sie ist, und der Eintrag zeigt den Fehler.
+          // Auch ohne eine einzige neue Quelle, die als Beleg zählt (Prüfung 10): sonst stünde Unbelegtes unter «Geprüft … anhand aktueller Quellen».
+          // refresh «unverändert»: nur für eine belegte, recherchierte Lektion ohne eigene Bilder, und nur mit einer in diesem Lauf gelesenen Hersteller- oder Wissenschaftsquelle (4.12.2026)
+          // Prüfer, Befund 1: nur ein Auftrag mit ifChanged, nur eine belegte Lektion, und gelesen sein muss eine ihrer eigenen Hersteller- oder Wissenschaftsquellen (nicht nur eine Seite aus der Suche).
+          const own = new Set((Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && x.check !== true && ["vendor", "science"].includes(x.kind) && isProof(x)).map((x) => normUrl(x.url)));
+          const sameOk = q.type !== "refresh" || (q.ifChanged === true && r?.unchanged === true && canSkipRewrite(validateLesson(fresh).lesson) && !hasImages(fresh) && Array.isArray(r.sources) && r.sources.some((x) => isProof(x) && ["vendor", "science"].includes(x?.kind) && own.has(normUrl(x.url))));
+          if (!sameOk || !r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues) || !Array.isArray(r.sources) || !r.sources.some(isProof) || fresh.unverified === true || (q.type === "verify" && fresh.sourceType !== "document")) { // verify: nur für eigene Unterlagen // eine «nicht belegte» Lektion wird neu recherchiert, nicht teilweise geprüft
+            const { result, ...rest } = q;
+            await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: "Das Ergebnis der Prüfung war unbrauchbar." });
+            continue;
+          }
+          const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
+          // Neue Quellen zuerst: sie belegen die neuen Angaben (check: aus einer Prüfung). Die ursprünglichen belegen die Schritte und fallen nie weg;
+          // die neuen nehmen nur freie Plätze (Grenze 30), Belege zuerst. Quellen einer früheren Prüfung füllen auf, was dann noch frei ist (Prüfung 14).
+          // Einzige Ausnahme: Sind schon 30 ursprüngliche da, weicht die letzte für einen neuen Beleg (sonst stünde die Prüfung ohne Beleg da).
+          const today = now().toISOString().slice(0, 10), known = new Map();
+          const olds = (Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && typeof x === "object");
+          // Ein neues verify ersetzt die Schrittbelege früherer Prüfungen: «nicht geprüft» zeigt den letzten Lauf (Nachprüfung N5)
+          const origs = olds.filter((x) => x.check !== true), earlier = olds.filter((x) => x.check === true).map((x) => (q.type === "verify" && Array.isArray(x.supports) ? { ...x, supports: x.supports.filter((k) => !Number.isInteger(k)) } : x));
+          const origUrls = new Set(origs.map((x) => x.url).filter(Boolean));
+          const fresh2 = r.sources.filter((x) => /^https:\/\//.test(x?.url ?? "") && !origUrls.has(x.url)).map((x) => ({ ...x, check: true, ...(q.type === "check" && Array.isArray(x.supports) ? { supports: x.supports.filter((k) => !Number.isInteger(k)) } : {}) })); // check belegt nie Schritte, auch nicht bei einer eigenen Unterlage (Prüfung 5.12. Nachmittag, Klein)
+          // refresh «unverändert»: der Beleg ist eine eigene Quelle, keine der Schritte weicht (Prüfer, Befund 4)
+          const room = Math.max(fresh2.some(isProof) && q.type !== "refresh" ? 1 : 0, 30 - origs.length), news = [...fresh2.filter(isProof), ...fresh2.filter((x) => !isProof(x))].slice(0, room);
+          const nSteps = Array.isArray(fresh.steps) ? fresh.steps.length : 0, tidy = (x) => (Array.isArray(x.supports) ? { ...x, supports: cleanSupports(x.supports, nSteps) } : { ...x }); // vor dem Zusammenlegen bereinigt (Prüfer, Befund 6)
+          const merged = [...news, ...origs, ...earlier]
+            .map(tidy).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
+          // Datum und Art einer schon bekannten Quelle füllt die Prüfung auf
+          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, (cleanSupports(x?.supports, nSteps) ?? []).filter((k) => q.type !== "check" || !Number.isInteger(k))); } } // check belegt keine Schritte (Nachprüfung N2)
+          const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
+            sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
+          const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf
+          const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; const first = seen.get(k);
+            if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } seen.set(k, x); return true; }); // höchstens 30 (validateLesson): bisherige Quellen belegen die Schritte und fallen nicht still weg
+          // Gespeichert wird zu den gespeicherten (rohen) Schritten: validateLesson rechnet "supports" auf die bereinigten um, das gehört nur in die Anzeige (Prüfung 5.12. Nachmittag, Mittel 3)
+          const rawSup = new Map(merged.filter((x) => x.url).map((x) => [x.url, x.supports]));
+          for (const x of sources) if (x.url && rawSup.has(x.url)) { if (rawSup.get(x.url) === undefined) delete x.supports; else x.supports = rawSup.get(x.url); }
+          const req = v.practice?.requirements ?? [], pit = v.practice?.pitfalls ?? [];
+          const min = q.type === "refresh" ? 2 : 1; // «unverändert» sucht nur 2-mal: weniger als die Mindestzahl ersetzt die bisherigen Angaben nicht (Prüfer, Befund 3)
+          const practice = { ...old, requirements: req.length >= min ? req : (old.requirements ?? []), pitfalls: pit.length >= min ? pit : (old.pitfalls ?? []) };
+          const local = now(), two = (n) => String(n).padStart(2, "0"), dayOf = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+          // Ein Prüfdatum vor dem Anlegen des Auftrags kann nicht stimmen: dann gilt heute (Prüfung 8, b-5). Der frühere von Ortstag und UTC-Tag, damit die Zeitzone des Tasks nichts verwirft.
+          const born = Number.isFinite(Date.parse(q.createdAt)) ? [dayOf(new Date(q.createdAt)), new Date(q.createdAt).toISOString().slice(0, 10)].sort()[0] : "";
+          const checkedAt = v.checkedAt && !(born && v.checkedAt < born) ? v.checkedAt : dayOf(local);
+          // Nur die geprüften Felder schreiben (Prüfung 12): eine gleichzeitige Änderung aus einem anderen Fenster (Bild, Markierung) bleibt.
+          // practice nur mit den geprüften Feldern: update führt es mit dem Rest (z. B. der Anleitung) zusammen.
+          // refresh «unverändert» ohne neue Probleme: die bisherigen bleiben (Prüfer, Befund 3)
+          const patch = { issues: q.type === "refresh" && !v.issues.length ? validateLesson(fresh).lesson.issues : v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, ...(Array.isArray(r.excluded) && r.excluded.length ? { excluded: mergeExcluded(r.excluded, fresh.excluded) } : {}), checkedAt, ...(fresh.building ? { building: false } : {}) };
+          // Prüfung einer eigenen Unterlage: die veralteten Stellen ersetzen alle bisherigen (auch ausgeblendete); Schritte, Stand und Art bleiben.
+          if (q.type === "refresh") patch.confirmedAt = patch.checkedAt; // geprüft, unverändert: Stand, Schritte und Fortschritt bleiben
+          if (q.type === "verify") Object.assign(patch, { outdated: cleanOutdated(r.outdated, fresh, r.sources), verifiedAt: patch.checkedAt, verifyTerms: cleanTerms(q.terms) });
+          try { await db.doc(`lessons/${q.lessonId}`).update(clone(patch)); } catch (e) { if (!gone(e)) throw e; } // inzwischen gelöscht: nichts anlegen
+          done.push(q.lessonId);
+          await db.doc(`queue/${q.id}`).delete();
+        }
+        return done;
+      });
+    },
+    watchLessons: (cb, onError) => watch("lessons", cb, onError),
+    watchQueue: (cb, onError) => watch("queue", cb, onError),
+    // Übersetzte Lektion (Prüfung 5): die Kanten dieser Lektion merken sich den Begriff, über den «Mehr zu …» die Vertiefung
+    // wiederfindet (findByTitle). pairs: [[alterBegriff, neuerBegriff]]. Gibt die Zahl der umgeschriebenen Kanten zurück.
+    async moveEdgeTerms(fromId, pairs) {
+      const moves = new Map((Array.isArray(pairs) ? pairs : []).map(([a, b]) => [normalizeTitle(a), String(b ?? "").trim()]).filter(([a, b]) => a && b));
+      if (!ready || !fromId || !moves.size) return 0;
+      let n = 0;
+      for (const e of await all("edges")) {
+        const next = e.from === fromId ? moves.get(normalizeTitle(e.term)) : undefined;
+        if (!next || next === e.term) continue;
+        try { await db.doc(`edges/${e.id}`).update({ term: next }); n++; } catch (err) { if (!gone(err)) throw err; } // inzwischen gelöscht: nichts anlegen
+      }
+      return n;
+    },
+  };
+}

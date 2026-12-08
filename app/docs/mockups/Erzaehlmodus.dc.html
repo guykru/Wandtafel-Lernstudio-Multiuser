@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>D – Erzählmodus: die Kreide schreibt mit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F2D06B}a:hover{color:#fff}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #F2D06B;outline-offset:2px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,208,107,.7)}100%{box-shadow:0 0 0 18px rgba(242,208,107,0)}}
+</style>
+</helmet>
+<div style="position:relative;width:1280px;height:1120px;box-sizing:border-box;padding:40px 48px;background:#1B2620;color:#F2EFE6;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;height:70px">
+    <div>
+      <div style="font-family:Kalam,cursive;font-size:34px">D · Erzählmodus: die Kreide schreibt mit</div>
+      <div style="font-size:15px;color:#C9D3CB;margin-top:6px">Wort fliegt auf die Tafel · Kreide zeichnet im Takt · Zeiger gleitet · Kamera folgt · Datenfluss läuft mit dem Satz</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center" role="group" aria-label="Bewegung">
+      <span style="font-size:14px;color:#C9D3CB">Bewegung:</span>
+      <button onClick="{{motionOn}}" aria-pressed="{{onP}}" style="{{onB}}">Ein</button>
+      <button onClick="{{motionOff}}" aria-pressed="{{offP}}" style="{{offB}}">Aus (Ruhige Darstellung)</button>
+    </div>
+  </div>
+
+  <div style="position:relative;width:1184px;height:560px;background:#24352B;border:10px solid #5B4030;border-radius:6px;box-sizing:border-box;overflow:hidden">
+    <div style="{{camStyle}}">
+      <svg width="1164" height="540" style="position:absolute;left:0;top:0;overflow:visible" aria-hidden="true">
+        <sc-for list="{{rects}}" as="r" hint-placeholder-count="4">
+          <rect x="{{r.x}}" y="{{r.y}}" width="{{r.w}}" height="{{r.h}}" rx="10" fill="{{r.fill}}" stroke="{{r.col}}" stroke-width="3" stroke-dasharray="{{r.len}}" style="{{r.style}}"></rect>
+        </sc-for>
+        <sc-for list="{{arrows}}" as="a" hint-placeholder-count="2">
+          <line x1="{{a.x1}}" y1="{{a.y}}" x2="{{a.x2}}" y2="{{a.y}}" stroke="#F2EFE6" stroke-width="3" stroke-linecap="round" stroke-dasharray="{{a.len}}" style="{{a.style}}"></line>
+        </sc-for>
+      </svg>
+      <sc-for list="{{labels}}" as="l" hint-placeholder-count="4">
+        <div style="{{l.style}}"><div style="font-weight:700;font-size:21px">{{l.label}}</div><div style="font-size:14px;opacity:.9">{{l.sub}}</div></div>
+      </sc-for>
+      <div style="{{packetStyle}}" aria-hidden="true"></div>
+      <div style="{{chalkStyle}}" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:16px;align-items:center;height:44px">
+    <button onClick="{{play}}" style="padding:12px 22px;border-radius:8px;border:none;background:#F2D06B;color:#1B2620;font-weight:700;min-height:44px">{{playLabel}}</button>
+    <div style="font-size:14px;color:#C9D3CB">{{status}}</div>
+  </div>
+
+  <div style="background:#223028;border-radius:8px;padding:18px 24px;font-size:22px;line-height:1.6;min-height:40px">
+    <sc-for list="{{words}}" as="w" hint-placeholder-count="10"><span style="{{w.style}}">{{w.t}}</span></sc-for>
+  </div>
+
+  <div style="font-size:14px;color:#C9D3CB;line-height:1.5">Nur auf Wunsch: eigene Einstellung «Erzählmodus (mit Bewegung)», standardmässig aus. Bei «Ruhige Darstellung» oder «Bewegung reduzieren» im System gilt automatisch «Aus» – die Tafel folgt dann der Stimme ohne Bewegung (wie A). Mit der eingebauten Stimme wortgenau, mit der Claude-Stimme geschätzt.</div>
+
+  <sc-if value="{{flyOn}}" hint-placeholder-val="{{ false }}">
+    <div style="{{flyStyle}}" aria-hidden="true">{{flyText}}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"speed":{"editor":"range","default":340,"min":200,"max":600,"step":10,"unit":"ms","section":"Wiedergabe"},"zoom":{"editor":"range","default":1.35,"min":1,"max":1.8,"step":0.05,"section":"Kamera"},"$preview":{"width":1280,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { i: -1, playing: false, motion: true }; }
+  componentWillUnmount(){ clearInterval(this.timer); }
+  words(){
+    const S = [
+      ['Der',['Benutzer','user'],'meldet','sich','an,','und','der',['Citrix-VDA','vda'],'startet','seine','Sitzung.'],
+      ['Auf','der',['Dateifreigabe','share'],'liegt','der',['Profil-Container.','pc']],
+      ['Bei','der','Anmeldung','holt','der','VDA','das','Profil','von','dort','und','hängt','es','ein.']
+    ];
+    const out = []; S.forEach((s, si) => s.forEach((w) => out.push(Array.isArray(w) ? { t: w[0], link: w[1], s: si } : { t: w, link: null, s: si })));
+    return out;
+  }
+  renderVals(){
+    const W = this.words(); const { i, playing, motion } = this.state;
+    const sp = this.props.speed ?? 340; const Z = this.props.zoom ?? 1.35;
+    const tint = { user: '#D9C7F2', vda: '#8EC1F0', pc: '#F0B46E', share: '#7FD1BE' };
+    const E = {
+      user: { label: 'Benutzer', sub: 'meldet sich an', x: 60, y: 200, w: 200, h: 110 },
+      vda: { label: 'Citrix-VDA', sub: 'Sitzung', x: 400, y: 200, w: 230, h: 110 },
+      share: { label: 'Dateifreigabe', sub: '', x: 760, y: 50, w: 370, h: 420, group: true },
+      pc: { label: 'Profil-Container', sub: 'VHDX', x: 825, y: 200, w: 240, h: 110 }
+    };
+    const at = {}; W.forEach((w, k) => { if (w.link) at[w.link] = k; });
+    const done = i >= W.length - 1 && !playing;
+    const cur = i < 0 ? null : W[i];
+    // Kamera: im 1. und 2. Satz auf das zuletzt erschienene Element, im 3. Satz und am Schluss Gesamtbild
+    let focus = null; Object.keys(at).forEach((id) => { if (at[id] <= i && (!focus || at[id] > at[focus])) focus = id; });
+    const overview = !motion || !cur || cur.s === 2 || done || !focus;
+    const BW = 1164, BH = 540; let s = 1, tx = 0, ty = 0;
+    if (!overview) { const e = E[focus]; const fx = e.x + e.w / 2, fy = e.y + e.h / 2; s = Z; tx = Math.min(0, Math.max(BW - BW * s, BW / 2 - fx * s)); ty = Math.min(0, Math.max(BH - BH * s, BH / 2 - fy * s)); }
+    const tr = (ms) => motion ? `transition:all ${ms}ms ease-in-out;` : 'transition:none;';
+    const camStyle = `position:absolute;left:0;top:0;width:${BW}px;height:${BH}px;transform-origin:0 0;transform:translate(${tx}px,${ty}px) scale(${s});${tr(900)}`;
+    const vis = (id) => at[id] <= i;
+    const labelAt = (id) => motion ? at[id] + 3 : at[id];
+    const rects = ['share', 'user', 'vda', 'pc'].map((id) => { const e = E[id]; const len = 2 * (e.w + e.h);
+      return { ...e, len, col: tint[id], fill: e.group ? 'transparent' : 'rgba(255,255,255,.04)', style: `stroke-dashoffset:${vis(id) ? 0 : len};${tr(sp * 2.2)}` }; });
+    const eingehaengt = i >= 28;
+    const labels = Object.keys(E).map((id) => { const e = E[id]; const on = i >= labelAt(id);
+      const sub = id === 'vda' && eingehaengt ? 'Profil eingehängt' : e.sub;
+      return { label: e.label, sub, style: `position:absolute;left:${e.x}px;top:${e.group ? e.y + 14 : e.y}px;width:${e.w}px;height:${e.group ? 60 : e.h}px;display:flex;flex-direction:column;align-items:center;justify-content:${e.group ? 'flex-start' : 'center'};color:${tint[id]};opacity:${on ? 1 : 0};${tr(250)}border-radius:10px;${id === 'vda' && eingehaengt && motion ? 'animation:pulse 900ms ease-out 1;' : ''}` }; });
+    // Pfeile werden im Takt des Satzteils gezogen
+    const A = [
+      { from: 8, to: 10, x1: 260, x2: 400, y: 255 },
+      { from: 20, to: 26, x1: 825, x2: 630, y: 255 }
+    ];
+    const arrows = A.map((a) => { const len = Math.abs(a.x2 - a.x1); const on = i >= a.from;
+      return { ...a, len, style: `stroke-dashoffset:${on ? 0 : len};${motion ? `transition:stroke-dashoffset ${(a.to - a.from + 1) * sp}ms linear;` : 'transition:none;'}` }; });
+    // Datenfluss: Paket wandert vom Container zum VDA, genau während «holt der VDA das Profil von dort»
+    const pf = A[1]; const pOn = motion && i >= pf.from && i <= pf.to + 1; const pEnd = i >= pf.from;
+    const packetStyle = `position:absolute;width:18px;height:18px;border-radius:50%;background:#F0B46E;left:${(pEnd ? pf.x2 : pf.x1) - 9}px;top:${pf.y - 9}px;opacity:${pOn ? 1 : 0};${pOn ? `transition:left ${(pf.to - pf.from + 1) * sp}ms linear, opacity 200ms;` : 'transition:opacity 200ms;'}`;
+    // Kreidestück gleitet zum Element, von dem gerade die Rede ist
+    const ptr = cur && cur.s === 2 ? (i >= 28 ? 'vda' : (i >= 20 ? 'pc' : null)) : focus;
+    const pe = ptr ? E[ptr] : null;
+    const chalkStyle = `position:absolute;width:34px;height:10px;border-radius:3px;background:#F2EFE6;box-shadow:0 1px 0 #bbb;transform:rotate(-30deg);left:${pe ? pe.x + pe.w / 2 - 17 : 560}px;top:${pe ? (pe.group ? pe.y + 6 : pe.y + pe.h + 12) : 560}px;opacity:${pe ? 1 : 0};${tr(700)}`;
+    // Fliegendes Wort: vom Text unten zur Beschriftung auf der Tafel
+    let flyOn = false, flyText = '', flyStyle = '';
+    if (motion) Object.keys(at).forEach((id) => { const k = at[id]; if (i >= k && i < k + 3) {
+      const e = E[id]; const sent = W.filter((w) => w.s === W[k].s); const before = sent.slice(0, sent.indexOf(W[k])).reduce((n, w) => n + w.t.length + 1, 0);
+      const sx = 72 + before * 11.5 + 40, sy = 812;
+      const cx = e.x + e.w / 2, cy = e.group ? e.y + 32 : e.y + e.h / 2 - 8;
+      const ex = 58 + tx + cx * s, ey = 140 + ty + cy * s; const fly = i > k;
+      flyOn = true; flyText = W[k].t.replace('.', '');
+      flyStyle = `position:absolute;left:${fly ? ex : sx}px;top:${fly ? ey : sy}px;transform:translate(-50%,-50%) scale(${fly ? s : 1});font-size:22px;font-weight:700;color:${tint[id]};white-space:nowrap;pointer-events:none;${fly ? `transition:all ${Math.round(sp * 1.8)}ms cubic-bezier(.3,.7,.3,1);` : 'transition:none;'}`;
+    } });
+    // Text unten: aktueller Satz, gesprochenes Wort fett, verknüpfte Wörter in Farbe; ein fliegendes Wort ist dort blass
+    const words = cur ? W.map((w, k) => ({ w, k })).filter((x) => x.w.s === cur.s).map(({ w, k }) => ({ t: w.t + ' ',
+      style: `font-weight:${k === i ? 700 : 400};color:${w.link ? tint[w.link] : '#F2EFE6'};text-decoration:${w.link ? 'underline' : 'none'};text-underline-offset:5px;opacity:${motion && w.link && i >= k && i < k + 3 ? .3 : 1}` })) : [];
+    const play = () => {
+      clearInterval(this.timer);
+      if (playing) { this.setState({ playing: false }); return; }
+      this.setState({ i: -1, playing: true });
+      let n = -1;
+      this.timer = setInterval(() => { n += 1;
+        if (n >= W.length + 2) { clearInterval(this.timer); this.setState({ playing: false }); return; }
+        if (n < W.length) this.setState({ i: n });
+      }, sp);
+    };
+    const btn = (on) => `padding:10px 18px;min-height:44px;border-radius:8px;border:2px solid #F2D06B;background:${on ? '#F2D06B' : 'transparent'};color:${on ? '#1B2620' : '#F2D06B'};font-weight:700`;
+    return {
+      camStyle, rects, labels, arrows, packetStyle, chalkStyle, flyOn, flyText, flyStyle, words, play,
+      playLabel: playing ? 'Anhalten' : (i >= 0 ? 'Nochmals abspielen' : 'Abspielen'),
+      status: i < 0 ? 'Abspielen zeigt den Erzählmodus an einem Schritt mit drei Sätzen.' : (done ? 'Schritt fertig – die Kamera zeigt wieder das Gesamtbild.' : `Stimme bei: «${W[i].t.replace(/[.,]/g, '')}»`),
+      motionOn: () => this.setState({ motion: true }), motionOff: () => this.setState({ motion: false }),
+      onP: String(motion), offP: String(!motion), onB: btn(motion), offB: btn(!motion)
+    };
+  }
+}
+</script>
+</body>
+</html>
