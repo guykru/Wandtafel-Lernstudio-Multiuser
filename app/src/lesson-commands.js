@@ -72,7 +72,7 @@ const RISKY = [
   /DownloadString|DownloadFile/i,
   /\[scriptblock\]::Create/i,
   new RegExp("(?:[$<]\\(|`)\\s*" + LOADERS + "\\b", "i"),                      // $(curl …), <(curl …), `curl …`
-  new RegExp(String.raw`\|&?\s*[({!]?\s*(?:${SHELLS})(?![\w./-])`, "i"),        // … | sh, |& bash, | sudo -E bash, | /bin/bash, | env bash, | python3, | pwsh -, | { bash; }
+  new RegExp(String.raw`\|&?\s*(?:[({!]\s*)?(?:${SHELLS})(?![\w./-])`, "i"),        // … | sh, |& bash, | sudo -E bash, | /bin/bash, | env bash, | python3, | pwsh -, | { bash; }
   /(?<![\w-])msiexec(?:\.exe)?[ \t][^\n]{0,200}?\/(?:i|package|a)[ \t]+["']?https?:/i, // msiexec /i https://… installiert direkt aus dem Netz
   /(?<![\w-])mshta(?:\.exe)?\s+["']?(?:https?:|javascript:|vbscript:)/i,
   /(?<![\w-])certutil(?:\.exe)?\b[^\n]*-urlcache/i,
