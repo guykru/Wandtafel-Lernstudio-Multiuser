@@ -1,0 +1,48 @@
+name: Arbeit an einem Bereich
+description: Jede Arbeit beginnt hier. Bereich und Dateien nennen, dann zuweisen.
+title: "[Bereich] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Regeln: siehe CONTRIBUTING.md. Erst nach der Zuweisung (Assignee) mit der Arbeit beginnen. Nicht in einem Bereich oder einer Datei arbeiten, die dem anderen zugewiesen ist.
+  - type: dropdown
+    id: bereich
+    attributes:
+      label: Bereich
+      multiple: true
+      options:
+        - Wandtafel-App (app/)
+        - Portal (public/)
+        - Gateway und Server
+        - KI-Anbieter (Broker)
+        - Daten, Geheimnisse, Stimmen
+        - Betrieb und Azure (deploy/, Dockerfile, scripts/)
+        - Dokumentation (README.md, docs/)
+        - Zusammenarbeit und Prüfung (.github/, CONTRIBUTING.md, CLAUDE.md)
+    validations:
+      required: true
+  - type: textarea
+    id: dateien
+    attributes:
+      label: Betroffene Dateien
+      description: Dateien oder Ordner, die sich voraussichtlich ändern. Eine pro Zeile.
+      placeholder: |
+        lib/broker/anthropic.js
+        tests/adapters.test.js
+    validations:
+      required: true
+  - type: textarea
+    id: ziel
+    attributes:
+      label: Was soll erreicht werden?
+    validations:
+      required: true
+  - type: dropdown
+    id: claude
+    attributes:
+      label: Arbeitet Claude daran?
+      options:
+        - Nein
+        - Ja, für Guy (Albrecht gibt frei)
+        - Ja, für Albrecht (Guy gibt frei)

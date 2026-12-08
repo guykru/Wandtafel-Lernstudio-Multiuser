@@ -297,7 +297,8 @@ test("gateway: the admin role opens an overview of people, load and costs; nothi
   assert.equal(p.memory, 200 * 1024 ** 2);
   assert.ok(p.disk.total > 0, "disk use asked from the container");
   assert.equal(p.signedIn, true);
-  assert.equal(o.warnings.filter((w) => w.level !== "info").length, 0, JSON.stringify(o.warnings));
+  // The container reports the real disk of the test machine (statfs); a nearly full CI runner must not fail this test.
+  assert.equal(o.warnings.filter((w) => w.level !== "info" && w.code !== "disk_almost_full").length, 0, JSON.stringify(o.warnings));
   const raw = JSON.stringify(o);
   assert.equal(raw.includes("sk-ant"), false, "no AI key");
   assert.equal(raw.includes(s.getPodToken()), false, "no container token");

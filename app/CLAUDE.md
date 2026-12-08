@@ -33,6 +33,7 @@ Persönliche Lern-App von Guy (Schweiz). Läuft als Artefakt in claude.ai (Daten
 
 ## Pull Requests und Commits
 
+- **Zusammenarbeit im Repository `guykru/wandtafel-lernstudio-multiuser` (Entscheid Guy, 8.12.2026), geht allem hier vor:** Regeln in `CONTRIBUTING.md` und `CLAUDE.md` im Hauptordner. Jede Arbeit hat ein zugewiesenes Issue mit Bereich und Dateien; nie in einem Bereich arbeiten, der dem anderen zugewiesen ist. Nie direkt auf `main` pushen, nur Branch und PR. Zusammenführen erst nach «Approve» des anderen (PRs von Claude für Guy gibt Albrecht frei) und grüner Action «Tests»; Claude führt ohne diese Freigabe nicht zusammen.
 - PR: `gh api repos/guykru/Wandtafel-Lernstudio/pulls -f title=… -f head=<branch> -f base=main -f body=… --jq .number`
 - Merge: `gh api -X PUT repos/guykru/Wandtafel-Lernstudio/pulls/<N>/merge -f merge_method=merge`
 - Commit- und PR-Texte auf Deutsch; die Zuschreibungszeilen der Sitzung anhängen.
