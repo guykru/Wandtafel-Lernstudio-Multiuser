@@ -133,6 +133,7 @@ export function selftestPart(ctx, cur, lesson) {
   let asked = false;
   box.addEventListener("toggle", () => { if (box.open && !body.firstChild && !asked) { asked = true; first(); } });
   // Moduswechsel mitten im Test: neu beginnen, damit «Gewusst/Nochmals» nur im Modus «Lernen» erscheint und zählt.
+  box.noRecommend = () => !(learnMode() && store.ready); // Entdecken: es wird nichts gespeichert, die Kachel bliebe sonst für immer «Empfohlen» (neunte Prüfung, A7)
   box.syncMode = () => { if (body.firstChild && asLearn !== (learnMode() && store.ready)) start(); };
   return box;
 }

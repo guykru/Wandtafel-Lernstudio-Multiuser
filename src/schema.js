@@ -40,7 +40,10 @@ const every = () => { const own = ownLists().block, key = own.join(" "); if (kno
 // Im eigenen Hostnamen zählt nur eine gesperrte Domain vor einer fremden (en.wikipedia.org.ezproxy…); die eigene Domain prüft blockedHost
 // (mentionOwn in every())
 // Kopie mit «Bindestrich-Name» der gesperrten Seite vor einer Weiterleitungs-Domain (en-m-wikipedia-org.translate.goog, …cdn.ampproject.org)
-const dashed = (host, tail) => host.endsWith(tail) && every().all.some((b) => { const t = b.replace(/\./g, "-"), h = host.slice(0, -tail.length); return h === t || h.endsWith(`-${t}`); });
+// Google schreibt im Hostnamen «.» als «-» und «-» als «--» (news--front-info.translate.goog): beide Formen zählen (Prüfung 9).
+const dashForms = (b) => (b.includes("-") ? [b.replace(/\./g, "-"), b.replace(/-/g, "--").replace(/\./g, "-")] : [b.replace(/\./g, "-")]);
+const dashedIn = (label) => every().all.some((b) => dashForms(b).some((t) => label === t || label.endsWith(`-${t}`)));
+const dashed = (host, tail) => host.endsWith(tail) && dashedIn(host.slice(0, -tail.length));
 // Dazu Propaganda- und Desinformationsseiten (feste Liste) und die eigene Liste «Nie verwenden» (source-trust.js, 6.12.2026)
 const blockedHost = (host) => propagandaHost(host) || ownBlockedHost(host) || shortenerHost(host) /* Kurzlinks verbergen das Ziel (Prüfung 7) */ || [...BLOCKED, ...MIRRORS].some((b) => host === b || host.endsWith(`.${b}`)) || BLOCKED_SHORT.some((b) => host === b || (b === "stackoverflow.co" ? host === `www.${b}` : host.endsWith(`.${b}`))) /* stackoverflow.co nur selbst: survey.stackoverflow.co ist keine Quelle von Stack Overflow (Prüfung 5.12. Abend) */ || dashed(host, ".translate.goog") || dashed(host, ".cdn.ampproject.org");
 export const blockedSource = (url) => {
@@ -52,11 +55,11 @@ export const blockedSource = (url) => {
   const inner = /^(www\.)?archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]+\/)*?(https?:\/\/\S+)/i.exec(raw)?.[1]
     : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1]
       : /^translate\.google\.[a-z.]+$/.test(host) ? /[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] // Google Übersetzer mit der Adresse in u= (Prüfung 16), jede Länder-Domain
-        : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/s\/([^\s?#]+)/i.exec(raw)?.[1] // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16)
+        : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/(?:s\/)?([^\s?#]+)/i.exec(raw)?.[1] // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16), auch ohne /s/ (Prüfung 9)
           : /(^|\.)cdn\.ampproject\.org$/.test(host) ? AMP_PATH.exec(raw.replace(/^https?:\/\/[^/?#]*/i, ""))?.[1] : null; // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Adresse> (Prüfung 8)
   if (inner) { const h = hostOf(/^https?:/i.test(inner) ? inner : `https://${inner}`); if (h && blockedHost(h)) return true; }
   if (MIRROR_LABEL.test(host)) return true;
-  if (host.split(".").slice(0, -1).some((lbl) => every().all.some((b) => { const t = b.replace(/\./g, "-"); return lbl === t || lbl.endsWith(`-${t}`); }))) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
+  if (host.split(".").slice(0, -1).some(dashedIn)) return true; // Bindestrich-Form vor jeder fremden Domain (EZproxy: en-wikipedia-org.ezproxy…; Prüfer)
   const [path, own, ...more] = carried(url, true);
   if (every().mentionOwn.test(own)) return true; // gesperrte Domain vor einer fremden: en.wikipedia.org.ezproxy…, reddit.com.translate.goog
   if (READERS.includes(host.replace(/^www\./, "")) || /(^|\.)archive\.(org|ph|is|today|li|vn|fo|md)$/.test(host)) if ([path, ...more].some((t) => every().mention.test(t))) return true; // Lesedienst oder Archiv: die gelesene Seite steht im Pfad, auch mit :443 oder ohne https://
@@ -144,8 +147,11 @@ export function parsePartial(text) {
 
 export function parseLessonText(text) {
   if (typeof text !== "string") return null;
-  const start = text.indexOf("{");
-  if (start < 0) return null;
+  // Steht vor dem JSON schon eine geschweifte Klammer im Begleittext («{wie gewünscht}: {…}»), geht es beim nächsten «{» weiter (Prüfung 9); höchstens 20 Versuche.
+  for (let start = text.indexOf("{"), n = 0; start >= 0 && n < 20; start = text.indexOf("{", start + 1), n++) { const v = objectAt(text, start); if (v !== undefined) return v; }
+  return null;
+}
+function objectAt(text, start) {
   let depth = 0, inString = false, escaped = false;
   for (let i = start; i < text.length; i++) {
     const c = text[i];
@@ -160,11 +166,11 @@ export function parseLessonText(text) {
     else if (c === "}") {
       depth--;
       if (depth === 0) {
-        try { return JSON.parse(text.slice(start, i + 1)); } catch { return null; }
+        try { return JSON.parse(text.slice(start, i + 1)); } catch { return undefined; }
       }
     }
   }
-  return null;
+  return undefined;
 }
 
 function cleanElements(rawElements, problems, where, known = new Set()) {
@@ -341,12 +347,16 @@ export function termProblem(t) {
   if (!s) return "Der Begriff ist leer.";
   if (/[\r\n\u0085\u2028\u2029]/.test(t)) return "Ein Begriff steht auf einer Zeile.";
   if (s.length > 60) return "Ein Begriff hat höchstens 60 Zeichen.";
-  if (/:\/\/|(^|\s)www\.|@|[([{]\s*at\s*[)\]}]/i.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web."; // auch «user(at)firma.ch» (Prüfung 8)
-  if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /(^|[^\p{L}\d.])\d{1,3}(\.(\d{1,3}|x{1,3}|\*)){3}(?![\p{L}\d])/iu.test(s) /* «192.168.1.x» (Prüfung 8) */ || /[0-9a-f]{0,4}:[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)) return "IP-Adressen gehen nicht ins Web.";
+  if (/:\/\/|(^|\s)www\.|@|[([{]\s*at\s*[)\]}]/i.test(s) || /\S\s+AT\s+\S.*\s+DOT\s+\S/.test(s)) return "Adressen und E-Mail-Adressen gehen nicht ins Web."; // auch «user(at)firma.ch» (Prüfung 8) und «hmuster AT firma DOT ch» (Prüfung 9)
+  if (/\b\d{1,3}(\.\d{1,3}){3}\b/.test(s) || /(^|[^\p{L}\d.])\d{1,3}(\.(\d{1,3}|x{1,3}|\*)){3}(?![\p{L}\d])/iu.test(s) /* «192.168.1.x» (Prüfung 8) */ || /(?<![\p{L}\d:])(?=[0-9a-f:]*\d)[0-9a-f]{0,4}(?::[0-9a-f]{0,4}){2,7}(?![\p{L}\d:])/iu.test(s) /* IPv6; «AWS::S3::Bucket» und «std::chrono» sind keine (Prüfung 9) */) return "IP-Adressen gehen nicht ins Web.";
   if (/\\|\/\/|(^|\s)~?\/|^[a-z]:\//i.test(s)) return "Pfade gehen nicht ins Web."; // «TCP/IP» oder «CI/CD» bleiben erlaubt
   // Rechner- und Domänennamen: bekannte Endung (gross oder klein) oder klein geschrieben mit zwei Punkten. Erlaubt bleiben «Node.js»,
   // «ASP.NET», «.NET 8», «System.Net.Http» und Versionsnummern wie «7.4.1».
-  const host = s.replace(/\b(ASP|ADO|VB|ML)\.NET\b/gi, "$1 NET").replace(/\bSystem\.(IO|Net)\b/g, "System $1").replace(/\bSocket\.IO\b/g, "Socket IO").replace(/\s*[[(]\.[\])]\s*/g, "."); // «firma[.]ch» zählt als Punkt
+  const host = s.replace(/\b(ASP|ADO|VB|ML)\.NET\b/gi, "$1 NET").replace(/\bSystem\.(IO|Net)\b/g, "System $1").replace(/\bSocket\.IO\b/g, "Socket IO").replace(/\s*[[({]\s*(?:\.|dot|punkt)\s*[\])}]\s*/gi, ".") // «firma[.]ch», «firma{.}ch», «firma(dot)ch» zählen als Punkt (Prüfung 9)
+    .replace(new RegExp(`(?<=[\\p{L}\\d])(?: \\.|\\. )(?=(?:${HOST_END})(?:$|\\s))`, "gu"), "."); // «kunde .ch», «kunde. ch»: nur vor einer klein geschriebenen bekannten Endung («Microsoft .NET» bleibt)
+  // Kennungen aus einem Verzeichnis oder Netz (Prüfung 9): GUID (Tenant-ID), SID, MAC-Adresse, IBAN, LDAP-Namen (DC=, CN=, OU=)
+  if (/(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-f])/i.test(s) || /(?<![\p{L}\d])S-1-\d+(?:-\d+){2,}/u.test(s) || /(?<![0-9a-f])[0-9a-f]{2}(?:-[0-9a-f]{2}){5}(?![0-9a-f-])/i.test(s) || /(?<![0-9a-f.])[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}(?![0-9a-f.])/i.test(s)
+    || /(?<![A-Z\d])[A-Z]{2}\d{2}(?: ?[A-Z\d]{4}){3,7}(?: ?[A-Z\d]{1,3})?(?![A-Z\d])/.test(s) || /(?<![\p{L}\d])(?:DC|CN|OU)=[\p{L}\d]/u.test(s) /* «Common Name (CN=)» ist eine Erklärung, kein Name (Nachprüfung 9) */) return "Rechner- und Domänennamen gehen nicht ins Web.";
   if (new RegExp(`(^|[\\s("'])[\\p{L}\\d-]+(\\.[\\p{L}\\d-]+)*\\.(${HOST_END})(?=$|[\\s/:),;!?"']|\\.(?:$|\\s))`, "iu").test(host)
     || /(^|\s)[\p{Ll}\d-]+(\.[\p{Ll}\d-]*\p{Ll}[\p{Ll}\d-]*){2,}(?=$|[\s/.,;:)])/u.test(host) || hostLike(host)) return "Rechner- und Domänennamen gehen nicht ins Web.";
   if (/^[\d\s.,'’:/()+-]+$/.test(s)) return "Reine Zahlen gehen nicht ins Web.";

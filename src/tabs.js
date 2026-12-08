@@ -6,7 +6,8 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   const usable = () => names.map(([id]) => id).filter((id) => !buttons.get(id).disabled);
   const draw = () => {
     // Liegt der Fokus im Bereich, der gleich verschwindet, geht er auf den gewählten Reiter statt auf die Seite (Prüfung 5 vom 6.12.2026).
-    const a = buttons.get(now)?.ownerDocument?.activeElement, lost = !!a && [...panels].some(([id, p]) => id !== now && !p.hidden && p.contains(a));
+    // Ebenso, wenn er auf einem Reiter liegt, der nicht mehr gewählt ist (neunte Prüfung, D7): sonst stünde er auf einem Reiter mit tabindex -1.
+    const a = buttons.get(now)?.ownerDocument?.activeElement, lost = !!a && ([...panels].some(([id, p]) => id !== now && !p.hidden && p.contains(a)) || [...buttons].some(([id, b]) => id !== now && b === a));
     for (const [id, p] of panels) p.hidden = id !== now;
     for (const [id, b] of buttons) { b.setAttribute("aria-selected", String(id === now)); b.tabIndex = id === now ? 0 : -1; }
     if (lost) buttons.get(now).focus?.({ preventScroll: true });
@@ -25,6 +26,7 @@ export function createTabs(h, names, { label = "", onPick = () => {} } = {}) {
   }));
   const hint = h("span", { id: "tabs-hint", text: "mit Inhalt" }); hint.hidden = true; bar.appendChild(hint); // Beschreibung für Reiter mit Punkt
   bar.addEventListener("keydown", (ev) => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return; // Alt+Pfeil ist im Browser «Zurück/Vor»: nicht schlucken (neunte Prüfung, D6)
     const list = usable(), at = list.indexOf(now);
     const to = ev.key === "ArrowRight" ? list[(at + 1) % list.length] : ev.key === "ArrowLeft" ? list[(at - 1 + list.length) % list.length] : ev.key === "Home" ? list[0] : ev.key === "End" ? list.at(-1) : null;
     if (!to) return;

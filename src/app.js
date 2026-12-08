@@ -15,12 +15,12 @@ import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
 import { createJumpLog } from "./jump-log.js"; import { createFullscreen, closeEscapables, fullscreenHint, FOCUS_HIDDEN } from "./fullscreen.js"; import { logoSvg, dockIcon } from "./logo.js";
 import { showMixed } from "./mixed-view.js";
-import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate, probeText } from "./messages.js";
+import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate, voiceText } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
 import { createLessonSync } from "./sync.js";
 import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
-import { introBox } from "./intro.js"; import { topbarMenu } from "./topbar.js";
+import { introBox } from "./intro.js"; import { topbarMenu, markDue } from "./topbar.js";
 import { createLive } from "./live-create.js";
 import { lessonAction } from "./keys.js"; import { createUsage, meter } from "./usage.js";
 
@@ -143,20 +143,6 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   };
   // Fällt die Claude-Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
   let voiceNotice = null;
-  const VOICE_NOTES = {
-    not_granted: "Vorlesen ist für diese App ausgeschaltet. Einschalten lässt es sich im Menü «Berechtigungen» des Artifacts; oder wähl im Menü «Mehr» die eingebaute Stimme.",
-    busy: "Die Stimme wartet, bis das Mikrofon frei ist. Drück danach «Wiedergabe».", probe: "Die Claude-Stimme ist gerade nicht erreichbar oder am Limit. Probehören geht später wieder.",
-    invalid_argument: "Diesen Abschnitt kann die Claude-Stimme nicht vorlesen. Er läuft ohne Ton weiter; der Text steht auf dem Bildschirm.",
-  };
-  // Die Claude-Stimme wird nie von selbst durch die eingebaute ersetzt: Bei Limit oder Ausfall läuft die Lektion ohne Ton weiter und der Grund steht da.
-  const voiceText = (code, info) => {
-    const then = info?.fallback ? "spricht die eingebaute Stimme." : "läuft die Lektion ohne Ton weiter. Für Ton wähl im Menü «Mehr» die eingebaute Stimme.";
-    if (code === "rate_limited") {
-      const min = Math.ceil((info?.retryAfterMs ?? 0) / 60000);
-      return `Die Claude-Stimme hat ihr Limit erreicht${min ? ` und ist in etwa ${min} ${min === 1 ? "Minute" : "Minuten"} wieder frei` : ""}. Bis dahin ${then}`;
-    }
-    return code === "probe" ? probeText(info?.voice) : VOICE_NOTES[code] ?? `Die Claude-Stimme ist gerade nicht erreichbar. Vorläufig ${then}`; // Probehören: mit dem Namen der Stimme (Punkt 7d)
-  };
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, claudeVoice: () => state.settings.claudeVoice, wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
     onNotice: (code, info) => {
       const t = voiceText(code, info);
@@ -231,7 +217,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (here === "lektion") state.current?.applyMode?.();
   } });
   const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
-  const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false"); };
+  const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false"); if (!learnMode()) markDue(nav.querySelector('a[href="#karten"]'), 0); }; // «Entdecken»: keine Zahl fälliger Karten am Reiter (neunte Prüfung, E3)
   nav.appendChild(purposeBox); applyPurpose();
   const languageOf = (lesson) => cleanLanguage(lesson?.language ?? lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
@@ -249,6 +235,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
     const cmdK = (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K");
     if (quick.isOpen()) { if (ev.key === "Escape") { ev.preventDefault(); quick.hide(); } else if (cmdK) { ev.preventDefault(); quick.show(); } return; } // offen: Tasten gehören der Schnellsuche
+    if (ev.key === "Escape" && ev.defaultPrevented) return; // dieses Escape hat schon etwas geschlossen (Menü «…», Poster): nicht auch noch die Anleitung (neunte Prüfung, E2)
     if (ev.key === "Escape" && doc.getElementById("intro") && !doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); infoBtn.click(); return; } // im Vollbild ist die Anleitung verborgen: Escape gehört dem Vollbild
     if (ev.key === "Escape" && doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); setFocusMode(false); return; }
     const macField = ev.ctrlKey && !ev.metaKey && /Mac|iP(hone|ad)/.test(win.navigator?.platform ?? "") && ev.target?.closest?.("input, textarea"); // Ctrl+K löscht dort bis zum Zeilenende

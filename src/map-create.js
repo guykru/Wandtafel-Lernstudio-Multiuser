@@ -88,7 +88,7 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
         p.dupOk = null;
       }
       if (route.route === "queue" || (thorough && !noTask)) {
-        const item = { type: route.queueType ?? "research" /* «Gründlich» */, first: true /* gezielter Start (4.12.2026) */, topic: title || route.url, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
+        const item = { type: route.queueType ?? "research" /* «Gründlich» */, first: true /* gezielter Start (4.12.2026) */, topic: title || String(route.url ?? "").split(/[?#]/)[0] /* ohne Abfrageteil und Fragment: dort kann ein geheimer Teil stehen, und das Thema darf in eine Suche gehen (Prüfung 9) */, profile: profile(), length: lessonLength(), language: contentLanguage(), mode: clearMode() ? "clear" : "normal", ...(route.url ? { url: route.url } : {}) };
         const id = await store.enqueue(item, route.queueType === "pdf" ? body : undefined);
         state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
         refreshQueue();
