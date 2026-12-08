@@ -44,3 +44,11 @@ test("CSS: Masonry-Raster mit 2-px-Zeilen, Karten oben bündig (kein eigener Ran
   assert.match(css, /\.map-cards\.masonry \{[^}]*grid-auto-rows: 2px;[^}]*row-gap: 0;/);
   assert.match(css, /\.map-cards > #paths, \.map-cards > #moments[^{]*\{[^}]*margin: 0;/);
 });
+// Guy 8.12.2026: «Das könntest du als Nächstes lernen» über die ganze Breite, bündig mit beiden Spalten darüber
+test("CSS: Tipps-Karte über beide Spalten, darin ab 761 px zwei Spalten; Handy unverändert", () => {
+  assert.match(css, /\.map-cards > #tips \{[^}]*grid-column: 1 \/ -1;/);
+  const wide = css.match(/@media \(width > 760px\) \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.match(wide, /\.map-cards #tips \.tips \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(wide, /\.map-cards #tips \.tip-card:nth-child\(2\) \{[^}]*border-top: 0;/);
+  assert.match(css, /\.map-cards #tips \.tip-card \{[^}]*align-content: start;/);
+});

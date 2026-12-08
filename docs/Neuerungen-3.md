@@ -1011,3 +1011,13 @@ Guy (7.12.2026): «Es blinkt nicht». Nach einer falschen Antwort bekamen alle S
 - «Ruhige Darstellung» und «Bewegung reduzieren»: Markierung fest, Text «Die gesuchte Stelle ist markiert.»
 
 Tests: `tests/quiz.test.js`. Darstellung in Chrome in allen fünf Designs geprüft.
+
+## PR 221: «Das könntest du als Nächstes lernen» über die ganze Breite (8.12.2026)
+
+Guy (8.12.2026): Die Tipps-Karte stand rechts, links blieb eine grosse Lücke; sie soll die ganze Breite nutzen, bündig mit den Karten darüber.
+
+- `.map-cards > #tips` reicht über beide Spalten; das Masonry-Raster legt sie unter die längere Spalte. Links und rechts bündig mit den Karten darüber.
+- Ab 761 px stehen die Tipps darin in zwei Spalten; die Karte ist dadurch etwa halb so hoch. Auf dem Handy unverändert eine Spalte.
+- Mockup und Bilder: Projekt-Ordner `mockups/als-naechstes-lernen/`.
+
+Tests: `tests/fuss-karten.test.js`. In Chrome bei 1280 und 390 px in allen fünf Designs nachgemessen (Kante links und rechts = Raster).
