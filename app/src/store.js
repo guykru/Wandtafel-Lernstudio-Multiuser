@@ -255,9 +255,21 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     }
     return fn({ held: false, valid: () => false }); // ohne Sperre: Schreiben mit Nachlesen und Nachtragen (nur bestmöglich, siehe Doku)
   }
+  // Aus Datenbank und Sicherung nur Text (neunte Prüfung A2, A3, C5): ein Objekt wirft sonst in String() und nähme allen Lektionen den Fortschritt.
+  const visitOf = (v) => (typeof v === "string" ? v.slice(0, 40) : "");
+  const termOf = (v) => (typeof v === "string" ? v.slice(0, 200) : "");
+  // Aus einer Sicherung nur ein gültiges Datum bis morgen (A4): sonst bliebe die Lektion für immer «zuletzt gelernt».
+  const pastVisit = (v) => { const s = visitOf(v), t = Date.parse(s); return Number.isFinite(t) && t <= now().getTime() + 86400000 ? s : ""; };
+  const laterOf = (t) => String(t).replace(/\s+/g, " ").trim().slice(0, 200);
+  // Ein neuer Auftrag löst gescheiterte derselben Lektion ab. made: Lektion → neuer Auftrag (der bleibt).
+  const dropFailed = async (made) => { for (const q of await all("queue").catch(() => [])) if (made.has(q.lessonId) && q.id !== made.get(q.lessonId) && q.status === "error" && !q.textParts) await db.doc(`queue/${q.id}`).delete().catch(() => {}); };
   const readDoc = async (ref) => { const s = await ref.get(); return s.exists ? s.data() : null; };
   // make: die Felder oder eine Funktion, die sie aus dem frisch gelesenen Stand bildet (null: nichts zu schreiben).
   // add: ein Schritt, der danach in «seen» stehen muss (markSeen); nach dem Schreiben wird nachgelesen und die Vereinigung nachgetragen.
+  // Kennung der Fassung, an der dieses Fenster lernt (neunte Prüfung, A1): steht im Fortschritt («ver»), damit ein anderes Gerät erkennt,
+  // ob er schon zur neuen Fassung gehört. Die Kennung liefert der Abgleich (trackVersions); ohne sie wird keine geschrieben.
+  let versionOf = null;
+  const verOf = (lessonId) => { let v; try { v = versionOf?.(lessonId); } catch { v = undefined; } return typeof v === "string" && v ? { ver: v.slice(0, 120) } : {}; };
   async function writeProgress(lessonId, make, { add } = {}) {
     const ref = db.doc(`progress/${lessonId}`);
     return locked(ref, async (lease) => {
@@ -349,7 +361,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     deleteContext: () => (ready ? Promise.all([all("edges"), all("queue")]) : Promise.resolve(null)),
     pauseWatch, resumeWatch,
     // fresh: true liest sicher neu (vor Schritten, die auf dem Stand aufbauen und ihn überschreiben)
-    listEdges: ({ fresh = false } = {}) => { if (fresh) memo.delete("edges"); return remembered("edges", () => all("edges")); },
+    listEdges: ({ fresh = false } = {}) => { if (fresh) memo.delete("edges"); return remembered("edges", async () => (await all("edges")).map((e) => (typeof e?.term === "string" && e.term.length <= 200 ? e : { ...e, term: termOf(e?.term) }))); }, // Begriff immer Text, höchstens 200 Zeichen (neunte Prüfung, C5)
     async savePosition(id, pos) { if (!ready) NO_DB(); await db.doc(`map/${id}`).set({ x: Math.round(pos.x), y: Math.round(pos.y) }); },
     async deletePosition(id) { if (ready) await db.doc(`map/${id}`).delete(); },
     // Sicherung: alles, was die App selbst speichert. Bilder hängt die Ansicht an (siehe backup.js), weil sie nicht in der Datenbank liegen.
@@ -395,7 +407,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       });
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
       const links = new Map();
-      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) links.set(`${e.from}_${e.to}`, { from: e.from, to: e.to, term: String(e.term ?? "").slice(0, 200) });
+      for (const e of list(dump.edges)) if (ids.has(e.from) && ids.has(e.to) && e.from !== e.to) links.set(`${e.from}_${e.to}`, { from: e.from, to: e.to, term: termOf(e.term) });
       await grouped([...links], ([key, e]) => db.doc(`edges/${key}`).set(e));
       // Je ID nur einmal und höchstens 2000 (Nachprüfung 7): eine Datei mit Tausenden Wiederholungen schreibt nicht tausendfach
       const once = (arr, key) => { const seen = new Set(); return arr.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 2000); };
@@ -406,7 +418,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
         // Ohne Kartenstand in der Datei bleibt der eigene (Prüfung 12: eine ältere Sicherung löschte sonst alle Wiederholungstermine).
         if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { const cards = keep(pr).cards ? keep(pr) : keep(await one(`progress/${id}`));
-          await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: String(pr.lastVisit ?? "").slice(0, 40), ...cards }); withProgress.add(id); }
+          await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: pastVisit(pr.lastVisit), ...(typeof pr.ver === "string" && pr.ver ? { ver: pr.ver.slice(0, 120) } : {}), ...cards }); withProgress.add(id); }
       });
       // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
       await grouped([...ids].filter((id) => !withProgress.has(id)), async (id) => {
@@ -493,26 +505,33 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     listProgress({ fresh = false } = {}) {
       if (!ready) return Promise.resolve({});
       if (fresh) memo.delete("progress");
-      return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: String(p.lastVisit ?? ""), cards: cleanCards(p.cards) }])));
+      return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: visitOf(p.lastVisit), cards: cleanCards(p.cards) }])));
     },
 
     async getProgress(lessonId) {
       const p = await one(`progress/${lessonId}`);
-      return { lessonId, seen: Array.isArray(p?.seen) ? p.seen : [], lastVisit: p?.lastVisit ?? "" };
+      return { lessonId, seen: Array.isArray(p?.seen) ? p.seen : [], lastVisit: visitOf(p?.lastVisit) };
     },
     // Alle Schreibvorgänge am Fortschritt einer Lektion laufen nacheinander: sonst überschreibt der zweite, was der erste gelesen hat.
     markSeen(lessonId, stepIndex) { return inTurn(lessonId, () => this.markSeenNow(lessonId, stepIndex)); },
     setSeen(lessonId, seen) { return inTurn(lessonId, () => this.setSeenNow(lessonId, seen)); },
     rateCard(lessonId, key, known) { return inTurn(lessonId, () => this.rateCardNow(lessonId, key, known)); },
     // Neue Fassung einer Lektion: die gesehenen Schritte beginnen neu, der Kartenstand bleibt (er hängt am Kartentext).
-    resetProgress(lessonId) {
+    // version (Abgleich, neunte Prüfung A1): Kennung der neuen Fassung. Trägt der gespeicherte Fortschritt schon diese Kennung (ein anderes Gerät
+    // hat an der neuen Fassung gelernt), bleibt er. Ohne Kennung im Fortschritt (alte Dokumente, Task) oder ohne version (wer die neue Fassung schreibt) wird zurückgesetzt.
+    trackVersions(fn) { versionOf = typeof fn === "function" ? fn : null; },
+    resetProgress(lessonId, { version } = {}) {
       return inTurn(lessonId, async () => {
         if (!ready) return;
         const ref = db.doc(`progress/${lessonId}`);
         // unter der Sperre: der Kartenstand bleibt, auch einer, den ein anderes Fenster eben geschrieben hat
         // Liefert, ob es gesehene Schritte gab (dann muss die Wandtafel neu zeichnen).
-        let had = false;
-        await locked(ref, async () => { const cur = await readDoc(ref); had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "" }); else await ref.delete(); });
+        let had = false, skipped = false;
+        await locked(ref, async () => { const cur = await readDoc(ref);
+          if (typeof version === "string" && version && cur?.ver === version.slice(0, 120)) { skipped = true; return; }
+          had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "", ver: "" }); else await ref.delete(); });
+        // Neue Fassung: die Übungsergebnisse der Kacheln gehörten zur alten (neunte Prüfung, A6); sie zeigen wieder «neu».
+        if (!skipped && cleanExtras(await one(`extras/${lessonId}`)).tiles) await this.changeExtras(lessonId, ({ tiles, ...rest }) => rest).catch(() => {});
         return had;
       });
     },
@@ -545,7 +564,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       return inTurn(lessonId, async () => {
         if (!ready) return;
         const ok = (i) => Number.isInteger(i) && i >= 0 && i < count;
-        await writeProgress(lessonId, (p) => ({ seen: [...new Set([...(Array.isArray(p?.seen) ? p.seen : []).map(remap), ...own].filter(ok))].sort((a, b) => a - b), lastVisit: now().toISOString() }));
+        await writeProgress(lessonId, (p) => ({ seen: [...new Set([...(Array.isArray(p?.seen) ? p.seen : []).map(remap), ...own].filter(ok))].sort((a, b) => a - b), lastVisit: now().toISOString(), ...verOf(lessonId) }));
       });
     },
     async saveGuide(id, guide, via) {
@@ -560,19 +579,20 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async markSeenNow(lessonId, stepIndex) {
       if (!ready) return;
       // Schon gesehen: nur «zuletzt gelernt» nachführen, höchstens einmal pro Stunde (ohne Sperre geprüft, damit ein blosses Blättern nichts sperrt)
-      const recent = (p) => (Array.isArray(p?.seen) ? p.seen : []).includes(stepIndex) && now().getTime() - Date.parse(p?.lastVisit || "") < 3600000;
+      const mine = verOf(lessonId); // an einer anderen Fassung «eben besucht» zählt nicht: die Kennung muss nachgeführt werden
+      const recent = (p) => (Array.isArray(p?.seen) ? p.seen : []).includes(stepIndex) && (!mine.ver || p?.ver === mine.ver) && (() => { const age = now().getTime() - Date.parse(visitOf(p?.lastVisit)); return age >= 0 && age < 3600000; })(); // ein Datum in der Zukunft ist nie «eben besucht» (neunte Prüfung, A4)
       if (recent(await one(`progress/${lessonId}`))) return;
       // Die Liste «seen» ersetzt das update ganz: deshalb aus dem unter der Sperre frisch gelesenen Stand bilden (bestehende Daten: seen als Array)
       await writeProgress(lessonId, (p) => {
         if (recent(p)) return null;
         const seen = Array.isArray(p?.seen) ? p.seen : [];
-        return { seen: seen.includes(stepIndex) ? seen : [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString() };
+        return { seen: seen.includes(stepIndex) ? seen : [...seen, stepIndex].sort((a, b) => a - b), lastVisit: now().toISOString(), ...mine };
       }, { add: stepIndex });
     },
     async setSeenNow(lessonId, seen) {
       if (!ready) return;
       const clean = [...new Set((seen ?? []).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b);
-      await writeProgress(lessonId, { seen: clean, lastVisit: now().toISOString() });
+      await writeProgress(lessonId, { seen: clean, lastVisit: now().toISOString(), ...verOf(lessonId) });
     },
     // Übersetzte Lektion (6.12.2026): alle Wiederholungsstände in einem Schreiben umziehen. Treffen zwei auf denselben neuen
     // Schlüssel, gilt der erste; ein alter Stand am Ziel, der nicht umzieht, wird ersetzt. Gibt die Zahl der umgezogenen zurück.
@@ -668,11 +688,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Liest erst nach laufenden patchSettings dieses Fensters (gleiche Reihe): sonst überholt das Lesen ein eben begonnenes Speichern (Nachprüfung 7)
     readSettings() { return inTurn("settings", () => timed(this.getSettings(), 3000)); }, // hängt das Lesen, gibt es die Reihe nach 3 s frei: sonst warteten alle späteren Speicherungen (Prüfung 15)
     // Merkliste: Themen, die jemand später ansehen will, ohne die laufende Lektion zu verlassen
-    async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? v.filter((t) => typeof t === "string" && t.trim()).slice(0, 30) : []; },
+    async getLater() { const v = (await one("settings/later"))?.items; return Array.isArray(v) ? [...new Set(v.filter((t) => typeof t === "string").map(laterOf).filter(Boolean))].slice(0, 30) : []; }, // eine Zeile, höchstens 200 Zeichen: der Eintrag wird Knopftext und «Thema» eines Auftrags (neunte Prüfung, C5)
     // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Wandtafel.
     async getRoutes() { return cleanRoutes((await one("settings/routes"))?.routes); },
     async saveRoutes(routes) { if (!ready) NO_DB(); await db.doc("settings/routes").set({ routes: cleanRoutes(routes) }); },
-    async saveLater(items) { if (!ready) NO_DB(); await db.doc("settings/later").set({ items: [...new Set(items.map((t) => String(t).trim()).filter(Boolean))].slice(0, 30) }); },
+    async saveLater(items) { if (!ready) NO_DB(); await db.doc("settings/later").set({ items: [...new Set(items.filter((t) => ["string", "number"].includes(typeof t)).map(laterOf).filter(Boolean))].slice(0, 30) }); },
     async getTips() { return cleanTips((await one("settings/tips"))?.items, 6); },
     async saveTips(items) { if (!ready) NO_DB(); await db.doc("settings/tips").set({ items: cleanTips(items, 6), asOf: now().toISOString() }); },
     async saveSettings(s) { if (!ready) NO_DB(); await db.doc("settings/main").set(clone({ ...DEFAULT_SETTINGS, ...s })); setOwnLists(s); },
@@ -727,6 +747,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     },
     async patchSettingsNow(patch) { // ohne Reihe und Zeitlimit: nur über patchSettings aufrufen
       const ref = db.doc("settings/main"), cur = await one("settings/main");
+      // «… behalten» je Lektion wächst nur: mit dem frisch gelesenen Stand vereinigen, sonst ersetzt die Liste dieses Fensters die Einträge eines anderen Geräts (neunte Prüfung, A5)
+      if (Array.isArray(patch?.keepLang)) patch = { ...patch, keepLang: [...new Set([...(Array.isArray(cur?.keepLang) ? cur.keepLang : []), ...patch.keepLang].filter((x) => typeof x === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(x)))].slice(-500) };
       const flat = Object.values(patch).every((v) => !v || typeof v !== "object" || Array.isArray(v));
       if (cur && flat) { try { await ref.update(clone(patch)); return { ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? cur), ...patch }; } catch (e) { if (!gone(e)) throw e; } }
       // Das Dokument fehlt noch (erste Nutzung): unter der kurzen Sperre anlegen. Hat es ein anderes Fenster im selben Moment
@@ -738,11 +760,12 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       });
       const next = { ...DEFAULT_SETTINGS, ...(cur ?? {}), ...patch }; await ref.set(clone(next)); return next;
     },
-    async enqueue(item, text) {
+    // settled: die Quellenlisten sind in dieser Serie schon frisch gelesen; tidy false: das Ablösen gescheiterter Aufträge folgt am Schluss (queueBatch).
+    async enqueue(item, text, { settled = false, tidy = true } = {}) {
       if (!ready) NO_DB();
       if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
       if (item?.type === "url") item = { ...item, url: new URL(item.url).href }; // eine Schreibweise für alle Programme (Prüfung 7)
-      if (RESEARCH_TYPES.includes(item?.type)) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
+      if (RESEARCH_TYPES.includes(item?.type) && !settled) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
       const id = newId();
       let textParts = 0;
       try {
@@ -755,8 +778,17 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         await db.doc(`queue/${id}`).set(clone({ ...withLists(item), ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
       } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       // Ein neuer Auftrag löst gescheiterte derselben Lektion ab: sonst stünde ihr Fehler für immer in der Lektion (Prüfung 10).
-      if (typeof item.lessonId === "string" && item.lessonId) for (const q of await all("queue").catch(() => [])) if (q.id !== id && q.lessonId === item.lessonId && q.status === "error" && !q.textParts) await db.doc(`queue/${q.id}`).delete().catch(() => {});
+      if (tidy && typeof item.lessonId === "string" && item.lessonId) await dropFailed(new Map([[item.lessonId, id]]));
       return id;
+    },
+    // Viele Aufträge hintereinander («Alle erneuern», neunte Prüfung B9): Einstellungen einmal lesen, gescheiterte Aufträge derselben Lektionen
+    // am Schluss mit einem Lesen der Warteschlange ablösen, statt beides je Auftrag. done() auch nach einem Abbruch aufrufen.
+    queueBatch() {
+      const made = new Map(); let settled = false;
+      return {
+        enqueue: async (item, text) => { const id = await this.enqueue(item, text, { settled, tidy: false }); settled = true; if (typeof item?.lessonId === "string" && item.lessonId) made.set(item.lessonId, id); return id; },
+        done: async () => { if (made.size) await dropFailed(made); made.clear(); },
+      };
     },
     // Vorrang für einen wartenden Auftrag (aus der Lektion): nur dieses Feld, nur solange er offen ist.
     async prioritize(id) { if (!ready) NO_DB(); const q = await one(`queue/${id}`); if (!q || ["done", "error"].includes(q.status) || effectiveStatus(q, now()) !== "open") return false; await db.doc(`queue/${id}`).update({ first: true }); return true; }, // auch ein hängender Eintrag (gilt wieder als offen)

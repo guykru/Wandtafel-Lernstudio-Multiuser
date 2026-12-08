@@ -2,16 +2,16 @@
 // wo man stehen geblieben ist. Die Tafel zeigt dahinter das Bild des zuletzt gesehenen Schritts. Ohne Claude, ohne Test.
 import { stepLabel } from "./branch-view.js";
 import { speakHushable } from "./ask.js";
+import { calendarDays } from "./days.js";
 
 export const RECAP_DAYS = 3;
-const DAY = 86400000;
 
 // Lohnt sich ein Rückblick? null oder { days, last, next } (Schritt-Indizes). Nur bei einer angefangenen, nicht fertigen Lektion.
 export function recapOf({ lastVisit, seen, steps, now, minDays = RECAP_DAYS }) {
   const at = Date.parse(String(lastVisit ?? ""));
   const t = now instanceof Date ? now.getTime() : Number(now);
   if (!Number.isFinite(at) || !Number.isFinite(t) || !Array.isArray(steps) || !steps.length) return null;
-  const days = Math.floor((t - at) / DAY);
+  const days = calendarDays(at, t); // Kalendertage in Ortszeit, wie die Kacheln (neunte Prüfung, A8)
   if (days < minDays) return null;
   const has = (i) => seen?.has?.(i) ?? false;
   const next = steps.findIndex((_, i) => !has(i));

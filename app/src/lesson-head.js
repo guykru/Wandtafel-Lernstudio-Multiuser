@@ -1,5 +1,6 @@
 import { hostOf } from "./lesson-links.js";
 import { cleanReason } from "./schema.js";
+import { mainCount } from "./branch-view.js";
 // Kopf der Lektion (Variante B, 30.11.2026): Angaben als kleine Abzeichen in einer Zeile.
 // «Recherchiert» / «Schnellversion» steht weiter oben rechts; hier nur, was das Abzeichen nicht sagt.
 export function headPills(ctx, lesson, { quick, own }) {
@@ -11,7 +12,8 @@ export function headPills(ctx, lesson, { quick, own }) {
   const plan = h("span", { id: "lesson-plan", class: "pill" });
   const showPlan = () => {
     const words = lesson.steps.reduce((n, st) => n + st.lines.reduce((m, l) => m + l.text.split(/\s+/).filter(Boolean).length, 0), 0), minutes = Math.max(1, Math.round(words / 2.3 / 60));
-    plan.textContent = `${lesson.steps.length} ${lesson.steps.length === 1 ? "Schritt" : "Schritte"} · ~${minutes} Min.`;
+    const main = mainCount(lesson); // ohne Abzweigungen, wie der Schrittzähler (neunte Prüfung, D9)
+    plan.textContent = `${main} ${main === 1 ? "Schritt" : "Schritte"} · ~${minutes} Min.`;
   };
   showPlan();
   // Fand die Recherche keine vertrauenswürdige Quelle, sagt die Lektion das ausdrücklich (statt «Schnellversion»).

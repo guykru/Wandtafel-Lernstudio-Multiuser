@@ -99,7 +99,7 @@ export async function makeRules(sample, { lesson, language, clear }) {
 let livePlay = null; // die Spielwiese der Ansicht, die gerade steht: ein später fertiger Aufruf zeigt sein Ergebnis dort (Prüfung 6)
 export const playBusy = new Set(); // laufende Aufrufe je Lektion: auch nach einem Neuaufbau der Ansicht kein zweiter (Prüfung P4)
 const fmt = (v, lang) => (v === null ? "–" : new Intl.NumberFormat(lang === "en" ? "en" : "de-CH", { maximumFractionDigits: 2 }).format(v));
-// Kachel «Spielwiese» im Menü «Mehr» und Bereich im Reiter «Ausprobieren». opened(): zeigt den Reiter.
+// Kachel «Spielwiese» im Menü «Mehr» und Bereich im Reiter «Ausprobieren». opened(late): zeigt den Reiter; late = erst jetzt fertig geworden (dann nimmt er niemandem das Tippen oder Üben weg).
 export function playPart(ctx, cur, lesson, { say, opened }) {
   const { h, sample, changeExtras, extrasOf, signature, languageOf, clearMode, messageOf, onLesson } = ctx;
   const sig = signature(cur.draft?.original ?? lesson), lang = languageOf(lesson);
@@ -139,7 +139,7 @@ export function playPart(ctx, cur, lesson, { say, opened }) {
       const v = livePlay?.id === cur.id ? livePlay : me; // die Ansicht wurde inzwischen neu aufgebaut: dort zeigen und melden
       if (!onLesson(v.cur)) return;
       if (r.none) { v.say("Zu diesem Thema gibt es keine Grössen zum Ausprobieren."); return; }
-      v.draw(); v.opened(); v.say("Die Spielwiese steht im Reiter «Ausprobieren».");
+      v.draw(); v.opened(true); v.say("Die Spielwiese steht im Reiter «Ausprobieren».");
     } catch (e) { const v = livePlay?.id === cur.id ? livePlay : me; if (onLesson(v.cur)) v.say(messageOf(e)); } finally { playBusy.delete(cur.id); }
   } }) : null;
   const me = livePlay = { id: cur.id, cur, draw, opened, say };

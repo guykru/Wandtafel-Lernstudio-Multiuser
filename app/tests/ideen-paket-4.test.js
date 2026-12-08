@@ -164,7 +164,7 @@ test("Poster auf der Wandtafel: Thema wählen, Kasten öffnet die Lektion beim S
   const btn = app.$('[data-act="poster"]');
   btn.click();
   assert.ok(!app.$("#poster").hidden);
-  assert.equal(btn.getAttribute("aria-expanded"), "true");
+  assert.equal(btn.getAttribute("aria-pressed"), "true"); // wie «Tafel» und «Liste» (neunte Prüfung, E7)
   assert.match(app.$("#poster .poster-title").textContent, /Azure Virtual Desktop · 2 Lektionen/);
   assert.ok(app.$('#poster [data-key="msix app attach"]').classList.contains("missing"));
   app.$('[data-act="poster-save"]').click();

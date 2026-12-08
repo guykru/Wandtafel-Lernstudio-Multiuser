@@ -8,7 +8,8 @@ import { lessonLang } from "./content-lang.js";
 
 const point = (v) => (typeof v === "string" ? flat(v).trim().slice(0, 48) : "");
 const list = (v) => (Array.isArray(v) ? v.map(point).filter(Boolean).slice(0, 3) : []);
-export const lessonText = (l) => flat([l.title, ...(l.steps ?? []).map((s) => `${s.title}: ${(s.lines ?? []).map((x) => x.text).join(" ")}`)].join("\n")).slice(0, 1500);
+const list0 = (v) => (Array.isArray(v) ? v : []); // Rohdaten aus der Datenbank: «steps» und «lines» können alles sein (Prüfung 9)
+export const lessonText = (l) => flat([l?.title ?? "", ...list0(l?.steps).map((s) => `${s?.title ?? ""}: ${list0(s?.lines).map((x) => x?.text ?? "").join(" ")}`)].join("\n")).slice(0, 1500);
 export function buildComparePrompt({ a, b, language = "de", clear = false }) {
   return [
     `Vergleiche «${flat(a.title)}» mit «${flat(b.title)}» für jemanden, der beides lernt und es nicht verwechseln will.`,

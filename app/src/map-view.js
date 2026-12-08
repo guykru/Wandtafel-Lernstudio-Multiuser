@@ -1,7 +1,7 @@
 // Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { profileInvite } from "./profile-quiz-view.js";
 import { renderMoments } from "./moments-view.js"; import { cardColumns } from "./card-columns.js";
-import { posterPart } from "./poster-view.js";
+import { posterPart } from "./poster-view.js"; import { calendarDays } from "./days.js";
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
@@ -35,7 +35,7 @@ export function createMapView(ctx) {
   const listClosed = new Set(); // zugeklappte Themen der Liste nach Thema: bleiben, solange das Fenster offen ist (auch nach dem Öffnen einer Lektion)
   let arranging = false; // «Tafel aufräumen» speichert gerade (auch über ein Neuzeichnen der Ansicht hinweg)
   let mapZoom = null; // null = ganze Karte (Standard, auch nach dem Aufräumen); Zahl = von Hand gezoomt (1 = Grundgrösse der Punkte), bleibt beim Wechsel der Ansicht erhalten
-  let mapParts = null;
+  let mapParts = null, cols = null; // cols: Masonry der Karten unter der Tafel; ihr ResizeObserver wird beim nächsten Aufbau und beim Verlassen abgemeldet (neunte Prüfung, E10)
   // Direkt löschen (Karte oder Liste). War der Tastaturfokus dort, geht er danach zum Nachbarn statt verloren.
   function deleteHere(id, title) {
     const at = doc.activeElement, home = at?.closest?.("svg.map, #lesson-list"), onMap = !!home?.matches("svg.map");
@@ -451,7 +451,7 @@ export function createMapView(ctx) {
       const backupDue = store.ready && settingsLoaded && lessons.length >= 3 && (!ref.length || now().getTime() - Math.max(...ref) > BACKUP_DAYS * DAY);
       backupHint.hidden = !backupDue; invite.refresh();
       if (backupDue) backupText.textContent = Number.isFinite(last)
-        ? `Deine letzte Sicherung ist ${Math.floor((now().getTime() - last) / DAY)} Tage her. Die Lektionen liegen sonst nur in dieser App.`
+        ? `Deine letzte Sicherung ist ${calendarDays(last, now())} Tage her. Die Lektionen liegen sonst nur in dieser App.`
         : "Du hast noch keine Sicherung gemacht. Die Lektionen liegen sonst nur in dieser App.";
     };
     const laterList = h("div", {});
@@ -461,7 +461,7 @@ export function createMapView(ctx) {
     mapParts = { legendOwn, svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, runQueue, queueMsg, laterBox, laterList, legend, legendDone, legendQuick };
     createFromInput.restore?.(mapParts); // Erzeugen läuft noch oder ist inzwischen gescheitert (Prüfung 5.12. Nachmittag, Mittel 7)
     const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
-    const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); }, onToggle: () => refreshExtras() }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
+    const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); }, onToggle: () => { if (mapParts?.posterOn?.()) { arrangeBox.replaceChildren(); /* die Rückfrage «Tafel aufräumen» gehört zur Tafel (neunte Prüfung, E5) */ if (mapParts.tidy && !bulk.busy()) { mapParts.tidy = false; bulk.clear(); refreshMap(); } /* Löschen geht nur auf Tafel oder Liste (E6) */ } refreshExtras(); } }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
     mapParts.posterOn = poster.isOpen; mapParts.posterClose = poster.closeQuiet;
     route.button.classList.add("icon-btn"); route.button.title = "Weg zeigen";
     const moreMenu = mapMoreMenu(h, win, [{ button: arrangeBtn, box: arrangeBox }, { button: route.button, box: route.box }]); reachable = moreMenu.reachable; mapParts.focusFallback = moreMenu.reachable; mapParts.moreSync = moreMenu.sync; // Menü «…» auf schmalen Fenstern
@@ -469,11 +469,11 @@ export function createMapView(ctx) {
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, momentsBox, laterBox, tipsBox); cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
+    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, momentsBox, laterBox, tipsBox); cols?.stop(); cols = cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }
 
   const createFromInput = createMapCreate(ctx, { parts: () => mapParts, refreshMap, refreshQueue });
 
-  return { show: showMap, refresh: refreshMap, refreshQueue, active: () => !!mapParts, clear: () => { mapParts = null; view.classList.remove("compact-head"); } };
+  return { show: showMap, refresh: refreshMap, refreshQueue, active: () => !!mapParts, clear: () => { mapParts = null; cols?.stop(); cols = null; view.classList.remove("compact-head"); } };
 }

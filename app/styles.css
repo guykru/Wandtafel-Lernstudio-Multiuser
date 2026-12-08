@@ -422,6 +422,7 @@ details.selftest[open] > summary, details.week[open] > summary, #card-edit[open]
 /* Bedienleiste der Lektion bleibt beim Scrollen am unteren Fensterrand */
 .frame > .playbar { position: sticky; bottom: 0; z-index: 4; background: var(--board); padding: 8px 0; margin-top: 4px; border-top: 1px solid var(--line); }
 .playbar > .seekbar { flex: 0 0 100%; margin: 0; } /* Satzleiste haftet mit der Bedienleiste am unteren Rand */
+html:has(.frame > .playbar) { scroll-padding-bottom: 165px; } /* der Tastaturfokus bleibt über der klebenden Leiste (bis 149 px hoch; neunte Prüfung, F3) */
 .frame > .playbar [data-act="play"] { background: var(--accent); color: var(--accent-ink, #2a1c08); font-weight: 700; min-width: 7.5em; }
 .frame > .playbar .moremenu-items { top: auto; bottom: 100%; margin: 0 0 6px; max-height: 55vh; overflow: auto; }
 :root.focus-mode .frame > .playbar { background: var(--board-dark, #1d2a22); }
@@ -723,7 +724,7 @@ svg.board .gone.now { transition: none; }
 .maptools .view-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--board-dark); border: 1px solid color-mix(in srgb, var(--line) 45%, transparent); }
 .maptools .view-seg > button { min-height: 34px; border: 0; border-radius: 8px; background: transparent; color: var(--chalk-dim); padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 15px; box-shadow: none; }
 .maptools .view-seg > button:hover { color: var(--chalk); }
-.maptools .view-seg > [aria-pressed="true"], .maptools .view-seg > [data-act="poster"][aria-expanded="true"] { background: color-mix(in srgb, var(--chalk) 14%, transparent); color: var(--chalk); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 22%, transparent); }
+.maptools .view-seg > [aria-pressed="true"] { background: color-mix(in srgb, var(--chalk) 14%, transparent); color: var(--chalk); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chalk) 22%, transparent); }
 .maptools .view-seg > button::before { content: ""; display: inline-block; width: 17px; height: 17px; margin: 0; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; vertical-align: 0; }
 [data-act="map-view"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%273%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%2714%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3Crect%20x%3D%2714%27%20y%3D%2714%27%20width%3D%277%27%20height%3D%277%27%20rx%3D%271.5%27%2F%3E%3C%2Fsvg%3E"); } .maptools .view-seg > [data-act="poster"] { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%274%27%20y%3D%273%27%20width%3D%2716%27%20height%3D%2718%27%20rx%3D%272%27%2F%3E%3Cpath%20d%3D%27M8%208h8M8%2012h8M8%2016h5%27%2F%3E%3C%2Fsvg%3E"); }
 .maptools .zoom-slot { display: grid; align-items: center; } .maptools .zoom-slot > * { grid-area: 1 / 1; }
@@ -761,7 +762,7 @@ svg.board .gone.now { transition: none; }
 /* Kontrastmodus des Systems: Namen statt Symbolen, die gewählte Ansicht in Systemfarben (Prüfer 4, 5) */
 @media (forced-colors: active) {
   .maptools .view-seg > button { font-size: 14px; border: 1px solid ButtonText; } .maptools .view-seg > button::before { display: none; }
-  .maptools .view-seg > [aria-pressed="true"], .maptools .view-seg > [data-act="poster"][aria-expanded="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .maptools .view-seg > [aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .maptools .tool-group .icon-btn, .maptools .zoom-group > .icon-btn, .maptools .tool-group .map-more .icon-btn, .compact-head .maptools [data-act="new-lesson"] { font-size: 14px; width: auto; min-width: 0; border-radius: 6px; padding: 0 8px; }
   .compact-head .maptools [data-act="new-lesson"]::before { display: none; }
 }
@@ -1087,7 +1088,6 @@ svg.board.mini .el.missed text { fill: var(--warn); }
 svg.board.mini .el.missed .icon * { stroke: var(--warn); }
 svg.board text.slot-note { font-family: var(--hand-font); font-size: 20px; fill: var(--accent); }
 svg.board text.slot-note.ok { fill: var(--chalk-dim); } /* richtig ist nicht gelb wie falsch */
-svg.board text.slot-note.ok { fill: var(--chalk-dim); }
 .rebuild-stack button { font-family: var(--hand-font); font-size: 20px; }
 /* Entdecken (1.12.2026): «Was wäre, wenn …», Störfall und Antwort an der Tafel. Ohne Bewegung. */
 svg.board .el.what-down .stroke, svg.board .el.chk-bad .stroke { stroke: var(--warn) !important; fill: color-mix(in srgb, var(--warn) 18%, transparent) !important; } /* stärker als die Farbtöne des Erzählmodus */
@@ -1511,7 +1511,6 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 /* Achte Prüfung (7.12.2026): Darstellung, im Chrome gemessen. Keine Bewegung. */
 .purpose button:focus-visible, #usage .usage-range button:focus-visible { outline-offset: -2px; } /* der Rahmen mit overflow: hidden schnitte den Ring ab */
 @media screen and (max-width: 600px) {
-  .lesson-info:not(:has(details[open])) .research-top:focus-visible { outline-color: var(--accent-ink); } /* Ring innen auf der Akzentfläche: in der Schriftfarbe des Knopfs */
   .compact-head .maptools #map-search-msg { flex: 1 0 100%; line-height: 20px; min-height: 20px; margin: 0; }
   .compact-head .suggest { min-width: 0; } /* so breit wie das Feld: es steht je nach Breite links oder rechts, die Liste bleibt im Fenster */ /* eigene Zeile, auch leer: die Trefferzahl verschiebt die Knöpfe darunter nicht */
 }
@@ -1687,6 +1686,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 #settings-form fieldset.seg-radios > label:not(.check):not(.mode) { order: 3; flex-basis: 100%; margin: 8px 0 0; display: grid; gap: 4px; } /* z. B. «Bewegung der Kreide» unter den Umschaltern */
 #settings-form label.check:has(> input[type="radio"]) { flex-direction: row; justify-content: flex-start; gap: 10px; } /* gewöhnliche Optionsfelder (Recherche-Task, Erneuern) bleiben links */
 #settings-form .set-row > .seg { flex-wrap: nowrap; }
+#settings-form .seg.swatches { flex-wrap: wrap; } /* in jeder Breite: zwischen 761 und 830 px war «Hell» sonst abgeschnitten (neunte Prüfung, F2) */
 #settings-form .set-more > summary { display: flex; align-items: center; justify-content: space-between; list-style: none; }
 #settings-form .set-more > summary::-webkit-details-marker { display: none; }
 #settings-form .set-more > summary::after { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; opacity: .7; }
@@ -1707,6 +1707,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .settings-page .set-side .settings-nav { border: 1px solid color-mix(in srgb, var(--chalk) 14%, transparent); border-radius: 14px; overflow: hidden; gap: 0; background: color-mix(in srgb, var(--board-dark) 55%, transparent); }
   .settings-page .set-side .settings-nav button { border-radius: 0; min-height: 52px; padding: 10px 14px; color: var(--chalk); font-size: 16px; border-top: 1px solid color-mix(in srgb, var(--chalk) 10%, transparent); }
   .settings-page .set-side .settings-nav button:first-child { border-top: 0; }
+  .settings-page .set-side .settings-nav button:focus-visible { outline-offset: -2px; } /* der Rahmen mit overflow: hidden schnitte den Ring ab (neunte Prüfung, F5) */
   .settings-page .set-side .settings-nav button[aria-current="true"] { background: transparent; color: var(--chalk); font-weight: 400; }
   .settings-page .set-side .settings-nav button::after { content: ""; margin-left: auto; width: 16px; height: 16px; background: currentColor; opacity: .5; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
   .settings-page #settings-form > fieldset.group { display: none; }
@@ -1716,7 +1717,6 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .settings-page[data-open] #settings-form fieldset.group > legend { font-size: 13px; }
   #settings-form fieldset.group > label:has(> select) > select { max-width: 100%; }
   #settings-form .set-row:not(.set-design) > .seg { width: 100%; } #settings-form .set-row:not(.set-design) > .seg > button { flex: 1; padding: 6px 4px; }
-  #settings-form .seg.swatches { flex-wrap: wrap; }
 }
 
 /* Kopfzeile auf dem Handy (Mockup «weitere Teile» 1, Guy 7.12.2026): schmale Zeile, Reiter als Leiste unten, Anleitung und Vollbild im Menü «…» (src/topbar.js). Breit bleibt alles, wie es war. Keine Bewegung: das Menü erscheint ohne Übergang. */
@@ -1766,6 +1766,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   :root.focus-mode .frame > .playbar { bottom: 0; } /* im Vollbild ist die Leiste unten verborgen */
   :root.focus-mode:has(.playbar) .undo-stack { bottom: 165px; }
   html { scroll-padding-bottom: calc(var(--tabbar-h) + 12px); } /* der Tastaturfokus bleibt über der Leiste */
+  html:has(.frame > .playbar) { scroll-padding-bottom: calc(var(--tabbar-h) + 165px); } /* in der Lektion auch über der Player-Leiste (neunte Prüfung, F3) */
 }
 @media (width <= 360px) { .topbar .logo { display: none; } }
 @media (width <= 600px) and (forced-colors: active) { .topbar > a::before, .topbar-more::before { display: none; } .topbar-more { font-size: 14px; width: auto; } }
@@ -1950,3 +1951,62 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 @media (width <= 760px) { .map-cards { grid-template-columns: minmax(0, 1fr); } }
 @media (width <= 600px) { .map-cards #tips .tip-card { grid-template-columns: minmax(0, 1fr); } .map-cards #tips .tip-card > .tip { grid-column: 1; grid-row: 3; justify-self: start; margin-top: 6px; } }
 @media (forced-colors: active) { .map-cards #later > div > p > [data-act="later-remove"], .map-cards #tips [data-act="more-tips"] { font-size: 14px; width: auto; padding: 0 8px; } .map-cards #later > div > p > [data-act="later-remove"]::before, .map-under [data-act="tidy"]::before { display: none; } }
+
+/* Neunte Prüfung (8.12.2026), sichtbare Vorschläge mit Guys Ja: schmale Handys, Markierung bei «Zeig mir, wo», Tippziele, Lesbarkeit */
+/* F1: Bis 380 px bricht die Werkzeuggruppe der Wandtafel um (346 px breit liess die Seite seitlich schieben); bis 340 px etwas kleinere Kopfzeile, damit sie in die Breite passt */
+/* Nachprüfung: Mit dem blossen Umbruch stand «…» bei 340–375 px allein links in einer dritten Zeile und sein Menü halb ausserhalb des Bildschirms.
+   Darum: bis 380 px rücken die Gruppen enger zusammen (eine Zeile bis 360 px, auch mit 44-px-Zielen); darunter zwei volle Zeilen:
+   oben die Ansicht, unten Zoom und «…» ganz rechts. Das Menü «…» öffnet so immer im Bild. */
+@media (width <= 380px) {
+  .maptools .tool-group { flex-wrap: wrap; justify-content: flex-end; gap: 6px 4px; } /* bricht doch einmal etwas um, steht es rechts (Menü rechtsbündig) */
+  .maptools .tool-group > .view-seg { margin-right: auto; padding: 1px; gap: 0; }
+  .maptools .tool-group > .zoom-slot { margin-left: 0; }
+  .maptools .zoom-group { padding: 0; gap: 0; }
+}
+@media (width <= 359px) {
+  .maptools .tool-group { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .maptools .tool-group > .view-seg { grid-column: 1 / -1; display: flex; margin-right: 0; }
+  .maptools .tool-group > .view-seg > button { flex: 1; justify-content: center; }
+  .maptools .tool-group > .zoom-slot > .zoom-group { justify-content: space-around; }
+}
+@media (width <= 340px) {
+  .topbar h1, :root[data-theme] .topbar h1.hand { font-size: 19px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .purpose button { padding: 4px 6px; }
+}
+/* F6: Markierung bei «Zeig mir, wo» unabhängig vom Design: dunkle Aussenlinie (gegen helle Bilder ≥ 3:1) und helle Innenlinie (gegen dunkle Bilder); Blinken und Ruhe-Regeln bleiben wie sie waren, die Linien stehen still */
+.shot.reveal .spot.target { outline: 3px solid #111; outline-offset: 0; box-shadow: inset 0 0 0 2px #fff, 0 0 0 6px #fff, 0 0 18px 6px var(--accent); }
+.shot.reveal .spot.picked { border: 2px dashed #111; box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px #fff; }
+/* F8: Finger, Ziele 44 px */
+@media (pointer: coarse) {
+  #settings-form .seg > button { min-height: 44px; }
+  .playbar.player .seekbar input[type="range"] { height: 44px; margin: -11px 0; } /* Trefferfläche 44 px, die Leiste behält ihre Höhe */
+  label.check.tutor, #renew-stand label.check { display: flex; align-items: center; min-height: 44px; }
+  .card-say.icon-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .map-cards #later > div > p > [data-act="later-remove"] { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .map-cards #tips [data-act="more-tips"] { min-width: 44px; }
+  .topbar-more { height: 44px; min-height: 44px; }
+}
+/* F9: Lesbarkeit mindestens 4,5:1 */
+.spoken p.now ~ p { opacity: .92; } /* kommende Sätze: noch etwas ruhiger, aber lesbar (Papier 5,1:1) */
+:root[data-theme="paper"] ::placeholder { opacity: 1; }
+.sources .src-meta > .src-tag:not(.src-trust) { color: color-mix(in srgb, var(--chalk-dim) 75%, var(--chalk)); } /* «deine Vertrauensliste» bleibt grün (Nachprüfung) */
+:root[data-theme="paper"] .sources .src-meta > .src-trust { color: #0F5A25; }
+.next-up[aria-disabled="true"] { opacity: 1; } /* gesperrt, aber eine Information: Text bleibt lesbar */
+.next-up[aria-disabled="true"]:hover { background: transparent; border-color: color-mix(in srgb, var(--line) 70%, transparent); color: var(--chalk-dim); }
+/* Nachprüfung, Player-Leiste auf schmalen Handys: Die drei Spalten waren gleich breit (1fr · auto · 1fr); passte die rechte Gruppe nicht in ihre Spalte,
+   lag «Stumm» über «Weiter» und ein Tippen auf «Weiter» traf «Stumm» (320–375 px, mit «Hören» bis etwa 490 px). Jetzt ist jede Seitenspalte mindestens
+   so breit wie ihr Inhalt; reicht der Platz, bleibt die Mitte genau in der Mitte wie bisher. */
+@media (width <= 600px) { .frame > .playbar.player { grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr); } }
+@media (width <= 400px) { .frame > .playbar.player { column-gap: 2px; } .playbar.player .pb-mid { gap: 4px; } }
+@media (width <= 339px) { /* sehr schmal: Ziele 40 × 44 px, damit alle sechs Knöpfe in einer Zeile bleiben */
+  .playbar.player .ico, .playbar.player .pb-right > [data-act="listen"], .playbar.player .pb-right > [data-act="mute"], .playbar.player .pb-left .other-menu > summary { width: 40px; }
+  .frame > .playbar.player [data-act="play"] { width: 48px; height: 48px; }
+  .playbar.player .pb-mid { gap: 2px; }
+}
+@media (width <= 420px) { /* mit «Hören» (Sprachbefehle) sind es sieben Knöpfe: die rechte Gruppe steht dann in einer eigenen Zeile darunter, die Reihenfolge bleibt */
+  .frame > .playbar.player:has(.pb-right > [data-act="listen"]) { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+  .frame > .playbar.player:has(.pb-right > [data-act="listen"]) > .pb-mid { justify-self: center; }
+  .frame > .playbar.player:has(.pb-right > [data-act="listen"]) > .pb-right { grid-column: 1 / -1; }
+}
+/* Nachprüfung, Einstellungen bei 320 px: ein Umschalter, der nicht in die Zeile passt (z. B. Tempo mit «Schnell»), bricht um statt über den Rahmen zu ragen */
+@media (width <= 359px) { #settings-form .set-row > .seg { flex-wrap: wrap; } }

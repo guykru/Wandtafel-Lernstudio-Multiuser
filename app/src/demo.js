@@ -66,7 +66,7 @@ function renderToggle(el, demo, onHighlight) {
     rows.push({ id: s.id, box, state: st, label: lab });
     list.appendChild(lab);
   }
-  reset.addEventListener("click", () => { Object.assign(state, start); update(true); });
+  reset.addEventListener("click", () => { rows[0]?.box.focus({ preventScroll: true }); Object.assign(state, start); update(true); }); // der Knopf verbirgt sich: der Fokus geht vorher auf den ersten Schalter (neunte Prüfung, E4)
   el.append(list, result, reset);
   update(false);
   if (demo.switches.length === 1) after = compare(el, demo, state, result);
@@ -133,7 +133,7 @@ function renderSlider(el, demo, onHighlight) {
     if (notify) onHighlight(changed ? r.highlight : []);
   };
   input.addEventListener("input", () => update(true));
-  reset.addEventListener("click", () => { input.value = String(demo.start); update(true); });
+  reset.addEventListener("click", () => { input.focus({ preventScroll: true }); input.value = String(demo.start); update(true); }); // der Knopf verbirgt sich: der Fokus geht vorher auf den Regler (neunte Prüfung, E4)
   el.append(row, result, reset);
   update(false);
 }
@@ -150,6 +150,7 @@ function renderWindow(el, demo) {
   const show = (id) => {
     const screen = byId.get(id);
     if (!screen) return;
+    const had = body.contains(doc.activeElement); // der geklickte Knopf wird ersetzt: der Fokus geht auf den ersten Knopf des neuen Bildschirms (neunte Prüfung, E4)
     body.replaceChildren();
     body.appendChild(node(doc, "div", "heading", screen.heading));
     const dl = doc.createElement("dl");
@@ -168,6 +169,7 @@ function renderWindow(el, demo) {
       btns.appendChild(btn);
     }
     body.appendChild(btns); body.appendChild(out);
+    if (had) { const to = btns.querySelector("button"); if (!to) body.tabIndex = -1; (to ?? body).focus({ preventScroll: true }); }
   };
   show(demo.start);
 }

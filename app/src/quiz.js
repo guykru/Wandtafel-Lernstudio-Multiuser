@@ -25,7 +25,7 @@ export function renderQuiz(el, lesson, { imageUrl = () => "" } = {}) {
   const tasks = buildTasks(lesson);
   el.replaceChildren();
   if (!tasks.length) return false;
-  const taskEl = doc.createElement("p"); taskEl.className = "quiz-task hand";
+  const taskEl = doc.createElement("p"); taskEl.className = "quiz-task hand"; taskEl.setAttribute("role", "status"); // die neue Aufgabe wird angesagt, der Fokus bleibt auf «Nächste Aufgabe» (neunte Prüfung, D5)
   const stage = doc.createElement("div");
   const result = doc.createElement("p"); result.className = "quiz-result"; result.setAttribute("aria-live", "polite");
   const next = doc.createElement("button"); next.type = "button"; next.textContent = "Nächste Aufgabe";
@@ -51,8 +51,8 @@ export function renderQuiz(el, lesson, { imageUrl = () => "" } = {}) {
         if (answered) return;
         answered = true;
         const picked = step.image.spots.find((s) => s.id === id);
-        // Ruhige Darstellung oder «Bewegung reduzieren»: die Stelle ist fest markiert statt blinkend, der Text sagt es ehrlich
-        const still = doc.documentElement.classList.contains("calm") || !!doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        // Ruhige Darstellung, «Animationen aus» oder «Bewegung reduzieren»: die Stelle ist fest markiert statt blinkend, der Text sagt es ehrlich
+        const still = ["calm", "no-anim"].some((c) => doc.documentElement.classList.contains(c)) || !!doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
         const where = still ? "Die gesuchte Stelle ist markiert." : "Die gesuchte Stelle blinkt.";
         result.textContent = id === t.targetId ? "Richtig." : id ? `Das ist «${picked?.label || "ohne Beschriftung"}». ${where}` : `Daneben. ${where}`;
         renderImageStep(holder, step.image, { url });
