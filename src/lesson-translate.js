@@ -197,6 +197,8 @@ export function translateAllBox(ctx) {
     const run = state.translateRun = { stopAsked: false, text: "", show: () => {}, done: () => {} };
     const tell = (t) => { run.text = t; run.show(t); };
     const to = contentLanguage();
+    // «… behalten» frisch lesen (neunte Prüfung, A5): was ein anderes Gerät inzwischen behalten will, kostet keinen Claude-Aufruf.
+    if (store.ready && store.readSettings) { const s = await store.readSettings().catch(() => null); if (Array.isArray(s?.keepLang)) state.settings = { ...state.settings, keepLang: [...new Set([...(state.settings?.keepLang ?? []), ...s.keepLang])].slice(-500) }; }
     const todo = list().map((l) => l.id);
     let done = 0, failed = 0, lastError = "", lostCards = false, inRow = 0;
     draw()?.focus?.({ preventScroll: true });

@@ -17,5 +17,5 @@ export function cardColumns(grid, win) {
   const ro = new RO(fit); // die Spannweite ändert die Höhe der Karte nicht (align-items: start), also keine Schleife
   for (const el of grid.children) ro.observe(el);
   fit();
-  return { fit, ro };
+  return { fit, ro, stop: () => ro.disconnect() }; // stop: beim nächsten Aufbau der Wandtafel und beim Verlassen (neunte Prüfung, E10)
 }

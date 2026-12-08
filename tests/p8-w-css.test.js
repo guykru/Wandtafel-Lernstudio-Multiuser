@@ -11,8 +11,10 @@ test("P8 G-1: Fokusring der Modus-Knöpfe und der Zeitraum-Knöpfe liegt innen (
   assert.match(css, /\.purpose button:focus-visible, #usage \.usage-range button:focus-visible \{ outline-offset: -2px; \}/);
 });
 
-test("P8 G-2: «Aktualisieren» im schmalen Fenster: Ring innen in der Schriftfarbe des Knopfs, nicht in der Akzentfarbe der Fläche", () => {
-  assert.match(css, /@media screen and \(max-width: 600px\) \{\s*\.lesson-info:not\(:has\(details\[open\]\)\) \.research-top:focus-visible \{ outline-color: var\(--accent-ink\); \}/);
+test("P8 G-2 (seit der neunten Prüfung, F4): «Aktualisieren» ist im Kopf der Lektion durchsichtig, der Fokusring bleibt in der Akzentfarbe", () => {
+  // Der Ring in der Schriftfarbe des Knopfs galt der gefüllten Akzentfläche; auf dem durchsichtigen Knopf war er auf dem Handy unsichtbar (1,0:1 in «Papier»).
+  assert.doesNotMatch(css, /\.research-top:focus-visible \{ outline-color: var\(--accent-ink\)/);
+  assert.match(css, /\.lesson-info\.head-acts > \.research-top, [^{]*\{[^}]*background: transparent/);
 });
 
 test("P8 G-3 (seit der Werkzeugleiste, PR 199): feste Beschriftungen «Tafel · Liste · Poster», nichts springt; Sortierung im Platz des Zooms", () => {

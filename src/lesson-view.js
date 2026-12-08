@@ -128,7 +128,7 @@ export function showLesson(ctx) {
   const focusTitle = () => { const a = doc.activeElement; if (!a || a === doc.body || !a.isConnected) stepTitle.focus({ preventScroll: true }); };
   // Mehr zu einem Thema: Kasten auf der Tafel oder Begriff im Text
   const moreBox = h("div", { id: "more-box" }); let moreFrom = null;
-  const explainQuestion = (t) => (lang === "en" ? `What is "${t}" and what role does it play here?` : translator.text(`Was ist «${t}» und welche Rolle spielt es hier?`)); // «Kurz erklären»: englisch bei englischer Lektion oder Oberfläche (wird auch als Notiz gespeichert)
+  const explainQuestion = (t) => (lang === "en" ? `What is “${t}” and what role does it play here?` : translator.text(`Was ist «${t}» und welche Rolle spielt es hier?`)); // «Kurz erklären»: englisch bei englischer Lektion oder Oberfläche (wird auch als Notiz gespeichert)
   const offerMore = (topic, elId = null) => {
     const t = String(topic ?? "").trim();
     if (!t || editing()) return;
@@ -230,7 +230,7 @@ export function showLesson(ctx) {
     { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aidCount) selfBox.open = true; if (id === "test") freshTiles(); } });
   // Stand der Übungen frisch lesen (anderes Fenster oder Gerät), dann die Kacheln nachführen
   const freshTiles = () => { if (store?.ready) Promise.resolve(store.getExtras(cur.id)).then((x) => { if (!onLesson(cur)) return; state.extras = { ...state.extras, [cur.id]: x }; cur.tilesRefresh?.(); }, () => {}); };
-  const zoom = zoomPart(ctx, cur, lesson, { svg, say, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, ok: () => !growth.building() && !editing(), show: (b, from) => previewBranch(ctx, from, b), topicOf }), play = playPart(ctx, cur, lesson, { say, opened: () => { showTabs(player.state().index); tabs.pick("demo", { focus: true }); } }), where = wherePart(ctx, cur, lesson, { goStep: (i) => toStep(i) }); // Hineinzoomen, Spielwiese, «Wo bin ich?»
+  const zoom = zoomPart(ctx, cur, lesson, { svg, say, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, ok: () => !growth.building() && !editing(), show: (b, from) => previewBranch(ctx, from, b), topicOf }), play = playPart(ctx, cur, lesson, { say, opened: (late) => { showTabs(player.state().index); if (!(late && (cur.aidBusy?.() || doc.activeElement?.matches?.("input, textarea, select")))) tabs.pick("demo", { focus: true }); /* später fertig: beim Tippen oder Üben nur Punkt und Meldung (neunte Prüfung, D1) */ } }), where = wherePart(ctx, cur, lesson, { goStep: (i) => toStep(i) }); // Hineinzoomen, Spielwiese, «Wo bin ich?»
   let aidCount = 0;
   const showTabs = (i) => {
     const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo || play.has(); // die Spielwiese gilt für alle Schritte
@@ -239,7 +239,7 @@ export function showLesson(ctx) {
     tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length);
     // Zurück auf «Erklärung» – ausser im offenen Reiter wird gerade getippt oder geübt (die Wiedergabe soll einem nichts unter den Händen wegnehmen).
     const tab = tabs.current(), here = doc.getElementById(`panel-${tab}`);
-    if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
+    if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement) || tabs.bar.contains(doc.activeElement) /* wer gerade die Reiter bedient, behält seinen (neunte Prüfung, D7) */)) tabs.pick("text", { silent: true });
   };
   let end = null; // Abschlusskarte, entsteht weiter unten
   const player = createPlayer({ stepwise: !!cur.stepwise, demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, listenThrough: () => state.settings.listenThrough !== false && voice.wanted() !== "off" && (voice.mode() !== "off" || !!voice.blocked()), /* nur ein vorübergehendes Aussetzen zählt, nicht «in diesem Fenster gar keine Stimme» */ onHold: () => say("Die Wiedergabe wartet, solange du die Demo bedienst. Weiter mit «Wiedergabe»."), /* ohne Stimme (aus, stumm): eigenes Lesetempo; die gewählte Stimme zählt, auch wenn sie gerade aussetzt */ busy: () => demo.contains(doc.activeElement), /* wer die Demo bedient, wird nicht weggeblättert */ wait, rate: speechRate, onLine: showLine,

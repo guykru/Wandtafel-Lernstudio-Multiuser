@@ -71,6 +71,7 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
     const done = async (merge) => {
       if (busy) return; busy = true; err.textContent = "";
       const lock = (v) => { for (const b of foot.querySelectorAll("button")) b.disabled = v; };
+      const pressed = doc.activeElement; // ein gesperrter Knopf verliert im Browser den Fokus: nach einem Fehler bekommt er ihn zurück (neunte Prüfung, D10)
       lock(true);
       s = await stored();
       const p = oneLine(prof.value), i = oneLine(likes.value);
@@ -81,7 +82,7 @@ export function openProfileQuiz(ctx, { apply, onClose, from } = {}) {
       if (closed) { busy = false; return; } // inzwischen abgebrochen: nichts mehr speichern
       saving = true;
       try { await save({ ...patch, profileQuiz: JSON.stringify(a), profileAsk: false }); }
-      catch (e) { saving = false; busy = false; lock(false); err.textContent = messageOf?.(e) ?? "Speichern ist fehlgeschlagen."; return; }
+      catch (e) { saving = false; busy = false; lock(false); if (foot.contains(pressed)) pressed.focus({ preventScroll: true }); err.textContent = messageOf?.(e) ?? "Speichern ist fehlgeschlagen."; return; }
       saving = false; close(true);
     };
     foot.replaceChildren(btn("Verwerfen", "pq-discard", () => { Promise.resolve(save({ profileAsk: false })).catch(() => {}); close(false); }), h("span", { class: "grow" }),
