@@ -139,7 +139,7 @@ test("Prüfung 6/5: zweimal Enter stellt die Frage nur einmal, und was inzwische
 
 // ---------- 6: #print-root bleibt nicht liegen ----------
 test("Prüfung 6/6: die Druckkopie des Spickzettels verschwindet nach dem Drucken, beim Zuklappen und beim Verlassen der Lektion", async () => {
-  const { win, $, open } = await boot({}, { before: (w) => { w.print = () => {}; } });
+  const { win, $, open } = await boot({}, { before: (w) => { w.print = () => { w.dispatchEvent(new w.Event("beforeprint")); }; } });
   await open();
   const print = () => { $('[data-act="sheet-print"]').click(); assert.ok($("#print-root")); };
   $('[data-act="sheet"]').click(); print();

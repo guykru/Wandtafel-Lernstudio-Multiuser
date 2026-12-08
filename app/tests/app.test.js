@@ -1839,14 +1839,20 @@ test("Spickzettel drucken ruft den Druckdialog auf und meldet, wenn es hier nich
   const { $, win } = await lessonOpen();
   $('[data-act="sheet"]').click(); await tick();
   let seen = "";
-  win.print = () => { printed++; seen = win.document.querySelector("body > #print-root")?.textContent ?? ""; };
+  win.print = () => { printed++; seen = win.document.querySelector("body > #print-root")?.textContent ?? ""; win.dispatchEvent(new win.Event("beforeprint")); };
   $('[data-act="sheet-print"]').click(); await tick();
   assert.equal(printed, 1);
+  assert.match($("#sheet-msg").textContent, /Öffnet sich kein Druckdialog/);
   assert.match(seen, /Azure Virtual Desktop/);
   assert.match(seen, /Scaling Plan/);
   win.print = () => { throw new Error("blocked"); };
   $('[data-act="sheet-print"]').click(); await tick();
   assert.match($("#sheet-msg").textContent, /nicht möglich/);
+  // Eingebettetes Fenster ohne «allow-modals»: print() kehrt zurück, aber ohne «beforeprint» – kein Dialog, die Kopie verschwindet
+  win.print = () => { printed++; };
+  $('[data-act="sheet-print"]').click(); await tick();
+  assert.match($("#sheet-msg").textContent, /nicht möglich/);
+  assert.equal(win.document.querySelector("#print-root"), null);
 });
 test("Einstellungen speichern behält den Zeitpunkt der letzten Sicherung", async () => {
   const { $, win, db, submit } = await threeLessons({ lastBackup: "2026-11-20T10:00:00.000Z" });
