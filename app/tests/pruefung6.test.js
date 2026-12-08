@@ -202,11 +202,11 @@ test("Prüfung 6/9: «Kurz erklären» stellt die Frage in der englischen Oberfl
   await open();
   $("#panel-text button.term, .spoken button.term").click(); await tick(10);
   $('[data-act="explain"]').click(); await waitFor(() => calls.length === 1);
-  assert.match(calls[0], /What is "Scaling Plan" and what role does it play here\?/);
+  assert.match(calls[0], /What is “Scaling Plan” and what role does it play here\?/);
   assert.doesNotMatch(calls[0], /welche Rolle spielt/);
 });
 test("Prüfung 6/9: «Kurz erklären» fragt bei einer englischen Lektion englisch, sonst deutsch", async () => {
-  for (const [language, want] of [["en", /What is "Scaling Plan" and what role does it play here\?/], ["de", /Was ist «Scaling Plan» und welche Rolle spielt es hier\?/]]) {
+  for (const [language, want] of [["en", /What is “Scaling Plan” and what role does it play here\?/], ["de", /Was ist «Scaling Plan» und welche Rolle spielt es hier\?/]]) {
     const calls = [];
     const sample = async (i) => { calls.push(i); return { text: JSON.stringify({ answer: "A plan." }) }; };
     const l = sampleLesson(); l.language = language; l.steps[0].lines[0].text = "Der Benutzer nutzt einen Scaling Plan.";
@@ -253,7 +253,7 @@ test("Prüfung 6/11: Ersatzzeilen bekommen die Sprache der Lektion, der leere Bi
 
 test("Prüfung 6: neue Texte sind übersetzt", () => {
   for (const t of ["Es wird gerade ein Bild eingefügt. Warte, bis es fertig ist.", "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals.", "Die Lektion wurde geändert. Die Änderung erscheint, sobald du hier fertig bist.", "Die neue Fassung ist da. Sie erscheint, sobald du hier fertig bist.", "Es läuft schon eine Frage. Warte auf die Antwort."]) assert.ok(tr(t), `nicht übersetzt: ${t}`);
-  assert.equal(tr("Was ist «Host Pool» und welche Rolle spielt es hier?"), 'What is "Host Pool" and what role does it play here?');
+  assert.equal(tr("Was ist «Host Pool» und welche Rolle spielt es hier?"), "What is “Host Pool” and what role does it play here?");
 });
 
 // ---------- Nachprüfung ----------

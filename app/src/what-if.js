@@ -124,7 +124,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
       return;
     }
     if (phase === "wait") { side.replaceChildren(h("p", { class: "meta", role: "status", tabindex: "-1", text: "Die KI denkt die Folgen durch …" })); return; }
-    const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { applyWhatIf(svg, null); close(); back()?.focus?.({ preventScroll: true }); } });
+    const reset = h("button", { type: "button", "data-act": "what-if-reset", text: "Zurücksetzen", onclick: () => { hush?.(); applyWhatIf(svg, null); close(); back()?.focus?.({ preventScroll: true }); } });
     if (phase === "error") { side.replaceChildren(h("p", { class: "msg", role: "status", text: res }), h("div", { class: "controls" }, reset)); return; }
     const total = res.effects.length, got = res.effects.filter((e) => picked.has(e.id)).length, how = { direct: "direkt", indirect: "indirekt" };
     const head = guessed ? (total ? `${got} von ${total} erkannt` : picked.size ? "Laut der KI ist kein anderer Kasten betroffen." : "Richtig: kein anderer Kasten ist betroffen.")
@@ -142,7 +142,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
       h("p", { class: "meta", text: guessed ? "grün = erkannt · gelb = übersehen · durchgestrichen = nicht betroffen" : "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil" }),
       h("div", { class: "controls" }, reset, card), out].filter(Boolean));
   }
-  let guessed = false;
+  let guessed = false, hush = null; // hush: bringt die vorgelesene Auflösung dieser Notiz zum Schweigen
   async function solve(skip = false) {
     // Fokus nur setzen, wenn er hier liegt oder verloren ging (der Knopf, der ihn hatte, ist weg) – nie jemandem wegnehmen, der anderswo tippt.
     const mayFocus = () => !doc.activeElement || doc.activeElement === doc.body || !doc.activeElement.isConnected || side.contains(doc.activeElement);
@@ -153,7 +153,10 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
       res = await job;
       if (!onLesson(cur) || !note.isConnected) return;
       ask(); phase = "done"; applyWhatIf(svg, res, elements); draw();
-      speakHushable(cur, voice, [{ text: res.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate?.() }); // anhaltbar mit «stopp» und jedem Mikrofon (Prüfung 8, d-3)
+      const reading = speakHushable(cur, voice, [{ text: res.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate?.() }); // anhaltbar mit «stopp» und jedem Mikrofon (Prüfung 8, d-3)
+      // Verschwindet die Notiz («Zurücksetzen», ein anderer Kasten, «Schliessen»), schweigt auch ihre Stimme (neunte Prüfung, D2).
+      hush = cur.hushAnswer; const box = note.parentNode, MO = doc.defaultView?.MutationObserver;
+      if (hush && box && MO) { const mo = new MO(() => { if (!note.isConnected) { mo.disconnect(); hush(); } }); mo.observe(box, { childList: true }); Promise.resolve(reading).catch(() => {}).finally(() => mo.disconnect()); }
     } catch (e) { if (onLesson(cur) && note.isConnected) { ask(); phase = "error"; res = messageOf(e); draw(); } }
     if (may) side.querySelector("button")?.focus?.();
   }

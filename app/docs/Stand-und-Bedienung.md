@@ -1,6 +1,6 @@
 # Wandtafel Lernstudio – Stand und Bedienung
 
-Stand: 7.12.2026 (zuletzt: achte unabhängige Prüfung, PR 204). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
+Stand: 8.12.2026 (zuletzt: neunte unabhängige Prüfung, PR 222; davor PR 221). Dieses Dokument beschreibt, was die App heute kann. Die drei älteren Dokumente (Design V1, Bauplan V1, Design Teil 2) beschreiben die ursprüngliche Planung und sind in Teilen überholt. Eine Kopie dieses Dokuments liegt im Repository unter `docs/Stand-und-Bedienung.md`. Erzählmodus, Quellenregeln und alle Änderungen seit dem 30.11.2026 (auch Prüfung 8 und 9) stehen im Dokument «Wandtafel Lernstudio – Neuerungen» (`docs/Neuerungen.md`); wo sich beide widersprechen, gilt jenes. Technik, Veröffentlichen, Fehlersuche und der Verlauf der Prüfungen stehen in «Wandtafel Lernstudio – Technik und Verlauf» (`docs/Technik-und-Verlauf.md`).
 
 ## Orte
 
@@ -21,7 +21,7 @@ Stand: 7.12.2026 (zuletzt: achte unabhängige Prüfung, PR 204). Dieses Dokument
 | Modus | Was er tut |
 |---|---|
 | Entdecken (Standard) | Frei von Thema zu Thema, ohne Bewertung. Karteikarten zum Durchblättern. Keine Lernhilfen. |
-| Lernen | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Wandtafel zeigt, was fällig ist. Der Lernbegleiter ist bei Fragen eingeschaltet. Dazu die fünf Lernhilfen (siehe unten). |
+| Lernen | Karteikarten kommen nach 1, 3, 7, 14 und 30 Tagen wieder («Gewusst» / «Nochmals»). Die Wandtafel zeigt, was fällig ist. Der Lernbegleiter ist bei Fragen eingeschaltet. Dazu die neun Lernhilfen (siehe unten). |
 
 Karteikarten (seit PR 135): Beim Durchblättern sind «Zurück» auf der ersten und «Weiter» auf der letzten Karte gesperrt. Beim Wiederholen sagt eine Zeile nach «Gewusst», wann die Karte wiederkommt. In der Fünf-Minuten-Runde bringt «Nochmals» die Karte in derselben Runde wieder.
 
@@ -42,9 +42,9 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 
 | Ansicht | Inhalt |
 |---|---|
-| Wandtafel | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Als Liste» (siehe unten). Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Wandtafel: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
+| Wandtafel | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Liste» (siehe unten). Der Sicherungs-Hinweis zählt Kalendertage. Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Wandtafel: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
 | Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Wandtafel (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
-| Karteikarten | Reiter «Fällig · Alle Karten · Schwierig · Zeig mir, wo» (seit PR 213). Modus Entdecken: durchblättern mit ‹ Umdrehen ›. Modus Lernen: fällige Karten wiederholen mit «Nochmals» (N) und «Gewusst» (G, darunter der nächste Termin); schwierige Karten im eigenen Reiter (zieht nach jeder Bewertung nach). «Karten bearbeiten» und «Neue Karte» in der Fusszeile |
+| Karteikarten | Reiter «Fällig · Alle Karten · Schwierig · Zeig mir, wo» (seit PR 213). «Zeig mir, wo»: Die gesuchte Stelle ist deutlich markiert und blinkt (seit PR 220; in den ruhigen Modi ohne Blinken), seit PR 222 mit dunkler Aussenlinie, damit sie auch auf hellen Bildern sichtbar ist. Modus Entdecken: durchblättern mit ‹ Umdrehen ›. Modus Lernen: fällige Karten wiederholen mit «Nochmals» (N) und «Gewusst» (G, darunter der nächste Termin); schwierige Karten im eigenen Reiter (zieht nach jeder Bewertung nach). «Karten bearbeiten» und «Neue Karte» in der Fusszeile |
 | Einstellungen | Seit PR 214 (7.12.2026): links die sieben Abschnitte mit Suchfeld, rechts eine Spalte in dieser Reihenfolge: Aussehen (Design als Farbmuster, Textgrösse, Kopfbereich, Sprache, Ruhige Darstellung, Animationen einzeln), Lernen (Modus, Version, Lernhilfen), Neue Lektionen, Stimme und Wiedergabe, Recherche-Task, Quellen der Recherche, Daten und Technik. Zeilen «Name links, Wert rechts», Schalter statt Häkchen, Umschalter für wenige Werte. Auf dem Handy eine Übersicht; ein Tipp öffnet einen Abschnitt, «‹ Einstellungen» führt zurück. Jede Änderung wird sofort gespeichert |
 
 ### Wandtafel: Kopfbereich
@@ -53,7 +53,7 @@ Umschalten unter Einstellungen → «Aussehen» → «Kopfbereich der Wandtafel�
 
 | Fassung | Aufbau |
 |---|---|
-| **Kompakt (Standard)** | Zuoberst eine Zeile (seit der Werkzeugleiste, 7.12.2026): gefüllter Knopf «+ Neue Lektion», Suchfeld, Umschalter «Tafel · Liste · Poster», Zoom-Gruppe (−, Prozent, +, «Ganze Tafel»), Symbolknöpfe «Tafel aufräumen» und «Weg zeigen» (Name als Tooltip). Unter 900 px stehen die Werkzeuge in einer zweiten Zeile; auf dem Handy ist «Neue Lektion» ein goldener Plus-Knopf, der Umschalter zeigt nur Symbole und «Tafel aufräumen»/«Weg zeigen» stehen im Menü «…». «Neue Lektion» klappt die Eingabe auf und zu. «Weiterlernen» ist eine schmale Zeile darunter. Ohne Lektionen ist die Eingabe offen – auch nachdem die letzte Lektion gelöscht wurde |
+| **Kompakt (Standard)** | Zuoberst eine Zeile (seit der Werkzeugleiste, 7.12.2026): gefüllter Knopf «+ Neue Lektion», Suchfeld, Umschalter «Tafel · Liste · Poster», Zoom-Gruppe (−, Prozent, +, «Ganze Tafel»), Symbolknöpfe «Tafel aufräumen» und «Weg zeigen» (Name als Tooltip). Unter 900 px stehen die Werkzeuge in einer zweiten Zeile; auf dem Handy ist «Neue Lektion» ein goldener Plus-Knopf, der Umschalter zeigt nur Symbole und «Tafel aufräumen»/«Weg zeigen» stehen im Menü «…». Auf Handys bis 380 px rücken die Gruppen zusammen, bis 359 px stehen sie in zwei Zeilen (oben die Ansicht, unten Zoom und «…»); das Menü «…» schliesst auch bei Tippen daneben (seit PR 222). «Neue Lektion» klappt die Eingabe auf und zu. «Weiterlernen» ist eine schmale Zeile darunter. Ohne Lektionen ist die Eingabe offen – auch nachdem die letzte Lektion gelöscht wurde |
 | Ausführlich | Die Eingabe ist immer sichtbar, darunter die Zeile mit den Werkzeugen. «Weiterlernen» steht rechts neben den Quellen |
 
 Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
@@ -74,7 +74,9 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - Pfeiltasten wählen, Enter öffnet die gewählte Lektion (bei einem Treffer im Inhalt beim passenden Schritt), Escape schliesst die Liste und lässt den Text stehen.
 - Wie bisher hebt die Suche die Treffer auf der Karte hervor und listet darunter alle Treffer im Inhalt.
 
-### Wandtafel: Karte und «Als Liste»
+### Wandtafel: Karte und «Liste»
+
+Die Knöpfe im Umschalter heissen seit der Werkzeugleiste (7.12.2026) «Tafel», «Liste» und «Poster» (früher «Als Liste», «Als Poster»).
 
 - Wird die Karte neu gezeichnet, bleibt der Tastaturfokus auf derselben Lektion.
 - Standard der Liste ist die Sortierung **«Nach Thema»**: Hauptthema, darunter eingerückt die Unterthemen, beliebig tief. Die Zuordnung ist dieselbe wie auf der Karte. Eine vor dieser Neuerung gespeicherte Sortierung gilt nicht mehr; eine danach gewählte bleibt.
@@ -84,7 +86,7 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 - **Kreise:** Verbinden sich Lektionen im Kreis, wird der Kreis an einer Stelle aufgetrennt. Führt von ausserhalb eine Verbindung in den Kreis, wird dort getrennt: Der Kreis hängt dann unter jenem Thema statt als eigenes Hauptthema zu erscheinen.
 - Die flachen Sortierungen Titel, «Zuletzt gelernt» und Fortschritt bleiben wählbar.
 - Der Umschalter «Tafel · Liste · Poster» zeigt immer, welche Ansicht gilt; das Poster ist die dritte Ansicht (Tafel und Liste weichen ihm, «Tafel» oder «Liste» schliesst es). Alle Knöpfe bleiben beim Umschalten genau am gleichen Ort (seit PR 197, gemessen in allen Designs). Die Suche gilt auch in der Liste und hebt passende Lektionen hervor (seit PR 198). In der Liste steht die Sortierung im Platz des Zooms; Zoom und «Tafel aufräumen» sind dort unsichtbar, behalten aber ihren Platz.
-- **«Als Poster» (seit PR 173):** Alle Kästen eines Themas (mit Unterthemen) auf einem Bild, gleiche zusammengefasst, Begriffe ohne Lektion gestrichelt. Klick öffnet die Lektion beim Schritt, gestrichelt legt eine an. −/+ für die Grösse, «Als Bild herunterladen», Escape schliesst.
+- **«Poster» (seit PR 173, früher «Als Poster»):** Alle Kästen eines Themas (mit Unterthemen) auf einem Bild, gleiche zusammengefasst, Begriffe ohne Lektion gestrichelt. Klick öffnet die Lektion beim Schritt, gestrichelt legt eine an. −/+ für die Grösse, «Als Bild herunterladen», Escape schliesst. Poster öffnen beendet den Löschmodus und schliesst die Rückfrage «Tafel aufräumen» (seit PR 222).
 - **«Tafel aufräumen»** ordnet Bäume neu an, Kinder unter den Eltern. Seit 30.11.2026 stehen verwandte Hauptthemen nebeneinander statt alphabetisch: verwandt sind Themen mit gemeinsamen Wörtern in Titel, Begriffen und Tipps oder mit einer Verbindung zwischen den Bäumen. Ohne Claude-Aufruf, bei gleichen Lektionen immer dieselbe Anordnung.
 - Auf schmalen Fenstern behält die Karte eine lesbare Mindestgrösse und lässt sich im Rahmen verschieben.
 
@@ -92,13 +94,13 @@ Die Eingabe für ein neues Thema ist in beiden Fassungen gleich:
 
 ### Wandtafel: unterer Teil (seit 30.11.2026, Mockup A; seit PR 216 als Karten)
 
-Seit PR 216: Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; darunter Lernpfade, Letzte 7 Tage, «Für später gemerkt» (Chips mit ×) und Tipps als Karten in zwei Spalten (schmal eine).
+Seit PR 216: Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; darunter Lernpfade, Letzte 7 Tage, «Für später gemerkt» (Chips mit ×) und Tipps als Karten in zwei Spalten (schmal eine). Seit PR 219 stehen die Karten ohne Lücken untereinander (zwei Spalten, jede Karte in der kürzeren; oben bündig). Seit PR 221 reicht die Tipps-Karte über beide Spalten, darin zwei Spalten Tipps. Ohne Tipps und ohne KI-Zugriff ist die Tipps-Karte verborgen (seit PR 222).
 
 | Teil | Aufbau |
 |---|---|
 | Lernpfade | Ein Kasten. Kopfzeile: «n Pfade · m angefangen». Je Pfad eine Zeile: Name, Fortschrittsbalken, «d von n», rechts ein Knopf («Weiter: …», bei einem unberührten Pfad «Starten: …», sonst «Pfad abgeschlossen»). Der oberste offene Pfad ist hervorgehoben. Zuletzt benutzte Pfade stehen oben; ab vier Pfaden schaltet «Alle n zeigen» / «Weniger zeigen» um |
 | Letzte 7 Tage | Offene Zahlenleiste: Lektionen geöffnet, abgeschlossen; im Modus Lernen zusätzlich Karten wiederholt und in 7 Tagen fällig («heute fällig» steht in «Heute»). Darunter die geöffneten Lektionen als Knöpfe (höchstens sechs) |
-| Tipps | Karten im Raster (drei Spalten, schmal eine): Thema, Begründung, «Lektion erstellen». «Neue Tipps» steht rechts in der Überschrift |
+| Tipps | Karte über die ganze Breite, darin Zeilen in zwei Spalten (schmal eine): Thema, Begründung, «Lektion erstellen». «Neue Tipps» steht rechts in der Überschrift |
 
 Nicht gezeigt werden Lernzeit, «Tage in Folge» und Wochenpunkte: Die App speichert je Lektion nur den letzten Besuch, keine Tagesaktivität. Das käme erst mit einer Aufzeichnung der Aktivität.
 
@@ -111,7 +113,7 @@ Nicht gezeigt werden Lernzeit, «Tage in Folge» und Wochenpunkte: Die App speic
 | Karte, Maus | Beim Überfahren erscheint oben links an der Lektion ein Papierkorb; ein Klick löscht |
 | Karte, Tastatur | Lektion fokussieren, dann Entf oder Rücktaste (ohne Cmd, Ctrl oder Alt). Der Fokus geht danach zur nächsten Lektion |
 | Karte, Touch oder Stift | Lektion lange drücken (gut eine halbe Sekunde): Der Papierkorb bleibt stehen, die Lektion öffnet dabei nicht |
-| «Als Liste» | Papierkorb am Ende jeder Zeile |
+| «Liste» | Papierkorb am Ende jeder Zeile |
 
 Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (siehe unten). Unterlektionen bleiben erhalten.
 
@@ -128,16 +130,16 @@ Es gibt keine Rückfrage; unten im Fenster steht 10 Sekunden «Rückgängig» (s
   3. Erst das Häkchen «Ja, alle n Lektionen löschen» gibt «Endgültig löschen» frei.
   4. «Abbrechen» stellt die Auswahl von vorher wieder her. Dasselbe gilt, wenn während der Rückfrage anderswo eine Lektion verschwindet.
 - Während des Löschens gibt es keine Knöpfe. Scheitert es mittendrin, nennt die Meldung Zahl und Grund; der Rest bleibt markiert. Hängt das Löschen einer Lektion länger als 30 Sekunden, endet der Lauf mit einer Meldung; wird der Auftrag später doch fertig, zieht die Anzeige nach und eine Meldung sagt es.
-- «Fertig» hebt die Auswahl auf. Im Löschmodus zeigt die Liste immer «Nach Thema».
+- «Fertig» hebt die Auswahl auf, ebenso das Öffnen des Posters (seit PR 222). Im Löschmodus zeigt die Liste immer «Nach Thema».
 
 ## Lektion
 
-- **Kopf (seit PR 216):** links «Thema · Lektion k von n» (nur bei mehreren Lektionen) und Titel, rechts «Wo bin ich?» und «Gründlich recherchieren». Darunter die Angaben-Zeile (Stand, Schritte, Abzeichen; im Vollbild verborgen) und die Reiter Inhalt · Quellen · In der Praxis. Quellen stehen als Zeilen mit Etiketten und einem Strich je Schritt.
-- **Reiter «Üben» (seit PR 216):** Kacheln in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Dauer und Hinweis auf Claude. Klick öffnet die Übung, «Alle Übungen» führt zurück. Seit PR 217 mit Stand je Übung («3 von 4 · gestern», «gemacht · heute», «neu») und einer «Empfohlen»-Markierung; der Stand geht mit Sicherung und Abgleich.
+- **Kopf (seit PR 216):** links «Thema · Lektion k von n» (nur bei mehreren Lektionen) und Titel, rechts «Wo bin ich?» und «Gründlich recherchieren». Darunter die Angaben-Zeile (Stand, Schritte ohne Abzweigungen wie der Schrittzähler, Abzeichen; im Vollbild verborgen) und die Reiter Inhalt · Quellen · In der Praxis. Quellen stehen als Zeilen mit Etiketten und einem Strich je Schritt.
+- **Reiter «Üben» (seit PR 216):** Kacheln in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Dauer und Hinweis auf Claude. Klick öffnet die Übung, «Alle Übungen» führt zurück. Seit PR 217 mit Stand je Übung («3 von 4 · gestern», «gemacht · heute», «neu») und einer «Empfohlen»-Markierung; der Stand geht mit Sicherung und Abgleich. Seit PR 222: «Empfohlen» steht bei der ersten noch nie gemachten Kachel in sichtbarer Reihenfolge; nach einer neuen Fassung der Lektion zeigen alle Kacheln wieder «neu»; im Modus «Entdecken» wird der Selbsttest nicht empfohlen (dort wird nichts gespeichert). «heute/gestern/vor N Tagen» sind Kalendertage.
 - **Kopf (bis PR 216, Variante B):** Abzeichen in einer Zeile: «Inhalt» (klappt das Inhaltsverzeichnis zu/auf, bleibt gespeichert), «Stand …», «n Schritte · ~m Min.» (klare Version), «Quelle: Website» (nur bei Website), «Quellen», «In der Praxis», «aktuelle Probleme» (orange) und gelb «Cloud-Thema: ändert sich oft» bzw. «Schnellversion: evtl. veraltet». «Recherchiert» bleibt oben rechts.
 - **Inhaltsverzeichnis:** alle Schritte mit vollem Titel in drei Spalten (von oben nach unten), gesehene mit Häkchen, der aktuelle gelb; schmal eine Spalte.
 - **Schritte:** Gesehene Schritte tragen ein Häkchen.
-- **Bedienleiste (Player-Leiste, seit 7.12.2026):** oben «Schritt 1 / 5 · 2 gesehen» und «Satz 3 / 4», darunter der Satzregler und ein Strich je Schritt (gesehen golden, laufender hervorgehoben; Klick springt hin; bei bis zu 8 Schritten und breitem Fenster mit Kurznamen). Darunter links «Anders erklären», in der Mitte ⏮ ▶ ⏭ mit rundem Play-Knopf (der einzige farbige), rechts «Hören», Stumm, Merken und Vollbild als Symbole ohne Rahmen (Name im Tooltip) und das Menü ⋯ («Mehr»). Im Menü ⋯ oben «Schritt wiederholen» und «Markierungen bearbeiten». Die Leiste bleibt beim Scrollen am unteren Fensterrand (auf Fenstern unter 520 px Höhe nicht).
+- **Bedienleiste (Player-Leiste, seit 7.12.2026):** oben «Schritt 1 / 5 · 2 gesehen» und «Satz 3 / 4», darunter der Satzregler und ein Strich je Schritt (gesehen golden, laufender hervorgehoben; Klick springt hin; bei bis zu 8 Schritten und breitem Fenster mit Kurznamen). Darunter links «Anders erklären», in der Mitte ⏮ ▶ ⏭ mit rundem Play-Knopf (der einzige farbige), rechts «Hören», Stumm, Merken und Vollbild als Symbole ohne Rahmen (Name im Tooltip) und das Menü ⋯ («Mehr»). Im Menü ⋯ oben «Schritt wiederholen» und «Markierungen bearbeiten». Die Leiste bleibt beim Scrollen am unteren Fensterrand (auf Fenstern unter 520 px Höhe nicht); der Tastaturfokus rückt nie hinter sie. Auf Handys bis 339 px sind die Knöpfe 40 × 44 px; mit «Hören» steht die rechte Gruppe bis 420 px in einer zweiten Zeile (seit PR 222).
   - **Schmale Fenster (bis 600 px):** «Anders erklären» als Glühbirne, Merken und Vollbild wandern ins Menü ⋯ (zurück beim Breiterwerden), keine Kurznamen an den Strichen. «Schritt 1 / 5 · 2 gesehen» ist dort nur im Vollbild sichtbar; sonst steht die Angabe in der Schrittleiste darüber.
   - **Satzregler:** Spulen im selben Schritt und «Schritt wiederholen» lassen den offenen Reiter und «Mehr zu …» stehen. Mit den Pfeiltasten startet erst nach kurzer Ruhe eine Lesung (schont das Kontingent der Claude-Stimme). Vorleseprogramme hören «Satz 2 von 4».
   - **Menü «Mehr»:** liegt bis 760 px Breite über die ganze Breite.
@@ -176,7 +178,7 @@ Trifft eine Antwort ein, während du in einem anderen Reiter tippst oder übst, 
 - **«Wo bin ich?» (seit PR 173, Knopf seit PR 178 in der Kopfzeile, als Liste seit PR 187):** Abzeichen «Wo bin ich?» neben «Keine veraltete Stelle gefunden» klappt oben rechts an der Tafel eine kurze Liste auf und zu: Weg im Thema (Hauptthema › Lektion), «Lektion k von n im Thema · Schritt x von y», **Auf dieser Tafel** (die Kästen des Schritts mit vollem Namen), **Hängt damit zusammen** (bis zu drei Begriffe, die ein Pfeil auf irgendeiner Tafel des Themas mit diesem Schritt verbindet; Klick springt zum Schritt oder öffnet die Lektion) und **Ganzes Thema als Poster** (öffnet auf der Wandtafel das Poster dieses Themas). Verdeckt die Liste oben rechts einen Kasten, steht sie unten rechts, sonst unter der Tafel. «×» oder Escape klappt zu.
 - **Menü «Mehr» nach Nutzung (seit PR 171):** Häufig benutzte Kacheln stehen vorn, seit 30 Tagen unbenutzte unter «Seltener benutzt (N) anzeigen». Abschaltbar und zurücksetzbar in den Einstellungen.
 - **Moment merken (seit PR 169):** «☆ Merken» oder Taste B merkt den laufenden Satz. Auf der Wandtafel unter «Meine Momente»: Klick öffnet die Lektion bei diesem Satz, «Entfernen», «Als Diashow abspielen».
-- **Rückblick beim Wiederöffnen (seit PR 166):** Nach mindestens 3 Tagen Pause zeigt eine angefangene Lektion über der Tafel «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N», «Schritt N nochmals» und «Schliessen» (Escape). Abschaltbar unter Einstellungen → «Stimme und Wiedergabe».
+- **Rückblick beim Wiederöffnen (seit PR 166):** Nach mindestens 3 Tagen Pause (Kalendertage, seit PR 222) zeigt eine angefangene Lektion über der Tafel «Letztes Mal (vor N Tagen)» mit «Weiter bei Schritt N», «Schritt N nochmals» und «Schliessen» (Escape). Abschaltbar unter Einstellungen → «Stimme und Wiedergabe».
 - Themen anklicken: «Kurz erklären», «Als Lektion vertiefen» oder «Für später merken». «Schliessen» gibt den Fokus an den angeklickten Begriff zurück.
 
 ## Ausprobieren (seit 30.11.2026, Variante A)
@@ -219,6 +221,10 @@ Jede ist unter Einstellungen → «Lernen» einzeln abschaltbar.
 | Multiple Choice | Lektion, Reiter «Üben» | Auswahlfragen mit vier Antworten und kurzer Begründung. Claude schreibt sie beim ersten Aufklappen einmal, danach kommen sie aus dem Speicher |
 | Gemischte Wiederholung | Wandtafel, Zeile «Heute» | Ab zwei Lektionen mit fälligen Karten: alle fälligen Karten bunt gemischt |
 | Schwierige Karten | Karteikarten | Karten, die mindestens zweimal nicht gewusst wurden, mit Sprung zum passenden Schritt. Eigener Reiter «Schwierig» mit Zahl; er zieht nach jeder Bewertung nach und bleibt dabei gewählt |
+| Tafel aus dem Kopf aufbauen | Lektion, Reiter «Üben» | Kästen in die richtige Reihenfolge setzen |
+| Tafel erklären | Lektion, Reiter «Üben» | Du erklärst die Beziehungen, die Tafel zeigt, was fehlt |
+| Störfall üben | Lektion, Reiter «Üben» | Eine Lage aus «In der Praxis», Schritt für Schritt prüfen. Ein Aufruf pro Lektion |
+| Fünf-Minuten-Runde | Wandtafel, Zeile «Heute» | Karten, eine Tafel und ein Fall gemischt |
 
 ### Multiple Choice im Detail
 

@@ -1,5 +1,7 @@
 // Werkzeugleiste der Wandtafel (Mockup «Werkzeugleiste», Guy 7.12.2026): Umschalter Tafel · Liste · Poster, Zoom als Gruppe, Menü «…».
 
+import { closeOutside } from "./topbar.js";
+
 // Zoom als schmale Gruppe; pct zeigt den Massstab (100 % = ganze Tafel).
 export function zoomGroupOf(h, { zoomBy, zoomFit }) {
   const pct = h("span", { class: "zoom-pct", "aria-hidden": "true", translate: "no", text: "100 %" });
@@ -11,7 +13,8 @@ export function zoomGroupOf(h, { zoomBy, zoomFit }) {
   return { node, pct };
 }
 
-// Knöpfe «Tafel» und «Liste» des Umschalters; show(list) wählt die Ansicht. sync zeigt, welche gilt (beim Poster keine der beiden).
+// Knöpfe «Tafel» und «Liste» des Umschalters; show(list) wählt die Ansicht. sync zeigt, welche gilt (beim Poster keine der beiden;
+// der Poster-Knopf trägt selbst aria-pressed, damit genau eine der drei Ansichten als gewählt gilt: neunte Prüfung, E7).
 export function viewButtons(h, show) {
   const mapBtn = h("button", { type: "button", "data-act": "map-view", "aria-pressed": "true", text: "Tafel", onclick: () => show(false) });
   const listBtn = h("button", { type: "button", "data-act": "list-view", "aria-pressed": "false", text: "Liste", onclick: () => show(true) });
@@ -30,7 +33,8 @@ export function mapMoreMenu(h, win, items) {
   const moreBtn = h("button", { type: "button", class: "icon-btn", "data-act": "map-more", "aria-expanded": "false", "aria-controls": "map-more-items", title: "Weitere Werkzeuge", text: "Weitere Werkzeuge" });
   const node = h("span", { class: "map-more" }, moreBtn, moreItems);
   const isOpen = () => node.classList.contains("open");
-  const set = (on) => { node.classList.toggle("open", on); moreBtn.setAttribute("aria-expanded", String(on)); };
+  const set = (on) => { node.classList.toggle("open", on); moreBtn.setAttribute("aria-expanded", String(on)); watch(on); };
+  const watch = closeOutside(node, win, () => set(false)); // Klick daneben, Ansichtswechsel (neunte Prüfung, E1)
   moreBtn.addEventListener("click", () => set(!isOpen()));
   // Im Menü verschwindet der gewählte Knopf: der Fokus geht in das, was er öffnet, sonst auf «…» (Prüfer 1)
   moreItems.addEventListener("click", (ev) => {

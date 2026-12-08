@@ -62,7 +62,9 @@ export function practiceTiles(h, boxes, { results = () => null, now = () => new 
   back.addEventListener("click", () => { const o = open(); if (!o) return; o.open = false; mark(); o.querySelector(":scope > summary")?.focus?.(); });
   // Stand je Kachel und «Empfohlen» (nur unter den sichtbaren Übungen)
   const refresh = () => {
-    const res = results() ?? {}, at = now(), shown = all.filter((b) => !b.hidden && TILE_TEXT[b.id]), rec = recommended(shown.map((b) => b.id), res, at);
+    const order = GROUPS.flatMap(([, ids]) => ids); // «Empfohlen» folgt der sichtbaren Reihenfolge der Kacheln, nicht der Reihenfolge, in der die Klappen übergeben wurden
+    const rank = (b) => { const i = order.indexOf(b.id); return i < 0 ? order.length : i; };
+    const res = results() ?? {}, at = now(), shown = all.filter((b) => !b.hidden && TILE_TEXT[b.id] && !b.noRecommend?.()).sort((a, b) => rank(a) - rank(b)), rec = recommended(shown.map((b) => b.id), res, at);
     for (const b of all) {
       const st = b.querySelector(":scope > summary .tile-state"); if (!st) continue;
       const r = res[b.id], isRec = b.id === rec;

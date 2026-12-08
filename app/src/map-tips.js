@@ -59,7 +59,7 @@ export function createMapTips(ctx, parts) {
     const lessons = allLessons();
     const tips = currentTips();
     p.moreTips.hidden = !sample || lessons.length === 0;
-    p.tipsBox.hidden = lessons.length === 0;
+    p.tipsBox.hidden = lessons.length === 0 || (!tips.length && p.moreTips.hidden); // ohne Tipps und ohne KI-Zugriff stünde nur die Überschrift da (neunte Prüfung, E9)
     p.tipsList.replaceChildren(...tips.map((t) => h("div", { class: "tip-card" },
       h("strong", { class: "tip-title", translate: "no", text: t.topic }), h("span", { class: "meta tip-why", translate: "no", text: t.why }),
       h("button", { type: "button", class: "tip", "aria-label": `Lektion erstellen: ${t.topic}`, text: "Lektion erstellen", onclick: async (ev) => { const b = ev.currentTarget; if (b.getAttribute("aria-disabled") === "true") return; b.setAttribute("aria-disabled", "true"); /* behält den Fokus */ p.tipsMsg.scrollIntoView?.({ block: "nearest" }); try { await createTip(t); } finally { b.setAttribute("aria-disabled", "false"); } } }))));
