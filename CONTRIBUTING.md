@@ -1,6 +1,6 @@
 # Zusammenarbeit
 
-Guy und Albrecht arbeiten gemeinsam in diesem Repository. Der Gratis-Plan von GitHub kennt bei privaten Repositorys keinen Branch-Schutz. Deshalb gelten die folgenden Regeln als feste Abmachung. Sie gelten für beide und für jede Arbeit, die Claude (oder ein anderes Werkzeug) für einen von beiden erledigt.
+Guy (`guykru`) und Albrecht (`albrechtw`) arbeiten gemeinsam in diesem Repository. Der Gratis-Plan von GitHub kennt bei privaten Repositorys keinen Branch-Schutz. Deshalb gelten die folgenden Regeln als feste Abmachung. Sie gelten für beide und für jede Arbeit, die Claude (oder ein anderes Werkzeug) für einen von beiden erledigt.
 
 ## 1. Bereich zuerst zuweisen
 
@@ -35,6 +35,7 @@ Tests gehören zum Bereich, den sie prüfen.
 - Ein PR wird erst zusammengeführt, wenn **der andere** ihn auf GitHub mit **«Approve»** freigegeben hat.
 - Das gilt auch für PRs, die Claude für Guy erstellt: Sie gibt Albrecht frei. PRs, die Claude für Albrecht erstellt, gibt Guy frei.
 - Niemand führt seinen eigenen PR ohne Freigabe des anderen zusammen. Claude führt keinen PR zusammen, der diese Freigabe nicht hat.
+- `.github/CODEOWNERS` trägt bei jedem PR automatisch den anderen als Prüfer ein.
 - Kommen nach der Freigabe neue Commits dazu, braucht es eine neue Freigabe.
 
 ## 4. Tests müssen grün sein
@@ -49,6 +50,6 @@ Tests gehören zum Bereich, den sie prüfen.
 
 1. Issue mit der Vorlage anlegen, Bereich und Dateien eintragen, sich zuweisen.
 2. Branch anlegen, arbeiten, Tests lokal laufen lassen.
-3. PR auf `main` mit `Closes #N`, den anderen als Reviewer eintragen.
+3. PR auf `main` mit `Closes #N`; der andere wird über CODEOWNERS als Prüfer angefragt.
 4. Warten, bis die Tests grün sind und der andere «Approve» gegeben hat.
 5. Zusammenführen.
