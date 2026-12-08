@@ -27,7 +27,7 @@ test("englische Oberfläche: Dialog und Markierungen sind englisch, die Stelle a
   const OUT = [{ step: 2, find: "Host Pool", now: "Hostpool", note: "Anders.", element: "b", url: "https://learn.microsoft.com/a" }];
   const { win, $, $$ } = await bootDoc(docLesson({ verifiedAt: "2026-12-03", verifyTerms: ["AVD"], outdated: OUT, sources: [{ title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", check: true }] }), { settings: { uiLanguage: "en" } });
   await waitFor(() => $("#outdated summary")?.textContent === "1 passage outdated");
-  assert.equal($(".frame .head .badge").textContent, "Own document · checked on 03.12.2026");
+  assert.equal($(".frame .lesson-meta .badge").textContent, "Own document · checked on 03.12.2026");
   win.document.querySelectorAll("#steps button")[1].click(); await waitFor(() => $("#outdated-box"));
   await waitFor(() => /Changed since your document/.test($("#outdated-box").textContent));
   assert.match($("#outdated-box").textContent, /In the document\s*Host Pool/);

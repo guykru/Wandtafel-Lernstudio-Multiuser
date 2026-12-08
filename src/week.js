@@ -1,8 +1,9 @@
 // Wochenrückblick auf der Wandtafel: was in den letzten 7 Tagen gelernt wurde und was ansteht. Alles aus dem gespeicherten Fortschritt abgeleitet.
 import { INTERVALS, dueSummary, cardKey } from "./review.js";
+import { allSeen as seenAll } from "./step-count.js";
 
 const DAY = 86400000;
-const allSeen = (l, p) => { const n = Array.isArray(l.steps) ? l.steps.length : 0; return n > 0 && new Set((p?.seen ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < n)).size >= n; };
+const allSeen = (l, p) => seenAll(l, p?.seen); // gezählt wie in der Lektion (Prüfung 8)
 // Zeitpunkt der letzten Bewertung einer Karte: der Termin minus der Abstand ihres Fachs (Fach 0: gleich bewertet wie fällig).
 // In Kalendertagen zurück, so wie review.js den Termin setzt: mit festen 24 Stunden läge die Bewertung rund um die Zeitumstellung eine Stunde in der Zukunft.
 const ratedAt = (st) => { const due = new Date(st?.due ?? ""); if (!Number.isFinite(due.getTime())) return NaN; if (st.box >= 1) due.setDate(due.getDate() - (INTERVALS[st.box - 1] ?? 0)); return due.getTime(); };

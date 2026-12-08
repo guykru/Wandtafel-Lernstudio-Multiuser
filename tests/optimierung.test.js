@@ -128,7 +128,8 @@ test("Wiederholen: «Antwort zeigen» deckt auf; G heisst Gewusst, N heisst Noch
   assert.match(el.querySelector(".card").textContent, /Antwort B/);
   key("n");
   assert.deepEqual(rated, [[0, true], [1, false]]);
-  assert.match(el.querySelector(".review-keys").textContent, /Leertaste: Antwort zeigen · G: Gewusst · N: Nochmals/);
+  assert.match(el.querySelector(".review-keys").textContent, /Leertaste: Antwort zeigen/); // G und N stehen seit dem Umbau (7.12.2026) in den Knöpfen (aria-keyshortcuts)
+  assert.equal(el.querySelector('[data-act="review-again"]').getAttribute("aria-keyshortcuts"), "N");
   assert.equal(el.querySelector('[data-act="review-known"]').getAttribute("aria-keyshortcuts"), "G");
 });
 

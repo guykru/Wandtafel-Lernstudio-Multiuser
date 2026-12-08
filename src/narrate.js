@@ -1,6 +1,6 @@
 // Erzählmodus (30.11.2026): Die Tafel folgt dem gesprochenen Wort, Text und Tafel sind sichtbar verknüpft.
 // story: mit Bewegung (Strich, aktive Kreide, fliegendes Wort). calm: ohne jede Bewegung, Satz als Notiz am Element.
-// classic: wie bisher (pro Satz). Was an der Tafel zusätzlich entsteht (Notiz, Kreide, Flug …), steht in narrate-board.js.
+// classic: «Klassisch: Satz für Satz» (alles eines Satzes am Satzanfang). Was an der Tafel zusätzlich entsteht (Notiz, Kreide, Flug …), steht in narrate-board.js.
 import { wordsOf, findWordBy } from "./word-sync.js";
 import { reveal, revealQuiet, pointAt, keepVisible, elIdOf } from "./scene.js";
 import { playAnim } from "./anim.js";

@@ -55,13 +55,14 @@ test("Nur «Nie verwenden» geändert: die fremde Vertrauensliste gilt weiter ni
   reset();
 });
 
-test("Nur «Immer vertrauen» geändert: geschrieben wird, was Guy sieht; die entfernte Sperre bleibt offen im Hinweis", async () => {
+test("Nur «Immer vertrauen» geändert: bestätigt wird, was Guy sieht; der unbestätigte fremde Eintrag bleibt in der Datenbank und im Hinweis (Prüfung 8, a-1), die entfernte Sperre bleibt offen", async () => {
   const { storage, db } = foreign(), { win, $ } = await app(storage, db);
   const trust = $("#set-trust-hosts"); trust.value = "citrix.com\nmicrosoft.com"; trust.dispatchEvent(new win.Event("change", { bubbles: true }));
-  await waitFor(() => db.data.get("settings/main").trustHosts === "citrix.com\nmicrosoft.com");
+  await waitFor(() => db.data.get("settings/main").trustHosts === "citrix.com\nmicrosoft.com\nboese.example");
   assert.equal(trustedUrl("https://boese.example/a"), false); assert.equal(trustedUrl("https://microsoft.com/a"), true);
   assert.equal(blockedSource("https://kampagne.example/a"), true, "die Sperrliste wurde nicht mitbestätigt");
-  assert.deepEqual(pendingLists(), { trustNew: [], blockGone: ["kampagne.example"], blockHeld: [] });
+  assert.deepEqual(pendingLists(), { trustNew: ["boese.example"], blockGone: ["kampagne.example"], blockHeld: [] });
+  assert.equal($("#set-trust-hosts").value, "citrix.com\nmicrosoft.com", "das Feld zeigt weiter nur die Liste dieses Geräts");
   reset();
 });
 

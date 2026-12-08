@@ -122,7 +122,7 @@ export function playPart(ctx, cur, lesson, { say, opened }) {
       input.addEventListener("input", () => { values[x.id] = Number(input.value); val.textContent = `${fmt(values[x.id], lang)}${x.unit ? ` ${x.unit}` : ""}`; input.setAttribute("aria-valuetext", val.textContent); update(); });
       return h("label", { class: "play-slider", translate: "no" }, h("span", {}, `${x.label}: `, val), input);
     });
-    box.replaceChildren((rules.title ? h("h3", { class: "hand", translate: "no", text: rules.title }) : h("h3", { class: "hand", text: "Regler-Spielwiese" })), ...sliders, outBox, rules.takeaway ? h("p", { class: "meta" }, "Merke:", " ", h("span", { translate: "no", text: rules.takeaway })) : null,
+    box.replaceChildren((rules.title ? h("h3", { class: "hand", translate: "no", text: rules.title }) : h("h3", { class: "hand", text: "Regler-Spielwiese" })), ...sliders, outBox, ...(rules.takeaway ? [h("p", { class: "meta" }, "Merke:", " ", h("span", { translate: "no", text: rules.takeaway }))] : []),
       h("p", { class: "meta", text: "Gerechnet wird in der App, nach Regeln, die die KI einmal für diese Lektion geschrieben hat." }));
     update();
   };

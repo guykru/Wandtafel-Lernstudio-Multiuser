@@ -41,7 +41,8 @@ export function sourcesPart(h, sources, opts = {}) {
   const selfSource = opts.sourceType === "website";
   const meta = (s) => { const parts = sourceParts(s, opts); if (!parts.length) return null;
     const box = h("span", { class: "src-meta" });
-    parts.forEach((p) => { box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { class: p === OLD || NO_PROOF.includes(p) ? "src-old" : null, text: p })); });
+    // Art und «deine Vertrauensliste» als Etikett, das Datum als Text (Mockup «weitere Teile» 4); die Trenner bleiben für Vorleseprogramme und schmale Ansichten
+    parts.forEach((p, k) => { box.appendChild(h("span", { class: "src-sep", text: " · " })); box.appendChild(h("span", { class: p === OLD || NO_PROOF.includes(p) ? "src-old" : k === 0 || p === TRUSTED ? `src-tag${p === TRUSTED ? " src-trust" : ""}` : "src-date", text: p })); });
     return box; };
   const item = (s) => {
     if (!/^https:\/\//i.test(String(s.url ?? ""))) return h("span", { translate: "no", text: s.title });
@@ -72,7 +73,9 @@ export function sourcesPart(h, sources, opts = {}) {
     h("ul", {}, ...ex.map((x) => h("li", {}, h("span", { class: "host", translate: "no", text: x.host }), h("span", { text: " · " }), h("span", { class: "src-old", text: REASONS[x.reason] ?? REASONS.other }),
       x.note ? h("span", { class: "src-supports", translate: "no", text: x.note }) : null)))) : null;
   const head = cov && cov.m ? h("p", { class: "src-cover" }, h("span", { class: "src-cover-text", text: `${cov.n} von ${cov.m} Schritten belegt` }),
-    h("span", { class: "src-bar", "aria-hidden": "true" }, h("i", { style: `width: ${Math.round((cov.n / cov.m) * 100)}%` }))) : null;
+    h("span", { class: "src-bar", "aria-hidden": "true" }, h("i", { style: `width: ${Math.round((cov.n / cov.m) * 100)}%` })),
+    // ein Strich je Schritt in der Farbe der Ampel (Mockup «weitere Teile» 4); die Zahlen darunter sagen dasselbe in Worten
+    cov.levels?.length ? h("span", { class: "src-steps", "aria-hidden": "true" }, ...cov.levels.map((x) => h("i", { class: `trust-${x.level}` }))) : null) : null;
   return h("details", { id: "sources", class: "sources" }, h("summary", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }),
     head, levels(), h("ul", {}, ...sources.map((s) => { const lv = selfSource && s.check !== true ? (s.blocked || (s.url && blockedSource(s.url)) ? "none" : "") : sourceLevel(s);
       return h("li", {}, lv ? dot(`trust-${lv === "high" ? "ok" : lv === "mid" ? "unsure" : "open"}`, LEVEL_TEXT[lv]) : null, item(s), meta(s), supports(s)); })), excluded);

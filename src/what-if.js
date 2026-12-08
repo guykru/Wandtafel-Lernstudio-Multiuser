@@ -3,6 +3,7 @@ import { parseLessonText } from "./schema.js";
 import { flat } from "./explain.js";
 import { miniBoard, elementNode } from "./board-mini.js";
 import { addCard } from "./extras.js";
+import { speakHushable } from "./ask.js";
 
 const labelOf = (e) => flat(e.type === "label" ? e.text : e.label);
 export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, language = "de", clear = false }) {
@@ -152,7 +153,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
       res = await job;
       if (!onLesson(cur) || !note.isConnected) return;
       ask(); phase = "done"; applyWhatIf(svg, res, elements); draw();
-      voice?.speak?.([{ text: res.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate?.() });
+      speakHushable(cur, voice, [{ text: res.text, language: languageOf(lesson), clear: clearMode() }], { rate: speechRate?.() }); // anhaltbar mit «stopp» und jedem Mikrofon (Prüfung 8, d-3)
     } catch (e) { if (onLesson(cur) && note.isConnected) { ask(); phase = "error"; res = messageOf(e); draw(); } }
     if (may) side.querySelector("button")?.focus?.();
   }

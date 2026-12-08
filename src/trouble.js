@@ -1,7 +1,7 @@
 // Fehlersuche üben: Aus den häufigen Fehlern («In der Praxis») werden Fälle. Die App zeigt das Symptom, du überlegst Ursache und Behebung und deckst dann auf.
 const str = (v) => (typeof v === "string" ? v.trim() : "");
 
-export function renderTrouble(el, pitfalls, { rnd = Math.random } = {}) {
+export function renderTrouble(el, pitfalls, { rnd = Math.random, onDone = null } = {}) {
   const doc = el.ownerDocument;
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const btn = (label, act, fn) => { const b = mk("button", "", label); b.type = "button"; b.setAttribute("data-act", act); b.addEventListener("click", fn); return b; };
@@ -15,6 +15,7 @@ export function renderTrouble(el, pitfalls, { rnd = Math.random } = {}) {
       const done = mk("p", "selftest-done", order.length === 1 ? "Das war der Fall." : `Das waren die ${order.length} Fälle.`); done.setAttribute("role", "status"); done.tabIndex = -1;
       const again = btn("Nochmals von vorn", "trouble-again", () => start(true));
       el.replaceChildren(done, mk("div", "controls")); el.lastChild.appendChild(again); done.focus?.();
+      onDone?.({});
       return;
     }
     const p = order[at];

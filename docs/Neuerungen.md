@@ -73,7 +73,7 @@ Ist «Ruhige Darstellung» an (Standard in «Klar strukturiert»), ist «Animati
 
 - **Pause:** Nach dem letzten Satz eines Schritts friert die Tafel nicht mehr ein (Zählbalken und Puls laufen zu Ende). Die Beschriftung eines eben gezeichneten Kastens bleibt in der Pause lesbar. Ohne Stimme läuft nach einer langen Pause mitten im Satz der Rest des Satzes noch ab.
 - **Ruhiger Modus:** Zwei Klicks kurz nacheinander auf Elemente («Satz nochmals») verlieren die Stelle der Wiedergabe nicht mehr. Ein Tempowechsel dabei startet nicht die normale Wiedergabe. Der Ablaufpunkt am Schrittende und der Knopf «Ablauf abspielen» ruhen auch, wenn «Ruhig: Satz am Kasten» von Hand gewählt ist. Ein sehr langes Wort (Pfad, Adresse) wird in der Notiz geteilt.
-- **Animationen aus = keine Bewegung an der Tafel**, auch im Modus «Wie bisher (pro Satz)».
+- **Animationen aus = keine Bewegung an der Tafel**, auch im Modus «Klassisch: Satz für Satz» (früher «Wie bisher»).
 - **Entstehende Lektion:** Kommt ein Schritt dazu, während du die Demo bedienst oder im Ablauf pausiert hast, wird nicht weggeblättert. Der Hinweis lautet «Die Wiedergabe wartet, solange du die Demo bedienst. Weiter mit «Wiedergabe».»
 - **Einstellungen:** «Schritte automatisch nacheinander» und «wartet nach Demo oder Bild» sind nie mehr gesperrt; ein Hinweis sagt, dass sie ohne Ton oder ohne «am Stück» gelten. Scheitert ein Speichern, nimmt die nächste Änderung das Gescheiterte wieder mit. «Alle Lektionen erneuern → Sofort» zeigt sein Ergebnis auch, wenn der Lauf in einer anderen Ansicht endete.
 - **Landkarte:** «Nicht belegt» zählt auf Karte, Legende und Liste nie als «recherchiert». Nach einer neuen Fassung verschwindet «✓ fertig» sofort.

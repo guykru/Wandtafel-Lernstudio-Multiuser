@@ -335,7 +335,7 @@ test("Prüfung P4: «Wo bin ich?» weicht Kästen oben rechts aus und verschwind
 
 test("Prüfung P4: englische Oberfläche übersetzt Poster, kleine Karte und Spielwiesen-Titel", async () => {
   const app2 = await boot({ more: true, answers: [JSON.stringify({ ...RULES, title: "" })], extraDb: { "settings/main": { autoPlay: false, voice: "off", autoChosen: true, listenThrough: false, lastBackup: "2026-12-05", uiLanguage: "en" } } });
-  await waitFor(() => app2.doc.documentElement.lang === "en" && app2.$('[data-act="poster"]')?.textContent === "As a poster");
+  await waitFor(() => app2.doc.documentElement.lang === "en" && app2.$('[data-act="list-view"]')?.textContent === "List");
   app2.$('[data-act="poster"]').click();
   await waitFor(() => app2.$("svg.poster .poster-title"));
   await waitFor(() => /Knowledge poster: /.test(app2.$("svg.poster").getAttribute("aria-label")));
@@ -371,4 +371,13 @@ test("Darstellung: «Wo bin ich?» steht als Abzeichen in der Kopfzeile neben de
   assert.match(css, /\.lesson-info > \.pill,[^{]*\.lesson-info > button\.where-toggle[^{]*\{[^}]*border-radius: 999px;/);
   assert.match(css, /\.where-toggle\[aria-expanded="true"\] \{[^}]*color: var\(--chalk\)/);
   assert.doesNotMatch(css, /\.where-mini > summary/);
+});
+
+test("Achte Prüfung: Spielwiese ohne «Merke»-Satz zeigt nicht den Text «null»", async () => {
+  const { takeaway, ...ohne } = RULES; void takeaway;
+  const app = await boot({ answers: [JSON.stringify(ohne)] });
+  await openLesson(app);
+  app.$('[data-act="playground"]').click();
+  await waitFor(() => app.$(".playground h3"));
+  assert.doesNotMatch(app.$(".playground").textContent, /null|undefined/);
 });

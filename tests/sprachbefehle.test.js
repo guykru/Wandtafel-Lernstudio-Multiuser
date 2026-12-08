@@ -52,7 +52,7 @@ test("Sprachbefehle: ohne Schalter oder ohne Diktat kein Knopf «Hören»", asyn
 test("Sprachbefehle: «Hören» startet das Diktat; «weiter», «zurück», «stopp», «langsamer», «merken» wirken", async () => {
   const app = await boot();
   const btn = app.$('[data-act="listen"]');
-  assert.ok(btn.closest(".playbar .seekbar"));
+  assert.ok(btn.closest(".playbar .pb-right")); // Player-Leiste: «Hören» steht bei den Symbolen rechts
   btn.click();
   assert.equal(app.dict.started, 1);
   app.dict.cbs.state({ state: "listening" });

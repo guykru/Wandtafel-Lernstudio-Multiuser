@@ -546,7 +546,8 @@ test("P14-C2: «Abbrechen» im Markierungseditor und in der Rückfrage zum Lösc
   assert.equal(doc.activeElement?.getAttribute("data-act"), "step-delete");
   const cancel = [...doc.querySelectorAll("button")].find((b) => b.textContent === "Abbrechen");
   cancel.focus(); cancel.click(); await tick();
-  assert.equal(doc.activeElement?.getAttribute("data-act"), "edit-spots");
+  // «Markierungen bearbeiten» liegt im zugeklappten Menü ⋯ (Player-Leiste): dort lässt sich im Browser nichts fokussieren, darum das Menü selbst
+  assert.equal(doc.activeElement, $("#lesson-more > summary"));
 });
 test("auf einem Tafelschritt gibt es kein «Markierungen bearbeiten»", async () => {
   const { $, win } = await boot({ caps: { db: seeded(), assets: fakeAssets() } });
@@ -621,7 +622,7 @@ test("Lektion aus eigener Unterlage: kein Hinweis auf veraltetes KI-Wissen, Mark
   const { $, win } = await boot({ caps: { db, assets: fakeAssets() } });
   await openL1($, win);
   assert.equal($(".badge").textContent, "Eigene Unterlage");
-  assert.doesNotMatch($(".lesson-info").textContent, /veraltet/);
+  assert.doesNotMatch($(".lesson-meta").textContent, /veraltet/);
   assert.equal($("#lesson-age"), null);
 });
 const addReply = () => JSON.stringify({ title: "Neu", image: { index: 0, alt: "", spots: [] }, lines: [{ text: "x", language: "de", reveal: [] }] });
@@ -1590,13 +1591,13 @@ test("die Wandtafel erklärt mit einer Legende, woran man recherchierte Lektione
 // ---------- Paket 4: Einstellungen gegliedert, Probleme einklappbar, Version greift sofort ----------
 test("Einstellungen sind in Abschnitte gegliedert; das Design steht im Abschnitt «Aussehen»", async () => {
   const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
-  assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Aussehen", "Neue Lektionen", "Recherche-Task", "Quellen der Recherche", "Lernen", "Stimme und Wiedergabe", "Daten und Technik"]);
+  assert.deepEqual($$("#settings-form fieldset.group > legend").map((l) => l.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme und Wiedergabe", "Recherche-Task", "Quellen der Recherche", "Daten und Technik"] /* eine Spalte in der Reihenfolge des Mockups (7.12.2026) */);
   assert.ok($('#settings-form fieldset.group [data-act="theme"]'));
 });
 test("Einstellungen aufgeräumt (Mockup 30.11.2026): Sprungmarken, Themen zusammen, Einzelheiten zugeklappt", async () => {
   const { $, $$ } = await boot({ caps: { db: fakeDb() }, hash: "#profil" });
   const group = (name) => $$("#settings-form fieldset.group").find((f) => f.querySelector(":scope > legend").textContent === name);
-  assert.deepEqual($$(".settings-nav button").map((b) => b.textContent), ["Aussehen", "Neue Lektionen", "Recherche-Task", "Quellen", "Lernen", "Stimme", "Daten und Technik"]);
+  assert.deepEqual($$(".settings-nav button").map((b) => b.textContent), ["Aussehen", "Lernen", "Neue Lektionen", "Stimme", "Recherche-Task", "Quellen", "Daten und Technik"]);
   assert.ok(group("Aussehen").contains($("#set-ui-language")) && group("Aussehen").contains($("#set-calm")) && group("Aussehen").contains($("#set-textSize")));
   assert.ok(group("Lernen").contains($("#mode-clear")) && group("Lernen").contains($("#purpose-learn")));
   for (const id of ["#set-profile", "#set-interests", "#set-length", "#set-language"]) assert.ok(group("Neue Lektionen").contains($(id)), id);
@@ -1651,11 +1652,11 @@ test("«Neu erzeugen»: eine unvollständige Fassung ersetzt die Lektion nicht; 
   const { $, win } = await boot({ caps: { db, sample } });
   await openL1($, win);
   $('[data-act="regenerate"]').click(); $('[data-act="regenerate-confirm"]').click(); await tick();
-  assert.equal($('[data-act="regenerate"]').disabled, true);
+  assert.equal($('[data-act="regenerate"]').getAttribute("aria-disabled"), "true"); // gesperrt, ohne den Fokus zu verlieren (Prüfung 8)
   release(); await tick(60);
   assert.equal(db.data.get("lessons/l1").steps[0].title, "Schritt 1", "alte Lektion bleibt");
   assert.match($("#lesson-msg").textContent, /unvollständig/);
-  assert.equal($('[data-act="regenerate"]').disabled, false);
+  assert.equal($('[data-act="regenerate"]').disabled, false); assert.equal($('[data-act="regenerate"]').hasAttribute("aria-disabled"), false);
   const db2 = fakeDb(); db2.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research" });
   const b = await boot({ caps: { db: db2, sample: fakeSample([]) } });
   await openL1(b.$, b.win);
@@ -1861,13 +1862,15 @@ test("Liste: beim Wechsel verschwindet die offene Rückfrage von «Tafel aufräu
   assert.equal($("#map-arrange-box").firstChild, null);
   $("#list-sort").value = "title"; $("#list-sort").dispatchEvent(new win.Event("change", { bubbles: true })); await tick();
   assert.match($("#lesson-list").textContent, /27\.11\.2026/);
-  assert.equal($('[data-act="list-view"]').hasAttribute("aria-pressed"), false);
+  assert.equal($('[data-act="list-view"]').getAttribute("aria-pressed"), "true"); // Umschalter Tafel · Liste · Poster (Werkzeugleiste, 7.12.2026)
+  assert.equal($('[data-act="map-view"]').getAttribute("aria-pressed"), "false");
 });
-test("Sicherung einlesen gilt als Sicherung: die Erinnerung bleibt danach weg", async () => {
+test("Sicherung einlesen gilt als Sicherung, wenn die Datei alle Lektionen enthält: die Erinnerung bleibt danach weg", async () => {
   const { $, win, db } = await threeLessons();
   win.location.hash = "#profil"; await tick(40);
-  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: [{ ...sampleLesson(), id: "l1" }] });
-  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click(); await tick(120);
+  const dump = JSON.stringify({ app: "wandtafel-lernstudio", version: 1, lessons: ["l1", "hp", "fs"].map((id) => ({ ...sampleLesson(), id })) });
+  pick(win, $("#backup-file"), [new win.File([dump], "s.json", { type: "application/json" })]); await tick(80); $('[data-act="import-yes"]')?.click();
+  await waitFor(() => db.data.get("settings/main").lastBackup);
   assert.equal(db.data.get("settings/main").lastBackup, NOW.toISOString());
 });
 test("P15-A5: nach «Einlesen» und «Abbrechen» beim Einlesen einer Sicherung bleibt der Fokus beim Feld der Sicherung", async () => {
@@ -2242,7 +2245,7 @@ test("Lektion ohne Datum zeigt im Kopf kein «Stand: unbekannt»", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", asOf: "" }); db.data.set("settings/main", { autoPlay: false });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   await openL1($, win);
-  assert.doesNotMatch($(".lesson-info").textContent, /unbekannt|Stand/);
+  assert.doesNotMatch($(".lesson-meta").textContent, /unbekannt|Stand/);
   assert.equal($("#lesson-date"), null);
   const dated = await lessonOpen();
   assert.equal(dated.$("#lesson-date").textContent, "Stand 28.11.2026");

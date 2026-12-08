@@ -298,9 +298,9 @@ test("Kopf der Lektion: Angaben stehen in einer Zeile, Hinweise nebeneinander; n
   const db = fakeDb(); db.data.set("lessons/l1", base());
   const { $, win } = await boot(db);
   await openL1($, win);
-  const info = $(".lesson-info");
-  assert.ok(info.contains($("#lesson-plan")));
-  assert.ok(info.contains($("#issues")) && info.contains($("#practice")), "Probleme und Praxis als Abzeichen in derselben Zeile");
+  const meta = $(".lesson-meta"), links = $(".lesson-links"); // seit «weitere Teile» 2: Angaben-Zeile und Reiter darunter
+  assert.ok(meta.contains($("#lesson-plan")) && meta.contains($("#issues")), "Umfang und Probleme in der Angaben-Zeile");
+  assert.ok(links.contains($("#practice")), "Praxis bei den Reitern");
   assert.ok($(".step-title").textContent.length > 0);
 });
 test("Quellen sind zugeklappt: zu sehen ist nur die Anzahl, die Liste steht im aufklappbaren Teil; ohne Quellen gibt es ihn nicht", async () => {

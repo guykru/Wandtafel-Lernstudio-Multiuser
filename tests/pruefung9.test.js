@@ -134,7 +134,7 @@ test("Ohne Stimme: nach einer langen Pause mitten im Satz läuft der Rest des Sa
 test("Stil: in der Pause bleibt die Beschriftung eines eben gezeichneten Kastens lesbar (Tafel K1)", () => {
   assert.match(css, /svg\.board\.narr-paused \.draw text[^{]*\{ opacity: 1 !important/);
 });
-test("Animationen aus: die Tafel bewegt sich auch im Modus «Wie bisher» nicht (Tafel K2)", async () => {
+test("Animationen aus: die Tafel bewegt sich auch im Modus «Klassisch» nicht (Tafel K2)", async () => {
   const a = await app({ settings: { anim: false, calm: false, narration: "classic", voice: "off" } });
   assert.ok(a.win.document.documentElement.classList.contains("no-anim"));
   assert.match(css, /:root\.no-anim \*, :root\.no-anim \*::before, :root\.no-anim \*::after \{ animation: none !important; transition: none !important; \}/); // seit Prüfung 10 für die ganze Oberfläche
@@ -360,7 +360,7 @@ test("Stil: die Pause macht die Beschriftung sichtbar, ohne ihre Einblendung abz
   assert.match(css, /svg\.board\.narr-paused \.draw text[^{]*\{ opacity: 1 !important; \}/);
   assert.doesNotMatch(css, /svg\.board\.narr-paused \.draw text[^{]*\{[^}]*animation: none/);
 });
-test("Ohne Stimme, Modus «Wie bisher»: nach einer langen Pause läuft der Rest des Satzes ab (N-W4)", async () => {
+test("Ohne Stimme, Modus «Klassisch»: nach einer langen Pause läuft der Rest des Satzes ab (N-W4)", async () => {
   const s = setupNarr({ mode: "classic", playerWait: hang });
   s.player.go(0); await tick(); s.timer.advance(300);
   s.player.pause(); await s.next();

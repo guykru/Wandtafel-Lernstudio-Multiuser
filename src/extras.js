@@ -77,6 +77,27 @@ export function setDrill(extras, kind, data, now = new Date()) {
   const drill = kind === "rebuild" || kind === "explain" ? { ...d, [kind]: { ...(d[kind] ?? {}), [data.lessonStep]: { hits: data.hits, total: data.total, at, ...(data.sig ? { sig: data.sig } : {}) } } } : { ...d, incident: { wrong: data.wrong, at } };
   return cleanExtras({ ...x, drill });
 }
+// Letztes Ergebnis je Übung im Reiter «Üben» (Kacheln, Guy 7.12.2026: «3 von 4 · gestern»). Mit hits/total bei Übungen mit Punkten,
+// sonst nur der Zeitpunkt («gemacht»). Geht mit der Lektion in Sicherung und Abgleich (Sammlung «extras»).
+export const TILE_IDS = ["selftest", "mc", "explain", "rebuild", "explain-board", "trouble", "incident"];
+function cleanTiles(raw) {
+  if (!isObj(raw)) return null;
+  const out = {};
+  for (const id of TILE_IDS) {
+    const v = raw[id], at = isObj(v) ? isoOf(v.at) : "", t = Date.parse(at);
+    if (!at || t < Date.UTC(2020, 0, 1) || t > Date.now() + 86400000) continue; // falsche Uhr oder präparierte Sicherung: ein Datum in der Zukunft schlüge jedes echte Ergebnis
+    const scored = Number.isInteger(v.total) && v.total > 0 && v.total <= 100 && Number.isInteger(v.hits) && v.hits >= 0 && v.hits <= v.total;
+    out[id] = { at, ...(scored ? { hits: v.hits, total: v.total } : {}) };
+  }
+  return Object.keys(out).length ? out : null;
+}
+export function setTile(extras, id, data = {}, now = new Date()) {
+  const x = cleanExtras(extras);
+  if (!TILE_IDS.includes(id)) return x;
+  return cleanExtras({ ...x, tiles: { ...(x.tiles ?? {}), [id]: { ...data, at: now.toISOString() } } });
+}
+// Zwei Stände (Sicherung, anderes Gerät): je Übung gilt das jüngere Ergebnis.
+const newerTiles = (a, b) => { const out = { ...(b ?? {}) }; for (const [k, v] of Object.entries(a ?? {})) if (!out[k] || v.at >= out[k].at) out[k] = v; return out; };
 export function cleanExtras(raw) {
   const r = isObj(raw) ? raw : {};
   const noteIds = new Set();
@@ -96,8 +117,8 @@ export function cleanExtras(raw) {
   const quiz = cleanQuiz(r.quiz);
   const incident = cleanIncident(r.incident);
   const drill = cleanDrill(r.drill);
-  const moments = cleanMoments(r.moments), ink = cleanInk(r.ink), play = cleanPlay(r.play);
-  return { ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
+  const moments = cleanMoments(r.moments), ink = cleanInk(r.ink), play = cleanPlay(r.play), tiles = cleanTiles(r.tiles);
+  return { ...(tiles ? { tiles } : {}), ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
@@ -105,13 +126,14 @@ export function mergeExtras(mine, theirs) {
   const noteKey = (n) => `${n.question}\u0000${n.answer}`, have = new Set(a.notes.map(noteKey));
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
     play: a.play ?? b.play,
+    tiles: newerTiles(a.tiles, b.tiles),
     ink: Object.fromEntries([...Object.entries(b.ink ?? {}).filter(([k]) => !(k in (a.ink ?? {}))), ...Object.entries(a.ink ?? {})]), // eigene Striche je Schritt: die vorhandenen gehen vor (am Ende, bleiben bei der Obergrenze)
     moments: [...(a.moments ?? []), ...(b.moments ?? []).filter((m) => !(a.moments ?? []).some((x) => x.id === m.id || momentKey(x) === momentKey(m)))].sort((x, y) => y.at.localeCompare(x.at)),
     quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig,
     // Übungsstand je Schritt zusammenführen: der eigene geht vor
     drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
-export const isEmpty = (x) => !x || (!x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
+export const isEmpty = (x) => !x || (!x.tiles && !x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
@@ -209,6 +231,25 @@ export function momentStep(lesson, m) {
   if (fits(m.step)) return m.step;
   for (let i = 0; i < n; i++) if (m.sig && fits(i)) return i;
   return null;
+}
+
+// Nach dem Übersetzen (Prüfung 8, f-2): Schritt i ist derselbe geblieben, sein Fingerabdruck (Titel, Beschriftungen) und seine Sätze sind neu.
+// Momente, eigene Striche und Übungsergebnisse ziehen auf den neuen Fingerabdruck um. before/after: die geprüfte Lektion vor und nach dem Übersetzen.
+// Liefert die neuen Extras oder null, wenn nichts umzieht (auch wenn die Schrittfolgen nicht zueinander passen).
+export function followSteps(extras, before, after) {
+  const n = before?.steps?.length ?? 0;
+  if (!n || n !== (after?.steps?.length ?? 0)) return null;
+  const x = cleanExtras(extras), sigs = new Map();
+  for (let i = 0; i < n; i++) { const a = stepSig(before, i), b = stepSig(after, i); if (a && b && a !== b && !sigs.has(a)) sigs.set(a, b); }
+  const moments = (x.moments ?? []).map((m) => {
+    const i = momentStep(before, m), line = i === null ? null : momentLine(before, m, i), text = line === null ? "" : String(after.steps[i]?.lines?.[line]?.text ?? "").trim();
+    return text ? { ...m, step: i, line, text, stepTitle: String(after.steps[i].title ?? ""), sig: m.sig ? stepSig(after, i) : "" } : m;
+  });
+  const ink = x.ink ? Object.fromEntries(Object.entries(x.ink).map(([k, v]) => [sigs.get(k) ?? k, v])) : null;
+  const kind = (src) => (src ? Object.fromEntries(Object.entries(src).map(([k, v]) => [k, v.sig && sigs.has(v.sig) ? { ...v, sig: sigs.get(v.sig) } : v])) : src);
+  const drill = x.drill ? { ...x.drill, rebuild: kind(x.drill.rebuild), ...(x.drill.explain ? { explain: kind(x.drill.explain) } : {}) } : null;
+  const next = cleanExtras({ ...x, moments, ...(ink ? { ink } : {}), ...(drill ? { drill } : {}) });
+  return JSON.stringify(next) === JSON.stringify(x) ? null : next;
 }
 
 // «Selbst zeichnen» (Ideen-Paket 3, Idee 11): eigene Striche je Schritt, gefunden über den Fingerabdruck des Schritts (stepSig).

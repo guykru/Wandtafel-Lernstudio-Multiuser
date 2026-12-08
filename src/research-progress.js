@@ -76,6 +76,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     const own = lesson.sourceType === "document"; // eigene Unterlage: prüfen statt ersetzen (3.12.2026)
     button.hidden = own ? !canVerify(lesson) || !onVerify : hasImages(lesson) || (lesson.steps ?? []).some((s) => s?.branch) || lesson.sourceType === "website"; // eigene Abzweigungen wie eigene Bilder (Prüfung 16, wie «Alle Lektionen erneuern»). Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
     button.textContent = bad ? "Nochmals versuchen" : !pending ? ((own ? !lesson.verifiedAt : quick) ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) || (manual() && canBoost(pending)) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : isCheck(pending) ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
+    button.dataset.state = bad || pending ? "busy" : "idle"; // auf dem Handy: nur im Ruhezustand ein reines Symbol
     progress.update();
     // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
     fail.hidden = !bad;

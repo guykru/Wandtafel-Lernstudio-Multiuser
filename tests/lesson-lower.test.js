@@ -83,14 +83,117 @@ test("«Bild als neuen Schritt hinzufügen» ist zugeklappt; «Lektion löschen�
   assert.deepEqual(order.filter((x) => x !== "backlinks"), ["terms", "next", "add-image", "delete"]);
 });
 
-test("Als Liste: die Werkzeugzeile weiss, dass die Liste gilt (Knopf «Als Karte» bleibt rechts)", async () => {
+test("Umschalter Tafel · Liste: die Werkzeugzeile weiss, welche Ansicht gilt", async () => {
   const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
   const { $ } = await boot(db);
   assert.equal($(".maptools").classList.contains("list-on"), false);
   $('[data-act="list-view"]').click(); await tick();
   assert.equal($(".maptools").classList.contains("list-on"), true);
-  $('[data-act="list-view"]').click(); await tick();
+  $('[data-act="list-view"]').click(); await tick(); // ein zweiter Klick auf die gewählte Ansicht bleibt dort
+  assert.equal($(".maptools").classList.contains("list-on"), true);
+  $('[data-act="map-view"]').click(); await tick();
   assert.equal($(".maptools").classList.contains("list-on"), false);
+  assert.equal($('[data-act="map-view"]').getAttribute("aria-pressed"), "true");
+});
+
+test("Werkzeugleiste (Mockup Guy, 7.12.2026): eine Zeile, Umschalter, Zoom als Gruppe, Sortierung im Platz des Zooms", async () => {
+  const fs = await import("node:fs");
+  const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot(db);
+  const seg = $(".maptools .tool-group .view-seg");
+  assert.equal(seg.getAttribute("role"), "group");
+  assert.deepEqual([...seg.children].map((b) => b.dataset.act), ["map-view", "list-view", "poster"]);
+  assert.deepEqual([...seg.children].map((b) => b.textContent), ["Tafel", "Liste", "Poster"]);
+  const zoom = $(".maptools .zoom-slot > .zoom-group");
+  assert.deepEqual([...zoom.querySelectorAll("button")].map((b) => b.dataset.act), ["zoom-out", "zoom-in", "zoom-fit"]);
+  assert.equal($(".zoom-pct").textContent, "100 %");
+  $('[data-act="zoom-in"]').click(); assert.equal($(".zoom-pct").textContent, "125 %");
+  $('[data-act="zoom-fit"]').click(); assert.equal($(".zoom-pct").textContent, "100 %");
+  assert.equal($("#list-sort").parentElement, $(".maptools .zoom-slot"));
+  for (const act of ["arrange", "route"]) { const b = $(`[data-act="${act}"]`); if (!b) continue; assert.ok(b.classList.contains("icon-btn"), act); assert.ok(b.title, act); assert.ok(b.closest(".map-more .more-items"), act); }
+  assert.ok(zoom.classList.contains("keep-space"));
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal(zoom.hidden, true); assert.equal($("#list-sort").hidden, false); // Zoom verborgen, Platz bleibt (CSS); Sortierung an seiner Stelle
+  assert.match(css, /\.maptools \.zoom-slot > \* \{ grid-area: 1 \/ 1; \}/);
+  assert.match(css, /\.maptools\.list-on \.keep-space\[hidden\] \{ display: inline-flex !important; visibility: hidden; \}/);
+});
+
+test("Werkzeugleiste: «…» öffnet und schliesst das Menü (schmale Fenster), Escape gibt den Fokus zurück", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $, win } = await boot(db);
+  const more = $('[data-act="map-more"]'), wrap = more.parentElement;
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  more.click(); assert.equal(more.getAttribute("aria-expanded"), "true"); assert.ok(wrap.classList.contains("open"));
+  $('[data-act="arrange"]').focus(); $('[data-act="arrange"]').dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(more.getAttribute("aria-expanded"), "false"); assert.equal(win.document.activeElement, more);
+  more.click(); $('[data-act="arrange"]').click(); await tick();
+  assert.equal(more.getAttribute("aria-expanded"), "false"); // eine Wahl schliesst das Menü
+});
+
+test("Prüfer 1, 6: Wahl im Menü «…» setzt den Fokus in das Geöffnete; leeres Menü bleibt verborgen", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $, win } = await boot(db);
+  const more = $('[data-act="map-more"]');
+  more.click(); $('[data-act="arrange"]').click(); await tick();
+  assert.equal(more.getAttribute("aria-expanded"), "false");
+  assert.equal(win.document.activeElement?.getAttribute("data-act"), "arrange-confirm");
+  const route = $('[data-act="route"]'); route.hidden = true;
+  $('[data-act="list-view"]').click(); await tick(); // in der Liste ist «Tafel aufräumen» verborgen: nichts mehr im Menü
+  assert.equal(more.hidden, true);
+  $('[data-act="map-view"]').click(); await tick();
+  assert.equal(more.hidden, false);
+});
+
+test("Prüfer 2, 3: beim Poster keine Sortierung; «Lektionen löschen» schliesst das Poster", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot(db);
+  $('[data-act="list-view"]').click(); await tick();
+  assert.equal($("#list-sort").hidden, false);
+  $('[data-act="poster"]').click(); await tick();
+  assert.equal($("#list-sort").hidden, true);
+  $('[data-act="tidy"]').click(); await tick();
+  assert.equal($("#poster").hidden, true);
+  assert.equal($("#lesson-list").hidden, false);
+});
+
+test("Symbolknöpfe der Werkzeugleiste: Symbol mittig (inline-flex statt Raster, Guy 7.12.2026)", async () => {
+  const fs = await import("node:fs");
+  const css = fs.readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const rule = css.match(/\.maptools \.zoom-group > button, \.maptools \.tool-group \.icon-btn \{([^}]*)\}/)[1];
+  assert.match(rule, /display: inline-flex; align-items: center; justify-content: center;/);
+  assert.doesNotMatch(rule, /inline-grid/);
+});
+
+test("Poster ist die dritte Ansicht: Tafel weicht, «Tafel» schliesst das Poster", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" });
+  const { $ } = await boot(db);
+  $('[data-act="poster"]').click(); await tick();
+  assert.equal($("#poster").hidden, false);
+  assert.equal($(".mapwrap").hidden, true);
+  assert.equal($('[data-act="map-view"]').getAttribute("aria-pressed"), "false");
+  assert.equal($(".maptools").classList.contains("list-on"), true); // Zoom behält unsichtbar seinen Platz
+  $('[data-act="map-view"]').click(); await tick();
+  assert.equal($("#poster").hidden, true);
+  assert.equal($(".mapwrap").hidden, false);
+  assert.equal($('[data-act="map-view"]').getAttribute("aria-pressed"), "true");
+});
+
+test("Suche bleibt in der Liste und hebt passende Lektionen hervor (Guy 7.12.2026)", async () => {
+  const db = fakeDb(); db.data.set("lessons/l1", { ...sampleLesson(), id: "l1" }); db.data.set("lessons/l2", { ...sampleLesson(), id: "l2", title: "FSLogix Profile Container" });
+  const { $, $$, win } = await boot(db);
+  $('[data-act="list-view"]').click(); await tick();
+  await waitFor(() => $$("#lesson-list button.linklike[data-id]").length === 2);
+  const search = $("#map-search");
+  assert.equal(search.closest("[hidden]"), null); // sichtbar
+  search.value = "fslo"; search.dispatchEvent(new win.Event("input")); await tick();
+  const row = (id) => $$("#lesson-list button.linklike[data-id]").find((b) => b.getAttribute("data-id") === id)?.closest(".topic-row, tr");
+  assert.ok(row("l2").classList.contains("hit")); assert.ok(row("l1").classList.contains("dim"));
+  assert.equal($("#map-search-msg").textContent, "1 Treffer");
+  $('[data-act="list-view"]').click(); await tick(); $('[data-act="list-view"]').click(); await tick(); // neu gezeichnet: Markierung bleibt
+  await waitFor(() => row("l2")?.classList.contains("hit"));
+  search.value = ""; search.dispatchEvent(new win.Event("input")); await tick();
+  assert.equal($$("#lesson-list .hit, #lesson-list .dim").length, 0);
 });
 
 // Nachprüfung (30.11.2026)

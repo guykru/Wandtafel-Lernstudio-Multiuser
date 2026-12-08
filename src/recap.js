@@ -1,6 +1,7 @@
 // Rückblick beim Wiederöffnen (Idee 8, Mockup 6.12.2026): Nach einer Pause von einigen Tagen steht über der Tafel kurz,
 // wo man stehen geblieben ist. Die Tafel zeigt dahinter das Bild des zuletzt gesehenen Schritts. Ohne Claude, ohne Test.
 import { stepLabel } from "./branch-view.js";
+import { speakHushable } from "./ask.js";
 
 export const RECAP_DAYS = 3;
 const DAY = 86400000;
@@ -22,7 +23,7 @@ export function recapOf({ lastVisit, seen, steps, now, minDays = RECAP_DAYS }) {
 }
 
 // Die Karte über der Tafel. go(i): zu diesem Schritt; play(i): diesen Schritt abspielen; close(): nur schliessen.
-export function recapCard(ctx, { lesson, info, lang, go, play, closed = () => {} }) {
+export function recapCard(ctx, { cur = {}, lesson, info, lang, go, play, closed = () => {} }) {
   const { h, doc, voice } = ctx;
   const stop = () => { try { voice?.stop?.(); } catch { /* Stimme schon still */ } };
   const done = (fn) => () => { stop(); box.remove(); fn?.(); };
@@ -52,7 +53,7 @@ export function recapCard(ctx, { lesson, info, lang, go, play, closed = () => {}
       const title = String(lesson.steps[info.last]?.title ?? "");
       if (voice?.mode?.() && voice.mode() !== "off" && title) {
         const text = lang === "en" ? `Last time you were at: ${title}.` : `Letztes Mal warst du bei: ${title}.`;
-        Promise.resolve(voice.speak([{ text, language: lang }])).catch(() => {});
+        Promise.resolve(speakHushable(cur, voice, [{ text, language: lang }])).catch(() => {}); // anhaltbar wie eine Antwort (Prüfung 8, d-3)
       }
     },
     isOpen: () => box.isConnected,

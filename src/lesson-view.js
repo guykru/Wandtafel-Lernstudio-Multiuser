@@ -2,7 +2,7 @@
 import { recapOf, recapCard } from "./recap.js"; import { overviewPart } from "./overview-part.js";
 import { lowerPart } from "./lesson-lower.js";
 import { endCard } from "./lesson-end.js";
-import { headPills, tocToggle } from "./lesson-head.js";
+import { headPills, tocToggle, linkPanel } from "./lesson-head.js"; import { practiceTiles } from "./practice-tiles.js";
 import { renderWatch } from "./demo.js";
 import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports } from "./schema.js";
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
@@ -10,8 +10,8 @@ import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
 import { regenPart, takeFlash } from "./lesson-regen.js"; import { translatePart } from "./lesson-translate.js"; import { keepLang } from "./content-lang.js"; import { renderCommands } from "./lesson-commands.js"; import { sourcesPart } from "./lesson-links.js";
 import { deleteImages, imageUrl } from "./images.js";
-import { spotEditing } from "./spot-edit.js"; import { scrubPart } from "./flow-scrub.js"; import { inkPart } from "./ink-part.js"; import { tidyMenu } from "./menu-tidy.js";
-import { askPart } from "./ask-view.js";
+import { spotEditing } from "./spot-edit.js"; import { flowStations } from "./flow-scrub.js"; import { inkPart } from "./ink-part.js"; import { tidyMenu } from "./menu-tidy.js";
+import { askPart } from "./ask-view.js"; import { ownEdit } from "./sync.js";
 import { researchButton } from "./research-progress.js"; import { confirmText, confirmLaterText, shownConfirmed } from "./renew-policy.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
@@ -19,7 +19,7 @@ import { notesPart } from "./notes-view.js";
 import { createTabs, hideFocused, answerTab } from "./tabs.js";
 import { onSwipe } from "./swipe.js";
 import { aidsPart } from "./aids-view.js"; import { narrationHint } from "./narration-hint.js"; import { stepLabel, originalIndex, previewBranch, draftBar, branchAt, VERIFY_BUSY } from "./branch-view.js"; import { whatIfNote, applyWhatIf } from "./what-if.js"; import { canBuildOn } from "./board-answer.js"; import { comparePart } from "./compare.js"; import { otherPart, momentButton } from "./explain-other.js"; import { commandsPart } from "./voice-commands.js";
-import { zoomPart } from "./zoom-in.js"; import { playPart } from "./playground.js"; import { wherePart } from "./poster-view.js"; // Ideen-Paket 4
+import { stepStrip, placeForWidth } from "./player-bar.js"; import { zoomPart } from "./zoom-in.js"; import { playPart } from "./playground.js"; import { wherePart } from "./poster-view.js"; // Ideen-Paket 4
 
 let offMenu = null, onResize = null, branchRun = null, liveView = null; // branchRun: Unterlektion, eine je Fenster, überlebt einen Neuaufbau (Prüfung 5.12. Nachmittag, Mittel 8)
 
@@ -49,14 +49,14 @@ export function showLesson(ctx) {
   const issuesBox = issuesPart(ctx, lesson, quick, (...a) => branch(...a));
   // In der Praxis: Voraussetzungen, häufige Fehler, Anleitung auf Wunsch (wird in der Lektion gespeichert)
   const practiceBox = practicePart(ctx, cur, lesson, quick);
-  const playBtn = h("button", { type: "button", "data-act": "play", class: "primary", text: "Wiedergabe" });
-  const updatePlay = () => { playBtn.textContent = cur.player?.state().playing ? "Pause" : "Wiedergabe"; if (cur.recap?.isOpen() && (cur.player?.state().playing || cur.player?.state().index !== cur.recap.at)) cur.recap.dismiss(); }; // Rückblick: weg, sobald es weitergeht
+  const playBtn = h("button", { type: "button", "data-act": "play", class: "primary ico", "data-state": "play", title: "Wiedergabe (Leertaste)", text: "Wiedergabe" });
+  const updatePlay = () => { const on = !!cur.player?.state().playing; playBtn.textContent = on ? "Pause" : "Wiedergabe"; playBtn.dataset.state = on ? "pause" : "play"; playBtn.title = on ? "Pause (Leertaste)" : "Wiedergabe (Leertaste)"; /* übersetzt der Beobachter (i18n.js) */ if (cur.recap?.isOpen() && (cur.player?.state().playing || cur.player?.state().index !== cur.recap.at)) cur.recap.dismiss(); }; // Rückblick: weg, sobald es weitergeht
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
   const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed || shownConfirmed(lesson)) rb.offerRewrite(confirmed || lesson.confirmedAt === today() ? confirmText(lesson) : confirmLaterText(lesson)); // auch am Tag der Prüfung (Prüfer, Befund 5) und später, solange der Kopf «unverändert» zeigt (Punkt 4)
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
   cur.updateResearch = updateResearch;
   cur.notice = (t) => { if (onLesson(cur)) say(t); }; cur.offerRewrite = (t) => { if (onLesson(cur)) rb.offerRewrite(t); };
-  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
+  cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.askBusy?.() && !ink.active() && /* laufende Frage dieser Ansicht, Lernhilfe in Arbeit, Zeichnen (Prüfung 8) */ !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
 
   const voiceSel = h("select", { id: "voice-mode", "aria-label": "Stimme" });
   for (const m of voice.available()) voiceSel.appendChild(h("option", { value: m, text: VOICE_LABEL[m] }));
@@ -106,14 +106,17 @@ export function showLesson(ctx) {
   const total = growth.total;
   const lab = (i) => (i < lesson.steps.length ? stepLabel(lesson, i) : String(i + 1 - lesson.steps.filter((st) => st.branch).length)), mainTotal = () => total() - lesson.steps.filter((st) => st.branch).length; // Abzweigungen heissen «1a»
   if (growth.building() && !msg.textContent) say(lesson.steps.length === 1 ? "Schritt 1 ist da. Die weiteren Schritte werden noch geschrieben." : "Die weiteren Schritte werden noch geschrieben.");
+  const strip = stepStrip(h, { lang, total: () => total(), steps: () => lesson.steps, label: (k) => lab(k), seen: seenSet, at: () => player.state().index, go: (k) => toStep(k) }); // Player-Leiste (player-bar.js)
   const showCount = (i) => {
-    count.textContent = `Schritt ${lab(i)} / ${mainTotal()} · ${seenSet.size} gesehen`;
+    count.textContent = `Schritt ${lab(i)} / ${mainTotal()} · ${[...seenSet].filter((k) => !lesson.steps[k]?.branch).length} gesehen`; strip.draw(i); // Abzweigungen zählen nicht (Prüfung 8, d-6)
     stepBtns.forEach((b, k) => { if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); b.classList.toggle("seen", seenSet.has(k)); if (seenSet.has(k)) b.setAttribute("aria-describedby", "seen-hint"); else b.removeAttribute("aria-describedby"); });
   };
   // Vorhersehbar: immer sichtbar, was als Nächstes kommt
-  const nextUp = h("p", { id: "next-up", class: "meta" });
+  // Variante A (7.12.2026): Knopf neben den Reitern, Klick geht zum nächsten Schritt; ohne nächsten Schritt gesperrt (aria-disabled: bleibt fokussierbar)
+  const nextUp = h("button", { type: "button", id: "next-up", class: "meta next-up", "aria-disabled": "false", onclick: () => { if (nextUp.getAttribute("aria-disabled") !== "true") cur.keys?.next(); } });
   nextUp.hidden = !clearMode();
   const showNextUp = (i) => {
+    nextUp.setAttribute("aria-disabled", String(i >= lesson.steps.length - 1));
     nextUp.textContent = i < lesson.steps.length - 1 ? `Als Nächstes: Schritt ${lab(i + 1)} – ${lesson.steps[i + 1].title}` : growth.pendingAfter(i) !== null ? `Als Nächstes: Schritt ${lab(i + 1)} – ${growth.pendingAfter(i)} (wird noch geschrieben)` : "Das ist der letzte Schritt. Danach endet die Lektion.";
   };
   const { overviewBox, overviewBtn } = overviewPart(ctx, lesson); // Gesamtbild (overview-part.js)
@@ -171,20 +174,24 @@ export function showLesson(ctx) {
   let shownStep = -1; // Spulen im selben Schritt lässt Reiter und «Mehr zu …» stehen
   const seek = h("input", { id: "seek", type: "range", min: "0", max: "0", step: "1", value: "0", "aria-label": "Im Schritt spulen" });
   const seekLabel = h("span", { id: "seek-label", class: "meta" });
+  // Hat der Schritt einen Ablauf, läuft der Regler nach den Sätzen durch dessen Stationen weiter (statt eines eigenen Zeitreglers, Rückmeldung Guy 7.12.2026).
+  let lines = 1;
   const showLine = (i, k, n) => {
     markJump(`Satz ${Math.max(0, k) + 1} von Schritt ${lab(i)} beginnt`); // für das Protokoll «Ansicht: Sprünge»
-    seek.max = String(Math.max(0, n - 1)); seek.value = String(Math.max(0, k)); seek.setAttribute("aria-disabled", String(n < 2)); // nicht «disabled»: ein gesperrtes Feld verlöre den Fokus; mit max 0 hat es ohnehin nur eine Stellung
+    lines = Math.max(1, n); const all = lines + stations.count(i);
+    seek.max = String(all - 1); seek.value = String(Math.max(0, k)); seek.setAttribute("aria-disabled", String(all < 2)); // nicht «disabled»: ein gesperrtes Feld verlöre den Fokus; mit max 0 hat es ohnehin nur eine Stellung
     sayLine(Math.max(0, k) + 1, n);
   };
   const sayLine = (k, n) => { seekLabel.textContent = `Satz ${k} / ${n}`; seek.setAttribute("aria-valuetext", `Satz ${k} von ${n}`); };
-  const seekTo = (k = Number(seek.value)) => { if (editing() || !seek.isConnected) return; player.seek(k); updatePlay(); };
+  const sayStation = (r) => { seekLabel.textContent = `Ablauf ${r.n} / ${r.total}`; seek.setAttribute("aria-valuetext", `Station ${r.n} von ${r.total}: ${r.text}`); }; // übersetzt der Beobachter (i18n.js)
+  const seekTo = (k = Number(seek.value)) => { if (editing() || !seek.isConnected) return; if (k >= lines) { const r = stations.go(k - lines + 1); if (r) { sayStation(r); updatePlay(); } return; } player.seek(k); updatePlay(); };
   // Mit den Pfeiltasten löst jeder Tastendruck «change» aus: erst nach kurzer Ruhe springen, sonst startet jede Taste eine neue Lesung.
   let byKey = false, seekTimer = null;
   seek.addEventListener("keydown", () => { byKey = true; }); seek.addEventListener("pointerdown", () => { byKey = false; });
   seek.addEventListener("change", () => { win.clearTimeout(seekTimer); const k = Number(seek.value), at = shownStep; if (byKey) seekTimer = win.setTimeout(() => { if (at === shownStep) seekTo(k); }, 350); else seekTo(k); }); // Ziel und Schritt gelten vom Tastendruck, nicht vom Ablauf der Wartezeit
-  seek.addEventListener("input", () => sayLine(Number(seek.value) + 1, Number(seek.max) + 1));
+  seek.addEventListener("input", () => { const v = Number(seek.value), all = Number(seek.max) + 1; if (v >= lines) { seekLabel.textContent = `Ablauf ${v - lines + 1} / ${all - lines}`; return; } sayLine(v + 1, lines); });
   // Den laufenden Schritt nochmals von vorn
-  const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
+  const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen (Taste R)", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const { sheetBox, sheetBtn } = sheetPart(ctx, lesson, cur.id);
   const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
@@ -194,7 +201,7 @@ export function showLesson(ctx) {
     // Gilt sofort. Die natürliche Stimme ändert das Tempo ohne Neustart (schont ihr Kontingent); sonst beginnt der laufende Satz noch einmal.
     if (!voice.setRate(Number(rateSel.value)) && player.state().playing && player.isSpeaking() && !player.replaying()) player.resay(Math.max(0, player.position().line)); // «Am Stück anhören» bleibt dabei an
   });
-  const focusBtn = h("button", { type: "button", "data-act": "focus", "aria-pressed": "false", text: "Vollbild",
+  const focusBtn = h("button", { type: "button", "data-act": "focus", class: "ico", "aria-pressed": "false", title: "Vollbild (Taste F)", text: "Vollbild",
     onclick: () => setFocusMode(!doc.documentElement.classList.contains("focus-mode")) });
   setFocusBtn(focusBtn);
   setFocusMode(doc.documentElement.classList.contains("focus-mode"));
@@ -211,7 +218,7 @@ export function showLesson(ctx) {
   editBtn.hidden = true;
   const flowBtn = h("button", { type: "button", "data-act": "flow", text: "Ablauf abspielen", onclick: () => { cur.recap?.dismiss(); cur.player?.replayFlow(); } }); // der Rückblick verdeckte sonst den Ablauf (Prüfung 6)
   flowBtn.hidden = true;
-  const scrub = scrubPart(ctx, { svg, lesson, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, away: () => stepTitle.focus({ preventScroll: true }) }), ink = inkPart(ctx, cur, lesson, { svg, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, say }); // Zeitregler, Selbst zeichnen (Ideen-Paket 3)
+  const stations = flowStations(ctx, { svg, lesson, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); } }), ink = inkPart(ctx, cur, lesson, { svg, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, say }); // Zeitregler, Selbst zeichnen (Ideen-Paket 3)
   // Reiter unter der Tafel: Erklärung, Befehle, Ausprobieren, Fragen und Notizen, Selbsttest. Bei jedem Schritt gilt wieder «Erklärung».
   // Zu einem Schritt springen (aus Notizen und Lernhilfen)
   // Offener Entwurf: Notizen und Lernhilfen zählen nach der gespeicherten Lektion (Schritte der Antwort gehören zum Schritt davor).
@@ -220,14 +227,16 @@ export function showLesson(ctx) {
   // Lernhilfen (nur Modus «Lernen»): mit ihnen heisst der Reiter «Üben» und zeigt mehrere aufklappbare Bereiche.
   const aids = aidsPart(ctx, cur, saved, { goStep: (i) => toStep(toDraft(i)) });
   const tabs = createTabs(h, [["text", "Erklärung"], ["commands", "Befehle"], ["demo", "Ausprobieren"], ["ask", "Fragen und Notizen"], ["test", "Üben"]],
-    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aidCount) selfBox.open = true; } });
+    { label: "Bereiche der Lektion", onPick: (id) => { if (id === "test" && selfBox && !aidCount) selfBox.open = true; if (id === "test") freshTiles(); } });
+  // Stand der Übungen frisch lesen (anderes Fenster oder Gerät), dann die Kacheln nachführen
+  const freshTiles = () => { if (store?.ready) Promise.resolve(store.getExtras(cur.id)).then((x) => { if (!onLesson(cur)) return; state.extras = { ...state.extras, [cur.id]: x }; cur.tilesRefresh?.(); }, () => {}); };
   const zoom = zoomPart(ctx, cur, lesson, { svg, say, index: () => player.state().index, pause: () => { player.pause(); updatePlay(); }, ok: () => !growth.building() && !editing(), show: (b, from) => previewBranch(ctx, from, b), topicOf }), play = playPart(ctx, cur, lesson, { say, opened: () => { showTabs(player.state().index); tabs.pick("demo", { focus: true }); } }), where = wherePart(ctx, cur, lesson, { goStep: (i) => toStep(i) }); // Hineinzoomen, Spielwiese, «Wo bin ich?»
   let aidCount = 0;
   const showTabs = (i) => {
     const st = lesson.steps[i], hasCmd = (st.commands ?? []).length > 0, hasDemo = !!st.demo || play.has(); // die Spielwiese gilt für alle Schritte
     if ([["commands", hasCmd], ["demo", hasDemo]].some(([id, on]) => !on && doc.getElementById(`panel-${id}`)?.contains(doc.activeElement))) stepTitle.focus({ preventScroll: true }); // der Bereich mit dem Fokus fällt weg: Fokus auf den Schritttitel (Prüfung 5)
     tabs.enable("commands", hasCmd); tabs.dot("commands", hasCmd); tabs.enable("demo", hasDemo); tabs.dot("demo", hasDemo);
-    tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length > 0);
+    tabs.enable("test", !!selfBox || aidCount > 0); tabs.dot("ask", extrasOf(cur.id).notes.length);
     // Zurück auf «Erklärung» – ausser im offenen Reiter wird gerade getippt oder geübt (die Wiedergabe soll einem nichts unter den Händen wegnehmen).
     const tab = tabs.current(), here = doc.getElementById(`panel-${tab}`);
     if (!((tab === "test" && cur.aidBusy?.()) || (tab === "ask" && askInput.value.trim()) || here?.contains(doc.activeElement))) tabs.pick("text", { silent: true });
@@ -236,7 +245,7 @@ export function showLesson(ctx) {
   const player = createPlayer({ stepwise: !!cur.stepwise, demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, listenThrough: () => state.settings.listenThrough !== false && voice.wanted() !== "off" && (voice.mode() !== "off" || !!voice.blocked()), /* nur ein vorübergehendes Aussetzen zählt, nicht «in diesem Fenster gar keine Stimme» */ onHold: () => say("Die Wiedergabe wartet, solange du die Demo bedienst. Weiter mit «Wiedergabe»."), /* ohne Stimme (aus, stumm): eigenes Lesetempo; die gewählte Stimme zählt, auch wenn sie gerade aussetzt */ busy: () => demo.contains(doc.activeElement), /* wer die Demo bedient, wird nicht weggeblättert */ wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t), narration: () => state.settings.narration, decorate: (i) => old.mark(i), chalk: () => state.settings.chalkMotion, tr: (t) => translator.text(t),
     onStep: (i) => { markJump(`Schritt ${lab(i)} beginnt`); old.step(i); if (i !== total() - 1) { end?.hide(); cur.endShown = false; } const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); const had = moreBox.contains(doc.activeElement); moreBox.replaceChildren(); if (had) stepTitle.focus({ preventScroll: true }); /* «Mehr zu …» war offen: der Fokus bleibt in der Lektion (Prüfung 6.12.2026) */ } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); hideFocused(doc, editBtn, !lesson.steps[i].image || !store.ready || !assets, stepTitle); editBox.replaceChildren(); if (demoFocus && !demoFocus.isConnected) { demoFocus = null; focusTitle(); }
-      scrub.sync(i); ink.show(i); where.show(i); hideFocused(doc, flowBtn, !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow") || svg.getAttribute("data-narr") === "calm" || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches, stepTitle); }, /* ruhige Darstellung, Datenfluss aus oder «Bewegung reduzieren» im System: kein Ablauf (wie scene.js) */
+      ink.show(i); where.show(i); hideFocused(doc, flowBtn, !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow") || svg.getAttribute("data-narr") === "calm" || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches, stepTitle); }, /* ruhige Darstellung, Datenfluss aus oder «Bewegung reduzieren» im System: kein Ablauf (wie scene.js) */
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) { end?.show(); cur.endShown = true; } if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${lab(i)} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ { const o = originalIndex(cur, i); if (o !== null && cur.waitingEdit) (cur.heldSeen ??= new Set()).add(o); /* eine Änderung aus einem anderen Fenster wartet: die Nummern stimmen vielleicht nicht mehr, sync.js rechnet sie beim Erscheinen um */ else if (o !== null && !cur.newVersion) store.markSeen(cur.id, o).catch(() => {}); } /* ein Entwurf (Antwort an der Tafel) schreibt keinen Fortschritt */
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent && end?.box.hidden) say("Alle Schritte gesehen. Im Reiter «Üben» warten Fragen zur Lektion."); } }, /* mit Abschlusskarte: kein doppelter Hinweis */
     onState: () => { updatePlay(); setTimeout(tryIdle, 0); }, onFocusLost: () => focusTitle() });
@@ -262,7 +271,7 @@ export function showLesson(ctx) {
 
   // Fragen (eigene Datei): Eingabe, Antwort mit Skizze, Lernbegleiter, Mikrofon
   const compare = comparePart(ctx, cur, lesson); // Zwei Dinge nebeneinander
-  const notes = notesPart(ctx, cur, saved, { onChange: (n) => tabs.dot("ask", n > 0), goStep: (i) => toStep(toDraft(i)) });
+  const notes = notesPart(ctx, cur, saved, { onChange: (n) => tabs.dot("ask", n), goStep: (i) => toStep(toDraft(i)) });
   const selfBox = selftestPart(ctx, cur, lesson);
   end = endCard(ctx, { lesson, cards: () => ctx.cardsOf(lesson, cur.id), onTest: () => { tabs.pick("test", { focus: true }); if (selfBox) selfBox.open = true; }, onNext: (report) => { const t = lesson.next?.[0]?.topic; return t ? branch(t, report) : false; } });
   const { askInput, noteBox, askRow, tutorRow, sendQuestion } = askPart(ctx, cur, lesson, { say, notes, onAnswer: () => answerTab(tabs, doc, { busy: () => !!cur.aidBusy?.(), say }) /* nicht umschalten, wenn anderswo getippt oder geübt wird (Prüfung 5) */, branch: (q) => branch(q), canBranch: () => !growth.building() && !editing() && !cur.draft && lesson.steps.length + 2 <= MAX_STEPS && canBuildOn(lesson, branchAt(lesson, player.state().index).base), showBranch: (b) => previewBranch(ctx, cur, b), pause: () => { player.pause(); updatePlay(); }, stepIndex: () => player.state().index, noteStep: () => toSaved(player.state().index) });
@@ -299,12 +308,12 @@ export function showLesson(ctx) {
     if (stale()) throw { code: "replaced", message: "Die Lektion wurde inzwischen geändert. Öffne sie neu und versuch es nochmals." }; if (pendingFor(cur.id)?.type === "verify" && [...Array(lesson.steps.length).keys()].some((k) => stored(k) !== k)) throw { code: "busy_verify", message: VERIFY_BUSY }; // Schritte verschieben sich: nicht während einer Unterlagen-Prüfung (M2) // andere Fassung als die hier gezeigte: nichts speichern (Markierungen, Schritt löschen, Bild)
     const moveOld = (list) => moveOutdated(list, stored), moveSup = (list) => moveSupports(list, stored), next = validateLesson({ ...lesson, steps, outdated: moveOld(lesson.outdated), sources: moveSup(lesson.sources) }).lesson; // veraltete Stellen wandern mit ihrem Schritt
     let full = { ...next, id: cur.id, editedAt: now().toISOString() }; // editedAt: daran erkennen andere Fenster eine eigene Änderung (keine neue Fassung)
-    const before = state.signatures.get(cur.id);
+    const before = state.signatures.get(cur.id), end = ownEdit(state, cur.id); // der Abgleich übergeht die Lektion, bis sie gespeichert ist (Prüfung 8, a-5)
     state.signatures.set(cur.id, signature(full)); // vor dem Schreiben, sonst hält der Abgleich die eigene Änderung für eine neue Fassung
     // saveEdit behält, was andere inzwischen daneben geschrieben haben (Anleitung, Prüfergebnis); die Ansicht zeigt danach genau das Gespeicherte.
     try { if (store.ready) { const { editedAt } = full; full = { ...validateLesson(await store.saveEdit(full, { same: sameStored, outdated: moveOld, supports: moveSup })).lesson, id: cur.id, editedAt }; } else state.local.set(cur.id, full); }
-    catch (e) { state.signatures.set(cur.id, before); throw e; }
-    state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l));
+    catch (e) { state.signatures.set(cur.id, before); end(true); throw e; }
+    state.lessons = state.lessons.map((l) => (l.id === cur.id ? full : l)); end();
     // Gesehene Schritte wandern mit, wenn Schritte dazukommen oder wegfallen.
     const seen = [...seenSet].map(remap).filter((i) => Number.isInteger(i) && i >= 0 && i < full.steps.length);
     store.remapSeen(cur.id, stored, seen, full.steps.length).catch(() => {}); // unter der Sperre aus dem gespeicherten Stand: was ein anderes Fenster gesehen hat, bleibt
@@ -400,10 +409,10 @@ export function showLesson(ctx) {
   // Läuft für diese Lektion noch «Neu erzeugen» (aus einer früheren Ansicht), bleibt der Knopf gesperrt, bis es fertig ist.
   regenBtn.disabled = busyOf() === "regenerate"; if (busyOf() === "regenerate" && !msg.textContent) say("Die Lektion wird neu erzeugt …");
   cur.unlock = () => { regenBtn.disabled = !!busyOf(); };
-  const testPanel = tabs.panel("test", selfBox, ...aids.nodes);
+  const tiles = practiceTiles(h, [selfBox, ...aids.nodes], { results: () => extrasOf(cur.id).tiles, now }), testPanel = tabs.panel("test", ...tiles.nodes); testPanel.classList.add("tiles"); cur.tilesRefresh = tiles.refresh; // Kacheln (Mockup «weitere Teile» 3)
   // Gilt sofort bei einem Moduswechsel: Lernhilfen zeigen oder verstecken, Reiter umbenennen, Lernbegleiter nachführen.
   cur.applyMode = () => {
-    aidCount = aids.sync(); selfBox?.syncMode?.();
+    aidCount = aids.sync(); selfBox?.syncMode?.(); tiles.sync();
     tabs.rename("test", "Üben"); /* ein fester Name, mit und ohne Lernhilfen */
     testPanel.classList.toggle("single", !aidCount); // nur der Selbsttest: ohne Aufklappen direkt zeigen
     tabs.enable("test", !!selfBox || aidCount > 0);
@@ -411,23 +420,27 @@ export function showLesson(ctx) {
   };
   cur.applyMode();
   const toPlay = () => playBtn.focus?.({ preventScroll: true });
-  const recapBox = cur.recap = recap ? recapCard(ctx, { lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
+  const recapBox = cur.recap = recap ? recapCard(ctx, { cur, lesson, info: recap, lang, go: (i) => { player.go(i); updatePlay(); toPlay(); }, play: (i) => { player.go(i); updatePlay(); toPlay(); }, closed: toPlay }) : null;
   view.replaceChildren(...[
     h("div", { class: "frame" },
-      h("div", { class: "head" }, h("h2", { class: "hand", translate: "no", lang, text: lesson.title }), h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" })),
-      // Kopf knapp halten, damit die Tafel weit oben beginnt: Angaben in einer Zeile, Hinweise als kurze Knöpfe nebeneinander
-      h("div", { class: "lesson-info" }, tocToggle(ctx, stepList), pills.date, pills.reason, pills.plan, pills.source, sourcesBox, practiceBox, issuesBox, old.head, where.button, pills.age, research), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null, where.el), scrub.el, ink.bar, imageEl, old.box, editBox,
-      h("div", { class: "controls playbar" }, h("div", { class: "seekbar" }, seek, seekLabel, replayBtn, cmds?.button ?? null) /* «Hören» neben «Schritt wiederholen»: in der Bedienleiste ist kein Platz mehr */,
-        h("button", { type: "button", "data-act": "prev", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
-        h("button", { type: "button", "data-act": "next", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } }), other, markBtn,
-        muteBtn, count, h("span", { class: "grow" }), editBtn, focusBtn,
-        h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { text: "Mehr" }),
+      h("div", { class: "head" }, h("div", { class: "head-title" }, where.kicker(), h("h2", { class: "hand", translate: "no", lang, text: lesson.title })), h("div", { class: "lesson-info head-acts" }, where.button, research)),
+      // Kopf der Lektion (Mockup «weitere Teile» 2, Guy 7.12.2026): Aktionen oben rechts, Angaben als ruhige Zeile, darunter «Inhalt · Quellen · In der Praxis»
+      h("div", { class: "lesson-info lesson-meta" }, h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" }), pills.date, pills.reason, pills.plan, pills.source, pills.age, issuesBox, old.head),
+      h("div", { class: "lesson-info lesson-links" }, tocToggle(ctx, stepList), linkPanel(h, sourcesBox), linkPanel(h, practiceBox)), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null, where.el), ink.bar, imageEl, old.box, editBox,
+      // Player-Leiste (Mockup 7.12.2026): oben Status und Regler, darunter links «Anders erklären», in der Mitte ⏮ ▶ ⏭, rechts Symbole und das Menü ⋯
+      h("div", { class: "controls playbar player" }, h("div", { class: "seekbar" }, h("div", { class: "pb-status" }, count, seekLabel), strip.el, seek),
+        h("div", { class: "pb-left" }, other),
+        h("div", { class: "pb-mid" }, h("button", { type: "button", "data-act": "prev", class: "ico", title: "Zurück (←)", text: "Zurück", onclick: () => { if (editing()) return; player.prev(); updatePlay(); } }), playBtn,
+          h("button", { type: "button", "data-act": "next", class: "ico", title: "Weiter (→)", text: "Weiter", onclick: () => { if (editing()) return; player.next(); updatePlay(); } })),
+        h("div", { class: "pb-right" }, cmds?.button ?? null, muteBtn, markBtn, focusBtn, h("span", { class: "pb-sep", "aria-hidden": "true" }),
+        h("details", { id: "lesson-more", class: "moremenu" }, h("summary", { class: "ico", title: "Mehr", text: "Mehr" }),
           h("div", { class: "moremenu-items" },
+            h("div", { class: "menu-step" }, replayBtn, editBtn), // aus der Leiste ins Menü (Player-Leiste)
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)
             h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
-            h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft die KI auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile)))),
-      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, tabs.bar,
-      tabs.panel("text", nextUp, spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
+            h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft die KI auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile))))),
+      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, h("div", { class: "tabrow" }, tabs.bar, nextUp),
+      tabs.panel("text", spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
     ...lowerPart(ctx, { lesson, branch, backBox, addBox, deleteBtn, watchBox })].filter(Boolean));
@@ -447,7 +460,8 @@ export function showLesson(ctx) {
     // auch beim Drehen oder Ändern der Fenstergrösse bei offenem Menü (Nachprüfung 15); nur ein Lauscher
     const win0 = doc.defaultView;
     if (onResize) win0?.removeEventListener("resize", onResize);
-    onResize = placeMenu; win0?.addEventListener("resize", onResize);
+    const placeNarrow = placeForWidth({ win: win0, doc, right: view.querySelector(".pb-right"), menuBox: moreMenu.querySelector(".menu-step"), buttons: [markBtn, focusBtn] }); placeNarrow(); // Handy: Merken und Vollbild ins Menü ⋯ (player-bar.js)
+    onResize = () => { placeMenu(); placeNarrow(); }; win0?.addEventListener("resize", onResize);
   }
   updateResearch(); old.show(startAt);
   if (cur.play) { cur.play = false; player.go(startAt, cur.startLine ?? 0); cur.startLine = undefined; } else player.show(startAt); // startLine: ein gemerkter Moment (Paket 2)

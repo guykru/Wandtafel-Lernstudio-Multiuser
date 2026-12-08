@@ -73,3 +73,11 @@ test("Task-Text, Prüfung 8: Eigentum vor jedem Schreiben und für jeden type; Z
   assert.match(text, /wenn sie mit https:\/\/ beginnt und ein öffentlicher Hostname ist/);
   assert.doesNotMatch(text, /kein brauchbares Material/);
 });
+
+test("Task-Text: Abruf ohne Rückfrage – nur Adressen aus Such- oder Abrufergebnissen, gespeicherte Adressen zuerst suchen (Wunsch Guy, 7.12.2026)", () => {
+  const tools = prompt.slice(prompt.indexOf("Werkzeuge:"), prompt.indexOf("\nAblauf:"));
+  assert.match(tools, /Rufe deshalb nur Adressen ab, die so in einem Ergebnis standen, und verändere sie nicht/);
+  assert.match(tools, /Eine Adresse aus der Datenbank \(gespeicherte Quelle einer Lektion, Feld url bei type "url"\) suchst du zuerst mit der Websuche/);
+  assert.match(tools, /bei "verify" gibt es sie nicht \(dort gilt die Vertraulichkeitsregel unverändert\)/);
+  assert.match(tools, /Wird ein Abruf abgelehnt oder nicht freigegeben, gilt die Seite als nicht erreichbar/);
+});

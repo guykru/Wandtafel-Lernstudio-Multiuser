@@ -1,6 +1,6 @@
 // Ansicht «Wandtafel» mit Erzeugen neuer Lektionen. Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { profileInvite } from "./profile-quiz-view.js";
-import { renderMoments } from "./moments-view.js";
+import { renderMoments } from "./moments-view.js"; import { cardColumns } from "./card-columns.js";
 import { posterPart } from "./poster-view.js";
 import { generateTips, cleanLength } from "./generate.js";
 import { effectiveStatus, queueLabel } from "./queue.js";
@@ -15,7 +15,7 @@ import { renderPaths } from "./paths-view.js";
 import { searchContent, renderSearch, findAt } from "./search.js";
 import { attachSuggest } from "./suggest.js";
 import { findLessons } from "./quick-open.js";
-import { renderDue } from "./due-box.js";
+import { renderDue } from "./due-box.js"; import { markDue } from "./topbar.js";
 import { runText } from "./queue-run.js";
 import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
@@ -26,6 +26,7 @@ import { saveBackup, backupSentences } from "./backup.js";
 import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
 import { routePart, routePaths } from "./route.js";
+import { mapMoreMenu, zoomGroupOf, viewButtons, toolGroup } from "./map-toolbar.js";
 import { planRound, showRound } from "./round.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
@@ -218,23 +219,49 @@ export function createMapView(ctx) {
     const searchBox = h("div", { id: "search-box" });
     let inside = [], insideKey = "[]";
     const openHit = (id, step) => openLesson(id, { play: false, startAt: step ?? undefined });
+    // Ein Treffer in einem zugeklappten Thema der Liste: für die Suche aufklappen, der eigene Stand (listClosed) bleibt (Prüfung 8, E-2)
+    const foldOf = (ul) => ul.parentElement?.querySelector(':scope > .topic-row > [data-act="topic-toggle"]');
+    const unfold = (ul, on) => {
+      const t = foldOf(ul); ul.hidden = !on; if (on) ul.setAttribute("data-found", ""); else ul.removeAttribute("data-found");
+      if (t) { t.setAttribute("aria-expanded", on ? "true" : "false"); t.setAttribute("aria-label", `${t.getAttribute("data-what") ?? "Unterthemen"} ${on ? "verbergen" : "zeigen"}`); /* aus dem deutschen Grundtext, die Übersetzung folgt (Nachprüfung 8) */ t.textContent = on ? "▾" : "▸"; }
+    };
     const applySearch = (scroll) => { // scroll === true nur bei Enter: beim Tippen springt die Seite nicht
       const q = search.value.trim().toLowerCase();
-      const nodes = [...svg.querySelectorAll(".node")];
-      let hitCount = 0, first = null;
-      for (const g of nodes) {
+      // Liste und Tafel werden immer beide markiert: nach «Als Tafel»/«Als Liste» stimmt die Ansicht mit dem Suchfeld überein (Prüfung 8, E-1).
+      // Liste: die Zeilen der Lektionen (Titelknopf mit data-id; Wunsch Guy, 7.12.2026). Verweis-Zeilen werden wie alle gedämpft oder
+      // hervorgehoben, zählen aber nicht und sind kein Ziel von Enter (E-5).
+      const found = [];
+      for (const ul of listBox.querySelectorAll("ul[data-found]")) unfold(ul, false);
+      for (const b of listBox.querySelectorAll("button.linklike[data-id]")) {
+        const r = b.closest(".topic-row, tr") ?? b, hit = !!q && findAt(b.textContent ?? "", q) >= 0;
+        r.classList.toggle("hit", hit); r.classList.toggle("dim", !!q && !hit);
+        if (!hit) continue;
+        if (listOn && !b.closest(".topic-ref")) found.push(b);
+        for (let ul = b.closest("ul[hidden]"); ul && listBox.contains(ul); ul = ul.parentElement?.closest("ul[hidden]")) unfold(ul, true);
+      }
+      for (const g of svg.querySelectorAll(".node")) {
         const hit = !!q && findAt(g.querySelector("title")?.textContent ?? "", q) >= 0; // Wortanfang, wie in den Vorschlägen
         g.classList.toggle("hit", hit); g.classList.toggle("dim", !!q && !hit);
-        if (hit) { hitCount++; first ??= g; }
+        if (hit && !listOn) found.push(g);
       }
-      // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen. Nur neu aufbauen, wenn sich die Treffer ändern (sonst ginge der Fokus verloren).
+      const hitCount = found.length, first = found[0] ?? null;
+      // Suche im Inhalt: Schritte, Befehle, Begriffe, Karten, Praxis, Notizen. Nur neu aufbauen, wenn sich die Treffer ändern.
       inside = searchContent(allLessons(), state.extras, q);
       const key = JSON.stringify(inside);
-      if (key !== insideKey) { insideKey = key; const wasOpen = !!searchBox.querySelector(".search-more")?.open; searchBox.replaceChildren(renderSearch(doc, inside, openHit)); const d = searchBox.querySelector(".search-more"); if (d && wasOpen) d.open = true; } /* aufgeklappt bleibt beim Weitertippen aufgeklappt */
+      if (key !== insideKey) {
+        insideKey = key; const wasOpen = !!searchBox.querySelector(".search-more")?.open;
+        // Der Abgleich ändert die Treffer, während der Fokus auf einem steht: derselbe Treffer (Lektion, Art, Stelle), sonst die Überschrift, sonst das Suchfeld (Prüfung 8, E-3)
+        const at = searchBox.contains(doc.activeElement) ? doc.activeElement : null, kind = at?.classList.contains("search-hit") ? ".search-hit" : at?.classList.contains("chip") ? ".chip" : "summary";
+        const same = (root) => [...root.querySelectorAll(kind)].filter((n) => n.getAttribute("data-id") === at.getAttribute("data-id"));
+        const nth = at ? same(searchBox).indexOf(at) : -1;
+        searchBox.replaceChildren(renderSearch(doc, inside, openHit));
+        const d = searchBox.querySelector(".search-more"); if (d && wasOpen) d.open = true; /* aufgeklappt bleibt beim Weitertippen aufgeklappt */
+        if (at) { const peers = same(searchBox); (peers[nth] ?? peers.at(-1) ?? searchBox.querySelector("summary") ?? search).focus({ preventScroll: true }); }
+      }
       const n = inside.reduce((k, r) => k + r.hits.length, 0);
       searchMsg.textContent = q ? (hitCount ? `${hitCount} Treffer` : n ? (n === 1 ? "1 Treffer im Inhalt" : `${n} Treffer im Inhalt`) : "Kein Treffer") : "";
       if (scroll === true && first?.scrollIntoView) first.scrollIntoView({ block: "nearest", inline: "nearest" });
-      return nodes.filter((g) => g.classList.contains("hit"));
+      return found;
     };
     // Vorschläge zuerst anmelden: ihre Tasten (Pfeile, Enter, Escape) gehen der Suche auf der Karte vor.
     const suggest = attachSuggest({ h, input: search, find: (q) => findLessons(allLessons(), state.extras, q), open: openHit });
@@ -248,7 +275,7 @@ export function createMapView(ctx) {
       else if (!found.length && inside.length) openHit(inside[0].id, inside[0].hits[0].step); // nur im Inhalt gefunden: der erste Treffer
     });
     const fitZoom = () => MAP.w / (mapParts?.mapW ?? MAP.w);
-    const applyZoom = () => { const z = mapZoom ?? fitZoom(); svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * z)}%`; svg.style.setProperty("--zoom", String(Math.round(z * ((mapParts?.mapW ?? MAP.w) / MAP.w) * 1000) / 1000)); }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
+    const applyZoom = () => { const z = mapZoom ?? fitZoom(); svg.style.width = `${Math.round(((mapParts?.mapW ?? MAP.w) / MAP.w) * 100 * z)}%`; svg.style.setProperty("--zoom", String(Math.round(z * ((mapParts?.mapW ?? MAP.w) / MAP.w) * 1000) / 1000)); zoomPct.textContent = `${Math.round((z / fitZoom()) * 100)} %`; }; // --zoom: die Mindestbreite auf schmalen Fenstern zoomt mit
     const zoomBy = (f) => { mapZoom = Math.max(Math.min(0.3, fitZoom() * 0.5), Math.min(3, (mapZoom ?? fitZoom()) * f)); /* sehr breite Karte: die Untergrenze liegt unter «ganze Karte» */ applyZoom(); };
     const zoomFit = () => { mapZoom = null; applyZoom(); };
     const arrangeBox = h("div", { id: "map-arrange-box" });
@@ -277,18 +304,16 @@ export function createMapView(ctx) {
               }
               mapZoom = null;
               if (mapParts) refreshMap();
-            } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); const a = doc.activeElement; if (had && (!a || a === doc.body || !a.isConnected)) (doc.querySelector('[data-act="arrange"]') ?? arrangeBtn).focus?.(); }
+            } catch (e) { msg.textContent = messageOf(e); } finally { arranging = false; for (const b of [arrangeBtn, ...doc.querySelectorAll('[data-act="arrange"]')]) b.disabled = false; if (arrangeBox.querySelector(".msg")) arrangeBox.replaceChildren(); const a = doc.activeElement; if (had && (!a || a === doc.body || !a.isConnected)) reachable(doc.querySelector('[data-act="arrange"]') ?? arrangeBtn).focus?.(); }
           } }),
-          h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); arrangeBtn.focus?.(); } }))));
+          h("button", { type: "button", text: "Abbrechen", onclick: () => { arrangeBox.replaceChildren(); reachable(arrangeBtn).focus?.(); } }))));
     } });
     arrangeBtn.disabled = arranging; // die Ansicht wurde während des Aufräumens neu gezeichnet
-    const mapOnly = [searchWrap, searchMsg,
-      h("button", { type: "button", "data-act": "zoom-out", "aria-label": "Tafel verkleinern", text: "−", onclick: () => zoomBy(0.8) }),
-      h("button", { type: "button", "data-act": "zoom-in", "aria-label": "Tafel vergrössern", text: "+", onclick: () => zoomBy(1.25) }),
-      h("button", { type: "button", "data-act": "zoom-fit", class: "icon-btn", title: "Ganze Tafel", text: "Ganze Tafel", onclick: zoomFit }), arrangeBtn];
-    const mapTools = h("div", { class: "controls maptools" }, mapOnly[0], mapOnly[1], h("span", { class: "grow" }), mapOnly[2], mapOnly[3], mapOnly[4], mapOnly[5]);
+    arrangeBtn.classList.add("icon-btn"); arrangeBtn.title = "Tafel aufräumen"; let reachable = (b) => b; // Symbolknopf (Werkzeugleiste, Guy 7.12.2026); reachable kommt mit dem Menü «…»
+    const { node: zoomGroup, pct: zoomPct } = zoomGroupOf(h, { zoomBy, zoomFit });
+    const mapTools = h("div", { class: "controls maptools" }, searchWrap, searchMsg, h("span", { class: "grow" }));
     const mapWrap = h("div", { class: "mapwrap" }, svg);
-    tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
+    tidyBtn.addEventListener("click", () => { if (bulk.busy()) return; mapParts.posterClose?.(); /* löschen geht nur auf Tafel oder Liste (Prüfer 3) */ mapParts.tidy = !mapParts.tidy; bulk.clear(); refreshMap(); });
     const tipsList = h("div", { class: "tips" });
     const tipsMsg = h("span", { class: "msg", role: "status" });
     const moreTips = h("button", { type: "button", "data-act": "more-tips", class: "icon-refresh", text: "Neue Tipps" });
@@ -321,13 +346,13 @@ export function createMapView(ctx) {
     try { listOn = win.localStorage.getItem("wandtafel.mapview") === "list"; listSort = win.localStorage.getItem("wandtafel.listsort2") || "topic"; } catch { /* Standard */ }
     if (!LIST_SORTS.some(([id]) => id === listSort)) listSort = "topic"; // Schlüssel «listsort2»: eine Wahl aus der Zeit vor «Nach Thema» gilt nicht mehr
     const listBox = h("div", { id: "lesson-list" });
+    // Klick auf ein so aufgeklapptes Thema: es klappt zu (listview.js schaltet den eigenen Stand um; vorher gilt es dort als offen)
+    listBox.addEventListener("click", (ev) => { const t = ev.target?.closest?.('[data-act="topic-toggle"]'), ul = t?.closest("li")?.querySelector(":scope > ul[data-found]"); if (ul) { ul.removeAttribute("data-found"); listClosed.delete(t.closest("li").getAttribute("data-id")); } }, true);
     const listSel = h("select", { id: "list-sort", "aria-label": "Liste sortieren nach" }, ...LIST_SORTS.map(([id, label]) => h("option", { value: id, text: label })));
     listSel.value = listSort;
     listSel.addEventListener("change", () => { listSort = listSel.value; try { win.localStorage.setItem("wandtafel.listsort2", listSort); } catch { /* nur Komfort */ } refreshExtras(); });
-    const listBtn = h("button", { type: "button", "data-act": "list-view", text: "Als Liste", onclick: () => {
-      listOn = !listOn; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ }
-      refreshExtras();
-    } });
+    const showView = (list) => { mapParts?.posterClose?.(); if (listOn !== list) { listOn = list; arrangeBox.replaceChildren(); try { win.localStorage.setItem("wandtafel.mapview", listOn ? "list" : "map"); } catch { /* nur Komfort */ } } refreshExtras(); applySearch(); }; // Umschalter Tafel · Liste · Poster (Guy 7.12.2026); die Suche gilt in jeder Ansicht (Prüfung 8, E-1)
+    const { mapBtn, listBtn, sync: syncViews } = viewButtons(h, showView);
     // Erinnerung an die Sicherung: die Lektionen liegen sonst nur an einem Ort
     const BACKUP_DAYS = 14, DAY = 86400000;
     const backupText = h("span", {});
@@ -378,7 +403,7 @@ export function createMapView(ctx) {
     const drawExtras = () => {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
-      dueBox.hidden = !learnMode() || lessons.length === 0;
+      dueBox.hidden = !learnMode() || lessons.length === 0; markDue(doc.querySelector('.topbar a[href="#karten"]'), learnMode() ? due.reduce((n, d) => n + d.due, 0) : 0); // Zahl am Reiter (Handy)
       if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
       const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
@@ -402,14 +427,16 @@ export function createMapView(ctx) {
           h("span", { class: "meta", text: firstOpen < 0 ? "Alle Schritte gesehen" : `Schritt ${stepLabel(r, firstOpen)} von ${total}` }),
           h("button", { type: "button", ...(dueBox.hidden || !dueBox.querySelector("button.primary") ? { class: "primary" } : {}), "data-act": "resume", text: "Weiterlernen", onclick: () => openLesson(r.id, { play: true }) })); // gefüllt nur, wenn es der erste offene Punkt ist
       }
-      listBtn.textContent = listOn ? "Als Tafel" : "Als Liste";
-      mapParts?.mapTools.classList.toggle("list-on", listOn);
-      listSel.hidden = !listOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
-      listBox.hidden = !listOn || lessons.length === 0;
-      mapWrap.hidden = listOn;
-      for (const b of mapOnly) b.hidden = listOn; searchBox.hidden = listOn;
-      arrangeBtn.hidden = listOn || !store.ready; // ohne Speicher lässt sich keine Anordnung behalten
+      const posterOn = !!mapParts?.posterOn?.();
+      syncViews(listOn, posterOn);
+      mapParts?.mapTools.classList.toggle("list-on", listOn || posterOn);
+      listSel.hidden = !listOn || posterOn; listSel.disabled = !!mapParts?.tidy; // im Löschmodus gilt immer die Liste nach Thema
+      listBox.hidden = !listOn || posterOn || lessons.length === 0;
+      mapWrap.hidden = listOn || posterOn; // das Poster ist die dritte Ansicht: Tafel und Liste weichen ihm
+      zoomGroup.hidden = listOn || posterOn; // die Suche bleibt auch in der Liste (Wunsch Guy, 7.12.2026); der Zoom behält unsichtbar seinen Platz
+      arrangeBtn.hidden = listOn || posterOn || !store.ready; arrangeBtn.classList.toggle("keep-space", !!store.ready); // ohne Speicher lässt sich keine Anordnung behalten
       tidyBtn.hidden = lessons.length === 0;
+      mapParts?.moreSync?.(); // «…» nur, wenn darin etwas steht (Prüfer 6)
       const openIt = (id) => openLesson(id, { play: true });
       // Im Löschmodus immer die Liste nach Thema, mit einem Kästchen pro Zeile.
       if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null, onDelete: mapParts?.tidy ? null : deleteHere,
@@ -417,6 +444,7 @@ export function createMapView(ctx) {
         due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null }));
       else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt, onDelete: deleteHere }));
       else listBox.replaceChildren();
+      if (listOn && search.value.trim()) applySearch(); // neu gezeichnete Liste: Treffer wieder markieren
       // Sicherung
       const ref = [state.settings.lastBackup, state.settings.backupSnooze].map((v) => Date.parse(v || "")).filter(Number.isFinite);
       const last = Date.parse(state.settings.lastBackup || "");
@@ -427,19 +455,21 @@ export function createMapView(ctx) {
         : "Du hast noch keine Sicherung gemacht. Die Lektionen liegen sonst nur in dieser App.";
     };
     const laterList = h("div", {});
-    const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList);
+    const laterBox = h("section", { id: "later", "aria-label": "Merkliste" }, h("h3", { class: "hand", text: "Für später gemerkt" }), laterList, h("p", { class: "meta later-hint", text: "Ein Klick erstellt die Lektion; × nimmt sie von der Liste." }));
     const tipsBox = h("section", { id: "tips", "aria-label": "Tipps zum Weiterlernen" },
       h("div", { class: "box-head" }, h("h3", { class: "hand", text: "Das könntest du als Nächstes lernen" }), tipsMsg, moreTips), tipsList);
     mapParts = { legendOwn, svg, empty, queue, queueTitle, msg, go, topic, url, text, pdf, tidy: false, tidyBtn, tidyHint, allBtn, deleteBox, bulk, tipsBox, tipsList, moreTips, tipsMsg, images, imageList, mapTools, applySearch, applyZoom, refreshExtras, suggest, mapW: MAP.w, queueBar, runQueue, queueMsg, laterBox, laterList, legend, legendDone, legendQuick };
     createFromInput.restore?.(mapParts); // Erzeugen läuft noch oder ist inzwischen gescheitert (Prüfung 5.12. Nachmittag, Mittel 7)
     const route = routePart(ctx, { parts: () => mapParts }); mapParts.route = route; // Roter Faden
-    mapTools.appendChild(route.button);
-    const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); } }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
-    mapTools.appendChild(h("span", { class: "view-tools" }, listSel, listBtn, poster.button)); // zusammen: in der Liste rechts, auch beim Umbruch
+    const poster = posterPart(ctx, { create: (t) => { mapParts?.openForm?.(true); mapParts.topic.value = t; mapParts.topic.focus(); }, onToggle: () => refreshExtras() }); mapParts.posterRefresh = poster.refresh; // Wissensposter (Ideen-Paket 4)
+    mapParts.posterOn = poster.isOpen; mapParts.posterClose = poster.closeQuiet;
+    route.button.classList.add("icon-btn"); route.button.title = "Weg zeigen";
+    const moreMenu = mapMoreMenu(h, win, [{ button: arrangeBtn, box: arrangeBox }, { button: route.button, box: route.box }]); reachable = moreMenu.reachable; mapParts.focusFallback = moreMenu.reachable; mapParts.moreSync = moreMenu.sync; // Menü «…» auf schmalen Fenstern
+    mapTools.appendChild(toolGroup(h, { views: [mapBtn, listBtn, poster.button], zoom: zoomGroup, listSel, more: moreMenu.node }));
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn), deleteBox, pathsBox, weekBox, momentsBox, laterBox, tipsBox, queueTitle, queueBar, queue);
+    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, momentsBox, laterBox, tipsBox); cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }
 

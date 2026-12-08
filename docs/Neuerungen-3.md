@@ -1,6 +1,168 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 6.12.2026 (zuletzt: Propaganda aus der Recherche ausschliessen, PR 188). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 7.12.2026 (zuletzt: Karteikarten und Einstellungen im modernen Stil, PR 213 und PR 214). Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+
+## README und Bilder nach PR 216 und 217 (7.12.2026, PR 218)
+
+- Alle Bilder in `docs/bilder/` neu erzeugt; neues Bild `wandtafel-unten.png` (Karten unter der Wandtafel).
+- README beschreibt den neuen Lektionskopf (Thema · Lektion k von n, Angaben-Zeile, Reiter Inhalt · Quellen · In der Praxis), «Üben» als Kacheln in drei Gruppen, die Quellen als Zeilen mit Marken und die untere Leiste auf dem Handy.
+- Bilder-Skript: Szene `wandtafel_unten`; Szene `quellen` an die neue Quellenliste angepasst.
+
+## README und Bilder nach PR 212 bis 214 (7.12.2026, PR 215)
+
+Alle README-Bilder neu erzeugt (Player-Leiste, Karteikarten, Einstellungen), neues Bild `karteikarten-lernen.png` (Modus Lernen). Einstellungen jetzt als Bild der Fensterhöhe statt der ganzen Seite. Texte zu Karteikarten und Einstellungen angepasst. Kein Code der App geändert.
+
+## Einstellungen im Stil von Werkzeugleiste und Lesespalte (7.12.2026, PR 214)
+
+Wunsch Guy: Einstellungen im gleichen modernen Stil. Mockup `mockups/karteikarten-einstellungen/einstellungen-vorschlag.png`, Guy wählte «Beide, ohne Wischen».
+
+- Abschnitte links mit Suchfeld (`src/settings-layout.js`); der Abschnitt, in dem man liest, ist hervorgehoben. Eine Spalte: Aussehen, Lernen, Neue Lektionen, Stimme und Wiedergabe, Recherche-Task, Quellen, Daten und Technik.
+- Gruppen als Karten, Zeilen «Name links, Wert rechts», Schalter statt Häkchen (nur CSS), Umschalter für Textgrösse und Sprechtempo und Farbmuster für das Design (`segmentFor`: die Auswahllisten bleiben verborgen die Quelle der Werte), Modus, Version und Erzählmodus als Pillen (nur CSS).
+- Suche: springt zur ersten passenden Zeile, klappt Eingeklapptes auf, Enter zum nächsten Treffer.
+- Handy (bis 600 px): Übersicht der Abschnitte; ein Tipp öffnet einen Abschnitt, «‹ Einstellungen» führt zurück. Suchfeld und Statuszeile bleiben sichtbar.
+- Prüfer (Opus): 7 Befunde behoben (Hervorhebung wirkte nie, Suche fand die Umschalter-Zeilen nicht, Suchfeld verschwand auf dem Handy, Statuszeile verborgen, Fokus beim Wechsel auf schmal, Beschreibungen der Optionen für Vorleseprogramme, Abmelden abgehängter Umschalter). Tests: `tests/einstellungen-modern.test.js`.
+
+
+## Karteikarten im Stil der Player-Leiste (7.12.2026, PR 213)
+
+Wunsch Guy: Karteikarten im gleichen modernen Stil wie Werkzeugleiste, Player-Leiste und Lesespalte. Mockup `mockups/karteikarten-einstellungen/karteikarten-vorschlag.png`, Guy wählte «Beide, ohne Wischen».
+
+- Reiter «Fällig · Alle Karten · Schwierig · Zeig mir, wo» (`src/tabs.js`) mit Zahlen statt Klappen untereinander; leere Reiter verschwinden, bei nur einem Reiter auch die Leiste. Die Überschrift bleibt für Vorleseprogramme «Karteikarten: Titel».
+- Fortschritts-Striche je Karte (bei vielen Karten enger), Karte mit Etikett «Frage» / «Antwort», Vorlesen als Symbol in der Ecke, eigene Antwort in der Fusszeile der Karte.
+- «Nochmals» und «Gewusst» als grosse Knöpfe mit Tasten N / G; unter «Gewusst» steht vor dem Bewerten der nächste Termin (`whenKnown`, auch in der gemischten Wiederholung).
+- Entdecken: ‹ Umdrehen › in der Mitte. «Karten bearbeiten» und «Neue Karte» in der Fusszeile; «Zurück zur Lektion» entfällt.
+- Wechsel zu «Entdecken» während einer Wiederholung leert den Reiter «Schwierig» (Ereignis `aids-off` statt Entfernen des Elements).
+- Prüfer (Opus): 6 Befunde behoben (Antwortfeld blieb nach Aufdecken ohne Antwort weg, Überlauf der Striche, Übersetzung «Zeig mir, wo», Lektionstitel `translate="no"`, Tastenkürzel nicht im Namen der Knöpfe, Tasten mit Fokus auf dem Bereich). Tests: `tests/karteikarten-modern.test.js`.
+## Player-Leiste bleibt auf der Tafel (7.12.2026, PR 212)
+
+Rückmeldung Guy: Bei langen Schrittnamen ragten Regler, «Satz n / N» und die Schritt-Striche rechts über den Rahmen. Ursache: `1fr` heisst `minmax(auto, 1fr)`; die Namen (`nowrap`) machten die Spalte so breit wie alle Namen zusammen. Jetzt `minmax(0, 1fr)` in der Leiste und im Regler-Block, `min-width: 0` an den Strichen, Regler ohne Browser-Rand. Im Browser nachgemessen: 5 Designs × 1280/1024/820/390 px, kein Überstand. Test in `tests/player-leiste.test.js`.
+
+## Design-Bild nach PR 210 (7.12.2026, PR 211)
+
+Das Bild der fünf Designs im README nach PR 210 (Schiefertafel und fleXunite im Stil «Klar») neu erzeugt, Satz zu den Designs angepasst. Kein Code der App geändert.
+
+## Option «Klassisch: Satz für Satz» (7.12.2026)
+
+Wunsch Guy: Die dritte Darstellung unter Einstellungen → Schrift, Stimme und Tafel heisst jetzt «Klassisch: Satz für Satz» statt «Wie bisher (pro Satz)» (Englisch «Classic: sentence by sentence»). Nur der Text ist neu; gespeichert bleibt der Wert `classic`, die Wahl bleibt also erhalten.
+
+## Bilder mit mittigen Symbolen (7.12.2026, PR 208)
+
+Die 7 Bilder im README, auf denen die Werkzeugleiste der Wandtafel zu sehen ist, nach PR 207 neu erzeugt (`tests/smoke/readme_bilder.py`). Kein Code der App geändert.
+
+## README und Bilder nachgeführt (7.12.2026, PR 206)
+
+Wunsch Guy: README und Bilder an die Neuerungen vom 7.12.2026 anpassen. Alle 23 Bilder in `docs/bilder/` neu erzeugt (Werkzeugleiste mit Umschalter Tafel · Liste · Poster, Player-Leiste, Erklärung als Lesespalte, Einstellung «Neue Lektion zu einem Thema»); das Bild der Lektion zeigt jetzt auch Reiter und Lesespalte. Texte im README zu Werkzeugleiste, Liste, Poster, Player-Leiste, Menü ⋯, Reitern und Handy angepasst; der Zeitregler (PR 202 entfernt) ist raus. Kein Code der App geändert.
+
+## Erklärungsbereich als ruhige Lesespalte (7.12.2026, PR 203)
+
+Wunsch Guy: den Bereich unter der Player-Leiste schöner, effizienter und moderner. Mockup mit drei Varianten (`mockups/erklaerung/`), Guy wählte A «Ruhige Lesespalte». Reiter als Schalter (Segmente) in Kreidetafel, Schiefer und fleXunite (Klar hell/dunkel hatte das schon); gesperrte Reiter blasser und hinten (`order`, Pfeiltasten überspringen sie wie bisher). `tabs.dot(id, n)` nimmt eine Zahl: «Fragen und Notizen» zeigt die Zahl der Notizen als Zähler (`data-count`), `true` (eingetroffene Antwort) lässt einen Zähler stehen. «Als Nächstes» ist jetzt ein Knopf in `.tabrow` neben den Reitern (vorher Text im Reiter «Erklärung»): Klick = nächster Schritt, im letzten Schritt `aria-disabled` (bleibt fokussierbar). Gesprochener Text: Satznummern (CSS-Zähler), aktueller Satz mit Akzent-Balken und leichtem Hintergrund, kommende Sätze ruhiger, Lesebreite 46rem. Handy: Reiter rollen seitlich, «Als Nächstes» als ganze Zeile. Im Chrome geprüft (Kreide 1280/390, Klar hell/dunkel 1280, keine Seitenrolle). Tests: `tests/erklaerung-lesespalte.test.js`.
+
+## Achte unabhängige Prüfung (7.12.2026, PR 204)
+
+Stand vorher: `main` nach PR 198. Veröffentlicht am 7.12.2026 (Version `1796646952-691c`); der Task hat den neuen Text.
+
+Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröffentlichen. Sieben unabhängige Prüfer mit Fable 5.2 (Daten und Sicherung; Recherche und Quellen; Sicherheit; Lektion und Stimme; Wandtafel, Ansichten und Suche; Erzeugen und Doku; Messung im Chrome mit 5 Designs, 1280 und 390 px, Touch, ruhige Modi). Mitten in den Fixes war das Fable-Kontingent aufgebraucht; auf Guys Anweisung mit Opus 5.5 weitergemacht (Fixes fertig, Nachprüfung, Nachbefunde). 46 Befunde: keiner hoch, 15 mittel, 31 klein, dazu Guys Befund «nullnull». Nachprüfung (Opus 5.5): 4 Nachbefunde, alle behoben.
+
+**Guys Befund**
+- **«nullnull» in «Wo bin ich?»:** Hatte ein Schritt keinen Vorgänger oder Nachfolger, schrieb die Karte zweimal den Text «null» vor «Ganzes Thema als Poster». Behoben; derselbe Fehler steckte in der Regler-Spielwiese ohne «Merke»-Satz.
+
+**Suche, Wandtafel, Liste (PR 197/198)**
+- Suche und Tafel bleiben beim Wechsel Liste ↔ Tafel im Gleichschritt (vorher zeigte die Tafel alte oder keine Treffer).
+- Ein Treffer in einem zugeklappten Thema klappt das Thema auf (gezählt war er schon, sichtbar nicht). Verweis-Zeilen werden mitgedämpft bzw. hervorgehoben.
+- Der Fokus bleibt auf dem Treffer, wenn der Abgleich die Inhaltstreffer neu baut.
+- Bei 390 px springen die Ansicht-Knöpfe beim Tippen nicht mehr (vorher 48–52 px); unter dem Suchfeld steht dafür immer eine Zeile für die Trefferzahl.
+- «Als Liste» / «Als Tafel» in «Dunkel» und «Hell» jetzt pixelgleich (vorher 1 px). Die Vorschlagsliste der Suche ragt bei 320–390 px nicht mehr links hinaus.
+- Gedämpfte Zeilen der Listensuche lesbar: Kontrast 6,0–10,5:1 (vorher 2,0–3,1).
+
+**Darstellung (im Chrome gemessen)**
+- Fokusring von «Entdecken»/«Lernen» und «7 Tage»/«30 Tage» war auf drei Seiten abgeschnitten, der von «Aktualisieren» bei 390 px unsichtbar (1,0:1): jetzt vollständig sichtbar.
+- Überfahren in «Dunkel»/«Hell»: Themenpfeil, «Ganzes Thema als Poster», Menü «Mehr» jetzt ≥ 5,7:1 (vorher 4,0–4,2).
+- Touch: Auf-/Zuklappen und «Lektion löschen» in der Liste 44 × 44 px (vorher 26 × 28 und 34 × 34); weitere kleine Ziele angehoben.
+
+**Lektion, Stimme, Abgleich**
+- Der Abgleich nimmt keine laufende Arbeit mehr weg: eine laufende Frage («Kurz erklären», Sprachbefehl), eine offene, unbeantwortete Erklärung bei «Erklär es selbst» / «Tafel erklären», ein eigenes Diktat oder der Zeichenmodus. Die neue Fassung erscheint danach.
+- Eigenes Speichern (Markierungen, Bildschritt, «Neu erzeugen», «Alle erneuern») wird nicht mehr als fremde neue Fassung erkannt (Fortschritt blieb sonst kurz weg, falsche Meldung).
+- «stopp» und das Mikrofon halten auch die vorgelesene Auflösung von «Was wäre, wenn» und den Rückblick an. Das Diktat bringt gelöschten Text nicht zurück. Das Mikrofon lässt sich sofort wieder einschalten. Der Zähler «gesehen» zählt keine Abzweigungen mehr.
+- «Neu erzeugen» bestätigt: der Fokus bleibt auf dem Knopf.
+
+**Daten und Sicherung**
+- «Immer vertrauen»: Ändert ein Gerät das Feld ohne «Übernehmen», verschwinden die Einträge eines anderen Geräts nicht mehr (Folge von PR 194).
+- Eine eigene Änderung an einer übersetzten Lektion behält den aufbewahrten Wortlaut für «zurück».
+- Lektionen mit mehr als 16 gespeicherten Schritten gelten nach allen Schritten als fertig (eine Zählung für Liste, Wandtafel, Wochenrückblick, Lernpfad und «Weg zeigen»).
+- Sicherung einlesen: über 50 Aufträge werden genannt statt still weggelassen; die Erinnerung «letzte Sicherung» setzt nur zurück, wenn die Datei alle Lektionen enthielt; Bilder übersprungener Lektionen werden wieder gelöscht.
+- Übersetzen: Momente, eigene Striche und Übungsergebnisse bleiben beim Schritt. Das Ergebnis von «Alle übersetzen» ist auf Englisch ganz englisch.
+- Ein Prüfdatum vor dem Auftrag wird durch heute ersetzt.
+
+**Quellen und Propaganda-Schutz**
+- AMP-Kopien in der Pfadform (`cdn.ampproject.org/c/s/…`) zählen als Kopie der getragenen Seite (vorher Umgehung jeder Sperrliste und zweiter Beleg).
+- Eine eigene Sperre wie `news.com` sperrt `news.com.au` und dessen Kopien nicht mehr; Kopien einer eigenen Sperre zeigen «kein Beleg: deine Sperrliste».
+- «Immer vertrauen» nennt Wikipedia, Reddit, Stack Overflow, Quora und Kurzlinks unter «Gilt nicht …». Kurzlinks auch mit Unteradresse; neu v.gd, t.ly, shorturl.at, rebrand.ly, j.mp.
+
+**Sicherheit (Entscheid Claude)**
+- «Weg zeigen»: Verbindungen aus der Datenbank nur zwischen bekannten Lektionen und einzeilig im Claude-Auftrag (vorher Einschleusen von Text möglich).
+- Befehlswarnung erkennt 25 weitere übliche Schreibweisen von «herunterladen und starten» (z. B. `| INSTALL_EXEC=… sh -`, `| env bash`, `bash < a.sh`, `-OutF a.ps1; .\a.ps1`, `irm … | icm`); keine neuen Fehlalarme bei üblichen Befehlen; höchstens 49 ms bei 4000 Zeichen.
+- Präparierte Titel mit verschachtelten Markierungen froren Poster, «Wo bin ich?» und «Weg zeigen» ein (bis 46 s): jetzt unter 10 ms.
+- Begriffsprüfung bei «Unterlage prüfen» lehnt Rechner- und Domänennamen mit jeder Endung ab (`kunde.dev`, `SRV-FS01.Muster.tech`, `192.168.1.x` …); Dateinamen wie `README.md`, `install.sh`, `web.config` bleiben erlaubt.
+- Task-Text: Eine Adresse mit «?» oder «#» geht nie als Suchanfrage an die Websuche (Freigabelinks mit geheimem Teil).
+
+**Erzeugen**
+- Lektion in Teilen: ein Folge-Teil mit wiederholtem Anfang verdoppelt keine Schritte mehr, auch mit abweichenden Titeln; doppelte Schritte fallen weg, die Lektion heisst dann «unvollständig». Weniger Schritte als der eigene Plan: der Rest wird nachgeholt.
+
+**Task-Text (neu, mit veröffentlicht):** Gespeicherte Quellen, die die Websuche nicht findet, gelten als «nicht geprüft» statt «nicht erreichbar» (vorher erzwangen sie «geändert» und eine ganz neue Lektion); eine Ländervariante gilt als gefunden. Adressen mit «?»/«#» nur direkt abrufen.
+
+**Doku:** EINRICHTUNG.md nennt `vendor/` (ohne lädt kein PDF) und den Knopf «Gründlich recherchieren» in der Kopfzeile. Hinweis «Schnell / Gründlich» nennt beide Fälle der Schnellversion. Vermerke zu PR 196–198 und Stand-Zeilen nachgeführt. `docs/Sicherheit.md` nachgeführt.
+
+**Nicht behoben (bewusst):** wie siebte Prüfung (Kanäle gesperrter Sender auf t.me/x.com/youtube.com, Bilder aus Sicherung nicht neu gezeichnet, Dauer von `localStorage` im Artefakt ungeprüft). Begriffsprüfung: `Server.Firma` (zwei grosse Teile ohne Ziffer) und kleingeschriebene Namen mit `.md`, `.sh`, `.py`, `.go`, `.rs`, `.tf` gehen durch (häufiger Dateinamen als Domains). Namen wie `127.0.0.1.nip.io` sind per Muster nicht erkennbar.
+
+**Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
+
+Tests: `tests/p8-*.test.js` (19 Dateien) und Sperrtests in `tests/sicherheit.test.js`. Suite 2804 grün (zweimal, nach Einarbeiten von PR 200–202), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 469 Zeilen.
+
+## Ablauf-Regler in der Player-Leiste (7.12.2026, PR 202)
+
+Rückmeldung Guy: Der eigene Zeitregler unter der Tafel («Ablauf mit 3 Stationen: zieh den Regler oder nimm ◀ ▶») braucht es nicht, er doppelt die Player-Leiste. Er ist weg; damit die Funktion bleibt (vor allem in der ruhigen Darstellung, wo «Ablauf abspielen» fehlt), läuft der Satzregler bei Schritten mit Ablauf nach den Sätzen durch die Stationen weiter: Status «Ablauf n / N», `aria-valuetext` «Station n von N: …», die Wiedergabe hält an, der Punkt steht ohne Bewegung an der Station. `src/flow-scrub.js` liefert nur noch `flowStations` (Anzahl, «geh zu Station n») und `stationText`. Tests in `tests/ideen-paket-3.test.js` und `tests/p6-b-pruefung.test.js` angepasst.
+
+## Play-Knopf mittig, eigener Regler (7.12.2026, PR 201)
+
+Rückmeldung Guy zu PR 200: Der Play-Knopf sah komisch aus. Ursache: Die Symbolknöpfe waren `display: inline-grid`; der versteckte Name (Text mit `font-size: 0`) bekam eine eigene Rasterzeile, das Symbol rutschte nach oben. Jetzt `inline-flex`, Symbol genau mittig. Statt des harten Schattens ein weicher; der Satzregler ist ein eigener (dünne Spur, runder Griff in der Akzentfarbe) statt der doppelten grauen Linie des Browsers. Test in `tests/player-leiste.test.js`, im Browser in allen 5 Designs nachgemessen.
+
+## Lektions-Steuerung als Player-Leiste (7.12.2026, PR 200)
+
+Wunsch Guy: die Steuerung der Lektion «analog der Werkzeugleiste» modernisieren; Mockup (`mockups/player-leiste/`) freigegeben («lektionssteuerung so umsetzen»). Oben Status («Schritt 1 / 5 · 2 gesehen», «Satz 1 / 4»), Satzregler und ein Strich je Schritt (`src/player-bar.js`, `stepStrip`: gesehen golden, laufender hervorgehoben, Klick springt hin, nur Zeigen: `aria-hidden`, für Tastatur gibt es «Inhalt» und 1 bis 9). Darunter links «Anders erklären», mittig ⏮ ▶ ⏭ mit rundem Play-Knopf (`data-state` play/pause), rechts «Hören», Stumm, Merken, Vollbild als randlose Symbole mit Tooltip und das Menü ⋯. Die Knöpfe behalten ihren Namen als Text (Vorleseprogramme, Übersetzung, Tests), sichtbar ist ein CSS-Masken-Symbol (`.ico`, `font-size: 0`). «Schritt wiederholen» und «Markierungen bearbeiten» stehen oben im Menü ⋯ (`.menu-step`); bis 600 px wandern Merken und Vollbild dorthin (`placeForWidth`, beim Ändern der Fenstergrösse). Tasten R, F, M, B, ← → wirken weiter; sie sind jetzt auch dann aktiv, wenn der Fokus auf dem zugeklappten Menü liegt (`keys.js`: nur `.moremenu[open]` gehört dem Menü).
+
+Unabhängiger Prüfer (Opus): 3 Befunde mittel, 3 klein, alle behoben: Fokus beim Schmalwerden und nach «Abbrechen» im Markierungseditor geht aufs Menü statt verloren (im zugeklappten `details` lässt sich nichts fokussieren); Tasten nach einer Menü-Aktion; Tooltip des Play-Knopfs deutsch gesetzt (der Beobachter übersetzt); Vollbild-Tafel `100vh - 225px` und Kurznamen im Vollbild aus; Rückgängig-Hinweis über der Leiste (`bottom: 165px`). Tests: `tests/player-leiste.test.js`.
+
+## Symbole der Werkzeugleiste mittig (7.12.2026, PR 207)
+
+Rückmeldung Guy: Das Quadrat «Ganze Tafel» sass höher als −, 100 % und +. Ursache: Die Symbolknöpfe waren ein Raster (`inline-grid`); der verborgene Name (Schriftgrösse 0) bekam eine eigene Rasterzeile und schob das Symbol nach oben (betraf auch «Tafel aufräumen», «Weg zeigen» und «…»). Jetzt `inline-flex`, mittig. Im Chrome gemessen (Pixel des Symbols gegen die Mitte des Knopfs): 5 Designs × 1280/390, alle Abweichungen unter 1,5 px (vorher bis 5,5 px).
+
+## Moderne Werkzeugleiste der Wandtafel (7.12.2026, PR 199)
+
+Wunsch Guy: Werkzeugleiste schöner und moderner; Mockup (Ideen 1 bis 3) freigegeben («Umsetzen wie vorgeschlagen»).
+
+- **Eine Zeile statt zwei:** «Als Liste»/«Als Poster» werden der Umschalter «Tafel · Liste · Poster» (`.view-seg`, `role=group`, `aria-pressed`; neuer Knopf `data-act="map-view"`). Ein Klick wählt die Ansicht, ein zweiter bleibt dort. Das Poster ist die dritte Ansicht: Karte und Liste weichen ihm, «Tafel»/«Liste» schliesst es ohne Fokussprung (`posterPart` mit `onToggle`, `closeQuiet`, `isOpen`).
+- **Zoom als Gruppe:** −, Prozentanzeige (100 % = ganze Tafel), + und «Ganze Tafel» in einer Pille (`.zoom-group`). Die Sortierung der Liste liegt in derselben Gitterzelle (`.zoom-slot`) und richtet sich nach deren Breite: nichts verschiebt sich.
+- **Nebenknöpfe ohne Rahmen:** «Tafel aufräumen» und «Weg zeigen» als Symbolknöpfe (`icon-btn`, Name für Vorleseprogramme und als Tooltip). «Neue Lektion» bleibt der einzige farbige Knopf.
+- **Schmale Fenster:** unter 900 px zweite Zeile; unter 600 px «Neue Lektion» als Plus-Knopf, Umschalter nur mit Symbolen, ohne Prozent, «Tafel aufräumen»/«Weg zeigen» im Menü «…» (`data-act="map-more"`, Escape und Wahl schliessen es).
+- Gemessen im echten Chrome: 5 Designs × 1280/820/390 × kompakt/ausführlich, Tafel → Liste → Poster → Tafel: alle Knöpfe pixelgleich, nichts über den Rand, ab 1280 px eine Zeile (43 px).
+- Unabhängiger Prüfer (Opus): 7 Befunde, alle behoben: Fokus nach einer Wahl im Menü «…» (geht in das Geöffnete, sonst auf «…»; `src/map-toolbar.js`), Sortierung beim Poster verborgen, «Lektionen löschen» schliesst das Poster, leeres Menü «…» verborgen, Kontrastmodus des Systems (Namen statt Symbole, gewählte Ansicht in Systemfarben), Finger-Ziele 44 px. Tests «Prüfer 1» bis «Prüfer 6».
+
+## Suche auch in der Liste (7.12.2026, PR 198)
+
+Rückmeldung Guy zu PR 197: In der Liste fehlte die Suche. Sie bleibt jetzt in beiden Ansichten am gleichen Ort; in der Liste hebt sie passende Lektionen hervor (`hit`, übrige `dim`), «N Treffer» und Enter öffnen wie auf der Karte, Treffer im Inhalt erscheinen wie bisher darunter. Die Sortierung steht links in der Zeile von «Als Tafel» / «Als Poster» (auf dem Handy gekürzt). Zoom und «Tafel aufräumen» behalten in der Liste unsichtbar ihren Platz. Im Chrome nachgemessen: 30 von 30 Fällen ortsfest. Test in `tests/lesson-lower.test.js`.
+
+Veröffentlicht am 7.12.2026 (Version `1796639540-e2e4`).
+
+## Ansicht-Knöpfe rechts und ortsfest (7.12.2026, PR 197)
+
+Wunsch Guy: «Als Liste» und «Als Poster» an den rechten Rand, beim Umschalten Tafel/Liste am gleichen Ort. Die Knöpfe stehen jetzt in einer eigenen Zeile, rechtsbündig (`.view-tools`, «Als Liste» mit fester Mindestbreite). In der Liste behalten Suche, Zoom und «Tafel aufräumen» unsichtbar und unerreichbar ihren Platz (Klasse `keep-space`), die Sortierung steht im Platz der Suche. Im Chrome gemessen: 5 Designs × 1280/820/390 px × kompakter und ausführlicher Kopf, 30 von 30 pixelgleich. Test in `tests/lesson-lower.test.js`.
+
+Veröffentlicht am 7.12.2026 (Version `1796639540-e2e4`).
+
+## Abruf ohne Rückfrage (7.12.2026, PR 196)
+
+Wunsch Guy: Der Task soll beim Lesen von Webseiten nicht mehr um Freigabe fragen. Ursache (Lauf vom 7.12.2026, 10:38): Die Plattform fragt vor jedem Abruf einer Adresse, die im Lauf nicht wörtlich in einem Such- oder Abrufergebnis stand. Das betraf vor allem die gespeicherten Quellen einer Lektion (aus der Datenbank), die bei «Erneuern» bei jedem Lauf wieder abgerufen werden. Die Erlaubnis in `.claude/settings.json` (WebFetch) und die Dauerfreigabe im Task-Text ändern daran nichts. Neu im Task-Text: Adressen aus der Datenbank werden zuerst gesucht (Adresse, sonst Titel als Suchanfrage) und dann aus dem Suchergebnis abgerufen; keine selbst veränderten Adressen; wird eine nicht gefunden, gilt sie als nicht erreichbar (nur bei type «url» trotzdem direkt). Task `trig_015bdWM4QxBAXc5r1M4ea2PY` am 7.12.2026 umgestellt. Keine App-Datei geändert.
 
 ## Propaganda aus der Recherche ausschliessen (6.12.2026, PR 188)
 
@@ -76,7 +238,7 @@ Fünf unabhängige Prüfer (Fable 5.2) über die Neuerungen von PR 166 bis 181; 
 
 **Nicht geprüft:** echtes Mikrofon und echte Claude-Antworten (weiterhin Attrappen, jetzt nach dem Vertrag der Plattform), echte Datenbank, Safari/iPad, Vorleseprogramm.
 
-Tests: `tests/p6-*.test.js` (9 Dateien, 72 Tests). Suite 2562 grün, Lint sauber, `src/app.js` 448, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
+Tests: `tests/p6-*.test.js` (9 Dateien, 72 Tests). Suite 2562 grün, Lint sauber, `src/app.js` 448, `src/lesson-view.js` 469 Zeilen. Task-Text unverändert, keine neuen Berechtigungen.
 
 ## «Wo bin ich?» in der Kopfzeile (6.12.2026, PR 178)
 
@@ -787,6 +949,65 @@ Auftrag Guy: die ganze App mit Fable 5.2 prüfen, alle Probleme beheben, veröff
 
 **Nicht geprüft:** echtes Mikrofon, echte Claude-Antworten, echter Task-Lauf, echte Datenbank, Safari/iPad, Vorleseprogramm.
 
-Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 460 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
+Tests: `tests/p7-*.test.js` (20 Dateien). Suite 2698 grün (zweimal), Lint sauber, `src/app.js` 449, `src/lesson-view.js` 469 Zeilen. Task-Text unverändert, keine neuen Berechtigungen. Bericht: `pruefungen/pruefung-2026-12-07-siebte.md` in den Projektdateien.
 
 Veröffentlicht am 7.12.2026, Version `1796602008-3cbb`.
+
+## PR 210: Hell, Dunkel, Schiefertafel und fleXunite im Aufbau der Kreidetafel (7.12.2026)
+
+Entscheid Guy (7.12.2026): Die Designs übernehmen Aufbau und Anordnung der Kreidetafel, im Stil «Klar» (Mockup `mockups/klar-wie-kreide/` in den Projektdateien).
+
+- Alles in einer Karte mit feiner Haarlinie (`--hair`) und weichem Schatten statt Holzrahmen; Hell: Seite #F5F5F7, Karte weiss; Dunkel: Seite #0E0F12, Karte #18191D.
+- Kopfzeile wie bei der Kreide: keine Glasleiste, nicht klebend, aktiver Reiter umrandet.
+- Lektionstitel 28 px (Handy 24 px); Tafel ohne eigene graue Insel; Linien der Wandtafel gestrichelt, Knoten ohne Schatten.
+- Schiefertafel und fleXunite behalten ihre Farben, bekommen Systemschrift und alle Regeln von «Klar». fleXunite: gesprochener Satz ohne Sonderformat der Kreideschrift, grüner Schein auf der Tafel bleibt.
+- Kreidetafel unverändert.
+- Prüfer-Befunde behoben: Halos der Beschriftungen im Vollbild und auf Mini-Tafeln in der richtigen Flächenfarbe.
+
+Tests: `tests/design-klar.test.js` (erweitert). Suite 2818 grün, Lint sauber.
+
+## PR 216: Fünf weitere Teile im modernen Stil (7.12.2026)
+
+Entscheid Guy (7.12.2026): «Alle 5 Punkte umsetzen» (Mockups `mockups/weitere-teile/` in den Projektdateien), in allen fünf Designs.
+
+1. **Kopfzeile auf dem Handy (bis 600 px):** schmale Zeile mit «Lernstudio», Entdecken/Lernen und Menü «…» (Anleitung, Ganzer Bildschirm). Die Reiter Wandtafel, Ausprobieren, Karteikarten, Einstellungen stehen als Leiste am unteren Rand, Karteikarten mit Zahl der fälligen Karten. Player-Leiste und «Rückgängig» rücken darüber.
+2. **Kopf der Lektion:** links «Thema · Lektion k von n» (nur bei mehreren Lektionen) und Titel, rechts «Wo bin ich?» und «Gründlich recherchieren». Darunter eine ruhige Angaben-Zeile (Stand, Schritte, Gründe, Abzeichen) und eine Reiterzeile Inhalt · Quellen · In der Praxis. Im Vollbild fehlt die Angaben-Zeile.
+3. **Reiter «Üben» als Kacheln** in drei Gruppen (Wissen prüfen, An der Tafel, Praxis) mit Beschreibung, Dauer und ob Claude gerufen wird. Ein Klick öffnet die Übung in voller Breite, «Alle Übungen» führt zurück (Fokus auf die Kachel). Auf dem Handy eine Liste.
+4. **Quellen als Zeilen:** Name, Etiketten (Art, «deine Vertrauensliste»), Datum; je Schritt ein farbiger Strich für die Abdeckung. Ausgeschlossene Quellen als eigener Block. Auf dem Handy einspaltig.
+5. **Unter der Wandtafel:** Legende, «Aufräumen» und «Lektionen löschen» in einer Zeile; Lernpfade, Letzte 7 Tage, Für später gemerkt (Chips mit ×, Hinweis) und Tipps als Karten im Raster (schmal eine Spalte), «Neue Tipps» als Symbol.
+
+Tests: `tests/weitere-teile.test.js`; angepasst an den neuen Kopf: check, lesson-head, kopf-abzeichen, app, ui-app, pruefung10b/c, verify-app, verify-en. Darstellung in Chrome bei 1280 und 390 px in Kreide, Schiefer, fleXunite, Dunkel und Hell geprüft.
+
+Prüfer-Befunde behoben: Fokus nach einem Eintrag im Menü «…» auf «…»; im Vollbild liegt die Wiedergabe-Leiste am Rand; Rückgängig-Meldungen über der Wiedergabe-Leiste; Tastaturfokus scrollt über die Reiterleiste; Recherche-Knopf auf dem Handy zeigt bei Auftrag oder Fehler wieder den Text; Zahl am Reiter «Karteikarten» zieht nach jeder Bewertung nach; bei 320 px kein seitlicher Überlauf; Klappen-Darstellung nur in Browsern mit `::details-content` (ältere Safari: Inhalt bleibt in der Klappe). Bewusst so: Bei offener Klappe «Quellen» springt Tab zuerst in deren Inhalt, dann zum nächsten Reiter.
+
+## PR 217: Übungsergebnisse in den Kacheln «Üben» (7.12.2026)
+
+Entscheid Guy (7.12.2026): «Ja mitbauen», der Stand je Übung aus dem Mockup «weitere Teile» 3.
+
+- Jede Übung speichert ihr letztes Ergebnis bei der Lektion (Sammlung `extras`, Feld `tiles`): mit Punkten bei Selbsttest (nur Modus Lernen), Multiple Choice, «Tafel aus dem Kopf» und «Tafel erklären», sonst nur «gemacht» (Erklär es selbst, Fehlersuche, Störfall).
+- Die Kachel zeigt rechts unten «3 von 4 · gestern» (grün), «gemacht · heute» oder «neu». Ab zwei Wochen steht das Datum.
+- «Empfohlen»: die erste sichtbare Übung, die noch nie gemacht wurde; sind alle gemacht, die am längsten nicht mehr gemachte (ab 3 Tagen).
+- Sicherung und Abgleich: die Ergebnisse gehen mit; beim Einlesen gilt je Übung das jüngere Ergebnis.
+
+Prüfer-Befunde behoben: Selbsttest im Modus Entdecken speichert nichts; der Reiter «Üben» liest den Stand frisch (anderes Gerät); Zeitpunkte in der Zukunft oder vor 2020 fallen beim Einlesen weg; «Empfohlen» rechnet in Kalendertagen wie der Text.
+
+Tests: `tests/uebungs-ergebnisse.test.js`, `tests/sicherheit.test.js` (Einlesen nur bekannter Übungen und Zahlen). Darstellung in Chrome bei 1280 und 390 px in allen fünf Designs geprüft.
+
+## PR 219: Karten unter der Wandtafel ohne Lücken (7.12.2026)
+
+Guy (7.12.2026): «besser positionieren», «Da hat es noch viel platz». Unter «Letzte 7 Tage» blieb eine grosse Lücke, und «Lernpfade» begann 14 px tiefer als die Karte rechts.
+
+- Die Karten (Lernpfade, Letzte 7 Tage, Meine Momente, Für später gemerkt, Tipps) stehen als Masonry: jede Karte rückt in die Spalte, die zuerst frei wird, ohne Lücke darüber. Umsetzung `src/card-columns.js`: Raster mit 2-px-Zeilen, jede Karte belegt so viele Zeilen, wie sie samt Abstand hoch ist; ein ResizeObserver rechnet bei jeder Grössenänderung nach. DOM- und Tab-Reihenfolge bleiben gleich.
+- Alle Karten oben bündig (`#paths` und `#moments` ohne eigenen Rand im Raster).
+- Auf dem Handy (bis 760 px) unverändert eine Spalte. Ohne ResizeObserver bleibt das bisherige Raster.
+
+Tests: `tests/fuss-karten.test.js`. Darstellung in Chrome bei 1280 und 390 px in allen fünf Designs geprüft.
+
+## PR 220: «Zeig mir, wo» – gesuchte Stelle blinkt deutlich (7.12.2026)
+
+Guy (7.12.2026): «Es blinkt nicht». Nach einer falschen Antwort bekamen alle Stellen denselben Rahmen; das Ziel hatte nur einen schwachen Schein, der bei «Ruhig: Satz am Kasten» ganz aus war.
+
+- Nach der Antwort ist nur die gesuchte Stelle dick umrandet, gefüllt, mit hellem Ring und blinkt (`revealSpot` in `src/imageview.js`, CSS `.shot.reveal`). Die falsch gewählte Stelle ist gestrichelt, alle anderen ohne Rahmen und Nummer.
+- «Ruhige Darstellung» und «Bewegung reduzieren»: Markierung fest, Text «Die gesuchte Stelle ist markiert.»
+
+Tests: `tests/quiz.test.js`. Darstellung in Chrome in allen fünf Designs geprüft.

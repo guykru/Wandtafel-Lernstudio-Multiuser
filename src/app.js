@@ -20,7 +20,7 @@ import { createUndoDelete } from "./undo-delete.js";
 import { createLessonSync } from "./sync.js";
 import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
-import { introBox } from "./intro.js";
+import { introBox } from "./intro.js"; import { topbarMenu } from "./topbar.js";
 import { createLive } from "./live-create.js";
 import { lessonAction } from "./keys.js"; import { createUsage, meter } from "./usage.js";
 
@@ -46,7 +46,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const recall = () => { try { return win.localStorage.getItem("wandtafel.lesson"); } catch { return null; } };
 
   // Gerüst
-  const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, logoSvg(doc), h("h1", { class: "hand", text: "Wandtafel Lernstudio" }));
+  const nav = h("nav", { class: "topbar", "aria-label": "Ansichten" }, logoSvg(doc), h("h1", { class: "hand" }, h("span", { class: "name-first", text: "Wandtafel " }), "Lernstudio"));
   // Designs zur Auswahl; die Wahl gilt sofort und wird gespeichert.
   const THEMES = [["auto", "Automatisch (wie das System)"], ["chalk", "Kreidetafel"], ["slate", "Schiefertafel"], ["flexunite", "fleXunite"], ["modern", "Dunkel"], ["paper", "Hell"]];
   const systemLight = win.matchMedia?.("(prefers-color-scheme: light)"); // «Automatisch»: helles System → Hell, dunkles → Kreidetafel
@@ -224,7 +224,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       // Die gemischte Wiederholung ist selbst eine Lernhilfe: sie endet mit dem Wechsel zu «Entdecken».
       if (!running || (state.mixed && id !== "learn")) { showCards(); return; }
       if (id === "learn") { doc.getElementById("review-note")?.remove(); return; }
-      doc.getElementById("hard-cards")?.remove(); doc.getElementById("due-all")?.remove(); // Lernhilfen («Heute fällig» auch, Prüfung 12): gehören nicht in den Modus «Entdecken»
+      doc.getElementById("hard-cards")?.dispatchEvent(new doc.defaultView.Event("aids-off")); doc.getElementById("due-all")?.remove(); // Lernhilfen («Heute fällig» auch, Prüfung 12): gehören nicht in den Modus «Entdecken»
       if (!doc.getElementById("review-note")) running.after(h("p", { id: "review-note", class: "meta", role: "status", text: "Der Modus «Entdecken» gilt, sobald diese Wiederholung fertig ist." }));
     }
     else if (here === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
@@ -323,7 +323,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Einführung hinter dem Info-Knopf: der Kasten steht über der Ansicht, bis er geschlossen wird.
   const infoBtn = h("button", { type: "button", class: "info-btn", "data-act": "intro", "aria-label": "So funktioniert die App", title: "So funktioniert die App", "aria-expanded": "false", text: "i" });
   infoBtn.onclick = () => { const open = doc.getElementById("intro"); if (open) { const inside = open.contains(doc.activeElement); open.remove(); if (inside) infoBtn.focus(); } else { bands.after(introBox(h, { onClose: () => { infoBtn.setAttribute("aria-expanded", "false"); infoBtn.focus(); } })); doc.getElementById("intro").scrollIntoView?.({ block: "nearest" }); } infoBtn.setAttribute("aria-expanded", open ? "false" : "true"); };
-  purposeBox.after(infoBtn);
+  purposeBox.after(topbarMenu(h, win, [infoBtn, nav.querySelector('[data-act="fullscreen"]')])); // Handy: Anleitung und Vollbild im Menü «…»
 
   // ---------- Wandtafel ----------
   // Die Ansicht liegt in map-view.js; sie wird weiter unten erzeugt, sobald alles da ist, was sie braucht.
