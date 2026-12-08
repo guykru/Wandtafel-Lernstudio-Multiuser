@@ -1940,11 +1940,16 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .map-cards #tips [data-act="more-tips"]:hover { color: var(--chalk); background: var(--accent-soft); }
 .map-cards #tips [data-act="more-tips"]::before { width: 18px; height: 18px; margin: 0; }
 .map-cards #tips .tips { display: block; }
-.map-cards #tips .tip-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 10px 0; background: none; border: 0; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: 0; box-shadow: none; }
+.map-cards #tips .tip-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; align-items: center; align-content: start; padding: 10px 0; background: none; border: 0; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); border-radius: 0; box-shadow: none; }
 .map-cards #tips .tip-card:first-child { border-top: 0; padding-top: 4px; }
 .map-cards #tips .tip-card > .tip-title { grid-column: 1; grid-row: 1; }
 .map-cards #tips .tip-card > .tip-why { grid-column: 1; grid-row: 2; font-size: 13px; }
 .map-cards #tips .tip-card > .tip { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; white-space: nowrap; }
+.map-cards > #tips { grid-column: 1 / -1; } /* über beide Spalten, bündig mit den Karten darüber (Guy 8.12.2026); Masonry legt sie unter die längere Spalte */
+@media (width > 760px) {
+  .map-cards #tips .tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .map-cards #tips .tip-card:nth-child(2) { border-top: 0; padding-top: 4px; }
+}
 .map-cards #paths .path { grid-template-columns: minmax(0, 1fr) max-content; gap: 8px 12px; } /* halbe Breite: Titel und Zahl, darunter Balken und Knopf */
 .map-cards #paths .path .path-bar { grid-column: 1 / -1; grid-row: 2; }
 .map-cards #paths .path-next, .map-cards #paths .path-done { grid-column: 1 / -1; justify-self: start; }

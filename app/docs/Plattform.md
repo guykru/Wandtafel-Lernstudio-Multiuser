@@ -2,18 +2,11 @@
 
 Der Ordner `app/` ist die Fassung der Wandtafel, die auf der **Wandtafel-Plattform** läuft. Er stammt aus dem Branch `platform` eines Forks von `guykru/Wandtafel-Lernstudio` und wurde mit `git subtree` samt Geschichte übernommen. Die Plattform ersetzt claude.ai als Laufzeit: Sie stellt `window.claude.use()` mit Datenbank, KI-Aufrufen, Bildern, Downloads und Stimmen bereit, und jede Person wählt ihren KI-Anbieter (Anthropic, GitHub Copilot, Microsoft Foundry). Aufbau, Betrieb und Sicherheit der Plattform beschreibt dieses Repository in `docs/` (eine Ebene höher).
 
-Die Änderungen halten die Wandtafel in claude.ai lauffähig. Sie betreffen Texte, Stimmen und eine Schrift, nicht die Logik der Lektionen.
-
 ## Änderungen gegenüber `main`
 
-| Commit | Änderung | Warum |
-|---|---|---|
-| `235cf75` | Tests finden `task/build-prompt.js` auch unter Windows (`fileURLToPath`) | Tests laufen auf dem Entwicklungs-PC |
-| `8779a58` | Schrift Caveat liegt selbst in `vendor/fonts/caveat` (SIL OFL) statt bei Google Fonts | Die Seite läuft mit `font-src 'self'` und lädt nichts von fremden Hosts |
-| `4ba0a93` | Fehlermeldungen der KI ohne Bezug auf Claude (`no_sample`, `not_granted`, `image_rejected`, `images_unavailable`) | Der Anbieter ist frei wählbar |
-| `784d790` | Eingebaute Stimme: die beste natürliche weibliche Stimme je Sprache, nie eine Stimme einer anderen Sprache; ohne passende Stimme laufen die Sätze still mit einem einmaligen Hinweis | Keine englische Stimme, die Deutsch liest |
-| `7ec8f99` | Texte neutral: «die KI», «KI-Wissen», «natürliche Stimme» statt Claude (Deutsch und Englisch) | Der Anbieter ist frei wählbar |
-| `2d7c7db` | Einstellungen: Stimme je Sprache wählen (natürliche Stimme der Plattform und eingebaute Stimme), neu `src/voice-choice.js` | Die Plattform bietet mehrere natürliche Stimmen an (`tts.voices`); jede Zeile trägt die Wahl (`voiceId`). Ohne diese Liste (claude.ai) bleibt die bisherige Auswahl |
+Seit PR 224 (8.12.2026) steht alles, was die Plattform früher allein änderte, auch in `guykru/Wandtafel-Lernstudio` `main`: Texte neutral («die KI», «KI-Wissen», «natürliche Stimme»), Stimme je Sprache wählen (`src/voice-choice.js`), eingebaute Stimme je Sprache, Schrift Caveat in `vendor/fonts/caveat` (SIL OFL) statt bei Google Fonts, Windows-fester Testpfad. `app/` unterscheidet sich von `main` nur noch in dieser Datei und in einer Zeile in `app/CLAUDE.md`. Ein `git subtree pull` läuft deshalb ohne Konflikte.
+
+Neue Texte der Wandtafel bleiben anbieter-neutral (Regel in `app/CLAUDE.md`).
 
 ## Zusammenspiel mit der Plattform
 
