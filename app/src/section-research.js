@@ -2,7 +2,7 @@
 // Recherche-Auftrag an (Thema der Lektion als Blickwinkel, Titel des Abschnitts). Der Task schreibt daraus eine neue, belegte Unterlektion;
 // der Abschnitt selbst bleibt unverändert. Der Auftrag ersetzt keine Lektion, darum greift die Sperre «eigene Abzweigungen» hier nicht.
 import { effectiveStatus } from "./queue.js";
-import { isResearched, SECTION_KEY } from "./schema.js";
+import { isResearched, SECTION_KEY, branchProven } from "./schema.js";
 import { hideFocused } from "./tabs.js";
 import { researchProgress, runningSince, failText } from "./research-progress.js";
 
@@ -36,6 +36,8 @@ export function sectionTarget({ edges, queue, lessons, lessonId, key }) {
   return q ? q.id : null;
 }
 
+// Nach «Ganze Lektion gründlich recherchieren» ist der Abschnitt selbst belegt: dann nicht «keine Quellen» sagen
+export const INFO_PROVEN = "Dieser Abschnitt ist mit Quellen belegt. Daraus kann zusätzlich eine eigene, belegte Unterlektion entstehen; das Thema der Lektion dient als Blickwinkel. Thema und Titel des Abschnitts gehen dabei an die Websuche. Dein Abschnitt bleibt unverändert.";
 const INFO = "Diesen Abschnitt hast du selbst angehängt; er hat keine Quellen. Daraus entsteht eine belegte Unterlektion; das Thema der Lektion dient als Blickwinkel. Thema und Titel des Abschnitts gehen dabei an die Websuche. Dein Abschnitt bleibt unverändert.";
 
 export function sectionResearch(ctx, cur, lesson, { say, focusTitle = () => {} }) {
@@ -96,7 +98,7 @@ export function sectionResearch(ctx, cur, lesson, { say, focusTitle = () => {} }
     if (to && hadBtn) open.focus({ preventScroll: true }); else if (!to && hadOpen && !button.hidden) button.focus({ preventScroll: true });
     fail.hidden = !bad; if (bad) { const t = failText(bad); if (fail.textContent !== t) fail.textContent = t; }
     const line = to ? (proven ? "Belegte Unterlektion fertig. Dein Abschnitt bleibt, wie er ist." : "Unterlektion fertig, aber nicht belegt: Die Recherche fand zu wenig Quellen, die als Beleg zählen. Dein Abschnitt bleibt, wie er ist.")
-      : running ? "Recherche läuft. Dein Abschnitt bleibt unverändert." : startable ? "Der Auftrag wartet in der Warteschlange. «Jetzt starten» startet den Task (braucht KI-Kontingent)." : q ? "Der Auftrag wartet: Der Task bearbeitet gerade einen anderen Auftrag." : INFO;
+      : running ? "Recherche läuft. Dein Abschnitt bleibt unverändert." : startable ? "Der Auftrag wartet in der Warteschlange. «Jetzt starten» startet den Task (braucht KI-Kontingent)." : q ? "Der Auftrag wartet: Der Task bearbeitet gerade einen anderen Auftrag." : branchProven(lesson, (lesson.steps ?? []).indexOf(st)) ? INFO_PROVEN : INFO;
     if (info.textContent !== line) info.textContent = line; // nur bei Änderung: Vorleseprogramme sagen den Stand einmal an
     progress.update();
     // Auftrag fertig: die Verbindungen einmal frisch lesen. Sie tragen das Ziel weiter, wenn der Auftrag aufgeräumt ist (auch aus einem anderen Fenster).
