@@ -112,6 +112,10 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 | ![Tafel aus dem Kopf](docs/screenshots/07-tafel-aus-dem-kopf.png) **Tafel aus dem Kopf aufbauen:** die Kästen in der richtigen Reihenfolge setzen. | ![Erklär es mir](docs/screenshots/08-erklaer-es-mir.png) **Tafel erklären:** selbst erklären, die Tafel zeigt, was genannt und was ausgelassen wurde. |
 | ![Störfall üben](docs/screenshots/09-stoerfall.png) **Störfall üben:** eine Lage aus der Praxis Schritt für Schritt eingrenzen. | ![Fünf-Minuten-Runde](docs/screenshots/10-fuenf-minuten-runde.png) **Fünf-Minuten-Runde:** fällige Karten, eine Tafel und ein Fall, gemischt aus mehreren Lektionen; «Runde beenden» oder Escape. |
 
+**Eigenen Abschnitt gründlich recherchieren:** Eine angehängte Abzweigung («1a») stammt aus dem Wissen der KI und hat keine Quellen. Unter ihrer Tafel steht darum der Knopf «Diesen Abschnitt gründlich recherchieren»: Der Recherche-Task schreibt daraus eine belegte Unterlektion (das Thema der Lektion dient als Blickwinkel), der Abschnitt selbst bleibt unverändert. Danach führt «Belegte Unterlektion öffnen» dorthin, und die Wandtafel zeigt die Verbindung. Nicht bei Kinder-Lektionen, eigenen Unterlagen und Websites.
+
+<img src="docs/bilder/abschnitt-recherchieren.png" alt="Kasten «Diesen Abschnitt gründlich recherchieren» unter der Tafel" width="640">
+
 ## Entdecken und Lernen
 
 | Modus | Was er tut |

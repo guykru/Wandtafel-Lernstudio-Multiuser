@@ -175,3 +175,31 @@ test("CSS: Kopfzeile mit drei und vier Modi (auch nur «Firma») läuft auf dem 
   assert.ok(css.includes("@media screen and (width <= 600px) { .topbar:has(.purpose button:nth-child(n+3):not([hidden])) h1 { position: absolute;"));
   assert.ok(css.includes("@media screen and (600px < width <= 1100px) { .topbar:has(.purpose button:nth-child(3):not([hidden])):has(.purpose button:nth-child(4):not([hidden])) h1 { position: absolute;"));
 });
+
+// ---------- Demo-Datei nachgezogen: Reiter «Unterlagen» und Englisch ----------
+test("demo/firma/index.html: Reiter «Unterlagen», alle Texte haben einen englischen Eintrag, kein innerHTML", async () => {
+  const { execFileSync } = await import("node:child_process"), { fileURLToPath } = await import("node:url");
+  const html = readFileSync(new URL("../demo/firma/index.html", import.meta.url), "utf8");
+  assert.match(html, /data-t="docs"[^>]*>Unterlagen</); assert.match(html, /id="docs"/); assert.match(html, /Schritt 2/);
+  assert.doesNotMatch(html.replace(/\/\/[^\n]*/g, ""), /innerHTML|eval\(|https?:\/\//);
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL("../demo/firma/build-en.mjs", import.meta.url)), "--check"], { encoding: "utf8" });
+  assert.match(out, /^ok:/); // sonst: node demo/firma/build-en.mjs ausführen oder EXTRA ergänzen
+  assert.ok(restOk(html));
+});
+test("demo/firma/index.html auf Englisch: Reiter, Unterlagen, Sprachwechsel mit Fokus-freundlichem Neuaufbau", async () => {
+  const { JSDOM } = await import("jsdom");
+  const html = readFileSync(new URL("../demo/firma/index.html", import.meta.url), "utf8");
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://demo.invalid/firma/?lang=en&tab=docs" });
+  const d = dom.window.document, tick = () => new Promise((r) => dom.window.setTimeout(r, 0)); await tick();
+  assert.equal(d.documentElement.lang, "en");
+  assert.deepEqual([...d.querySelectorAll(".tabs button")].map((b) => b.textContent), ["Team overview", "Refresher", "Retention record", "Documents", "Research", "How to switch it on"]);
+  assert.match(d.querySelector("#docs").textContent, /Step 2[\s\S]*SharePoint[\s\S]*6 questions drafted[\s\S]*Waiting for approval/);
+  assert.doesNotMatch(d.querySelector("#docs").textContent, /Unterlage|Fragen entworfen|Schritt/);
+  const btn = d.querySelectorAll("#docrows .btn")[1]; assert.equal(btn.textContent, "Approve"); btn.click(); await tick();
+  assert.equal(d.querySelectorAll("#docrows .state")[1].textContent, "Approved");
+  d.querySelector('[data-t="ma"]').click(); d.querySelector(".opt").click(); await tick();
+  assert.doesNotMatch(d.querySelector("#ma").textContent, /Richtig|Nicht ganz|Frage \d/); assert.match(d.querySelector("#ma").textContent, /Correct answer:/);
+  d.querySelector('[data-l="de"]').click(); await tick();
+  assert.equal(d.documentElement.lang, "de"); assert.match(d.querySelector("#ma").textContent, /Frage 1 von 3/);
+  assert.equal(d.querySelector('[data-t="docs"]').textContent, "Unterlagen");
+});

@@ -17,7 +17,7 @@ Stand: 9.12.2026, PR 236 (drei Entscheide zur Eltern-Sperre: Start wieder gesper
 ## Stand
 
 - **PR 231** (Kinder-Modus «Pico» und Modus «Firma», Prototypen) ist auf `main` zusammengeführt. **PR 230** (zehnte unabhängige Prüfung, 8.12.2026: Kinderschutz, Quellen, Code) korrigiert beide Modi; Einzelheiten «Neuerungen 3», Abschnitt «Zehnte Prüfung». Tests 3039 grün. **Veröffentlichen: PR 231 und PR 230.** **Veröffentlicht am 8.12.2026** (Version 1796774069-bfff, 22 Dateien; Task-Text unverändert). Tests 3046 grün.
-- **Offene Entscheide Guy (zu den beiden Modi):** Eltern-Sperre (PIN oder Rechenaufgabe), getrennter Lernstand für Kind und Erwachsene, `demo/firma/index.html` nur deutsch (englische Fassung?). Weitere Punkte: `docs/Kinder-Modus.md`, Abschnitt «Noch offen». Drei Quellen vor einer Veröffentlichung nach aussen am Original nachsehen (Dunlosky & Rawson 2012, Fiorella & Mayer 2013, Butterfield & Metcalfe 2001).
+- **Offene Entscheide Guy (zu den beiden Modi):** Eltern-Sperre (PIN oder Rechenaufgabe), getrennter Lernstand für Kind und Erwachsene. `demo/firma/index.html` hat seit 9.12.2026 den Reiter «Unterlagen» und Englisch. Weitere Punkte: `docs/Kinder-Modus.md`, Abschnitt «Noch offen». Drei Quellen vor einer Veröffentlichung nach aussen am Original nachsehen (Dunlosky & Rawson 2012, Fiorella & Mayer 2013, Butterfield & Metcalfe 2001).
 - `main` nach PR 222 (neunte unabhängige Prüfung, 8.12.2026). Veröffentlicht sind PR 199 bis 222 (zuletzt Version `1796739365-e7da`). Reine Doku: PR 191, 206, 208, 211, 215, 218.
 - Seit PR 204 dazugekommen (Einzelheiten «Neuerungen 3»):
   - PR 199/207 moderne Werkzeugleiste der Wandtafel, Symbole mittig (`src/map-toolbar.js`).
