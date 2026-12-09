@@ -153,12 +153,21 @@ Ein zusätzlicher Modus für Kinder und Jugendliche, als **Prototyp**. Das Kind 
 - **Lesehilfe:** Fragen, Lösungen und Rückmeldungen werden von selbst vorgelesen; mehr Abstand zwischen Buchstaben, Wörtern und Zeilen.
 - **Ruhig und vorhersehbar:** wörtliche Sprache ohne Spielgeschichte, Ablauf vorab, Pico rät nicht; kein Ton ohne Knopfdruck.
 
+**Eltern-Sperre** (6–8 und 9–12, Standard aus): «Kinder-Modus mit PIN sperren» mit einer PIN aus 4 Ziffern. Gesperrt bleibt nur Pico; die Kopfzeile zeigt Logo, «Pico» und «Für Eltern». Hinter der PIN: Lernstand des Kindes, «Kinder-Lektion erstellen», «Zur App für Erwachsene», «PIN ändern», «Lernstand des Kindes löschen». Nach 5 falschen Versuchen 1 Minute Pause (danach doppelt); «PIN vergessen?» verlangt 30 Sekunden Warten und einen abgetippten Satz. Gespeichert wird nur ein Prüfwert, nie die PIN. Die Sperre gilt nur in dieser App und ersetzt keine Aufsicht.
+
+| | |
+|---|---|
+| <img src="docs/bilder/kinder-sperre-pin.png" alt="PIN-Abfrage auf dem Handy" width="300"> **PIN-Abfrage:** Die Kopfzeile zeigt nur Logo, «Pico» und «Für Eltern». Ohne die 4-stellige PIN bleibt das Kind bei Pico. Nach 5 falschen Versuchen folgt eine Pause; «PIN vergessen?» verlangt 30 Sekunden Warten und einen abgetippten Satz. | ![«Für Eltern» mit Lernstand des Kindes](docs/bilder/kinder-sperre-eltern.png) **«Für Eltern»:** der Lernstand des Kindes (eigener Lernstand «Kind», getrennt von den Karteikarten) und die Knöpfe für Kinder-Lektion, App für Erwachsene, PIN ändern und Löschen. Nach 5 Minuten ohne Eingabe ist wieder gesperrt. |
+| ![Einstellung «Kinder-Modus mit PIN sperren»](docs/bilder/kinder-sperre-einstellung.png) **Einstellung:** «Kinder-Modus mit PIN sperren» unter «Weitere Modi», nur für die Altersgruppen 6–8 und 9–12. | |
+
+**Lernstand des Kindes:** Was das Kind bei Pico lernt, bleibt getrennt von den eigenen Karteikarten («Eigener Lernstand», Standard); wahlweise gemeinsam wie früher.
+
 ![Einstellungen: Weitere Modi](docs/bilder/kinder-einstellungen.png)
 
 **Grenzen, ehrlich:**
 
 - Das ist ein Prototyp und **kein abgeschlossener Kinderbereich**: Einstellungen, Wandtafel und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen.
-- Eine Eltern-Sperre (PIN) und ein getrennter Lernstand für Kind und Erwachsene sind noch nicht gebaut (Entscheid ausstehend).
+- Die Eltern-Sperre gilt nur in dieser App (kein Schutz gegen Fachleute) und ersetzt keine Aufsicht.
 - Die App prüft die Antworten nicht selbst; bei 9–12 und 12–18 urteilt das Kind. Die Beschreibung der Lernmethoden nennt, was die Forschung stützt und was eigene Festlegung ist.
 
 ## Firmen-Modus (Vorführung)
@@ -313,7 +322,7 @@ python3 tests/smoke/readme_bilder.py /tmp/b lektion poster   # nur einzelne
 
 Das Skript startet die App mit nachgestellten Claude-Fähigkeiten (Datenbank, Antworten, Stimme) und den Beispieldaten aus `tests/smoke/beispiel_daten.py`. Nur erfundene IT-Themen, keine echten Lektionen.
 
-Die Bilder der beiden Modi (`kinder-*`, `firma-*`, `kopfzeile-vier-modi`) erzeugt `node tests/smoke/modi_bilder.cjs` (Playwright, Pillow optional); eigene Beispieldaten im Skript.
+Die Bilder der beiden Modi (`kinder-*` mit den drei `kinder-sperre-*` zur Eltern-Sperre, `firma-*`, `kopfzeile-vier-modi`) erzeugt `node tests/smoke/modi_bilder.cjs` (Playwright, Pillow optional); eigene Beispieldaten im Skript.
 
 ## Dokumente
 

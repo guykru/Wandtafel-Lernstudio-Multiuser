@@ -14,7 +14,7 @@ Regel (Guy, 8.12.2026): Jede Lernmethode ist wissenschaftlich belegt und wird so
 - **9–12 Jahre:** in eigenen Worten erklären (freiwillig, ohne Tippen möglich; das Feld wird weder gespeichert noch gesendet), dann mit der Lektion vergleichen und selbst sagen «Ja, genau so» oder «Noch nicht ganz». Bei der zweiten und der fünften Frage der Runde rät Pico selbst falsch, das Kind sagt «Stimmt» oder «Stimmt nicht»; danach steht immer die richtige Antwort. Wer Pico verbessert, hat die Antwort nicht selbst abgerufen: die Karte steigt dann nicht auf. Wer zustimmt, hat sie nicht gewusst.
 - **12–18 Jahre: «Ehrlicher Spiegel»** statt Pico (keine Figur, auch nicht in den Beschriftungen): vor jeder Antwort die eigene Sicherheit schätzen (Geraten, Eher sicher, Sicher), dann antworten und prüfen. Am Ende steht je Stufe «so oft gesagt, so oft richtig» (z. B. «Sicher: 2 von 4 richtig»). Ein Urteil («eher zu hoch eingeschätzt», «mehr gewusst als geschätzt», «Schätzung passt») gibt es erst ab 3 Fragen und nur aus Stufen mit mindestens 2 Fragen. Wer sicher war und falsch lag, bekommt das bei der Frage gesagt.
 - **Picos Wand** zeigt jedes angefangene Thema (Stern, wenn alles sicher sitzt), darunter «Pico etwas Neues zeigen» mit Lektionen für Kinder, die noch nicht angefangen sind. Nach der Runde zeigt die Wand den neuen Stand. Gibt es noch keine Lektion für Kinder, steht dort, wie eine entsteht. **Für Eltern** (zugeklappt; bei 12–18 «Zu diesem Modus»): tatsächliche Zahl der Fragen am Tag, je Thema sicher/noch unsicher, Datenschutz, und der Hinweis, dass der Modus kein abgeschlossener Bereich ist.
-- Dahinter dieselbe Wiederholung nach Abstand wie bei den Karteikarten (1, 3, 7, 14, 30 Tage); was das Kind bei Pico beantwortet, zählt auch dort.
+- Dahinter dieselbe Wiederholung nach Abstand wie bei den Karteikarten (1, 3, 7, 14, 30 Tage). Was das Kind bei Pico beantwortet, steht im eigenen Lernstand «Kind» und zählt bei den Karteikarten der Erwachsenen nicht (Standard; siehe «Eltern-Sperre und Lernstand „Kind“»).
 - Vorlesen liest, was gerade dasteht: Texte der App in der Sprache der Oberfläche, Inhalte der Lektion in ihrer eigenen Sprache. Steht die Stimme auf «aus», gibt es keine Vorlesen-Knöpfe.
 - Kann eine Antwort nicht gespeichert werden, steht ein ruhiger Hinweis da.
 
@@ -49,19 +49,52 @@ Die Lernmethode selbst (Abrufen in Abständen) bleibt für alle gleich. Abrufen 
 
 Für alle gilt: kein Zeitdruck, Pausen ohne Strafe, Picos «Vergessen» wird nie als Schuld des Kindes dargestellt. Die bestehende «Ruhige Darstellung» gilt auch hier; die Ansicht hat ohnehin keine Bewegung.
 
+## Eltern-Sperre und Lernstand «Kind» (Guy, 9.12.2026)
+
+**Eltern-Sperre** (Einstellungen → Lernen → «Weitere Modi» → «Kinder-Modus mit PIN sperren», Standard aus, nur für 6–8 und 9–12):
+
+- PIN mit 4 Ziffern, beim Einschalten zweimal eingeben. Ausschalten nur mit der PIN. Solange die Sperre gilt, bleiben «Kinder-Modus» und Altersgruppe fest.
+- **Gesperrt** heisst: Modus «Kinder» gewählt, Sperre ein, in diesem Fenster nicht entsperrt. Die Kopfzeile zeigt dann nur Logo, «Pico» und «Für Eltern». Jede andere Adresse führt zu Pico (in `route()` durchgesetzt, nicht nur im CSS). Eine Lektion öffnet sich nur, wenn sie für Kinder freigegeben ist; dort gehen nur Wiedergabe, Blättern und Stimme. Suche, Hilfe, Sprachbefehle, Quellen, Fragen an die KI, Vertiefen, Erneuern, Bearbeiten und Löschen sind weg und ohne Wirkung.
+- **«Für Eltern»** öffnet die PIN-Abfrage in der Seite: vier Punkte, Ziffern als Knöpfe und über die Tastatur. Nach 5 falschen Versuchen 1 Minute Pause, jede weitere Serie verdoppelt (höchstens 24 Stunden). Zähler und Sperrzeit sind gespeichert, Neuladen setzt sie nicht zurück.
+- **«PIN vergessen?»**: 30 Sekunden warten (ohne Zähluhr), dann den angezeigten Satz fehlerfrei abtippen (Einfügen ist gesperrt), dann eine neue PIN setzen. Der Lernstand bleibt.
+- **Entsperrt** zeigt «Für Eltern»: Lernstand je Thema, «Kinder-Lektion erstellen» (Wandtafel im Modus «Kinder»), «Zur App für Erwachsene» (Modus «Entdecken»), «PIN ändern», «Einstellungen», «Lernstand des Kindes löschen», «Zurück zu Pico». Wieder gesperrt ist nach «Zurück zu Pico», nach 5 Minuten ohne Eingabe, nach dem Neuladen und sobald der Modus «Kinder» verlassen und wieder gewählt wird.
+
+**Grenzen der Sperre** (so steht es auch in der App):
+
+- Sie gilt nur in dieser App. Sie hindert niemanden daran, die App zu schliessen, eine andere Seite zu öffnen oder ein anderes Gerät zu benutzen. Sie ersetzt keine Aufsicht.
+- Vier Ziffern lassen sich durchprobieren; die Pause bremst das nur. Wer die Uhr des Geräts verstellt, umgeht die Pause (bewusst offen).
+- Gespeichert wird nur Salz und Prüfwert (PBKDF2 mit SHA-256, 150 000 Runden), nie die PIN. Wer an die Datenbank der App kommt, kann die Felder aber leeren. Die Sperre hält Kinder im Kinder-Bereich; ein Schutz gegen Fachleute ist sie nicht.
+- «PIN vergessen» ist eine Hürde für Kinder, kein Nachweis des Alters: Wer den Satz fehlerfrei abtippen kann, kommt hinein.
+- Die Sperre liegt in den Einstellungen der Datenbank und gilt damit auf jedem Gerät, das dieselbe Datenbank benutzt. «Entsperrt» gilt nur im einen Fenster.
+- Ohne Verschlüsselung im Browser (`crypto.subtle` fehlt) lässt sich die Sperre nicht einschalten; die App sagt das.
+- Lassen sich die Einstellungen beim Start nicht lesen (keine Verbindung, Datenbank fehlt) und galt auf dem Gerät zuletzt die Sperre (Merker im Browser), zeigt die App nur «Die Einstellungen konnten nicht geladen werden.» mit «Noch einmal versuchen». Bleibt die Datenbank dauerhaft weg, bleibt es dabei: Aus dieser Seite führt bewusst kein Weg in die App. Der Merker verschwindet beim nächsten Start, der die Einstellungen ohne Sperre liest, oder wenn die Daten des Browsers für die App gelöscht werden.
+- Mit der Freigabe «Pico darf auch die übrigen Lektionen verwenden» öffnen sich im gesperrten Zustand auch diese Lektionen (die Eltern haben sie freigegeben).
+- 12–18: keine Sperre, nur der getrennte Lernstand.
+
+**Lernstand «Kind»** (Einstellung «Lernstand des Kindes»: «Eigener Lernstand (empfohlen)», Standard, oder «Gemeinsam mit meinen Karteikarten»):
+
+- Mit dem eigenen Lernstand schreiben Picos Antworten (alle drei Altersgruppen) in das Feld `kidsCards` im Fortschritt der Lektion (`progress/<Lektion>`). Karteikarten und Wandtafel der Erwachsenen lesen weiter nur `cards`.
+- Warum ein Feld und keine eigene Sammlung: Der Stand wird mit der Lektion gelöscht, zieht bei Übersetzung und geänderten Karten mit um, geht ohne neue Regeln in Sicherung und Abgleich mit, und es braucht keine neue Berechtigung der Datenbank.
+- Einmalige Übernahme: Beim ersten Öffnen werden vorhandene Kartenstände der Lektionen für Kinder in den Lernstand «Kind» kopiert (nur wo noch keiner steht; der Stand der Erwachsenen bleibt). Der Vermerk `kidsMoved` verhindert ein zweites Kopieren.
+- «Lernstand des Kindes löschen» (in «Für Eltern», mit Bestätigung in der Seite) leert nur `kidsCards`. Der Tageszähler bleibt, wie er ist.
+- Sicherung: Der Lernstand «Kind» geht mit und wird beim Einlesen geprüft; fehlt er in der Datei, bleibt der eigene. Salz, Prüfwert und Zähler der Sperre stehen in keiner Sicherung und werden aus keiner eingelesen. Gilt auf dem Gerät eine Sperre, ändert eine Datei auch «Kinder-Modus», Altersgruppe und Modus nicht.
+
+Code: `src/kids-lock.js` (Regeln), `src/kids-lock-view.js` (Oberfläche und Durchsetzung), `src/store.js` (Felder, Sicherung, `kidsCards`). Tests: `tests/eltern-sperre.test.js`, `tests/sicherheit.test.js`. Im Browser nachmessen: `node tests/smoke/sperre_messen.cjs [Ordner für Bilder]`.
+
 ## Datenschutz und Grenzen
 
 - In der Datenbank der App stehen: Altersgruppe, die drei Anpassungen, der Tageszähler und der Lernstand je Karte. Beim Erstellen einer Lektion geht die Altersgruppe an die KI. Was ins Antwortfeld getippt wird, wird weder gespeichert noch gesendet; die Selbsteinschätzung im Spiegel bleibt im Fenster.
-- **Kein abgeschlossener Bereich:** Einstellungen, Wandtafel und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen. Das steht auch in «Für Eltern» und in den Einstellungen.
-- Kind und Erwachsene teilen sich den Lernstand einer Lektion.
+- **Ohne Eltern-Sperre kein abgeschlossener Bereich:** Einstellungen, Wandtafel und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen oder die Eltern-Sperre einschalten (6–8 und 9–12). Das steht auch in «Für Eltern» und in den Einstellungen.
+- Kind und Erwachsene haben getrennte Lernstände (Standard «Eigener Lernstand»); gesehene Schritte und der letzte Besuch einer Lektion bleiben gemeinsam.
+- Sicherung: Eine Datei von vor dem getrennten Lernstand bringt Picos Stand in den Lernstand «Kind» zurück; ein gelöschter Lernstand des Kindes bleibt gelöscht. Bei gesetzter Sperre ändert eine Datei weder Kinder-Modus, Altersgruppe, Modus noch «Eigener Lernstand» und «übrige Lektionen».
+- Start ohne lesbare Einstellungen: Galt auf dem Gerät die Sperre, zeigt die App «Die Einstellungen konnten nicht geladen werden.» statt der App der Erwachsenen.
 - Einzelheiten und Sperrtests: `docs/Sicherheit.md`, Abschnitt «Kinder-Modus».
 - Lektionen für Kinder gehen nie an die Recherche (Websuche): weder über «Recherche» noch über «Nur Probleme und Praxis prüfen»; die Warteschlange lehnt solche Aufträge zentral ab. Auch «Anders erklären», Fragen an die Tafel und Hineinzoomen tragen die feste Altersregel statt eines Profils (Nachprüfung, 8.12.2026).
 - Der Tageszähler gilt über Geräte und Fenster hinweg: Er wird vor jeder Runde frisch gelesen und beim Speichern vereinigt. Aus einer Sicherungsdatei wird er nie übernommen.
 
 ## Noch offen (nächste Schritte)
 
-- **Eltern-Sperre** (PIN oder Rechenaufgabe) vor Einstellungen und Moduswechsel; im Kinder-Modus nur Kinder-Ansicht und Lektionen für Kinder erreichbar (Entscheid Guy).
-- **Getrennter Lernstand** für Kind und Erwachsene (Entscheid Guy).
+- Übernahme bisheriger Antworten auch für freigegebene übrige Lektionen («Pico darf auch die übrigen Lektionen verwenden»): heute nur Lektionen für Kinder (Entscheid Guy).
 - Bestehende Lektionen einzeln als «für Kinder» kennzeichnen (heute: alle freigeben oder neu im Modus «Kinder» erstellen).
 - Bilder zu den Fragen (Konzept: «Bild + Stimme statt Textwand»): Karten haben heute keine Bilder.
 - Antwort per Stimme (Diktat) im Erklärfeld; heute geht jede Antwort per Knopf.

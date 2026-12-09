@@ -48,6 +48,7 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
   if (offZoom) { offZoom.doc.removeEventListener("keydown", offZoom.fn); offZoom.doc.removeEventListener("dblclick", offZoom.dbl); offZoom.doc.removeEventListener("click", offZoom.second, true); offZoom = null; } // auch ohne Claude: die alte Lektion loslassen
   if (!sample) return null;
   const zoom = async (label) => {
+    if (doc?.documentElement.classList.contains("kids-locked")) return; // Eltern-Sperre: gesperrt kein KI-Aufruf aus der Lektion, auf keinem Weg (Prüfung der Sperre, 9.12.2026)
     const d = cur.draft;
     if (zoomBusy.has(cur.id)) { say("Die KI zeichnet schon das Innere. Einen Moment."); return; }
     if (claudeBusy.other(cur.id, "zoom")) { say(WORKING); return; } // eine Frage oder «Anders erklären» läuft (Prüfung 7)

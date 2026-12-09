@@ -128,11 +128,19 @@ export async function showSettings(ctx) {
   // Nur bei aktivem Kinder-Modus sichtbar: Freigabe der Lektionen, die nicht für Kinder geschrieben sind (zehnte Prüfung)
   const kidsAllRow = h("label", { class: "check sub", id: "set-kids-all-row" }, kidsAll, h("span", {}, h("span", { text: "Pico darf auch die übrigen Lektionen verwenden" }), h("small", { text: "Sie sind nicht für Kinder geschrieben. Ohne diese Freigabe fragt Pico nur Lektionen, die im Modus «Kinder» entstanden sind." })));
   kidsAllRow.hidden = !kidsOn.checked; kidsOn.addEventListener("change", () => { kidsAllRow.hidden = !kidsOn.checked; });
+  // Lernstand des Kindes (9.12.2026): eigener Stand (Standard) oder gemeinsam mit den Karteikarten der Erwachsenen
+  const ownRadio = (id, on) => { const r = h("input", { id, type: "radio", name: "kids-own" }); r.checked = on; return r; };
+  const kidsOwnOn = ownRadio("set-kids-own", s.kidsOwn !== false), kidsOwnOff = ownRadio("set-kids-shared", s.kidsOwn === false);
+  const kidsOwnBox = h("fieldset", { class: "sub kids-own", id: "set-kids-own-box" }, h("legend", { text: "Lernstand des Kindes" }),
+    h("label", { class: "check" }, kidsOwnOn, h("span", {}, h("span", { text: "Eigener Lernstand (empfohlen)" }), h("small", { text: "Was das Kind bei Pico lernt, bleibt getrennt von deinen Karteikarten." }))),
+    h("label", { class: "check" }, kidsOwnOff, h("span", {}, h("span", { text: "Gemeinsam mit meinen Karteikarten" }), h("small", { text: "Pico und deine Karteikarten teilen sich einen Stand, wie bisher." }))));
+  const kidsOpen = h("p", { class: "meta sub", id: "set-kids-open", text: "Der Kinder-Modus ist kein abgeschlossener Bereich: Einstellungen und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen." });
+  const lockRows = ctx.lock?.settingsBox({ kidsOn, kidsAge, hint: kidsOpen }) ?? []; // Eltern-Sperre mit PIN (kids-lock-view.js); setzt auch den Text des Hinweises
   const companyBox = h("input", { id: "set-company", type: "checkbox" }); companyBox.checked = s.companyOn === true;
   const modesBox = h("fieldset", { class: "modes", id: "set-modes" }, h("legend", { text: "Weitere Modi" }),
     h("label", { class: "check" }, kidsOn, h("span", {}, h("strong", { text: "Kinder-Modus" }), h("span", { class: "meta", text: " Schalter «Kinder» neben «Entdecken» und «Lernen». Das Kind bringt der Figur Pico etwas bei und erinnert sie später daran. Neue Lektionen entstehen in einfacher Sprache nach Alter, immer als Schnellversion ohne Websuche; dabei geht die Altersgruppe an die KI." }))),
-    h("p", { class: "meta sub", id: "set-kids-open", text: "Der Kinder-Modus ist kein abgeschlossener Bereich: Einstellungen und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen." }),
-    h("label", { class: "sub" }, "Altersgruppe", kidsAge), kidsAllRow,
+    kidsOpen,
+    h("label", { class: "sub" }, "Altersgruppe", kidsAge), ...lockRows, kidsOwnBox, kidsAllRow,
     // Unterschiedliche Bedürfnisse (Guy, 8.12.2026): einzeln wählbare Anpassungen, nie eine Diagnose; Belege in docs/Kinder-Modus.md
     h("p", { class: "meta sub", text: "Anpassungen, einzeln wählbar, für alle offen. Die Lernmethode (Abrufen in Abständen) bleibt für alle gleich." }),
     h("label", { class: "check sub" }, kidsShort, h("span", {}, h("span", { text: "Kurze Schritte" }), h("small", { text: "Kürzere Runde (2 statt 3, 3 statt 5, 5 statt 7 Fragen), «noch … Fragen» immer sichtbar" }))),
@@ -250,7 +258,7 @@ export async function showSettings(ctx) {
   // (sonst bliebe purpose stehen, kein Feld wäre gewählt, und beim Wiedereinschalten spränge die Kopfzeile ohne Klick; zehnte Prüfung)
   const extraOn = { kids: () => kidsOn.checked, company: () => companyBox.checked };
   const keptPurpose = () => { const p = state.settings.purpose ?? s.purpose; return extraOn[p] ? (extraOn[p]() ? p : "explore") : p; };
-  const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : purposeExplore.checked ? "explore" : keptPurpose(), kidsOn: kidsOn.checked, kidsAllLessons: kidsAll.checked, companyOn: companyBox.checked, kidsAge: cleanAge(kidsAge.value), kidsLiteral: kidsLiteral.checked, kidsRead: kidsRead.checked, kidsShort: kidsShort.checked, queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
+  const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : purposeExplore.checked ? "explore" : keptPurpose(), kidsOn: kidsOn.checked, kidsAllLessons: kidsAll.checked, kidsOwn: !kidsOwnOff.checked, companyOn: companyBox.checked, kidsAge: cleanAge(kidsAge.value), kidsLiteral: kidsLiteral.checked, kidsRead: kidsRead.checked, kidsShort: kidsShort.checked, queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
     ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;

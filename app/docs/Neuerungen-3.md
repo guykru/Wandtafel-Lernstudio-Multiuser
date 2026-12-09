@@ -1,6 +1,61 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 8.12.2026 (zuletzt: zehnte unabhängige Prüfung, PR 230: Kinder-Modus und Firmen-Modus; Abschnitt am Ende). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 9.12.2026 (zuletzt: Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+
+
+## Prüfung der Eltern-Sperre (9.12.2026, PR 234)
+
+Unabhängige Prüfung von PR 233 mit drei Prüfern (Sicherheit und Umgehung; Datenformat, Sicherung, Abgleich; Bedienung in 5 Designs, Handy und Desktop). 32 Befunde (1 hoch, 10 mittel, 21 klein). Nachprüfung durch einen vierten Prüfer: 10 Nachbefunde (2 mittel, 8 klein), alle behoben (Abschnitt «Nachprüfung» unten). Tests: `tests/eltern-sperre-pruefung-a.test.js` und `tests/eltern-sperre-pruefung-b.test.js`.
+
+**Hoch: Ruhe-Regel**
+- PR 233 hatte in `styles.css` zehn fremde Regeln `transition: none` geleert (Schalter der Demo bei «Bewegung reduzieren» und Erzählweise «ruhig», Zeitregler, «Vorher/Nachher» aus, Verbrauchsanzeige). Alle stehen wieder wie vor PR 233; ein Test verbietet leere Regelblöcke und hält die Regeln fest.
+
+**Sicherheit**
+- Ein Fehlversuch wird gezählt und gespeichert, bevor die PIN geprüft wird; lässt sich nicht speichern oder lesen, wird nicht geprüft. Offline, Neuladen oder zwei Fenster ergeben keine zusätzlichen Versuche mehr.
+- Start ohne lesbare Einstellungen: Galt auf dem Gerät zuletzt die Sperre (Merker in `localStorage`, `src/lock-flag.js`), startet die App nicht mit Standardwerten, sondern zeigt «Die Einstellungen konnten nicht geladen werden.» mit «Noch einmal versuchen».
+- Gesperrt löst ein Doppelklick auf einen Kasten keinen KI-Aufruf mehr aus (Filter und Wächter in `src/zoom-in.js`).
+- Die Kopfzeile ist gleich beim Start gesperrt, nicht erst nach dem Laden der Lektionen. «Wo bin ich?» und die Entwurfsleiste sind gesperrt verborgen, Begriffe im Text stehen als Text da.
+- PIN-Felder sind Textfelder mit verdeckter Anzeige (`autocomplete="off"`, Ignorier-Attribute der Passwort-Manager), nehmen nur Ziffern und kürzen nichts still; Einfügen geht nur mit genau 4 Ziffern. Ohne Verschlüsselung des Browsers zählt eine Eingabe nicht als Fehlversuch.
+- Speichern der PIN und Ausschalten der Sperre melden einen Fehler, wenn das Schreiben scheitert.
+
+**Sicherung und Lernstand «Kind»** (`src/store.js`)
+- Eine Sicherung von vor dem getrennten Lernstand bringt Picos Stand zurück: Für Lektionen für Kinder ohne eigenen Kinder-Stand wird `cards` nach `kidsCards` kopiert.
+- `kidsMoved` kommt nie aus der Datei. Ein gelöschter Lernstand des Kindes bleibt nach dem Einlesen gelöscht.
+- Bei gesetzter Sperre schaltet eine Datei weder «Eigener Lernstand» aus noch «Pico darf auch die übrigen Lektionen verwenden» ein.
+- Ohne Datenbank-Sperre wird `kidsCards` beim Nachlesen wie `cards` behandelt (ein Schreibvorgang weniger).
+
+**Bedienung**
+- Rückfrage «Lernstand löschen» hat einen Namen für Vorleseprogramme und schliesst mit Escape. Erfolgsmeldungen in «Für Eltern» werden angesagt.
+- Die Restzeit der Pause läuft nach (höchstens einmal pro Minute, ohne Ansage) und steht ab zwei Stunden in Stunden und Minuten («2 h 1 min»). «Zurück» des Browsers auf einer Seite der Sperre führt zu Pico statt aus der App. In den Einstellungen steht die Fehlermeldung direkt unter dem PIN-Feld; Escape wirkt wie «Abbrechen».
+- Nach dem automatischen Wiedersperren steht ein Hinweis; Scrollen und Berühren zählen als Eingabe.
+- Das Tastenfeld springt bei einer Meldung nicht mehr; gesperrte Tasten in der Pause sind deutlich erkennbar; bei geringer Höhe sind die Tasten kleiner.
+
+**Nachprüfung (10 Nachbefunde, alle behoben)**
+- Sicherung: Ein gelöschter Lernstand des Kindes bleibt auch in einer frischen Datenbank gelöscht. Der leere Merker `kidsCards: {}` kommt auch aus der Datei; trägt die Datei `kidsMoved: true`, bekommen Lektionen für Kinder ohne Kinder-Stand den Merker. Eine Datei mit gemeinsamem Lernstand (`kidsOwn: false`) legt keine Kopie an.
+- Felder der Sperre werden mit `store.patchSettingsSure` gespeichert: Das Versprechen wartet auf das wirkliche Ende des Schreibens (die Reihe wird wie sonst nach 5 s frei). Ein langsames Schreiben zählt so keinen Versuch ohne Prüfung, und eine «nicht gespeicherte» PIN gilt nicht später doch. Solange es dauert, steht «Wird geprüft …» bzw. «Wird gespeichert …» da, der Knopf ist als beschäftigt markiert, «Zurück zu Pico» geht weiter.
+- Scheitert das Zurücksetzen des Zählers nach der richtigen PIN, wird es einmal wiederholt und sonst bei einer späteren Eingabe des entsperrten Fensters nachgeholt.
+- Seite «Die Einstellungen konnten nicht geladen werden.»: eigener Text, wenn die Datenbank ganz fehlt; der Merker trägt die Sprache (`de`/`en`), die Seite steht damit auch englisch da.
+- Escape in «PIN ändern» und «Neue PIN setzen» wirkt wie «Abbrechen». «Zurück zu Pico» geht den eigenen Verlaufseintrag zurück (kein «Zurück» ohne Wirkung mehr).
+- Kennt der Browser die verdeckte Anzeige nicht (`-webkit-text-security`), ist das PIN-Feld ein Passwortfeld mit `autocomplete="new-password"`.
+- Tests: Merker beim Speichern, Wächter in `zoom()` allein, «Kopfzeile gesperrt vor dem Laden der Lektionen» als Verhalten.
+
+**Bewusst offen (Entscheid Guy):** Mit «Pico darf auch die übrigen Lektionen verwenden» wird bei der einmaligen Übernahme nichts kopiert; Umschalten «Eigener/Gemeinsamer Lernstand» führt nichts zusammen; «Zur App für Erwachsene» bleibt bis zur nächsten Wahl von «Kinder» bestehen.
+
+## Eltern-Sperre und getrennter Lernstand «Kind» (9.12.2026, PR 233)
+
+- Am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796806200-1dc8, 8 Dateien, Task-Text unverändert).
+
+Auftrag Guy nach dem Mockup: 4-stellige PIN; PIN vergessen = angezeigten Satz nach 30 Sekunden fehlerfrei abtippen; keine Sperre für 12–18; ein Lernstand «Kind».
+
+- **Eltern-Sperre:** Einstellungen → Lernen → «Weitere Modi» → «Kinder-Modus mit PIN sperren» (Standard aus, nur 6–8 und 9–12). Gesperrt zeigt die Kopfzeile nur Logo, «Pico» und «Für Eltern»; jede Adresse führt zu Pico, Lektionen für Kinder öffnen sich ohne Wege hinaus und ohne Aufrufe der KI. Durchgesetzt in `route()`, `openLesson()` und einem Klick- und Tastenfilter, nicht nur im CSS.
+- **PIN-Abfrage** in der Seite (vier Punkte, Ziffern als Knöpfe und über die Tastatur). Nach 5 falschen Versuchen 1 Minute Pause, jede weitere Serie verdoppelt; übersteht das Neuladen.
+- **PIN vergessen:** 30 Sekunden warten, Satz abtippen (Einfügen gesperrt), neue PIN. Der Lernstand bleibt.
+- **«Für Eltern»** entsperrt: Lernstand je Thema, «Kinder-Lektion erstellen», «Zur App für Erwachsene», «PIN ändern», «Einstellungen», «Lernstand des Kindes löschen», «Zurück zu Pico». Nach 5 Minuten ohne Eingabe wieder gesperrt.
+- **Lernstand «Kind»:** Einstellung «Eigener Lernstand (empfohlen)» (Standard) oder «Gemeinsam mit meinen Karteikarten». Picos Antworten schreiben in `kidsCards` im Fortschritt der Lektion; die Karteikarten der Erwachsenen lesen ihn nie. Bestehende Kartenstände der Lektionen für Kinder werden einmal kopiert.
+- **Sicherung:** Salz, Prüfwert und Zähler stehen in keiner Sicherung und kommen aus keiner; der Lernstand «Kind» geht mit.
+- **Ehrliche Grenze** statt «kein abgeschlossener Bereich», sobald die Sperre gilt: «Die Sperre gilt nur in dieser App …».
+- Neu: `src/kids-lock.js`, `src/kids-lock-view.js`, `tests/eltern-sperre.test.js`, `tests/smoke/sperre_messen.cjs`. `src/app.js` bleibt bei 446 Zeilen. Einzelheiten und Grenzen: `docs/Kinder-Modus.md`, `docs/Sicherheit.md`.
+- Im Browser gemessen (5 Designs × 390 und 1280 px, sechs Zustände): kein Überlauf, Kontrast mindestens 4.95:1, Ziele mindestens 44 px, keine Übergänge, Konsole sauber.
 
 
 ## Kinder-Modus «Pico» (8.12.2026, Prototyp, Branch `claude/kinder-modus-pico`)
@@ -1155,3 +1210,4 @@ Unabhängige Prüfung von Quellen, Kinderschutz und Code; alle Befunde mit Test 
 **Bewusst offen (Entscheid Guy steht aus):** Eltern-Sperre (PIN oder Rechenaufgabe), getrennter Lernstand für Kind und Erwachsene, `demo/firma/index.html` nur deutsch und ohne Reiter «Unterlagen».
 
 **Doku und Bilder:** README mit zwei neuen Abschnitten und acht Bildern in `docs/bilder/` (Skript `tests/smoke/modi_bilder.cjs`, erfundene Beispieldaten).
+- PR 230 am 8.12.2026 zusammengeführt und zusammen mit PR 231 veröffentlicht (Version 1796774069-bfff, 22 Dateien, Task-Text unverändert).
