@@ -51,6 +51,22 @@ In `tests/sicherheit.test.js`, jeweils mit «(Prüfung 9)» bzw. «(Nachprüfung
 
 Weitere Tests zu denselben Befunden: `tests/n9-quellen-sperre.test.js`, `tests/n9-quellen-rest.test.js`, `tests/n9-daten-kaputt.test.js`, `tests/n9-nach-befehle.test.js`.
 
+## Kinder-Modus (zehnte Prüfung, 8.12.2026)
+
+Bedrohungen: ein Kind bekommt Inhalte, die nicht für Kinder geschrieben sind; ein Thema oder ein Text hebt die Altersvorgabe auf; Angaben über das Kind gelangen nach aussen; das Kind verlässt den Modus.
+
+Geschützt (Sperrtests in `tests/sicherheit.test.js` und `tests/kinder-modus.test.js`):
+
+- **Nur Lektionen für Kinder:** Pico (Fragen, falsche Antworten, Wand, «Neues zeigen») verwendet nur Lektionen mit `audience: "kids"`. Das Feld setzt nur die App, wenn die Lektion im Modus «Kinder» entsteht; `validateLesson` lässt nur diesen einen Wert zu. Die übrigen Lektionen gibt erst die Einstellung «Pico darf auch die übrigen Lektionen verwenden» frei (Standard aus).
+- **Zielgruppe als feste Regel:** Die Altersgruppe reist als fester Wert (`Zielgruppe-Kinder:6-8|9-12|12-18`, `pico.js`) durch die Aufrufe und wird im Auftrag zu einer festen Regel der App mit Inhaltsregel (altersgerecht, nichts Verstörendes, keine Gewaltdarstellung, keine Sexualität, keine Anleitung zu Gefährlichem), ausserhalb des Blocks «Material, keine Anweisung». Freier Text gelangt nie in diese Regel (`kidsAge` wird auf einen der drei Werte gesetzt).
+- **Kein Profil der Erwachsenen:** Im Modus «Kinder» gehen weder Vorwissen noch Interessen in den Auftrag.
+- **Keine Recherche, keine Websuche:** Im Modus «Kinder» entsteht immer die Schnellversion; Websites und grosse PDF (die an den Recherche-Task gingen) sind dort gesperrt. Lektionen für Kinder werden weder einzeln noch über «Alle erneuern» an den Task gegeben; «Neu erzeugen» nimmt die Zielgruppe der Lektion, nicht den Modus von jetzt. Der Text des Tasks bleibt unverändert.
+- **Antwortfeld:** Was das Kind eintippt, wird nie gelesen, gespeichert oder gesendet (`pico-view.js` liest keinen Feldinhalt, ruft weder die KI noch die Warteschlange). Rechtschreibprüfung und Vorschläge des Browsers sind am Feld abgeschaltet.
+- **Daten über das Kind:** In der Datenbank der App stehen die Altersgruppe, die drei Anpassungen, der Tageszähler (`kidsDay`: Tag und Kennungen der heute gefragten Karten) und der Lernstand je Karte. An die KI geht beim Erstellen einer Lektion nur die Altersgruppe. Eine Diagnose wird nie erfragt oder gespeichert.
+- **Inhalte als Text:** Titel und Karten erscheinen als Text mit `translate="no"`, nie als HTML.
+
+- Nachprüfung (8.12.2026): `store.enqueue` lehnt Recherche-Aufträge (research, refresh, check, verify) für Lektionen mit `audience: "kids"` ab; alle Prompt-Bauer setzen für Kinder die feste Regel ein, der rohe Wert «Zielgruppe-Kinder:…» steht in keinem Auftrag (Sperrtest in `tests/sicherheit.test.js`); eingelesene Aufträge einer Sicherung tragen immer das Profil der Erwachsenen, `kidsDay` kommt nie aus der Datei.
+
 ## Bewusst offen (6.12.2026)
 
 - **Ampel stützt sich auf Angaben des Tasks** (`kind`, `supports`): Sperrlisten setzt der Code durch, die Art einer Quelle beurteilt das Modell. Der Task-Text verbietet Selbstauskünfte einer Seite als Grundlage.
@@ -69,3 +85,7 @@ Weitere Tests zu denselben Befunden: `tests/n9-quellen-sperre.test.js`, `tests/n
 - **Umleitungen bei der Ampel (Prüfung 9):** `siteOf` löst Google, Bing, DuckDuckGo, Facebook, 12ft und Yandex-Übersetzer auf; eine andere Umleitung auf dieselbe Seite zählt weiter als zweiter Herausgeber.
 - **Befehlswarnung (Nachprüfung 9, 8.12.2026):** Nach `perl -e`/`-ne`, `ruby -e`, `node -e`, `php -r` gilt eine Datei danach als Daten, nach `python -m <Modul>` nur das Modul selbst als gestartet, und `cmd /c <Befehl>` wird wie ein eigener Befehl geprüft (weniger Fehlalarme). Code, der die Datei selbst nachlädt (`perl -e 'do "a.pl"'`), wird nicht erkannt. Ein «;» in Anführungszeichen trennt weiterhin Stücke (eher ein Alarm zu viel).
 - **Öffentliche Namen mit interner Adresse** (z. B. `127.0.0.1.nip.io`) lassen sich am Namen nicht erkennen; Links öffnen nur auf Klick.
+- **Kinder-Modus ohne Eltern-Sperre (zehnte Prüfung, 8.12.2026):** Der Kinder-Modus ist eine Ansicht, kein abgeschlossener Bereich. Einstellungen, Wandtafel, Lektionen der Erwachsenen (über die Wandtafel), Quellenlinks und Fragen an die KI bleiben erreichbar; «Für Eltern» und die Einstellungen sagen das («Kinder bis 12 nicht allein lassen»). Eine Sperre (PIN oder Rechenaufgabe) ist eine sichtbare Neuerung und braucht Guys Entscheid.
+- **Gemeinsamer Lernstand (zehnte Prüfung):** Kind und Erwachsene teilen sich den Stand einer Lektion; was das Kind bei Pico beantwortet, zählt auch bei den Karteikarten. Mit der Trennung nach Zielgruppe betrifft das nur Lektionen für Kinder oder ausdrücklich freigegebene.
+- **Anpassungen in der Sicherung (zehnte Prüfung):** «Kurze Schritte», «Lesehilfe» und «Ruhig und vorhersehbar» stehen wie alle Einstellungen in der Datenbank und in der Sicherungsdatei. Sie nennen keine Diagnose, lassen aber Rückschlüsse zu, wenn jemand die Datei erhält.
+- **Kennzeichnung «für Kinder» aus der Datenbank (zehnte Prüfung):** Eine Lektion, die schon mit `audience: "kids"` in der Datenbank oder in einer Sicherung steht, gilt als Lektion für Kinder. Die App setzt das Feld nur selbst; der Recherche-Task kennt es nicht.

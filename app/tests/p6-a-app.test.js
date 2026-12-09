@@ -67,7 +67,7 @@ test("A3 Anders erklären: nach Verlassen und Zurückkehren startet kein zweiter
 
 test("A5 Cmd+K: «Wandtafel» wird nicht angeboten, wenn man schon auf der Wandtafel ist (Start ohne #)", async () => {
   const app = await boot(); await waitFor(() => app.$("svg.map"));
-  assert.equal(app.win.location.hash, "");
+  assert.ok(["", "#karte"].includes(app.win.location.hash), "ohne Adresse gestartet; seit der zehnten Prüfung trägt der Start die gezeigte Ansicht ein, wo ein Verlauf möglich ist");
   const acts = findActions(app.doc, "Wandtafel").map((a) => a.title);
   assert.ok(!acts.includes("Wandtafel"), "Aktion «Wandtafel» steht in der Liste und tut nichts (Hash leer = Wandtafel)");
 });

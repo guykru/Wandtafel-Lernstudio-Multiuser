@@ -22,7 +22,7 @@ export function renewPlan(lessons, { pending = () => null, building = () => fals
   const skippedBranches = list.filter((l) => !hasImages(l) && hasBranches(l));
   const free = list.filter((l) => !hasImages(l) && !hasBranches(l));
   return {
-    queued: free.filter((l) => ["claude", "research"].includes(kind(l)) && !pending(l.id)),
+    queued: free.filter((l) => ["claude", "research"].includes(kind(l)) && !pending(l.id) && l.audience !== "kids"), // Lektionen für Kinder gehen nie an die Recherche (keine Websuche, zehnte Prüfung)
     now: free.filter((l) => kind(l) === "claude" && !isResearched(l) && l.status !== "researched" && !pending(l.id)), // eine herabgestufte Recherche wird nicht «sofort» aus KI-Wissen ersetzt
     skippedImages, skippedBranches,
     skippedOwn: free.filter((l) => ["document", "website"].includes(kind(l))),
@@ -132,7 +132,7 @@ export function renewBox(ctx) {
     ask.replaceChildren(h("div", { class: "note" }, p, h("div", { class: "controls" }, yes, h("button", { type: "button", "data-act": "renew-cancel", text: "Abbrechen", onclick: () => { ask.replaceChildren(); back.focus?.(); } }))));
     yes.focus?.();
   };
-  const base = (l) => ({ profile: profile(), length: lessonLength(), language: languageOf(l), mode: clearMode() ? "clear" : "normal" });
+  const base = (l) => ({ profile: profile(l), length: lessonLength(), language: languageOf(l), mode: clearMode() ? "clear" : "normal" });
   // Eine Serie von Aufträgen: Einstellungen und Warteschlange werden nicht je Auftrag neu gelesen (neunte Prüfung, B9).
   const queued = () => { const batch = store.queueBatch?.() ?? { enqueue: (item) => store.enqueue(item), done: async () => {} };
     return { done: batch.done, enqueue: async (item) => { const id = await batch.enqueue(item); state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }]; return id; } }; };
@@ -189,7 +189,7 @@ export function renewBox(ctx) {
       r = await renewNow(list, { cancelled: () => mine.stop, skip: (id) => !!pendingFor(id) || !!state.busy?.get(id) || (state.current?.id === id && !!state.current.busy),
         say: (t) => { mine.progress = t; mine.onChange?.(); },
         fresh: async (id) => (allLessons().some((l) => l.id === id) ? await store.getLesson(id) : null),
-        generate: (old) => generateQuick(sample, { topic: old.topic || old.title, title: old.title, profile: profile(), today: today(), length: lessonLength(), language: languageOf(old), clear: clearMode(),
+        generate: (old) => generateQuick(sample, { topic: old.topic || old.title, title: old.title, profile: profile(old) /* Zielgruppe der Lektion, nicht der Modus von jetzt */, today: today(), length: lessonLength(), language: languageOf(old), clear: clearMode(),
           onProgress: (x) => { mine.progress = `${mine.progress.split(" … ")[0]} … ${progressNote(x)}`; mine.onChange?.(); } }),
         save: async (l) => {
           // Scheitert das Speichern, gilt wieder die bisherige Kennung (wie lesson-regen.js): sonst hielte der nächste Abgleich die alte Fassung für neu und löschte den Fortschritt (Prüfung 5)

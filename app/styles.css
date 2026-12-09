@@ -375,6 +375,36 @@ svg.map .node.dim rect.bar { opacity: 0.4; }
 .demo .slider { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0; }
 .demo .slider input[type="range"] { flex: 1; min-width: 160px; padding: 0; border: 0; background: none; accent-color: var(--accent); }
 .demo .slider .slider-value { min-width: 5em; text-align: right; font-variant-numeric: tabular-nums; }
+/* Ansicht «Firma» (Vorführung, src/company-view.js) */
+.firma-kpis, .firma-two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 12px 0; }
+.firma-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; font: inherit; text-align: left; min-width: 0; } .firma-card h3 { margin-top: 0; }
+.firma-matrix { table-layout: fixed; } .firma-matrix th:first-child { width: 22%; } .firma-matrix th { hyphens: auto; overflow-wrap: anywhere; }
+.firma-kpi { font-family: var(--hand-font); font-size: 2rem; color: var(--accent); line-height: 1.1; }
+.firma-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.firma-tabs button, .firma-opt, .firma-next, .firma #firma-go, .firma #firma-save { min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--chalk); font: inherit; cursor: pointer; }
+.firma-tabs button[aria-pressed="true"], .firma-next, .firma #firma-go, .firma #firma-save { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.firma .firma-tabs button[aria-pressed="true"]:hover, .firma .firma-next:hover, .firma #firma-go:hover, .firma #firma-save:hover { background: color-mix(in srgb, var(--accent) 86%, var(--chalk)); color: var(--accent-ink); border-color: var(--accent); }
+.firma-opt { display: block; width: 100%; text-align: left; border-radius: 10px; margin: 8px 0; }
+.firma-opt.ok { border-color: #7fd69a; background: rgba(120, 200, 130, 0.18); } .firma-opt.no { border-color: var(--warn); background: rgba(240, 140, 130, 0.15); }
+.firma-scroll { overflow-x: auto; } .firma-matrix, .firma-log { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 0.95rem; }
+.firma-matrix th, .firma-log th { font-weight: 500; color: var(--chalk-dim); text-align: left; font-size: 0.85rem; } .firma-matrix thead th { text-align: center; }
+.firma-cell { text-align: center; border-radius: 8px; padding: 10px 4px; font-weight: 600; color: #10140f; }
+.firma-hoch { background: #7fd69a; } .firma-mittel { background: #f2c14e; } .firma-tief { background: #ff9a90; }
+.firma-leer { border: 1px dashed var(--line); color: var(--chalk-dim); font-weight: 400; }
+.firma-alert { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 14px 0; }
+.firma-bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 8px 0 14px; opacity: 0.9; } .firma-bar > div { height: 100%; background: var(--accent); }
+.firma-tl { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .firma-tl span { border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; font-size: 0.85rem; }
+.firma-ev { padding-left: 1.1em; } .firma-ev li { margin: 8px 0; } .firma-ev small { display: block; }
+#set-company-row { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.firma-flow { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 10px 0 14px; counter-reset: fl; } .firma-flow li { counter-increment: fl; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; flex: 1 1 180px; font-size: 0.9rem; } .firma-flow li::before { content: counter(fl) ". "; color: var(--accent); font-weight: 700; }
+.firma-step { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 99px; padding: 0 10px; font-size: 0.75rem; margin-bottom: 6px; }
+.firma-docs { min-width: 620px; } .firma-docs th[scope="row"] { color: var(--chalk); font-size: 0.95rem; } .firma-docs th small { display: block; } .firma-docs td { font-size: 0.9rem; vertical-align: middle; }
+.firma-state { border: 1px dashed var(--line); border-radius: 99px; padding: 2px 10px; font-size: 0.8rem; white-space: nowrap; } .firma-state.ok { border: 1px solid #7fd69a; }
+.firma-docs .firma-next { min-height: 44px; padding: 4px 14px; }
+.firma-mark { font-weight: 700; } .firma .firma-opt[aria-disabled="true"] { cursor: default; opacity: 1; color: var(--chalk); } .firma-actions [role="status"] { margin: 8px 0 0; }
+@media (max-width: 700px) { .firma-docs { min-width: 0; } .firma-docs thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .firma-docs tr { display: block; border-top: 1px solid var(--line); padding: 10px 0; } .firma-docs th[scope="row"], .firma-docs td { display: inline-block; padding: 2px 8px 2px 0; } .firma-docs th[scope="row"] { display: block; } }
+.firma-actions { margin: 14px 0; }
+@media (max-width: 560px) { .firma-matrix { font-size: 0.72rem; border-spacing: 2px; } .firma-matrix th { font-size: 0.66rem; } .firma-cell { padding: 8px 0; } .firma-card { padding: 12px; } }
 .purpose { display: inline-flex; margin-left: 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .purpose button { border: 0; border-radius: 0; padding: 4px 10px; background: none; font-size: 0.85rem; }
 .purpose button[aria-pressed="true"] { background: var(--accent-soft, transparent); color: var(--accent); font-weight: 600; }
@@ -1745,7 +1775,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .topbar h1, :root[data-theme] .topbar h1.hand { font-size: 24px; white-space: nowrap; }
   .topbar .name-first { display: none; }
   .topbar .purpose { margin-left: 0; flex: none; }
-  .topbar .purpose button { padding: 4px 8px; font-size: 0.8rem; min-width: 0; }
+  .topbar .purpose button { padding: 4px 8px; font-size: 0.8rem; min-width: 44px; } /* 44 px: auch «Kids» (englisch) ist als Touch-Ziel breit genug (zehnte Prüfung) */
   .topbar-menu { display: inline-flex; position: relative; flex: none; }
   .topbar-more { display: inline-flex; align-items: center; justify-content: center; width: 40px; min-width: 40px; height: 40px; min-height: 40px; border: 0; border-radius: 10px; --icon: var(--tb-dots); }
   .topbar-more::before { content: ""; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
@@ -2025,3 +2055,74 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 }
 /* Nachprüfung, Einstellungen bei 320 px: ein Umschalter, der nicht in die Zeile passt (z. B. Tempo mit «Schnell»), bricht um statt über den Rahmen zu ragen */
 @media (width <= 359px) { #settings-form .set-row > .seg { flex-wrap: wrap; } }
+/* Kinder-Modus «Pico» (8.12.2026): grosse Knöpfe, grosse Schrift, Farben aus dem Design. Keine Bewegung (gilt so auch für «Ruhige Darstellung»). */
+.pico-page { display: grid; gap: 14px; }
+.pico .pico-stage { display: flex; gap: 18px; align-items: center; margin: 10px 0 6px; }
+.pico-figure-box { flex: 0 0 auto; width: 132px; }
+.pico-figure { width: 132px; height: 132px; display: block; }
+.pico-figure .pico-body { fill: var(--accent); }
+.pico-figure .pico-foot { fill: var(--accent); opacity: .75; }
+.pico-figure .pico-eye { fill: var(--board); }
+.pico-figure .pico-pupil { fill: var(--chalk); }
+.pico-figure .pico-cheek { fill: var(--warn); opacity: .45; }
+.pico-figure .pico-line { fill: none; stroke: var(--accent-ink); stroke-width: 4; stroke-linecap: round; }
+.pico-figure .pico-dot { fill: var(--accent); }
+.pico-figure > line.pico-line { stroke: var(--accent); }
+.pico-talk { flex: 1 1 auto; min-width: 0; display: grid; gap: 8px; justify-items: start; }
+.pico-bubble { position: relative; margin: 0; background: var(--box-fill, var(--board-dark)); border: 2px solid var(--line); border-radius: 18px; padding: 12px 16px; font-size: 20px; line-height: 1.4; }
+:root:not([data-theme]) .pico-bubble, :root[data-theme="chalk"] .pico-bubble { background: var(--board-dark); }
+.pico-bubble::before { content: ""; position: absolute; left: -11px; top: 26px; border: 10px solid transparent; border-right-color: var(--line); border-left: 0; }
+.pico-question { margin: 6px 0 0; font-size: 24px; font-weight: 700; }
+.pico[data-age="6-8"] .pico-question { font-size: 28px; }
+.pico-memory { margin: 6px 0; font-size: 15px; color: var(--chalk-dim); }
+.pico-memory [data-memory="shaky"] { color: var(--accent); }
+.pico-memory [data-memory="strong"] { color: var(--chalk); }
+.pico-dots { display: flex; gap: 8px; margin-top: 6px; }
+.pico-dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); }
+.pico-dots i.done { background: var(--chalk-dim); border-color: var(--chalk-dim); }
+.pico-dots i.now { border-color: var(--accent); background: var(--accent-soft, transparent); }
+.pico-answer { display: grid; gap: 10px; margin-top: 8px; }
+.pico-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 0; }
+.pico-btn { min-height: 52px; padding: 10px 22px; font-size: 19px; border-radius: 14px; border-width: 2px; }
+.pico-btn.primary { background: var(--accent); color: var(--accent-ink); }
+.pico-choices { display: grid; gap: 10px; max-width: 820px; }
+.pico-choice-row { display: flex; gap: 8px; align-items: stretch; }
+.pico-choice { flex: 1 1 auto; min-height: 64px; text-align: left; font-size: 22px; padding: 12px 18px; border-radius: 16px; border-width: 2px; }
+.pico-choice.yes { border-color: var(--accent); background: var(--accent-soft, transparent); }
+/* Falsch gewählt: durchgestrichen und gestrichelt, aber voll lesbar (zehnte Prüfung: mit Deckkraft lag der Kontrast unter 4.5:1) */
+.pico-choice.nope, .pico-choice.nope[aria-disabled="true"] { opacity: 1; text-decoration: line-through; border-style: dashed; cursor: default; }
+.pico-choice.yes[aria-disabled="true"], .pico-choices[data-done] .pico-choice[aria-disabled="true"]:not(.nope) { opacity: 1; cursor: default; }
+.pico .mirror-sum ul { margin: 4px 0; padding-left: 20px; } .pico .mirror-sum p { margin: 4px 0; }
+.pico-read { font-size: 15px; }
+.pico-read.small { flex: 0 0 auto; }
+.pico-solution { margin: 0; font-size: 20px; padding: 10px 14px; border-left: 4px solid var(--accent); }
+.pico-q2 { margin: 0; font-size: 19px; }
+.pico textarea { font-size: 18px; max-width: 640px; }
+.pico-done { margin: 0; font-size: 22px; font-weight: 700; color: var(--accent); }
+.pico-right, .pico-guess { font-weight: 700; }
+.pico-tiles { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.pico-tile { display: grid; gap: 2px; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--box-fill, transparent); }
+.pico-stars { font-size: 26px; color: var(--accent); line-height: 1; }
+.pico-tile-title { font-weight: 600; font-size: 17px; }
+.pico-teach { list-style: none; padding: 0; margin: 8px 0 14px; display: flex; flex-wrap: wrap; gap: 10px; }
+.pico-wall h3 { margin: 4px 0; }
+.pico-parents-list { margin: 6px 0; padding-left: 20px; }
+.purpose button[hidden] { display: none; }
+@media screen and (max-width: 600px) { /* «screen»: die Prüfungen lesen den letzten Block «@media (max-width: 600px)» */
+  .pico .pico-stage { flex-direction: column; align-items: stretch; }
+  .pico-figure-box { width: 96px; align-self: center; } .pico-figure { width: 96px; height: 96px; }
+  .pico-bubble::before { display: none; }
+  .pico-question { font-size: 21px; } .pico[data-age="6-8"] .pico-question { font-size: 24px; }
+  .pico-choice { font-size: 19px; }
+}
+/* Lesehilfe im Kinder-Modus: mehr Abstand zwischen Buchstaben, Wörtern und Zeilen (Zorzi et al. 2012), keine Spezialschrift */
+/* Lesehilfe: moderat mehr Abstand; bewusst unter den Werten von Zorzi et al. 2012 (rund 0.18em), damit Zeilen auf dem Handy nicht zerfallen (docs/Kinder-Modus.md) */
+.pico.read-help { letter-spacing: 0.1em; word-spacing: 0.25em; }
+.pico.read-help .pico-bubble, .pico.read-help .pico-choice, .pico.read-help .pico-solution { line-height: 1.8; }
+.pico.mirror .pico-bubble::before { display: none; }
+/* Mehr als zwei Modi in der Kopfzeile (Kinder, später Firma): «Wandtafel» im Namen entfällt wie auf dem Handy, damit die Zeile nicht umbricht */
+.topbar:has(.purpose button:nth-child(3):not([hidden])) .name-first { display: none; }
+.topbar:has(.purpose button:nth-child(4):not([hidden])) .name-first { display: none; } /* auch wenn nur «Firma» aktiviert ist (zehnte Prüfung) */
+/* Drei oder vier Modi auf dem Handy, vier Modi bis 1100 px: der Name bleibt für Vorleseprogramme, sichtbar bleibt das Logo; sonst wird die Seite breiter als das Fenster bzw. die Zeile bricht um (im Browser gemessen bei 360, 390, 414, 768, 1024 px in allen Designs) */
+@media screen and (width <= 600px) { .topbar:has(.purpose button:nth-child(n+3):not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .topbar:has(.purpose button:nth-child(n+3):not([hidden])) .topbar-menu { margin-left: auto; } }
+@media screen and (600px < width <= 1100px) { .topbar:has(.purpose button:nth-child(3):not([hidden])):has(.purpose button:nth-child(4):not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .topbar:has(.purpose button:nth-child(3):not([hidden])):has(.purpose button:nth-child(4):not([hidden])) > a:first-of-type { margin-left: auto; } }

@@ -1,6 +1,7 @@
 // Neue Lektion aus der Eingabe der Wandtafel: Thema, Bilder, Website, Text oder PDF. Entscheidet zwischen sofort erzeugen und Warteschlange.
 // parts(): die Teile der gerade gezeigten Wandtafel (oder null).
 import { normalizeTitle, imageAssetIds } from "./schema.js";
+import { kidsMode } from "./pico.js";
 import { generateQuick, generateFromImages, progressNote } from "./generate.js";
 import { deleteImages } from "./images.js";
 import { classifyInput, extractPdfText, tooLong } from "./sources.js";
@@ -75,7 +76,9 @@ export function createMapCreate(ctx, { parts, refreshMap, refreshQueue }) {
       if (tooLong(body)) throw { code: "too_long", message: "Der Text ist zu gross (mehr als rund 120 Seiten). Teile ihn auf und lies die Teile einzeln ein." };
       const title = p.topic.value.trim() || (file ? file.name.replace(/\.pdf$/i, "") : "") || (body ? body.trim().split(/\n/)[0].slice(0, 60) : "");
       // Einstellung «Neue Lektion zu einem Thema: Gründlich» (6.12.2026): ein reines Thema geht gleich als Recherche an den Task. Ohne Task entsteht die Schnellversion.
-      const thorough = route.route === "quick" && !body && state.settings.newLessons === "thorough";
+      const kids = kidsMode(state.settings); // Kinder: immer die Schnellversion, nie Recherche oder Websuche (zehnte Prüfung)
+      if (kids && route.route === "queue") throw { code: "bad_url", message: "Im Modus «Kinder» entsteht eine Lektion aus einem Thema oder aus eigenem Text. Websites und grosse PDF gehen nur in den anderen Modi." };
+      const thorough = !kids && route.route === "quick" && !body && state.settings.newLessons === "thorough";
       // Task eingetragen, aber hier nicht startbar (kein Connector oder ID auf diesem Gerät unbestätigt) und «Nur von Hand»: den Auftrag holte niemand ab.
       // Dann entsteht wie ohne Task die Schnellversion. Bei «Automatisch» bleibt der Auftrag für den nächsten geplanten Lauf.
       const noStart = thorough && !!queueTaskId() && (!mcp || taskTrusted?.() === false) && state.settings.taskAuto !== true;
