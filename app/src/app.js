@@ -22,7 +22,7 @@ import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
 import { introBox } from "./intro.js"; import { topbarMenu, markDue } from "./topbar.js";
 import { createLive } from "./live-create.js";
-import { lessonAction } from "./keys.js"; import { createUsage, meter } from "./usage.js";
+import { lessonAction } from "./keys.js"; import { purposeOf, isModeView, modeView, shownModes, EXTRA_MODES } from "./modes.js"; import { createUsage, meter } from "./usage.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Wandtafel", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
@@ -180,7 +180,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   applyCalm(calmOn());
   themeSel.addEventListener("change", () => { keepSetting({ theme: applyTheme(themeSel.value) }); });
   // Vorwissen und Interessen gehen zusammen als Profil in die Erzeugung.
-  const profile = () => profileOf(state.settings);
+  const profile = (l) => profileOf(state.settings, l);
   // Merkliste
   let later = [];
   const keepLater = async (items) => { later = items; if (store.ready) await store.saveLater(items); };
@@ -190,7 +190,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Heutiges Datum in der Zeit des Geräts (nicht UTC: sonst gilt kurz nach Mitternacht noch der Vortag)
   const today = () => { const d = now(), two = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
   const lessonLength = () => cleanLength(state.settings.lessonLength ?? "auto");
-  const where = () => win.location.hash || "#karte"; // aktuelle Ansicht
+  const where = () => win.location.hash || (modeView(state.settings) ? "#" + modeView(state.settings) : "#karte"); // aktuelle Ansicht; im Kinder-Modus beginnt die App bei Pico
   const clearMode = () => state.settings.mode !== "normal"; // «Klar strukturiert» oder «Standard»
   const contentLanguage = () => cleanLanguage(state.settings.language);
   // Zweck: «Entdecken» (frei, ohne Bewertung) oder «Lernen» (Wiederholen nach Abstand, Lernbegleiter)
@@ -200,8 +200,11 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const aid = (name) => learnMode() && state.settings[name] !== false;
   // Modus-Schalter in der Kopfzeile: in jeder Ansicht da, wirkt sofort.
   const purposeBtn = (id, label) => h("button", { type: "button", "data-purpose": id, "aria-pressed": "false", text: label, onclick: () => {
-    if ((state.settings.purpose === "learn" ? "learn" : "explore") === id) return;
-    keepSetting({ purpose: id, tutor: null }); applyPurpose();
+    const go = (hash) => { if (win.location.hash === hash) route(); else win.location.hash = hash; }; // gleiche Adresse löst kein hashchange aus (zehnte Prüfung)
+    if (purposeOf(state.settings) === id) { const v = modeView(state.settings); if (v && !view.querySelector("#firma, .pico-page")) go("#" + v); return; }
+    const fromView = modeView(state.settings), before = where(); keepSetting({ purpose: id, tutor: null }); applyPurpose(); // «before»: ohne Adresse hängt where() vom Modus ab
+    if (modeView(state.settings)) { go("#" + modeView(state.settings)); return; } // Kinder, Firma: zur Ansicht des Modus (modes.js)
+    if (fromView && before === "#" + fromView) { go("#karte"); return; } // aus der Ansicht eines Modus zurück zur Wandtafel
     const here = where().slice(1);
     if (mapView?.active()) mapView.refresh();
     else if (here === "karten") {
@@ -216,8 +219,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (here === "profil") { const r = doc.getElementById(id === "learn" ? "purpose-learn" : "purpose-explore"); if (r) r.checked = true; }
     else if (here === "lektion") state.current?.applyMode?.();
   } });
-  const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"));
-  const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) b.setAttribute("aria-pressed", (b.getAttribute("data-purpose") === "learn") === learnMode() ? "true" : "false"); if (!learnMode()) markDue(nav.querySelector('a[href="#karten"]'), 0); }; // «Entdecken»: keine Zahl fälliger Karten am Reiter (neunte Prüfung, E3)
+  const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"), ...EXTRA_MODES.map(([id, label]) => purposeBtn(id, label)));
+  const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) { const p = b.getAttribute("data-purpose"); b.setAttribute("aria-pressed", p === purposeOf(state.settings) ? "true" : "false"); b.hidden = !["explore", "learn"].includes(p) && !shownModes(state.settings).some(([m]) => m === p); } doc.documentElement.classList.toggle("kids-mode", purposeOf(state.settings) === "kids"); /* zusätzliche Modi nur, wenn in den Einstellungen aktiviert */ if (!learnMode()) markDue(nav.querySelector('a[href="#karten"]'), 0); }; // «Entdecken»: keine Zahl fälliger Karten am Reiter (neunte Prüfung, E3)
   nav.appendChild(purposeBox); applyPurpose();
   const languageOf = (lesson) => cleanLanguage(lesson?.language ?? lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
@@ -379,11 +382,15 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   const mapCtx = { translator, voice, languageOf, speechRate, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, taskTrusted, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
+  async function showFirma() { const my = ++settingsOpen; mapView.clear(); const { showCompany } = await import("./company-view.js"); if (my === settingsOpen && where() === "#firma") showCompany({ h, view, stopCurrent, downloads, lang: () => state.settings.uiLanguage }); } // Firmen-Modus (Vorführung)
+  const picoCtx = { allLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win, again: () => showPico() };
+  async function showPico() { const my = ++settingsOpen; mapView.clear(); const { showPico: show } = await import("./pico-view.js"); if (my === settingsOpen && where() === "#kinder") show(picoCtx); } // Kinder-Modus «Pico» (pico-view.js), lädt erst beim ersten Öffnen
 
   // ---------- Routing ----------
   function route() {
-    const name = where().slice(1);
-    const id = Object.hasOwn(VIEWS, name) ? name : "karte"; // nicht #constructor, #toString … (Prüfung 5.12. Abend)
+    const name = where().slice(1), adopt = EXTRA_MODES.find(([m, , flag, v]) => v === name && state.settings[flag] === true && purposeOf(state.settings) !== m);
+    if (adopt) { keepSetting({ purpose: adopt[0], tutor: null }); applyPurpose(); } // Zurück-Taste, Direktaufruf: die Adresse eines aktivierten Modus wählt ihn, Kopfzeile und Ansicht stimmen überein
+    const id = isModeView(name, state.settings) ? name : Object.hasOwn(VIEWS, name) ? name : "karte"; // nicht #constructor, #toString … (Prüfung 5.12. Abend)
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } doc.getElementById("voice-band")?.remove(); // der Stimmen-Hinweis gehört zur verlassenen Ansicht (Prüfung 16)
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); doc.getElementById("print-root")?.remove(); } // die Druckkopie des Spickzettels gehört zur Lektion
     if (id !== "lektion" && state.current?.swapOnLeave) state.current = state.current.swapOnLeave(); // eine wartende Übersetzung gilt ausserhalb der Lektion sofort
@@ -392,6 +399,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     if (id === "karte") mapView.show();
     else if (id === "lektion") showLesson();
     else if (id === "karten") showCards();
+    else if (id === "kinder") showPico();
+    else if (id === "firma") showFirma();
     else showSettings();
     if (routed) view.focus({ preventScroll: true }); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht, ohne dass die Seite springt
     routed = true;
@@ -417,6 +426,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
       state.current = { id: lastId, lesson, play: false, player: null, lastVisit: progress?.lastVisit ?? "", seen: new Set((progress?.seen ?? []).filter((i) => i < lesson.steps.length)) };
     }
   }
+  if (!win.location.hash) { try { win.history.replaceState(null, "", where()); } catch { /* eingebettet ohne Verlauf */ } } // Zurück auf den ersten Eintrag zeigt wieder die Start-Ansicht (zehnte Prüfung, Nachbefund 6)
   route();
 
   let watchWarned = false;

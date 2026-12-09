@@ -356,7 +356,7 @@ export function showLesson(ctx) {
         uploaded = stored[0].assetId;
         if (!onLesson(cur)) throw { code: "left" };
         say(send ? "Das Bild wird angeschaut …" : "Das Bild wird eingefügt …");
-        const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(), language: languageOf(lesson), clear: clearMode(), image: { assetId: uploaded, blob: stored[0].blob, send } });
+        const step = await generateImageStep(sample, { lesson, stepIndex: i, profile: profile(lesson), language: languageOf(lesson), clear: clearMode(), image: { assetId: uploaded, blob: stored[0].blob, send } });
         await saveEdited([...lesson.steps.slice(0, i + 1), step, ...lesson.steps.slice(i + 1)], i + 1, (k) => (k > i ? k + 1 : k));
         uploaded = null;
       } catch (e) {
@@ -386,7 +386,7 @@ export function showLesson(ctx) {
     out(`«${term}» wird vorbereitet … Das dauert bis zu einer Minute.`);
     try {
       let partial = false;
-      const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
+      const make = async () => { const r = await generateQuick(sample, { topic: term, title: term, profile: profile(lesson), parentTitle: lesson.title, today: today(), length: lessonLength(), language: contentLanguage(), clear: clearMode(),
         onProgress: (p) => out(`«${term}» wird vorbereitet … ${progressNote(p)}`) }); partial = !!r.incomplete; return r.lesson; };
       let targetId;
       if (store.ready) targetId = (await store.linkTerm(cur.id, term, make, state.lessons)).id;

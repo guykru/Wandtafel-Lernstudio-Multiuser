@@ -45,7 +45,7 @@ export function practicePart(ctx, cur, lesson, quick) {
     note: standNote(lesson, quick, formatDate, "«Gründlich recherchieren» prüft gegen aktuelle Quellen."),
     canGenerate: !!sample, messageOf,
     onGenerate: async (via) => {
-      const guide = await generateGuide(sample, { lesson, via, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+      const guide = await generateGuide(sample, { lesson, via, profile: profile(lesson), language: languageOf(lesson), clear: clearMode() });
       // Nur die Anleitung speichern, und zwar in die Fassung, die jetzt gilt (die Lektion kann inzwischen ersetzt oder gelöscht sein).
       // guideSaving: der Abgleich hält die eigene, eben gespeicherte Anleitung nicht für eine aus einem anderen Fenster (sync.js).
       cur.guideSaving = true;
@@ -153,6 +153,7 @@ export function checkPart(ctx, cur, lesson, say) {
   const { h, store, state, pendingFor, languageOf, clearMode, now, messageOf, startQueue } = ctx;
   const b = h("button", { type: "button", "data-act": "check", text: "Nur Probleme und Praxis prüfen", onclick: async () => {
     if (b.getAttribute("aria-disabled") === "true") return;
+    if (lesson.audience === "kids") { say("Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen»."); return; } // nie an die Websuche (zehnte Prüfung, Nachbefund 1)
     if (pendingFor(cur.id)) { say("Für diese Lektion wartet schon ein Auftrag in der Warteschlange."); return; }
     b.setAttribute("aria-disabled", "true"); // aria-disabled statt disabled: der Fokus bleibt (Prüfung 15)
     try {

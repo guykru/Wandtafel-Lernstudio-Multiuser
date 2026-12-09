@@ -30,14 +30,14 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
         const { at, base } = branchAt(lesson, stepIndex());
         say("Die Antwort wird an die Tafel gezeichnet …");
         try {
-          const steps = await boardAnswer(sample, { lesson, stepIndex: base, question, profile: profile(), language: languageOf(lesson), clear: clearMode() });
+          const steps = await boardAnswer(sample, { lesson, stepIndex: base, question, profile: profile(lesson), language: languageOf(lesson), clear: clearMode() });
           if (!onLesson(cur) || !noteBox.isConnected) return;
           if (askInput.value === question) askInput.value = "";
           showBranch({ at, base, steps, question: question.trim() });
           return;
         } catch (e) { if (["rate_limited", "not_granted"].includes(e?.code)) throw e; } // sonst wie bisher als Text mit Skizze
       }
-      const answer = await askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
+      const answer = await askQuestion({ sample, question, lesson, stepIndex: stepIndex(), profile: profile(lesson), language: languageOf(lesson), clear: clearMode(), tutor: tutorBox.checked, previous: tutorBox.checked ? lastExchange : null });
       lastExchange = tutorBox.checked ? { question: question.trim().slice(0, 500), answer: answer.text.slice(0, 1200) } : null; // nur eine Rückfrage des Lernbegleiters geht in die nächste Frage mit
       if (!onLesson(cur) || !noteBox.isConnected) return; // die Ansicht wurde inzwischen neu aufgebaut
       say("");

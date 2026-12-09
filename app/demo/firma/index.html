@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wandtafel Lernstudio – Firmen-Modus (Demo)</title>
+<link rel="stylesheet" href="../../vendor/fonts/caveat/caveat.css">
+<style>
+:root { --board:#2f4636; --board-dark:#273b2d; --wood:#6b4a2b; --chalk:#F1EFE8; --chalk-dim:#D3D1C7; --accent:#FAC775; --accent-ink:#412402; --line:#888780; --warn:#F0A092; --good:#9FD8A0; --mid:#FAC775;
+  --page:#1d2a21; --font:"Caveat","Bradley Hand",cursive; --frame:10px; --r:6px; --card:rgba(255,255,255,.05); --hair:rgba(255,255,255,.18); --soft:rgba(250,199,117,.14); --body:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif; --fs:22px }
+[data-theme=modern]{--board:#18191D;--board-dark:#232529;--wood:#26292E;--chalk:#F2F3F5;--chalk-dim:#A1A6AE;--accent:#4C9AFF;--accent-ink:#06182F;--line:#4A4F57;--page:#0E0F12;--hair:rgba(255,255,255,.08);--font:var(--body);--frame:0px;--r:12px;--card:#202226;--soft:rgba(76,154,255,.16);--good:#7FD69A;--mid:#F2C14E;--warn:#FF8A80;--fs:17px}
+[data-theme=slate]{--board:#232B33;--board-dark:#1E242B;--wood:#3A444F;--chalk:#EEF1F4;--chalk-dim:#B4BDC7;--accent:#F2C14E;--accent-ink:#1A1403;--line:#7C8894;--page:#14181D;--hair:rgba(255,255,255,.08);--font:var(--body);--frame:0px;--r:12px;--card:#2B343E;--soft:rgba(242,193,78,.14);--fs:17px}
+[data-theme=flexunite]{--board:#0B1006;--board-dark:#111A0B;--wood:#2A3620;--chalk:#F4F7EF;--chalk-dim:#B7C4AA;--accent:#92D93F;--accent-ink:#0C1A02;--line:#6E7F60;--page:#050704;--hair:rgba(255,255,255,.09);--font:var(--body);--frame:0px;--r:12px;--card:#131C0C;--soft:rgba(146,217,63,.14);--fs:17px}
+[data-theme=paper]{--board:#FFFFFF;--board-dark:#F0F0F3;--wood:#E3E5E9;--chalk:#16181D;--chalk-dim:#5F636A;--accent:#0B63CE;--accent-ink:#FFFFFF;--line:#C4C7CD;--page:#F5F5F7;--hair:rgba(0,0,0,.1);--font:var(--body);--frame:0px;--r:12px;--card:#F7F7F9;--soft:rgba(11,99,206,.10);--good:#1B7A3A;--mid:#9A6200;--warn:#B3261E;--fs:17px;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--chalk);font:16px/1.5 var(--body);padding:16px}
+.wrap{max-width:1100px;margin:0 auto}
+.demo-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:14px;color:var(--chalk-dim);margin-bottom:12px}
+.demo-bar b{color:var(--accent)}
+.designs{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer}
+.designs button,.tabs button{background:transparent;border:1px solid var(--hair);border-radius:99px;padding:6px 14px;min-height:44px;min-width:44px}
+.designs button[aria-pressed=true],.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.board{background:var(--board);border:var(--frame) solid var(--wood);border-radius:var(--r);padding:22px 24px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+h1,h2,h3{font-family:var(--font);font-weight:600;margin:0 0 6px;line-height:1.15}
+h1{font-size:calc(var(--fs)*1.7)} h2{font-size:calc(var(--fs)*1.25);color:var(--accent)} h3{font-size:var(--fs)}
+[data-theme=""] h1,:root:not([data-theme]) h1{font-weight:400}
+p{margin:0 0 10px} .dim{color:var(--chalk-dim)} .sm{font-size:14px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:16px}
+.kpi{font-family:var(--font);font-size:calc(var(--fs)*2);color:var(--accent);line-height:1}
+table{width:100%;border-collapse:separate;border-spacing:4px;font-size:15px}
+th{font-weight:500;color:var(--chalk-dim);text-align:center;padding:4px 2px;font-size:13px}
+th:first-child,td:first-child{text-align:left}
+tbody th{color:var(--chalk);font-size:inherit}.log td{padding:6px 4px}
+td.c{text-align:center;border-radius:8px;padding:10px 4px;font-weight:600;color:#10140f;min-width:56px}
+td.c.h0{color:var(--chalk-dim);font-weight:400}
+.h3{background:#9FD8A0}.h2{background:#FAC775}.h1{background:#F0A092}.h0{background:transparent;border:1px dashed var(--line);color:var(--chalk-dim)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--chalk-dim);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}.legend i.h0{border:1px dashed var(--line)}
+.alert{background:var(--soft);border:1px solid var(--accent);border-radius:var(--r);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:99px;padding:10px 20px;min-height:44px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--chalk);border:1px solid var(--hair)}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--hair);border-radius:var(--r);padding:12px 14px;margin:8px 0;min-height:48px}
+.opt:hover{border-color:var(--accent)} .opt[aria-disabled=true]{cursor:default} .next{margin-top:10px} .opt.ok{border-color:var(--good);background:rgba(120,200,130,.15)} .opt.no{border-color:var(--warn);background:rgba(240,140,130,.13)}
+.prog{height:8px;background:var(--hair);border-radius:99px;overflow:hidden;margin:8px 0 16px}.prog>div{height:100%;background:var(--accent);width:0}
+.bar{height:10px;border-radius:99px;background:var(--hair);overflow:hidden}.bar>div{height:100%;background:var(--accent)}
+.stamp{display:inline-block;border:2px solid var(--good);color:var(--good);border-radius:8px;padding:2px 10px;font-weight:700;font-size:13px;letter-spacing:.04em;transform:rotate(-2deg)}
+.fine{font-size:13px;color:var(--chalk-dim);border-top:1px solid var(--hair);margin-top:18px;padding-top:12px}
+.timeline{display:flex;align-items:center;gap:0;margin:10px 0;flex-wrap:wrap}.timeline span{padding:4px 10px;border:1px solid var(--hair);border-radius:99px;font-size:13px;margin:2px}.timeline em{color:var(--chalk-dim);font-size:12px;font-style:normal;margin:0 2px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--good);margin-right:6px}
+@media(max-width:560px){.board{padding:12px}body{padding:8px}.card{padding:10px}table{font-size:12px;border-spacing:2px;table-layout:fixed}td.c{min-width:0;padding:8px 0}th{font-size:10px}tbody th{font-size:11px}.log{table-layout:auto}}
+.appbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:8px 4px 12px}
+.gap{margin-top:14px}.scroll{overflow-x:auto}.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ev{padding-left:1.1em;margin:0}.ev li{margin:10px 0}.ev small{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="demo-bar">
+  <span><b>Vorführung</b> mit erfundenen Beispieldaten (Muster AG). Keine echten Personen, keine echte Auswertung; alle Prozentwerte sind Beispielwerte.</span>
+  <div class="designs" role="group" aria-label="Design">
+    <button type="button" data-d="">Kreide</button><button type="button" data-d="modern">Klar dunkel</button><button type="button" data-d="paper">Klar hell</button><button type="button" data-d="slate">Schiefer</button><button type="button" data-d="flexunite">fleXunite</button>
+  </div>
+</div>
+<header class="appbar"><b>Wandtafel Lernstudio</b><span class="dim sm">Modus «Firma» (in der App ein Schalter neben «Entdecken» und «Lernen»)</span></header>
+<main class="board">
+  <h1>Firma: Wissen, das bleibt</h1>
+  <p class="dim">So würde es aussehen: Die App schätzt je Team und Thema, wie gut das Wissen noch sitzt, und frischt auf, was zu verblassen droht.</p>
+  <div class="tabs" role="group" aria-label="Bereich">
+    <button type="button" data-t="team" aria-pressed="true">Team-Übersicht</button>
+    <button type="button" data-t="ma" aria-pressed="false">Auffrischung</button>
+    <button type="button" data-t="audit" aria-pressed="false">Behalten-Nachweis</button>
+    <button type="button" data-t="proof" aria-pressed="false">Forschung</button>
+    <button type="button" data-t="set" aria-pressed="false">So schaltest du es ein</button>
+  </div>
+
+  <section id="team">
+    <div class="grid g3">
+      <div class="card"><div class="kpi">2 Min.</div><p class="sm dim">je Auffrischung (Beispielwert). Ob die Schulungszeit insgesamt sinkt, hängt von Themenzahl und Rhythmus ab.</p></div>
+      <div class="card"><div class="kpi">54 %</div><p class="sm dim">geschätzte Haltbarkeit zu Phishing im Team «Einkauf» (12 Personen, Beispielwert)</p></div>
+      <div class="card"><div class="kpi">1</div><p class="sm dim">Thema droht zu verblassen: Phishing</p></div>
+    </div>
+    <h2 class="gap">Haltbarkeit des Wissens, geschätzt</h2>
+    <div class="card scroll">
+      <table aria-label="Haltbarkeit des Wissens je Team und Thema"><thead><tr><th scope="col"></th><th scope="col">Daten&shy;schutz</th><th scope="col">Geld&shy;wäsche</th><th scope="col">Phishing</th><th scope="col">Arbeits&shy;sicherheit</th><th scope="col">Ge&shy;schenke</th></tr></thead><tbody id="matrix"></tbody></table>
+      <div class="legend"><span><i class="h3"></i>hält (ab 80 %)</span><span><i class="h2"></i>beobachten (60 bis 79 %)</span><span><i class="h1"></i>verblasst (unter 60 %)</span><span><i class="h0"></i>zu klein oder noch offen</span></div>
+    </div>
+    <div class="alert gap"><span><b>Phishing</b> fällt im Einkauf zuerst ab. So würde es aussehen: Das ganze Team erhält heute Abend 3 kurze Fragen (etwa 2 Minuten). Die Leitung sieht nicht, wer wie geantwortet hat.</span><button type="button" class="btn" id="go-ma">Auffrischung ansehen</button></div>
+    <p class="fine">Datenschutz: Ausgewertet werden nur Gruppen ab 5 Personen («Neu seit Mai» ist mit 3 Personen zu klein und bleibt leer), und Ergebnisse erscheinen nur in Stufen, damit auch kleine Restgruppen nicht erkennbar sind. Die Mindestgrösse 5 ist eine Festlegung der App, keine gesetzliche Schwelle. Die Leitung sieht Themen und Gruppen, keine Namen.</p>
+  </section>
+
+  <section id="ma" hidden>
+    <div class="grid g2">
+      <div class="card">
+        <h2>Kurze Auffrischung: Phishing</h2>
+        <p class="sm dim" id="step"></p>
+        <div class="prog"><div id="pg"></div></div>
+        <div id="quiz"></div>
+      </div>
+      <div class="card">
+        <h2>Warum gerade jetzt?</h2>
+        <p>Dein Wissen zu Phishing wird auf etwa <b id="mine">54 %</b> geschätzt (Beispielwert). Der letzte Abruf liegt 14 Wochen zurück.</p>
+        <div class="bar"><div id="minebar"></div></div>
+        <p class="sm dim gap">Nach der Auffrischung kommt die nächste Frage später:</p>
+        <div class="timeline" id="tl"></div>
+        <p class="sm dim">Die Szenarien sind kurze Alltagsfälle. So ist es gedacht: Die KI entwirft sie aus den Unterlagen der Firma, und eine Fachperson gibt sie frei.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="audit" hidden>
+    <div class="card">
+      <div class="head"><div><h2>Behalten-Nachweis: Phishing</h2><p class="dim sm">Muster AG · Team Einkauf · Stand 8.12.2026 · Beispieldaten</p></div><span class="stamp">BEISPIEL</span></div>
+      <div class="grid g3 gap">
+        <div><div class="kpi">über 80 %</div><p class="sm dim">der Personen haben bei der letzten Auffrischung richtig abgerufen</p></div>
+        <div><div class="kpi">3</div><p class="sm dim">Abrufe seit der Schulung, über 30 Wochen verteilt</p></div>
+        <div><div class="kpi">54 % → 88 %</div><p class="sm dim">geschätzte Haltbarkeit im Team vor und nach der Auffrischung (Beispielwerte)</p></div>
+      </div>
+      <h3>Ablauf der Gruppe, ohne Namen</h3>
+      <table class="log" aria-label="Ablauf der Gruppe, ohne Namen"><thead><tr><th scope="col">Datum</th><th scope="col">Ereignis</th><th scope="col">Ergebnis</th></tr></thead><tbody>
+        <tr><td>12.5.2026</td><td>Erste Schulung abgeschlossen</td><td>alle 12 Personen</td></tr>
+        <tr><td>2.6.2026</td><td>Abruf 3 Wochen später</td><td>über 80 % richtig</td></tr>
+        <tr><td>1.9.2026</td><td>Abruf 13 Wochen später</td><td>60 bis 80 % richtig</td></tr>
+        <tr><td>8.12.2026</td><td>Kurze Auffrischung für das ganze Team, 14 Wochen später</td><td>über 80 % richtig</td></tr>
+      </tbody></table>
+      <div class="actions"><button type="button" class="btn" id="dl">Nachweis als Datei speichern</button><button type="button" class="btn ghost" id="print">Drucken</button></div>
+      <p class="fine">Der Nachweis ergänzt den Teilnahme-Nachweis: Er zeigt Abrufe und ihr Ergebnis, nicht nur, dass eine Schulung geöffnet wurde. Die Haltbarkeit ist ein Beispielwert; ein geprüftes Schätzmodell für Teams gibt es noch nicht. Ob eine Prüfstelle den Nachweis anerkennt, ist im Einzelfall zu klären; er ersetzt keine rechtliche Beratung.</p>
+    </div>
+  </section>
+
+  <section id="proof" hidden>
+    <div class="card">
+      <h2>Was die Forschung stützt, und was nicht</h2>
+      <p class="sm dim">Jede Aussage nennt ihre Quelle und ihre Grenze. Die Angaben wurden am 8.12.2026 online nachgeprüft; nicht oder nur bibliografisch prüfbar waren Ebbinghaus (1885), Blume et al. (2010) und Salas et al. (2012).</p>
+      <ul class="ev" id="ev"></ul>
+    </div>
+  </section>
+
+  <section id="set" hidden>
+    <div class="card"><h2>Einstellungen · Lernen · Weitere Modi</h2>
+      <p><b>Firmen-Modus</b><br><span class="dim sm">Ein Haken zeigt neben «Entdecken» und «Lernen» den Schalter «Firma». Ohne Haken ist der Schalter weg, sonst ändert sich nichts.</span></p>
+      <p class="fine">Nur eine Vorführung: Die Ansicht «Firma» arbeitet mit erfundenen Beispieldaten und speichert nichts.</p></div>
+  </section>
+</main>
+</div>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); }, $$ = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+  // Aufbau nur über das DOM (kein innerHTML), wie in der App
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function clear(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+  function focusOn(e) { e.setAttribute('tabindex', '-1'); e.focus({ preventScroll: true }); }
+  // Design
+  var root = document.documentElement;
+  function setD(d) {
+    if (d) root.setAttribute('data-theme', d); else root.removeAttribute('data-theme');
+    $$('.designs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.d === d)); });
+  }
+  $$('.designs button').forEach(function (b) { b.onclick = function () { setD(b.dataset.d); }; });
+  var q = new URLSearchParams(location.search), designs = ['', 'modern', 'paper', 'slate', 'flexunite'];
+  setD(designs.indexOf(q.get('design') || '') >= 0 ? (q.get('design') || '') : '');
+  // Bereiche: Knöpfe mit aria-pressed wie in der App; ein unbekannter Wert zeigt die Team-Übersicht
+  var TABS = ['team', 'ma', 'audit', 'proof', 'set'];
+  function show(t) {
+    if (TABS.indexOf(t) < 0) t = 'team';
+    TABS.forEach(function (id) { $('#' + id).hidden = id !== t; });
+    $$('.tabs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+  }
+  $$('.tabs button').forEach(function (b) { b.onclick = function () { show(b.dataset.t); }; });
+  show(q.get('tab') || 'team');
+  // Matrix (erfundene Werte); jede Zelle nennt Zahl und Stufe, nicht nur die Farbe
+  var rows = [['Einkauf (12)', [86, 71, 54, 90, 68]], ['Neu seit Mai (3)', null], ['Führung (6)', [91, 84, 70, 92, 80]]];
+  function cls(v) { return v >= 80 ? 'h3' : v >= 60 ? 'h2' : 'h1'; }
+  function lvl(v) { return v >= 80 ? 'hoch' : v >= 60 ? 'mittel' : 'tief'; }
+  rows.forEach(function (r) {
+    var tr = el('tr'), th = el('th', '', r[0]); th.setAttribute('scope', 'row'); tr.appendChild(th);
+    if (r[1]) r[1].forEach(function (v) { var td = el('td', 'c ' + cls(v), v + ' %'); td.setAttribute('aria-label', v + ' Prozent, ' + lvl(v)); tr.appendChild(td); });
+    else { var td = el('td', 'c h0', 'noch zu klein für eine Auswertung (unter 5 Personen)'); td.setAttribute('colspan', '5'); tr.appendChild(td); }
+    $('#matrix').appendChild(tr);
+  });
+  // Auffrischung
+  var Q = [
+    { t: 'Eine Nachricht der «Geschäftsleitung» bittet dich dringend, heute noch eine Rechnung über 18 000 Fr. an ein neues Konto zu zahlen. Was tust du zuerst?', o: ['Zahlen, es ist ja dringend', 'Über einen bekannten Weg (Telefon, Intranet) beim Absender nachfragen', 'Auf die Nachricht antworten und um Bestätigung bitten'], a: 1, e: 'Immer über einen zweiten, bekannten Weg prüfen. Eine Antwort auf dieselbe Nachricht landet beim Absender der Fälschung.' },
+    { t: 'Die Absenderadresse lautet «rechnung@muster-ag-service.example». Woran erkennst du am ehesten, dass etwas nicht stimmt?', o: ['Die Domain gehört nicht zur Muster AG', 'Die Nachricht ist kurz', 'Es steht kein Logo darin'], a: 0, e: 'Prüfe die Domain hinter dem @. Ähnlich klingende Adressen sind ein häufiges Muster.' },
+    { t: 'Du hast aus Versehen auf einen verdächtigen Link geklickt. Was ist jetzt richtig?', o: ['Nichts melden, es ist ja nichts passiert', 'Sofort der IT melden, auch wenn nichts zu sehen ist', 'Das Gerät ausschalten und am Montag erzählen'], a: 1, e: 'Schnell melden hilft mehr als Schweigen. Die Meldung wird nie als Fehler gewertet.' }];
+  var i = 0, right = 0, locked = false, quiz = $('#quiz');
+  function setMine(v) { $('#mine').textContent = v + ' %'; $('#minebar').style.width = v + '%'; }
+  function ask(focus) {
+    var c = Q[i]; $('#step').textContent = 'Frage ' + (i + 1) + ' von 3, etwa 2 Minuten für alle drei'; $('#pg').style.width = (i / 3 * 100) + '%'; locked = false; clear(quiz);
+    var qp = el('p'); qp.appendChild(el('b', '', c.t)); quiz.appendChild(qp);
+    var fb = el('p', 'sm'); fb.setAttribute('role', 'status');
+    c.o.forEach(function (o, k) { var b = el('button', 'opt', o); b.type = 'button'; b.onclick = function () { pick(k, fb); }; quiz.appendChild(b); });
+    quiz.appendChild(fb); if (focus) focusOn(qp);
+  }
+  function pick(k, fb) {
+    if (locked) return; locked = true; var c = Q[i];
+    $$('.opt').forEach(function (b, n) {
+      b.setAttribute('aria-disabled', 'true');
+      if (n === c.a) { b.classList.add('ok'); b.appendChild(el('b', '', ' ✓ richtige Antwort')); } else if (n === k) { b.classList.add('no'); b.appendChild(el('b', '', ' ✗ deine Antwort')); }
+    });
+    if (k === c.a) right++;
+    fb.textContent = (k === c.a ? 'Richtig. ' : 'Nicht ganz. ') + 'Richtige Antwort: ' + c.o[c.a] + '. ' + c.e;
+    var nb = el('button', 'btn next', i < 2 ? 'Weiter' : 'Fertig'); nb.type = 'button'; nb.onclick = function () { i++; if (i < 3) ask(true); else done(); }; quiz.appendChild(nb); nb.focus();
+  }
+  function done() {
+    $('#pg').style.width = '100%';
+    var v = Math.min(95, 54 + right * 13); setMine(v);
+    var wk = right === 3 ? [3, 9, 24] : right === 2 ? [2, 6, 16] : [1, 3, 8], tl = $('#tl');
+    clear(tl); tl.appendChild(el('span', '', 'heute')); wk.forEach(function (w) { tl.appendChild(el('span', '', w === 1 ? '→ nach 1 Woche' : '→ nach ' + w + ' Wochen')); });
+    clear(quiz); var head = el('h3', '', 'Geschafft: ' + right + ' von 3 richtig'); quiz.appendChild(head);
+    quiz.appendChild(el('p', 'dim', 'Dein Wissen zu Phishing wird jetzt auf etwa ' + v + ' % geschätzt (Beispielwert). Die nächste Frage kommt später.'));
+    var again = el('button', 'btn ghost', 'Nochmals ansehen'); again.type = 'button'; again.onclick = function () { i = 0; right = 0; setMine(54); clear(tl); ask(true); }; quiz.appendChild(again);
+    focusOn(head);
+  }
+  setMine(54); ask(false);
+  $('#go-ma').onclick = function () { show('ma'); focusOn(quiz.firstElementChild); };
+  // Forschung: gleiche Aussagen und Grenzen wie in der App (src/company-view.js, EVIDENCE)
+  [
+    ['Vergessen ohne Wiederholung ist messbar', 'Gemessen wurde das an einzelnen Versuchspersonen mit Silbenlisten, nicht an Teams. Die Prozentwerte dieser Vorführung sind erfundene Beispielwerte; ein geprüftes Schätzmodell für Teams gibt es noch nicht.', 'Ebbinghaus (1885); Murre & Dros (2015), PLOS ONE'],
+    ['Verteiltes Wiederholen hält länger als gehäuftes Lernen', 'Darum kommen die Fragen über Wochen verteilt. Die wachsenden Abstände sind eine praktische Wahl; ein Vorteil gegenüber gleichen Abständen ist nicht gesichert.', 'Cepeda et al. (2006), Psychological Bulletin; Dunlosky et al. (2013), Psychological Science in the Public Interest'],
+    ['Abrufen wirkt besser als Wiederlesen', 'Darum sind die Auffrischungen kurze Fragen und keine Folien. Belegt ist das vor allem bei Studierenden mit Lesetexten.', 'Roediger & Karpicke (2006), Psychological Science'],
+    ['Der Vorteil zeigt sich auch in Daten aus Firmenschulungen', 'In den Nutzungsdaten einer betrieblichen Lernplattform behielten Mitarbeitende mehr, wenn die Wiederholungen verteilt waren. Das sind Beobachtungsdaten, kein Experiment.', 'Kim, Wong-Kee-You, Wiseheart & Rosenbaum (2019), Behavior Research Methods'],
+    ['Ob Gelerntes im Alltag ankommt, hängt am Transfer', 'Darum sind die Fragen kurze Fälle aus dem Arbeitsalltag. Die Übersichten behandeln Transfer allgemein; für kurze Fallfragen ist das nicht eigens geprüft.', 'Blume et al. (2010), Journal of Management; Salas et al. (2012), Psychological Science in the Public Interest'],
+    ['Grenze: Wissen ist noch kein Verhalten', 'Der Nachweis zeigt, was jemand weiss. Ob sich jemand im Ernstfall richtig verhält, zeigt erst die Praxis; bei Phishing fand eine grosse Feldstudie für Schulungshinweise direkt nach dem Klick auf eine Test-Nachricht keinen Nutzen.', 'Lain, Kostiainen & Čapkun (2022), IEEE Symposium on Security and Privacy']
+  ].forEach(function (e) { var li = el('li'); li.appendChild(el('b', '', e[0])); li.appendChild(document.createTextNode(' ' + e[1])); li.appendChild(el('small', 'dim', 'Quelle: ' + e[2])); $('#ev').appendChild(li); });
+  // Nachweis speichern, drucken
+  $('#dl').onclick = function () {
+    var t = 'Behalten-Nachweis (Beispiel)\nMuster AG, Team Einkauf, Thema Phishing\nStand 8.12.2026\nLetzte Auffrischung: über 80 % der Personen haben richtig abgerufen.\nHaltbarkeit im Team (Beispielwerte): 54 % vor, 88 % nach der Auffrischung.\nErfundene Beispieldaten, keine echte Auswertung.\n';
+    var u = URL.createObjectURL(new Blob([t], { type: 'text/plain' })), a = document.createElement('a'); a.href = u; a.download = 'behalten-nachweis-beispiel.txt'; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+  };
+  $('#print').onclick = function () { window.print(); };
+})();
+</script>
+</body>
+</html>

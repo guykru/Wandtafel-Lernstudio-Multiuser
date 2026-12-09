@@ -102,6 +102,8 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   button.addEventListener("click", async () => {
     const waiting = pendingFor(cur.id), bad = failed();
     if ((waiting && !canBoost(waiting)) || queuing) return;
+    // Lektionen für Kinder gehen nie an die Recherche: keine Websuche, und die Regel zur Zielgruppe gälte dort nicht (zehnte Prüfung)
+    if (lesson.audience === "kids" && !waiting && !failed()) { say("Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen»."); return; }
     queuing = true;
     try {
       if (bad?.type === "verify" && onVerify) { onVerify(bad.terms); return; } // gescheiterte Prüfung: Begriffe nochmals bestätigen oder ändern (z. B. leer nach dem Einlesen)
@@ -122,7 +124,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   });
   // ifChanged: der Task prüft zuerst die Quellen und schreibt nur neu, wenn sich etwas geändert hat.
   async function enqueueLesson(ifChanged) {
-    const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}) };
+    const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(lesson), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}) };
     const id = await store.enqueue(item);
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
     update(); await start(id, false, "Der Auftrag steht in der Warteschlange."); // sofort ausführen statt auf den nächsten Lauf zu warten

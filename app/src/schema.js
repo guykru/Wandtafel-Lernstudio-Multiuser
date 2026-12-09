@@ -595,6 +595,8 @@ export function validateLesson(raw) {
       return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: (!blocked || blockKind(url) === "own") /* eigene Sperrliste: die Art bleibt gespeichert, falls die Adresse wieder freigegeben wird; angezeigt wird sie nicht */ && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
     }),
     usedProfile: r.usedProfile === true,
+    // Zielgruppe (zehnte Prüfung, 8.12.2026): im Modus «Kinder» entstandene Lektion; nur dieser eine feste Wert
+    ...(r.audience === "kids" ? { audience: "kids" } : {}),
     // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema, auch die Primärquelle braucht eine zweite, unabhängige
     ...((e) => (e.length ? { excluded: e } : {}))(r.unverified === true ? [] : cleanExcluded(r.excluded)), ...(r.contested === true ? { contested: true } : {}),
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus KI-Wissen, in der Lektion als «nicht belegt» gekennzeichnet

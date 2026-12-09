@@ -40,7 +40,7 @@ export function regenPart(ctx, cur, lesson, v) {
     const mark = { kind: "regenerate" }; regenBtn.setAttribute("aria-disabled", "true"); busy.set(cur.id, mark); cur.busy = "regenerate";
     regenBox.replaceChildren(); regenBtn.focus?.(); stop(); say("Die Lektion wird neu erzeugt …");
     try {
-      const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(), today: today(), length: lessonLength(), language: languageOf(lesson), clear: clearMode(), /* Sprache der Lektion, nicht die für neue Lektionen (Prüfung 16) */
+      const r = await generateQuick(sample, { topic: lesson.topic || lesson.title, title: lesson.title, profile: profile(lesson) /* Zielgruppe der Lektion, nicht der Modus von jetzt */, today: today(), length: lessonLength(), language: languageOf(lesson), clear: clearMode(), /* Sprache der Lektion, nicht die für neue Lektionen (Prüfung 16) */
         onProgress: (p) => { if (onLesson(cur)) say(`Die Lektion wird neu erzeugt … ${progressNote(p)}`); } });
       // Eine unvollständige Fassung ersetzt die bestehende Lektion nicht.
       if (r.incomplete || (r.noAppendix && (lesson.cards.length || lesson.terms.length))) { if (onLesson(cur)) say("Die neue Fassung kam unvollständig an. Die bisherige Lektion bleibt, wie sie ist. Versuch es später nochmals."); return; }

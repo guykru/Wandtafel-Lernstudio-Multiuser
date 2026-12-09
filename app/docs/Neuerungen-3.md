@@ -1,7 +1,18 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 8.12.2026 (zuletzt: neunte unabhängige Prüfung, PR 222). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 8.12.2026 (zuletzt: zehnte unabhängige Prüfung, PR 230: Kinder-Modus und Firmen-Modus; Abschnitt am Ende). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+
+## Kinder-Modus «Pico» (8.12.2026, Prototyp, Branch `claude/kinder-modus-pico`)
+
+Auftrag Guy: Kinder-Modus nach dem Konzept «Pico vergisst – du erinnerst ihn» bauen; in den Einstellungen aktivieren, dann Schalter neben «Entdecken»/«Lernen»; Altersgruppen 6–8, 9–12 und 12–18; Lernmethoden wissenschaftlich belegen; neurotypisch und neurodivergent unterscheiden. Einzelheiten und Belege: `docs/Kinder-Modus.md`.
+
+- Einstellungen → Lernen → «Weitere Modi»: Kinder-Modus, Altersgruppe, Anpassungen «Kurze Schritte», «Lesehilfe», «Ruhig und vorhersehbar».
+- Schalter «Kinder» in der Kopfzeile (`src/modes.js`, offen für weitere Modi wie «Firma»), Ansicht `#kinder` (`src/pico-view.js`, `src/pico.js`, `src/pico-figure.js`).
+- 6–8: drei grosse Antworten mit Vorlesen. 9–12: erklären und vergleichen, Pico rät falsch (seit der zehnten Prüfung nur bei der 2. und 5. Frage der Runde, siehe Abschnitt am Ende). 12–18: «Ehrlicher Spiegel» (Sicherheit schätzen, gefühlt gegen gekonnt).
+- Gleiche Wiederholung nach Abstand wie die Karteikarten; keine Punkte, Ranglisten oder Streaks.
+- Neue Lektionen im Modus «Kinder» in einfacher Sprache nach Alter.
+- Tests: `tests/kinder-modus.test.js`. Bilder: `tests/smoke/pico_bilder.py`.
 
 ## Neunte unabhängige Prüfung (8.12.2026, PR 222)
 
@@ -1075,3 +1086,72 @@ Entscheid Guy (7.12.2026): Die Designs übernehmen Aufbau und Anordnung der Krei
 - Prüfer-Befunde behoben: Halos der Beschriftungen im Vollbild und auf Mini-Tafeln in der richtigen Flächenfarbe.
 
 Tests: `tests/design-klar.test.js` (erweitert). Suite 2818 grün, Lint sauber.
+
+## PR 225: Stimmen-Einstellungen bündig (8.12.2026)
+
+- «Stimme und Wiedergabe»: Auswahlfelder und «Probehören» stehen in jeder Zeile rechts in einer Linie; die Zeile ohne Knopf lässt dessen Platz frei, «spielt …» verschiebt nichts, auf dem Handy bleibt jede Zeile einzeilig. Nur `styles.css`.
+
+## Spickzettel drucken im eingebetteten Fenster (8.12.2026)
+
+- Ursache: In claude.ai läuft die App in einem Fenster ohne «allow-modals»; der Browser ignoriert dort `print()` stumm (auch kein `beforeprint`), «Drucken» tat nichts.
+- Kommt kein `beforeprint`, entfernt die App die Druckkopie, meldet «Drucken ist in diesem Fenster nicht möglich» und übergibt den Spickzettel automatisch als Datei zum Ausdrucken. Im normalen Browser unverändert (in allen 5 Designs per PDF geprüft).
+- Tests: `app.test.js` und `pruefung6.test.js` angepasst.
+
+## Befehle prüfen: Regex «Pipe zu Shell» linear (8.12.2026)
+
+- `\s*[({!]?\s*` hintereinander war bei langen Leerzeichenfolgen quadratisch (47 ms für 4000 Zeichen, auf langsamen Rechnern über 250 ms und damit rot im Zeittest «unter 200 ms (c-2)»). Jetzt `\s*(?:[({!]\s*)?`: gleiche Treffer, linear (2,5 ms). Test unverändert.
+
+## «Schnell/Gründlich» im Abschnitt «Recherche-Task» (8.12.2026)
+
+- Die Auswahl «Neue Lektion zu einem Thema» (Schnell oder Gründlich) samt Erklärung steht in den Einstellungen jetzt im Abschnitt «Recherche-Task» (unter der Task-ID, vor «Wann er läuft») statt unter «Neue Lektionen». Gilt für alle fünf Designs; die Einstellung selbst (`newLessons`) ist unverändert.
+- Hinweis in der Einführung, englische Übersetzung und README angepasst. Test: `neue-lektionen-gruendlich.test.js`.
+
+## Modus «Firma»: Vorführung für Firmenkunden (8.12.2026)
+
+- Neue Einstellung «Firmen-Modus» (so heisst sie seit der zehnten Prüfung; Einstellungen → Lernen, Standard aus, Feld `companyOn`). Eingeschaltet erscheint neben «Entdecken» und «Lernen» ein dritter Schalter «Firma» (Route `#firma`, Datei `src/company-view.js`). `purpose` wird «company». (Die Navigation gilt seit der zehnten Prüfung anders: Adresse wählt den Modus, Schalter wirken immer; siehe Abschnitt am Ende.)
+- Die Ansicht zeigt «Behalten-Nachweis statt Teilnahme-Nachweis» mit erfundenen Beispieldaten («Muster AG», nichts wird gespeichert oder ausgewertet): Team-Übersicht (geschätzte Haltbarkeit je Team und Thema, Gruppen unter 5 Personen nie ausgewertet), Auffrischung mit drei 2-Minuten-Szenarien, Behalten-Nachweis (als Datei speicherbar), «Forschung» (Nutzen für die Firma, Anpassungen für unterschiedliche Lernbedürfnisse ohne Diagnose und unsichtbar für die Firma, Belege je Methode mit Quelle).
+- Eigenständige Vorführdatei ohne App: `demo/firma/index.html` (5 Designs, `?design=modern&tab=ma`).
+- Reiter «Unterlagen» (8.12.2026, Mockup des Imports): Quellen PDF-Ordner und Wiki-Seiten (Schritt 1), SharePoint (Schritt 2, Anschluss läge in der Plattform); Ablauf Unterlage → Entwurf der KI mit Fundstelle → Freigabe durch eine Fachperson → Team. Freigabe in der Vorführung anklickbar.
+- Ideen-Prüfung (Fable 5.2): Quellen nachgeschlagen; ergänzt Kim et al. 2019 (betriebliche Schulungen) und die Grenze «Wissen ist noch kein Verhalten» (Lain et al. 2022). Kennzahl «3 Min. pro Woche statt 2 Std. im Jahr» gestrichen (3 Min. × 52 Wochen sind 2,6 Std.), neu «2 Min. je Auffrischung, nur bei Bedarf». Der Nachweis «ergänzt» den Teilnahme-Nachweis.
+- Vier Modi auf dem Handy: Der Name in der Kopfzeile ist nur noch für Vorleseprogramme da, sonst wurde die Seite 80 px breiter als das Fenster.
+- Tests: `firma.test.js`.
+
+## Zehnte Prüfung: Kinder-Modus und Firmen-Modus (8.12.2026, PR 230)
+
+Unabhängige Prüfung von Quellen, Kinderschutz und Code; alle Befunde mit Test behoben. Tests: `tests/kinder-modus.test.js`, `tests/firma.test.js`, `tests/sicherheit.test.js`; Suite 3046 grün. Aktueller Stand der Belege: `docs/Kinder-Modus.md`.
+
+**Kinder-Modus «Pico»**
+- Echte Tagesgrenze: höchstens 3 (6–8), 5 (9–12) oder 7 (12–18) Fragen am Tag, mit «Kurze Schritte» 2/3/5; gezählt über alle Besuche des Tages. Danach «Heute geschafft». Eine Frage kommt am selben Tag nicht nochmals (`src/pico.js`, `src/pico-view.js`).
+- Pico fragt nur Lektionen, die im Modus «Kinder» entstanden sind (Kennzeichen `audience: "kids"`, `src/schema.js`, `src/store.js`). Neue Einstellung «Pico darf auch die übrigen Lektionen verwenden» (Standard aus).
+- Auftrag an die KI für Kinder-Lektionen: feste Altersregel und Inhaltsregel, ohne Vorwissen und Interessen der Erwachsenen (`src/generate.js`). Im Modus «Kinder» immer Schnellversion, keine Recherche, keine Websites und keine PDF (`src/map-create.js`, `src/lesson-regen.js`, `src/renew-all.js`, `src/research-progress.js`).
+- «Pico rät» (falsch raten, das Kind verbessert) nur bei 9–12, bei der 2. und 5. Frage; wer Pico verbessert, hat nicht selbst abgerufen, die Karte steigt nicht auf.
+- «Ruhig und vorhersehbar» gewinnt beim Ton: kein Ton ohne Knopfdruck, auch bei eingeschalteter Lesehilfe. Die Lesehilfe liest auch Lösung und Rückmeldung. Der Fokus bleibt nach Aktionen erhalten.
+- «Ehrlicher Spiegel» 12–18 wertet je Stufe aus («Sicher: 2 von 4 richtig»); ein Urteil erst ab 3 Fragen und nur aus Stufen mit mindestens 2 Fragen.
+- Wird ein gewählter Modus ausgeschaltet, gilt wieder «Entdecken» (`src/modes.js`).
+- Hinweis in den Einstellungen und in «Für Eltern»: kein abgeschlossener Bereich, Kinder bis 12 nicht allein lassen.
+- Quellen in `docs/Kinder-Modus.md` alle online nachgeprüft; Aussagen auf die Reichweite der Quelle zurückgenommen, Festlegungen und Übertragungen benannt. Nur teilweise prüfbar: Dunlosky & Rawson 2012, Fiorella & Mayer 2013, Butterfield & Metcalfe 2001.
+
+**Firmen-Modus (Vorführung)**
+- Einstellung «Firmen-Modus» (Feld `companyOn`), Schalter «Firma», Vorführung mit erfundenen Daten («Muster AG»), nichts wird gespeichert. Reiter: Team-Übersicht, Auffrischung, Behalten-Nachweis, Unterlagen, Forschung (`src/company-view.js`).
+- Gruppenergebnisse nur in Stufen («über 80 %», «60 bis 80 %», «unter 60 %»); keine Zahl, die eine Restgruppe unter 5 Personen verrät; Gruppen unter 5 werden nie ausgewertet.
+- Keine Audit-Versprechen: Ob eine Prüfstelle den Nachweis anerkennt, ist im Einzelfall zu klären. Alles, was es noch nicht gibt, steht als «So würde es aussehen» oder «Geplant»; alle Werte sind als Beispiel gekennzeichnet.
+- Vollständig ins Englische übersetzt (`src/i18n-en.js`). Der Nachweis wird über den Download-Weg der App gespeichert, nicht über einen eigenen Weg.
+- `demo/firma/index.html` ohne `innerHTML`, mit Reiter «Forschung» und Stempel «BEISPIEL»; nur deutsch.
+
+**Navigation und Kopfzeile**
+- Die Adresse `#kinder` bzw. `#firma` wählt den Modus; die Schalter «Entdecken», «Lernen», «Kinder», «Firma» wirken immer (`src/app.js`, `src/modes.js`).
+- Die Kopfzeile mit drei und vier Schaltern läuft am Handy nicht mehr über (`styles.css`).
+
+**Nachprüfung (Fable 5.2):** 8 Nachbefunde (0 hoch, 2 mittel), 7 behoben:
+- Lektionen für Kinder gehen nie an die Recherche: «Nur Probleme und Praxis prüfen» lehnt ab, und `store.enqueue` weist Aufträge der Typen research/refresh/check/verify für Lektionen mit `audience: "kids"` zentral zurück.
+- «Anders erklären», Frage an die Tafel und Hineinzoomen (`src/explain-other.js`, `src/board-answer.js`, `src/zoom-in.js`) setzen die feste Zielgruppen-Regel ein (`profileLine` in `src/pico.js`); der rohe Wert «Zielgruppe-Kinder:…» steht in keinem Auftrag mehr. Die Aufrufer übergeben die Lektion: Eine Kinder-Lektion bekommt die Regel auch im Modus «Entdecken».
+- Tageszähler: vor der Runde und vor jedem Speichern frisch gelesen und vereinigt (`mergeAsked`); ein zweites Gerät oder Fenster überschreibt nichts mehr.
+- Sicherung einlesen im Kinder-Modus: eingelesene Aufträge tragen das Profil der Erwachsenen; `kidsDay` kommt nie aus der Datei.
+- Spiegel 12–18: «Deine Schätzung passt.» nur, wenn bei «Sicher» höchstens ein Fehler und mindestens 80 % richtig sind; sonst stehen nur die Zahlen da.
+- Start ohne Adresse: Die gezeigte Ansicht wird in den Verlauf eingetragen (`#karte`, `#kinder` oder `#firma`), damit «Zurück» dorthin führt.
+- Modus-Schalter am Handy mindestens 44 px breit (englisch «Kids» war 42,5 px); bei 360 und 390 px in allen 5 Designs nachgemessen, kein Überlauf.
+- Offen: `demo/firma/index.html` zeigt den Reiter «Unterlagen» nicht.
+
+**Bewusst offen (Entscheid Guy steht aus):** Eltern-Sperre (PIN oder Rechenaufgabe), getrennter Lernstand für Kind und Erwachsene, `demo/firma/index.html` nur deutsch und ohne Reiter «Unterlagen».
+
+**Doku und Bilder:** README mit zwei neuen Abschnitten und acht Bildern in `docs/bilder/` (Skript `tests/smoke/modi_bilder.cjs`, erfundene Beispieldaten).

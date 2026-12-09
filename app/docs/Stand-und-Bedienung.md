@@ -27,6 +27,13 @@ Karteikarten (seit PR 135): Beim Durchblättern sind «Zurück» auf der ersten 
 
 Fünf-Minuten-Runde (seit PR 148): Während einer Aufgabe beendet «Runde beenden» (rechts) oder Escape die Runde. Der Abschluss zeigt Zeit und Stand («Beendet nach 1:42 · 2 von 6 erledigt»); Bewertetes ist gespeichert, der Rest bleibt fällig.
 
+**Kinder** (seit 8.12.2026, Prototyp): erscheint als weiterer Schalter, sobald «Kinder-Modus» in den Einstellungen unter «Lernen → Weitere Modi» eingeschaltet ist. Dort wählst du die Altersgruppe 6–8, 9–12 oder 12–18, die Anpassungen «Kurze Schritte», «Lesehilfe» und «Ruhig und vorhersehbar» und die Freigabe «Pico darf auch die übrigen Lektionen verwenden» (Standard aus).
+- **Ansicht:** «Pico» (12–18: «Ehrlicher Spiegel»). Solange «Kinder» gewählt ist, beginnt die App dort; die Adresse `#kinder` wählt den Modus. Schaltest du den Kinder-Modus aus, während er gewählt ist, gilt wieder «Entdecken».
+- **Lektionen für Kinder:** Eine Lektion, die entsteht, solange «Kinder» gewählt ist, wird in einfacher Sprache für die Altersgruppe geschrieben, immer als Schnellversion ohne Recherche, Website oder PDF; Vorwissen und Interessen der Erwachsenen gehen nicht mit. Pico fragt nur solche Lektionen, ausser die Freigabe ist an.
+- **Pro Tag** 3 (6–8), 5 (9–12) oder 7 (12–18) Fragen, mit «Kurze Schritte» 2, 3 oder 5; danach «Heute geschafft». 6–8: drei Antworten zur Auswahl. 9–12: in eigenen Worten erklären (freiwillig), mit der Lektion vergleichen; bei der 2. und 5. Frage rät Pico falsch. 12–18: Sicherheit schätzen, am Ende «so oft gesagt, so oft richtig» je Stufe.
+- **Lesehilfe** liest Frage, Lösung und Rückmeldung vor; bei «Ruhig und vorhersehbar» kommt kein Ton ohne Knopfdruck, auch mit Lesehilfe.
+- **Grenzen:** Der Kinder-Modus ist kein abgeschlossener Bereich; Einstellungen und die übrige App bleiben erreichbar, Kinder bis 12 nicht allein lassen. Kind und Erwachsene teilen den Lernstand. Einzelheiten und Belege: `docs/Kinder-Modus.md`.
+
 Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstellungen unter «Lernen». Ein Wechsel gilt sofort, auch bei offener Lektion; ein laufender Selbsttest beginnt dabei neu.
 
 ## Kopfzeile
@@ -45,7 +52,7 @@ Umschalten: oben rechts in der Kopfzeile, in jeder Ansicht, oder in den Einstell
 | Wandtafel | Kopfbereich mit Suche, Werkzeugen und Eingabe für ein neues Thema (siehe unten). Zeile «Heute» mit Weiterlernen, fälligen Karten (Modus Lernen) und Sicherungs-Hinweis. Karte mit Fortschrittsbalken; «Liste» (siehe unten). Der Sicherungs-Hinweis zählt Kalendertage. Darunter Lernpfade, «Letzte 7 Tage», Merkliste, Tipps (siehe «Wandtafel: unterer Teil»), Warteschlange mit «Jetzt abarbeiten» |
 | Lektion | Knapper Kopf, Tafel, Bedienleiste, Reiter (siehe unten); darunter im Stil der Wandtafel (seit 30.11.2026): Begriffe als Kasten mit Anzahl und Zeilen, «Wie weiter?» als Tippkarten mit «Lektion erstellen» bzw. «Öffnen» (wenn es die Lektion schon gibt), «Wird erwähnt in:» als kompakte Zeile, «Bild als neuen Schritt hinzufügen» zugeklappt, «Lektion löschen» zuunterst |
 | Karteikarten | Reiter «Fällig · Alle Karten · Schwierig · Zeig mir, wo» (seit PR 213). «Zeig mir, wo»: Die gesuchte Stelle ist deutlich markiert und blinkt (seit PR 220; in den ruhigen Modi ohne Blinken), seit PR 222 mit dunkler Aussenlinie, damit sie auch auf hellen Bildern sichtbar ist. Modus Entdecken: durchblättern mit ‹ Umdrehen ›. Modus Lernen: fällige Karten wiederholen mit «Nochmals» (N) und «Gewusst» (G, darunter der nächste Termin); schwierige Karten im eigenen Reiter (zieht nach jeder Bewertung nach). «Karten bearbeiten» und «Neue Karte» in der Fusszeile |
-| Einstellungen | Seit PR 214 (7.12.2026): links die sieben Abschnitte mit Suchfeld, rechts eine Spalte in dieser Reihenfolge: Aussehen (Design als Farbmuster, Textgrösse, Kopfbereich, Sprache, Ruhige Darstellung, Animationen einzeln), Lernen (Modus, Version, Lernhilfen), Neue Lektionen, Stimme und Wiedergabe, Recherche-Task, Quellen der Recherche, Daten und Technik. Zeilen «Name links, Wert rechts», Schalter statt Häkchen, Umschalter für wenige Werte. Auf dem Handy eine Übersicht; ein Tipp öffnet einen Abschnitt, «‹ Einstellungen» führt zurück. Jede Änderung wird sofort gespeichert |
+| Einstellungen | Seit PR 214 (7.12.2026): links die sieben Abschnitte mit Suchfeld, rechts eine Spalte in dieser Reihenfolge: Aussehen (Design als Farbmuster, Textgrösse, Kopfbereich, Sprache, Ruhige Darstellung, Animationen einzeln), Lernen (Modus, Version, Lernhilfen), Neue Lektionen (ohne «Schnell/Gründlich», das steht seit 8.12.2026 unter «Recherche-Task»), Stimme und Wiedergabe, Recherche-Task, Quellen der Recherche, Daten und Technik. Zeilen «Name links, Wert rechts», Schalter statt Häkchen, Umschalter für wenige Werte. Auf dem Handy eine Übersicht; ein Tipp öffnet einen Abschnitt, «‹ Einstellungen» führt zurück. Jede Änderung wird sofort gespeichert |
 
 ### Wandtafel: Kopfbereich
 
@@ -407,3 +414,14 @@ Geänderte Bedienung, Einzelheiten in «Neuerungen 2»:
 - **Abschlusskarte:** «… sind jetzt in der Wiederholung» statt «… kommen ab morgen wieder» (neue Karten sind im Modus «Lernen» sofort fällig); die Schritte sind wie im Inhalt nummeriert.
 - **Abzweigung anhängen:** Solange gespeichert wird, sind «Verwerfen» und «Als Notiz speichern» gesperrt.
 - **Quellen:** Auch Kurzadressen, Übersetzungs-Umleitungen und archivierte Kopien von Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Beleg.
+
+## Modus «Firma» (Vorführung, 8.12.2026)
+
+Einstellungen → Lernen → «Weitere Modi»: «Firmen-Modus». Danach steht der Schalter «Firma» neben «Entdecken» und «Lernen» (und «Kinder», falls eingeschaltet); die Adresse `#firma` wählt den Modus. Die Ansicht ist eine Vorführung für Firmenkunden mit erfundenen Beispieldaten («Muster AG») und fünf Reitern:
+- **Team-Übersicht:** geschätzte Haltbarkeit des Wissens je Team und Thema (Beispielwerte). Gruppen unter 5 Personen werden nie ausgewertet; Ergebnisse von Gruppen erscheinen nur in Stufen.
+- **Auffrischung:** drei kurze Fallfragen, danach der neue Beispielwert.
+- **Behalten-Nachweis:** Ablauf der Gruppe ohne Namen, als Beispieldatei speicherbar (über den Download-Weg der App). Es gibt keine Zusage, dass eine Prüfstelle ihn anerkennt.
+- **Unterlagen:** so würde der Import von PDF und Wiki-Seiten mit Freigabe durch eine Fachperson aussehen; es wird nichts eingelesen.
+- **Forschung:** Nutzen, Anpassungen (geplant) und Belege mit Quelle und Grenze.
+
+Es wird nichts gespeichert; die Vorführung ändert die App sonst nicht. Die Ansicht ist auch auf Englisch. Eine eigenständige Vorführdatei ohne App liegt unter `demo/firma/index.html` (nur deutsch). Die Kopfzeile mit vier Schaltern läuft am Handy nicht über.

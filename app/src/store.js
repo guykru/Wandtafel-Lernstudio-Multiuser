@@ -3,6 +3,7 @@ import { readAnswers } from "./profile-quiz.js";
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
+import { audienceToken, kidsMode } from "./pico.js";
 import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
@@ -11,10 +12,10 @@ import { canSkipRewrite } from "./renew-policy.js";
 import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [] };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", companyOn: false };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
-  purpose: ["explore", "learn"], lessonLength: ["auto", "normal", "long", "story"], newLessons: ["quick", "thorough"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
+  purpose: ["explore", "learn", "kids", "company"], kidsAge: ["6-8", "9-12", "12-18"], lessonLength: ["auto", "normal", "long", "story"], newLessons: ["quick", "thorough"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
 const QUEUE_ALLOWED = { length: LENGTHS, language: ["de", "en"], mode: ["clear", "normal"] };
 // Aufträge, deren Ergebnis im Warteschlangen-Eintrag liegt und die App an die Lektion legt (Teil-Aktualisierung, Prüfung einer eigenen Unterlage)
 const CHECKS = ["check", "verify"];
@@ -22,7 +23,7 @@ const CHECKS = ["check", "verify"];
 // "unchanged": false (oder ein Feld "changed") ist nur der Grund für «geändert» (die Lektion ist schon neu geschrieben); ein anderes, unbrauchbares Ergebnis endet in applyChecks als Fehler.
 const isReason = (r) => r.unchanged !== true && (r.unchanged === false || r.unchanged === "false" || "changed" in r); // Grund für «geändert» (Prüfer, Befund 7)
 const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.type === "refresh" && !!q.result && typeof q.result === "object" && !Array.isArray(q.result) && !isReason(q.result)));
-const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100 };
+const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100, kidsDay: 2000 };
 // Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
 const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
 const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
@@ -48,12 +49,16 @@ export function cleanSettings(doc) {
   return out;
 }
 
-export function profileOf(settings) {
+// lesson: beim Erneuern einer bestehenden Lektion zählt deren Zielgruppe (audience), nicht der gerade gewählte Modus (zehnte Prüfung).
+export function profileOf(settings, lesson = null) {
+  // Kinder: nur der feste Wert der Altersgruppe; weder Vorwissen noch Interessen der Erwachsenen gehen mit (pico.js, generate.js)
+  if (lesson ? lesson.audience === "kids" : kidsMode(settings)) return audienceToken(settings?.kidsAge);
   const line = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 500); // gekürzt auch beim Lesen (Sicherheitsprüfung 12.2026) // einzeilig: kein Zeilenumbruch aus den Feldern gelangt in einen Aufruf (Prüfung 6)
   const known = settings?.profileOn ? line(settings.profile) : "";
   const likes = line(settings?.interests);
   return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
 }
+const KIDS_RESEARCH = "Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen».";
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 // Liest eine Prüfung eine schon bekannte Quelle, kommen ihre Belege dazu (validateLesson prüft und sortiert danach).
@@ -384,7 +389,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         throw { code: "bad_backup", message: "Die Sicherung ist zu gross: höchstens 2000 Lektionen, 10000 Verbindungen und 2000 Einträge mit Notizen und eigenen Karten." };
       }
       const okId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(v) && !["__proto__", "constructor", "prototype"].includes(v);
-      let ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }); // vor dem Einlesen der Einstellungen: das eigene Profil
+      let ownProfile = profileOf({ ...DEFAULT_SETTINGS, ...((await one("settings/main")) ?? {}) }, {}); // {}: immer das Profil der Erwachsenen, auch im Kinder-Modus (Recherche ist nie für Kinder; zehnte Prüfung, Nachbefund 4) // vor dem Einlesen der Einstellungen: das eigene Profil
       const ids = new Set(), stepsOf = new Map(); // stepsOf: Zahl der Schritte je Lektion (begrenzt «seen», Prüfung 5.12. Nachmittag)
       // Geschrieben wird in Gruppen von 8 gleichzeitig (Prüfung 5, L3); die Sammlungen kommen nacheinander wie bisher.
       // Kommt eine Kennung in der Datei mehrfach vor, gilt wie beim Schreiben nacheinander der letzte brauchbare Eintrag.
@@ -432,7 +437,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const mine = (await one("settings/main")) ?? {};
         const next = { ...DEFAULT_SETTINGS, ...mine };
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
-          if (["queueTask", "taskAuto", "taskAutoLeft", "lastBackup", "backupSnooze"].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
+          if (["queueTask", "taskAuto", "taskAutoLeft", "lastBackup", "backupSnooze", "kidsDay" /* der Tageszähler von heute bleibt (zehnte Prüfung) */].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
           if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
           // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
@@ -446,7 +451,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         }
         await db.doc("settings/main").set(clone(next));
         setOwnLists(next);
-        ownProfile = profileOf(next); // eingelesene Aufträge tragen das Profil, das jetzt gilt (Prüfung 5.12. Abend)
+        ownProfile = profileOf(next, {}); // eingelesene Aufträge tragen das Profil, das jetzt gilt (Prüfung 5.12. Abend)
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
       if (Array.isArray(dump.routes)) { const mine = await this.getRoutes(), have = new Set(mine.map((r) => r.ids.join())); await this.saveRoutes([...mine, ...cleanRoutes(dump.routes).filter((r) => !have.has(r.ids.join()))]); }
@@ -765,6 +770,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!ready) NO_DB();
       if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
       if (item?.type === "url") item = { ...item, url: new URL(item.url).href }; // eine Schreibweise für alle Programme (Prüfung 7)
+      // Lektionen für Kinder gehen nie an die Recherche (Websuche ohne Zielgruppen-Regel): zentral abgelehnt (zehnte Prüfung, Nachbefund 1)
+      if (RESEARCH_TYPES.includes(item?.type) && typeof item.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.lessonId) && (await one(`lessons/${item.lessonId}`).catch(() => null))?.audience === "kids") throw { code: "kids_research", message: KIDS_RESEARCH };
       if (RESEARCH_TYPES.includes(item?.type) && !settled) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
       const id = newId();
       let textParts = 0;

@@ -17,6 +17,7 @@ Alle Bilder zeigen die laufende App mit frei erfundenen Beispieldaten (IT-Themen
 - [In der Lektion](#in-der-lektion)
 - [Mit Claude an der Tafel](#mit-claude-an-der-tafel)
 - [Entdecken und Lernen](#entdecken-und-lernen)
+- [Kinder-Modus «Pico»](#kinder-modus-pico) und [Firmen-Modus (Vorführung)](#firmen-modus-vorführung)
 - [Stimme und Sprachbefehle](#stimme-und-sprachbefehle)
 - [Recherche und Warteschlange](#recherche-und-warteschlange)
 - [Einstellungen](#einstellungen)
@@ -128,6 +129,59 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 - Eigene Karteikarten schreiben, Karten ändern oder ausblenden; das bleibt auch bei einer neuen Fassung der Lektion.
 - Liste der schwierigen Karten; gemischte Wiederholung über alle Lektionen; Multiple Choice wird von der App geprüft.
 - Umschalten oben rechts, in jeder Ansicht; gilt sofort.
+
+## Kinder-Modus «Pico»
+
+Ein zusätzlicher Modus für Kinder und Jugendliche, als **Prototyp**. Das Kind hilft der Figur Pico, die «über Nacht etwas vergessen hat», und wiederholt so selbst, in Abständen wie bei den Karteikarten. Keine Punkte, Ranglisten oder Serien. Quellen und Grenzen der Lernmethoden: [docs/Kinder-Modus.md](docs/Kinder-Modus.md).
+
+**Einschalten:** Einstellungen → Lernen → «Weitere Modi» → «Kinder-Modus». Danach steht neben «Entdecken» und «Lernen» der Schalter **«Kinder»** (die Adresse `#kinder` wählt ihn ebenfalls). Schaltest du den Modus aus, während er gewählt ist, gilt wieder «Entdecken».
+
+![Kopfzeile mit den vier Schaltern Entdecken, Lernen, Kinder und Firma](docs/bilder/kopfzeile-vier-modi.png)
+
+**Drei Altersgruppen** (Einstellung «Altersgruppe»):
+
+| | |
+|---|---|
+| ![Pico fragt, drei Antworten](docs/bilder/kinder-6-8.png) **6–8 Jahre:** eine Frage pro Bildschirm, drei grosse Antworten zur Auswahl. Falsch gewählt: «Versuch es nochmal», bis die richtige Antwort gefunden ist. | ![Erklären und vergleichen](docs/bilder/kinder-9-12.png) **9–12 Jahre:** in eigenen Worten erklären (freiwillig), die Lektion zeigt die richtige Antwort, das Kind sagt «Ja, genau so» oder «Noch nicht ganz». Bei der 2. und 5. Frage rät Pico selbst falsch. |
+| ![Ehrlicher Spiegel](docs/bilder/kinder-12-18-spiegel.png) **12–18 Jahre: «Ehrlicher Spiegel».** Keine Figur. Vor jeder Antwort die eigene Sicherheit schätzen; am Ende steht je Stufe, wie oft es stimmte («Sicher: 0 von 1 richtig»). | |
+
+**Pro Tag** 3 (6–8), 5 (9–12) oder 7 (12–18) Fragen; danach «Heute geschafft». Pico fragt nur Lektionen, die im Modus «Kinder» entstanden sind (einfache Sprache, immer Schnellversion ohne Recherche und ohne Websuche); wer die übrigen Lektionen auch verwenden will, schaltet «Pico darf auch die übrigen Lektionen verwenden» ein.
+
+**Drei Anpassungen**, einzeln wählbar und für alle offen (es wird nie nach einer Diagnose gefragt):
+
+- **Kurze Schritte:** kürzere Runde (2, 3 oder 5 Fragen), «noch … Fragen» immer sichtbar.
+- **Lesehilfe:** Fragen, Lösungen und Rückmeldungen werden von selbst vorgelesen; mehr Abstand zwischen Buchstaben, Wörtern und Zeilen.
+- **Ruhig und vorhersehbar:** wörtliche Sprache ohne Spielgeschichte, Ablauf vorab, Pico rät nicht; kein Ton ohne Knopfdruck.
+
+![Einstellungen: Weitere Modi](docs/bilder/kinder-einstellungen.png)
+
+**Grenzen, ehrlich:**
+
+- Das ist ein Prototyp und **kein abgeschlossener Kinderbereich**: Einstellungen, Wandtafel und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen.
+- Eine Eltern-Sperre (PIN) und ein getrennter Lernstand für Kind und Erwachsene sind noch nicht gebaut (Entscheid ausstehend).
+- Die App prüft die Antworten nicht selbst; bei 9–12 und 12–18 urteilt das Kind. Die Beschreibung der Lernmethoden nennt, was die Forschung stützt und was eigene Festlegung ist.
+
+## Firmen-Modus (Vorführung)
+
+Eine **Vorführung** für Firmenkunden, kein fertiges Produkt: «Behalten-Nachweis statt Teilnahme-Nachweis». Alle Zahlen, Namen und Unterlagen sind **erfunden** («Muster AG»), nichts wird gespeichert oder ausgewertet.
+
+**Einschalten:** Einstellungen → Lernen → «Weitere Modi» → «Firmen-Modus». Danach steht der Schalter **«Firma»** in der Kopfzeile (Adresse `#firma`). Die Ansicht ist auch auf Englisch; eine Vorführdatei ohne App liegt unter `demo/firma/index.html` (nur deutsch).
+
+![Firma: Team-Übersicht mit geschätzter Haltbarkeit](docs/bilder/firma-team.png)
+
+Fünf Reiter:
+
+- **Team-Übersicht:** geschätzte Haltbarkeit des Wissens je Team und Thema, mit Zahl und Stufe (nicht nur Farbe). Gruppen unter 5 Personen werden nie ausgewertet.
+- **Auffrischung:** drei kurze Fallfragen aus dem Alltag.
+- **Behalten-Nachweis:** Ablauf der Gruppe ohne Namen; Ergebnisse von Gruppen nur in Stufen («über 80 %»), damit keine Restgruppe erkennbar wird. Als Beispieldatei speicherbar.
+- **Unterlagen:** so würde der Import von PDF und Wiki-Seiten mit Freigabe durch eine Fachperson aussehen.
+- **Forschung:** Nutzen, geplante Anpassungen und Belege, je mit Quelle und Grenze.
+
+| | |
+|---|---|
+| ![Firma: Behalten-Nachweis](docs/bilder/firma-nachweis.png) | <img src="docs/bilder/firma-handy.png" alt="Firma auf dem Handy mit vier Schaltern" width="300"> |
+
+**Grenzen:** Alle Prozentwerte sind Beispielwerte; ein geprüftes Schätzmodell für Teams gibt es nicht. Was es noch nicht gibt, steht als «So würde es aussehen» oder «Geplant». Der Nachweis ist kein Audit-Versprechen: Ob eine Prüfstelle ihn anerkennt, ist im Einzelfall zu klären.
 
 ## Stimme und Sprachbefehle
 
@@ -258,6 +312,8 @@ python3 tests/smoke/readme_bilder.py /tmp/b lektion poster   # nur einzelne
 ```
 
 Das Skript startet die App mit nachgestellten Claude-Fähigkeiten (Datenbank, Antworten, Stimme) und den Beispieldaten aus `tests/smoke/beispiel_daten.py`. Nur erfundene IT-Themen, keine echten Lektionen.
+
+Die Bilder der beiden Modi (`kinder-*`, `firma-*`, `kopfzeile-vier-modi`) erzeugt `node tests/smoke/modi_bilder.cjs` (Playwright, Pillow optional); eigene Beispieldaten im Skript.
 
 ## Dokumente
 
