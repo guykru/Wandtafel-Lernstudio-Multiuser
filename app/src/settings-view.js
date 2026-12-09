@@ -124,16 +124,17 @@ export async function showSettings(ctx) {
   const kidsOn = h("input", { id: "set-kids-on", type: "checkbox" }); kidsOn.checked = s.kidsOn === true;
   const kidsAge = h("select", { id: "set-kids-age" }, ...[["6-8", "6 bis 8 Jahre"], ["9-12", "9 bis 12 Jahre"], ["12-18", "12 bis 18 Jahre"]].map(([v, t]) => h("option", { value: v, text: t }))); kidsAge.value = cleanAge(s.kidsAge);
   const kidsBox = (id, on) => { const b = h("input", { id, type: "checkbox" }); b.checked = on === true; return b; };
-  const kidsLiteral = kidsBox("set-kids-literal", s.kidsLiteral), kidsRead = kidsBox("set-kids-read", s.kidsRead), kidsShort = kidsBox("set-kids-short", s.kidsShort), kidsAll = kidsBox("set-kids-all", s.kidsAllLessons);
+  const kidsLiteral = kidsBox("set-kids-literal", s.kidsLiteral), kidsRead = kidsBox("set-kids-read", s.kidsRead), kidsShort = kidsBox("set-kids-short", s.kidsShort), kidsAll = kidsBox("set-kids-all", s.kidsAllLessons); kidsAll.setAttribute("aria-describedby", "set-kids-all-note");
   // Nur bei aktivem Kinder-Modus sichtbar: Freigabe der Lektionen, die nicht für Kinder geschrieben sind (zehnte Prüfung)
-  const kidsAllRow = h("label", { class: "check sub", id: "set-kids-all-row" }, kidsAll, h("span", {}, h("span", { text: "Pico darf auch die übrigen Lektionen verwenden" }), h("small", { text: "Sie sind nicht für Kinder geschrieben. Ohne diese Freigabe fragt Pico nur Lektionen, die im Modus «Kinder» entstanden sind." })));
+  const kidsAllRow = h("label", { class: "check sub", id: "set-kids-all-row" }, kidsAll, h("span", {}, h("span", { text: "Pico darf auch die übrigen Lektionen verwenden" }), h("small", { text: "Sie sind nicht für Kinder geschrieben. Ohne diese Freigabe fragt Pico nur Lektionen, die im Modus «Kinder» entstanden sind." }), h("small", { id: "set-kids-all-note", text: "Was das Kind in diesen Lektionen früher beantwortet hat, steht in deinen Karteikarten und wird nicht in den Lernstand des Kindes kopiert." })));
   kidsAllRow.hidden = !kidsOn.checked; kidsOn.addEventListener("change", () => { kidsAllRow.hidden = !kidsOn.checked; });
   // Lernstand des Kindes (9.12.2026): eigener Stand (Standard) oder gemeinsam mit den Karteikarten der Erwachsenen
   const ownRadio = (id, on) => { const r = h("input", { id, type: "radio", name: "kids-own" }); r.checked = on; return r; };
   const kidsOwnOn = ownRadio("set-kids-own", s.kidsOwn !== false), kidsOwnOff = ownRadio("set-kids-shared", s.kidsOwn === false);
-  const kidsOwnBox = h("fieldset", { class: "sub kids-own", id: "set-kids-own-box" }, h("legend", { text: "Lernstand des Kindes" }),
+  const kidsOwnBox = h("fieldset", { class: "sub kids-own", id: "set-kids-own-box", "aria-describedby": "set-kids-own-note" }, h("legend", { text: "Lernstand des Kindes" }),
     h("label", { class: "check" }, kidsOwnOn, h("span", {}, h("span", { text: "Eigener Lernstand (empfohlen)" }), h("small", { text: "Was das Kind bei Pico lernt, bleibt getrennt von deinen Karteikarten." }))),
-    h("label", { class: "check" }, kidsOwnOff, h("span", {}, h("span", { text: "Gemeinsam mit meinen Karteikarten" }), h("small", { text: "Pico und deine Karteikarten teilen sich einen Stand, wie bisher." }))));
+    h("label", { class: "check" }, kidsOwnOff, h("span", {}, h("span", { text: "Gemeinsam mit meinen Karteikarten" }), h("small", { text: "Pico und deine Karteikarten teilen sich einen Stand, wie bisher." }))),
+    h("p", { class: "meta", id: "set-kids-own-note", text: "Umschalten führt die beiden Stände nicht zusammen: Jeder bleibt, wie er ist, und Pico zeigt den gewählten." }));
   const kidsOpen = h("p", { class: "meta sub", id: "set-kids-open", text: "Der Kinder-Modus ist kein abgeschlossener Bereich: Einstellungen und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen." });
   const lockRows = ctx.lock?.settingsBox({ kidsOn, kidsAge, hint: kidsOpen }) ?? []; // Eltern-Sperre mit PIN (kids-lock-view.js); setzt auch den Text des Hinweises
   const companyBox = h("input", { id: "set-company", type: "checkbox" }); companyBox.checked = s.companyOn === true;

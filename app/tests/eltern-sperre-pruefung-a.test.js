@@ -150,7 +150,7 @@ test("Daten 4: scheitert das Speichern der neuen PIN, gilt sie nicht und es steh
 
 test("Daten 4: scheitert das Speichern beim Ausschalten, bleibt die Sperre in Kraft", async () => {
   const db = shakyDb();
-  const a = await boot({ db, settings: { purpose: "explore" }, hash: "#profil" });
+  const a = await boot({ db }); await a.unlock(); a.$('[data-act="lock-settings"]').click(); // mit Sperre beginnt jeder Start gesperrt (Entscheid 9.12.2026): über «Für Eltern» in die Einstellungen
   await waitFor(() => a.$("#set-kids-lock"));
   a.$("#set-kids-lock").click();
   await waitFor(() => a.$("#set-lock-old") && !a.$("#set-lock-old").closest("[hidden]"));
@@ -216,7 +216,7 @@ test("UI 5: PIN-Felder ohne Passwort-Manager, nur Ziffern, zu langes Einfügen w
   assert.ok(a.$("#set-lock-msg").isConnected, "die Meldung bleibt in der Seite");
   assert.notEqual(en("Einfügen geht nur mit genau 4 Ziffern."), null);
   // «Aktuelle PIN» beim Ausschalten: gleiche Art Feld
-  const b = await boot({ settings: { purpose: "explore" }, hash: "#profil" });
+  const b = await boot(); await b.unlock(); b.$('[data-act="lock-settings"]').click();
   await waitFor(() => b.$("#set-kids-lock"));
   b.$("#set-kids-lock").click();
   await waitFor(() => b.$("#set-lock-old") && !b.$("#set-lock-old").closest("[hidden]"));

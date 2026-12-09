@@ -3,6 +3,16 @@
 Stand: 9.12.2026 (zuletzt: Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
 
+## Eltern-Sperre: drei Entscheide nach der Prüfung (9.12.2026, PR 236)
+
+Entscheide Guy zu den drei offenen Punkten der Prüfung (PR 234):
+
+- **Start wieder gesperrt:** Ist die Eltern-Sperre eingerichtet, beginnt jeder Start der App im Kinder-Modus und gesperrt, auch wenn zuletzt «Zur App für Erwachsene» gewählt war (`src/app.js`). «Für Eltern» sagt es unter den Knöpfen.
+- **Übrige Lektionen:** Antworten des Kindes in freigegebenen übrigen Lektionen werden nicht in den Lernstand «Kind» kopiert; ein Satz bei «Pico darf auch die übrigen Lektionen verwenden» sagt es.
+- **Lernstand umschalten:** Ein Satz unter «Lernstand des Kindes» sagt, dass das Umschalten die beiden Stände nicht zusammenführt.
+
+Tests: `tests/eltern-sperre-entscheide.test.js` (4). Am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796810712-517d, 4 Dateien, Task-Text unverändert): `src/app.js`, `src/kids-lock-view.js`, `src/settings-view.js`, `src/i18n-en.js`.
+
 ## Prüfung der Eltern-Sperre (9.12.2026, PR 234)
 
 Am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796809806-460a, 9 Dateien, Task-Text unverändert). Bewusst offen und Entscheide für Guy: Bericht `pruefungen/pruefung-2026-12-09-eltern-sperre.md` in den Projektdateien.
