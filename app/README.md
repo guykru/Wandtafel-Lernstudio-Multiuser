@@ -90,6 +90,7 @@ Das Abzeichen «Wo bin ich?» im Kopf klappt eine Liste an der Tafel auf: der We
 |---|---|
 | ![Menü Mehr](docs/bilder/menue-mehr.png) **Menü ⋯:** «Schritt wiederholen», Stimme und Tempo; Kacheln für «Am Stück anhören», «Zeichnen», «Gesamtbild zeigen», Spickzettel, Karteikarten; darunter, was Claude aufruft (Vergleichen, Probleme und Praxis prüfen, Übersetzen, Regler-Spielwiese). Häufig Benutztes steht vorn. | ![Anders erklären](docs/bilder/anders-erklaeren.png) **Anders erklären:** «Mit Vergleich», «Einfacher» oder «Technischer». Die neue Tafel erscheint als Entwurf: als Abzweigung anhängen oder verwerfen. |
 | ![Selbst zeichnen](docs/bilder/zeichnen.png) **Zeichnen:** Stift, Pfeil, Notiz und Radierer auf der Tafel; bleibt je Schritt gespeichert und geht in die Sicherung. | ![Spickzettel](docs/bilder/spickzettel.png) **Spickzettel:** Gesamtbild, Schritte, Begriffe, Befehle und Notizen auf einer Seite; drucken oder als Datei herunterladen. |
+| ![Lektion teilen](docs/bilder/teilen.png) **Teilen (Menü ⋯):** Die ganze Lektion als eine HTML-Datei, z. B. als Mail-Anhang. Warnt bei eigener Unterlage oder Bildern; «Bilder weglassen» ist vorgewählt, Notizen nur auf Wunsch. | ![Geteilte Datei](docs/bilder/teilen-datei.png) **Die geteilte Datei:** läuft in jedem Browser ohne App, Konto und Internet, im Design des Absenders: Tafel Schritt für Schritt mit Erklärtext und Vorlesen, Testfragen, Fragen zum Aufdecken, Begriffe, Quellen. Ohne Skript stehen alle Schritte untereinander. |
 
 Ausserdem:
 
@@ -278,6 +279,7 @@ Kein Build-Schritt: `index.html` lädt die ES-Module aus `src/` direkt.
 | `src/settings-view.js` | Ansicht «Einstellungen» |
 | `src/listview.js`, `src/paths.js` | Lektionen als Liste; Lernpfade und Rückverweise |
 | `src/practice-view.js`, `src/sheet.js` | Kasten «In der Praxis»; Spickzettel |
+| `src/share.js`, `src/share-view.js` | Lektion als eigenständige Datei teilen (Datei mit Player; Kasten «Teilen») |
 | `src/review.js` | Wiederholen nach Abstand (Fächer und Fälligkeit) |
 | `src/schema.js` | Lektionsformat prüfen und bereinigen (`validateLesson`, `sceneOf`) |
 | `src/generate.js` | Prompts und Erzeugung von Lektionen, Tipps und Bildschritten |

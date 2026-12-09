@@ -88,6 +88,15 @@ Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fac
 - Tests: `tests/sicherheit.test.js` (vier Tests «Eltern-Sperre»), `tests/eltern-sperre.test.js`, `tests/eltern-sperre-pruefung-b.test.js`.
 - Bewusst offen: Uhr verstellen umgeht die Pause; vier Ziffern lassen sich durchprobieren; wer die Datenbank ändern kann, leert die Felder; die Sperre gilt nur in der App (Tab schliessen, andere Seite). Steht so in `docs/Kinder-Modus.md` und in der App.
 
+## Lektion als Datei teilen (9.12.2026)
+
+- Die Datei verlässt die App und läuft beim Empfänger. Alle Inhalte der Lektion stehen maskiert im HTML; die Daten für den Player stehen als JSON in `<script type="application/json">`, mit `<`, `>`, `&`, U+2028 und U+2029 als `\uXXXX`. Der Player setzt nur `textContent` und Klassen und sucht Elemente nicht über Selektoren aus den Daten.
+- Schutzregel in der Datei: `default-src 'none'`, Bilder und Schrift nur als `data:`, kein `connect-src`, Skript nur per SHA-256-Hash des Players (`PLAYER_HASH`): Die Datei lädt nichts nach und sendet nichts. Stile nur aus dem eigenen `styles.css`.
+- Website-Lektionen: Quellen ohne Abfrageteil und Fragment (Freigabe-Token), Warnung im Kasten.
+- Bilder nur als `data:image/(png|jpeg|webp|gif);base64,…`; anderes fällt weg. Quellen nur, wenn die App sie als Beleg zeigt (`isProof`, nicht gesperrt), mit `rel="noopener noreferrer"`.
+- Vor dem Teilen: Warnung bei eigener Unterlage und Bildern, «Bilder weglassen» ist vorgewählt, Notizen nur auf Wunsch. Lernstand, Einstellungen und Profil kommen nie in die Datei.
+- Tests: `tests/lektion-teilen.test.js` und `tests/sicherheit.test.js` («Geteilte Lektion …»).
+
 ## Bewusst offen (6.12.2026)
 
 - **Ampel stützt sich auf Angaben des Tasks** (`kind`, `supports`): Sperrlisten setzt der Code durch, die Art einer Quelle beurteilt das Modell. Der Task-Text verbietet Selbstauskünfte einer Seite als Grundlage.

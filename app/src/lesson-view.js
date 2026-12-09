@@ -13,6 +13,7 @@ import { deleteImages, imageUrl } from "./images.js";
 import { spotEditing } from "./spot-edit.js"; import { flowStations } from "./flow-scrub.js"; import { inkPart } from "./ink-part.js"; import { tidyMenu } from "./menu-tidy.js";
 import { askPart } from "./ask-view.js"; import { ownEdit } from "./sync.js";
 import { researchButton } from "./research-progress.js"; import { confirmText, confirmLaterText, shownConfirmed } from "./renew-policy.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
+import { sharePart } from "./share-view.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
@@ -195,6 +196,7 @@ export function showLesson(ctx) {
   const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen (Taste R)", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const { sheetBox, sheetBtn } = sheetPart(ctx, lesson, cur.id);
+  const { shareBox, shareBtn } = sharePart(ctx, cur.draft?.original ?? lesson, cur.id); // offener Entwurf: die gespeicherte Fassung (Prüfung) // Lektion als Datei teilen (Mockup 9.12.2026)
   const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
   rateSel.value = String(speechRate());
   rateSel.addEventListener("change", () => {
@@ -438,9 +440,9 @@ export function showLesson(ctx) {
           h("div", { class: "moremenu-items" },
             h("div", { class: "menu-step" }, replayBtn, editBtn), // aus der Leiste ins Menü (Player-Leiste)
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)
-            h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
+            h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, shareBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
             h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft die KI auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile))))),
-      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, h("div", { class: "tabrow" }, tabs.bar, nextUp),
+      regenBox, sheetBox, shareBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, h("div", { class: "tabrow" }, tabs.bar, nextUp),
       tabs.panel("text", spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),
