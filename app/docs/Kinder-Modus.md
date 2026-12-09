@@ -57,7 +57,7 @@ Für alle gilt: kein Zeitdruck, Pausen ohne Strafe, Picos «Vergessen» wird nie
 - **Gesperrt** heisst: Modus «Kinder» gewählt, Sperre ein, in diesem Fenster nicht entsperrt. Die Kopfzeile zeigt dann nur Logo, «Pico» und «Für Eltern». Jede andere Adresse führt zu Pico (in `route()` durchgesetzt, nicht nur im CSS). Eine Lektion öffnet sich nur, wenn sie für Kinder freigegeben ist; dort gehen nur Wiedergabe, Blättern und Stimme. Suche, Hilfe, Sprachbefehle, Quellen, Fragen an die KI, Vertiefen, Erneuern, Bearbeiten und Löschen sind weg und ohne Wirkung.
 - **«Für Eltern»** öffnet die PIN-Abfrage in der Seite: vier Punkte, Ziffern als Knöpfe und über die Tastatur. Nach 5 falschen Versuchen 1 Minute Pause, jede weitere Serie verdoppelt (höchstens 24 Stunden). Zähler und Sperrzeit sind gespeichert, Neuladen setzt sie nicht zurück.
 - **«PIN vergessen?»**: 30 Sekunden warten (ohne Zähluhr), dann den angezeigten Satz fehlerfrei abtippen (Einfügen ist gesperrt), dann eine neue PIN setzen. Der Lernstand bleibt.
-- **Entsperrt** zeigt «Für Eltern»: Lernstand je Thema, «Kinder-Lektion erstellen» (Wandtafel im Modus «Kinder»), «Zur App für Erwachsene» (Modus «Entdecken»), «PIN ändern», «Einstellungen», «Lernstand des Kindes löschen», «Zurück zu Pico». Wieder gesperrt ist nach «Zurück zu Pico», nach 5 Minuten ohne Eingabe, nach dem Neuladen und sobald der Modus «Kinder» verlassen und wieder gewählt wird.
+- **Entsperrt** zeigt «Für Eltern»: Lernstand je Thema, «Kinder-Lektion erstellen» (Wandtafel im Modus «Kinder»), «Zur App für Erwachsene» (Modus «Entdecken», gilt bis zum Neuladen: mit Sperre beginnt jeder Start wieder im Kinder-Modus und gesperrt, Entscheid Guy 9.12.2026), «PIN ändern», «Einstellungen», «Lernstand des Kindes löschen», «Zurück zu Pico». Wieder gesperrt ist nach «Zurück zu Pico», nach 5 Minuten ohne Eingabe, nach dem Neuladen und sobald der Modus «Kinder» verlassen und wieder gewählt wird.
 
 **Grenzen der Sperre** (so steht es auch in der App):
 
@@ -94,7 +94,7 @@ Code: `src/kids-lock.js` (Regeln), `src/kids-lock-view.js` (Oberfläche und Durc
 
 ## Noch offen (nächste Schritte)
 
-- Übernahme bisheriger Antworten auch für freigegebene übrige Lektionen («Pico darf auch die übrigen Lektionen verwenden»): heute nur Lektionen für Kinder (Entscheid Guy).
+- Antworten des Kindes in freigegebenen übrigen Lektionen («Pico darf auch die übrigen Lektionen verwenden») werden nicht in den Lernstand «Kind» kopiert; die Einstellung sagt es (Entscheid Guy 9.12.2026). Auch das Umschalten zwischen «Eigener» und «Gemeinsam» führt nichts zusammen; ein Satz in der Einstellung sagt es.
 - Bestehende Lektionen einzeln als «für Kinder» kennzeichnen (heute: alle freigeben oder neu im Modus «Kinder» erstellen).
 - Bilder zu den Fragen (Konzept: «Bild + Stimme statt Textwand»): Karten haben heute keine Bilder.
 - Antwort per Stimme (Diktat) im Erklärfeld; heute geht jede Antwort per Knopf.

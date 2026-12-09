@@ -22,7 +22,7 @@ import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
 import { introBox } from "./intro.js"; import { topbarMenu, markDue } from "./topbar.js";
 import { createLive } from "./live-create.js";
-import { lessonAction } from "./keys.js"; import { purposeOf, isModeView, modeView, shownModes, EXTRA_MODES } from "./modes.js"; import { createUsage, meter } from "./usage.js"; import { startBlocked, markLock } from "./lock-flag.js"; import { createKidsLock } from "./kids-lock-view.js";
+import { lessonAction } from "./keys.js"; import { purposeOf, isModeView, modeView, shownModes, EXTRA_MODES } from "./modes.js"; import { createUsage, meter } from "./usage.js"; import { startBlocked, markLock } from "./lock-flag.js"; import { lockOn } from "./kids-lock.js"; import { createKidsLock } from "./kids-lock-view.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Wandtafel", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
@@ -142,6 +142,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     state.settings = { ...state.settings, ...patch };
     return !store.ready ? Promise.resolve(true) : !settingsLoaded ? Promise.resolve(false) : store[sure ? "patchSettingsSure" : "patchSettings"](patch).then(() => { markLock(win, state.settings); return true; }, () => false); // nur das Geänderte: ein anderes Fenster behält seine Änderungen
   };
+  if (lockOn(state.settings) && state.settings.purpose !== "kids") keepSetting({ purpose: "kids", tutor: null }); // Entscheid Guy 9.12.2026: mit Eltern-Sperre beginnt jeder Start im Kinder-Modus und gesperrt, auch nach «Zur App für Erwachsene»
   // Fällt die natürliche Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
   let voiceNotice = null;
   const voice = createVoice({ tts, synth: win.speechSynthesis ?? null, Utterance: win.SpeechSynthesisUtterance, mode: state.settings.voice, systemVoice: state.settings.systemVoice, systemVoiceEn: state.settings.systemVoiceEn, claudeVoice: () => state.settings.claudeVoice, naturalVoice: () => ({ de: state.settings.naturalVoiceDe, en: state.settings.naturalVoiceEn }), wait, fallback: () => state.settings.voiceTakeover !== false, // Standard: die eingebaute Stimme springt ein
