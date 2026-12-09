@@ -5,6 +5,8 @@ Stand: 9.12.2026 (zuletzt: Eltern-Sperre und getrennter Lernstand «Kind», PR 2
 
 ## Prüfung der Eltern-Sperre (9.12.2026, PR 234)
 
+Am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796809806-460a, 9 Dateien, Task-Text unverändert). Bewusst offen und Entscheide für Guy: Bericht `pruefungen/pruefung-2026-12-09-eltern-sperre.md` in den Projektdateien.
+
 Unabhängige Prüfung von PR 233 mit drei Prüfern (Sicherheit und Umgehung; Datenformat, Sicherung, Abgleich; Bedienung in 5 Designs, Handy und Desktop). 32 Befunde (1 hoch, 10 mittel, 21 klein). Nachprüfung durch einen vierten Prüfer: 10 Nachbefunde (2 mittel, 8 klein), alle behoben (Abschnitt «Nachprüfung» unten). Tests: `tests/eltern-sperre-pruefung-a.test.js` und `tests/eltern-sperre-pruefung-b.test.js`.
 
 **Hoch: Ruhe-Regel**
