@@ -67,6 +67,26 @@ Geschützt (Sperrtests in `tests/sicherheit.test.js` und `tests/kinder-modus.tes
 
 - Nachprüfung (8.12.2026): `store.enqueue` lehnt Recherche-Aufträge (research, refresh, check, verify) für Lektionen mit `audience: "kids"` ab; alle Prompt-Bauer setzen für Kinder die feste Regel ein, der rohe Wert «Zielgruppe-Kinder:…» steht in keinem Auftrag (Sperrtest in `tests/sicherheit.test.js`); eingelesene Aufträge einer Sicherung tragen immer das Profil der Erwachsenen, `kidsDay` kommt nie aus der Datei.
 
+## Eltern-Sperre des Kinder-Modus (9.12.2026)
+
+Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fachleute oder jemand mit Zugriff auf die Datenbank.
+
+- Gespeichert wird nur Salz und Prüfwert (PBKDF2, SHA-256, 150 000 Runden), nie die PIN; verglichen wird ohne frühen Abbruch. Ohne `crypto.subtle` lässt sich die Sperre nicht einschalten.
+- Durchgesetzt im Code: `route()` fragt zuerst `lock.guard()` (jede Adresse ausser `#kinder` und einer freigegebenen Lektion führt zu `#kinder`, auch `#firma`, das sonst den Modus wechselt), `openLesson()` fragt `lock.denies()`, die Tasten der App `lock.keys()`; ein Filter in der Fangphase lässt Klicks, Absenden, Ändern und Tasten nur in Pico, in den Seiten der Sperre und auf Wiedergabe/Blättern der Lektion zu. Das CSS blendet zusätzlich aus.
+- «Entsperrt» steht nur in einer Variable des Fensters (kein localStorage, kein sessionStorage): nach dem Neuladen gilt die PIN wieder.
+- Fehlversuche und Sperrzeit liegen in den Einstellungen der Datenbank; eine Zeit weit in der Zukunft zählt höchstens so lang wie die Pause der Serie.
+- Prüfwert und PIN gehen in keinen Auftrag an die KI und in keine Sicherung. Eine Sicherung setzt keine PIN, hebt keine auf, setzt den Zähler nicht zurück und schaltet bei geltender Sperre weder den Kinder-Modus aus noch auf 12–18 oder einen anderen Modus um.
+- Der Lernstand «Kind» (`kidsCards`) wird beim Einlesen wie `cards` geprüft (Schlüssel, Fach, Datum).
+- Unabhängige Prüfung (9.12.2026, PR 234):
+  - Fehlversuch zuerst zählen und speichern, dann prüfen; ohne Lesen oder Schreiben keine Prüfung (offline, Neuladen und zwei Fenster gaben sonst freie Versuche).
+  - Merker je Gerät «hier gilt die Sperre» (`localStorage`, `src/lock-flag.js`; nichts Geheimes, entsperrt nichts): Sind die Einstellungen beim Start nicht lesbar und steht der Merker, startet die App nicht mit Standardwerten, sondern zeigt nur «Noch einmal versuchen». Wer `localStorage` leert, braucht dafür die Entwicklerwerkzeuge: ausserhalb des Bedrohungsbilds. Der Wert trägt nur die Sprache der Oberfläche (`de`/`en`). Fehlt die Datenbank dauerhaft, bleibt die Seite stehen (bewusst fail-closed).
+  - Nachprüfung: Felder der Sperre werden mit `patchSettingsSure` gespeichert (wartet auf das wirkliche Ende des Schreibens): kein gezählter Versuch ohne Prüfung bei langsamem Schreiben, keine «nicht gespeicherte» PIN, die später doch gilt. Ein Lösch-Merker `kidsCards: {}` kommt auch aus einer Sicherung.
+  - Gesperrt kein KI-Aufruf aus der Lektion: `dblclick` im Filter, dazu ein Wächter in `zoom` (`src/zoom-in.js`).
+  - Sicherung: `kidsMoved` kommt nie aus der Datei; bei gesetzter Sperre auch `kidsOwn` und `kidsAllLessons` nicht.
+  - PIN-Felder ohne `type="password"` (Passwort-Manager), verdeckt über `-webkit-text-security`.
+- Tests: `tests/sicherheit.test.js` (vier Tests «Eltern-Sperre»), `tests/eltern-sperre.test.js`, `tests/eltern-sperre-pruefung-b.test.js`.
+- Bewusst offen: Uhr verstellen umgeht die Pause; vier Ziffern lassen sich durchprobieren; wer die Datenbank ändern kann, leert die Felder; die Sperre gilt nur in der App (Tab schliessen, andere Seite). Steht so in `docs/Kinder-Modus.md` und in der App.
+
 ## Bewusst offen (6.12.2026)
 
 - **Ampel stützt sich auf Angaben des Tasks** (`kind`, `supports`): Sperrlisten setzt der Code durch, die Art einer Quelle beurteilt das Modell. Der Task-Text verbietet Selbstauskünfte einer Seite als Grundlage.
@@ -85,7 +105,7 @@ Geschützt (Sperrtests in `tests/sicherheit.test.js` und `tests/kinder-modus.tes
 - **Umleitungen bei der Ampel (Prüfung 9):** `siteOf` löst Google, Bing, DuckDuckGo, Facebook, 12ft und Yandex-Übersetzer auf; eine andere Umleitung auf dieselbe Seite zählt weiter als zweiter Herausgeber.
 - **Befehlswarnung (Nachprüfung 9, 8.12.2026):** Nach `perl -e`/`-ne`, `ruby -e`, `node -e`, `php -r` gilt eine Datei danach als Daten, nach `python -m <Modul>` nur das Modul selbst als gestartet, und `cmd /c <Befehl>` wird wie ein eigener Befehl geprüft (weniger Fehlalarme). Code, der die Datei selbst nachlädt (`perl -e 'do "a.pl"'`), wird nicht erkannt. Ein «;» in Anführungszeichen trennt weiterhin Stücke (eher ein Alarm zu viel).
 - **Öffentliche Namen mit interner Adresse** (z. B. `127.0.0.1.nip.io`) lassen sich am Namen nicht erkennen; Links öffnen nur auf Klick.
-- **Kinder-Modus ohne Eltern-Sperre (zehnte Prüfung, 8.12.2026):** Der Kinder-Modus ist eine Ansicht, kein abgeschlossener Bereich. Einstellungen, Wandtafel, Lektionen der Erwachsenen (über die Wandtafel), Quellenlinks und Fragen an die KI bleiben erreichbar; «Für Eltern» und die Einstellungen sagen das («Kinder bis 12 nicht allein lassen»). Eine Sperre (PIN oder Rechenaufgabe) ist eine sichtbare Neuerung und braucht Guys Entscheid.
+- **Kinder-Modus ohne Eltern-Sperre (zehnte Prüfung, 8.12.2026; seit PR 233 gibt es die Eltern-Sperre, Standard aus):** Ohne eingeschaltete Sperre ist der Kinder-Modus eine Ansicht, kein abgeschlossener Bereich. Einstellungen, Wandtafel, Lektionen der Erwachsenen (über die Wandtafel), Quellenlinks und Fragen an die KI bleiben erreichbar; «Für Eltern» und die Einstellungen sagen das («Kinder bis 12 nicht allein lassen»). Eine Sperre (PIN oder Rechenaufgabe) ist eine sichtbare Neuerung und braucht Guys Entscheid.
 - **Gemeinsamer Lernstand (zehnte Prüfung):** Kind und Erwachsene teilen sich den Stand einer Lektion; was das Kind bei Pico beantwortet, zählt auch bei den Karteikarten. Mit der Trennung nach Zielgruppe betrifft das nur Lektionen für Kinder oder ausdrücklich freigegebene.
 - **Anpassungen in der Sicherung (zehnte Prüfung):** «Kurze Schritte», «Lesehilfe» und «Ruhig und vorhersehbar» stehen wie alle Einstellungen in der Datenbank und in der Sicherungsdatei. Sie nennen keine Diagnose, lassen aber Rückschlüsse zu, wenn jemand die Datei erhält.
 - **Kennzeichnung «für Kinder» aus der Datenbank (zehnte Prüfung):** Eine Lektion, die schon mit `audience: "kids"` in der Datenbank oder in einer Sicherung steht, gilt als Lektion für Kinder. Die App setzt das Feld nur selbst; der Recherche-Task kennt es nicht.

@@ -1,5 +1,6 @@
 // Bilder für README: Kinder-Modus «Pico» und Firmen-Modus (Vorführung), nur erfundene Beispieldaten.
 // Aufruf: node tests/smoke/modi_bilder.cjs [Ausgabeordner] [Bildname ...]   (braucht Playwright mit Chromium; Pillow ist optional und verkleinert die Dateien)
+// Die drei Bilder «kinder-sperre-*» (Eltern-Sperre, PIN 1234) gehören dazu.
 const http = require("http"), fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 const { chromium } = require("playwright");
 const root = path.resolve(__dirname, "..", "..");
@@ -57,14 +58,21 @@ function seed(extra) {
 const KIDS = (age, more) => seed({ kidsOn: true, kidsAge: age, purpose: "kids", ...more });
 const FIRMA = (more) => seed({ companyOn: true, purpose: "company", ...more });
 
+// Eltern-Sperre: PIN 1234, Lernstand des Kindes im eigenen Feld «kidsCards» (wie in tests/smoke/sperre_messen.cjs)
+let LOCK = {};
+const LOCKED = (age, more) => { const db = KIDS(age, { kidsMoved: true, ...LOCK, ...more });
+  for (const k of Object.keys(db)) if (k.startsWith("progress/")) { db[k].kidsCards = db[k].cards; delete db[k].cards; }
+  return db; };
+
 let browser, base;
-async function boot(db, vp, ready, hash = "") {
-  const page = await browser.newPage({ viewport: { width: vp[0], height: vp[1] }, deviceScaleFactor: 1 });
+async function boot(db, vp, ready, hash = "", mobile = false) {
+  const page = await browser.newPage({ viewport: { width: vp[0], height: vp[1] }, deviceScaleFactor: 1, ...(mobile ? { hasTouch: true, isMobile: true } : {}) });
   await page.addInitScript(FIX + "localStorage.setItem('wandtafel.theme','chalk'); window.__seed = " + JSON.stringify(db) + ";" + STUB);
   await page.goto(base + "/index.html" + hash); await page.waitForSelector(ready, { timeout: 15000 }); await page.waitForTimeout(600);
   return page;
 }
 const shot = async (page, name, el) => {
+  await page.mouse.move(1, 1);
   await page.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)");
   const p = path.join(out, name + ".png");
   if (el) await page.locator(el).first().screenshot({ path: p }); else await page.screenshot({ path: p });
@@ -86,6 +94,9 @@ const SCENES = {
   },
   async "kinder-einstellungen"() { const p = await boot(KIDS("9-12", { companyOn: true }), [1280, 900], "#set-modes", "#profil"); await shot(p, "kinder-einstellungen", "#set-modes"); },
   async "kopfzeile-vier-modi"() { const p = await boot(KIDS("9-12", { companyOn: true }), [1280, 760], "#pico-say"); await shot(p, "kopfzeile-vier-modi", "nav.topbar"); },
+  async "kinder-sperre-pin"() { const p = await boot(LOCKED("6-8"), [390, 844], "#lock-bar:not([hidden])", "", true); await p.click("#lock-parents"); await p.waitForSelector("#lock-pin"); for (const d of "12") await p.click(`#lock-pin [data-digit="${d}"]`); await p.waitForTimeout(250); await shot(p, "kinder-sperre-pin"); },
+  async "kinder-sperre-eltern"() { const p = await boot(LOCKED("6-8"), [1280, 760], "#lock-bar:not([hidden])"); await p.click("#lock-parents"); await p.waitForSelector("#lock-pin"); for (const d of "1234") await p.click(`#lock-pin [data-digit="${d}"]`); await p.waitForSelector("#lock-parents-page"); await p.waitForTimeout(250); await shot(p, "kinder-sperre-eltern"); },
+  async "kinder-sperre-einstellung"() { const p = await boot(LOCKED("6-8"), [1280, 900], "#lock-bar:not([hidden])"); await p.click("#lock-parents"); await p.waitForSelector("#lock-pin"); for (const d of "1234") await p.click(`#lock-pin [data-digit="${d}"]`); await p.waitForSelector("#lock-parents-page"); await p.evaluate("location.hash = '#profil'"); await p.waitForSelector("#set-kids-lock"); await p.waitForTimeout(250); await shot(p, "kinder-sperre-einstellung", "#set-modes"); },
   async "firma-team"() { const p = await boot(FIRMA(), [1280, 760], "#firma"); await shot(p, "firma-team"); },
   async "firma-nachweis"() { const p = await boot(FIRMA(), [1280, 860], "#firma"); await p.getByRole("button", { name: "Behalten-Nachweis" }).click(); await p.waitForTimeout(300); await shot(p, "firma-nachweis"); },
   async "firma-handy"() { const p = await boot(FIRMA({ kidsOn: true, kidsAge: "9-12" }), [390, 844], "#firma"); await shot(p, "firma-handy"); },
@@ -94,6 +105,7 @@ const SCENES = {
 (async () => {
   await new Promise((r) => srv.listen(0, "127.0.0.1", r)); base = "http://127.0.0.1:" + srv.address().port;
   browser = await chromium.launch();
+  LOCK = await (async () => { const { makeLock } = await import(path.join(root, "src", "kids-lock.js")); return await makeLock("1234"); })();
   for (const [name, f] of Object.entries(SCENES)) { if (only.length && !only.includes(name)) continue; try { await f(); } catch (e) { console.log("FEHLER", name, String(e.message).split("\n")[0]); } }
   await browser.close(); srv.close();
   // Dateien verkleinern (256 Farben), wenn Pillow da ist

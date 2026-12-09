@@ -22,7 +22,7 @@ import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
 import { introBox } from "./intro.js"; import { topbarMenu, markDue } from "./topbar.js";
 import { createLive } from "./live-create.js";
-import { lessonAction } from "./keys.js"; import { purposeOf, isModeView, modeView, shownModes, EXTRA_MODES } from "./modes.js"; import { createUsage, meter } from "./usage.js";
+import { lessonAction } from "./keys.js"; import { purposeOf, isModeView, modeView, shownModes, EXTRA_MODES } from "./modes.js"; import { createUsage, meter } from "./usage.js"; import { startBlocked, markLock } from "./lock-flag.js"; import { createKidsLock } from "./kids-lock-view.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const VIEWS = { karte: "Wandtafel", lektion: "Lektion", karten: "Karteikarten", profil: "Einstellungen" };
@@ -135,11 +135,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const state = { lessons: [], queue: [], settings: null, current: null, signatures: new Map(), edits: new Map(), local: new Map(), tips: [], progress: {}, edges: [], extras: {}, mixed: false, busy: new Map() }; // busy: laufende Arbeiten je Lektion (Neu erzeugen, Bild hinzufügen)
   // Schlägt das Laden fehl, gelten Standardwerte nur für diese Sitzung: Nebenbei-Speichern (Design, Länge, Tempo) überschreibt dann nichts.
   const loadedSettings = store.ready ? await safe(() => store.getSettings(), null) : null;
-  const settingsLoaded = !!loadedSettings;
+  const settingsLoaded = !!loadedSettings; if (startBlocked({ win, doc, h, view, nav, loaded: loadedSettings, noDb: !store.ready })) return; // Einstellungen nicht lesbar und hier galt die Eltern-Sperre: nicht mit Standardwerten starten (lock-flag.js)
   state.settings = loadedSettings ?? { profile: "", profileOn: false, voice: "claude", autoPlay: true };
-  const keepSetting = (patch) => {
+  // Liefert ein Versprechen: true = gespeichert (ohne Datenbank gilt die Sitzung), false = Schreiben gescheitert oder Einstellungen nicht geladen; die Eltern-Sperre wartet darauf (Prüfung 9.12.2026).
+  const keepSetting = (patch, { sure = false } = {}) => { // sure: auf das wirkliche Ende des Schreibens warten (Felder der Eltern-Sperre)
     state.settings = { ...state.settings, ...patch };
-    if (store.ready && settingsLoaded) store.patchSettings(patch).catch(() => {}); // nur das Geänderte: ein anderes Fenster behält seine Änderungen
+    return !store.ready ? Promise.resolve(true) : !settingsLoaded ? Promise.resolve(false) : store[sure ? "patchSettingsSure" : "patchSettings"](patch).then(() => { markLock(win, state.settings); return true; }, () => false); // nur das Geänderte: ein anderes Fenster behält seine Änderungen
   };
   // Fällt die natürliche Stimme aus, sagt die offene Ansicht warum (voiceNotice wird von der Lektion gesetzt).
   let voiceNotice = null;
@@ -220,8 +221,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (here === "lektion") state.current?.applyMode?.();
   } });
   const purposeBox = h("div", { id: "purpose", class: "purpose", role: "group", "aria-label": "Modus" }, purposeBtn("explore", "Entdecken"), purposeBtn("learn", "Lernen"), ...EXTRA_MODES.map(([id, label]) => purposeBtn(id, label)));
-  const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) { const p = b.getAttribute("data-purpose"); b.setAttribute("aria-pressed", p === purposeOf(state.settings) ? "true" : "false"); b.hidden = !["explore", "learn"].includes(p) && !shownModes(state.settings).some(([m]) => m === p); } doc.documentElement.classList.toggle("kids-mode", purposeOf(state.settings) === "kids"); /* zusätzliche Modi nur, wenn in den Einstellungen aktiviert */ if (!learnMode()) markDue(nav.querySelector('a[href="#karten"]'), 0); }; // «Entdecken»: keine Zahl fälliger Karten am Reiter (neunte Prüfung, E3)
-  nav.appendChild(purposeBox); applyPurpose();
+  let lock = null; const applyPurpose = () => { for (const b of purposeBox.querySelectorAll("button")) { const p = b.getAttribute("data-purpose"); b.setAttribute("aria-pressed", p === purposeOf(state.settings) ? "true" : "false"); b.hidden = !["explore", "learn"].includes(p) && !shownModes(state.settings).some(([m]) => m === p); } doc.documentElement.classList.toggle("kids-mode", purposeOf(state.settings) === "kids"); lock?.sync(); if (settingsLoaded) markLock(win, state.settings); /* zusätzliche Modi nur, wenn in den Einstellungen aktiviert */ if (!learnMode()) markDue(nav.querySelector('a[href="#karten"]'), 0); }; // «Entdecken»: keine Zahl fälliger Karten am Reiter (neunte Prüfung, E3)
+  nav.appendChild(purposeBox); applyPurpose(); lock = createKidsLock({ h, doc, win, nav, view, state, store, keepSetting, applyPurpose, now, safe, route: () => route(), allLessons: () => allLessons(), cardsOf: (l) => cardsOf(l), stop: () => stopCurrent(), closeQuick: () => quick.hide() }); lock.sync(); // gleich gesperrt, nicht erst nach dem Laden der Lektionen; Eltern-Sperre des Kinder-Modus (kids-lock-view.js)
   const languageOf = (lesson) => cleanLanguage(lesson?.language ?? lesson?.steps?.[0]?.lines?.[0]?.language); // Fragen in der Sprache der Lektion
   const RATES = [["0.85", "Langsam"], ["1", "Normal"], ["1.15", "Zügig"], ["1.3", "Schnell"]];
   const speechRate = () => { const r = Number(state.settings.rate); return RATES.some(([v]) => Number(v) === r) ? r : 1; };
@@ -236,7 +237,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Tastatur in der Lektion: Pfeile blättern, Leertaste spielt ab oder pausiert.
   doc.addEventListener("keydown", (ev) => {
     // preventDefault: Dieses Escape gehört dem Vollbild. Ein Escape, das nichts beansprucht, beendet auf der Plattform das Vorlesen.
-    const cmdK = (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K");
+    if (lock.keys(ev)) return; const cmdK = (ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && (ev.key === "k" || ev.key === "K"); // gesperrter Kinder-Modus: keine Suche, keine Hilfe, keine Sprachbefehle
     if (quick.isOpen()) { if (ev.key === "Escape") { ev.preventDefault(); quick.hide(); } else if (cmdK) { ev.preventDefault(); quick.show(); } return; } // offen: Tasten gehören der Schnellsuche
     if (ev.key === "Escape" && ev.defaultPrevented) return; // dieses Escape hat schon etwas geschlossen (Menü «…», Poster): nicht auch noch die Anleitung (neunte Prüfung, E2)
     if (ev.key === "Escape" && doc.getElementById("intro") && !doc.documentElement.classList.contains("focus-mode")) { ev.preventDefault(); infoBtn.click(); return; } // im Vollbild ist die Anleitung verborgen: Escape gehört dem Vollbild
@@ -331,7 +332,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const INCOMPLETE = "Die Lektion ist unvollständig, ein Teil kam nicht an. Erzeug sie über «Mehr» neu, wenn dir Schritte fehlen.";
   let opening = 0;
   async function openLesson(id, { play = false, flash = "", startAt, startLine, focusPlay = false, keep = false } = {}) { // focusPlay: der Fokus kommt danach auf die Wiedergabe (Schnellsuche, Prüfung 5.12. Abend M9)
-    const mine = ++opening, from = where(); // bei zwei schnellen Klicks zählt der letzte
+    if (lock.denies(id)) return; const mine = ++opening, from = where(); // bei zwei schnellen Klicks zählt der letzte; gesperrter Kinder-Modus: nur freigegebene Lektionen
     undo.cancel(id); // eine zum Löschen vorgemerkte Lektion doch öffnen heisst: sie bleibt
     const lesson = await loadLesson(id);
     if (mine !== opening) return;
@@ -369,7 +370,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   // Fehlersuche: unerwartete Sprünge der Ansicht festhalten (siehe jump-log.js)
   // Schliessbarer Hinweis über der Ansicht (ersetzt einen früheren mit derselben id; ohne Sätze verschwindet er). Jeder Satz für sich, damit die Übersetzung greift.
   const band = (id, parts) => { doc.getElementById(id)?.remove(); if (parts?.length) bands.appendChild(h("div", { id, class: "band", role: "status" }, ...parts.flatMap((t) => [h("span", { text: t }), doc.createTextNode(" ")]), h("button", { type: "button", text: "Schliessen", onclick: (ev) => { ev.currentTarget.parentElement.remove(); view.focus({ preventScroll: true }); } }))); };
-  const settingsCtx = { where, showCards: () => showCards(), openLesson, changeExtras, freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, usage };
+  const settingsCtx = { lock, where, showCards: () => showCards(), openLesson, changeExtras, freshTask, scheduler: createScheduler({ mcp, taskId: queueTaskId, trusted: taskTrusted }), drain, queueRun, queueCounts, nextRunText, queueTaskId, taskTrusted, confirmTask, knownTask: confirmedTask, allLessons, live, languageOf, pendingFor, profile, startQueue, autoOn, keepPending: () => undo.cancelAll(), band, fullscreen, reroute: () => route(), jumps, fetchBlob, signature, applyPurpose, TASK_ID, RATES, VOICE_LABEL, messageOf, applyCalm, applyTheme, applyUiLanguage, assets, calmOn, canSendImages, clearMode, contentLanguage, desktop, dictation, doc, downloads, h, keepSetting, lessonLength, now, reload, sample, settingsLoaded, speechRate, state, stopCurrent, store, themeSel, today, view, voice, win, usage };
   let settingsOpen = 0; // zählt jedes Öffnen und jeden Wechsel der Ansicht
   async function showSettings() {
     const my = ++settingsOpen;
@@ -383,12 +384,12 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const mapCtx = { translator, voice, languageOf, speechRate, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, taskTrusted, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
   async function showFirma() { const my = ++settingsOpen; mapView.clear(); const { showCompany } = await import("./company-view.js"); if (my === settingsOpen && where() === "#firma") showCompany({ h, view, stopCurrent, downloads, lang: () => state.settings.uiLanguage }); } // Firmen-Modus (Vorführung)
-  const picoCtx = { allLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win, again: () => showPico() };
+  const picoCtx = { allLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win, lock, again: () => showPico() };
   async function showPico() { const my = ++settingsOpen; mapView.clear(); const { showPico: show } = await import("./pico-view.js"); if (my === settingsOpen && where() === "#kinder") show(picoCtx); } // Kinder-Modus «Pico» (pico-view.js), lädt erst beim ersten Öffnen
 
   // ---------- Routing ----------
   function route() {
-    const name = where().slice(1), adopt = EXTRA_MODES.find(([m, , flag, v]) => v === name && state.settings[flag] === true && purposeOf(state.settings) !== m);
+    if (lock.guard(where().slice(1))) return; const name = where().slice(1), adopt = EXTRA_MODES.find(([m, , flag, v]) => v === name && state.settings[flag] === true && purposeOf(state.settings) !== m);
     if (adopt) { keepSetting({ purpose: adopt[0], tutor: null }); applyPurpose(); } // Zurück-Taste, Direktaufruf: die Adresse eines aktivierten Modus wählt ihn, Kopfzeile und Ansicht stimmen überein
     const id = isModeView(name, state.settings) ? name : Object.hasOwn(VIEWS, name) ? name : "karte"; // nicht #constructor, #toString … (Prüfung 5.12. Abend)
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } doc.getElementById("voice-band")?.remove(); // der Stimmen-Hinweis gehört zur verlassenen Ansicht (Prüfung 16)

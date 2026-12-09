@@ -32,7 +32,7 @@ async function boot({ settings = {}, hash = "", progress = true, lessons = null,
   return { win, db, $: (s) => win.document.querySelector(s), $$: (s) => [...win.document.querySelectorAll(s)] };
 }
 const go = (win, hash) => { win.location.hash = hash; win.dispatchEvent(new win.HashChangeEvent("hashchange")); };
-const cardsOf = (db, id) => db.data.get(`progress/${id}`)?.cards ?? {};
+const cardsOf = (db, id) => db.data.get(`progress/${id}`)?.kidsCards ?? {}; // eigener Lernstand «Kind» (9.12.2026)
 
 test("Regeln: Erinnerung neu/wackelt/stark, Rundenlänge je Alter, Wackelndes zuerst", () => {
   const now = NOW();

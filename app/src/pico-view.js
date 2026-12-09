@@ -10,6 +10,7 @@
 import { picoRound, choicesFor, picoGuesses, picoWall, memoryOf, cleanAge, roundSize, askedToday, withAsked, mergeAsked, kidsLessons } from "./pico.js";
 import { picoFigure } from "./pico-figure.js";
 import { movedCardKey } from "./content-lang.js";
+import { kidsOwn, kidsProgress } from "./kids-lock.js";
 
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
 const langOf = (s) => (s && typeof s === "object" && s.language === "en" ? "en" : "de");
@@ -27,6 +28,7 @@ const SAY = {
 
 export async function showPico(ctx) {
   const { allLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win } = ctx;
+  if (view.querySelector(".lock-page")) return; // die PIN-Abfrage wurde geöffnet, während diese Ansicht lud
   stopCurrent();
   const doc = view.ownerDocument;
   const age = cleanAge(state.settings.kidsAge), small = age === "6-8", mirror = age === "12-18", literal = state.settings.kidsLiteral === true, short = state.settings.kidsShort === true;
@@ -36,12 +38,16 @@ export async function showPico(ctx) {
   const readAll = !literal && (state.settings.kidsRead === true || small);
   const canSpeak = voice.mode?.() !== "off"; // Stimme «aus»: keine Knöpfe, die nichts tun
   const lessons = kidsLessons(allLessons(), state.settings).map((l) => ({ ...l, cards: cardsOf(l) }));
-  const progress = await safe(() => store.listProgress({ fresh: true }), {}) ?? {};
-  if ((win.location.hash || "") !== "#kinder" && win.location.hash) return; // inzwischen weg
+  // Eigener Lernstand «Kind» (Standard, 9.12.2026): Pico liest und schreibt kidsCards, nie die Karteikarten der Erwachsenen (kids-lock.js).
+  const lock = ctx.lock ?? null, ownStand = kidsOwn(state.settings), pages = lock?.pages();
+  await lock?.adopt(); // einmalig: bisherige Kartenstände der Lektionen für Kinder übernehmen
+  const progress = kidsProgress(await safe(() => store.listProgress({ fresh: true }), {}) ?? {}, state.settings);
+  const gone = () => ((win.location.hash || "") !== "#kinder" && !!win.location.hash) || lock?.pages() !== pages; // inzwischen weg, oder die PIN-Abfrage steht inzwischen da
+  if (gone()) return;
   // Tageszähler frisch aus der Datenbank: ein zweites Gerät oder Fenster hat heute vielleicht schon gefragt (zehnte Prüfung, Nachbefund 3)
   const freshDay = async () => { const f = await safe(() => store.readSettings(), null); if (typeof f?.kidsDay === "string") state.settings.kidsDay = mergeAsked(f.kidsDay, state.settings.kidsDay, now()); };
   await freshDay();
-  if ((win.location.hash || "") !== "#kinder" && win.location.hash) return;
+  if (gone()) return;
   const size = roundSize(age, short), before = askedToday(state.settings, now());
   const round = picoRound(lessons, progress, now(), age, undefined, { asked: before, short });
   const states = new Map(round.map((x) => [x, progress[x.lessonId]?.cards?.[x.key]]));
@@ -102,7 +108,7 @@ export async function showPico(ctx) {
     states.set(x, { ...(states.get(x) ?? {}), rated: true });
     markAsked(x);
     if (known === null) return;
-    saves.push(Promise.resolve().then(() => store.rateCard(x.lessonId, movedCardKey(state, x.lessonId, x.key), known)).then((next) => {
+    saves.push(Promise.resolve().then(() => store.rateCard(x.lessonId, movedCardKey(state, x.lessonId, x.key), known, ownStand ? { kid: true } : undefined)).then((next) => {
       if (!next) { failed(); return; }
       progress[x.lessonId] = { ...(progress[x.lessonId] ?? {}), cards: { ...(progress[x.lessonId]?.cards ?? {}), [x.key]: next } }; // Wand und «Für Eltern» zeigen den neuen Stand
     }).catch(failed));
@@ -239,21 +245,24 @@ export async function showPico(ctx) {
     const tile = (w) => h("li", { class: "pico-tile" }, h("span", { class: "pico-stars", "aria-hidden": "true", text: w.strong === w.total ? "★" : "☆" }), h("span", { class: "pico-tile-title", translate: "no", text: w.title }),
       h("span", { class: "meta" }, h("span", { text: w.strong === w.total ? (plain ? "Alles sitzt" : "Pico weiss alles") : w.shaky ? (plain ? "Einige Fragen sind noch unsicher" : "Manches wackelt noch") : plain ? "Noch am Lernen" : "Pico lernt noch" })));
     // Noch keine Lektion für Kinder: sagen, wie eine entsteht
-    const howTo = h("p", { id: "pico-howto", class: "meta" }, h("span", { text: "So entsteht eine Lektion für diesen Modus: Auf der " }), h("a", { href: "#karte", text: "Wandtafel" }),
+    const shut = !!lock?.locked(), parentsBox = lock?.active() ? lock.picoBox() : undefined; // gesperrt: nichts, was hinausführt; «Für Eltern» steht in der Kopfzeile
+    const howTo = shut ? h("p", { id: "pico-howto", class: "meta", text: "Neue Lektionen erstellen die Eltern. Der Knopf «Für Eltern» steht oben." }) : h("p", { id: "pico-howto", class: "meta" }, h("span", { text: "So entsteht eine Lektion für diesen Modus: Auf der " }), h("a", { href: "#karte", text: "Wandtafel" }),
       h("span", { text: " ein Thema eingeben, solange der Schalter «Kinder» gewählt ist. Sie wird dann in einfacher Sprache für die gewählte Altersgruppe geschrieben." }));
-    wallBox.replaceChildren(h("h3", { class: "hand", text: plain ? "Deine Themen" : "Picos Wand" }),
+    const relocked = lock?.relockNote?.() ?? ""; // von selbst wieder gesperrt (5 Minuten ohne Eingabe): einmal sagen, statt kommentarlos zu springen
+    wallBox.replaceChildren(relocked ? h("p", { id: "pico-relocked", class: "meta", role: "status" }) : "", h("h3", { class: "hand", text: plain ? "Deine Themen" : "Picos Wand" }),
       known.length ? h("ul", { class: "pico-tiles" }, ...known.map(tile)) : h("p", { class: "meta", text: plain ? "Hier steht bald jedes Thema, das du angefangen hast." : "Hier hängt bald ein Bild für jedes Thema, das Pico gelernt hat." }),
       h("h3", { class: "hand", text: plain ? "Neue Lektion anfangen" : "Pico etwas Neues zeigen" }),
       newOnes.length ? h("ul", { class: "pico-teach" }, ...newOnes.map((w) => h("li", {}, h("button", { type: "button", class: "pico-btn", "data-act": "pico-teach", "data-id": w.id, onclick: () => openLesson(w.id, { play: true }) }, h("span", { text: plain ? "Anfangen: " : "Zeigen: " }), h("span", { translate: "no", text: w.title })))))
-        : !wall.length ? howTo
+        : !wall.length || shut ? (wall.length ? "" : howTo)
           : h("p", { class: "meta" }, h("span", { text: "Auf der " }), h("a", { href: "#karte", text: "Wandtafel" }), h("span", { text: plain ? " kannst du ein neues Thema eingeben." : " kannst du ein neues Thema eingeben. Danach zeigst du es Pico." })),
-      h("details", { id: "pico-parents", class: "set-more" }, h("summary", { text: mirror ? "Zu diesem Modus" : "Für Eltern" }),
+      parentsBox !== undefined ? parentsBox ?? "" : h("details", { id: "pico-parents", class: "set-more" }, h("summary", { text: mirror ? "Zu diesem Modus" : "Für Eltern" }),
         h("p", { class: "meta", text: `${who} fragt höchstens ${size} Fragen am Tag, in wachsenden Abständen (1, 3, 7, 14 und 30 Tage). Keine Punkte, keine Ranglisten, keine Serien.` }),
         h("p", { class: "meta", text: "Lernstand und Einstellungen liegen in der Datenbank dieser App. Beim Erstellen einer Lektion geht die Altersgruppe an die KI. Was hier ins Antwortfeld getippt wird, wird weder gespeichert noch gesendet." }),
         mirror ? "" : h("p", { id: "pico-open", class: "meta", text: "Der Kinder-Modus ist kein abgeschlossener Bereich: Einstellungen und die übrige App bleiben erreichbar. Kinder bis 12 nicht allein lassen." }),
         state.settings.kidsAllLessons === true ? h("p", { class: "meta", text: "Freigegeben sind auch Lektionen, die nicht für Kinder geschrieben sind (Einstellungen)." }) : h("p", { class: "meta", text: "Gefragt werden nur Lektionen, die im Modus «Kinder» entstanden sind." }),
         known.length ? h("ul", { class: "pico-parents-list" }, ...known.map((w) => h("li", {}, h("span", { translate: "no", text: w.title }), h("span", { text: ": " }), h("span", { text: `${w.strong} von ${w.total} sicher, ${w.shaky} noch unsicher` })))) : h("p", { class: "meta", text: "Noch kein Thema angefangen." }),
         h("p", { class: "meta" }, h("span", { text: "Altersgruppe und Kinder-Modus: " }), h("a", { href: "#profil", text: "Einstellungen" }))));
+    if (relocked) wallBox.querySelector("#pico-relocked").textContent = relocked; // nach dem Einfügen: so wird der Live-Bereich angesagt
   }
 
   if (!round.length) { finish(before.length > 0); return; }

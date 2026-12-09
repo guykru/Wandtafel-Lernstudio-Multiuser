@@ -4,6 +4,7 @@ import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
 import { audienceToken, kidsMode } from "./pico.js";
+import { LOCK_FIELDS, lockSet } from "./kids-lock.js";
 import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
@@ -12,7 +13,7 @@ import { canSkipRewrite } from "./renew-policy.js";
 import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", companyOn: false };
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", kidsOwn: true, kidsMoved: false, kidsLockSalt: "", kidsLockHash: "", kidsLockFails: 0, kidsLockUntil: "", companyOn: false };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
   purpose: ["explore", "learn", "kids", "company"], kidsAge: ["6-8", "9-12", "12-18"], lessonLength: ["auto", "normal", "long", "story"], newLessons: ["quick", "thorough"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
@@ -23,7 +24,7 @@ const CHECKS = ["check", "verify"];
 // "unchanged": false (oder ein Feld "changed") ist nur der Grund für «geändert» (die Lektion ist schon neu geschrieben); ein anderes, unbrauchbares Ergebnis endet in applyChecks als Fehler.
 const isReason = (r) => r.unchanged !== true && (r.unchanged === false || r.unchanged === "false" || "changed" in r); // Grund für «geändert» (Prüfer, Befund 7)
 const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.type === "refresh" && !!q.result && typeof q.result === "object" && !Array.isArray(q.result) && !isReason(q.result)));
-const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100, kidsDay: 2000 };
+const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100, kidsDay: 2000, kidsLockSalt: 32, kidsLockHash: 64, kidsLockUntil: 40 };
 // Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
 const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
 const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
@@ -64,6 +65,8 @@ const clone = (v) => JSON.parse(JSON.stringify(v));
 // Liest eine Prüfung eine schon bekannte Quelle, kommen ihre Belege dazu (validateLesson prüft und sortiert danach).
 const addSupports = (to, more) => { if (Array.isArray(more) && more.length) to.supports = [...(Array.isArray(to.supports) ? to.supports : []), ...more.slice(0, 40)]; };
 const newId = () => globalThis.crypto.randomUUID();
+// Die Felder der Eltern-Sperre (Salz, Prüfwert, Zähler) verlassen das Gerät nicht mit einer Sicherung.
+const withoutLock = (s) => (s && typeof s === "object" && !Array.isArray(s) ? Object.fromEntries(Object.entries(s).filter(([k]) => !LOCK_FIELDS.includes(k))) : s);
 
 // Zustand der Karteikarten: { "c_<Schlüssel aus dem Kartentext>": { box, due } }, nur brauchbare Einträge.
 const cleanCards = (raw) => {
@@ -77,7 +80,15 @@ const cleanCards = (raw) => {
   return out;
 };
 // Was beim Schreiben der gesehenen Schritte erhalten bleibt
-const keep = (p) => { const cards = cleanCards(p?.cards); return Object.keys(cards).length ? { cards } : {}; };
+// kidsCards: der eigene Lernstand «Kind» (Guy, 9.12.2026), dieselbe Form wie cards. Er liegt bewusst als Feld im Fortschritt der Lektion
+// und nicht in einer eigenen Sammlung: so wird er mit der Lektion gelöscht, zieht bei Übersetzung und Kartenänderung mit um, geht ohne
+// neue Regeln in Sicherung und Abgleich mit, und jede Ansicht der Erwachsenen liest wie bisher nur «cards».
+const CARD_FIELDS = ["cards", "kidsCards"];
+const keep = (p) => Object.fromEntries(CARD_FIELDS.map((f) => [f, cleanCards(p?.[f])]).filter(([, c]) => Object.keys(c).length));
+const hasCards = (p) => Object.keys(keep(p)).length > 0;
+// «Lernstand des Kindes gelöscht»: das leere Feld kidsCards ist der Merker dafür und bleibt beim Einlesen einer Sicherung stehen,
+// sonst kopierte die einmalige Übernahme den Stand der Erwachsenen erneut hinein (Prüfung der Sperre, 9.12.2026).
+const kidsCleared = (p) => (p && typeof p === "object" && p.kidsCards !== undefined && !Object.keys(cleanCards(p.kidsCards)).length ? { kidsCards: {} } : {});
 
 // later: für die verzögerte zweite Prüfung der Extras (Tests können sie ersetzen)
 // Felder, die nur eine Prüfung der App setzt (applyChecks, verify): eine Lektion aus Website oder PDF bringt sie nicht selbst mit.
@@ -103,7 +114,7 @@ function unbadged(l, kind) {
 }
 // storage: Merkliste der bestätigten Quellenlisten je Gerät (localStorage des Fensters; in Tests ohne Fenster keine)
 const deviceStorage = () => { try { return globalThis.window?.localStorage ?? null; } catch { return null; } };
-export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); }, storage = deviceStorage() } = {}) {
+export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); }, storage = deviceStorage(), settingsMs = 5000 } = {}) {
   setListStorage(storage);
   // Die Wandtafel fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
   // jeder eigene Schreibvorgang in eine Sammlung macht deren Liste sofort wieder frisch.
@@ -296,7 +307,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const missing = {};
       for (const [k, v] of Object.entries(data)) {
         if (k === "seen" && add !== undefined) { const has = Array.isArray(after.seen) ? after.seen : []; if (!has.includes(add)) missing.seen = [...new Set([...has, ...v])].sort((a, b) => a - b); }
-        else if (!sure && JSON.stringify(after[k]) !== JSON.stringify(k === "cards" && after[k] ? { ...after[k], ...v } : v)) missing[k] = v;
+        else if (!sure && JSON.stringify(after[k]) !== JSON.stringify(CARD_FIELDS.includes(k) && after[k] ? { ...after[k], ...v } : v)) missing[k] = v; // Karteikarten und Lernstand «Kind» gleich: Stände anderer Karten sind kein Unterschied
       }
       if (Object.keys(missing).length) await ref.update(missing);
     });
@@ -378,7 +389,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const open = new Set(queue.map((q) => q.id));
       return { app: "wandtafel-lernstudio", version: 2, exportedAt: now().toISOString(), lessons, edges, map, progress, extras, queue,
         queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
-        tips: await this.getTips(), settings: (await one("settings/main")) ?? null, later: await this.getLater(), routes: await this.getRoutes() };
+        tips: await this.getTips(), settings: withoutLock((await one("settings/main")) ?? null), later: await this.getLater(), routes: await this.getRoutes() };
     },
     async importAll(dump, { onLesson = () => {} } = {}) {
       if (!ready) NO_DB();
@@ -422,14 +433,22 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const id = okId(pr.lessonId) ? pr.lessonId : pr.id;
         // seen kann fehlen (Fortschritt, der nur aus Kartenständen besteht, Prüfung 6)
         // Ohne Kartenstand in der Datei bleibt der eigene (Prüfung 12: eine ältere Sicherung löschte sonst alle Wiederholungstermine).
-        if (ids.has(id) && (Array.isArray(pr.seen) || keep(pr).cards)) { const cards = keep(pr).cards ? keep(pr) : keep(await one(`progress/${id}`));
+        if (ids.has(id) && (Array.isArray(pr.seen) || hasCards(pr))) { const old = await one(`progress/${id}`), cards = { ...kidsCleared(pr), ...kidsCleared(old), ...keep(old), ...keep(pr) }; // Lösch-Merker (leeres kidsCards) auch aus der Datei: «gelöscht» bleibt auch in einer frischen Datenbank gelöscht (Nachprüfung der Sperre)
+          // Datei von vor dem getrennten Lernstand (kein kidsCards im Eintrag, kein kidsMoved): Picos Stand steht dort noch in cards. Für Lektionen für Kinder
+          // ohne eigenen Kinder-Stand hier wird er nach kidsCards kopiert, wie bei der einmaligen Übernahme (Prüfung der Sperre, 9.12.2026).
+          // Datei von nach der Übernahme (kidsMoved: true) ohne Kinder-Stand im Eintrag: dort gab es keinen oder er wurde gelöscht. Der leere Merker hält fest,
+          // dass hier nichts aus den Karteikarten der Erwachsenen übernommen wird. Datei mit gemeinsamem Lernstand (kidsOwn: false): keine Kopie, das regelt die Übernahme beim Umschalten.
+          const kidOpen = fresh.get(id)?.audience === "kids" && pr.kidsCards === undefined && old?.kidsCards === undefined;
+          if (kidOpen && dump.settings?.kidsMoved === true) cards.kidsCards = {};
+          else if (kidOpen && dump.settings?.kidsOwn !== false && Object.keys(cleanCards(pr.cards)).length) cards.kidsCards = cleanCards(pr.cards);
+          // je Feld (Karteikarten, Lernstand «Kind»): ohne Stand in der Datei bleibt der eigene
           await db.doc(`progress/${id}`).set({ lessonId: id, seen: [...new Set((Array.isArray(pr.seen) ? pr.seen : []).filter((i) => Number.isInteger(i) && i >= 0 && i < stepsOf.get(id)))].sort((a, b) => a - b), lastVisit: pastVisit(pr.lastVisit), ...(typeof pr.ver === "string" && pr.ver ? { ver: pr.ver.slice(0, 120) } : {}), ...cards }); withProgress.add(id); }
       });
       // Lektion aus der Datei ohne Fortschritt: die gesehenen Schritte gehörten zur alten Fassung und beginnen neu, der Kartenstand bleibt (Prüfung 7)
       await grouped([...ids].filter((id) => !withProgress.has(id)), async (id) => {
         const old = await one(`progress/${id}`);
         if (!old) return;
-        if (keep(old).cards) await db.doc(`progress/${id}`).set({ lessonId: id, seen: [], lastVisit: "", ...keep(old) });
+        if (hasCards(old) || old.kidsCards !== undefined) await db.doc(`progress/${id}`).set({ lessonId: id, seen: [], lastVisit: "", ...kidsCleared(old), ...keep(old) });
         else await db.doc(`progress/${id}`).delete();
       });
       // Einstellungen: nur bekannte Felder mit passendem Typ; die Task-ID gehört zur Installation und bleibt die eigene.
@@ -437,7 +456,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const mine = (await one("settings/main")) ?? {};
         const next = { ...DEFAULT_SETTINGS, ...mine };
         for (const key of Object.keys(DEFAULT_SETTINGS)) {
-          if (["queueTask", "taskAuto", "taskAutoLeft", "lastBackup", "backupSnooze", "kidsDay" /* der Tageszähler von heute bleibt (zehnte Prüfung) */].includes(key) || !Object.hasOwn(dump.settings, key)) continue;
+          if (["queueTask", "taskAuto", "taskAutoLeft", "lastBackup", "backupSnooze", "kidsDay" /* der Tageszähler von heute bleibt (zehnte Prüfung) */, "kidsMoved" /* ob hier schon übernommen wurde, weiss nur diese Datenbank */, ...LOCK_FIELDS /* die Eltern-Sperre gehört zum Gerät: eine Datei setzt keine PIN und hebt keine auf */].includes(key) || (lockSet(mine) && ["kidsOn", "kidsAge", "purpose", "kidsOwn", "kidsAllLessons"].includes(key)) /* gilt hier eine Sperre, schaltet eine Datei sie nicht still aus (Kinder-Modus aus, 12–18, anderer Modus) */ || !Object.hasOwn(dump.settings, key)) continue;
           const v = dump.settings[key], d = DEFAULT_SETTINGS[key];
           if (!(["calm", "tutor", "autoPlay"].includes(key) ? (v === null || typeof v === "boolean") : typeof v === typeof d)) continue;
           // Sicherheit (Prüfung 5): nur erlaubte Werte; Freitexte gekürzt (sie fliessen in jeden Auftrag an Claude)
@@ -510,7 +529,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     listProgress({ fresh = false } = {}) {
       if (!ready) return Promise.resolve({});
       if (fresh) memo.delete("progress");
-      return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: visitOf(p.lastVisit), cards: cleanCards(p.cards) }])));
+      return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: visitOf(p.lastVisit), cards: cleanCards(p.cards), kidsCards: cleanCards(p.kidsCards) }])));
     },
 
     async getProgress(lessonId) {
@@ -520,7 +539,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Alle Schreibvorgänge am Fortschritt einer Lektion laufen nacheinander: sonst überschreibt der zweite, was der erste gelesen hat.
     markSeen(lessonId, stepIndex) { return inTurn(lessonId, () => this.markSeenNow(lessonId, stepIndex)); },
     setSeen(lessonId, seen) { return inTurn(lessonId, () => this.setSeenNow(lessonId, seen)); },
-    rateCard(lessonId, key, known) { return inTurn(lessonId, () => this.rateCardNow(lessonId, key, known)); },
+    rateCard(lessonId, key, known, opt) { return inTurn(lessonId, () => this.rateCardNow(lessonId, key, known, opt)); }, // opt.kid: in den Lernstand «Kind» (Pico)
     // Neue Fassung einer Lektion: die gesehenen Schritte beginnen neu, der Kartenstand bleibt (er hängt am Kartentext).
     // version (Abgleich, neunte Prüfung A1): Kennung der neuen Fassung. Trägt der gespeicherte Fortschritt schon diese Kennung (ein anderes Gerät
     // hat an der neuen Fassung gelernt), bleibt er. Ohne Kennung im Fortschritt (alte Dokumente, Task) oder ohne version (wer die neue Fassung schreibt) wird zurückgesetzt.
@@ -534,7 +553,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         let had = false, skipped = false;
         await locked(ref, async () => { const cur = await readDoc(ref);
           if (typeof version === "string" && version && cur?.ver === version.slice(0, 120)) { skipped = true; return; }
-          had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (keep(cur).cards) await ref.update({ seen: [], lastVisit: "", ver: "" }); else await ref.delete(); });
+          had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (hasCards(cur)) await ref.update({ seen: [], lastVisit: "", ver: "" }); else await ref.delete(); });
         // Neue Fassung: die Übungsergebnisse der Kacheln gehörten zur alten (neunte Prüfung, A6); sie zeigen wieder «neu».
         if (!skipped && cleanExtras(await one(`extras/${lessonId}`)).tiles) await this.changeExtras(lessonId, ({ tiles, ...rest }) => rest).catch(() => {});
         return had;
@@ -608,16 +627,23 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (!ready || !list.length) return 0;
         const ref = db.doc(`progress/${lessonId}`);
         return locked(ref, async (lease) => {
-          const p = await readDoc(ref);
-          const cards = cleanCards(p?.cards), from = new Map(), taken = new Set();
-          for (const [a, b] of list) if (cards[a] && !taken.has(b)) { from.set(a, b); taken.add(b); }
-          if (!from.size) return 0;
-          const next = { ...cards };
-          for (const a of from.keys()) delete next[a];
-          for (const [a, b] of from) next[b] = cards[a];
-          if (lease.valid()) await ref.set(clone({ ...p, lessonId, cards: next }));
-          else await ref.update(clone({ cards: { ...Object.fromEntries([...from.keys()].filter((a) => !taken.has(a)).map((a) => [a, null])), ...Object.fromEntries([...from].map(([a, b]) => [b, { misses: 0, ...cards[a] }])) } }));
-          return from.size;
+          const p = await readDoc(ref), full = {}, part = {};
+          let moved = 0;
+          // je Feld für sich (Karteikarten und Lernstand «Kind»): beide hängen am Kartentext und ziehen mit um
+          for (const field of CARD_FIELDS) {
+            const cards = cleanCards(p?.[field]), from = new Map(), taken = new Set();
+            for (const [a, b] of list) if (cards[a] && !taken.has(b)) { from.set(a, b); taken.add(b); }
+            if (!from.size) continue;
+            const next = { ...cards };
+            for (const a of from.keys()) delete next[a];
+            for (const [a, b] of from) next[b] = cards[a];
+            full[field] = next; moved = Math.max(moved, from.size);
+            part[field] = { ...Object.fromEntries([...from.keys()].filter((a) => !taken.has(a)).map((a) => [a, null])), ...Object.fromEntries([...from].map(([a, b]) => [b, { misses: 0, ...cards[a] }])) };
+          }
+          if (!moved) return 0;
+          if (lease.valid()) await ref.set(clone({ ...p, lessonId, ...full }));
+          else await ref.update(clone(part));
+          return moved;
         });
       });
     },
@@ -629,21 +655,51 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (!ready || !ok(from) || !ok(to) || from === to) return false;
         const ref = db.doc(`progress/${lessonId}`);
         return locked(ref, async (lease) => {
-          const p = await readDoc(ref);
-          const cards = cleanCards(p?.cards);
-          if (!cards[from]) return false; // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt
-          const state = cards[from];
-          if (lease.valid()) {
-            // Unter der sicher noch gültigen Sperre: einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen), also das ganze frisch gelesene Dokument
-            cards[to] = state; delete cards[from];
-            await ref.set(clone({ ...p, lessonId, cards }));
-          } else {
-            // Ohne Sperre nie das ganze Dokument (es überschriebe gleichzeitige Änderungen): neuer Schlüssel, der alte auf null (cleanCards übergeht ihn)
-            await ref.update(clone({ cards: { [to]: { misses: 0, ...state }, [from]: null } }));
+          const p = await readDoc(ref), full = {}, part = {};
+          // ein Stand am Ziel stammt von einer früher gelöschten Karte und wird ersetzt; der Lernstand «Kind» zieht gleich mit um
+          for (const field of CARD_FIELDS) {
+            const cards = cleanCards(p?.[field]), state = cards[from];
+            if (!state) continue;
+            part[field] = { [to]: { misses: 0, ...state }, [from]: null };
+            cards[to] = state; delete cards[from]; full[field] = cards;
           }
+          if (!Object.keys(full).length) return false;
+          // Unter der sicher noch gültigen Sperre: einen Schlüssel entfernen geht mit update nicht (rekursives Zusammenführen), also das ganze frisch gelesene Dokument.
+          // Ohne Sperre nie das ganze Dokument (es überschriebe gleichzeitige Änderungen): neuer Schlüssel, der alte auf null (cleanCards übergeht ihn)
+          if (lease.valid()) await ref.set(clone({ ...p, lessonId, ...full }));
+          else await ref.update(clone(part));
           return true;
         });
       });
+    },
+    // Einmalige Übernahme (9.12.2026): Wo noch kein Lernstand «Kind» steht, wird der bisherige Kartenstand dorthin kopiert. Der Stand der
+    // Erwachsenen bleibt. ids: die Lektionen für Kinder. Gibt die Zahl der kopierten Lektionen zurück; ein zweiter Aufruf kopiert nichts.
+    async adoptKidsCards(ids) {
+      if (!ready) return 0;
+      let n = 0;
+      for (const id of [...new Set(ids ?? [])]) {
+        if (typeof id !== "string" || !id) continue;
+        await inTurn(id, () => writeProgress(id, (p) => { const cards = cleanCards(p?.cards); if (!p || p.kidsCards !== undefined || !Object.keys(cards).length) return null; n++; return { kidsCards: cards }; }));
+      }
+      memo.delete("progress");
+      return n;
+    },
+    // «Lernstand des Kindes löschen»: nur das Feld kidsCards, in jeder Lektion. Karteikarten, gesehene Schritte und Lektionen bleiben.
+    async clearKidsProgress() {
+      if (!ready) return 0;
+      let n = 0;
+      for (const p of await all("progress")) {
+        const id = p.lessonId ?? p.id;
+        if (!id || !Object.keys(cleanCards(p.kidsCards)).length) continue;
+        await inTurn(id, () => { const ref = db.doc(`progress/${id}`); return locked(ref, async (lease) => {
+          const cur = await readDoc(ref); if (!cur) return;
+          if (lease.valid()) await ref.set(clone({ ...cur, lessonId: id, kidsCards: {} }));
+          else await ref.update(clone({ kidsCards: Object.fromEntries(Object.keys(cur.kidsCards ?? {}).map((k) => [k, null])) }));
+          n++;
+        }); });
+      }
+      memo.delete("progress");
+      return n;
     },
     // Welche Bilder einer Sicherung schon hochgeladen wurden (alte Kennung → neue), damit ein zweites Einlesen sie nicht verdoppelt.
     async getImageMap() {
@@ -656,13 +712,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const next = { ...(await this.getImageMap()), ...Object.fromEntries(Object.entries(more ?? {}).filter(([k, v]) => okKey(k) && okKey(v))) };
       await db.doc("settings/images").set({ map: Object.fromEntries(Object.entries(next).slice(-500)) });
     },
-    async rateCardNow(lessonId, key, known) {
+    async rateCardNow(lessonId, key, known, { kid = false } = {}) {
       if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
-      let next = null;
+      let next = null; const field = kid ? "kidsCards" : "cards";
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
-      await writeProgress(lessonId, (p) => { const st = cleanCards(p?.cards)[key], t = now();
+      await writeProgress(lessonId, (p) => { const st = cleanCards(p?.[field])[key], t = now();
         if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
-        next = rate(st, known, t); return { cards: { [key]: { misses: 0, ...next } } }; });
+        next = rate(st, known, t); return { [field]: { [key]: { misses: 0, ...next } } }; });
       return next;
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
@@ -741,7 +797,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const n = ++wishNo; for (const [k, v] of Object.entries(patch ?? {})) wished.set(k, { v, n });
       return inTurn("settings", () => {
         const work = this.patchSettingsNow(patch);
-        return timed(work, 5000).catch((e) => {
+        return timed(work, settingsMs).catch((e) => {
           if (e?.code === "timeout") work.then(() => {
             const again = {}; for (const [k, w] of wished) if (w.n > n || (Object.hasOwn(patch, k) && JSON.stringify(w.v) !== JSON.stringify(patch[k]))) again[k] = w.v;
             if (Object.keys(again).length) this.patchSettings(again).catch(() => {});
@@ -749,6 +805,15 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           throw e;
         });
       });
+    },
+    // Wie patchSettings, aber das Versprechen wartet auf das wirkliche Ende des Schreibens (Nachprüfung der Eltern-Sperre, 9.12.2026):
+    // Für die Felder der Sperre darf «nicht gespeichert» nicht heissen «landet vielleicht später doch» (ein Fehlversuch zählte sonst ohne
+    // Prüfung, eine neue PIN gälte trotz Fehlermeldung). Die Reihe selbst wird wie sonst nach dem Zeitlimit frei: nichts anderes hängt.
+    patchSettingsSure(patch) {
+      if (!ready) NO_DB();
+      const n = ++wishNo; for (const [k, v] of Object.entries(patch ?? {})) wished.set(k, { v, n });
+      let work = null;
+      return inTurn("settings", () => { work = this.patchSettingsNow(patch); return timed(work, settingsMs).catch((e) => { if (e?.code !== "timeout") throw e; }); }).then(() => work);
     },
     async patchSettingsNow(patch) { // ohne Reihe und Zeitlimit: nur über patchSettings aufrufen
       const ref = db.doc("settings/main"), cur = await one("settings/main");

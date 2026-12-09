@@ -2126,3 +2126,57 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 /* Drei oder vier Modi auf dem Handy, vier Modi bis 1100 px: der Name bleibt für Vorleseprogramme, sichtbar bleibt das Logo; sonst wird die Seite breiter als das Fenster bzw. die Zeile bricht um (im Browser gemessen bei 360, 390, 414, 768, 1024 px in allen Designs) */
 @media screen and (width <= 600px) { .topbar:has(.purpose button:nth-child(n+3):not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .topbar:has(.purpose button:nth-child(n+3):not([hidden])) .topbar-menu { margin-left: auto; } }
 @media screen and (600px < width <= 1100px) { .topbar:has(.purpose button:nth-child(3):not([hidden])):has(.purpose button:nth-child(4):not([hidden])) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .topbar:has(.purpose button:nth-child(3):not([hidden])):has(.purpose button:nth-child(4):not([hidden])) > a:first-of-type { margin-left: auto; } }
+/* Eltern-Sperre des Kinder-Modus (9.12.2026, kids-lock-view.js). Gesperrt: Kopfzeile nur Logo, «Pico» und «Für Eltern»; in der Lektion nur Tafel,
+   Text, Wiedergabe und Blättern. Was hinausführt, blendet das CSS aus; durchgesetzt wird es im Code (route, Klick- und Tastenfilter). Keine Übergänge. */
+.lock-bar { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.lock-bar[hidden] { display: none; }
+.lock-name { font-size: 26px; font-weight: 700; margin-right: auto; }
+.lock-parents, .lock-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; color: var(--chalk); text-decoration: none; font-size: 16px; white-space: nowrap; }
+.lock-back { border-color: var(--accent); color: var(--accent); }
+.lock-back[hidden] { display: none; }
+.lock-icon { flex: none; }
+.lock-page { display: grid; gap: 14px; justify-items: start; max-width: 640px; margin: 0 auto; }
+.lock-page:focus { outline: none; }
+.lock-page:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lock-page > * { margin: 0; }
+.lock-page h2 { font-size: 30px; }
+.lock-page h3 { font-size: 22px; }
+#lock-pin { justify-items: center; text-align: center; max-width: 420px; }
+.lock-dots { display: flex; gap: 14px; }
+.lock-dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--chalk); background: transparent; }
+.lock-dots i.on { background: var(--accent); border-color: var(--accent); }
+.lock-msg { min-height: 1.55em; color: var(--warn); font-weight: 600; }
+#lock-pin .lock-msg { min-height: 3.1em; } /* fester Platz für zwei Zeilen: das Tastenfeld springt bei einer Meldung nicht (Prüfung der Sperre, 9.12.2026) */
+.lock-pad { display: grid; grid-template-columns: repeat(3, minmax(64px, 88px)); gap: 10px; justify-content: center; }
+.lock-key { min-height: 60px; min-width: 64px; font-size: 26px; border-radius: 14px; border-width: 2px; }
+.lock-key-text { font-size: 15px; padding: 6px 4px; }
+.lock-pad button[aria-disabled="true"], .lock-pad button[aria-disabled="true"]:hover, .lock-pad button[aria-disabled="true"]:active { opacity: 1; color: var(--chalk-dim); background: transparent; border: 2px dashed var(--chalk-dim); box-shadow: none; transform: none; cursor: default; } /* Pause: deutlich gesperrt, auch unter dem Zeiger */
+.pin-field { -webkit-text-security: disc; } /* PIN als Textfeld mit verdeckter Anzeige: kein Passwort-Manager */
+.lock-label { display: grid; gap: 4px; font-size: 16px; }
+.lock-field { min-height: 48px; width: 9em; font-size: 20px; letter-spacing: 0.2em; }
+.lock-field.wide { width: 100%; letter-spacing: 0; font-size: 17px; }
+.lock-body { display: grid; gap: 10px; width: 100%; }
+.lock-body > * { margin: 0; }
+.lock-sentence { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--board-dark); font-size: 18px; font-weight: 600; user-select: none; -webkit-user-select: none; }
+.lock-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.lock-acts .pico-btn, .lock-page .pico-btn, .pico-unlocked .pico-btn, .lock-set .pico-btn { font-size: 17px; padding: 8px 16px; min-height: 48px; }
+.lock-confirm:empty { display: none; }
+.lock-confirm { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--warn); border-radius: 10px; }
+.lock-confirm > * { margin: 0; }
+.pico-unlocked { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
+.pico-unlocked > * { margin: 0; }
+.lock-set { display: grid; gap: 10px; justify-items: start; }
+.lock-set[hidden] { display: none; }
+.kids-own { border: 0; padding: 0; margin-top: 8px; margin-bottom: 8px; display: grid; gap: 4px; }
+.kids-own legend { padding: 0; font-weight: 600; }
+.kids-own label.check, #set-kids-lock-row { min-height: 44px; align-items: center; }
+/* gesperrt: nur noch Pico */
+:root.kids-locked .topbar { flex-wrap: nowrap; }
+:root.kids-locked #bands, :root.kids-locked .undo-stack, :root.kids-locked #intro, :root.kids-locked #quick-open { display: none !important; }
+:root.kids-locked #view > :not(.frame):not(.pico-page) { display: none !important; }
+:root.kids-locked #view > .frame:not(.lock-page):not(.pico) :is(.lesson-info, .pb-left, .pb-right > :not([data-act="mute"]), .tabrow, .tabpanel:not(#panel-text), #lesson-end, #next-up, #edit-box, .ink-bar, .where-mini, #draft-bar, [data-act="toc"]) { display: none !important; }
+:root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term, :root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term:hover { cursor: text; border-bottom: 0; color: inherit; } /* Begriffe sind gesperrt ohne Wirkung: als Text zeigen */
+:root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term .w.link { text-decoration: none; }
+@media (pointer: coarse) { .lock-parents, .lock-back { min-height: 48px; } }
+@media screen and (width <= 600px) { .lock-name { font-size: 22px; } .lock-parents, .lock-back { padding: 8px 10px; font-size: 15px; } .lock-page h2 { font-size: 26px; } .lock-pad { grid-template-columns: repeat(3, minmax(64px, 1fr)); width: 100%; max-width: 300px; } }
+@media screen and (height <= 600px) { .lock-key { min-height: 48px; } .lock-pad { gap: 6px; } #lock-pin { gap: 8px; } #lock-pin .lock-msg { min-height: 1.55em; } } /* kleine und quer gehaltene Handys: «Zurück zu Pico» bleibt eher im Bild */

@@ -382,3 +382,85 @@ test("Kinder-Modus: kein Auftrag an die KI enthält je den rohen Wert «Zielgrup
   // Die Aufrufer an der Tafel übergeben die Lektion: eine Lektion für Kinder bekommt die Regel auch ausserhalb des Kinder-Modus
   for (const f of ["explain-other.js", "zoom-in.js", "ask-view.js", "lesson-parts.js"]) assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /profile: profile(\?\.)?\(\)/, f);
 });
+
+// ---------- Eltern-Sperre des Kinder-Modus (9.12.2026) ----------
+const LOCK_DB = async (more = {}) => {
+  const { makeLock } = await import("../src/kids-lock.js");
+  const db = fakeDb(), lock = await makeLock("1234");
+  db.data.set("settings/main", { autoPlay: false, voice: "off", kidsOn: true, purpose: "kids", kidsAge: "6-8", companyOn: true, ...lock, ...more });
+  db.data.set("lessons/k", { ...sampleLesson(), id: "k", title: "Schmetterling", audience: "kids" });
+  db.data.set("lessons/a", { ...sampleLesson(), id: "a", title: "FSLogix" });
+  return { db, lock };
+};
+
+test("Eltern-Sperre: gesperrt führt jede Adresse zu #kinder, auch die eines anderen Modus und einer Lektion für Erwachsene", async () => {
+  const { startApp } = await import("../src/app.js");
+  const { fakeSample, noWait } = await import("./fakes.js");
+  const { db } = await LOCK_DB();
+  const dom = new JSDOM('<!DOCTYPE html><body><div id="app"></div></body>', { pretendToBeVisual: true, url: "https://app.test/#profil" }), win = dom.window;
+  win.localStorage.setItem("wandtafel.lesson", "a");
+  await startApp({ claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
+  const tick = () => new Promise((r) => setTimeout(r, 40));
+  await tick();
+  assert.equal(win.location.hash, "#kinder");
+  for (const h of ["#karte", "#lektion", "#karten", "#profil", "#firma", "#__proto__", "#constructor", "#kinder?x", "#Profil"]) {
+    win.location.hash = h; win.dispatchEvent(new win.HashChangeEvent("hashchange")); await tick();
+    assert.equal(win.location.hash, "#kinder", h);
+    assert.ok(!win.document.querySelector("#settings-form, svg.map, #firma, [data-act='play']"), `${h}: nichts ausser Pico`);
+  }
+  assert.equal(db.data.get("settings/main").purpose, "kids", "der Modus bleibt");
+  assert.ok(db.data.get("settings/main").kidsLockHash, "die Sperre bleibt");
+});
+
+test("Eltern-Sperre: PIN und Prüfwert stehen in keinem Auftrag an die KI und in keiner Sicherung", async () => {
+  const { db, lock } = await LOCK_DB();
+  const settings = cleanSettings(db.data.get("settings/main"));
+  const prompts = [buildLessonPrompt({ topic: "Raupe", profile: profileOf(settings, {}), today: "2026-12-09", length: "normal", language: "de" }), profileOf(settings, {}), profileOf(settings, { audience: "kids" })];
+  for (const p of prompts) for (const secret of [lock.kidsLockHash, lock.kidsLockSalt, "1234"]) assert.ok(!String(p).includes(secret));
+  // Die Felder kommen im Code nur dort vor, wo die Sperre gerechnet, gespeichert und eingelesen wird
+  for (const f of readdirSync(new URL("../src/", import.meta.url)).filter((x) => x.endsWith(".js"))) {
+    const text = readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+    if (/kidsLock(Hash|Salt)/.test(text)) assert.ok(["kids-lock.js", "kids-lock-view.js", "store.js"].includes(f), `${f} nennt den Prüfwert`);
+  }
+  assert.doesNotMatch(readFileSync(new URL("../src/kids-lock-view.js", import.meta.url), "utf8"), /localStorage|sessionStorage/, "«entsperrt» wird nirgends gespeichert");
+  const dump = await createStore(db, { now: NOW }).exportAll();
+  assert.equal(dump.settings.kidsOn, true);
+  for (const k of ["kidsLockHash", "kidsLockSalt", "kidsLockFails", "kidsLockUntil"]) assert.ok(!(k in dump.settings), k);
+  assert.ok(!JSON.stringify(dump).includes(lock.kidsLockHash));
+});
+
+test("Eltern-Sperre: eine Sicherung schaltet die Sperre nicht aus und ersetzt die PIN nicht", async () => {
+  const { makeLock, lockOn, pinMatches } = await import("../src/kids-lock.js");
+  const { db, lock } = await LOCK_DB({ kidsLockFails: 3 });
+  const store = createStore(db, { now: NOW });
+  const other = await makeLock("9999");
+  const base = { app: "wandtafel-lernstudio", version: 2, lessons: [{ ...sampleLesson(), id: "k", audience: "kids" }] };
+  // fremde PIN, Zähler zurück, Kinder-Modus aus, 12–18, anderer Modus: nichts davon gilt
+  await store.importAll({ ...base, settings: { ...other, kidsLockFails: 0, kidsLockUntil: "", kidsOn: false, kidsAge: "12-18", purpose: "explore", theme: "paper" } });
+  let s = cleanSettings(db.data.get("settings/main"));
+  assert.equal(s.kidsLockHash, lock.kidsLockHash); assert.equal(s.kidsLockSalt, lock.kidsLockSalt); assert.equal(s.kidsLockFails, 3);
+  assert.equal(await pinMatches("9999", s), false); assert.equal(await pinMatches("1234", s), true);
+  assert.equal(lockOn(s), true); assert.equal(s.purpose, "kids"); assert.equal(s.kidsAge, "6-8");
+  assert.equal(s.theme, "paper", "übrige Einstellungen kommen wie bisher");
+  // Sicherung eines Geräts ohne Sperre (leere Felder oder gar keine): die Sperre dieses Geräts bleibt
+  await store.importAll({ ...base, settings: { kidsLockSalt: "", kidsLockHash: "", kidsOn: true, purpose: "learn" } });
+  await store.importAll({ ...base, settings: { theme: "chalk" } });
+  s = cleanSettings(db.data.get("settings/main"));
+  assert.equal(s.kidsLockHash, lock.kidsLockHash); assert.equal(lockOn(s), true); assert.equal(s.purpose, "kids");
+  // Gerät ohne Sperre: eine Datei bringt keine mit
+  const plain = fakeDb(); plain.data.set("settings/main", { kidsOn: true, kidsAge: "6-8" });
+  await createStore(plain, { now: NOW }).importAll({ ...base, settings: { ...other, kidsOn: true } });
+  assert.equal(cleanSettings(plain.data.get("settings/main")).kidsLockHash, "");
+});
+
+test("Eltern-Sperre: der Lernstand «Kind» aus einer Sicherung wird geprüft; ohne ihn bleibt der eigene", async () => {
+  const db = fakeDb(), store = createStore(db, { now: NOW });
+  db.data.set("lessons/k", { ...sampleLesson(), id: "k", audience: "kids" });
+  db.data.set("progress/k", { lessonId: "k", seen: [0], lastVisit: "2026-12-01T10:00:00.000Z", kidsCards: { c_0000000a: { box: 2, due: "2026-12-20T10:00:00.000Z" } } });
+  const base = { app: "wandtafel-lernstudio", version: 2, lessons: [{ ...sampleLesson(), id: "k", audience: "kids" }] };
+  await store.importAll({ ...base, progress: [{ lessonId: "k", seen: [0], cards: { c_0000000b: { box: 1, due: "2026-12-10T10:00:00.000Z" } } }] });
+  assert.equal(db.data.get("progress/k").kidsCards.c_0000000a.box, 2, "eine Datei ohne Kinder-Stand löscht ihn nicht");
+  await store.importAll({ ...base, progress: [{ lessonId: "k", seen: [0], kidsCards: { c_0000000c: { box: 9, due: "x" }, "<img>": { box: 1, due: "2026-12-10T10:00:00.000Z" }, c_0000000d: { box: 3, due: "2026-12-10T10:00:00.000Z", extra: "<script>" } } }] });
+  assert.deepEqual(db.data.get("progress/k").kidsCards, { c_0000000d: { box: 3, due: "2026-12-10T10:00:00.000Z" } });
+  assert.equal(db.data.get("progress/k").cards.c_0000000b.box, 1, "ohne Kartenstand in der Datei bleibt der eigene");
+});
