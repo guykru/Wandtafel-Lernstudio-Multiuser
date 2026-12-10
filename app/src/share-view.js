@@ -92,6 +92,7 @@ export function sharePart(ctx, lesson, id) {
       msg));
     shareBtn.setAttribute("aria-pressed", "true");
     saveBtn.focus?.({ preventScroll: true });
+    shareBox.firstChild.scrollIntoView?.({ block: "nearest" }); // der Kasten steht unter der Bedienleiste, oft ausserhalb des Bilds (Fehler 10.12.2026)
   } });
   return { shareBox, shareBtn };
 }

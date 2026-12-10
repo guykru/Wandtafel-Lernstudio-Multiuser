@@ -1271,3 +1271,8 @@ Frage Guy: Lektion an andere weitergeben, z. B. per Mail. Mockup in 5 Designs (P
 - Beschriftungen werden im Dokument gemessen (Halter wird immer entfernt); Verlauf von fleXunite übernommen; Bild-Schritte ohne «Tafelbild»-Rolle, mit Markierungen als Liste.
 - Englisch: «Nochmals von vorn» nach der letzten Frage, Datum als 2026-12-09.
 - PR 242 am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796858359-9f47, 7 Dateien, Task-Text unverändert).
+
+## Fehler: «Teilen» schien nichts zu tun (10.12.2026)
+
+- Ursache: Der Kasten «Lektion als Datei teilen» erscheint unter der Bedienleiste. Steht die Leiste am unteren Rand (grosse Tafel), lag er ausserhalb des sichtbaren Bereichs, und der Fokus auf «Datei herunterladen» scrollte bewusst nicht. Im echten Viewer nachgemessen: Herunterladen selbst funktioniert (Bestätigung «Datei speichern»).
+- Behoben: «Teilen» und «Spickzettel» holen ihren Kasten ins Bild (`scrollIntoView`, `block: "nearest"`). Test in `tests/lektion-teilen.test.js`.
