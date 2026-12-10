@@ -5,6 +5,7 @@ import { buildPractice } from "./practice-view.js";
 import { buildSheet, sheetHtml, sheetFilename } from "./sheet.js";
 import { FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 import { pickCards, renderSelftest } from "./selftest.js";
+import { askFeel, keepFeel, feelAfter } from "./feel.js";
 import { keepTile } from "./practice-tiles.js";
 import { cardKey, rate } from "./review.js";
 import { lessonLang } from "./content-lang.js";
@@ -131,7 +132,13 @@ export function selftestPart(ctx, cur, lesson) {
   const body = h("div", {});
   let states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
   let asLearn = null; // mit welchem Modus der laufende Test begonnen hat
-  const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again, onDone: (r) => { if (r?.total) keepTile(ctx, cur, "selftest", r); }, // Entdecken: ohne Bewertung, nichts speichern
+  // «Gefühl gegen Wirklichkeit» (Lernideen Paket 1): im Modus «Lernen» vorher «Wie sicher bist du?», danach der Vergleich (feel.js)
+  const start = (again = false, guess) => {
+    if (guess === undefined && learnMode() && store.ready && ctx.aid?.("aidFeel") && cards.length) { asLearn = true; askFeel(ctx, body, (g) => start(again, g), { focus: !!box.contains(ctx.doc?.activeElement ?? null) || again }); return true; }
+    return begin(again, guess);
+  };
+  const begin = (again, guess) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again || guess !== undefined, onDone: (r) => { if (r?.total) keepTile(ctx, cur, "selftest", r);
+      if (r?.total && Number.isInteger(guess) && learnMode()) { keepFeel(ctx, cur.id, guess, r); body.insertBefore(ctx.h("p", { class: "meta feel-after", role: "status", text: feelAfter(guess, r.hits, r.total) }), body.querySelector(".controls")); } }, // Entdecken: ohne Bewertung, nichts speichern
     onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Wandtafel kann ihn vor längerer Zeit geladen haben.
   const first = async () => {

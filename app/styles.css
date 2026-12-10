@@ -2180,3 +2180,47 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 @media (pointer: coarse) { .lock-parents, .lock-back { min-height: 48px; } }
 @media screen and (width <= 600px) { .lock-name { font-size: 22px; } .lock-parents, .lock-back { padding: 8px 10px; font-size: 15px; } .lock-page h2 { font-size: 26px; } .lock-pad { grid-template-columns: repeat(3, minmax(64px, 1fr)); width: 100%; max-width: 300px; } }
 @media screen and (height <= 600px) { .lock-key { min-height: 48px; } .lock-pad { gap: 6px; } #lock-pin { gap: 8px; } #lock-pin .lock-msg { min-height: 1.55em; } } /* kleine und quer gehaltene Handys: «Zurück zu Pico» bleibt eher im Bild */
+/* Verblassende Kreide (Lernideen Paket 1): blassere Karte plus Text; keine Bewegung, kein Übergang (Regel «Ruhe») */
+svg.map .node.fade-1 > rect:not(.bar), svg.map .node.fade-1 > text { opacity: 0.72; }
+svg.map .node.fade-2 > rect:not(.bar) { opacity: 0.5; stroke-dasharray: 3 4; }
+svg.map .node.fade-2 > text { opacity: 0.72; }
+svg.map .node .fade-mark text { fill: var(--chalk-dim); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px !important; }
+.badge.topic-fade { white-space: nowrap; }
+.badge.topic-fade[data-fade="faded"] { border-style: dashed; }
+.badge.topic-fade[data-fade="gone"] { border-style: dotted; }
+.topic-main .fade-refresh { font-size: 14px; min-height: 36px; padding: 2px 12px; }
+@media (pointer: coarse) { .topic-main .fade-refresh { min-height: 44px; } }
+/* Gefühl gegen Wirklichkeit und Wenn–dann-Plan (Lernideen Paket 1) */
+.feel-chart { width: 100%; height: auto; max-height: 240px; }
+.feel-chart .feel-grid { stroke: var(--line); stroke-width: 1; opacity: 0.5; }
+.feel-chart .feel-tick { fill: var(--chalk-dim); font-size: 12px; }
+.feel-chart path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.feel-chart .feel-guess { stroke: var(--chalk); stroke-width: 3; stroke-dasharray: 2 7; }
+.feel-chart .feel-result { stroke: var(--accent); stroke-width: 3; }
+.feel-chart .feel-gap { fill: var(--accent-soft, rgba(250, 199, 117, 0.14)); stroke: none; }
+#feel { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-top: 12px; }
+#feel h3 { margin: 0 0 4px; }
+.feel-label { font-size: 16px; margin-right: 6px; } .feel-out { font-weight: 700; margin-right: 8px; }
+input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0; min-height: 44px; accent-color: var(--accent); }
+.plan-block { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
+.plan-block h4 { margin: 0 0 4px; font-size: 22px; }
+.plan-chips .chip { min-height: 44px; }
+.plan-chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.plan-chips .chip[aria-pressed="true"]::before { content: "✓ "; }
+.plan-row { margin: 4px 0; }
+/* Aus dem Gedächtnis zeichnen (Lernideen Paket 1) */
+.mem-canvas { touch-action: none; cursor: crosshair; border: 1px dashed var(--line); border-radius: 12px; width: 100%; height: auto; }
+.mem-ink polyline, .mem-ink line, .mem-ink rect, .mem-mine polyline, .mem-mine line, .mem-mine rect { fill: none; stroke: var(--chalk); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mem-stack { display: grid; } .mem-stack > svg { grid-area: 1 / 1; width: 100%; height: auto; }
+.mem-orig { opacity: 0.6; } .mem-orig line, .mem-orig rect, .mem-orig path { stroke-dasharray: 6 6; }
+.mem-canvas, .mem-stack > svg.board.mini { min-width: 0 !important; max-width: 100%; } /* auch am Handy ganz sichtbar (svg.board.mini hat dort 520 px Mindestbreite) */
+.mem-part { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mem-part .chip { min-height: 44px; background: none; color: inherit; cursor: pointer; }
+.mem-part .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mem-part .chip[aria-pressed="true"]::before { content: "✓ "; }
+.mem-stage .controls .chip { min-height: 44px; }
+.mem-stage .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mem-stage textarea { width: 100%; margin: 8px 0; }
+.mem-stage .chip[aria-pressed="true"]::before { content: "✓ "; }
+@media (width <= 600px) { .feel-chart .feel-tick { font-size: 20px; } }
+.tabpanel.tiles:not(.single) #draw > summary.tile-sum { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020l1-4L16%205a2.1%202.1%200%200%201%203%203L8%2019z%22/%3E%3Cpath%20d%3D%22M14%207l3%203%22/%3E%3C/svg%3E"); }

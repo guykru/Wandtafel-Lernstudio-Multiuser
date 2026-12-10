@@ -94,7 +94,7 @@ test("Selbsttest: aufklappen zeigt die erste Frage aus den Karteikarten, ohne Au
 });
 test("Selbsttest im Modus Lernen: «Gewusst» speichert den Kartenstand", async () => {
   const db = seeded();
-  db.data.set("settings/main", { purpose: "learn" });
+  db.data.set("settings/main", { purpose: "learn", aidFeel: false });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   await openL1($, win);
   const box = $("#selftest");
@@ -277,7 +277,7 @@ test("Suche findet Text in den Schritten und in Notizen; ein Klick öffnet die L
 test("Selbsttest liest den Kartenstand beim Aufklappen frisch: die am wenigsten gefestigte Karte kommt zuerst", async () => {
   const two = { ...sampleLesson(), id: "l1" };
   two.cards = [{ front: { text: "Erste?", language: "de" }, back: { text: "1", language: "de" } }, { front: { text: "Zweite?", language: "de" }, back: { text: "2", language: "de" } }];
-  const db = fakeDb(); db.data.set("lessons/l1", two); db.data.set("settings/main", { purpose: "learn" });
+  const db = fakeDb(); db.data.set("lessons/l1", two); db.data.set("settings/main", { purpose: "learn", aidFeel: false });
   const { $, win } = await boot({ caps: { db, sample: fakeSample([]) } });
   await openL1($, win);
   // nach dem Laden der Wandtafel von anderswo bewertet: «Erste?» ist gefestigt (der Zwischenspeicher darf das nicht verdecken)

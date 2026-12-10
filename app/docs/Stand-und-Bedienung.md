@@ -427,3 +427,13 @@ Einstellungen → Lernen → «Weitere Modi»: «Firmen-Modus». Danach steht de
 - **Forschung:** Nutzen, Anpassungen (geplant) und Belege mit Quelle und Grenze.
 
 Es wird nichts gespeichert; die Vorführung ändert die App sonst nicht. Die Ansicht ist auch auf Englisch. Eine eigenständige Vorführdatei ohne App liegt unter `demo/firma/index.html` (nur deutsch). Die Kopfzeile mit vier Schaltern läuft am Handy nicht über.
+## Lernideen Paket 1 (9.12.2026, nur Modus «Lernen»)
+
+| Funktion | Wo | Was |
+|---|---|---|
+| Verblassende Kreide | Wandtafel (Karte und Liste) | Angefangene Lektionen sind blasser, je länger die Wiederholung her ist; Text «Gut erhalten / Verblasst / Fast weg»; «Auffrischen» in der Liste. |
+| Aus dem Gedächtnis zeichnen | Lektion, Reiter «Üben» | Bild frei zeichnen (oder Text schreiben), Original blass darüber, selbst markieren: hatte ich / fehlte / falsch. Keine Note. |
+| Wenn–dann-Plan | Ende der Lektion, Zeile «Heute» | «Wann und wo wiederholst du das?»; der Plan steht danach in «Heute» (bis zum nächsten Öffnen, höchstens 14 Tage). |
+| Gefühl gegen Wirklichkeit | Selbsttest, Wandtafel | Vor dem Selbsttest «Wie sicher bist du?»; danach der Vergleich, über Wochen ein Bild mit zwei Linien. |
+
+Alle vier lassen sich unter «Lernhilfen im Modus «Lernen»» einzeln abschalten.

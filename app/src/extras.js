@@ -79,7 +79,7 @@ export function setDrill(extras, kind, data, now = new Date()) {
 }
 // Letztes Ergebnis je Übung im Reiter «Üben» (Kacheln, Guy 7.12.2026: «3 von 4 · gestern»). Mit hits/total bei Übungen mit Punkten,
 // sonst nur der Zeitpunkt («gemacht»). Geht mit der Lektion in Sicherung und Abgleich (Sammlung «extras»).
-export const TILE_IDS = ["selftest", "mc", "explain", "rebuild", "explain-board", "trouble", "incident"];
+export const TILE_IDS = ["selftest", "mc", "explain", "rebuild", "explain-board", "trouble", "incident", "draw"];
 function cleanTiles(raw) {
   if (!isObj(raw)) return null;
   const out = {};
@@ -98,6 +98,31 @@ export function setTile(extras, id, data = {}, now = new Date()) {
 }
 // Zwei Stände (Sicherung, anderes Gerät): je Übung gilt das jüngere Ergebnis.
 const newerTiles = (a, b) => { const out = { ...(b ?? {}) }; for (const [k, v] of Object.entries(a ?? {})) if (!out[k] || v.at >= out[k].at) out[k] = v; return out; };
+// Lernideen Paket 1 (9.12.2026). «Gefühl gegen Wirklichkeit»: vor einem Selbsttest die eigene Sicherheit (0 bis 100 %), danach das Ergebnis.
+// Je Lektion höchstens 40 Einträge, die jüngsten; nur für die Person selbst (bleibt mit der Lektion in Sicherung und Abgleich).
+export const MAX_FEEL = 40;
+function cleanFeel(raw) {
+  const out = [];
+  for (const v of arr(raw)) {
+    if (!isObj(v)) continue;
+    const at = isoOf(v.at), t = Date.parse(at);
+    if (!at || t < Date.UTC(2020, 0, 1) || t > Date.now() + 86400000) continue;
+    if (!Number.isInteger(v.guess) || v.guess < 0 || v.guess > 100 || !Number.isInteger(v.total) || v.total < 1 || v.total > 100 || !Number.isInteger(v.hits) || v.hits < 0 || v.hits > v.total) continue;
+    out.push({ at, guess: v.guess, hits: v.hits, total: v.total });
+  }
+  return out.sort((a, b) => a.at.localeCompare(b.at)).slice(-MAX_FEEL);
+}
+export const addFeel = (extras, entry, now = new Date()) => { const x = cleanExtras(extras); return cleanExtras({ ...x, feel: [...(x.feel ?? []), { ...entry, at: entry?.at ?? now.toISOString() }] }); };
+// «Wenn–dann-Plan»: wann und wo die Lektion wiederholt wird. day: Kalendertag (JJJJ-MM-TT, Ortszeit), ab dem der Plan in «Heute» steht.
+export const PLAN_WHEN = [["tonight", "Heute Abend"], ["morning", "Morgen nach dem Kaffee"], ["weekend", "Am Wochenende"]];
+export const PLAN_WHERE = [["laptop", "Am Laptop"], ["commute", "Unterwegs"], ["home", "Zu Hause"]];
+const PLAN_DAY = /^\d{4}-\d{2}-\d{2}$/;
+function cleanPlan(raw) {
+  if (!isObj(raw) || !PLAN_WHEN.some(([k]) => k === raw.when) || !PLAN_WHERE.some(([k]) => k === raw.where) || !PLAN_DAY.test(str(raw.day))) return null;
+  const at = isoOf(raw.at);
+  return { when: raw.when, where: raw.where, day: raw.day, ...(at ? { at } : {}) };
+}
+export const setPlan = (extras, plan) => { const { plan: _, ...x } = cleanExtras(extras); return cleanExtras(plan ? { ...x, plan } : x); };
 export function cleanExtras(raw) {
   const r = isObj(raw) ? raw : {};
   const noteIds = new Set();
@@ -117,8 +142,8 @@ export function cleanExtras(raw) {
   const quiz = cleanQuiz(r.quiz);
   const incident = cleanIncident(r.incident);
   const drill = cleanDrill(r.drill);
-  const moments = cleanMoments(r.moments), ink = cleanInk(r.ink), play = cleanPlay(r.play), tiles = cleanTiles(r.tiles);
-  return { ...(tiles ? { tiles } : {}), ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
+  const moments = cleanMoments(r.moments), ink = cleanInk(r.ink), play = cleanPlay(r.play), tiles = cleanTiles(r.tiles), feel = cleanFeel(r.feel), plan = cleanPlan(r.plan);
+  return { ...(tiles ? { tiles } : {}), ...(feel.length ? { feel } : {}), ...(plan ? { plan } : {}), ...(moments.length ? { moments } : {}), ...(ink ? { ink } : {}), ...(play ? { play } : {}), notes, cards, hidden, quiz, quizSig: quiz.length ? str(r.quizSig).slice(0, 120) : "", incident, incidentSig: incident ? str(r.incidentSig).slice(0, 120) : "", ...(drill ? { drill } : {}) };
 }
 // Beim Einlesen einer Sicherung: das Vorhandene bleibt, aus der Datei kommt dazu, was noch fehlt (eine ältere Datei löscht nichts Neueres).
 export function mergeExtras(mine, theirs) {
@@ -127,13 +152,14 @@ export function mergeExtras(mine, theirs) {
   return cleanExtras({ notes: [...a.notes, ...b.notes.filter((n) => !have.has(noteKey(n)))], cards: [...a.cards, ...b.cards], hidden: [...a.hidden, ...b.hidden],
     play: a.play ?? b.play,
     tiles: newerTiles(a.tiles, b.tiles),
+    feel: [...(a.feel ?? []), ...(b.feel ?? []).filter((f) => !(a.feel ?? []).some((x) => x.at === f.at))], plan: a.plan ?? b.plan,
     ink: Object.fromEntries([...Object.entries(b.ink ?? {}).filter(([k]) => !(k in (a.ink ?? {}))), ...Object.entries(a.ink ?? {})]), // eigene Striche je Schritt: die vorhandenen gehen vor (am Ende, bleiben bei der Obergrenze)
     moments: [...(a.moments ?? []), ...(b.moments ?? []).filter((m) => !(a.moments ?? []).some((x) => x.id === m.id || momentKey(x) === momentKey(m)))].sort((x, y) => y.at.localeCompare(x.at)),
     quiz: a.quiz.length ? a.quiz : b.quiz, quizSig: a.quiz.length ? a.quizSig : b.quizSig, incident: a.incident ?? b.incident, incidentSig: a.incident ? a.incidentSig : b.incidentSig,
     // Übungsstand je Schritt zusammenführen: der eigene geht vor
     drill: { rebuild: { ...(b.drill?.rebuild ?? {}), ...(a.drill?.rebuild ?? {}) }, explain: { ...(b.drill?.explain ?? {}), ...(a.drill?.explain ?? {}) }, incident: a.drill?.incident ?? b.drill?.incident ?? null } });
 }
-export const isEmpty = (x) => !x || (!x.tiles && !x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
+export const isEmpty = (x) => !x || (!x.tiles && !x.feel && !x.plan && !x.ink && !x.play && !x.moments?.length && !x.notes?.length && !x.cards?.length && !x.hidden?.length && !x.quiz?.length && !x.incident && !x.drill);
 export const setIncident = (extras, incident, sig = "") => cleanExtras({ ...cleanExtras(extras), incident, incidentSig: sig });
 
 // Alle Karten einer Lektion: die der Lektion ohne ausgeblendete, dann die eigenen. Eine eigene Karte mit gleicher Vorderseite ersetzt die der Lektion.
