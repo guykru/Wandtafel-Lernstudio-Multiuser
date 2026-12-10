@@ -362,7 +362,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const cardsCtx = { sample, clearMode, calmOn, languageOf, baseCardsOf, reviewLesson, reviewAll: () => reviewAll(), again: () => showCards(), aid, allLessons, openLesson, cardsOf, changeExtras, extrasOf, h, learnMode, messageOf, now, safe, speechRate, state, stopCurrent, store, view, voice, win };
   function showCards() { const had = view.contains(doc.activeElement); mapView.clear(); if (state.mixed && learnMode()) showMixed(cardsCtx); else { state.mixed = false; showCardsView(cardsCtx); } if (had && (doc.activeElement === doc.body || !doc.activeElement?.isConnected)) view.focus({ preventScroll: true }); } // Anstoss aus der Ansicht: der Fokus bleibt nach dem Neuaufbau darin (Prüfung 15)
   // Gemischte Wiederholung über alle Lektionen: läuft in der Ansicht «Karteikarten», bis man sie verlässt.
-  const reviewAll = () => { state.mixed = true; if (win.location.hash !== "#karten") win.location.hash = "#karten"; else showCards(); };
+  const reviewAll = (only) => { state.mixed = only instanceof Set ? only : true; /* Prüfungsziel: nur dessen Lektionen */ if (win.location.hash !== "#karten") win.location.hash = "#karten"; else showCards(); };
 
   // ---------- Profil ----------
   // Die Ansicht liegt in settings-view.js; hier nur das Paket mit allem, was sie braucht.
@@ -386,13 +386,13 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   mapView = createMapView(mapCtx);
   async function showFirma() { const my = ++settingsOpen; mapView.clear(); const { showCompany } = await import("./company-view.js"); if (my === settingsOpen && where() === "#firma") showCompany({ h, view, stopCurrent, downloads, lang: () => state.settings.uiLanguage }); } // Firmen-Modus (Vorführung)
   const picoCtx = { allLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win, lock, again: () => showPico() };
-  async function showPico() { const my = ++settingsOpen; mapView.clear(); const { showPico: show } = await import("./pico-view.js"); if (my === settingsOpen && where() === "#kinder") show(picoCtx); } // Kinder-Modus «Pico» (pico-view.js), lädt erst beim ersten Öffnen
+  async function showPico() { const my = ++settingsOpen; mapView.clear(); const { showPico: show } = await import("./pico-view.js"); if (my === settingsOpen && where() === "#kinder") show(picoCtx); } async function showGoalView() { const my = ++settingsOpen; mapView.clear(); const { showGoal } = await import("./goal-view.js"); if (my === settingsOpen && where() === "#ziel") await showGoal({ ...mapCtx, h, reviewAll, contentLanguage }); } // Kinder-Modus «Pico» (pico-view.js), lädt erst beim ersten Öffnen; Prüfungsziel (goal-view.js)
 
   // ---------- Routing ----------
   function route() {
     if (lock.guard(where().slice(1))) return; const name = where().slice(1), adopt = EXTRA_MODES.find(([m, , flag, v]) => v === name && state.settings[flag] === true && purposeOf(state.settings) !== m);
     if (adopt) { keepSetting({ purpose: adopt[0], tutor: null }); applyPurpose(); } // Zurück-Taste, Direktaufruf: die Adresse eines aktivierten Modus wählt ihn, Kopfzeile und Ansicht stimmen überein
-    const id = isModeView(name, state.settings) ? name : Object.hasOwn(VIEWS, name) ? name : "karte"; // nicht #constructor, #toString … (Prüfung 5.12. Abend)
+    const id = isModeView(name, state.settings) ? name : Object.hasOwn(VIEWS, name) || (name === "ziel" && learnMode()) ? name : "karte"; // nicht #constructor, #toString … (Prüfung 5.12. Abend)
     for (const [k, a] of Object.entries(navLinks)) { if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); } doc.getElementById("voice-band")?.remove(); // der Stimmen-Hinweis gehört zur verlassenen Ansicht (Prüfung 16)
     if (id !== "lektion") { stopCurrent(); setFocusMode(false); doc.getElementById("print-root")?.remove(); } // die Druckkopie des Spickzettels gehört zur Lektion
     if (id !== "lektion" && state.current?.swapOnLeave) state.current = state.current.swapOnLeave(); // eine wartende Übersetzung gilt ausserhalb der Lektion sofort
@@ -402,7 +402,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
     else if (id === "lektion") showLesson();
     else if (id === "karten") showCards();
     else if (id === "kinder") showPico();
-    else if (id === "firma") showFirma();
+    else if (id === "firma") showFirma(); else if (id === "ziel") showGoalView();
     else showSettings();
     if (routed) view.focus({ preventScroll: true }); // nach einem Wechsel beginnt die Tastatur in der neuen Ansicht, ohne dass die Seite springt
     routed = true;

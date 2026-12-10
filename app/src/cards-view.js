@@ -92,9 +92,9 @@ export function showCards(ctx) {
     showHard();
     renderReview(box, cards, { speak, hush: () => voice.stop(), due: dueCards(cards, states, now()), after,
       extra: (i) => mnemonicNode({ ...ctx, doc }, cur, lesson, cards[i], cardKey(cards[i])), // Merkbild auf Wunsch (Lernideen Paket 2)
-      whenKnown: (i) => rate(states[cardKey(cards[i])], true, now())?.due, // Termin neben «Gewusst», bevor bewertet ist
+      whenKnown: (i) => rate(states[cardKey(cards[i])], true, now(), store.capFor?.(cur.id, now()))?.due, // Termin neben «Gewusst», bevor bewertet ist
       onLeft: (n) => tabs.dot("cards-due", n),
       onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
-      onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now()); store.rateCard(cur.id, key, known).catch(() => {}).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
+      onRate: (i, known) => { const key = cardKey(cards[i]); states[key] = rate(states[key], known, now(), store.capFor?.(cur.id, now())); store.rateCard(cur.id, key, known).catch(() => {}).then(() => drawDue(true)); showHard(); return states[key]?.due; } }); // Termin für «Gewusst …» (Punkt 7b)
   });
 }

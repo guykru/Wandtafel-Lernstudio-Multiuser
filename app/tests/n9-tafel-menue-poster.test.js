@@ -15,6 +15,7 @@ async function boot({ db = fakeDb(), prep } = {}) {
   await startStepwise(startAppRaw, { claude: { use: async (n) => ({ db, sample: fakeSample([]) })[n] ?? null }, document: win.document, now: () => NOW, wait: noWait, shrink: async (f) => f, undoMs: 25 });
   const $ = (s) => win.document.querySelector(s), $$ = (s) => [...win.document.querySelectorAll(s)];
   await waitFor(() => $("svg.map"));
+  await new Promise((r) => setTimeout(r, 0)); // Laden der Tafel fertig (Fortschritt liest seit dem Prüfungsziel auch settings/goal)
   return { win, $, $$, db, doc: win.document };
 }
 function dbWith(n, settings = {}) {

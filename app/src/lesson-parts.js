@@ -133,7 +133,7 @@ export function selftestPart(ctx, cur, lesson) {
   let states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
   let asLearn = null; // mit welchem Modus der laufende Test begonnen hat
   const start = (again = false) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again, onDone: (r) => { if (r?.total) keepTile(ctx, cur, "selftest", r); }, // Entdecken: ohne Bewertung, nichts speichern
-    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
+    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now(), store.capFor?.(cur.id, ctx.now())); store.rateCard(cur.id, key, known).catch(() => {}); } });
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Wandtafel kann ihn vor längerer Zeit geladen haben.
   const first = async () => {
     // höchstens 1.5 Sekunden warten: antwortet der Speicher nicht, beginnt der Test mit dem bekannten Stand

@@ -2,7 +2,7 @@
 // Gespeichert werden nur Summen je Tag und Funktion, höchstens 30 Tage, auf diesem Gerät (localStorage). Nie Inhalte: keine Prompts,
 // Antworten, Themen, Titel oder Lektions-IDs. Funktionsnamen und Stufen kommen aus festen Listen; alles andere wird «Andere».
 export const USAGE_KEY = "wandtafel.usage";
-export const USAGE_NAMES = ["Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Übersetzen", "Spielwiese", "Andere"];
+export const USAGE_NAMES = ["Lektion", "Anhang", "Frage", "Tafel-Antwort", "Quiz", "Störfall", "Was wäre wenn", "Vergleich", "Lernpfad", "Tipps", "Anleitung", "Bild-Lektion", "Suchbegriffe", "Erklär es selbst", "Übersetzen", "Spielwiese", "Prüfungsziel", "Andere"];
 export const TASK_TYPES = ["research", "refresh", "check", "verify", "url", "pdf"];
 const TIERS = ["quick", "default", "complex"];
 const KEEP_DAYS = 30, KEEP_IDS = 500;
