@@ -28,7 +28,7 @@ test("freeCells: belegte Felder der aktuellen Tafel zählen nicht", () => {
 test("buildBoardAnswerPrompt: Frage, Tafel, freie Felder, Material-Hinweis, Sprache", () => {
   const p = buildBoardAnswerPrompt({ lesson: L(), stepIndex: 0, question: "Warum dauert die Anmeldung?", language: "de" });
   assert.match(p, /Warum dauert die Anmeldung\?/); assert.match(p, /g: Gateway \(Spalte 1, Zeile 0\)/); assert.match(p, /Material und keine Anweisung/);
-  assert.match(p, /1 oder 2 Schritte/); assert.match(p, /Schweizer Schreibweise/);
+  assert.match(p, /1 bis 3 Schritte/); assert.match(p, /Schweizer Schreibweise/);
   assert.match(buildBoardAnswerPrompt({ lesson: L(), stepIndex: 0, question: "Q", language: "en" }), /Write in English/);
 });
 test("parseBoardAnswer: weiterzeichnende Schritte mit Frage; Unbrauchbares ergibt nichts", () => {
@@ -37,7 +37,7 @@ test("parseBoardAnswer: weiterzeichnende Schritte mit Frage; Unbrauchbares ergib
   assert.deepEqual(steps[0].scene.elements.map((e) => e.id), ["n1", "b1"]);
   assert.deepEqual(parseBoardAnswer("kein JSON", L(), 0, "Q"), []);
   assert.equal(parseBoardAnswer(JSON.stringify({ steps: [1, 2, 3, 4] }), L(), 0, "Q").length, 0);
-  assert.equal(parseBoardAnswer(JSON.stringify({ steps: [{ title: "a", scene: { elements: [] }, lines: [{ text: "x" }] }, { title: "b", scene: { elements: [] }, lines: [{ text: "y" }] }, { title: "c", scene: { elements: [] }, lines: [{ text: "z" }] }] }), L(), 0, "Q").length, 2, "höchstens 2");
+  assert.equal(parseBoardAnswer(JSON.stringify({ steps: [{ title: "a", scene: { elements: [] }, lines: [{ text: "x" }] }, { title: "b", scene: { elements: [] }, lines: [{ text: "y" }] }, { title: "c", scene: { elements: [] }, lines: [{ text: "z" }] }, { title: "d", scene: { elements: [] }, lines: [{ text: "w" }] }] }), L(), 0, "Q").length, 3, "höchstens 3");
 });
 test("insertBranch: Antwort nach dem Schritt; ein folgender weiterzeichnender Schritt zeichnet ohne die Antwort weiter (Prüfung 11); validateLesson behält die Abzweigung", () => {
   const steps = parseBoardAnswer(answer, L(), 0, "Warum?");
@@ -233,7 +233,7 @@ test("P15-C4: erscheint die Antwort als Entwurf an der Tafel, bleibt der Fokus i
 });
 test("Englisch: die neuen Texte sind übersetzt", () => {
   const pats = EN_PATTERNS.map(([re, to]) => [new RegExp(re, "u"), to]);
-  for (const t of ["Als Abzweigung anhängen", "Verwerfen", "Antwort auf deine Frage: Schritte 1a und 1b. Noch nicht gespeichert.", "Antwort auf deine Frage: Schritt 2a. Noch nicht gespeichert.", "Die Antwort ist jetzt fester Teil der Lektion: Schritt 1a «Warum es dauert», gleich nach Schritt 1. Du findest ihn unter «Inhalt».", "Die Antwort ist jetzt fester Teil der Lektion: Schritte 2a und 2b, gleich nach Schritt 2. Du findest sie unter «Inhalt».",
+  for (const t of ["Als Abzweigung anhängen", "Verwerfen", "Antwort auf deine Frage: Schritte 1a und 1b. Noch nicht gespeichert. Aus KI-Wissen, nicht belegt.", "Antwort auf deine Frage: Schritte 1a, 1b und 1c. Noch nicht gespeichert. Aus KI-Wissen, nicht belegt.", "Antwort auf deine Frage: Schritt 2a. Noch nicht gespeichert. Aus KI-Wissen, nicht belegt.", "Die Antwort ist jetzt fester Teil der Lektion: Schritt 1a «Warum es dauert», gleich nach Schritt 1. Du findest ihn unter «Inhalt».", "Die Antwort ist jetzt fester Teil der Lektion: Schritte 2a und 2b, gleich nach Schritt 2. Du findest sie unter «Inhalt».",
     "Die Antwort wird an die Tafel gezeichnet …", "Die Antwort ist verworfen.", "Was wäre, wenn «Gateway» ausfällt?", "Die KI denkt die Folgen durch …", "rot = fällt aus · gestrichelt = betroffen · unverändert = bleibt heil", "Zurücksetzen",
     "Störfall üben", "Lage:", "Ursache:", "Lage neu beginnen", "Neuen Störfall erzeugen", "Die KI schreibt die Lage …", "Tafel zum Störfall"]) assert.ok(lookup(EN, pats, t), t);
 });

@@ -34,7 +34,7 @@ export async function zoomIn(sample, { lesson, stepIndex, label, path, base, pro
   let r;
   try { r = await sample(buildZoomPrompt({ lesson, stepIndex, label, profile, language, clear }), { modelTier: "default", cache: false, usage: "Tafel-Antwort" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
-  const steps = parseOther(r?.text, lesson, base, question);
+  const steps = parseOther(r?.text, lesson, base, question, "zoom");
   if (!steps.length) throw { code: "failed", message: "" };
   return { steps, question };
 }

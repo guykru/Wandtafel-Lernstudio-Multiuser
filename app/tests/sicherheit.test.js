@@ -490,3 +490,28 @@ test("Geteilte Lektion: Inhalte bleiben Text, die Datei lädt nichts nach, Profi
   assert.doesNotMatch(html, /GEHEIMES-PROFIL|NOTIZ/);
   assert.doesNotMatch(d.getElementById("sx-data").textContent, /<|\u2028/);
 });
+
+// «Fragen gründlich» (9.12.2026): Frage und schnelle Antwort gehen nur mit einem gültigen Abschnitts-Auftrag an den Task, auch aus einer
+// Sicherungsdatei; KI-Text («So verstanden», Lesarten, Urteil) wird nie als HTML gesetzt.
+test("Sicherheit: question/quick nur beim Abschnitts-Auftrag, begrenzt; Verständnis und Urteil nur als Text", async () => {
+  const db = fakeDb(); db.data.set("settings/main", {});
+  const s = createStore(db, { now: () => new Date("2026-12-09T09:00:00Z") });
+  const l = { ...sampleLesson(), id: "l1" };
+  await s.importAll({ app: "wandtafel-lernstudio", version: 2, lessons: [l], queue: [
+    { id: "q1", type: "research", topic: "x", fromLesson: "l1", fromSection: "b1", question: `Frage\n<img src=x onerror=1> ${"y".repeat(500)}`, quick: "z".repeat(900), status: "open", createdAt: "2026-12-09T08:00:00.000Z" },
+    { id: "q2", type: "research", lessonId: "l1", topic: "x", question: "Schmuggel", quick: "Schmuggel", status: "open", createdAt: "2026-12-09T08:00:00.000Z" },
+    { id: "q3", type: "research", topic: "x", fromLesson: "l1", fromSection: "b1", question: { toString: () => "x" }, quick: "ohne Frage", status: "open", createdAt: "2026-12-09T08:00:00.000Z" }] });
+  const q1 = db.data.get("queue/q1"), q2 = db.data.get("queue/q2"), q3 = db.data.get("queue/q3");
+  assert.equal(q1.status, "error", "läuft nicht von selbst"); assert.equal(q1.question, undefined, "aus einer Sicherungsdatei geht keine Frage an den Task"); assert.equal(q1.quick, undefined);
+  // In der App angelegt: begrenzt, eine Zeile, ohne unsichtbare Zeichen; quick nie ohne question
+  const id = await s.enqueue({ type: "research", topic: "x", fromLesson: "l1", fromSection: "b1", question: `Frage\n<img src=x onerror=1>\u202E\u200B ${"y".repeat(500)}`, quick: "z".repeat(900) });
+  const own = db.data.get(`queue/${id}`);
+  assert.equal(own.question.length, 300); assert.doesNotMatch(own.question, /[\n\u202E\u200B]/); assert.equal(own.quick.length, 600);
+  const id2 = await s.enqueue({ type: "research", topic: "y", fromLesson: "l1", fromSection: "b2", quick: "ohne Frage" });
+  assert.equal(db.data.get(`queue/${id2}`).quick, undefined);
+  const id3 = await s.enqueue({ type: "research", topic: "z", question: "Schmuggel", quick: "Schmuggel" });
+  assert.equal(db.data.get(`queue/${id3}`).question, undefined); assert.equal(db.data.get(`queue/${id3}`).quick, undefined);
+  assert.equal(q2.question, undefined); assert.equal(q2.quick, undefined);
+  assert.equal(q3.question, undefined); assert.equal(q3.quick, undefined);
+  for (const f of ["ask-context.js", "section-research.js"]) assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /innerHTML|insertAdjacentHTML|outerHTML/);
+});

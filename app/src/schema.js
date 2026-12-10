@@ -441,7 +441,7 @@ function cleanStep(raw, index, problems, board = null, lang = "de") {
   lines = lines.map((l, i) => { if (l.anim?.type !== "zoom" || (i === lines.length - 1 && flow.length < 2 && !demo)) return l; kinds.dropped = (kinds.dropped ?? 0) + 1; const { anim: _zoom, ...rest } = l; return rest; });
   if (kinds.dropped) problems.push(`${where}: ${kinds.dropped === 1 ? "eine Animation" : `${kinds.dropped} Animationen`} ohne gültige Angaben entfernt`);
   // branch: als Abzweigung angehängte Antwort auf eine Frage (Idee 1, «Die Frage wird zur Tafel»); im Inhalt als «3a» numeriert.
-  const branch = isObj(raw.branch) && plain(raw.branch.question).trim() ? { branch: { question: cut(plain(raw.branch.question).trim(), 300), ...(typeof raw.branch.id === "string" && /^[a-z0-9]{1,12}$/.test(raw.branch.id) ? { id: raw.branch.id } : {}) } } : {};
+  const branch = isObj(raw.branch) && plain(raw.branch.question).trim() ? { branch: { question: cut(plain(raw.branch.question).trim(), 300), ...(typeof raw.branch.id === "string" && /^[a-z0-9]{1,12}$/.test(raw.branch.id) ? { id: raw.branch.id } : {}), ...(raw.branch.fixed === true ? { fixed: true } : {}), ...(["other", "zoom"].includes(raw.branch.kind) ? { kind: raw.branch.kind } : {}) /* kind: «Anders erklärt» oder «Hineingeschaut», keine Frage der Person */ /* fixed: die Korrektur der Recherche steht schon im Abschnitt (section-research.js) */ } } : {};
   // myth: der Schritt zeigt einen verbreiteten Denkfehler (Idee 6); nur mit einem falschen Element sinnvoll.
   // Prüfung 6: «wrong» gilt nur in einem Denkfehler-Schritt, dessen swap alle falschen Elemente ausblendet. Blendet er nur einen Teil aus,
   // kommt der Rest dazu; sonst fallen «wrong» und «myth» weg (keine bleibende Warnfarbe, kein falsches Bild in der geerbten Tafel).
@@ -605,6 +605,8 @@ export function validateLesson(raw) {
     ...(r.audience === "kids" ? { audience: "kids" } : {}),
     // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema, auch die Primärquelle braucht eine zweite, unabhängige
     ...((e) => (e.length ? { excluded: e } : {}))(r.unverified === true ? [] : cleanExcluded(r.excluded)), ...(r.contested === true ? { contested: true } : {}),
+    // Urteil der Recherche über die schnelle Antwort auf eine Frage (Unterlektion zu einem Abschnitt, 9.12.2026): fester Wert und ein Satz
+    ...(isObj(r.answerCheck) && ["confirmed", "corrected", "partly", "open"].includes(r.answerCheck.verdict) && r.status === "researched" && r.unverified !== true ? { answerCheck: { verdict: r.answerCheck.verdict, note: cut(plain(typeof r.answerCheck.note === "string" ? r.answerCheck.note.replace(/\s+/g, " ") : "").trim(), 400) } } : {}),
     // Recherche ohne vertrauenswürdige Quelle: Lektion aus KI-Wissen, in der Lektion als «nicht belegt» gekennzeichnet
     ...(r.unverified === true ? { unverified: true } : {}),
     cloud: r.cloud === true,
