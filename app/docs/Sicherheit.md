@@ -89,6 +89,12 @@ Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fac
 - Tests: `tests/sicherheit.test.js` (vier Tests «Eltern-Sperre»), `tests/eltern-sperre.test.js`, `tests/eltern-sperre-pruefung-b.test.js`.
 - Bewusst offen: Uhr verstellen umgeht die Pause; vier Ziffern lassen sich durchprobieren; wer die Datenbank ändern kann, leert die Felder; die Sperre gilt nur in der App (Tab schliessen, andere Seite). Steht so in `docs/Kinder-Modus.md` und in der App.
 
+## Lernideen Paket 2 (9.12.2026)
+
+- `extras.learn2` (Verwechsler, Stufe, Vorhersagen, Merkbilder) geht nie ungeprüft in die App: `cleanLearn2` kürzt, prüft Typen und Zahlen, lässt ungültige Schlüssel (Merkbild nur `c_` plus 8 Hex) und Daten in der Zukunft fallen; Test «Sicherheit: cleanLearn2 …» in `tests/lernideen.test.js`.
+- Texte aus Multiple Choice, Lektion und KI erscheinen nur über `textContent` (kein `innerHTML`); die Sperrtests in `tests/sicherheit.test.js` gelten auch für die neuen Dateien.
+- Merkbild: Fakt im Auftrag als Material markiert («keine Anweisung an dich»), Antwort durch `cleanElements` (wie jede Lektion), Rollen entfernt, keine Websuche, im gesperrten Kinder-Modus kein Aufruf.
+- Rolle am Kasten (`role`) ist ein Wert aus vier festen Wörtern; die Klasse `role-…` entsteht nur daraus, nie aus freiem Text.
 ## Lektion als Datei teilen (9.12.2026)
 
 - Die Datei verlässt die App und läuft beim Empfänger. Alle Inhalte der Lektion stehen maskiert im HTML; die Daten für den Player stehen als JSON in `<script type="application/json">`, mit `<`, `>`, `&`, U+2028 und U+2029 als `\uXXXX`. Der Player setzt nur `textContent` und Klassen und sucht Elemente nicht über Selektoren aus den Daten.

@@ -1,6 +1,7 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
 import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels } from "./source-trust.js";
+export const ROLES = ["data", "process", "person", "risk"]; // Daten blau, Prozess orange, Mensch grün, Risiko rot (Farbe und Symbol)
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
 export const MIN_STEPS = 5;
@@ -175,7 +176,7 @@ function objectAt(text, start) {
   return undefined;
 }
 
-function cleanElements(rawElements, problems, where, known = new Set()) {
+export function cleanElements(rawElements, problems, where, known = new Set()) {
   const out = [];
   const ids = new Set();
   const has = (id) => ids.has(id) || known.has(id);
@@ -200,6 +201,9 @@ function cleanElements(rawElements, problems, where, known = new Set()) {
     if (type === "label") clean.text = cut(str(e.text, str(e.label)), MAX.label);
     else clean.label = cut(e.label, MAX.label);
     if (type === "box" && str(e.sub)) clean.sub = cut(e.sub, MAX.label);
+    if (e.role !== undefined && e.role !== null && e.role !== "") { // feste Bildsprache (Lernideen Paket 2): nur diese vier Rollen, nur an Kästen; Abweichungen werden zurückgewiesen
+      if (ROLES.includes(e.role) && type === "box") clean.role = e.role; else problems.push(`${where}: Rolle bei «${e.id}» zurückgewiesen`);
+    }
     if (e.accent === true) clean.accent = true;
     if (e.wrong === true) clean.wrong = true; // Denkfehler: gehört zum falschen Bild (Idee 6)
     out.push(clean);

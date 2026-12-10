@@ -10,7 +10,7 @@ const realWait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imageUrl = () => "", voice, autoPlay = false, pauseAtDemo = () => true, listenThrough = () => false, stepwise: stepwiseAtStart = false, busy = () => false, onHold = () => {},
   onStep = () => {}, onSeen = () => {}, onState = () => {}, wait = realWait, rate = () => undefined, onLine = () => {}, terms = [], onTerm = () => {}, demoExtra = () => {}, onFocusLost = () => {},
-  narration = () => "classic", chalk, tr = (t) => t, decorate = () => {} }) { // decorate(i): Markierungen an Tafel und Text, bevor der Erzählmodus den Text in Wörter zerlegt (verify-view.js) // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
+  narration = () => "classic", chalk, tr = (t) => t, decorate = () => {}, predict = () => null }) { // decorate(i): Markierungen an Tafel und Text, bevor der Erzählmodus den Text in Wörter zerlegt (verify-view.js) // narration: Einstellung «Schrift, Stimme und Tafel» (narrate.js); tr: Übersetzung für Texte an der Tafel
   const lastOf = () => lesson.steps.length - 1; // die Lektion kann wachsen, während sie offen ist
   let ended = false, heard = false, stepwise = !!stepwiseAtStart; // von selbst am letzten vorhandenen Schritt angekommen (Auto-Play oder «Am Stück anhören»)
   const seen = new Set();
@@ -101,13 +101,29 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     return isImage;
   }
   let through = false;
+  // Vorhersage vor dem Schritt (Lernideen Paket 2): fragt die Ansicht, hält die Wiedergabe sauber an und geht erst nach der Antwort (oder «Überspringen») weiter.
+  // Eine Frage je Schritt. Solange sie offen ist, tut ein weiteres «Weiter» oder «Wiedergabe» nichts (kein Überspringen durch Doppelklick oder gehaltene Taste).
+  // Von selbst weiterschalten («Am Stück», Standard «Am Stück abspielen») fragt nicht: dort hört jemand zu, ohne auf den Bildschirm zu schauen.
+  const asked = new Set();
+  let waiting = null;
+  function advance(fromAuto = false) {
+    const i = index + 1;
+    if (waiting === i) return;
+    const ask = asked.has(i) || (fromAuto && (through || listenThrough())) ? null : predict(i);
+    if (!ask) { go(i); return; }
+    asked.add(i);
+    if (playing || speaking || tail) show(index); // mitten im Schritt: er wird zu Ende gezeichnet und die Stimme verstummt, nichts läuft hinter der Frage weiter
+    gap = true; setPlaying(false); waiting = i;
+    ask(() => { if (waiting === i) { waiting = null; go(i); } });
+  }
+
   // Nach einem Schritt mit Demo oder Bild wartet die Wiedergabe, wenn es so eingestellt ist (Standard).
   const waitsForUser = (step) => (!!step.demo || !!step.image) && pauseAtDemo() !== false;
 
   // from: Satz, ab dem gesprochen wird (Spulen). Was davor erschien, steht schon an der Tafel.
   // keep: die Demo des Schritts behält ihren Zustand (Neustart des Satzes nach einem Tempowechsel).
   function go(i, from = 0, keep = false) {
-    again = false; gap = false; tail = false; ended = false; heard = false;
+    waiting = null; again = false; gap = false; tail = false; ended = false; heard = false;
     const prevIndex = index;
     index = Math.max(0, Math.min(lastOf(), i));
     const my = ++token; freeFlow();
@@ -170,13 +186,13 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
       if (onward) {
         gap = true;
         await wait(800);
-        if (my === token && playing) go(index + 1);
+        if (my === token && playing) advance(true);
       } else setPlaying(false);
     });
   }
 
   function show(i) {
-    again = false; gap = false; tail = false; ended = false;
+    waiting = null; again = false; gap = false; tail = false; ended = false;
     index = Math.max(0, Math.min(lastOf(), i));
     token++; freeFlow();
     voice.stop();
@@ -232,7 +248,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
     seek(k) { through = false; go(index, k); },
     // Den laufenden Satz neu beginnen (z. B. nach einem Tempowechsel): «Am Stück anhören» läuft dabei weiter.
     resay(k) { go(index, k, true); }, // keep: eine Demo behält ihren Zustand
-    next() { through = false; if (index < lastOf()) go(index + 1); },
+    next() { through = false; if (index < lastOf()) advance(); }, // auch «Weiter»: die Vorhersage (Lernideen Paket 2) fragt vor dem nächsten Schritt
     prev() { through = false; if (index > 0) go(index - 1); },
     // Am Stück anhören: von vorn bis zum Schluss, auch über Schritte mit Demo oder Bild hinweg. Pause oder Blättern beendet das.
     listenAll() { stepwise = false; through = true; go(0); },
@@ -247,7 +263,7 @@ export function createPlayer({ lesson, svg, textEl, demoEl, imageEl = null, imag
         else { setPlaying(true); narr.resume(); voice.resume(); }
       }
       else if (tail && !playing) { narr.resume(); setPlaying(true); freeFlow(); } // Pause während des Ablaufs: er geht an der Station weiter, danach normal voran
-      else if (!playing) { if (gap && index < lastOf()) go(index + 1); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
+      else if (!playing) { if (gap && index < lastOf()) advance(); else go(index, finished ? 0 : Math.max(0, line)); } // unterbrochen: beim selben Satz weiter
     },
     pause() { through = false; ended = false; heard = false; if (playing && speaking) narr.rest(); /* nach dem letzten Satz läuft nichts mehr, was der Erzähler anhalten müsste */ if (playing) { if (speaking) voice.pause(); setPlaying(false); } },
     setAutoPlay(v) { auto = !!v; },

@@ -8,7 +8,7 @@ const SPOKE = new WeakSet();
 // Eine Kartenseite ist { text, language } oder (ältere und rohe Lektionen) ein blosser Text – beides gilt (Prüfung 5: die gemischte Wiederholung zeigte sonst leere Karten).
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
 const langOf = (s) => (s && typeof s === "object" && s.language) || "de";
-export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown = null, speak, hush = () => {}, after = "", onDone = () => {}, onShow = () => {}, onLeft = () => {} } = {}) {
+export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown = null, speak, hush = () => {}, after = "", onDone = () => {}, onShow = () => {}, onLeft = () => {}, extra = null } = {}) {
   const doc = el.ownerDocument;
   el.replaceChildren();
   const list = Array.isArray(cards) ? cards : [];
@@ -48,6 +48,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
   const top = mk("div", "card-top"); top.appendChild(sideLabel);
   const foot = mk("div", "card-foot");
   const box = mk("div", "flashcard"); box.append(top, card, foot);
+  const extraBox = mk("div", "card-extra"); box.appendChild(extraBox); // z. B. das Merkbild (Lernideen Paket 2), nur auf der Antwortseite
   const drawBars = () => {
     [...bars.children].forEach((b, k) => { const m = marks.get(order[k]); b.className = order[k] === queue[0] ? "now" : m ?? ""; });
     const ok = [...marks.values()].filter((m) => m === "ok").length, no = [...marks.values()].filter((m) => m === "again").length;
@@ -62,6 +63,7 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
     drawBars();
     if (doc.activeElement === card) live.say(back, side()); // nur wenn der Fokus schon auf der Karte liegt: sonst liest das Vorleseprogramm die Karte beim Fokuswechsel ohnehin (Nachprüfung 16)
     onShow(queue[0]);
+    extraBox.replaceChildren(); let more = null; try { more = back && extra ? extra(queue[0]) : null; } catch { /* ein Zusatz darf die Karte nie blockieren */ } if (more) extraBox.appendChild(more);
     known.hidden = again.hidden = !back;
     reveal.hidden = back;
     typed.hidden = back; keys.hidden = back;

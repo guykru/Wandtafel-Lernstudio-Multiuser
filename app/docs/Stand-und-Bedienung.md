@@ -429,3 +429,8 @@ Einstellungen → Lernen → «Weitere Modi»: «Firmen-Modus». Danach steht de
 - **Forschung:** Nutzen, Anpassungen (geplant) und Belege mit Quelle und Grenze.
 
 Es wird nichts gespeichert; die Vorführung ändert die App sonst nicht. Die Ansicht ist auch auf Englisch. Eine eigenständige Vorführdatei ohne App liegt unter `demo/firma/index.html` (mit Reiter «Unterlagen», Deutsch und Englisch umschaltbar, `?lang=en`). Die Kopfzeile mit vier Schaltern läuft am Handy nicht über.
+
+## Neue Lernideen im Modus «Lernen» (9.12.2026)
+
+Einstellungen → Lernen: «Vorhersage vor einem neuen Schritt» (aus), «Merkbild für Auswendig-Fakten» (aus), «Legende der festen Bildsprache» (ein) und unter «Lernhilfen» «Tafel wird leerer» und «Verwechsler-Training» (ein). Vorhersage: vor dem nächsten Schritt einen Titel wählen oder einen Satz schreiben, «Überspringen» geht immer. Im Reiter «Üben»: «Tafel wird leerer» (Lücken ausfüllen, Stufe 1 bis 4) und «Verwechsler-Training» (Paare aus dem Multiple Choice). Karteikarten: auf der Antwortseite «Merkbild vorschlagen». Neue Lektionen tragen Rollen (Daten, Prozess, Mensch, Risiko) mit Farbe und Symbol; ältere Lektionen bleiben, wie sie sind.
+

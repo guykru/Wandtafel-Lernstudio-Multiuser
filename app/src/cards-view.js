@@ -6,7 +6,7 @@ import { renderCardEditor } from "./card-editor.js";
 import { addCard, editCard, removeCard, restoreHidden, hiddenCount, cardText } from "./extras.js";
 import { imageUrl } from "./images.js";
 import { hardCards, stepFor } from "./hard.js";
-import { stepLabel } from "./branch-view.js";
+import { stepLabel } from "./branch-view.js"; import { mnemonicNode } from "./lernideen-view.js";
 import { keepLang, lessonLang } from "./content-lang.js";
 import { createTabs } from "./tabs.js";
 import { markDue } from "./topbar.js";
@@ -91,6 +91,7 @@ export function showCards(ctx) {
     };
     showHard();
     renderReview(box, cards, { speak, hush: () => voice.stop(), due: dueCards(cards, states, now()), after,
+      extra: (i) => mnemonicNode({ ...ctx, doc }, cur, lesson, cards[i], cardKey(cards[i])), // Merkbild auf Wunsch (Lernideen Paket 2)
       whenKnown: (i) => rate(states[cardKey(cards[i])], true, now())?.due, // Termin neben «Gewusst», bevor bewertet ist
       onLeft: (n) => tabs.dot("cards-due", n),
       onDone: () => { if (!learnMode() && state.current === cur && (win.location.hash || "") === "#karten") again(); },
