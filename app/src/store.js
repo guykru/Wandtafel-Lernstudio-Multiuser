@@ -2,6 +2,7 @@
 import { readAnswers } from "./profile-quiz.js";
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
+import { cleanGoal, newerGoal, dueCap, cappedCards } from "./goal.js";
 import { rate, notDueYet } from "./review.js";
 import { audienceToken, kidsMode } from "./pico.js";
 import { LOCK_FIELDS, lockSet } from "./kids-lock.js";
@@ -119,6 +120,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
   // Die Wandtafel fragt Verbindungen, Positionen und Fortschritt bei jedem Neuzeichnen ab. Das Ergebnis gilt 2 Sekunden;
   // jeder eigene Schreibvorgang in eine Sammlung macht deren Liste sofort wieder frisch.
   const memo = new Map();
+  let goalNow = null; // Prüfungsziel, zuletzt gelesen (getGoal) oder gespeichert
   const TTL = 2000;
   const remembered = (name, read) => {
     const hit = memo.get(name), t = now().getTime();
@@ -389,7 +391,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const open = new Set(queue.map((q) => q.id));
       return { app: "wandtafel-lernstudio", version: 2, exportedAt: now().toISOString(), lessons, edges, map, progress, extras, queue,
         queueText: texts.filter((t) => open.has(t.queueId)).map((t) => ({ queueId: t.queueId, part: t.part, text: t.text })),
-        tips: await this.getTips(), settings: withoutLock((await one("settings/main")) ?? null), later: await this.getLater(), routes: await this.getRoutes() };
+        tips: await this.getTips(), settings: withoutLock((await one("settings/main")) ?? null), later: await this.getLater(), routes: await this.getRoutes(), goal: await this.getGoal() };
     },
     async importAll(dump, { onLesson = () => {} } = {}) {
       if (!ready) NO_DB();
@@ -474,6 +476,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       }
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
       if (Array.isArray(dump.routes)) { const mine = await this.getRoutes(), have = new Set(mine.map((r) => r.ids.join())); await this.saveRoutes([...mine, ...cleanRoutes(dump.routes).filter((r) => !have.has(r.ids.join()))]); }
+      // Prüfungsziel: die neuere Fassung gilt (Datei oder eigenes), ein unbrauchbares aus der Datei ändert nichts
+      if (dump.goal && typeof dump.goal === "object") { const raw = await one("settings/goal"), mine = cleanGoal(raw?.goal), next = newerGoal(mine, dump.goal, { deletedAt: raw?.goal === null ? raw.updatedAt : "", now: now() }); if (next && next !== mine && JSON.stringify(next) !== JSON.stringify(mine)) { const t = Date.parse(next.updatedAt), keep = { ...next, updatedAt: new Date(Math.min(Number.isFinite(t) ? t : 0, now().getTime())).toISOString() }; await db.doc("settings/goal").set({ goal: keep }); goalNow = keep; memo.delete("progress"); } } // Zeit in der Zukunft: auf jetzt begrenzt
       if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string").map((t) => t.slice(0, 200))]);
       // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
       const notes = new Map(); // je Lektion nacheinander (mehrere Einträge bauen aufeinander auf), die Lektionen in Gruppen
@@ -529,7 +533,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     listProgress({ fresh = false } = {}) {
       if (!ready) return Promise.resolve({});
       if (fresh) memo.delete("progress");
-      return remembered("progress", async () => Object.fromEntries((await all("progress")).map((p) => [p.lessonId ?? p.id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: visitOf(p.lastVisit), cards: cleanCards(p.cards), kidsCards: cleanCards(p.kidsCards) }])));
+      // Prüfungsziel: mit dem Fortschritt frisch gelesen; Karten seiner Lektionen sind spätestens zu Beginn von «Nur abrufen» wieder dran (goal.js cappedCards)
+      return remembered("progress", async () => { const [list, g] = await Promise.all([all("progress"), one("settings/goal").catch(() => null)]); goalNow = cleanGoal(g?.goal);
+        return Object.fromEntries(list.map((p) => { const id = p.lessonId ?? p.id; return [id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: visitOf(p.lastVisit), cards: cappedCards(goalNow, id, cleanCards(p.cards)), kidsCards: cleanCards(p.kidsCards) }]; })); });
     },
 
     async getProgress(lessonId) {
@@ -715,10 +721,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     async rateCardNow(lessonId, key, known, { kid = false } = {}) {
       if (!ready || !/^c_[0-9a-f]{8}$/.test(String(key))) return null;
       let next = null; const field = kid ? "kidsCards" : "cards";
+      if (!kid) goalNow = cleanGoal((await one("settings/goal").catch(() => null))?.goal); // Prüfungsziel frisch (anderes Fenster, Start auf #karten; Prüfung)
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
-      await writeProgress(lessonId, (p) => { const st = cleanCards(p?.[field])[key], t = now();
+      await writeProgress(lessonId, (p) => { const t = now(), st = (kid ? cleanCards(p?.[field]) : cappedCards(goalNow, lessonId, cleanCards(p?.[field])))[key]; // vorgezogener Termin zählt als fällig
         if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
-        next = rate(st, known, t); return { [field]: { [key]: { misses: 0, ...next } } }; });
+        next = rate(st, known, t, kid ? null : dueCap(goalNow, lessonId, t)); return { [field]: { [key]: { misses: 0, ...next } } }; }); // Prüfungsziel: Termin höchstens bis zum Plan (goal.js)
       return next;
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
@@ -753,6 +760,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Gespeicherte Routen (Roter Faden): als Lernpfade auf der Wandtafel.
     async getRoutes() { return cleanRoutes((await one("settings/routes"))?.routes); },
     async saveRoutes(routes) { if (!ready) NO_DB(); await db.doc("settings/routes").set({ routes: cleanRoutes(routes) }); },
+    // Prüfungsziel (Idee 10, 9.12.2026): ein Ziel in settings/goal; immer bereinigt gelesen, null = keins. Der letzte gelesene Stand gilt für capFor.
+    async getGoal() { goalNow = cleanGoal((await one("settings/goal"))?.goal); return goalNow; },
+    async saveGoal(goal) { if (!ready) NO_DB(); const at = now().toISOString(), g = goal ? cleanGoal({ ...goal, updatedAt: at }) : null; if (goal && !g) throw { code: "bad_goal", message: "Das Ziel braucht einen Namen und ein gültiges Datum." }; await db.doc("settings/goal").set(g ? { goal: g } : { goal: null, updatedAt: at }); goalNow = g; memo.delete("progress"); return g; }, // gelöscht: mit Zeit, damit eine ältere Sicherung es nicht zurückbringt
+    capFor: (lessonId, t) => dueCap(goalNow, lessonId, t), // spätester Termin einer gewussten Karte (Anzeige «Gewusst → …»)
     async saveLater(items) { if (!ready) NO_DB(); await db.doc("settings/later").set({ items: [...new Set(items.filter((t) => ["string", "number"].includes(typeof t)).map(laterOf).filter(Boolean))].slice(0, 30) }); },
     async getTips() { return cleanTips((await one("settings/tips"))?.items, 6); },
     async saveTips(items) { if (!ready) NO_DB(); await db.doc("settings/tips").set({ items: cleanTips(items, 6), asOf: now().toISOString() }); },

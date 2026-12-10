@@ -1223,3 +1223,11 @@ Unabhängige Prüfung von Quellen, Kinderschutz und Code; alle Befunde mit Test 
 
 **Doku und Bilder:** README mit zwei neuen Abschnitten und acht Bildern in `docs/bilder/` (Skript `tests/smoke/modi_bilder.cjs`, erfundene Beispieldaten).
 - PR 230 am 8.12.2026 zusammengeführt und zusammen mit PR 231 veröffentlicht (Version 1796774069-bfff, 22 Dateien, Task-Text unverändert).
+
+## Prüfungsziel mit Rückwärtsplan (9.12.2026, Hauptrepo PR 247, Idee 10, Paket 3, Mockup `mockups/pruefungsziel/`)
+
+- Modus «Lernen»: Ziel mit Termin, Prüfungsthemen mit Gewicht und zugeordneten Lektionen. Streifen unter «Heute» auf der Wandtafel, neue Ansicht `#ziel` (Abdeckung je Thema, Plan rückwärts, freie Tage, Zeit pro Tag). Einzelheiten, Belege und Datenformat: `docs/Pruefungsziel.md`.
+- Neu: `src/goal.js` (Logik ohne Seiteneffekte), `src/goal-view.js` (Streifen, Ansicht, Formular); `store.getGoal/saveGoal/capFor`, Sicherung mit Feld `goal` (neuere Fassung gilt); `rate(…, cap)` in `src/review.js` kürzt den Termin einer gewussten Karte des Ziels auf den Plan; gemischte Wiederholung nur für die Lektionen des Ziels (`state.mixed` als Menge); Verbrauch «Prüfungsziel»; Englisch in `src/i18n-en.js`.
+- Tests: `tests/pruefungsziel.test.js`, `tests/pruefungsziel-app.test.js`, Abschnitt in `tests/sicherheit.test.js`.
+- Unabhängige Prüfung (3 Prüfer, Fable 5.2), behoben: Obergrenze gilt auch ohne vorher geöffnete Wandtafel und zieht schon spätere Termine vor (`lastCall`, `cappedCards`); «Jetzt üben» reihum je Thema, schwächstes zuerst, begrenzt auf die Zeit pro Tag; überfällige Karten nicht «sicher»; Themen ohne Gewicht mit Mittelwert; `parseTopics` strenger (Gewicht nur am Ende mit «%»); gelöschtes Ziel mit Zeitstempel, Zeit in der Zukunft begrenzt; Quelle nicht aus gesperrten Seiten und mit Hostname; `#ziel` nur im Modus «Lernen»; Fokus bleibt nach Umschalten; höchstens 5 freie Tage; Fehler beim Feld; Zuordnungsliste mit Filter, Zähler und Grenze; Kontrast der Phase «Nur abrufen»; lange Titel brechen um; Texte zu Belegen präzisiert (Cepeda nur Obergrenze, «Gewusst» als Selbsturteil, Buehler «oft», neu Knouse et al. 2016 und Minear et al. 2023 zu ADHS).
+
