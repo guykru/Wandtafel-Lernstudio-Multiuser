@@ -2,6 +2,7 @@
 import { topicTree } from "./map.js";
 import { isResearched, isVerifiedDoc } from "./schema.js";
 import { stepCount, seenSteps } from "./step-count.js";
+import { daysText } from "./fade.js";
 
 export const LIST_SORTS = [["topic", "Nach Thema"], ["title", "Titel"], ["recent", "Zuletzt gelernt"], ["progress", "Fortschritt"]];
 
@@ -50,7 +51,7 @@ export function buildList(doc, { lessons, progress = {}, sort = "title", onOpen 
 // Liste nach Thema: Hauptthema, darunter eingerückt die Unterthemen – dieselbe Zuordnung wie auf der Karte.
 // due: Map Lektion → Zahl fälliger Karten (nur Modus «Lernen»). closed: Set zugeklappter Themen; es gehört dem Aufrufer und überlebt so das Neuzeichnen.
 // pick: { has(id), toggle(id) } – im Löschmodus bekommt jede Zeile ein Kästchen zum Markieren.
-export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {}, pick = null, onDelete = null }) {
+export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = null, closed = new Set(), onOpen = () => {}, pick = null, onDelete = null, fade = null, onRefresh = null }) {
   const el = maker(doc);
   let n = 0; const uid = () => `topic-${++n}`; // Kennungen für aria-labelledby / aria-describedby, eindeutig innerhalb der Liste
   const subList = () => el("ul", undefined, { role: "list" }); // role: Safari lässt die Listen-Ansage sonst weg, sobald list-style fehlt
@@ -82,6 +83,11 @@ export function buildTopicList(doc, { lessons, edges = [], progress = {}, due = 
     if (l.sourceType === "document") main.appendChild(el("span", "eigene Unterlage", { class: "badge topic-own" }));
     const d = due?.get(l.id) ?? 0;
     if (d > 0) main.appendChild(el("span", d === 1 ? "1 Karte fällig" : `${d} Karten fällig`, { class: "badge topic-due" }));
+    const fd = fade?.get?.(l.id); // «Verblassende Kreide»: Stand als Text, bei Verblasst/Fast weg dazu «Auffrischen» (eine kurze Runde nur zu dieser Lektion)
+    if (fd) {
+      main.appendChild(el("span", `${fd.label} · ${daysText(fd.days)}`, { class: "badge topic-fade", "data-fade": fd.key })); // der Tag steht sichtbar da: Tastatur und Touch erreichen kein title
+      if (fd.level && fd.cards > 0 && onRefresh && !pick) main.appendChild(el("button", "Auffrischen", { type: "button", class: "fade-refresh", "data-act": "fade-refresh", "data-id": `refresh:${l.id}`, "aria-label": `Auffrischen: ${String(l.title ?? "")}` })).addEventListener("click", () => onRefresh(l.id));
+    }
     const seenN = seenCount(l, progress), all = stepsOf(l);
     if (all > 0 && seenN >= all) row.classList.add("done");
     const bar = el("span", undefined, { class: "topic-bar", "aria-hidden": "true" }), fill = el("i");

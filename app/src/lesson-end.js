@@ -1,4 +1,5 @@
 import { stepLabel } from "./branch-view.js";
+import { planBlock } from "./plan.js";
 // Abschluss der Lektion (Paket B, Variante A): nach dem letzten Schritt eine Karte unter der Tafel.
 // Kernpunkte (die Schritte), kurze Abrufübung, nächstes Thema und was mit den Karteikarten geschieht.
 
@@ -46,7 +47,7 @@ export function endCard(ctx, { lesson, cards: cardsNow, onTest, onNext }) {
       h("div", { class: "controls" },
         cards.length ? h("button", { type: "button", class: "primary", "data-act": "end-test", text: cards.length >= 3 ? "Kurz prüfen: 3 Fragen" : "Kurz prüfen", onclick: onTest }) : null,
         next ? nextBtn(next) : null),
-      ...[next ? status : null, cardsLine()].filter(Boolean)); // replaceChildren schriebe null als Text «null» (Prüfung 13)
+      ...[next ? status : null, cardsLine(), learnMode() && ctx.aid?.("aidPlan") && cards.length ? planBlock(ctx, lesson).box : null].filter(Boolean)); // replaceChildren schriebe null als Text «null» (Prüfung 13)
   };
   return {
     box,
