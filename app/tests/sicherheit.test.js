@@ -465,6 +465,19 @@ test("Eltern-Sperre: der Lernstand «Kind» aus einer Sicherung wird geprüft; o
   assert.equal(db.data.get("progress/k").cards.c_0000000b.box, 1, "ohne Kartenstand in der Datei bleibt der eigene");
 });
 
+// Lernideen Paket 1 (9.12.2026): feel, plan und die Kachel «draw» in den Extras kommen auch aus Sicherungen und fremden Geräten
+test("Lernideen Paket 1: präparierte Extras (Prototyp-Schlüssel, HTML, falsche Typen) bleiben wirkungslos", async () => {
+  const { cleanExtras, mergeExtras } = await import("../src/extras.js");
+  const evil = JSON.parse('{"__proto__":{"x":1},"feel":[{"__proto__":{"y":1},"at":"2026-12-01T10:00:00Z","guess":50,"hits":1,"total":2,"html":"<img src=x onerror=alert(1)>"},"x",null,{"at":"<script>","guess":50,"hits":1,"total":2}],"plan":{"when":"<b>x</b>","where":"home","day":"2026-12-01"},"tiles":{"__proto__":{"at":"2026-12-01T10:00:00Z"},"draw":{"at":"2026-12-01T10:00:00Z","hits":"3","total":4},"constructor":{"at":"2026-12-01T10:00:00Z"}}}');
+  const x = cleanExtras(evil);
+  assert.equal({}.x, undefined); assert.equal({}.y, undefined);
+  assert.deepEqual(x.feel, [{ at: "2026-12-01T10:00:00.000Z", guess: 50, hits: 1, total: 2 }], "nur bekannte Felder");
+  assert.equal(x.plan, undefined);
+  assert.deepEqual(Object.keys(x.tiles), ["draw"]); assert.equal(x.tiles.draw.hits, undefined, "falscher Typ: Kachel ohne Punkte");
+  assert.equal(JSON.stringify(mergeExtras(x, evil)).includes("onerror"), false);
+  assert.equal(cleanExtras({ plan: { when: "tonight", where: "home", day: ["2026-12-01"] } }).plan, undefined);
+});
+
 // Prüfungsziel (Idee 10, 9.12.2026): settings/goal kommt aus Datenbank, Sicherung oder KI-Antwort und gilt nie ungeprüft.
 test("Prüfungsziel: Ziel aus Datenbank und Sicherung bereinigt; Quelle nur öffentliche https-Adresse; Prompts einzeilig", async () => {
   const { cleanGoal, buildTopicsPrompt, buildMapPrompt, readMapAnswer } = await import("../src/goal.js");

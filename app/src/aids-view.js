@@ -4,7 +4,7 @@ import { explainFeedback, guideQuestions } from "./explain.js";
 import { generateQuiz, renderMc } from "./mc.js";
 import { setQuiz, setIncident, setDrill } from "./extras.js";
 import { canIncident, generateIncident, renderIncident, fitIncident } from "./incident.js";
-import { rebuildSteps, renderRebuild } from "./rebuild.js";
+import { rebuildSteps, renderRebuild } from "./rebuild.js"; import { renderMemoryDraw } from "./memory-draw.js";
 import { renderExplainBoard } from "./explain-board.js";
 import { stepLabel } from "./branch-view.js";
 import { keepTile } from "./practice-tiles.js";
@@ -107,11 +107,12 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
   if (rebuildSteps(lesson).length) {
     for (const [id, key, title, lead, render] of [
       ["rebuild", "aidRebuild", "Tafel aus dem Kopf aufbauen", "Die Tafel ist leer. Setz die Kästen in der Reihenfolge, in der die Erklärung sie brachte. Danach siehst du, wo du abgewichen bist. Keine Note.", renderRebuild],
+      ["draw", "aidDraw", "Aus dem Gedächtnis zeichnen", "Zeichne das Bild eines Schritts frei auf einer leeren Tafel. Danach liegt das Original blass darüber, und du markierst selbst, was du hattest. Keine Note.", renderMemoryDraw],
       ["explain-board", "aidExplainBoard", "Tafel erklären", "Du erklärst den Schritt per Stimme oder Text. Es zählen die Beziehungen: Ein Pfeil leuchtet auf, wenn du sagst, was dort läuft oder wozu er nötig ist. Mit «Fertig» gibt die KI eine kurze Rückmeldung.", renderExplainBoard]]) {
       const body = h("div", {});
       const box = h("details", { id, class: "selftest" }, h("summary", { text: title }), h("p", { class: "meta", text: lead }), body);
       // Ergebnis von «Aufbauen» bei der Lektion speichern: die Fünf-Minuten-Runde wiederholt gezielt (Lerntest 1.12.2026)
-      const onDone = (r) => { if (r?.total) keepTile(ctx, cur, id, { hits: r.hits, total: r.total }, (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())); }; // ein Speichern: Kachel und Stand je Schritt
+      const onDone = (r) => { if (r?.total) keepTile(ctx, cur, id, { hits: r.hits, total: r.total }, id === "draw" ? undefined : (x) => setDrill(x, id === "rebuild" ? "rebuild" : "explain", { lessonStep: r.step, sig: r.sig, hits: r.hits, total: r.total }, ctx.now?.() ?? new Date())); }; // ein Speichern: Kachel und Stand je Schritt
       box.addEventListener("toggle", () => { if (box.open && !body.firstChild) render(body, ctx, lesson, { goStep, onDone, busy: (fn) => working.push(() => !box.hidden && fn(box.open)), pause: () => { cur.player?.pause?.(); cur.hushAnswer?.(); } }); }); // pause: auch eine vorgelesene Antwort (Prüfung 5.12. Abend)
       out.push(box); keys.set(box, key);
     }

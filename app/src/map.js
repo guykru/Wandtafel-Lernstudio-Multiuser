@@ -189,7 +189,7 @@ export function titleLines(title) {
 }
 
 // onDelete(id, title): gibt es ihn, hat jede Lektion einen Papierkorb (sichtbar beim Überfahren, bei Fokus oder nach langem Drücken) und Entf/Rücktaste löscht.
-export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, onDelete = null } = {}) {
+export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, onDelete = null, fade = null } = {}) {
   const doc = svg.ownerDocument;
   const mk = (name, attrs = {}) => { const n = doc.createElementNS(NS, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
   while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -198,8 +198,10 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
   const inX = (x) => Math.max(0, Math.min(W - MAP.nodeW, Math.round(x))), inY = (y) => Math.max(0, Math.min(H - MAP.nodeH, Math.round(y)));
   const lineEls = layout.links.map((l) => { const n = mk("line", l); svg.appendChild(n); return { n, l }; });
   for (const node of layout.nodes) {
-    const g = mk("g", { class: `node ${node.status}${node.own ? " own" : ""}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
+    const fd = fade?.get?.(node.id); // «Verblassende Kreide»: Stufe 1 und 2 blasser, dazu ein Text (nie nur die Helligkeit)
+    const g = mk("g", { class: `node ${node.status}${node.own ? " own" : ""}${fd?.level ? ` fade-${fd.level}` : ""}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
     g.setAttribute("aria-label", node.verified ? `${node.title} – eigene Unterlage – geprüft${node.old ? `, ${node.old} veraltet` : ""}` : `${node.title}${node.own ? " – eigene Unterlage" : node.web ? " – aus Website" : ""} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
+    if (fd?.level) g.setAttribute("aria-label", `${g.getAttribute("aria-label")} – ${fd.label}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
     if (node.progress > 0) { // schmaler Balken unten im Punkt: so viel ist schon gesehen
       g.setAttribute("aria-label", `${g.getAttribute("aria-label")} – ${node.seen} von ${node.steps} Schritten gesehen`);
@@ -226,6 +228,10 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
         const t = mk("g", { class: "old-mark", transform: `translate(14 ${MAP.nodeH + 1})`, "aria-hidden": "true" }), label = `${node.old} veraltet`;
         t.appendChild(mk("rect", { width: 10 + label.length * 6.2, height: 15, rx: 7 })); const tx = mk("text", { x: 5, y: 11, style: "font-size: 11px" }); /* fest: die Design-Regel für Kartentitel gilt hier nicht */ tx.textContent = label; t.appendChild(tx); g.appendChild(t);
       }
+    }
+    if (fd?.level) { // unter dem Punkt rechts: «Verblasst» / «Fast weg»
+      const fm = mk("g", { class: "fade-mark", transform: `translate(${MAP.nodeW - 4} ${MAP.nodeH + 12})`, "aria-hidden": "true" });
+      const ft = mk("text", { "text-anchor": "end", style: "font-size: 12px" }); /* fest: die Design-Regel für Kartentitel gilt hier nicht */ ft.textContent = fd.label; fm.appendChild(ft); g.appendChild(fm);
     }
     let drag = null, moved = false, hold = null, held = false;
     if (onDelete) { // Papierkorb oben links (oben rechts steht das Häkchen «fertig»)
