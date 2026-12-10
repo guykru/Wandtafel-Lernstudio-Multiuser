@@ -15,7 +15,7 @@ import { renderPaths } from "./paths-view.js";
 import { searchContent, renderSearch, findAt } from "./search.js";
 import { attachSuggest } from "./suggest.js";
 import { findLessons } from "./quick-open.js";
-import { renderDue } from "./due-box.js"; import { markDue } from "./topbar.js";
+import { renderDue } from "./due-box.js"; import { fadeMap } from "./fade.js"; import { learnBoxes } from "./learn-boxes.js"; import { markDue } from "./topbar.js";
 import { runText } from "./queue-run.js";
 import { drainMessage } from "./queue-drain.js";
 import { buildList, buildTopicList, LIST_SORTS } from "./listview.js";
@@ -78,6 +78,7 @@ export function createMapView(ctx) {
     const layout = layoutMap(lessons, edges, positions, progress);
     parts.mapW = layout.w;
     renderMap(mapParts.svg, layout, {
+      fade: aid("aidChalk") ? fadeMap(lessons.map((l) => ({ ...l, cards: cardsOf(l) })), progress, now()) : null, // «Verblassende Kreide» (nur Modus «Lernen»)
       onDelete: parts.tidy ? null : deleteHere, // ohne Löschmodus: direkt löschen, mit «Rückgängig»
       onOpen: (id) => {
         if (!parts.tidy) { openLesson(id, { play: true }); return; }
@@ -378,11 +379,10 @@ export function createMapView(ctx) {
     const weekBox = h("div", { id: "week-box" }), momentsBox = h("section", { id: "moments", "aria-label": "Meine Momente" }); let allMoments = false; // Ideen-Paket 2
     // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
     const invite = profileInvite({ ...ctx, h, settingsLoaded }, { onChange: (saved) => { refreshExtras(); if (saved) msg.textContent = "Gespeichert: Vorwissen und Interessen stehen jetzt in den Einstellungen."; } }); // Fragebogen «Was du schon kannst»
-    const goalStrip = createGoalStrip({ ...ctx, h }, () => refreshExtras()), goalBox = goalStrip.box; /* Prüfungsziel (goal-view.js) */ const todayBox = h("div", { id: "today", class: "today" }, goalBox, invite.box, dueBox, backupHint);
-    todayBox.hidden = true;
+    const { plansBox, feelBox, draw: drawLearn } = learnBoxes(ctx, { h, refresh: () => refreshExtras() }), goalStrip = createGoalStrip({ ...ctx, h }, () => refreshExtras()), goalBox = goalStrip.box; /* Prüfungsziel (goal-view.js) */ const todayBox = h("div", { id: "today", class: "today" }, goalBox, invite.box, dueBox, plansBox, backupHint); todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
-      const at = doc.activeElement, home = at?.closest?.("#goal-box, #resume, #due, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
+      const at = doc.activeElement, home = at?.closest?.("#goal-box, #resume, #due, #plans, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
       // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten).
       // Ohne data-id: gleiche data-act an gleicher Stelle unter ihresgleichen – nicht über den Text, der ist auf Englisch schon übersetzt,
       // der neu gezeichnete noch nicht (Nachprüfung 16).
@@ -404,7 +404,7 @@ export function createMapView(ctx) {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
       dueBox.hidden = !learnMode() || lessons.length === 0; markDue(doc.querySelector('.topbar a[href="#karten"]'), learnMode() ? due.reduce((n, d) => n + d.due, 0) : 0); // Zahl am Reiter (Handy)
-      goalStrip.draw(lessons); if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
+      goalStrip.draw(lessons); drawLearn(lessons); if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
       const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
       if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => { backToRound = true; showMap(); } }); } })));
@@ -441,7 +441,7 @@ export function createMapView(ctx) {
       // Im Löschmodus immer die Liste nach Thema, mit einem Kästchen pro Zeile.
       if (listOn && (listSort === "topic" || mapParts?.tidy)) listBox.replaceChildren(buildTopicList(doc, { lessons, edges: state.edges, progress: state.progress, closed: listClosed, pick: mapParts?.tidy ? bulk : null, onDelete: mapParts?.tidy ? null : deleteHere,
         onOpen: mapParts?.tidy ? (id) => { bulk.toggle(id); refreshExtras(); } : openIt, // im Löschmodus markiert auch der Titel, wie auf der Karte
-        due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null }));
+        due: learnMode() ? new Map(due.map((x) => [x.id, x.due])) : null, fade: aid("aidChalk") ? fadeMap(lessons, state.progress, now()) : null, onRefresh: reviewLesson }));
       else if (listOn) listBox.replaceChildren(buildList(doc, { lessons, progress: state.progress, sort: listSort, onOpen: openIt, onDelete: deleteHere }));
       else listBox.replaceChildren();
       if (listOn && search.value.trim()) applySearch(); // neu gezeichnete Liste: Treffer wieder markieren
@@ -469,7 +469,7 @@ export function createMapView(ctx) {
     // Kopfbereich: ausführlich (Eingabe immer sichtbar) oder kompakt (Einstellungen → Darstellung)
     const compact = state.settings.mapHeader !== "full"; view.classList.toggle("compact-head", compact); // Standard: kompakt
     mapParts.openForm = !compact ? null : compactHead(h, { form, topic, mapTools, todayBox, resumeBox, open: allLessons().length === 0 });
-    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, momentsBox, laterBox, tipsBox); cols?.stop(); cols = cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
+    const cards = h("div", { class: "map-cards" }, pathsBox, weekBox, feelBox, momentsBox, laterBox, tipsBox); cols?.stop(); cols = cardColumns(cards, win); view.replaceChildren(...(compact ? [mapTools, msg, form, todayBox] : [form, todayBox, mapTools]), searchBox, arrangeBox, route.box, poster.box, h("div", { class: "frame" }, empty, mapWrap, listBox), h("div", { class: "map-under" }, legend, h("div", { class: "controls tidy-row" }, tidyBtn, tidyHint, allBtn)), deleteBox, cards, queueTitle, queueBar, queue);
     refreshMap(); route.restore(); route.load();
   }
 

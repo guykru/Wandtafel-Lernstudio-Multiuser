@@ -43,7 +43,9 @@ export async function showSettings(ctx) {
     ["aidExplain", "Erklär es selbst: Rückmeldung der KI auf deine eigenen Worte (ein kurzer Aufruf)"], ["aidHard", "Schwierige Karten: eigene Liste mit Sprung zum passenden Schritt"],
     ["aidQuiz", "Multiple Choice: Auswahlfragen der KI zur Lektion (ein Aufruf pro Lektion)"],
     ["aidRebuild", "Tafel aus dem Kopf aufbauen: Kästen in die richtige Reihenfolge setzen (im Reiter «Üben»)"], ["aidExplainBoard", "Tafel erklären: Du erklärst die Beziehungen, die Tafel zeigt, was fehlt (im Reiter «Üben»)"],
-    ["aidIncident", "Störfall üben: eine Lage aus «In der Praxis», Schritt für Schritt prüfen (ein Aufruf pro Lektion)"], ["aidRound", "Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Zeile «Heute»)"]];
+    ["aidIncident", "Störfall üben: eine Lage aus «In der Praxis», Schritt für Schritt prüfen (ein Aufruf pro Lektion)"], ["aidRound", "Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Zeile «Heute»)"],
+    ["aidChalk", "Verblassende Kreide: Lektionen auf der Wandtafel werden blasser, je länger die Wiederholung her ist"], ["aidDraw", "Aus dem Gedächtnis zeichnen: freies Bild, danach das Original darüber (im Reiter «Üben»)"],
+    ["aidPlan", "Wenn–dann-Plan: am Ende einer Lektion festlegen, wann und wo du wiederholst (Zeile «Heute»)"], ["aidFeel", "Gefühl gegen Wirklichkeit: vor dem Selbsttest deine Sicherheit, danach der Vergleich"]];
   const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
   const animBoxes = ANIMS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   // Ohne Hauptschalter wirken die einzelnen Arten nicht: gesperrt, ihr Wert bleibt.
