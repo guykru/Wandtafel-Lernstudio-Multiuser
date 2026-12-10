@@ -73,7 +73,7 @@ test("Prompt nennt Thema, Datum, Format und Regeln; kein ß", () => {
 });
 test("Antwort-Prompt enthält Frage, Schritt und Begrenzung", () => {
   const p = buildAnswerPrompt({ lesson: sampleLesson(), stepIndex: 1, question: "Was ist ein Host Pool?", profile: "" });
-  assert.ok(p.includes("Was ist ein Host Pool?")); assert.ok(p.includes("Schritt 2")); assert.match(p, /höchstens 4 Sätze/);
+  assert.ok(p.includes("Was ist ein Host Pool?")); assert.ok(p.includes("Schritt 2")); assert.match(p, /2 bis 7 Sätze/);
   assert.ok(p.includes('"answer"')); assert.ok(p.includes('"scene"'));
 });
 test("title-Vorgabe gewinnt gegen den Titel aus der Antwort", async () => {

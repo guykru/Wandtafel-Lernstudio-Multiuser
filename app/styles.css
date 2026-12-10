@@ -2199,3 +2199,15 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 @media (pointer: coarse) { .lock-parents, .lock-back { min-height: 48px; } }
 @media screen and (width <= 600px) { .lock-name { font-size: 22px; } .lock-parents, .lock-back { padding: 8px 10px; font-size: 15px; } .lock-page h2 { font-size: 26px; } .lock-pad { grid-template-columns: repeat(3, minmax(64px, 1fr)); width: 100%; max-width: 300px; } }
 @media screen and (height <= 600px) { .lock-key { min-height: 48px; } .lock-pad { gap: 6px; } #lock-pin { gap: 8px; } #lock-pin .lock-msg { min-height: 1.55em; } } /* kleine und quer gehaltene Handys: «Zurück zu Pico» bleibt eher im Bild */
+/* Fragen in der Lektion: «So verstanden», andere Lesarten, Urteil der Recherche (9.12.2026) */
+.understood { margin: 4px 0 8px; }
+.understood .understood-line { margin: 0 0 6px; overflow-wrap: anywhere; }
+.note .hand, #draft-bar .hand { overflow-wrap: anywhere; }
+:root[data-text="large"] .understood .understood-line { font-size: 1.15rem; } :root[data-text="xlarge"] .understood .understood-line { font-size: 1.3rem; }
+.understood .understood-other { align-items: center; flex-wrap: wrap; gap: 6px; }
+.understood .understood-other button { white-space: normal; text-align: left; overflow-wrap: anywhere; max-width: 100%; }
+.section-research .sec-question { margin: 0 0 6px; overflow-wrap: anywhere; }
+.section-research .sec-question[hidden], .section-research .sec-verdict[hidden] { display: none; }
+.section-research .sec-verdict { margin: 0 0 8px; overflow-wrap: anywhere; }
+.section-research .sec-tag { display: inline-block; border: 1px solid var(--accent); border-radius: 999px; padding: 0 9px; font-size: .85em; font-weight: 600; }
+.section-research .sec-verdict[data-verdict="confirmed"] .sec-tag { background: color-mix(in srgb, var(--accent) 22%, transparent); }
