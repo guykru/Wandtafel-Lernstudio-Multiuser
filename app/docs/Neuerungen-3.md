@@ -1234,3 +1234,79 @@ Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich
 - Einstellung `newLessons` (`quick` / `thorough`), beim Einlesen einer Sicherung geprüft. Task-Text unverändert.
 
 Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft. Veröffentlicht am 6.12.2026, Version `1796595814-e536`.
+
+## Diesen Abschnitt gründlich recherchieren (9.12.2026, PR 238, Entscheid Guy, Mockup `mockups/abschnitt-recherche/`)
+
+Bei einem eigenen Abschnitt (Abzweigung, z. B. «6a», per Frage oder «Als Abzweigung anhängen» entstanden) steht unter der Tafel ein Kasten mit dem Knopf «Diesen Abschnitt gründlich recherchieren» (`src/section-research.js`). Er legt einen `research`-Auftrag ohne `lessonId` an: `topic` = «Thema der Lektion: Titel des Abschnitts» (Thema als Blickwinkel, auf 80 Zeichen gekürzt), dazu `fromLesson` und `fromSection`. Der Task schreibt daraus eine neue, belegte Unterlektion (Kennung = Auftrag); der Abschnitt bleibt unverändert.
+- `fromSection` ist nur eine Kennung (`SECTION_KEY` in `schema.js`): die Kennung der Abzweigung, bei älteren Abzweigungen ohne Kennung ein Prüfwert der Frage, nie ihr Text. Hat eine Antwort zwei Schritte (1a, 1b), trägt der zweite «.2».
+- Sperre bei «Gründlich recherchieren» für Lektionen mit Abzweigungen bleibt (sie würde die Lektion ersetzen); der neue Auftrag ersetzt nichts.
+- Zustände: Knopf → «Jetzt starten», falls der Sofortstart nicht klappt (z. B. kein Task eingetragen) → «Recherche läuft» als Text mit Balken (eigene Kennung `section-progress`, «Die Unterlektion erscheint von selbst. Du kannst weiterlernen.») → «Belegte Unterlektion öffnen». Schrieb der Task die Lektion ohne genug Belege, heisst es «Unterlektion öffnen (nicht belegt)». Scheitert der Auftrag, steht der Grund da und der Knopf heisst «Nochmals versuchen» (ersetzt den gescheiterten Auftrag).
+- Verbindung: Sobald der Auftrag fertig ist, legt das Aufräumen (`tidyTask` in `src/store.js`) die Kante Lektion → Unterlektion an (Begriff = Thema des Auftrags, neues Feld `section` = Kennung des Abschnitts). Der Kasten findet die Unterlektion über `section`, nicht über den Text: gleich betitelte Abschnitte und übersetzte Lektionen verwechseln nichts. Keine Kante, wenn die Ausgangslektion gelöscht ist; ihr Löschen nimmt wartende Abschnitts-Aufträge mit.
+- Nie bei Lektionen für Kinder (keine Websuche), eigenen Unterlagen und Websites (der Titel könnte vertraulich sein), nie im ungespeicherten Entwurf. Die Sperren gelten auch zentral in `store.enqueue` (Codes `kids_research`, `own_source`, `bad_section`). Der Kasten sagt, dass Thema und Titel des Abschnitts an die Websuche gehen. Unterlektionen aus «Mehr zu …» einer eigenen Unterlage gelten wie beim Knopf «Gründlich recherchieren» als gewöhnliche Lektionen.
+- Sicherung: `fromLesson`/`fromSection` und `section` der Kante werden geprüft übernommen, Ungültiges fällt weg. Dieselben Sperren gelten bei «Nochmals versuchen» (`retryQueue`).
+- Bekannte Grenze: Der Zusatz «.2» hängt an der Reihenfolge. Wird bei einer zweischrittigen Antwort der erste Schritt gelöscht (geht nur bei einem Bildschritt), gilt die Unterlektion des gelöschten Schritts für den verbleibenden.
+- Vollbild und gesperrter Kinder-Modus zeigen den Kasten nicht. Barrierefreiheit: Kasten als Gruppe mit Beschriftung, Stand als `role="status"`, der Fokus bleibt im Kasten bzw. geht beim Schrittwechsel auf den Schritttitel.
+- Task-Text (`task/build-prompt.js`, `task/queue-prompt.md`): beim Material «research» zwei Sätze zu `fromLesson`/`fromSection` (nur Kennungen, nie in eine Suche, `lessons/{fromLesson}` nicht lesen); **der Task muss nach dem Zusammenführen neu gesetzt werden** (`update_trigger`, Modell Opus 5.5 mitgeben).
+- Nicht gebaut (Mockup zeigte es): «Nochmals recherchieren» nach Erfolg; Pillen «Schritt 6a»/«von dir angehängt» und die Zeile «9 Schritte, 6 Quellen» nach Erfolg.
+- Unabhängige Prüfung (9.12.2026, Fable 5.2, 3 Prüfer: Logik/Daten, Task-Text/Sicherheit, Darstellung im Browser): 2 hohe Befunde (zweischrittige Abzweigung teilte einen Schlüssel; Kasten im Entwurf), dazu mittlere und kleine; alle mit Test behoben, Nachprüfung mit 4 Nachbefunden (Meldungen der neuen Sperren, Sperre bei «Nochmals versuchen») ebenfalls behoben; u. a. Lage unter der Tafel (vorher schob der Kasten die Tafel unter die Bedienleiste), Kontrast des gesperrten Knopfs, englische Texte.
+- Tests: `tests/abschnitt-recherche.test.js`.
+- PR 238 am 9.12.2026 zusammengeführt (0796204) und veröffentlicht (Version 1796856091-85a6, 8 Dateien: `src/section-research.js` neu, `src/store.js`, `src/schema.js`, `src/messages.js`, `src/research-progress.js`, `src/lesson-view.js`, `src/i18n-en.js`, `styles.css`). Task `trig_015bdWM4QxBAXc5r1M4ea2PY` hat den neuen Text (zeichengleich mit `node task/build-prompt.js <slug>` geprüft, Opus 5.5, «Nur von Hand»).
+
+## Ganze Lektion samt eigenen Abschnitten gründlich recherchieren (9.12.2026, PR 241, Entscheid Guy, Mockup `mockups/ganze-lektion-recherche/`)
+
+Bisher lehnte der Task «Gründlich recherchieren» bei Lektionen mit eigenen Abzweigungen ab. Entscheid Guy (9.12.2026, Karte «Alles in einem Auftrag»): die ganze Lektion neu recherchieren, die eigenen Abschnitte behalten und ebenfalls gründlich recherchieren.
+
+- Knopf «Gründlich recherchieren»/«Aktualisieren» jetzt auch bei Lektionen mit Abzweigungen (eigene Bilder und Websites bleiben ausgenommen). Bei Abzweigungen öffnet er zuerst den Kasten «Ganze Lektion gründlich recherchieren» (nennt die Abschnitte, z. B. 2a, 3a, 3b) mit «Ganze Lektion recherchieren» und «Abbrechen».
+- Bestätigen: zuerst Sicherung der gespeicherten Lektion unter `former/{id}` (`store.saveFormer`, eine je Lektion), dann ein Auftrag `research`/`refresh` mit `keepBranches: true`. Scheitert die Sicherung, entsteht kein Auftrag. Ist ein Abschnitt noch nicht belegt, ohne Änderungsprüfung (`ifChanged`).
+- Task-Text: neuer Absatz «Eigene Abschnitte behalten»: Hauptschritte neu; jeder Abschnitt (gleiche `branch.id`, sonst gleiche Frage) wird mit der Websuche im Blickwinkel der Lektion recherchiert, als belegter Schritt neu geschrieben (eigenes Tafelbild ohne `builds`, `branch` wörtlich übernommen) und hinter den passenden Hauptschritt gehängt, sonst den nächstpassenden, sonst ans Ende. Kein Abschnitt fällt weg, keiner kommt dazu; die Grenze von 16 Schritten kürzt nur Hauptschritte. Ohne `keepBranches` bleibt die bisherige Sperre (z. B. «Alle Lektionen erneuern»). Neuer Fehler, wenn unterwegs ein neuer Abschnitt dazukam.
+- Weil `branch.id` bleibt, bleiben auch Unterlektionen aus «Diesen Abschnitt gründlich recherchieren» (PR 238) verbunden.
+- Danach (`src/whole-research.js`): Kasten «Neu recherchiert, deine Abschnitte sind dabei» (oder «… aber nicht alle Abschnitte sind dabei» mit den fehlenden Titeln), Knöpfe «Frühere Fassung zurückholen» (schreibt die Sicherung als Bearbeitung zurück, nicht solange ein Auftrag wartet) und «Neue Fassung behalten» (löscht die Sicherung). Der Kasten erscheint nur, wenn eine Sicherung da ist, kein Auftrag wartet und die Lektion eine andere ist (sonst scheiterte der Auftrag).
+- Im Inhalt trägt ein eigener Abschnitt «belegt», wenn eine zählende Quelle ihn in `supports` nennt (`branchProven` in `schema.js`). Die Zählung «N von M belegt» zählt weiterhin nur Hauptschritte.
+- Speicher: `keepBranches` nur als `true` bei `research`/`refresh` einer bestehenden Lektion; `retryQueue` gibt einen solchen Auftrag trotz Abzweigungen frei (Bilder sperren weiter). Löschen der Lektion und Einlesen einer Sicherung räumen `former/{id}` weg. Ein gescheiterter Auftrag ohne `keepBranches` fragt neu nach statt zu wiederholen; beim Wiederholen mit `keepBranches` wird eine fehlende Sicherung neu angelegt.
+- Tests: `tests/ganze-lektion-recherche.test.js`; angepasst: P16-A2, Befund 1 (Prüfung 5.12.), Länge des Task-Texts.
+- **Task-Text geändert:** nach dem Veröffentlichen am Task eintragen (Opus 5.5).
+- Unabhängige Prüfung (9.12.2026, Fable 5.2, 3 Prüfer: Logik/Daten, Task-Text/Sicherheit, Darstellung im Browser), alle Befunde behoben:
+  - Hoch: «Trotzdem neu schreiben» sperrte Knopf und Kasten (`queuing` blieb gesetzt); jetzt Kasten ohne Änderungsprüfung.
+  - Hoch: Kasten «Neu recherchiert» erschien auch nach eigener Bearbeitung, wenn eine Sicherung liegen blieb; jetzt nur bei recherchierter Lektion mit Stand ab dem Tag der Sicherung und ohne gescheiterten Auftrag daneben (`formerApplies`). Eine nicht mehr gebrauchte Sicherung (Lektion unverändert, kein Auftrag) fällt weg, ebenso wenn das Anlegen des Auftrags scheitert.
+  - Bestätigen prüft, ob inzwischen ein Auftrag wartet oder die gespeicherte Lektion eine andere ist (sonst keine Sicherung, kein Auftrag). `retryQueue` sichert bei `keepBranches` immer frisch (auch «Nochmals versuchen» in der Warteschlange), entfernt `ifChanged` und lässt `keepBranches` nur bei research/refresh gelten.
+  - Zurückholen: nur eine brauchbare Sicherung derselben Lektion; warnt einmal, wenn seither Abschnitte oder Bilder dazukamen; setzt «gesehen» und Übungsergebnisse zurück und öffnet bei Schritt 1; `ownEdit` um das Speichern.
+  - Neue Sammlung `former` in der Deklaration (`EINRICHTUNG.md`, write: owner); beim Veröffentlichen deklarieren. Die Sicherung gehört nicht in die Sicherungsdatei; nach dem Einlesen ist «Zurückholen» weg.
+  - Task-Text: in Suchanfragen nur Fachbegriffe der Frage (nie der ganze Satz, keine Namen); unbelegter Abschnitt bleibt (aus seinem Inhalt, ohne supports); `supports` zählt Abschnitte mit; Schrittzahl nach `length` nur Hauptschritte, erster Schritt Hauptschritt; `branch` auch auf Englisch unübersetzt; unterwegs gelöschter Abschnitt bleibt weg; Demo/Denkfehler nur in Hauptschritten; Budget je Abschnitt; `former` tabu.
+  - Darstellung: Kästen im Vollbild und bei der Kinder-Sperre verborgen, Escape schliesst den Bestätigungskasten, lange Titel brechen um, «belegt» ohne Transparenz (Kontrast), englische Meldung ohne «», Text des Ergebnisses wird nach dem Einhängen gesetzt (Ansage). «Diesen Abschnitt gründlich recherchieren» sagt bei einem belegten Abschnitt nicht mehr «keine Quellen».
+- Nachprüfung (Fable 5.2): 1 hoher Nachbefund (beim Öffnen gelöschte Sicherung, während die neue Fassung schon gespeichert war: Löschen beim Öffnen entfernt) und 6 kleinere behoben. Die Erkennung der Neufassung steht jetzt in `rewroteSince` (`schema.js`): recherchiert oder «nicht belegt» (eigener Titel), Stand ab dem Vortag der Sicherung, keine eigene Bearbeitung danach (`editedAt`); `retryQueue` überschreibt eine Sicherung nicht, die schon zu einer Neufassung gehört. Task-Text: Hersteller- und Produktnamen gelten als Fachbegriffe; nach einem unterwegs gelöschten Abschnitt `supports` neu zählen.
+
+## Firmen-Demo-Datei nachgezogen: Reiter «Unterlagen» und Englisch (9.12.2026)
+
+- `demo/firma/index.html` hat jetzt den Reiter «Unterlagen» wie die App (PDF-Ordner und Wiki-Seiten als Schritt 1, SharePoint als Schritt 2; vier erfundene Unterlagen mit «Freigeben»/«Zurückziehen», Ablauf «Von der Unterlage zur Lektion»).
+- Sprachumschalter «Deutsch / English» oben (auch `?lang=en`; ohne Angabe nach der Browsersprache). Der englische Text stammt aus `src/i18n-en.js`: `node demo/firma/build-en.mjs` bettet die benötigten Einträge in die Datei ein (`--check` prüft nur). Beim Sprachwechsel beginnt die Auffrischung von vorn.
+- Test in `tests/firma.test.js`: Reiter vorhanden, jeder sichtbare Text hat einen englischen Eintrag, Reiter und Rückmeldungen auf Englisch, Wechsel zurück.
+- Weiterhin nur erfundene Daten («Muster AG»). Die Datei bleibt unveröffentlicht (nicht Teil der App); sie dient der Vorführung.
+
+## Lektion als eigenständige Datei teilen (9.12.2026, PR 242)
+
+Frage Guy: Lektion an andere weitergeben, z. B. per Mail. Mockup in 5 Designs (Projektdateien `mockups/lektion-teilen/`), Entscheid Guy: so bauen, Datei im Design des Absenders.
+
+- Neue Kachel «Teilen» im Menü ⋯ (auch in der Schnellsuche). Der Kasten erklärt die Datei, warnt bei eigener Unterlage oder Bildern («Bilder weglassen» vorgewählt) und bietet «Meine Notizen mitgeben» (aus) an. «Datei herunterladen» übergibt `lektion-<titel>.html` über den Download-Weg der App (`src/share-view.js`).
+- Die Datei (`src/share.js`, `shareHtml`): eine HTML-Datei ohne Verbindungen nach aussen. Tafelbild jedes Schritts wie in der App (Endzustand, Pfeilbeschriftungen angeglichen), Stile des gewählten Designs aus den Stilregeln der App (`boardCss`), Kreideschrift eingebettet (nur Design «Kreide»), Bilder als `data:`.
+- Player in der Datei: Zurück/Weiter, Schritt-Knöpfe, Pfeiltasten; «Vorlesen» mit der Browserstimme deckt Satz für Satz auf und geht zum nächsten Schritt. Testfragen (Auswahlfragen, falls in der App erstellt) eine nach der anderen mit Rückmeldung; «Fragen zum Aufdecken» aus den Karten der Lektion (ohne Wiederholungsplan); Begriffe, belegende Quellen.
+- Ohne Skript (z. B. Mail-Vorschau) stehen alle Schritte und die Lösungen untereinander; beim Drucken ebenso.
+- Format erweiterbar: Die Daten stehen zusätzlich als JSON (`format: "wandtafel-lektion"`, `version: 1`), z. B. für Absender und Logo bei Lektionspaketen oder Firmen-Schulungen.
+- Lernmethoden: Abfragen festigt (Roediger & Karpicke 2006, Psychological Science 17(3)); kurze, selbst weitergeschaltete Schritte und Bild mit gesprochener Erklärung (Mayer 2009, Multimedia Learning: Segmentierung, Modalität).
+- Tests: `tests/lektion-teilen.test.js` (19), `tests/sicherheit.test.js` (+1); Sicherheit in `docs/Sicherheit.md`. Im Browser in 5 Designs bei 1280 und 390 px nachgemessen, keine Konsolenfehler; Datei etwa 45 KB, mit Kreideschrift etwa 140 KB.
+
+**Prüfungen:** Prüfer Opus (7 Befunde, 0 hoch) und unabhängige Prüfung mit Fable 5.2 (3 Prüfer: Sicherheit, Datei im Browser, App-Teil; 0 hoch, 7 mittel). Behoben, jeweils mit Test:
+- Fokus bleibt beim Blättern auf dem Knopf; Pfeiltasten nur ohne Zusatztaste und nur im Player; «Zurück»/«Weiter» am Rand mit `aria-disabled`; Zähler wie in der App («Schritt 1a / 2») mit Schritttitel für Vorleseprogramme; Vorlesen-Knopf ohne Doppelcodierung.
+- «Anhalten» oder ein Fehler der Browserstimme zeigt den Schritt wieder ganz.
+- Druck schwarz auf weiss, alle Schritte ganz, Lösungen und Antworten aufgeklappt (auch mit Skript).
+- Handy: lange Pfade brechen um; Schritt-Knöpfe stehen unter dem Text.
+- Karten wie in der App (ohne ausgeblendete, mit eigenen und Befehlskarten); bei offenem Entwurf die gespeicherte Fassung.
+- Website-Lektion: Warnung, Adressen ohne Abfrageteil und Fragment. «Bilder weglassen» lässt auch die Markierungen weg. Abzweigungen werden im Kasten erwähnt.
+- Schutzregel: Skript nur per SHA-256-Hash (eigene Berechnung, auch ohne `crypto.subtle`); Stile nur aus dem eigenen `styles.css`.
+- Beschriftungen werden im Dokument gemessen (Halter wird immer entfernt); Verlauf von fleXunite übernommen; Bild-Schritte ohne «Tafelbild»-Rolle, mit Markierungen als Liste.
+- Englisch: «Nochmals von vorn» nach der letzten Frage, Datum als 2026-12-09.
+- PR 242 am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796858359-9f47, 7 Dateien, Task-Text unverändert).
+
+## Fehler: «Teilen» schien nichts zu tun (10.12.2026)
+
+- Ursache: Der Kasten «Lektion als Datei teilen» erscheint unter der Bedienleiste. Steht die Leiste am unteren Rand (grosse Tafel), lag er ausserhalb des sichtbaren Bereichs, und der Fokus auf «Datei herunterladen» scrollte bewusst nicht. Im echten Viewer nachgemessen: Herunterladen selbst funktioniert (Bestätigung «Datei speichern»).
+- Behoben: «Teilen» und «Spickzettel» holen ihren Kasten ins Bild (`scrollIntoView`, `block: "nearest"`). Test in `tests/lektion-teilen.test.js`.

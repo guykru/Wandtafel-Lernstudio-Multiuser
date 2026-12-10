@@ -1,10 +1,10 @@
 // Ansicht «Lektion». Bekommt von der App alles, was sie braucht, als ein Paket (ctx).
 import { recapOf, recapCard } from "./recap.js"; import { overviewPart } from "./overview-part.js";
 import { lowerPart } from "./lesson-lower.js";
-import { endCard } from "./lesson-end.js";
+import { endCard } from "./lesson-end.js"; import { sectionResearch } from "./section-research.js";
 import { headPills, tocToggle, linkPanel } from "./lesson-head.js"; import { practiceTiles } from "./practice-tiles.js";
 import { renderWatch } from "./demo.js";
-import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports } from "./schema.js";
+import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports, branchProven } from "./schema.js";
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
@@ -13,6 +13,7 @@ import { deleteImages, imageUrl } from "./images.js";
 import { spotEditing } from "./spot-edit.js"; import { flowStations } from "./flow-scrub.js"; import { inkPart } from "./ink-part.js"; import { tidyMenu } from "./menu-tidy.js";
 import { askPart } from "./ask-view.js"; import { ownEdit } from "./sync.js";
 import { researchButton } from "./research-progress.js"; import { confirmText, confirmLaterText, shownConfirmed } from "./renew-policy.js"; import { verifyDialog, outdatedPart } from "./verify-view.js"; import { moveOutdated } from "./verify.js";
+import { sharePart } from "./share-view.js";
 import { issuesPart, practicePart, sheetPart, backlinksPart, selftestPart, checkPart, voiceHintText } from "./lesson-parts.js";
 import { renderScene, revealAll, elIdOf } from "./scene.js"; import { settle } from "./anim.js";
 import { notesPart } from "./notes-view.js";
@@ -54,7 +55,8 @@ export function showLesson(ctx) {
   const web = lesson.sourceType === "website"; // nie «Recherchiert»: eigenes Abzeichen (Prüfung 10)
   const rb = researchButton(ctx, cur, lesson, { quick, say, said: () => msg.textContent, onVerify: (terms) => verifyDlg.open(terms) }), research = rb.button, updateResearch = rb.update; if (confirmed || shownConfirmed(lesson)) rb.offerRewrite(confirmed || lesson.confirmedAt === today() ? confirmText(lesson) : confirmLaterText(lesson)); // auch am Tag der Prüfung (Prüfer, Befund 5) und später, solange der Kopf «unverändert» zeigt (Punkt 4)
   const verifyDlg = verifyDialog(ctx, lesson, { button: () => research, start: (terms) => rb.enqueueVerify(terms), say }), old = outdatedPart(ctx, cur, lesson, { svg, spoken, stepBtns: () => stepBtns, at: () => cur.player?.position?.().index ?? 0, go: (i) => toStep(i), focusTitle: () => stepTitle.focus({ preventScroll: true }), say, toView: (i) => toDraft(i) }); // eigene Unterlage: Suchbegriffe bestätigen, veraltete Stellen zeigen (verify-view.js) // Knopf, Ladebalken und Fehlerzeile (research-progress.js)
-  cur.updateResearch = updateResearch;
+  const sec = sectionResearch(ctx, cur, lesson, { say, focusTitle: () => stepTitle.focus({ preventScroll: true }) }); // «Diesen Abschnitt gründlich recherchieren» bei einer Abzweigung (section-research.js)
+  cur.updateResearch = () => { updateResearch(); sec.update(); };
   cur.notice = (t) => { if (onLesson(cur)) say(t); }; cur.offerRewrite = (t) => { if (onLesson(cur)) rb.offerRewrite(t); };
   cur.canRefresh = () => !cur.draft && !cur.aidBusy?.() && !cur.askBusy?.() && !ink.active() && /* laufende Frage dieser Ansicht, Lernhilfe in Arbeit, Zeichnen (Prüfung 8) */ !cur.player?.state().playing && !askInput.value.trim() && !(cur.answering && noteBox.firstChild) && !editBox.firstChild && !verifyDlg.isOpen() && !view.contains(doc.activeElement?.closest?.("input, textarea, select") ?? null);
 
@@ -99,7 +101,7 @@ export function showLesson(ctx) {
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
   const stepList = h("ol", { id: "steps", class: "steps toc", "aria-label": translator.text("Schritte"), translate: "no", lang });
   const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
-  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: stepLabel(lesson, i) }), h("span", { class: "step-name", text: st.title }), st.myth ? h("span", { class: "myth-tag", text: translator.text("Denkfehler") }) : null); // Idee 6: der Schritt zeigt einen Denkfehler
+  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: stepLabel(lesson, i) }), h("span", { class: "step-name", text: st.title }), st.myth ? h("span", { class: "myth-tag", text: translator.text("Denkfehler") }) : null, branchProven(lesson, i) ? h("span", { class: "proof-tag", title: translator.text("Eigener Abschnitt, von einer Quelle belegt"), text: translator.text("belegt") }) : null); // eigener Abschnitt nach «Ganze Lektion gründlich recherchieren» // Idee 6: der Schritt zeigt einen Denkfehler
   const stepBtns = lesson.steps.map((st, i) => { const b = stepBtn(st, i); stepList.appendChild(h("li", {}, b)); return b; });
   // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben (lesson-grow.js).
   const growth = createGrowth({ tr: (t) => translator.text(t), h, lesson, stepList, stepBtns, stepBtn, planned: ctx.planOf?.(cur.id) ?? null });
@@ -194,6 +196,7 @@ export function showLesson(ctx) {
   const replayBtn = h("button", { type: "button", "data-act": "replay", title: "Schritt wiederholen (Taste R)", text: "Schritt wiederholen", onclick: () => { if (editing()) return; player.go(player.position().index, 0); updatePlay(); } });
   // Spickzettel: das Wichtigste auf einer Seite, zum Drucken oder als Datei
   const { sheetBox, sheetBtn } = sheetPart(ctx, lesson, cur.id);
+  const { shareBox, shareBtn } = sharePart(ctx, cur.draft?.original ?? lesson, cur.id); // offener Entwurf: die gespeicherte Fassung (Prüfung) // Lektion als Datei teilen (Mockup 9.12.2026)
   const rateSel = h("select", { id: "rate", "aria-label": "Sprechtempo" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
   rateSel.value = String(speechRate());
   rateSel.addEventListener("change", () => {
@@ -244,7 +247,7 @@ export function showLesson(ctx) {
   let end = null; // Abschlusskarte, entsteht weiter unten
   const player = createPlayer({ stepwise: !!cur.stepwise, demoExtra: (el, st) => renderWatch(el, { watch: lesson.watch ?? [], quick: quick && !hasImages(lesson), query: lesson.sourceType === "document" ? "" : `${lesson.title} ${st.title}`.slice(0, 100) }) /* eigene Unterlage: ihr Titel geht nicht an YouTube */, lesson, svg, textEl: spoken, demoEl: demo, imageEl, imageUrl, voice, autoPlay: autoOn(), pauseAtDemo: () => state.settings.pauseAtDemo !== false, listenThrough: () => state.settings.listenThrough !== false && voice.wanted() !== "off" && (voice.mode() !== "off" || !!voice.blocked()), /* nur ein vorübergehendes Aussetzen zählt, nicht «in diesem Fenster gar keine Stimme» */ onHold: () => say("Die Wiedergabe wartet, solange du die Demo bedienst. Weiter mit «Wiedergabe»."), /* ohne Stimme (aus, stumm): eigenes Lesetempo; die gewählte Stimme zählt, auch wenn sie gerade aussetzt */ busy: () => demo.contains(doc.activeElement), /* wer die Demo bedient, wird nicht weggeblättert */ wait, rate: speechRate, onLine: showLine,
     terms: lesson.terms.map((t) => t.term), onTerm: (t) => offerMore(t), narration: () => state.settings.narration, decorate: (i) => old.mark(i), chalk: () => state.settings.chalkMotion, tr: (t) => translator.text(t),
-    onStep: (i) => { markJump(`Schritt ${lab(i)} beginnt`); old.step(i); if (i !== total() - 1) { end?.hide(); cur.endShown = false; } const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); const had = moreBox.contains(doc.activeElement); moreBox.replaceChildren(); if (had) stepTitle.focus({ preventScroll: true }); /* «Mehr zu …» war offen: der Fokus bleibt in der Lektion (Prüfung 6.12.2026) */ } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); hideFocused(doc, editBtn, !lesson.steps[i].image || !store.ready || !assets, stepTitle); editBox.replaceChildren(); if (demoFocus && !demoFocus.isConnected) { demoFocus = null; focusTitle(); }
+    onStep: (i) => { markJump(`Schritt ${lab(i)} beginnt`); sec.show(i); old.step(i); if (i !== total() - 1) { end?.hide(); cur.endShown = false; } const same = i === shownStep; if (!same) cur.answering = false; shownStep = i; if (!same) { showTabs(i); const had = moreBox.contains(doc.activeElement); moreBox.replaceChildren(); if (had) stepTitle.focus({ preventScroll: true }); /* «Mehr zu …» war offen: der Fokus bleibt in der Lektion (Prüfung 6.12.2026) */ } stepTitle.textContent = lesson.steps[i].title; showVoiceHint(); showCount(i); showCommands(i); showNextUp(i); markTopics(); hideFocused(doc, editBtn, !lesson.steps[i].image || !store.ready || !assets, stepTitle); editBox.replaceChildren(); if (demoFocus && !demoFocus.isConnected) { demoFocus = null; focusTitle(); }
       ink.show(i); where.show(i); hideFocused(doc, flowBtn, !lesson.steps[i].flow || !!lesson.steps[i].image || doc.documentElement.classList.contains("calm") || doc.documentElement.classList.contains("no-anim-flow") || svg.getAttribute("data-narr") === "calm" || !!win.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches, stepTitle); }, /* ruhige Darstellung, Datenfluss aus oder «Bewegung reduzieren» im System: kein Ablauf (wie scene.js) */
     onSeen: (i) => { const fresh = !seenSet.has(i); seenSet.add(i); showCount(i); if (i === total() - 1 && growth.pendingAfter(i) === null) { end?.show(); cur.endShown = true; } if (!autoOn() && i < total() - 1 && !player?.isThrough?.()) { showNextUp(i); nextUp.replaceChildren(h("span", { text: `Schritt ${lab(i)} fertig. Weiter mit → oder «Weiter».` }), " ", h("span", { text: nextUp.textContent })); } if (fresh) { const b = stepBtns[i]; b?.classList.add("fresh"); setTimeout(() => b?.classList.remove("fresh"), 700); } /* nur einmal: sonst springt das Häkchen nach dem Fokusmodus erneut */ { const o = originalIndex(cur, i); if (o !== null && cur.waitingEdit) (cur.heldSeen ??= new Set()).add(o); /* eine Änderung aus einem anderen Fenster wartet: die Nummern stimmen vielleicht nicht mehr, sync.js rechnet sie beim Erscheinen um */ else if (o !== null && !cur.newVersion) store.markSeen(cur.id, o).catch(() => {}); } /* ein Entwurf (Antwort an der Tafel) schreibt keinen Fortschritt */
       if (selfBox && !cur.selfHint && seenSet.size >= lesson.steps.length) { cur.selfHint = true; if (!msg.textContent && end?.box.hidden) say("Alle Schritte gesehen. Im Reiter «Üben» warten Fragen zur Lektion."); } }, /* mit Abschlusskarte: kein doppelter Hinweis */
@@ -426,7 +429,7 @@ export function showLesson(ctx) {
       h("div", { class: "head" }, h("div", { class: "head-title" }, where.kicker(), h("h2", { class: "hand", translate: "no", lang, text: lesson.title })), h("div", { class: "lesson-info head-acts" }, where.button, research)),
       // Kopf der Lektion (Mockup «weitere Teile» 2, Guy 7.12.2026): Aktionen oben rechts, Angaben als ruhige Zeile, darunter «Inhalt · Quellen · In der Praxis»
       h("div", { class: "lesson-info lesson-meta" }, h("span", { class: "badge" + (quick ? "" : " researched"), text: own ? (lesson.verifiedAt ? `Eigene Unterlage · geprüft am ${ctx.formatDate(lesson.verifiedAt)}` : "Eigene Unterlage") : web ? "Aus Website (ungeprüft)" : quick ? "Schnellversion" : "Recherchiert" }), pills.date, pills.reason, pills.plan, pills.source, pills.age, issuesBox, old.head),
-      h("div", { class: "lesson-info lesson-links" }, tocToggle(ctx, stepList), linkPanel(h, sourcesBox), linkPanel(h, practiceBox)), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null, where.el), ink.bar, imageEl, old.box, editBox,
+      h("div", { class: "lesson-info lesson-links" }, tocToggle(ctx, stepList), linkPanel(h, sourcesBox), linkPanel(h, practiceBox)), rb.el, verifyDlg.el, voiceHint, trans.hint, narrationHint(ctx, () => focusTitle()), stepList, seenHint, stepTitle, recapBox?.outside ? recapBox.box : null, h("div", { class: "boardwrap" }, svg, recapBox?.outside ? null : recapBox?.box ?? null, where.el), ink.bar, imageEl, old.box, sec.el, editBox,
       // Player-Leiste (Mockup 7.12.2026): oben Status und Regler, darunter links «Anders erklären», in der Mitte ⏮ ▶ ⏭, rechts Symbole und das Menü ⋯
       h("div", { class: "controls playbar player" }, h("div", { class: "seekbar" }, h("div", { class: "pb-status" }, count, seekLabel), strip.el, seek),
         h("div", { class: "pb-left" }, other),
@@ -437,9 +440,9 @@ export function showLesson(ctx) {
           h("div", { class: "moremenu-items" },
             h("div", { class: "menu-step" }, replayBtn, editBtn), // aus der Leiste ins Menü (Player-Leiste)
             h("div", { class: "menu-selects" }, h("label", {}, "Stimme", voiceSel), h("label", {}, "Sprechtempo", rateSel)), // Variante B (Entscheid Guy 1.12.2026)
-            h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
+            h("div", { class: "menu-tiles" }, listenBtn, wiseBtn, ink.btn, flowBtn, overviewBtn, sheetBtn, shareBtn, h("a", { href: "#karten", "data-act": "cards", text: "Karteikarten" })),
             h("div", { class: "menu-claude" }, h("p", { class: "menu-head", text: "Ruft die KI auf" }), sample && compare ? h("button", { type: "button", "data-act": "compare", text: "Vergleichen mit …", onclick: () => compare.open() }) : null, checkPart(ctx, cur, lesson, say), regenBtn, trans.btn, play.tile))))),
-      regenBox, sheetBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, h("div", { class: "tabrow" }, tabs.bar, nextUp),
+      regenBox, sheetBox, shareBox, overviewBox, draftBar(ctx, cur, lesson, { saveEdited, say, keepNote: (q, t) => notes.keepButton(q, t, toSaved(cur.draft?.at ?? 0)) }), moreBox, compare.box, h("div", { class: "tabrow" }, tabs.bar, nextUp),
       tabs.panel("text", spoken, end.box), tabs.panel("commands", commandsBox), tabs.panel("demo", demo, play.box),
       tabs.panel("ask", askRow, tutorRow, noteBox, notes.box), testPanel,
       msg),

@@ -98,6 +98,7 @@ export function sheetPart(ctx, lesson, id) {
       h("button", { type: "button", text: "Schliessen", onclick: () => { sheetBox.replaceChildren(); sheetBtn.setAttribute("aria-pressed", "false"); dropPrint(); view.querySelector("#lesson-more summary")?.focus(); } }), sheetMsg);
     sheetBox.replaceChildren(tools, buildSheet(doc, lesson, extrasOf(id)));
     sheetBtn.setAttribute("aria-pressed", "true");
+    sheetBox.scrollIntoView?.({ block: "nearest" }); // steht unter der Bedienleiste, oft ausserhalb des Bilds (Fehler 10.12.2026)
   } });
   return { sheetBox, sheetBtn };
 }
