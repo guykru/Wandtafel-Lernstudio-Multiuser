@@ -2243,6 +2243,70 @@ input#feel-range { width: 100%; max-width: 420px; display: block; margin: 8px 0;
 .mem-stage .chip[aria-pressed="true"]::before { content: "✓ "; }
 @media (width <= 600px) { .feel-chart .feel-tick { font-size: 20px; } }
 .tabpanel.tiles:not(.single) #draw > summary.tile-sum { --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020l1-4L16%205a2.1%202.1%200%200%201%203%203L8%2019z%22/%3E%3Cpath%20d%3D%22M14%207l3%203%22/%3E%3C/svg%3E"); }
+/* Prüfungsziel mit Rückwärtsplan (Idee 10, 9.12.2026; goal-view.js): Muster statt nur Farbe, keine Warnfarben, keine Bewegung */
+#goal-box.goal-strip { flex: 1 1 100%; margin: 0; display: grid; gap: 4px; }
+#goal-box.goal-invite { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.goal-strip-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: flex-start; }
+.goal-strip-head h3 { margin: 0; }
+.goal-title { margin: 2px 0 0; font-size: 17px; font-weight: 600; }
+.goal-strip .meta, .goal-view .meta { margin: 2px 0; }
+.goal-strip-cover { display: grid; gap: 4px; justify-items: end; min-width: 180px; }
+.goal-next { margin: 6px 0 0; }
+.goal-bar { display: flex; height: 12px; gap: 2px; border-radius: 6px; overflow: hidden; width: 100%; min-width: 160px; }
+.goal-seg { height: 100%; flex-basis: 0; }
+.goal-seg.sure, .goal-legend .sure::before { background: var(--accent); }
+.goal-seg.shaky, .goal-legend .shaky::before { background: repeating-linear-gradient(135deg, var(--accent-mid, var(--accent)) 0 4px, transparent 4px 7px); box-shadow: inset 0 0 0 1px var(--accent-mid, var(--accent)); }
+.goal-seg.open, .goal-legend .open::before { box-shadow: inset 0 0 0 1px var(--chalk-dim); background: repeating-linear-gradient(90deg, transparent 0 6px, var(--board-dark) 6px 8px); }
+.goal-legend { display: flex; flex-wrap: wrap; gap: 14px; }
+.goal-legend span::before { content: ""; display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.goal-view { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; max-width: 1100px; margin: 0 auto; }
+.goal-view > .goal-back, .goal-view > .goal-h1, .goal-view > p.meta, .goal-view > .goal-wide { grid-column: 1 / -1; }
+.goal-back { margin: 0; } .goal-h1 { margin: 0; font-size: 24px; }
+.goal-card { border: 1px solid var(--hair, var(--line)); border-radius: 12px; padding: 14px 16px; background: var(--board); box-shadow: var(--shadow, none); min-width: 0; }
+.goal-card h3 { margin: 0 0 6px; }
+.goal-card-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.goal-topic { padding: 10px 0; border-top: 1px solid var(--hair, var(--line)); display: grid; gap: 6px; }
+.goal-topic:first-of-type { border-top: 0; }
+.goal-topic-head { display: flex; justify-content: space-between; gap: 10px; } .goal-topic-head .meta { white-space: nowrap; }
+.goal-topic-name { font-weight: 600; }
+.goal-topic-lessons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.goal-chip { font-family: inherit; font-size: 14px; padding: 2px 10px; }
+.goal-plan { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; }
+.goal-phase { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; border-radius: 8px; padding: 7px 10px; background: var(--accent-soft, transparent); }
+.goal-phase.buffer, .goal-phase.rest { background: transparent; box-shadow: inset 0 0 0 1px var(--chalk-dim); }
+.goal-phase.recall { background: var(--accent-soft, transparent); box-shadow: inset 0 0 0 1px var(--accent); } /* Kontrast: Text bleibt in Kreidefarbe auf hellem Grund */
+.goal-phase.exam { background: var(--accent); color: var(--accent-ink); }
+.goal-phase.now, .goal-phase.recall.now, .goal-phase.buffer.now, .goal-phase.rest.now { box-shadow: inset 0 0 0 2px var(--chalk); }
+.goal-phase-date { color: var(--chalk-dim); font-size: 13px; } .goal-phase.exam .goal-phase-date { color: inherit; }
+.goal-phase-main { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: baseline; }
+.goal-phase-len { color: var(--chalk-dim); font-size: 13px; }
+.goal-now { font-size: 12px; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; }
+.goal-phase-hint { flex-basis: 100%; color: var(--chalk-dim); font-size: 13px; }
+.goal-days { display: flex; flex-wrap: wrap; gap: 5px; }
+.goal-day { min-width: 40px; padding: 4px 8px; }
+.goal-day[aria-pressed="true"] { background: var(--accent-soft, transparent); border-color: var(--accent); color: var(--chalk); font-weight: 600; }
+.goal-day[aria-pressed="true"]::before { content: "✓ "; }
+.goal-field, .goal-field-label { display: block; margin: 10px 0 4px; font-size: 14px; }
+.goal-view input[type="text"], .goal-view input[type="date"], .goal-view textarea { width: 100%; }
+.goal-map { display: grid; gap: 4px; margin: 6px 0; }
+.goal-map-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; border-top: 1px solid var(--hair, var(--line)); }
+.goal-map { max-height: 420px; overflow-y: auto; padding-right: 4px; }
+.goal-map-title { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.goal-map-row select { flex: 0 1 50%; max-width: 50%; min-width: 0; }
+.goal-view input[type="search"] { width: 100%; margin: 6px 0 2px; }
+.goal-err:empty { display: none; } .goal-err { margin: 4px 0 0; font-weight: 600; }
+.goal-view [aria-invalid="true"] { outline: 2px solid var(--chalk); outline-offset: 1px; }
+/* Lange Titel und Themen brechen um, statt die Spalte zu sprengen (390 px) */
+.goal-view > *, .goal-strip-head > div { min-width: 0; }
+.goal-h1, .goal-title, .goal-topic-name, .goal-next, .goal-chip { min-width: 0; overflow-wrap: anywhere; }
+.goal-why ul { margin: 6px 0 0; padding-left: 18px; } .goal-why li { margin: 4px 0; }
+.goal-why summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 760px) {
+  .goal-view { grid-template-columns: 1fr; }
+  .goal-strip-cover { justify-items: start; }
+  .goal-map-row { flex-direction: column; align-items: stretch; gap: 4px; }
+  .goal-map-row select { max-width: 100%; }
+}
 /* Fragen in der Lektion: «So verstanden», andere Lesarten, Urteil der Recherche (9.12.2026) */
 .understood { margin: 4px 0 8px; }
 .understood .understood-line { margin: 0 0 6px; overflow-wrap: anywhere; }

@@ -12,10 +12,10 @@ export function showMixed(ctx) {
   const from = h("p", { id: "mixed-from", class: "meta", "aria-live": "polite" });
   // Zurück: zur Wandtafel, oder zu den Karten der offenen Lektion (der Reiter «Karteikarten» zeigt sonst weiter diese Sitzung)
   const leave = () => { state.mixed = false; again(); };
-  const back = h("p", { class: "controls" }, h("a", { href: "#karte", text: "Zur Wandtafel" }),
+  const back = h("p", { class: "controls" }, h("a", { href: "#karte", text: "Zur Wandtafel" }), state.mixed instanceof Set ? h("a", { href: "#ziel", text: "Plan und Abdeckung" }) : null,
     state.current ? h("button", { type: "button", "data-act": "mixed-leave", text: "Karten der offenen Lektion", onclick: leave }) : null);
-  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: "Gemischte Wiederholung" }),
-    h("p", { class: "meta", text: "Fällige Karten aus allen angefangenen Lektionen, bunt gemischt." }), from, box), back);
+  view.replaceChildren(h("div", { class: "frame" }, h("h2", { class: "hand", text: state.mixed instanceof Set ? "Prüfungsziel: gemischt wiederholen" : "Gemischte Wiederholung" }),
+    h("p", { class: "meta", text: state.mixed instanceof Set ? "Fällige Karten aus den Lektionen deines Prüfungsziels, bunt gemischt." : "Fällige Karten aus allen angefangenen Lektionen, bunt gemischt." }), from, box), back);
   // Zahl am Reiter «Karteikarten» zieht nach jeder Bewertung nach, wie in den Karten einer Lektion (neunte Prüfung, E3).
   let countRun = 0;
   const recount = () => { const run = ++countRun; return safe(() => store.listProgress({ fresh: true }), null).then((p) => {
@@ -25,13 +25,25 @@ export function showMixed(ctx) {
   const onView = () => state.mixed && (win.location.hash || "") === "#karten" && box.isConnected;
   safe(() => store.listProgress({ fresh: true }), {}).then((progress) => {
     if (!onView()) return;
-    const items = mixedDue(allLessons().map((l) => ({ ...l, cards: cardsOf(l) })), progress, now());
+    const only = state.mixed instanceof Set ? state.mixed : null; // Prüfungsziel: nur die Lektionen des Ziels (goal-view.js)
+    const items = goalRound(mixedDue(allLessons().filter((l) => !only || only.has(l.id)).map((l) => ({ ...l, cards: cardsOf(l) })), progress, now()), only);
     const states = new Map(items.map((x) => [x, progress[x.lessonId]?.cards?.[x.key]]));
     renderReview(box, items.map((x) => x.card), { due: items.map((_, i) => i), speak: (line) => voice.speak([line], { rate: speechRate() }), /* im gewählten Sprechtempo */ hush: () => voice.stop(),
       onShow: (i) => { from.replaceChildren(h("span", { text: "Aus der Lektion: " }), h("span", { translate: "no", lang: items[i].card?.front?.language === "en" ? "en" : "de", text: items[i].title })); },
       onDone: () => { from.replaceChildren(); },
-      whenKnown: (i) => rate(states.get(items[i]), true, now())?.due, // Termin neben «Gewusst»
-      onRate: (i, known) => { const x = items[i]; states.set(x, rate(states.get(x), known, now())); store.rateCard(x.lessonId, movedCardKey(state, x.lessonId, x.key), known).catch(() => {}).then(recount); return states.get(x)?.due; } });
+      whenKnown: (i) => rate(states.get(items[i]), true, now(), store.capFor?.(items[i].lessonId, now()))?.due, // Termin neben «Gewusst»
+      onRate: (i, known) => { const x = items[i]; states.set(x, rate(states.get(x), known, now(), store.capFor?.(x.lessonId, now()))); store.rateCard(x.lessonId, movedCardKey(state, x.lessonId, x.key), known).catch(() => {}).then(recount); return states.get(x)?.due; } });
     if (!items.length) from.replaceChildren();
   });
+}
+
+// Runde zum Prüfungsziel: reihum je Thema eine Karte, das schwächste Thema zuerst (Rang aus goal.js nextStep),
+// höchstens so viele Karten, wie in die Zeit pro Tag passen. So bleibt gemischt und das Schwache kommt zuerst.
+export function goalRound(items, only) {
+  if (!only?.rank) return items;
+  const groups = new Map();
+  for (const x of items) { const r = only.rank.get(x.lessonId) ?? Infinity; if (!groups.has(r)) groups.set(r, []); groups.get(r).push(x); }
+  const piles = [...groups.keys()].sort((a, b) => a - b).map((r) => groups.get(r)), out = [], limit = Number.isFinite(only.limit) && only.limit > 0 ? only.limit : Infinity;
+  while (out.length < limit && piles.some((p) => p.length)) for (const p of piles) if (p.length && out.length < limit) out.push(p.shift());
+  return out;
 }

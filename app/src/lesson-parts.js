@@ -140,7 +140,7 @@ export function selftestPart(ctx, cur, lesson) {
   };
   const begin = (again, guess) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again || guess !== undefined, onDone: (r) => { if (r?.total) keepTile(ctx, cur, "selftest", r);
       if (r?.total && Number.isInteger(guess) && learnMode()) { keepFeel(ctx, cur.id, guess, r); body.insertBefore(ctx.h("p", { class: "meta feel-after", role: "status", text: feelAfter(guess, r.hits, r.total) }), body.querySelector(".controls")); } }, // Entdecken: ohne Bewertung, nichts speichern
-    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now()); store.rateCard(cur.id, key, known).catch(() => {}); } });
+    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now(), store.capFor?.(cur.id, ctx.now())); store.rateCard(cur.id, key, known).catch(() => {}); } });
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Wandtafel kann ihn vor längerer Zeit geladen haben.
   const first = async () => {
     // höchstens 1.5 Sekunden warten: antwortet der Speicher nicht, beginnt der Test mit dem bekannten Stand

@@ -9,14 +9,16 @@ export function notDueYet(state, now) {
 export const INTERVALS = [1, 3, 7, 14, 30]; // Tage bis zur nächsten Wiederholung, pro Fach 1 bis 5
 
 // misses: wie oft die Karte nicht gewusst wurde (für die Liste «Schwierige Karten»); fehlt, solange es keinen Fehler gab.
-export function rate(state, known, now) {
+// cap: spätester Termin (Prüfungsziel, goal.js dueCap); kürzt nur, nie vor morgen.
+export function rate(state, known, now, cap = null) {
   const before = Number.isInteger(state?.misses) && state.misses > 0 ? Math.min(99, state.misses) : 0;
   const misses = known ? before : Math.min(99, before + 1);
   const more = misses ? { misses } : {};
   if (!known) return { box: 0, due: now.toISOString(), ...more };
   const box = Math.min(INTERVALS.length, (Number.isInteger(state?.box) ? Math.max(0, state.box) : 0) + 1);
   // In Kalendertagen zur selben Uhrzeit (Prüfung 12): mit festen 24 Stunden verschöbe die Sommerzeitumstellung den Termin um einen Tag.
-  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + INTERVALS[box - 1], now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+  let due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + INTERVALS[box - 1], now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+  if (cap instanceof Date && cap < due && cap.getTime() >= startOfTomorrow(now)) due = cap;
   return { box, due: due.toISOString(), ...more };
 }
 

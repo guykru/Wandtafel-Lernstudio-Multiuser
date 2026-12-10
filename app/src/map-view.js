@@ -27,7 +27,7 @@ import { createMapTips } from "./map-tips.js";
 import { createMapCreate } from "./map-create.js";
 import { routePart, routePaths } from "./route.js";
 import { mapMoreMenu, zoomGroupOf, viewButtons, toolGroup } from "./map-toolbar.js";
-import { planRound, showRound } from "./round.js";
+import { planRound, showRound } from "./round.js"; import { createGoalStrip } from "./goal-view.js";
 
 // Liefert { show, refresh, refreshQueue, active, clear }. Der Zustand der Karte (Zoom, offene Teile) lebt hier.
 export function createMapView(ctx) {
@@ -379,10 +379,10 @@ export function createMapView(ctx) {
     const weekBox = h("div", { id: "week-box" }), momentsBox = h("section", { id: "moments", "aria-label": "Meine Momente" }); let allMoments = false; // Ideen-Paket 2
     // Zeile «Heute»: fällige Karten und Sicherungs-Hinweis nebeneinander statt untereinander
     const invite = profileInvite({ ...ctx, h, settingsLoaded }, { onChange: (saved) => { refreshExtras(); if (saved) msg.textContent = "Gespeichert: Vorwissen und Interessen stehen jetzt in den Einstellungen."; } }); // Fragebogen «Was du schon kannst»
-    const { plansBox, feelBox, draw: drawLearn } = learnBoxes(ctx, { h, refresh: () => refreshExtras() }); const todayBox = h("div", { id: "today", class: "today" }, invite.box, dueBox, plansBox, backupHint); todayBox.hidden = true;
+    const { plansBox, feelBox, draw: drawLearn } = learnBoxes(ctx, { h, refresh: () => refreshExtras() }), goalStrip = createGoalStrip({ ...ctx, h }, () => refreshExtras()), goalBox = goalStrip.box; /* Prüfungsziel (goal-view.js) */ const todayBox = h("div", { id: "today", class: "today" }, goalBox, invite.box, dueBox, plansBox, backupHint); todayBox.hidden = true;
     // Beim Neuzeichnen der Kästen bleibt der Tastaturfokus auf dem gleichen Knopf (erkannt an data-id oder data-act).
     const refreshExtras = () => {
-      const at = doc.activeElement, home = at?.closest?.("#resume, #due, #plans, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
+      const at = doc.activeElement, home = at?.closest?.("#goal-box, #resume, #due, #plans, #paths, #week, #moments, #lesson-list, #backup-hint, #profile-invite");
       // Wiedererkennen über Attribute (nicht über einen zusammengesetzten Selektor: Kennungen können beliebige Zeichen enthalten).
       // Ohne data-id: gleiche data-act an gleicher Stelle unter ihresgleichen – nicht über den Text, der ist auf Englisch schon übersetzt,
       // der neu gezeichnete noch nicht (Nachprüfung 16).
@@ -404,7 +404,7 @@ export function createMapView(ctx) {
       const lessons = allLessons().map((l) => ({ ...l, cards: cardsOf(l) })); // mit eigenen Karten, ohne ausgeblendete
       const due = learnMode() ? dueSummary(lessons, state.progress, now()) : [];
       dueBox.hidden = !learnMode() || lessons.length === 0; markDue(doc.querySelector('.topbar a[href="#karten"]'), learnMode() ? due.reduce((n, d) => n + d.due, 0) : 0); // Zahl am Reiter (Handy)
-      drawLearn(lessons); if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
+      goalStrip.draw(lessons); drawLearn(lessons); if (!dueBox.hidden) renderDue(h, dueBox, due, { reviewLesson, reviewAll: aid("aidMixed") ? reviewAll : null });
       // Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Modus «Lernen»)
       const round = !dueBox.hidden && aid("aidRound") ? planRound({ lessons, progress: state.progress, extras: state.extras, now: now(), signature }) : [];
       if (round.length) dueBox.appendChild(h("p", {}, h("button", { type: "button", "data-act": "round", text: "5-Minuten-Runde", onclick: () => { mapParts = null; view.classList.remove("compact-head"); showRound({ ...ctx, h, view, store, now }, round, { onExit: () => { backToRound = true; showMap(); } }); } })));
