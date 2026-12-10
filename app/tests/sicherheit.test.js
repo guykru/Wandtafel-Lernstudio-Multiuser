@@ -477,3 +477,17 @@ test("Lernideen Paket 1: präparierte Extras (Prototyp-Schlüssel, HTML, falsche
   assert.equal(JSON.stringify(mergeExtras(x, evil)).includes("onerror"), false);
   assert.equal(cleanExtras({ plan: { when: "tonight", where: "home", day: ["2026-12-01"] } }).plan, undefined);
 });
+
+test("Geteilte Lektion: Inhalte bleiben Text, die Datei lädt nichts nach, Profil und Lernstand fehlen", async () => {
+  const { shareHtml } = await import("../src/share.js");
+  const evil = '</script><script>window.x=1</script><svg onload=alert(1)>';
+  const l = { ...sampleLesson(), title: evil, profile: "GEHEIMES-PROFIL" };
+  l.steps[0].lines[0].text = evil + "\u2028";
+  const html = shareHtml({ lesson: l, extras: { notes: [{ question: "q", answer: "NOTIZ" }] } });
+  const d = new JSDOM(html).window.document;
+  assert.equal(d.querySelectorAll("script").length, 2);
+  assert.equal(d.querySelectorAll("svg").length, 0);
+  assert.match(d.querySelector('meta[http-equiv="Content-Security-Policy"]').content, /default-src 'none'/);
+  assert.doesNotMatch(html, /GEHEIMES-PROFIL|NOTIZ/);
+  assert.doesNotMatch(d.getElementById("sx-data").textContent, /<|\u2028/);
+});

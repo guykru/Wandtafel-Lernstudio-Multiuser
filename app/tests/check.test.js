@@ -334,14 +334,14 @@ test("Menü «Mehr»: Stimme und Tempo oben, Kacheln mit Symbol, KI-Aufrufe getr
   const sel = m.querySelector(".menu-selects");
   assert.ok(sel && sel.querySelector("#voice-mode, select") && sel.querySelectorAll("label").length === 2, "Stimme und Tempo nebeneinander");
   const tiles = [...m.querySelectorAll(".menu-tiles > [data-act]")].map((b) => b.getAttribute("data-act"));
-  assert.deepEqual(tiles, ["listen-all", "step-wise", "ink", "flow", "overview", "sheet", "cards"]);
+  assert.deepEqual(tiles, ["listen-all", "step-wise", "ink", "flow", "overview", "sheet", "share", "cards"]);
   const claude = m.querySelector(".menu-claude");
   assert.equal(claude.querySelector(".menu-head").textContent, "Ruft die KI auf");
   assert.ok(claude.contains($('[data-act="check"]')));
   assert.ok(!m.querySelector(".menu-tiles").contains($('[data-act="check"]')));
   const css = (await import("node:fs")).readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.menu-tiles\s*\{[^}]*display:\s*grid/);
-  for (const a of ["listen-all", "step-wise", "ink", "flow", "overview", "sheet", "cards"]) assert.match(css, new RegExp(`\\.menu-tiles > \\[data-act="${a}"\\]::before`), a);
+  for (const a of ["listen-all", "step-wise", "ink", "flow", "overview", "sheet", "share", "cards"]) assert.match(css, new RegExp(`\\.menu-tiles > \\[data-act="${a}"\\]::before`), a);
   const block = css.slice(css.indexOf("/* Menü «Mehr» als Kacheln"));
   assert.doesNotMatch(block.slice(0, block.indexOf("/* Ende Menü")), /transition|animation/);
   assert.ok((await import("../src/i18n-en.js")).EN.has("Ruft die KI auf"));
