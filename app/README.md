@@ -117,6 +117,16 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 
 <img src="docs/bilder/abschnitt-recherchieren.png" alt="Kasten «Diesen Abschnitt gründlich recherchieren» unter der Tafel" width="640">
 
+**Ganze Lektion samt eigenen Abschnitten gründlich recherchieren:** Auch eine Lektion mit eigenen Abschnitten lässt sich mit «Gründlich recherchieren» ganz neu recherchieren. Ein Kasten fragt zuerst nach; dann sichert die App die heutige Fassung, und der Recherche-Task schreibt die Hauptschritte neu, recherchiert jeden eigenen Abschnitt ebenfalls und hängt ihn wieder an den passenden Schritt (sonst ans Ende, nie verloren). Belegte Abschnitte tragen im Inhalt «belegt». Danach: «Frühere Fassung zurückholen» oder «Neue Fassung behalten». Lektionen mit eigenen Bildern bleiben ausgenommen.
+
+<img src="docs/bilder/ganze-lektion-recherchieren.png" alt="Kasten «Neu recherchiert, deine Abschnitte sind dabei» mit «Frühere Fassung zurückholen»" width="640">
+
+**Fragen genauer, ausführlicher und belegt:** Eine Frage in der Lektion steht wörtlich über der Antwort. Darunter sagt ein Satz «So verstanden: …», wie die KI sie aufgefasst hat; passt das nicht, stellt ein Klick auf eine andere Lesart die Frage neu, oder «Frage umformulieren» holt sie zurück ins Feld. Die Antwort kennt den Aufbau der ganzen Lektion und deine früheren Fragen, beantwortet jeden Teil der Frage und darf bis drei Tafel-Schritte lang sein. Sie stammt aus KI-Wissen («nicht belegt»). Angehängt als Abzweigung, lässt sie sich gründlich recherchieren: Der Recherche-Task beantwortet genau die Frage mit Quellen und prüft die schnelle Antwort. Der Kasten zeigt danach das Urteil («Bestätigt», «Korrigiert», «Teilweise bestätigt», «Nicht geklärt») mit einem Satz; eine Korrektur lässt sich in den Abschnitt übernehmen. Unter Einstellungen → Recherche-Task → «Fragen in der Lektion» wählst du: nur schnelle Antwort, Recherche per Knopf (Standard) oder automatisch nach dem Anhängen.
+
+<img src="docs/bilder/frage-verstanden.png" alt="Antwort auf eine Frage mit «So verstanden» und anderen Lesarten" width="640">
+
+<img src="docs/bilder/frage-urteil.png" alt="Kasten mit dem Urteil der Recherche «Korrigiert» und «Korrektur in den Abschnitt übernehmen»" width="640">
+
 ## Entdecken und Lernen
 
 | Modus | Was er tut |

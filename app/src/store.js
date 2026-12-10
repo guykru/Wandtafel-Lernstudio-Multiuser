@@ -1,11 +1,12 @@
 // DB-Zugriff. Alles in geteilten Pfaden; ohne db bleibt die App lesbar leer.
+import { oneLine } from "./ask-context.js";
 import { readAnswers } from "./profile-quiz.js";
 import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { rate, notDueYet } from "./review.js";
 import { audienceToken, kidsMode } from "./pico.js";
 import { LOCK_FIELDS, lockSet } from "./kids-lock.js";
-import { normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource, SECTION_KEY } from "./schema.js";
+import { rewroteSince, normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource, SECTION_KEY } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
@@ -13,10 +14,13 @@ import { canSkipRewrite } from "./renew-policy.js";
 import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
-export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, aidChalk: true, aidPlan: true, aidFeel: true, aidDraw: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", kidsOwn: true, kidsMoved: false, kidsLockSalt: "", kidsLockHash: "", kidsLockFails: 0, kidsLockUntil: "", companyOn: false };
+// Eine Zeile Text für einen Auftrag (Frage, schnelle Antwort): ohne Steuer-, unsichtbare und Richtungszeichen, begrenzt (ask-context.js).
+const queueLine = oneLine;
+
+export const DEFAULT_SETTINGS = { profile: "Citrix-/FSLogix-Admin", profileOn: true, profileAsk: true, profileQuiz: "", voice: "claude", autoPlay: null, autoChosen: false, learnOffer: true, voiceTakeover: true, claudeVoice: "buttery", pauseAtDemo: true, recap: true, voiceCommands: false, inkShow: true, menuTidy: true, listenThrough: true, systemVoice: "", systemVoiceEn: "", naturalVoiceDe: "", naturalVoiceEn: "", theme: "chalk", textSize: "normal", mapHeader: "compact", purpose: "explore", tutor: null, aidTrouble: true, aidMixed: true, aidExplain: true, aidHard: true, aidQuiz: true, aidRebuild: true, aidExplainBoard: true, aidIncident: true, aidRound: true, aidChalk: true, aidPlan: true, aidFeel: true, aidDraw: true, anim: true, animFlow: true, animState: true, animSwap: true, animZoom: true, animCount: true, animFeedback: true, tocShown: false, lessonLength: "auto", newLessons: "quick", askResearch: "button", rate: 1, language: "de", calm: null, interests: "", trustHosts: "", blockHosts: "", mode: "clear", queueTask: "", taskAuto: false, taskAutoLeft: "", uiLanguage: "de", narration: "story", chalkMotion: "soft", narrationHint: true, lastBackup: "", backupSnooze: "", keepLang: [], kidsOn: false, kidsAge: "6-8", kidsLiteral: false, kidsRead: false, kidsShort: false, kidsAllLessons: false, kidsDay: "", kidsOwn: true, kidsMoved: false, kidsLockSalt: "", kidsLockHash: "", kidsLockFails: 0, kidsLockUntil: "", companyOn: false };
 // Erlaubte Werte beim Einlesen einer Sicherung (Sicherheit, Prüfung 5)
 const ALLOWED = { theme: ["auto", "chalk", "slate", "flexunite", "modern", "paper"], textSize: ["normal", "large", "xlarge"], voice: ["claude", "system", "off"], claudeVoice: ["buttery", "airy", "glassy", "rounded"], mapHeader: ["compact", "full"],
-  purpose: ["explore", "learn", "kids", "company"], kidsAge: ["6-8", "9-12", "12-18"], lessonLength: ["auto", "normal", "long", "story"], newLessons: ["quick", "thorough"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
+  purpose: ["explore", "learn", "kids", "company"], kidsAge: ["6-8", "9-12", "12-18"], lessonLength: ["auto", "normal", "long", "story"], newLessons: ["quick", "thorough"], askResearch: ["off", "button", "auto"], language: ["de", "en"], uiLanguage: ["de", "en"], mode: ["clear", "normal"], narration: ["story", "calm", "classic"], chalkMotion: ["soft", "arc"] };
 const QUEUE_ALLOWED = { length: LENGTHS, language: ["de", "en"], mode: ["clear", "normal"] };
 // Aufträge, deren Ergebnis im Warteschlangen-Eintrag liegt und die App an die Lektion legt (Teil-Aktualisierung, Prüfung einer eigenen Unterlage)
 const CHECKS = ["check", "verify"];
@@ -59,6 +63,7 @@ export function profileOf(settings, lesson = null) {
   const likes = line(settings?.interests);
   return [known, likes ? `Besondere Interessen: ${likes}` : ""].filter(Boolean).join(". ");
 }
+const FORMER_GONE = "Die Lektion gibt es nicht mehr.";
 const BAD_SECTION = "Dieser Abschnitt lässt sich nicht recherchieren: Die Lektion oder der Abschnitt fehlt.";
 const OWN_SOURCE = "Abschnitte aus eigenen Unterlagen und Websites gehen nicht an die Recherche.";
 const KIDS_RESEARCH = "Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen».";
@@ -131,11 +136,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     return value;
   };
   const forget = (path) => memo.delete(String(path).split("/")[0]);
+  const wrote = new Set(); let writeSeq = 0, inflight = 0;
   const db = rawDb && {
     doc(path) {
       const d = rawDb.doc(path);
       // Vor und nach dem Schreiben vergessen: wer während des Schreibens liest, soll danach keinen alten Stand behalten.
-      const fresh = (p) => { forget(path); return Promise.resolve(p).finally(() => forget(path)); };
+      // Eigene Schreibvorgänge merken (wrote, writeSeq, inflight): neue Lektionen aus diesem Fenster sind kein «Neu» (live-refresh.js), ein Lesen währenddessen gilt als veraltet.
+      const fresh = (p) => { forget(path); writeSeq++; inflight++; if (path.startsWith("lessons/")) wrote.add(path.slice(8)); return Promise.resolve(p).finally(() => { forget(path); writeSeq++; inflight--; }); };
       return { get: () => d.get(), set: (v) => fresh(d.set(v)), update: (v) => fresh(d.update(v)), delete: () => fresh(d.delete()),
         ...(typeof d.acquire === "function" ? { acquire: (o) => d.acquire(o) } : {}) }; // kurze Sperre, falls die db sie kennt
     },
@@ -169,23 +176,35 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // Wirft schon das Anmelden, gilt das wie ein Fehler des Abgleichs – die App läuft mit dem geladenen Stand weiter.
     // Je Dokument bleibt der Roh-Text: ist er gleich geblieben, bekommt der Aufrufer dasselbe Objekt wie beim letzten Mal (Prüfung 5, L1).
     // Der Abgleich rechnet dann nur für geänderte Lektionen neu. Diese Objekte dürfen nicht verändert werden (in den Tests sind sie eingefroren).
-    let kept = new Map(), waiting = null;
+    let kept = new Map(), waiting = null, seq = 0, lastKey = "", closed = false;
     const deliver = (snap) => {
       const next = new Map();
-      const list = snap.docs.map((d) => { const raw = JSON.stringify(d.data()), hit = kept.get(d.id), v = hit && hit.raw === raw ? hit.v : sealed({ ...JSON.parse(raw), id: d.id }); next.set(d.id, { raw, v }); return v; });
-      kept = next; cb(list);
+      if (closed) return;
+      const keys = [];
+      const list = snap.docs.map((d) => { const raw = JSON.stringify(d.data()), hit = kept.get(d.id), v = hit && hit.raw === raw ? hit.v : sealed({ ...JSON.parse(raw), id: d.id }); next.set(d.id, { raw, v }); keys.push(d.id + raw); return v; });
+      kept = next; lastKey = keys.join("\u0001"); cb(list);
     };
     // Angehalten (pauseWatch, beim Einlesen und Sammel-Löschen): nur der letzte Stand wird gemerkt und danach einmal zugestellt.
-    const w = { flush() { if (!waiting) return; const snap = waiting; waiting = null; deliver(snap); } };
+    // poll: erneut lesen (live-refresh.js). In claude.ai kommen Schreibvorgänge des Recherche-Tasks nicht immer als Snapshot an.
+    // Kam während des Lesens ein Snapshot, ist dessen Stand neuer: das Ergebnis des Lesens wird verworfen.
+    const w = { flush() { if (!waiting) return; const snap = waiting; waiting = null; deliver(snap); },
+      async poll() {
+        const at = seq, wr = writeSeq; if (inflight > 0) return;
+        const snap = await db.collection(name).get();
+        if (closed || seq !== at || writeSeq !== wr || inflight > 0) return; // ein Snapshot oder eigener Schreibvorgang war schneller: der Stand wäre veraltet
+        if (snap.docs.map((d) => d.id + JSON.stringify(d.data())).join("\u0001") === lastKey) return; // nichts geändert: kein Abgleich
+        if (held > 0) waiting = snap; else deliver(snap);
+      } };
     try {
-      const off = db.collection(name).onSnapshot((snap) => { if (held > 0) waiting = snap; else deliver(snap); }, onError);
+      const off = db.collection(name).onSnapshot((snap) => { seq++; if (held > 0) waiting = snap; else deliver(snap); }, onError);
       watchers.add(w);
-      return () => { watchers.delete(w); waiting = null; return typeof off === "function" ? off() : undefined; };
+      return () => { closed = true; watchers.delete(w); waiting = null; return typeof off === "function" ? off() : undefined; };
     } catch (e) { onError(e); return () => {}; }
   }
   const watchers = new Set(); let held = 0;
   const FREEZE = !!globalThis.process?.env?.WANDTAFEL_FREEZE; // nur für Tests: wer ein Objekt aus dem Abgleich verändert, bekommt einen Fehler
   const sealed = (v) => { if (FREEZE && v && typeof v === "object" && !Object.isFrozen(v)) { Object.freeze(v); for (const x of Object.values(v)) sealed(x); } return v; };
+  const pollWatchers = () => Promise.allSettled([...watchers].map((w) => w.poll()));
   const pauseWatch = () => { held++; };
   const resumeWatch = () => { if (held > 0 && --held === 0) for (const w of [...watchers]) { try { w.flush(); } catch { /* der nächste Snapshot bringt den Stand wieder */ } } };
   // In Gruppen gleichzeitig schreiben (Einlesen, Prüfung 5, L3). Eine angefangene Gruppe läuft zu Ende; danach geht der erste Fehler an den Aufrufer.
@@ -391,8 +410,22 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const tidy = async (path) => { try { await db.doc(path).delete(); } catch { /* bleibt liegen, gehört zu keiner Lektion */ } };
       // Aufräumen gleichzeitig (Prüfung 5, L2). Text der Aufträge begrenzt wie in removeQueue.
       await Promise.all([...jobs.flatMap((q) => Array.from({ length: Number.isInteger(q.textParts) && q.textParts > 0 ? Math.min(60, q.textParts) : 0 }, (_, i) => tidy(`queueText/${q.id}_${i}`))),
-        ...edges.filter(touches).map((e) => tidy(`edges/${e.id}`)), tidy(`map/${id}`), tidy(`progress/${id}`), tidy(`extras/${id}`)]);
+        ...edges.filter(touches).map((e) => tidy(`edges/${e.id}`)), tidy(`map/${id}`), tidy(`progress/${id}`), tidy(`extras/${id}`), tidy(`former/${id}`)]);
     },
+    // Frühere Fassung vor «Ganze Lektion gründlich recherchieren» (eigene Abschnitte bleiben): eine je Lektion, so wie gespeichert.
+    async saveFormer(id) {
+      if (!ready) NO_DB();
+      if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw { code: "gone", message: FORMER_GONE };
+      const l = await one(`lessons/${id}`);
+      if (!l) throw { code: "gone", message: FORMER_GONE };
+      await db.doc(`former/${id}`).set(clone({ lessonId: id, savedAt: now().toISOString(), lesson: l }));
+    },
+    async getFormer(id) {
+      if (!ready || typeof id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return null;
+      const f = await one(`former/${id}`);
+      return f && f.lesson && typeof f.lesson === "object" && !Array.isArray(f.lesson) ? f : null;
+    },
+    async dropFormer(id) { if (ready && typeof id === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(id)) await db.doc(`former/${id}`).delete(); },
     deleteContext: () => (ready ? Promise.all([all("edges"), all("queue")]) : Promise.resolve(null)),
     pauseWatch, resumeWatch,
     // fresh: true liest sicher neu (vor Schritten, die auf dem Stand aufbauen und ihn überschreiben)
@@ -438,6 +471,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         // editedAt neu: ein anderes Fenster wertet das Einlesen als Bearbeitung (keine neue Fassung) und setzt den eingelesenen Fortschritt nicht zurück
         await saveLesson({ ...lesson, id, editedAt: `${now().toISOString()}~${newId().slice(0, 8)}` });
         ids.add(id); stepsOf.set(id, lesson.steps.length);
+        await db.doc(`former/${id}`).delete().catch(() => {}); // eine gesicherte frühere Fassung gehört zur ersetzten Lektion, nicht zur eingelesenen
         try { onLesson(++written, fresh.size); } catch { /* nur Anzeige */ } // so viele Lektionen sind schon ersetzt (Meldung nach einem Abbruch, F4)
       });
       const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
@@ -529,7 +563,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         const item = { id: q.id, type: q.type, status: "error", createdAt: Number.isFinite(Date.parse(q.createdAt)) ? new Date(q.createdAt).toISOString() : now().toISOString() };
         for (const k of ["topic", "url", "lessonId", "error"]) if (typeof q[k] === "string" && (k !== "url" || /^https:\/\//.test(q[k]))) item[k] = q[k].slice(0, k === "topic" ? 200 : 2000);
         // Sicherheit (Prüfung 6): Länge, Sprache und Version nur mit erlaubten Werten; das Profil ist das eigene (es fliesst in den Auftrag an Claude)
-        if (sec) { item.fromLesson = q.fromLesson; item.fromSection = q.fromSection; }
+        if (sec) { item.fromLesson = q.fromLesson; item.fromSection = q.fromSection; } // Frage und schnelle Antwort kommen nie aus einer Datei: «Nochmals versuchen» recherchiert dann nur nach Thema (Prüfung 10.12.2026)
         if (QUEUE_ALLOWED.length.includes(q.length)) item.length = q.length;
         if (QUEUE_ALLOWED.language.includes(q.language)) item.language = q.language;
         if (QUEUE_ALLOWED.mode.includes(q.mode)) item.mode = q.mode;
@@ -863,6 +897,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       // Abschnitts-Auftrag («Diesen Abschnitt gründlich recherchieren»): dieselben Sperren zentral, nicht nur im Knopf (Prüfung 9.12.2026).
       // fromSection ist nur eine Kennung, nie der Text einer Frage.
       await sectionGate(item);
+      // Die wörtliche Frage und die schnelle Antwort gehören nur zu einem Abschnitts-Auftrag: eine Zeile, begrenzt; sonst fallen sie weg (Sicherheit).
+      if (item && ("question" in item || "quick" in item)) { const { question: qu, quick: qk, ...rest } = item, sec = typeof item.fromSection === "string", q1 = sec ? queueLine(qu, 300) : ""; item = { ...rest, ...(q1 ? { question: q1, ...(queueLine(qk, 600) ? { quick: queueLine(qk, 600) } : {}) } : {}) }; }
+      // «Ganze Lektion gründlich recherchieren» mit eigenen Abschnitten: nur als Wahrheitswert und nur bei research/refresh einer bestehenden Lektion.
+      if (item && "keepBranches" in item) { const { keepBranches: kb, ...rest } = item; item = kb === true && ["research", "refresh"].includes(item.type) && typeof item.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.lessonId) ? { ...rest, keepBranches: true } : rest; }
       if (RESEARCH_TYPES.includes(item?.type) && !settled) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
       const id = newId();
       let textParts = 0;
@@ -911,10 +949,15 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const target = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : ["url", "pdf"].includes(q.type) ? String(q.id ?? "") : ""; // Website und PDF: die Lektion trägt die id des Auftrags
       if (!["check", "verify"].includes(q.type) && target) {
         const l = /^[A-Za-z0-9_-]{1,80}$/.test(target) ? await one(`lessons/${target}`) : null;
-        if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || st.branch))) throw { code: "own_parts", message: OWN_PARTS };
+        if (Array.isArray(l?.steps) && l.steps.some((st) => st && (st.image || (st.branch && !(q.keepBranches === true && ["research", "refresh"].includes(q.type)))))) throw { code: "own_parts", message: OWN_PARTS }; // keepBranches: eigene Abschnitte bleiben erhalten (whole-research.js)
       }
       if (RESEARCH_TYPES.includes(q.type)) await this.readSettings().catch(() => null); // die Quellenlisten von jetzt, nicht die vom letzten Lesen in diesem Fenster (Prüfung 7)
-      const { error, startedAt, finishedAt, attempts, run, ...rest } = q; // attempts, run: Versuchszähler und Laufkennung des Tasks
+      // «Eigene Abschnitte behalten»: nur gültig wie in enqueue. Vor dem Wiederholen die Lektion neu sichern (sie kann seit dem Scheitern geändert sein),
+      // und ganz neu schreiben lassen: ein inzwischen angehängter Abschnitt ist noch nicht belegt (Prüfung 9.12.2026, H4/S3/T10).
+      const keep = q.keepBranches === true && ["research", "refresh"].includes(q.type) && typeof q.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.lessonId);
+      // Gehört die vorhandene Sicherung schon zu einer Neufassung (Task schrieb, brach aber vor «done» ab), bleibt sie: sonst ginge das Original verloren.
+      if (keep) { const [f, l] = await Promise.all([this.getFormer(q.lessonId), one(`lessons/${q.lessonId}`)]); if (l && !(f && rewroteSince(validateLesson(l).lesson, l.editedAt, f))) await this.saveFormer(q.lessonId); }
+      const { error, startedAt, finishedAt, attempts, run, keepBranches: _k, ...rest0 } = q, rest = keep ? (({ ifChanged: _i, ...r }) => ({ ...r, keepBranches: true }))(rest0) : rest0; // attempts, run: Versuchszähler und Laufkennung des Tasks
       await db.doc(`queue/${id}`).set({ ...withLists(rest), status: "open" }); // mit den Quellenlisten von jetzt
     },
     // Erledigte Einträge bleiben nicht liegen.
@@ -1013,6 +1056,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         return done;
       });
     },
+    pollWatchers, wrote: (id) => wrote.has(id),
     watchLessons: (cb, onError) => watch("lessons", cb, onError),
     watchQueue: (cb, onError) => watch("queue", cb, onError),
     // Übersetzte Lektion (Prüfung 5): die Kanten dieser Lektion merken sich den Begriff, über den «Mehr zu …» die Vertiefung

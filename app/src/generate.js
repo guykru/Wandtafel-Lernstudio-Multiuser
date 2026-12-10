@@ -1,5 +1,6 @@
 // Prompts und Schnellversion über `sample`. Eine kurze Lektion braucht einen Aufruf, eine lange bis zu MAX_CALLS.
 import { audienceOf, audienceRule } from "./pico.js";
+import { askContext, PRECISE, UNDERSTOOD } from "./ask-context.js";
 import { parseLessonText, parsePartial, validateLesson, cleanTips, normalizeTitle, ICON_NAMES, MAX_STEPS, cleanGuide, MAX_GUIDE_STEPS } from "./schema.js";
 
 export const LESSON_FORMAT = `{
@@ -192,15 +193,17 @@ export function buildAnswerPrompt({ lesson, stepIndex, question, profile, langua
   const step = lesson.steps[stepIndex] ?? lesson.steps[0];
   const said = line(step.lines.map((l) => l.text).join(" "));
   return localize(`Jemand lernt gerade mit der Lektion «${line(lesson.title)}» und ist bei Schritt ${stepIndex + 1} («${line(step.title)}»). Dort wurde erklärt: ${said}
-${MATERIAL}
+${MATERIAL}${tutor ? "" : `\n${askContext(lesson, stepIndex).map(line).join("\n")}`}
 ${profileBlock(profile)}${tutor && previous?.question && previous?.answer ? `
 Vorige Frage der Person: ${line(previous.question)}
 Deine vorige Antwort mit Rückfrage: ${line(previous.answer)}` : ""}
 Frage: ${line(question)}
 
 Antworte nur mit JSON in dieser Form, ohne Text davor oder danach:
-{ "answer": "die Antwort", "scene": { "elements": [ ... ] } }
-- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), ${tutor ? "höchstens 4 Sätze insgesamt" : "höchstens 4 Sätze"}, reiner Text ohne Aufzählung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.${tutor ? `
+${tutor ? '{ "answer": "die Antwort", "scene": { "elements": [ ... ] } }' : `{ "understood": "…", "readings": [], "answer": "die Antwort", "scene": { "elements": [ ... ] } }
+${UNDERSTOOD}
+${PRECISE}`}
+- "answer": auf Deutsch in Schweizer Schreibweise (immer "ss"), ${tutor ? "höchstens 4 Sätze insgesamt" : "2 bis 7 Sätze, so ausführlich, wie die Frage es braucht"}, reiner Text ohne Aufzählung. Fachbegriffe bleiben englisch. Wenn du es nicht sicher weisst, sag das.${tutor ? `
 - Du bist Lernbegleiter: Verrate die Lösung nicht vollständig. Gib in ein bis zwei Sätzen einen Denkanstoss, der an das schon Erklärte anknüpft, und stelle am Schluss genau eine konkrete Rückfrage, die sich in einem Satz beantworten lässt (keine Ja/Nein-Frage, keine vage Frage wie "Was denkst du?"). Steht oben eine vorige Rückfrage und beantwortet die Person sie jetzt, sag zuerst klar, ob das stimmt, und ergänze in einem Satz, was fehlt; dann folgt die nächste Rückfrage oder, wenn alles geklärt ist, keine mehr. Das Tafelbild zeigt den Denkanstoss, nicht die Lösung.` : ""}
 - "scene": ein kleines Tafelbild, das die Antwort zeigt, mit höchstens 5 Kästen, Symbolen und Notizen (Pfeile zählen nicht mit). Die Tafel ist ein Raster mit 6 Spalten (col 0 bis 5) und 4 Zeilen (row 0 bis 3); nutze nur die Zeilen 0 und 1. Elemente wie in diesem Beispiel:
   { "type": "box", "id": "a", "col": 0, "row": 0, "colSpan": 1, "rowSpan": 1, "label": "kurz", "sub": "optional", "icon": "server" }

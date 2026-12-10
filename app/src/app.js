@@ -17,7 +17,7 @@ import { createJumpLog } from "./jump-log.js"; import { createFullscreen, closeE
 import { showMixed } from "./mixed-view.js";
 import { SOURCE_LABEL, VOICE_LABEL, MESSAGES, messageOf, formatDate, voiceText } from "./messages.js";
 import { createUndoDelete } from "./undo-delete.js";
-import { createLessonSync } from "./sync.js";
+import { createLessonSync } from "./sync.js"; import { createLiveRefresh, newLessonNote } from "./live-refresh.js";
 import { commandCards } from "./command-cards.js";
 import { createQuickOpen } from "./quick-open.js";
 import { introBox } from "./intro.js"; import { topbarMenu, markDue } from "./topbar.js";
@@ -433,7 +433,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
 
   let watchWarned = false;
   function watchFailed() { if (watchWarned) return; watchWarned = true; bands.appendChild(h("div", { class: "band", role: "status", text: "Die Daten werden gerade nicht aktualisiert. Lade die Seite neu, um den neuesten Stand zu sehen." })); }
-  store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove() }), watchFailed);
+  store.watchLessons(createLessonSync({ state, store, live, win, validateLesson, signature, sideOf, stopCurrent, showLesson: () => showLesson(), showCards: () => showCards(), openLesson, mapView, onList: () => loadBand?.remove(), onNew: newLessonNote(band, () => doc.getElementById("new-lessons-band")) }), watchFailed); createLiveRefresh({ store, doc, win }); // sparsames Nachlesen: neue Lektionen und erledigte Aufträge ohne Neuladen
   store.watchQueue((list) => {
     state.queue = list; usage.recordQueue(list); if (list.some((q) => q.status === "done" && ["url", "pdf", "research", "refresh"].includes(q.type) && !q.tidied)) store.tidyTaskLessons(list).catch(() => {}); // Verbrauchsanzeige; Website/PDF gleich aufräumen (Mittel 2)
     if (list.some((q) => q.status === "done" && (["check", "verify"].includes(q.type) || (q.type === "refresh" && q.result)))) store.applyChecks().catch(() => {});

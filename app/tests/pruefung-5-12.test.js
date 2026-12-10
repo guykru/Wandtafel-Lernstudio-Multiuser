@@ -58,8 +58,9 @@ test("Befund 1: «Nochmals versuchen» auf der Wandtafel meldet den Grund und l�
 });
 test("Befund 1: der Task-Text schützt auch Abzweigungen vor dem Ersetzen", () => {
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  assert.match(text, /Feld "image" oder "branch", hat die Person eigene Bilder eingefügt oder Abzweigungen angehängt/);
-  assert.match(text, /Hat sie dann einen Schritt mit "image" oder "branch", gilt der error wie bei "research"\./);
+  // Seit 9.12.2026 («Ganze Lektion gründlich recherchieren»): geschützt bleiben Abzweigungen ohne "keepBranches"; mit ihm bleiben sie erhalten
+  assert.match(text, /Enthält ein Schritt ein Feld "branch", hat die Person eigene Abschnitte \(Abzweigungen\) angehängt: ohne "keepBranches": true im Eintrag setze status "error"/);
+  assert.match(text, /Hat sie dann einen Schritt mit "image" oder "branch", gilt der error wie bei "research"; mit "keepBranches": true/);
   assert.match(text, /Lektion enthält eigene Abzweigungen und wird nicht ersetzt\./);
   assert.match(text, /\(gelöscht\? eigene Bilder oder Abzweigungen\?/);
   assert.ok(EN.has("Lektion enthält eigene Abzweigungen und wird nicht ersetzt."));
