@@ -110,6 +110,8 @@ export function realDay(v, { future = false } = {}) {
 // «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» und Website-Lektionen zählen nie dazu;
 // sonst braucht es eine eigene Unterlage oder mindestens eine Quelle, die als Beleg zählt (wie validateLesson).
 export const isVerifiedDoc = (l) => l?.sourceType === "document" && /^\d{4}-\d{2}-\d{2}$/.test(l?.verifiedAt ?? ""); // eigene Unterlage, mit der Recherche geprüft: zählt als recherchiert
+// Kennung eines eigenen Abschnitts in Aufträgen und Verbindungen («Diesen Abschnitt gründlich recherchieren»): nie freier Text
+export const SECTION_KEY = /^[A-Za-z0-9_-]{1,40}(\.\d{1,2})?$/;
 export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true && l.sourceType !== "website"
   && Array.isArray(l.steps) && l.steps.length > 0 && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.slice(0, 30).some((x) => isProof(x) && x?.check !== true))); // Quellen einer Prüfung belegen nur Probleme und Praxis, nicht die Schritte (Prüfung 15)
 
@@ -657,4 +659,19 @@ export function validateLesson(raw) {
   // Veraltete Stellen wandern wie die Belege mit; ein weggefallener oder nicht vorhandener Schritt nimmt seine Stelle mit (Prüfung 5.12.2026, Klein)
   const outdated = base.outdated.map((x) => ({ ...x, step: newAt.get(x.step) ?? 0 })).filter((x) => x.step >= 1 && x.step <= steps.length);
   return { lesson: withSupports({ ...base, steps, outdated }, rawSources, newAt), problems };
+}
+// Eigener Abschnitt (Abzweigung) belegt? Nach «Ganze Lektion gründlich recherchieren» stützt eine Quelle, die als Beleg zählt, auch den Abschnitt (i ab 0).
+export const branchProven = (lesson, i) => !!arr(lesson?.steps)[i]?.branch && isResearched(lesson)
+  && arr(lesson.sources).slice(0, 30).some((s) => proves(s, lesson) && s.check !== true && arr(s.supports).includes(i + 1));
+// Kennung je eigenem Abschnitt (wie branchKey): mit ihr lässt sich prüfen, ob nach einer Neufassung jeder Abschnitt noch da ist.
+export const branchKeys = (lesson) => [...new Set(arr(lesson?.steps).map(branchKey).filter(Boolean))];
+// Neufassung durch den Task seit der Sicherung former/{id}? Stand ab dem Vortag der Sicherung (Zeitzone des Tasks), recherchiert oder «nicht belegt»,
+// Schritte anders als gesichert und keine eigene Bearbeitung danach: eigene Bearbeitungen setzen editedAt, der Task schreibt ohne (Prüfung 9.12.2026).
+// lesson: geprüfte Lektion; editedAt: aus dem gespeicherten Dokument (validateLesson lässt es weg).
+export function rewroteSince(lesson, editedAt, former) {
+  if (!isObj(former) || !isObj(former.lesson) || !isObj(lesson) || !(lesson.status === "researched" || lesson.unverified === true)) return false;
+  const saved = Date.parse(former.savedAt), at = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? Date.parse(lesson.asOf) : NaN;
+  if (!Number.isFinite(saved) || !Number.isFinite(at) || at < Math.floor(saved / 86400000) * 86400000 - 86400000) return false;
+  if (typeof editedAt === "string" && editedAt.slice(0, 24) > String(former.savedAt)) return false;
+  return JSON.stringify(validateLesson(former.lesson).lesson.steps) !== JSON.stringify(arr(lesson.steps));
 }

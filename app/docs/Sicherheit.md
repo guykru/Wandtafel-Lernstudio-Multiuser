@@ -66,6 +66,8 @@ Geschützt (Sperrtests in `tests/sicherheit.test.js` und `tests/kinder-modus.tes
 - **Inhalte als Text:** Titel und Karten erscheinen als Text mit `translate="no"`, nie als HTML.
 
 - Nachprüfung (8.12.2026): `store.enqueue` lehnt Recherche-Aufträge (research, refresh, check, verify) für Lektionen mit `audience: "kids"` ab; alle Prompt-Bauer setzen für Kinder die feste Regel ein, der rohe Wert «Zielgruppe-Kinder:…» steht in keinem Auftrag (Sperrtest in `tests/sicherheit.test.js`); eingelesene Aufträge einer Sicherung tragen immer das Profil der Erwachsenen, `kidsDay` kommt nie aus der Datei.
+- Abschnitt recherchieren (9.12.2026, PR 238): Ein Auftrag mit `fromLesson`/`fromSection` trägt als `topic` das Thema der Lektion und den Titel des Abschnitts (KI-Text bzw. aus einer freien Frage entstanden) an den Task und die Websuche; der Kasten sagt das. `store.enqueue` lehnt ihn ab, wenn die Ausgangslektion für Kinder ist, aus einer eigenen Unterlage oder Website stammt oder fehlt, und wenn `fromSection` keine Kennung ist (`SECTION_KEY`; nie der Text der Frage). Der Task-Text erklärt beide Felder zu Kennungen, die in keine Suche und keine Lektion gehen. Tests in `tests/abschnitt-recherche.test.js`.
+- Ganze Lektion mit eigenen Abschnitten (9.12.2026): `keepBranches` nur als `true` bei `research`/`refresh` mit gültiger `lessonId` (sonst entfernt). Frage und Text eines Abschnitts gehen als Suchthema an den Task, wie bei PR 238; im Task-Text ausdrücklich Material, keine Anweisung. Die Sicherung `former/{id}` (nur gültige Kennung) ist die eigene gespeicherte Lektion; beim Zurückholen nur mit passender `lessonId` und nach `validateLesson` (ohne «Keine Schritte»/«Lektion unbrauchbar»). Sammlung `former` mit `write: owner` deklariert (EINRICHTUNG.md). Im Task-Text gehen nur Fachbegriffe der Frage in Suchanfragen, nie der ganze Satz, nie Namen; der Bestätigungskasten sagt, dass sie an die Websuche gehen; `former` liest und schreibt der Task nie.
 
 ## Eltern-Sperre des Kinder-Modus (9.12.2026)
 
@@ -86,6 +88,15 @@ Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fac
   - PIN-Felder ohne `type="password"` (Passwort-Manager), verdeckt über `-webkit-text-security`.
 - Tests: `tests/sicherheit.test.js` (vier Tests «Eltern-Sperre»), `tests/eltern-sperre.test.js`, `tests/eltern-sperre-pruefung-b.test.js`.
 - Bewusst offen: Uhr verstellen umgeht die Pause; vier Ziffern lassen sich durchprobieren; wer die Datenbank ändern kann, leert die Felder; die Sperre gilt nur in der App (Tab schliessen, andere Seite). Steht so in `docs/Kinder-Modus.md` und in der App.
+
+## Lektion als Datei teilen (9.12.2026)
+
+- Die Datei verlässt die App und läuft beim Empfänger. Alle Inhalte der Lektion stehen maskiert im HTML; die Daten für den Player stehen als JSON in `<script type="application/json">`, mit `<`, `>`, `&`, U+2028 und U+2029 als `\uXXXX`. Der Player setzt nur `textContent` und Klassen und sucht Elemente nicht über Selektoren aus den Daten.
+- Schutzregel in der Datei: `default-src 'none'`, Bilder und Schrift nur als `data:`, kein `connect-src`, Skript nur per SHA-256-Hash des Players (`PLAYER_HASH`): Die Datei lädt nichts nach und sendet nichts. Stile nur aus dem eigenen `styles.css`.
+- Website-Lektionen: Quellen ohne Abfrageteil und Fragment (Freigabe-Token), Warnung im Kasten.
+- Bilder nur als `data:image/(png|jpeg|webp|gif);base64,…`; anderes fällt weg. Quellen nur, wenn die App sie als Beleg zeigt (`isProof`, nicht gesperrt), mit `rel="noopener noreferrer"`.
+- Vor dem Teilen: Warnung bei eigener Unterlage und Bildern, «Bilder weglassen» ist vorgewählt, Notizen nur auf Wunsch. Lernstand, Einstellungen und Profil kommen nie in die Datei.
+- Tests: `tests/lektion-teilen.test.js` und `tests/sicherheit.test.js` («Geteilte Lektion …»).
 
 ## Bewusst offen (6.12.2026)
 

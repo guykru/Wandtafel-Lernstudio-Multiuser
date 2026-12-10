@@ -10,7 +10,7 @@ const MAX = 8;
 export const ACTIONS = [
   ["Wiedergabe oder Pause", '[data-act="play"]'], ["Vollbild der Lektion", '[data-act="focus"]'], ["Ganzer Bildschirm (Browser)", '[data-act="fullscreen"]'],
   ["Vergleichen mit …", '[data-act="compare"]'], ["Gesamtbild zeigen", '[data-act="overview"]'], ["Ablauf abspielen", '[data-act="flow"]'],
-  ["Spickzettel", '[data-act="sheet"]'], ["Am Stück anhören", '[data-act="listen-all"]'], ["Neu erzeugen", '[data-act="regenerate"]'],
+  ["Spickzettel", '[data-act="sheet"]'], ["Teilen", '[data-act="share"]'], ["Am Stück anhören", '[data-act="listen-all"]'], ["Neu erzeugen", '[data-act="regenerate"]'],
   ["Modus Lernen", '[data-purpose="learn"]'], ["Modus Entdecken", '[data-purpose="explore"]'], ["So funktioniert die App", '[data-act="intro"]'], ["Fragebogen ausfüllen", '[data-act="profile-quiz"], [data-act="profile-invite-start"]'],
   ["Wandtafel", "#karte"], ["Karteikarten", "#karten"], ["Einstellungen", "#profil"],
 ];

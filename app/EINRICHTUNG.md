@@ -35,6 +35,7 @@ Die App braucht diese Deklaration (Claude setzt sie mit `declare_capabilities`):
     { "path": "queueText", "read": "view", "write": "owner" },
     { "path": "progress", "read": "view", "write": "owner" },
     { "path": "extras", "read": "view", "write": "owner" },
+    { "path": "former", "read": "view", "write": "owner" },
     { "path": "settings", "read": "view", "write": "owner" }
   ] },
   "user": {},

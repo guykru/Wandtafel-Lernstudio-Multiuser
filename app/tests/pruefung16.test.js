@@ -73,11 +73,14 @@ test("P16-A1: «Neu erzeugen» und «Gründlich recherchieren» behalten die Spr
 });
 
 test("P16-A2: eigene Abzweigungen gehen nicht durch «Gründlich recherchieren» verloren", async () => {
-  // a) Lektion mit eigener Abzweigung: wie bei eigenen Bildern kein «Gründlich recherchieren» (der Task ersetzt die ganze Lektion)
+  // a) Lektion mit eigener Abzweigung: «Gründlich recherchieren» ersetzt sie nicht ungefragt
   const withBranch = validateLesson({ ...rawLesson(), steps: [...rawLesson().steps.slice(0, 1), { title: "Antwort", builds: true, branch: { question: "Warum?", id: "k1" }, scene: { elements: [{ type: "box", id: "n1", col: 2, row: 2, label: "N" }] }, lines: [{ text: "Darum.", reveal: ["n1"] }] }, rawLesson().steps[1]] }).lesson;
+  // Seit 9.12.2026 (Entscheid Guy): der Knopf ist da, fragt aber zuerst nach und sichert die Lektion (ganze-lektion-recherche.test.js); ohne Bestätigen kein Auftrag
   const a = await boot({ lessons: { l1: { ...withBranch, id: "l1" } } });
   await a.open();
-  assert.equal(a.$('[data-act="research"]').hidden, true);
+  assert.equal(a.$('[data-act="research"]').hidden, false);
+  a.$('[data-act="research"]').click(); await waitFor(() => a.$("#whole-confirm"));
+  assert.equal([...a.db.data.keys()].some((k) => k.startsWith("queue/")), false, "kein Auftrag ohne Bestätigen");
   // b) wartet eine Recherche, lässt sich keine Abzweigung anhängen (wie «Bild hinzufügen»)
   const db = fakeDb(); db.data.set("queue/q1", { id: "q1", type: "research", lessonId: "l1", topic: "AVD", status: "open", createdAt: NOW.toISOString() });
   const b = await boot({ db, lessons: { l1: rawLesson() }, sample: fakeSample([answer], { board: true }) });

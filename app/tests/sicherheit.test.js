@@ -481,3 +481,29 @@ test("Prüfungsziel: Ziel aus Datenbank und Sicherung bereinigt; Quelle nur öff
   assert.equal(Object.getPrototypeOf(readMapAnswer('{"map":{}}', [{ id: "t1" }], [{ id: "a" }])), null); // keine geerbten Schlüssel
   { const { blockedSource } = await import("../src/schema.js"); const bad = ["https://de.wikipedia.org/wiki/X", "https://www.reddit.com/r/x"].filter((u) => blockedSource(u)); for (const u of bad) assert.equal(cleanGoal({ title: "A", date: "2027-01-01", source: { title: "S", url: u } }).source?.url, undefined, u); assert.ok(bad.length >= 1); }
 });
+
+// «Ganze Lektion gründlich recherchieren» (9.12.2026): «Eigene Abschnitte behalten» lässt sich weder aus einer Sicherungsdatei noch mit einem
+// beliebigen Wert einschleusen; die Sicherung former/{id} nur mit gültiger Kennung.
+test("Sicherheit: keepBranches kommt nicht aus einer Sicherungsdatei, former nur mit gültiger Kennung", async () => {
+  const db = fakeDb(); db.data.set("settings/main", {});
+  const s = createStore(db, { now: () => new Date("2026-12-09T09:00:00Z") });
+  const l = { ...sampleLesson(), id: "l1" };
+  await s.importAll({ app: "wandtafel-lernstudio", version: 2, lessons: [l], queue: [{ id: "q1", type: "research", lessonId: "l1", topic: "x", keepBranches: true, status: "open", createdAt: "2026-12-09T08:00:00.000Z" }] });
+  const q = db.data.get("queue/q1");
+  assert.ok(q, "Auftrag eingelesen"); assert.equal(q.keepBranches, undefined); assert.equal(q.status, "error");
+  for (const bad of ["../x", "a/b", "", "x".repeat(81)]) { await assert.rejects(s.saveFormer(bad), (e) => e.code === "gone"); assert.equal(await s.getFormer(bad), null); }
+});
+
+test("Geteilte Lektion: Inhalte bleiben Text, die Datei lädt nichts nach, Profil und Lernstand fehlen", async () => {
+  const { shareHtml } = await import("../src/share.js");
+  const evil = '</script><script>window.x=1</script><svg onload=alert(1)>';
+  const l = { ...sampleLesson(), title: evil, profile: "GEHEIMES-PROFIL" };
+  l.steps[0].lines[0].text = evil + "\u2028";
+  const html = shareHtml({ lesson: l, extras: { notes: [{ question: "q", answer: "NOTIZ" }] } });
+  const d = new JSDOM(html).window.document;
+  assert.equal(d.querySelectorAll("script").length, 2);
+  assert.equal(d.querySelectorAll("svg").length, 0);
+  assert.match(d.querySelector('meta[http-equiv="Content-Security-Policy"]').content, /default-src 'none'/);
+  assert.doesNotMatch(html, /GEHEIMES-PROFIL|NOTIZ/);
+  assert.doesNotMatch(d.getElementById("sx-data").textContent, /<|\u2028/);
+});
