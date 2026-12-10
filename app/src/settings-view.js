@@ -44,9 +44,15 @@ export async function showSettings(ctx) {
     ["aidQuiz", "Multiple Choice: Auswahlfragen der KI zur Lektion (ein Aufruf pro Lektion)"],
     ["aidRebuild", "Tafel aus dem Kopf aufbauen: Kästen in die richtige Reihenfolge setzen (im Reiter «Üben»)"], ["aidExplainBoard", "Tafel erklären: Du erklärst die Beziehungen, die Tafel zeigt, was fehlt (im Reiter «Üben»)"],
     ["aidIncident", "Störfall üben: eine Lage aus «In der Praxis», Schritt für Schritt prüfen (ein Aufruf pro Lektion)"], ["aidRound", "Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Zeile «Heute»)"],
+<<<<<<< HEAD
     ["aidChalk", "Verblassende Kreide: Lektionen auf der Wandtafel werden blasser, je länger die Wiederholung her ist"], ["aidDraw", "Aus dem Gedächtnis zeichnen: freies Bild, danach das Original darüber (im Reiter «Üben»)"],
     ["aidPlan", "Wenn–dann-Plan: am Ende einer Lektion festlegen, wann und wo du wiederholst (Zeile «Heute»)"], ["aidFeel", "Gefühl gegen Wirklichkeit: vor dem Selbsttest deine Sicherheit, danach der Vergleich"],
     ["aidFade", "Tafel wird leerer: bei jeder Wiederholung fehlt mehr, die Stufe steigt nur, wenn du es sicher konntest (im Reiter «Üben»)"], ["aidConfuse", "Verwechsler-Training: Paare, die du im Multiple Choice vertauscht hast, nebeneinander (im Reiter «Üben»)"]];
+=======
+    ["aidFade", "Tafel wird leerer: bei jeder Wiederholung fehlt mehr, die Stufe steigt nur, wenn du es sicher konntest (im Reiter «Üben»)"], ["aidConfuse", "Verwechsler-Training: Paare, die du im Multiple Choice vertauscht hast, nebeneinander (im Reiter «Üben»)"],
+    ["aidChalk", "Verblassende Kreide: Lektionen auf der Wandtafel werden blasser, je länger die Wiederholung her ist"], ["aidDraw", "Aus dem Gedächtnis zeichnen: freies Bild, danach das Original darüber (im Reiter «Üben»)"],
+    ["aidPlan", "Wenn–dann-Plan: am Ende einer Lektion festlegen, wann und wo du wiederholst (Zeile «Heute»)"], ["aidFeel", "Gefühl gegen Wirklichkeit: vor dem Selbsttest deine Sicherheit, danach der Vergleich"]];
+>>>>>>> 9db716ca9efa959fac776d61cbe64a8e977574b0
   // Lernideen Paket 2: drei Schalter ausserhalb der Lernhilfen (Vorhersage und Merkbild sind aus, bis du sie einschaltest)
   const predictBox = h("input", { id: "set-predict", type: "checkbox" }); predictBox.checked = s.predictOn === true;
   const mnemonicBox = h("input", { id: "set-mnemonic", type: "checkbox" }); mnemonicBox.checked = s.mnemonicOn === true;
