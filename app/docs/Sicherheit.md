@@ -66,6 +66,7 @@ Geschützt (Sperrtests in `tests/sicherheit.test.js` und `tests/kinder-modus.tes
 - **Inhalte als Text:** Titel und Karten erscheinen als Text mit `translate="no"`, nie als HTML.
 
 - Nachprüfung (8.12.2026): `store.enqueue` lehnt Recherche-Aufträge (research, refresh, check, verify) für Lektionen mit `audience: "kids"` ab; alle Prompt-Bauer setzen für Kinder die feste Regel ein, der rohe Wert «Zielgruppe-Kinder:…» steht in keinem Auftrag (Sperrtest in `tests/sicherheit.test.js`); eingelesene Aufträge einer Sicherung tragen immer das Profil der Erwachsenen, `kidsDay` kommt nie aus der Datei.
+- Abschnitt recherchieren (9.12.2026, PR 238): Ein Auftrag mit `fromLesson`/`fromSection` trägt als `topic` das Thema der Lektion und den Titel des Abschnitts (KI-Text bzw. aus einer freien Frage entstanden) an den Task und die Websuche; der Kasten sagt das. `store.enqueue` lehnt ihn ab, wenn die Ausgangslektion für Kinder ist, aus einer eigenen Unterlage oder Website stammt oder fehlt, und wenn `fromSection` keine Kennung ist (`SECTION_KEY`; nie der Text der Frage). Der Task-Text erklärt beide Felder zu Kennungen, die in keine Suche und keine Lektion gehen. Tests in `tests/abschnitt-recherche.test.js`.
 
 ## Eltern-Sperre des Kinder-Modus (9.12.2026)
 

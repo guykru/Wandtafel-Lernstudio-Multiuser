@@ -20,10 +20,11 @@ export const sinceText = (ms) => (ms < 60000 ? "seit weniger als 1 Min." : `seit
 // Grund eines gescheiterten Auftrags; der Hinweis aufs Nutzungslimit auch bei englischen Lektionen (der Task schreibt dort «Aborted several times.», Prüfung 15).
 export const failText = (bad) => `${isCheck(bad) ? "Prüfung" : "Recherche"} fehlgeschlagen: ${String(bad.error || "Unbekannter Fehler.")}${["Mehrfach abgebrochen.", "Aborted several times."].includes(bad.error) ? " Möglicherweise war das Nutzungslimit erreicht." : ""}`;
 
-export function researchProgress({ h, now, job, since, alive, tick = 10000, refresh = null }) {
+// id und result: der Kasten «Abschnitt recherchieren» baut einen zweiten Balken mit eigener Kennung und eigenem Schlusssatz (Prüfung 9.12.2026).
+export function researchProgress({ h, now, job, since, alive, tick = 10000, refresh = null, id = "research-progress", result = null }) {
   const bar = h("progress", { max: "100", value: "0", "aria-label": "Geschätzter Fortschritt" });
   const text = h("span", { class: "text" });
-  const el = h("div", { id: "research-progress", class: "research-progress", hidden: true }, bar, text);
+  const el = h("div", { id, class: "research-progress", hidden: true }, bar, text);
   let timer = null;
   function update() {
     if (timer) { clearTimeout(timer); timer = null; }
@@ -32,7 +33,7 @@ export function researchProgress({ h, now, job, since, alive, tick = 10000, refr
     const ms = Math.max(0, now().getTime() - t0);
     bar.setAttribute("value", String(Math.round(estimate(ms) * 100)));
     const check = isCheck(q);
-    const line = `${check ? "Wird jetzt geprüft" : "Wird jetzt recherchiert"} – dauert einige Minuten (${sinceText(ms)}). ${check ? "Das Ergebnis" : "Die neue Fassung"} erscheint von selbst.`;
+    const line = `${check ? "Wird jetzt geprüft" : "Wird jetzt recherchiert"} – dauert einige Minuten (${sinceText(ms)}). ${result ?? (check ? "Das Ergebnis" : "Die neue Fassung")} erscheint von selbst.${result ? " Du kannst weiterlernen." : ""}`;
     if (text.textContent !== line) text.textContent = line;
     el.hidden = false;
     // Endet von selbst, wenn die Lektion verlassen oder neu aufgebaut wurde (das Element hängt dann nicht mehr im Dokument).

@@ -110,6 +110,8 @@ export function realDay(v, { future = false } = {}) {
 // «Recherchiert» für Karte, Legende und Liste (rohe Dokumente): «nicht belegt» und Website-Lektionen zählen nie dazu;
 // sonst braucht es eine eigene Unterlage oder mindestens eine Quelle, die als Beleg zählt (wie validateLesson).
 export const isVerifiedDoc = (l) => l?.sourceType === "document" && /^\d{4}-\d{2}-\d{2}$/.test(l?.verifiedAt ?? ""); // eigene Unterlage, mit der Recherche geprüft: zählt als recherchiert
+// Kennung eines eigenen Abschnitts in Aufträgen und Verbindungen («Diesen Abschnitt gründlich recherchieren»): nie freier Text
+export const SECTION_KEY = /^[A-Za-z0-9_-]{1,40}(\.\d{1,2})?$/;
 export const isResearched = (l) => l?.status === "researched" && l?.unverified !== true && l.sourceType !== "website"
   && Array.isArray(l.steps) && l.steps.length > 0 && (l.sourceType === "document" || (Array.isArray(l.sources) && l.sources.slice(0, 30).some((x) => isProof(x) && x?.check !== true))); // Quellen einer Prüfung belegen nur Probleme und Praxis, nicht die Schritte (Prüfung 15)
 
