@@ -71,7 +71,7 @@ test("Der Kasten erscheint nur bei der Abzweigung (unter der Tafel) und legt ein
   assert.equal(box.getAttribute("role"), "group"); assert.equal($(`#${box.getAttribute("aria-labelledby")}`).textContent, "Eigener Abschnitt: Provision auch vom Kunden");
   assert.equal($(".sec-info").getAttribute("role"), "status");
   assert.equal($('[data-act="section-research"]').textContent, "Diesen Abschnitt gründlich recherchieren");
-  assert.match(box.textContent, /hast du selbst angehängt.*gehen dabei an die Websuche.*Dein Abschnitt bleibt unverändert/);
+  assert.match(box.textContent, /aus KI-Wissen.*Fachbegriffe deiner Frage.*gehen dabei an die Websuche.*Dein Abschnitt bleibt unverändert/);
   $('[data-act="section-research"]').focus(); $('[data-act="section-research"]').click();
   await waitFor(() => jobs(db).length === 1 && $('[data-act="section-research"]').textContent === "Jetzt starten");
   const item = jobs(db)[0];

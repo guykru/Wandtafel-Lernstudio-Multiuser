@@ -1,13 +1,14 @@
 // Fragen zur Lektion: Eingabefeld, Antwort (auf Wunsch mit kleiner Skizze), Lernbegleiter und Mikrofon.
 import { askQuestion, speakHushable } from "./ask.js";
 import { renderScene, revealAll } from "./scene.js";
-import { boardAnswer } from "./board-answer.js";
+import { boardAnswerFull } from "./board-answer.js";
+import { understoodBox } from "./ask-context.js";
 import { branchAt } from "./branch-view.js";
 import { claudeBusy, WORKING } from "./claude-busy.js";
 
 // onAnswer(): eine Antwort ist da (die Ansicht zeigt dann den Bereich mit den Fragen). say: Meldezeile der Lektion. notes: «Meine Notizen» (für den Knopf unter der Antwort). pause(): hält die Wiedergabe an. stepIndex(): der Schritt, der gerade offen ist.
 // canBranch(): darf die Antwort als Schritte an die Tafel (Idee 1)? showBranch({ at, steps, question }): zeigt sie dort als Entwurf.
-export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, noteStep = stepIndex, onAnswer = () => {}, canBranch = () => false, showBranch = () => {} }) {
+export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex, noteStep = stepIndex, onAnswer = () => {}, canBranch = () => false, showBranch = () => {}, roomFor = () => 3 }) {
   const { SVG_NS, clearMode, dictation, doc, h, keepSetting, languageOf, messageOf, onLesson, profile, sample, setDictTarget, speechRate, tutorOn, voice } = ctx;
   // Fragen
   const askInput = h("input", { id: "ask-input", type: "text", placeholder: "Frag mich etwas Schlaues", "aria-label": "Frage zur Lektion" });
@@ -30,10 +31,10 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
         const { at, base } = branchAt(lesson, stepIndex());
         say("Die Antwort wird an die Tafel gezeichnet …");
         try {
-          const steps = await boardAnswer(sample, { lesson, stepIndex: base, question, profile: profile(lesson), language: languageOf(lesson), clear: clearMode() });
+          const { steps, understood, readings } = await boardAnswerFull(sample, { lesson, stepIndex: base, question, profile: profile(lesson), language: languageOf(lesson), clear: clearMode(), max: roomFor() });
           if (!onLesson(cur) || !noteBox.isConnected) return;
           if (askInput.value === question) askInput.value = "";
-          showBranch({ at, base, steps, question: question.trim() });
+          showBranch({ at, base, steps, question: question.trim(), understood, readings });
           return;
         } catch (e) { if (["rate_limited", "not_granted"].includes(e?.code)) throw e; } // sonst wie bisher als Text mit Skizze
       }
@@ -48,9 +49,14 @@ export function askPart(ctx, cur, lesson, { say, notes, branch, pause, stepIndex
         const used = Math.max(...answer.scene.elements.filter((e) => e.type !== "arrow").map((e) => e.row + (e.rowSpan ?? 1)));
         drawing.setAttribute("viewBox", `0 0 960 ${Math.min(520, used * 130)}`);
       }
-      noteBox.replaceChildren(h("div", { class: "note" }, h("p", { class: "hand", translate: "no", text: question.trim() }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
+      const hadFocus = noteBox.contains(doc.activeElement), asked = h("p", { class: "hand", translate: "no", tabindex: "-1", text: question.trim() });
+      noteBox.replaceChildren(h("div", { class: "note" }, asked,
+        // «So verstanden» und andere Lesarten: ein Klick stellt die Lesart als neue Frage; «Frage umformulieren» holt die Frage zurück ins Feld
+        understoodBox(h, { understood: answer.understood, readings: answer.readings, onReading: (r) => { cur.hushAnswer?.(); sendQuestion(r); },
+          onRephrase: () => { cur.hushAnswer?.(); askInput.value = question.trim(); if (mine) dictation.fresh?.(askInput.value); askInput.focus({ preventScroll: true }); askInput.scrollIntoView?.({ block: "nearest" }); /* am Handy stand das Feld sonst ausserhalb des Bilds */ } }), drawing, h("p", { class: "answer", translate: "no", text: answer.text }),
         h("div", { class: "controls" }, h("button", { type: "button", "data-act": "deepen", text: "Als Unterlektion vertiefen", onclick: () => branch(question.trim()) }),
           notes.keepButton(question.trim(), answer.text, noteStep()))));
+      if (hadFocus) asked.focus({ preventScroll: true }); // eine Lesart wurde angeklickt: der Fokus bleibt bei der neuen Antwort (nicht auf body)
       onAnswer(); // die Antwort steht im Reiter «Fragen und Notizen»
       cur.answering = true; // bis zum nächsten Schritt baut sich die Ansicht nicht neu auf (die Antwort ginge sonst verloren)
       if (askInput.value === question) { askInput.value = ""; if (mine) dictation.fresh?.(); } // nur die gestellte Frage wegräumen, nicht inzwischen Getipptes; ein weiteres Diktat beginnt von vorn

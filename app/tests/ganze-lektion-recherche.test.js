@@ -192,7 +192,7 @@ test("Ganze Lektion: belegt nur, wenn eine zählende Quelle den Abschnitt stütz
 test("Ganze Lektion: Task-Text kennt «Eigene Abschnitte behalten» und schützt ohne keepBranches wie bisher", () => {
   const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
   assert.match(md, /- Eigene Abschnitte behalten \(nur "research" oder "refresh" mit "keepBranches": true und lessonId; bei der Änderungsprüfung auch nach «geändert»\)/);
-  assert.match(md, /übernimm sein Feld "branch" wörtlich \("question" und "id" unverändert/);
+  assert.match(md, /übernimm sein Feld "branch" wörtlich \("question", "id" und, wenn vorhanden, "kind" und "fixed" unverändert/);
   assert.match(md, /Kein Abschnitt fällt weg, und es entsteht kein neuer\./);
   assert.match(md, /schreibe weniger Hauptschritte, auch unter die Mindestzahl von "length" \(mindestens einen\), nie weniger Abschnitte/);
   assert.match(md, /ans Ende der Lektion/);

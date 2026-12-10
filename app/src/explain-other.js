@@ -40,12 +40,12 @@ export function buildOtherPrompt({ lesson, stepIndex, kind, profile = "", langua
 }
 
 // Ein Schritt als Abzweigung des Schritts base (oder [] ohne Brauchbares).
-export function parseOther(text, lesson, base, question) {
+export function parseOther(text, lesson, base, question, kind = "other") {
   const parsed = parseLessonText(String(text ?? ""));
   const raw = (Array.isArray(parsed?.steps) ? parsed.steps : []).find((s) => s && typeof s === "object" && Array.isArray(s.lines) && s.lines.some((l) => String(l?.text ?? "").trim()));
   if (!raw) return [];
   const before = lesson.steps.slice(0, base + 1), tag = Math.random().toString(36).slice(2, 10);
-  const v = validateLesson({ ...lesson, steps: [...before, { ...raw, builds: false, myth: false, branch: { question, id: tag } }] }).lesson;
+  const v = validateLesson({ ...lesson, steps: [...before, { ...raw, builds: false, myth: false, branch: { question, id: tag, kind } }] }).lesson;
   return v.steps.slice(before.length, before.length + 1);
 }
 

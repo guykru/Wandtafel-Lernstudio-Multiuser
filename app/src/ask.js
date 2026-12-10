@@ -1,6 +1,7 @@
 // Fragen während der Lektion: per Mikrofon (dictation) oder Tastatur.
 import { buildAnswerPrompt } from "./generate.js";
 import { parseLessonText, validateLesson } from "./schema.js";
+import { readUnderstanding } from "./ask-context.js";
 
 export async function askQuestion({ sample, question, lesson, stepIndex, profile, language, clear, tutor, previous }) {
   const q = String(question ?? "").trim();
@@ -16,7 +17,9 @@ export async function askQuestion({ sample, question, lesson, stepIndex, profile
       return { text: raw, scene: null }; // reine Textantwort, auch wenn darin ein JSON-Beispiel steht
     }
     const scene = validateLesson({ steps: [{ title: "Antwort", scene: parsed.scene, lines: [{ text }] }] }).lesson.steps[0].scene;
-    return { text, scene: scene.elements.some((e) => e.type !== "arrow") ? scene : null };
+    // «So verstanden» und andere Lesarten (nicht beim Lernbegleiter, der selbst zurückfragt); die Felder fehlen, wenn nichts kam
+    const u = tutor ? { understood: "", readings: [] } : readUnderstanding(parsed, q);
+    return { text, scene: scene.elements.some((e) => e.type !== "arrow") ? scene : null, ...(u.understood ? { understood: u.understood } : {}), ...(u.readings.length ? { readings: u.readings } : {}) };
   } catch (e) {
     throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" };
   }
