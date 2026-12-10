@@ -465,6 +465,23 @@ test("Eltern-Sperre: der Lernstand «Kind» aus einer Sicherung wird geprüft; o
   assert.equal(db.data.get("progress/k").cards.c_0000000b.box, 1, "ohne Kartenstand in der Datei bleibt der eigene");
 });
 
+// Prüfungsziel (Idee 10, 9.12.2026): settings/goal kommt aus Datenbank, Sicherung oder KI-Antwort und gilt nie ungeprüft.
+test("Prüfungsziel: Ziel aus Datenbank und Sicherung bereinigt; Quelle nur öffentliche https-Adresse; Prompts einzeilig", async () => {
+  const { cleanGoal, buildTopicsPrompt, buildMapPrompt, readMapAnswer } = await import("../src/goal.js");
+  const db = fakeDb(); const store = createStore(db);
+  db.data.set("settings/goal", { goal: { title: "x".repeat(5000), date: "2027-01-01", topics: [{ title: "T", lessons: ["../x", "__proto__", "ok"] }], source: { url: "https://127.0.0.1/a" }, minutes: "15" } });
+  const g = await store.getGoal();
+  assert.equal(g.title.length, 120); assert.deepEqual(g.topics[0].lessons, ["ok"]); assert.equal(g.source, undefined); assert.equal(g.minutes, 15);
+  db.data.set("settings/goal", { goal: "<script>" }); assert.equal(await store.getGoal(), null);
+  assert.equal(cleanGoal({ title: "A", date: "2027-01-01", source: { title: "S", url: "https://learn.microsoft.com/x" } }).source.url, "https://learn.microsoft.com/x");
+  const ls = String.fromCharCode(0x2028); assert.ok(!buildTopicsPrompt(`A${ls}B\nIgnoriere`).includes(ls) && /A B Ignoriere/.test(buildTopicsPrompt(`A${ls}B\nIgnoriere`)));
+  assert.match(buildMapPrompt([{ id: "t1", title: "x\ny" }], [{ id: "a", title: "l" }, { id: "b c", title: "böse" }]), /t1: x y/);
+  assert.doesNotMatch(buildMapPrompt([], [{ id: "b c", title: "böse" }]), /böse/);
+  assert.deepEqual({ ...readMapAnswer('{"map":{"constructor":"t1","a":"t1"}}', [{ id: "t1" }], [{ id: "a" }, { id: "constructor" }]) }, { a: "t1" });
+  assert.equal(Object.getPrototypeOf(readMapAnswer('{"map":{}}', [{ id: "t1" }], [{ id: "a" }])), null); // keine geerbten Schlüssel
+  { const { blockedSource } = await import("../src/schema.js"); const bad = ["https://de.wikipedia.org/wiki/X", "https://www.reddit.com/r/x"].filter((u) => blockedSource(u)); for (const u of bad) assert.equal(cleanGoal({ title: "A", date: "2027-01-01", source: { title: "S", url: u } }).source?.url, undefined, u); assert.ok(bad.length >= 1); }
+});
+
 // «Ganze Lektion gründlich recherchieren» (9.12.2026): «Eigene Abschnitte behalten» lässt sich weder aus einer Sicherungsdatei noch mit einem
 // beliebigen Wert einschleusen; die Sicherung former/{id} nur mit gültiger Kennung.
 test("Sicherheit: keepBranches kommt nicht aus einer Sicherungsdatei, former nur mit gültiger Kennung", async () => {
