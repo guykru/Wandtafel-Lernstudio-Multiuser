@@ -2263,3 +2263,15 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
   .goal-map-row { flex-direction: column; align-items: stretch; gap: 4px; }
   .goal-map-row select { max-width: 100%; }
 }
+/* Fragen in der Lektion: «So verstanden», andere Lesarten, Urteil der Recherche (9.12.2026) */
+.understood { margin: 4px 0 8px; }
+.understood .understood-line { margin: 0 0 6px; overflow-wrap: anywhere; }
+.note .hand, #draft-bar .hand { overflow-wrap: anywhere; }
+:root[data-text="large"] .understood .understood-line { font-size: 1.15rem; } :root[data-text="xlarge"] .understood .understood-line { font-size: 1.3rem; }
+.understood .understood-other { align-items: center; flex-wrap: wrap; gap: 6px; }
+.understood .understood-other button { white-space: normal; text-align: left; overflow-wrap: anywhere; max-width: 100%; }
+.section-research .sec-question { margin: 0 0 6px; overflow-wrap: anywhere; }
+.section-research .sec-question[hidden], .section-research .sec-verdict[hidden] { display: none; }
+.section-research .sec-verdict { margin: 0 0 8px; overflow-wrap: anywhere; }
+.section-research .sec-tag { display: inline-block; border: 1px solid var(--accent); border-radius: 999px; padding: 0 9px; font-size: .85em; font-weight: 600; }
+.section-research .sec-verdict[data-verdict="confirmed"] .sec-tag { background: color-mix(in srgb, var(--accent) 22%, transparent); }

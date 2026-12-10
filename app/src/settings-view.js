@@ -91,6 +91,9 @@ export async function showSettings(ctx) {
   // Schnell oder gründlich (Guy, 6.12.2026): wie eine Lektion zu einem Thema aus dem Feld «Neue Lektion» entsteht
   const newSel = h("select", { id: "set-new-mode" }, h("option", { value: "quick", text: "Schnell: sofort als Schnellversion" }), h("option", { value: "thorough", text: "Gründlich: gleich recherchieren" }));
   newSel.value = s.newLessons === "thorough" ? "thorough" : "quick";
+  // «Fragen in der Lektion» (9.12.2026): wie gründlich eine Frage beantwortet wird; die Recherche braucht KI-Kontingent, darum wählbar
+  const askSel = h("select", { id: "set-ask-research" }, h("option", { value: "off", text: "Nur schnelle Antwort" }), h("option", { value: "button", text: "Dazu Recherche per Knopf" }), h("option", { value: "auto", text: "Dazu Recherche automatisch" }));
+  askSel.value = ["off", "auto"].includes(s.askResearch) ? s.askResearch : "button";
   const rateSet = h("select", { id: "set-rate" }, ...RATES.map(([v, t]) => h("option", { value: v, text: t })));
   rateSet.value = String(speechRate());
   const uiSel = h("select", { id: "set-ui-language" }, h("option", { value: "de", text: "Deutsch" }), h("option", { value: "en", text: "English" }));
@@ -260,7 +263,7 @@ export async function showSettings(ctx) {
   const extraOn = { kids: () => kidsOn.checked, company: () => companyBox.checked };
   const keptPurpose = () => { const p = state.settings.purpose ?? s.purpose; return extraOn[p] ? (extraOn[p]() ? p : "explore") : p; };
   const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : purposeExplore.checked ? "explore" : keptPurpose(), kidsOn: kidsOn.checked, kidsAllLessons: kidsAll.checked, kidsOwn: !kidsOwnOff.checked, companyOn: companyBox.checked, kidsAge: cleanAge(kidsAge.value), kidsLiteral: kidsLiteral.checked, kidsRead: kidsRead.checked, kidsShort: kidsShort.checked, queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", askResearch: ["off", "auto"].includes(askSel.value) ? askSel.value : "button", rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -272,7 +275,9 @@ export async function showSettings(ctx) {
   // Schnell/Gründlich gehört zur Recherche (Guy, 8.12.2026): steht im Abschnitt «Recherche-Task»
   const newField = [
       h("label", {}, "Neue Lektion zu einem Thema", newSel),
-      h("p", { class: "meta", text: "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher. Ohne eingetragenen Recherche-Task entsteht die Schnellversion; ebenso, wenn er sich in diesem Fenster nicht starten lässt und auf «Nur von Hand» steht." })
+      h("p", { class: "meta", text: "Schnell: Die KI schreibt die Lektion sofort aus ihrem Wissen. Gründlich: Der Recherche-Task sucht gleich aktuelle Quellen, das dauert einige Minuten. Bilder, eigener Text und PDF entstehen wie bisher. Ohne eingetragenen Recherche-Task entsteht die Schnellversion; ebenso, wenn er sich in diesem Fenster nicht starten lässt und auf «Nur von Hand» steht." }),
+      h("label", {}, "Fragen in der Lektion", askSel),
+      h("p", { class: "meta", text: "Die schnelle Antwort kommt sofort aus KI-Wissen. Die gründliche Recherche beantwortet genau deine Frage mit Quellen und prüft die schnelle Antwort; sie läuft über den Recherche-Task und braucht KI-Kontingent. Automatisch: startet, sobald du eine Antwort als Abzweigung anhängst. Die Fachbegriffe deiner Frage gehen dabei an die Websuche. Nie bei Lektionen aus eigenen Unterlagen oder Websites und nie im Kinder-Modus." })
   ];
   const group = (id, legend, ...kids) => h("fieldset", { class: "group", id, tabindex: "-1" }, h("legend", { text: legend }), ...kids);
   const form = h("form", { id: "settings-form", class: "form", onsubmit: (ev) => { ev.preventDefault(); save(); },
