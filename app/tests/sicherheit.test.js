@@ -478,6 +478,18 @@ test("Lernideen Paket 1: präparierte Extras (Prototyp-Schlüssel, HTML, falsche
   assert.equal(cleanExtras({ plan: { when: "tonight", where: "home", day: ["2026-12-01"] } }).plan, undefined);
 });
 
+// «Ganze Lektion gründlich recherchieren» (9.12.2026): «Eigene Abschnitte behalten» lässt sich weder aus einer Sicherungsdatei noch mit einem
+// beliebigen Wert einschleusen; die Sicherung former/{id} nur mit gültiger Kennung.
+test("Sicherheit: keepBranches kommt nicht aus einer Sicherungsdatei, former nur mit gültiger Kennung", async () => {
+  const db = fakeDb(); db.data.set("settings/main", {});
+  const s = createStore(db, { now: () => new Date("2026-12-09T09:00:00Z") });
+  const l = { ...sampleLesson(), id: "l1" };
+  await s.importAll({ app: "wandtafel-lernstudio", version: 2, lessons: [l], queue: [{ id: "q1", type: "research", lessonId: "l1", topic: "x", keepBranches: true, status: "open", createdAt: "2026-12-09T08:00:00.000Z" }] });
+  const q = db.data.get("queue/q1");
+  assert.ok(q, "Auftrag eingelesen"); assert.equal(q.keepBranches, undefined); assert.equal(q.status, "error");
+  for (const bad of ["../x", "a/b", "", "x".repeat(81)]) { await assert.rejects(s.saveFormer(bad), (e) => e.code === "gone"); assert.equal(await s.getFormer(bad), null); }
+});
+
 test("Geteilte Lektion: Inhalte bleiben Text, die Datei lädt nichts nach, Profil und Lernstand fehlen", async () => {
   const { shareHtml } = await import("../src/share.js");
   const evil = '</script><script>window.x=1</script><svg onload=alert(1)>';

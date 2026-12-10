@@ -1062,10 +1062,11 @@ svg.map .node .own-mark path { fill: none; stroke: var(--board-dark); stroke-wid
 /* Prüfung 10: gescheiterte Recherche steht in der Lektion; im Vollbild bleiben Balken und Fehlerzeile verborgen */
 .research-fail { margin: 4px 0 10px; padding: 6px 10px; border-left: 4px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--chalk); }
 .research-fail[hidden] { display: none; }
-:root.focus-mode .research-progress, :root.focus-mode .research-fail, :root.focus-mode #section-research { display: none; }
+:root.focus-mode .research-progress, :root.focus-mode .research-fail, :root.focus-mode #section-research, :root.focus-mode .whole-research { display: none; }
 /* «Diesen Abschnitt gründlich recherchieren» (9.12.2026): Karte unter der Tafel, wie im Mockup mit durchgezogenem Rahmen */
 .section-research { border-style: solid; margin: 10px 0; }
 .section-research[hidden] { display: none; }
+.section-research .meta { overflow-wrap: anywhere; } /* lange Titel ohne Leerzeichen sprengen auf dem Handy die Breite nicht (Prüfung 9.12.2026) */
 .section-research:focus { outline: none; }
 .section-research:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .section-research .sec-meta { margin: 0 0 4px; font-weight: 600; overflow-wrap: anywhere; }
@@ -1343,6 +1344,8 @@ svg.board .el.wrong:not(.lit) .stroke { stroke: var(--warn) !important; stroke-d
 svg.board .el.el-arrow.wrong .stroke { fill: none !important; }
 svg.board .el.wrong:not(.lit) text { fill: var(--warn) !important; }
 .steps .myth-tag, .steps.toc button .myth-tag { flex: none; align-self: flex-start; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: var(--page); font-size: 0.75em; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+/* «belegt» bei eigenen Abschnitten nach «Ganze Lektion gründlich recherchieren» (9.12.2026): ruhig, Rahmen statt Fläche */
+.steps .proof-tag, .steps.toc button .proof-tag { flex: none; align-self: flex-start; margin-left: 6px; padding: 0 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.72em; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 /* Rückblick beim Wiederöffnen (Idee 8): Karte über der Tafel, die Tafel bleibt dahinter sichtbar */
 .boardwrap:has(> .recap) { position: relative; }
 .recap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 92%); box-sizing: border-box; padding: 14px 16px; background: var(--page); color: var(--chalk); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.35)); z-index: 3; }
@@ -2190,7 +2193,7 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 :root.kids-locked .topbar { flex-wrap: nowrap; }
 :root.kids-locked #bands, :root.kids-locked .undo-stack, :root.kids-locked #intro, :root.kids-locked #quick-open { display: none !important; }
 :root.kids-locked #view > :not(.frame):not(.pico-page) { display: none !important; }
-:root.kids-locked #view > .frame:not(.lock-page):not(.pico) :is(.lesson-info, .pb-left, .pb-right > :not([data-act="mute"]), .tabrow, .tabpanel:not(#panel-text), #lesson-end, #next-up, #edit-box, #section-research, .ink-bar, .where-mini, #draft-bar, [data-act="toc"]) { display: none !important; }
+:root.kids-locked #view > .frame:not(.lock-page):not(.pico) :is(.lesson-info, .pb-left, .pb-right > :not([data-act="mute"]), .tabrow, .tabpanel:not(#panel-text), #lesson-end, #next-up, #edit-box, #section-research, .whole-research, .ink-bar, .where-mini, #draft-bar, [data-act="toc"]) { display: none !important; }
 :root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term, :root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term:hover { cursor: text; border-bottom: 0; color: inherit; } /* Begriffe sind gesperrt ohne Wirkung: als Text zeigen */
 :root.kids-locked #view > .frame:not(.lock-page):not(.pico) .spoken button.term .w.link { text-decoration: none; }
 @media (pointer: coarse) { .lock-parents, .lock-back { min-height: 48px; } }

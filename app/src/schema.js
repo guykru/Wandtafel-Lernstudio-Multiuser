@@ -660,3 +660,18 @@ export function validateLesson(raw) {
   const outdated = base.outdated.map((x) => ({ ...x, step: newAt.get(x.step) ?? 0 })).filter((x) => x.step >= 1 && x.step <= steps.length);
   return { lesson: withSupports({ ...base, steps, outdated }, rawSources, newAt), problems };
 }
+// Eigener Abschnitt (Abzweigung) belegt? Nach «Ganze Lektion gründlich recherchieren» stützt eine Quelle, die als Beleg zählt, auch den Abschnitt (i ab 0).
+export const branchProven = (lesson, i) => !!arr(lesson?.steps)[i]?.branch && isResearched(lesson)
+  && arr(lesson.sources).slice(0, 30).some((s) => proves(s, lesson) && s.check !== true && arr(s.supports).includes(i + 1));
+// Kennung je eigenem Abschnitt (wie branchKey): mit ihr lässt sich prüfen, ob nach einer Neufassung jeder Abschnitt noch da ist.
+export const branchKeys = (lesson) => [...new Set(arr(lesson?.steps).map(branchKey).filter(Boolean))];
+// Neufassung durch den Task seit der Sicherung former/{id}? Stand ab dem Vortag der Sicherung (Zeitzone des Tasks), recherchiert oder «nicht belegt»,
+// Schritte anders als gesichert und keine eigene Bearbeitung danach: eigene Bearbeitungen setzen editedAt, der Task schreibt ohne (Prüfung 9.12.2026).
+// lesson: geprüfte Lektion; editedAt: aus dem gespeicherten Dokument (validateLesson lässt es weg).
+export function rewroteSince(lesson, editedAt, former) {
+  if (!isObj(former) || !isObj(former.lesson) || !isObj(lesson) || !(lesson.status === "researched" || lesson.unverified === true)) return false;
+  const saved = Date.parse(former.savedAt), at = /^\d{4}-\d{2}-\d{2}$/.test(lesson.asOf ?? "") ? Date.parse(lesson.asOf) : NaN;
+  if (!Number.isFinite(saved) || !Number.isFinite(at) || at < Math.floor(saved / 86400000) * 86400000 - 86400000) return false;
+  if (typeof editedAt === "string" && editedAt.slice(0, 24) > String(former.savedAt)) return false;
+  return JSON.stringify(validateLesson(former.lesson).lesson.steps) !== JSON.stringify(arr(lesson.steps));
+}
