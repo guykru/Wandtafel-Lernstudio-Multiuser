@@ -2199,6 +2199,51 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 @media (pointer: coarse) { .lock-parents, .lock-back { min-height: 48px; } }
 @media screen and (width <= 600px) { .lock-name { font-size: 22px; } .lock-parents, .lock-back { padding: 8px 10px; font-size: 15px; } .lock-page h2 { font-size: 26px; } .lock-pad { grid-template-columns: repeat(3, minmax(64px, 1fr)); width: 100%; max-width: 300px; } }
 @media screen and (height <= 600px) { .lock-key { min-height: 48px; } .lock-pad { gap: 6px; } #lock-pin { gap: 8px; } #lock-pin .lock-msg { min-height: 1.55em; } } /* kleine und quer gehaltene Handys: «Zurück zu Pico» bleibt eher im Bild */
+
+/* ===== Lernideen Paket 2 (9.12.2026) ===== */
+/* Feste Bildsprache: Rolle = Farbe und Symbol. Farben je Design so, dass Linie und Beschriftung lesbar bleiben; Farbe trägt nie allein (Symbol an der Ecke). */
+:root { --role-data:#4C9AFF; --role-process:#F29A38; --role-person:#52C27A; --role-risk:#EF8A80; }
+:root[data-theme="paper"] { --role-data:#0B63CE; --role-process:#B4540A; --role-person:#1B7A40; --role-risk:#B3261E; }
+svg.board .role-data > .stroke { stroke: var(--role-data); } svg.board .role-process > .stroke { stroke: var(--role-process); }
+svg.board .role-person > .stroke { stroke: var(--role-person); } svg.board .role-risk > .stroke { stroke: var(--role-risk); }
+svg.board .role-mark path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+svg.board .role-data .role-mark path { stroke: var(--role-data); } svg.board .role-process .role-mark path { stroke: var(--role-process); }
+svg.board .role-person .role-mark path { stroke: var(--role-person); } svg.board .role-risk .role-mark path { stroke: var(--role-risk); }
+.role-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; width: max-content; max-width: 100%; }
+.role-legend span { display: inline-flex; gap: 6px; align-items: center; }
+.role-legend svg { width: 20px; height: 20px; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.role-legend .r-data svg { stroke: var(--role-data); } .role-legend .r-process svg { stroke: var(--role-process); }
+.role-legend .r-person svg { stroke: var(--role-person); } .role-legend .r-risk svg { stroke: var(--role-risk); }
+/* Vorhersage vor dem Schritt */
+.predict { border: 1px solid var(--accent); border-radius: 12px; padding: 10px 14px; margin: 8px 0; background: var(--accent-soft); }
+.predict-q { font-family: var(--hand-font); font-size: 24px; margin: 0 0 6px; }
+.predict-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 8px 0; }
+.predict-opts button { text-align: left; white-space: normal; padding: 10px 12px; }
+.predict-opts button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.predict-write { width: 100%; }
+/* Leerer werdende Tafel und Verwechsler */
+.fade-steps { display: inline-flex; gap: 6px; align-items: center; margin: 4px 0; }
+.fade-steps i { width: 30px; height: 8px; border-radius: 4px; background: var(--line); opacity: .5; } .fade-steps i.on { background: var(--accent); opacity: 1; }
+.fade-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 8px 0; }
+.fade-fields label { display: grid; gap: 2px; font-size: 14px; color: var(--chalk-dim); } .fade-fields input.bad { border-color: var(--warn); } .fade-fields input.ok { border-color: var(--role-person); }
+svg.board.mini .el.fade-gap .stroke { stroke: var(--accent); stroke-dasharray: 8 6; }
+.confuse-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 8px 0; }
+.confuse-pair button { text-align: left; white-space: normal; padding: 12px; min-height: 64px; }
+.confuse-pair button[data-state="right"] { border-color: #7CC08A; box-shadow: inset 4px 0 0 #7CC08A; } .confuse-pair button[data-state="wrong"] { border-color: var(--warn); box-shadow: inset 4px 0 0 var(--warn); }
+:root[data-theme="paper"] .confuse-pair button[data-state="right"] { border-color: #2E7D46; box-shadow: inset 4px 0 0 #2E7D46; }
+.confuse-diff { border-left: 4px solid var(--accent); padding: 6px 12px; background: var(--accent-soft); border-radius: 0 8px 8px 0; margin: 8px 0; }
+@media (max-width: 560px) { .confuse-pair { grid-template-columns: 1fr; } }
+/* Merkbild */
+.mnemonic { border: 2px dashed var(--accent); border-radius: 12px; padding: 8px 12px; margin: 8px 0; background: var(--accent-soft); }
+.mnemonic .meta { margin: 0 0 4px; }
+/* Rollenfarbe hat Vorrang vor dem Farbton der Erzählung (sonst wäre «Risiko» blau) und bleibt bei Akzent und Hervorhebung; die Hervorhebung zeigt dort ein Leuchten in der Rollenfarbe. */
+svg.board .el.tinted.role-data > .stroke { stroke: var(--role-data); } svg.board .el.tinted.role-process > .stroke { stroke: var(--role-process); }
+svg.board .el.tinted.role-person > .stroke { stroke: var(--role-person); } svg.board .el.tinted.role-risk > .stroke { stroke: var(--role-risk); }
+svg.board .el.tinted[class*="role-"] text.lbl, svg.board .el.tinted[class*="role-"] text.lbl.small { fill: var(--chalk); }
+svg.board .role-data.lit > .stroke, svg.board .role-data.focus > .stroke, svg.board .role-data.accent > .stroke { stroke: var(--role-data); filter: drop-shadow(0 0 4px var(--role-data)); }
+svg.board .role-process.lit > .stroke, svg.board .role-process.focus > .stroke, svg.board .role-process.accent > .stroke { stroke: var(--role-process); filter: drop-shadow(0 0 4px var(--role-process)); }
+svg.board .role-person.lit > .stroke, svg.board .role-person.focus > .stroke, svg.board .role-person.accent > .stroke { stroke: var(--role-person); filter: drop-shadow(0 0 4px var(--role-person)); }
+svg.board .role-risk.lit > .stroke, svg.board .role-risk.focus > .stroke, svg.board .role-risk.accent > .stroke { stroke: var(--role-risk); filter: drop-shadow(0 0 4px var(--role-risk)); }
 /* Verblassende Kreide (Lernideen Paket 1): blassere Karte plus Text; keine Bewegung, kein Übergang (Regel «Ruhe») */
 svg.map .node.fade-1 > rect:not(.bar), svg.map .node.fade-1 > text { opacity: 0.72; }
 svg.map .node.fade-2 > rect:not(.bar) { opacity: 0.5; stroke-dasharray: 3 4; }

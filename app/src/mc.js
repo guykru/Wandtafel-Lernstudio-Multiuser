@@ -68,7 +68,7 @@ export async function generateQuiz(sample, { lesson, language = "de", clear = fa
 
 // Zeigt die Fragen der Reihe nach. onAgain: nochmals dieselben; onNew: neue erzeugen lassen (beide optional).
 // focus: nach dem Aufbau liegt der Fokus auf der ersten Antwort (für «Nochmals» und frisch erzeugte Fragen).
-export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = null, focus = false, onDone = null } = {}) {
+export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = null, focus = false, onDone = null, onAnswer = null } = {}) {
   const doc = el.ownerDocument;
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   const btn = (label, act, fn) => { const b = mk("button", "", label); b.type = "button"; b.setAttribute("data-act", act); b.addEventListener("click", fn); return b; };
@@ -99,6 +99,7 @@ export function renderMc(el, quiz, { rnd = Math.random, onAgain = null, onNew = 
         if (ev?.detail > 1) return; // der zweite Klick eines Doppelklicks auf «Nächste Frage» trifft sonst eine Antwort der neuen Frage (Prüfung 15)
         const ok = o.i === x.correct;
         if (ok) right++;
+        try { onAnswer?.(x, o.text, ok); } catch { /* eine Rückmeldung darf die Frage nie stören */ }
         for (const [k, other] of buttons.entries()) { other.disabled = true; if (order[k].i === x.correct) other.setAttribute("data-state", "right"); }
         if (!ok) b.setAttribute("data-state", "wrong");
         // Rückmeldung in Worten, nicht nur über die Farbe

@@ -395,6 +395,15 @@ let arrowIds = 0; // fortlaufend je Seite: Kennung der Pfeilspitze je Tafel
 const flowRuns = new WeakMap(); // svg -> Laufnummer; jede neue Zeichnung und jeder neue Ablauf macht alte ungültig
 const bump = (svg) => { const n = (flowRuns.get(svg) ?? 0) + 1; flowRuns.set(svg, n); return n; };
 
+// Feste Bildsprache: ein kleines Symbol an der Ecke (Zylinder, Pfeil im Kasten, Person, Warndreieck), damit Farbe nie allein trägt.
+const ROLE_PATHS = { data: "M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6", process: "M3 7h12v10H3zM15 12h6M18 9l3 3-3 3", person: "M12 3a4 4 0 100 8 4 4 0 000-8zM4 21c0-5 4-7 8-7s8 2 8 7", risk: "M12 3L22 20H2zM12 10v5M12 18v.1" };
+function addRoleMark(doc, g, b) {
+  if (!Object.hasOwn(ROLE_PATHS, b.role)) return;
+  const m = el(doc, "g", { class: "role-mark", "aria-hidden": "true", transform: `translate(${b.x + 8} ${b.y + 8}) scale(0.75)` });
+  m.appendChild(el(doc, "path", { d: ROLE_PATHS[b.role] }));
+  g.appendChild(m);
+}
+
 export function renderScene(svg, scene) {
   const doc = svg.ownerDocument;
   bump(svg);
@@ -425,7 +434,7 @@ export function renderScene(svg, scene) {
   const order = { group: 0, box: 1, icon: 1, label: 2 };
   for (const b of [...boxes].sort((p, q) => order[p.type] - order[q.type])) {
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
-    const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}${b.wrong ? " wrong" : ""}`,
+    const g = el(doc, "g", { "data-el": b.id, class: `el el-${b.type} hidden${b.accent ? " accent" : ""}${b.wrong ? " wrong" : ""}${Object.hasOwn(ROLE_PATHS, b.role) ? ` role-${b.role}` : ""}`,
       "data-cx": cx, "data-cy": cy, "data-tx": b.x + b.w * 0.82, "data-ty": b.y + b.h * 0.82 });
     const maxChars = Math.max(6, Math.floor(b.w / 11));
     if (b.type === "label") {
@@ -466,6 +475,7 @@ export function renderScene(svg, scene) {
           const base = y0 + (IC ? IC + 4 : 0) + 17;
           addText(doc, g, one, cx, base, "lbl", 22, { room: b.w - 16 });
           addText(doc, g, tiny, cx, base + (one.length - 1) * 22 + 4 + LH, "sub tiny", LH, { room: b.w - 12, scale: 14 / 24 }).setAttribute("data-lh", String(LH));
+          if (b.role) addRoleMark(doc, g, b);
           svg.appendChild(g); continue;
         }
         const cutSub = sub && /…$/.test(sub.lines[sub.lines.length - 1]), cutLabel = /…$/.test(lines[lines.length - 1]);
@@ -476,6 +486,7 @@ export function renderScene(svg, scene) {
         if (sub) addText(doc, g, sub.lines, cx, top + lines.length * 24 - (sub.lines.length > 1 ? 2 : 0), sub.cls, 18, { room: b.w - 16, scale: (sub.cls.includes("tight") ? 15 : 18) / 24 }); // zwei Zeilen etwas enger: Abstand zum Rand
       }
     }
+    if (b.role) addRoleMark(doc, g, b);
     svg.appendChild(g);
   }
   for (const [g, lg] of arrowLabels) {

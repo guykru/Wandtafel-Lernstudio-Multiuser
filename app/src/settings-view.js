@@ -44,8 +44,13 @@ export async function showSettings(ctx) {
     ["aidQuiz", "Multiple Choice: Auswahlfragen der KI zur Lektion (ein Aufruf pro Lektion)"],
     ["aidRebuild", "Tafel aus dem Kopf aufbauen: Kästen in die richtige Reihenfolge setzen (im Reiter «Üben»)"], ["aidExplainBoard", "Tafel erklären: Du erklärst die Beziehungen, die Tafel zeigt, was fehlt (im Reiter «Üben»)"],
     ["aidIncident", "Störfall üben: eine Lage aus «In der Praxis», Schritt für Schritt prüfen (ein Aufruf pro Lektion)"], ["aidRound", "Fünf-Minuten-Runde: Karten, eine Tafel und ein Fall gemischt (Zeile «Heute»)"],
+    ["aidFade", "Tafel wird leerer: bei jeder Wiederholung fehlt mehr, die Stufe steigt nur, wenn du es sicher konntest (im Reiter «Üben»)"], ["aidConfuse", "Verwechsler-Training: Paare, die du im Multiple Choice vertauscht hast, nebeneinander (im Reiter «Üben»)"],
     ["aidChalk", "Verblassende Kreide: Lektionen auf der Wandtafel werden blasser, je länger die Wiederholung her ist"], ["aidDraw", "Aus dem Gedächtnis zeichnen: freies Bild, danach das Original darüber (im Reiter «Üben»)"],
     ["aidPlan", "Wenn–dann-Plan: am Ende einer Lektion festlegen, wann und wo du wiederholst (Zeile «Heute»)"], ["aidFeel", "Gefühl gegen Wirklichkeit: vor dem Selbsttest deine Sicherheit, danach der Vergleich"]];
+  // Lernideen Paket 2: drei Schalter ausserhalb der Lernhilfen (Vorhersage und Merkbild sind aus, bis du sie einschaltest)
+  const predictBox = h("input", { id: "set-predict", type: "checkbox" }); predictBox.checked = s.predictOn === true;
+  const mnemonicBox = h("input", { id: "set-mnemonic", type: "checkbox" }); mnemonicBox.checked = s.mnemonicOn === true;
+  const legendBox = h("input", { id: "set-role-legend", type: "checkbox" }); legendBox.checked = s.roleLegend !== false;
   const ANIMS = [["anim", "Animationen in Lektionen"], ["animFlow", "Datenfluss auf Pfeilen"], ["animState", "Zustandswechsel"], ["animSwap", "Vorher / Nachher"], ["animZoom", "Hineinzoomen"], ["animCount", "Zähler und Balken"], ["animFeedback", "Rückmeldung beim Üben"]];
   const animBoxes = ANIMS.map(([key, label]) => { const box = h("input", { id: `set-${key}`, type: "checkbox" }); box.checked = s[key] !== false; return [key, label, box]; });
   // Ohne Hauptschalter wirken die einzelnen Arten nicht: gesperrt, ihr Wert bleibt.
@@ -265,7 +270,7 @@ export async function showSettings(ctx) {
   const extraOn = { kids: () => kidsOn.checked, company: () => companyBox.checked };
   const keptPurpose = () => { const p = state.settings.purpose ?? s.purpose; return extraOn[p] ? (extraOn[p]() ? p : "explore") : p; };
   const read = () => ({ ...trustBox.read(), textSize: textSel.value, mapHeader: headSel.value === "full" ? "full" : "compact", purpose: purposeLearn.checked ? "learn" : purposeExplore.checked ? "explore" : keptPurpose(), kidsOn: kidsOn.checked, kidsAllLessons: kidsAll.checked, kidsOwn: !kidsOwnOff.checked, companyOn: companyBox.checked, kidsAge: cleanAge(kidsAge.value), kidsLiteral: kidsLiteral.checked, kidsRead: kidsRead.checked, kidsShort: kidsShort.checked, queueTask: taskId.value.trim(), interests: interests.value.trim(), profile: prof.value.trim(), profileOn: profOn.checked, voice: voiceSel.value, autoPlay: auto.checked, autoChosen, voiceTakeover: fallback.checked,
-    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", askResearch: ["off", "auto"].includes(askSel.value) ? askSel.value : "button", rate: Number(rateSet.value),
+    ...Object.fromEntries(aidBoxes.map(([key, , box]) => [key, box.checked])), predictOn: predictBox.checked, mnemonicOn: mnemonicBox.checked, roleLegend: legendBox.checked, ...Object.fromEntries(animBoxes.map(([key, , box]) => [key, box.checked])), pauseAtDemo: pauseDemo.checked, recap: recapBox.checked, voiceCommands: cmdBox.checked, menuTidy: tidyBox.checked, listenThrough: through.checked, narration: narrRadios.find((r) => r.checked)?.value ?? "story", chalkMotion: chalkSel.value, ...choice.read(), ...(claudeSel ? { claudeVoice: claudeSel.value } : {}), lessonLength: cleanLength(lenSel.value), newLessons: newSel.value === "thorough" ? "thorough" : "quick", askResearch: ["off", "auto"].includes(askSel.value) ? askSel.value : "button", rate: Number(rateSet.value),
     language: cleanLanguage(langSel.value), uiLanguage: uiSel.value === "en" ? "en" : "de", calm: calm.checked, mode: modeNormal.checked ? "normal" : "clear" });
   let shown = null;
   // Aufgeräumt nach Mockup (30.11.2026): fünf Kästen nach Thema, Einzelheiten zugeklappt, oben Sprungmarken.
@@ -296,7 +301,10 @@ export async function showSettings(ctx) {
     group("set-learn", "Lernen",
       purposeBox, modesBox, modeBox,
       h("details", { id: "aids-more", class: "set-more" }, aidSum,
-        h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label))))),
+        h("fieldset", { class: "modes" }, h("legend", { text: "Lernhilfen (nur im Modus «Lernen»)" }), ...aidBoxes.map(([, label, box]) => h("label", { class: "check" }, box, label)),
+          h("label", { class: "check" }, predictBox, "Vorhersage vor einem neuen Schritt: «Was glaubst du, wie geht es weiter?» (einmal je Schritt, ohne Bewertung, überspringbar)"),
+          h("label", { class: "check" }, mnemonicBox, "Merkbild für Auswendig-Fakten auf Karteikarten vorschlagen (nur auf Wunsch; nie bei «Klar strukturiert» und «Ruhig und vorhersehbar»)"),
+          h("label", { class: "check" }, legendBox, "Legende der festen Bildsprache über der Tafel zeigen (Daten, Prozess, Mensch, Risiko)")))),
     group("set-new", "Neue Lektionen",
       h("p", { class: "meta", text: "Gilt für Lektionen, die ab jetzt entstehen." }),
       h("label", {}, "Dein Vorwissen", prof),
