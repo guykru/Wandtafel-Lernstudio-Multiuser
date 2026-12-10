@@ -1224,6 +1224,17 @@ Unabhängige Prüfung von Quellen, Kinderschutz und Code; alle Befunde mit Test 
 **Doku und Bilder:** README mit zwei neuen Abschnitten und acht Bildern in `docs/bilder/` (Skript `tests/smoke/modi_bilder.cjs`, erfundene Beispieldaten).
 - PR 230 am 8.12.2026 zusammengeführt und zusammen mit PR 231 veröffentlicht (Version 1796774069-bfff, 22 Dateien, Task-Text unverändert).
 
+## Neue Lektionen: schnell oder gründlich (6.12.2026, PR 193)
+
+Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich recherchiert wird oder Claude schnell antwortet.
+
+- Einstellungen → Neue Lektionen → «Neue Lektion zu einem Thema»: «Schnell: sofort als Schnellversion» (Standard) oder «Gründlich: gleich recherchieren».
+- Gründlich: ein Thema aus dem Feld «Neue Lektion» geht als Auftrag `research` mit Vorrang an den Recherche-Task, der gleich angestossen wird; keine Schnellversion, kein Claude-Aufruf in der App. Ohne eingetragenen Task entsteht die Schnellversion mit Hinweis.
+- Bilder, eigener Text, PDF, Tipps und Begriffe entstehen wie bisher. Rückfrage bei schon vorhandenem Thema gilt auch hier.
+- Einstellung `newLessons` (`quick` / `thorough`), beim Einlesen einer Sicherung geprüft. Task-Text unverändert.
+
+Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft. Veröffentlicht am 6.12.2026, Version `1796595814-e536`.
+
 ## Diesen Abschnitt gründlich recherchieren (9.12.2026, PR 238, Entscheid Guy, Mockup `mockups/abschnitt-recherche/`)
 
 Bei einem eigenen Abschnitt (Abzweigung, z. B. «6a», per Frage oder «Als Abzweigung anhängen» entstanden) steht unter der Tafel ein Kasten mit dem Knopf «Diesen Abschnitt gründlich recherchieren» (`src/section-research.js`). Er legt einen `research`-Auftrag ohne `lessonId` an: `topic` = «Thema der Lektion: Titel des Abschnitts» (Thema als Blickwinkel, auf 80 Zeichen gekürzt), dazu `fromLesson` und `fromSection`. Der Task schreibt daraus eine neue, belegte Unterlektion (Kennung = Auftrag); der Abschnitt bleibt unverändert.

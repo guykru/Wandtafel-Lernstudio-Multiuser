@@ -428,4 +428,10 @@ Einstellungen → Lernen → «Weitere Modi»: «Firmen-Modus». Danach steht de
 - **Unterlagen:** so würde der Import von PDF und Wiki-Seiten mit Freigabe durch eine Fachperson aussehen; es wird nichts eingelesen.
 - **Forschung:** Nutzen, Anpassungen (geplant) und Belege mit Quelle und Grenze.
 
+Es wird nichts gespeichert; die Vorführung ändert die App sonst nicht. Die Ansicht ist auch auf Englisch. Eine eigenständige Vorführdatei ohne App liegt unter `demo/firma/index.html` (nur deutsch). Die Kopfzeile mit vier Schaltern läuft am Handy nicht über.
+
+## Neue Lektionen ohne Neuladen (PR 243)
+
+Die Wandtafel liest beim Zurückkehren ins Fenster und danach alle 90 Sekunden (nur bei sichtbarem Fenster) nach. Neue Lektionen vom Recherche-Task erscheinen von selbst, ein ruhiges Band meldet «Neu auf der Wandtafel: «Titel».» (mit «Schliessen», ohne Bewegung). Erledigte Aufträge werden ebenso nachgeführt.
+
 Es wird nichts gespeichert; die Vorführung ändert die App sonst nicht. Die Ansicht ist auch auf Englisch. Eine eigenständige Vorführdatei ohne App liegt unter `demo/firma/index.html` (mit Reiter «Unterlagen», Deutsch und Englisch umschaltbar, `?lang=en`). Die Kopfzeile mit vier Schaltern läuft am Handy nicht über.

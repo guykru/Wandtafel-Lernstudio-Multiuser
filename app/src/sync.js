@@ -19,7 +19,7 @@ export function ownEdit(state, id) {
   let open = true;
   return (failed = false) => { if (!open) return; open = false; if (--e.n > 0) return; m.delete(id); if (failed && e.skipped) state.resync?.(); };
 }
-export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {} }) {
+export function createLessonSync({ state, store, live, win, validateLesson, signature: signatureOf, sideOf, stopCurrent, showLesson, showCards, openLesson, mapView, onList = () => {}, onNew = () => {} }) {
   const where = () => win.location.hash || "#karte";
   // Je Lektions-Objekt nur einmal rechnen (Prüfung 5, L1): der Abgleich liefert für unveränderte Lektionen dasselbe Objekt wieder (store.js, watch).
   const once = (fn) => { const memo = new WeakMap(); return (l) => { if (!l || typeof l !== "object") return fn(l); let v = memo.get(l); if (v === undefined) { v = fn(l); memo.set(l, v); } return v; }; };
@@ -29,7 +29,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
   const nodeKey = once((l) => [l.id, l.title, l.topic, l.status, Array.isArray(l.steps) ? l.steps.length : 0, l.building ?? "", l.asOf ?? "", l.sourceType ?? "", isResearched(l) || isVerifiedDoc(l) ? 1 : 0, Array.isArray(l.outdated) ? l.outdated.filter((x) => x?.hidden !== true).length : 0,
     hashOf(JSON.stringify([l.terms ?? [], l.next ?? [], Array.isArray(l.cards) ? l.cards.length : 0]))].join("\u0001"));
   const mapKey = (list) => list.map(nodeKey).join("\u0002");
-  let lastKey = null, edgeTick = null;
+  let lastKey = null, edgeTick = null, first = true;
   // Der Fortschritt trägt die Kennung der Fassung, an der gelernt wurde (neunte Prüfung, A1): ein Fenster, das geschlafen hat, löscht beim Aufwachen
   // nicht mehr, was ein anderes Gerät schon an der neuen Fassung gelernt hat. Wer die neue Fassung schreibt, setzt selbst zurück.
   store.trackVersions?.((id) => state.signatures.get(id));
@@ -38,6 +38,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
   state.resync = () => run(state.lessons);
   return run;
   function run(list) {
+    const quiet = first && state.signatures.size === 0; first = false; // Erstladen gescheitert: der erste Abgleich bringt alles, das ist nichts Neues
     state.lessons = list; onList(); // der Abgleich hat die Lektionen doch gebracht
     // Anderswo gelöscht (anderes Fenster, Task): die offene Lektion schliesst sich, statt als Geist weiterzulaufen.
     const ids = new Set(list.map((l) => l.id));
@@ -85,6 +86,7 @@ export function createLessonSync({ state, store, live, win, validateLesson, sign
           }
         }
       }
+      if (old === undefined && !state.importing && !quiet && !store.wrote?.(l.id)) onNew(l); // neu aus einem anderen Fenster oder vom Task: kurzer Hinweis (live-refresh.js)
       if (old === undefined || (old === sig && !grown) || state.importing) continue; // beim Einlesen einer Sicherung kommt der Fortschritt aus der Datei
       // Eine Änderung aus einem anderen Fenster (Bildmarkierung, Bildschritt) trägt ein neues editedAt: Sie ist keine neue Fassung, der Fortschritt bleibt.
       // Fehlt der Stempel oder ist er gleich geblieben, ist es eine neue Fassung (Task, «Neu erzeugen»): der Fortschritt beginnt neu.
