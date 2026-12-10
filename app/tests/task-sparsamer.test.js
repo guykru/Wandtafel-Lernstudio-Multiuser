@@ -77,7 +77,9 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   // Abruf ohne Rückfrage (7.12.2026, Wunsch Guy): nur Adressen aus Such- oder Abrufergebnissen, gespeicherte Adressen zuerst suchen: rund 1100 Bytes mehr (Grenze plus 12200).
   // Prüfung 8 (7.12.2026): nicht gefundene gespeicherte Quelle gilt als «nicht geprüft», Ländervariante gilt als gefunden, Adresse mit «?» oder «#» geht nie in die Websuche: rund 950 Bytes mehr (Grenze plus 13200).
   // Abschnitt recherchieren (9.12.2026, Entscheid Guy, nach der Prüfung): Unterlektion zu einem eigenen Abschnitt, fromLesson/fromSection nur Kennungen, nie in eine Suche: rund 600 Bytes mehr (Grenze plus 13800).
-  assert.ok(Buffer.byteLength(base) < 37207 + 13800 && base.length < 36823 + 13800, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Ganze Lektion mit eigenen Abschnitten (9.12.2026, Entscheid Guy): «Eigene Abschnitte behalten» (keepBranches), Abschnitte mitrecherchieren und wieder anhängen, Schutz vor unterwegs neuen Abschnitten: rund 2300 Bytes mehr; nach der Prüfung (Fable): Suchbegriffe ohne ganzen Fragesatz, unbelegte Abschnitte bleiben, supports-Zählung, Schrittzahl, Budget, unterwegs gelöschte Abschnitte, former tabu: rund 1000 Bytes mehr (Grenze plus 17200).
+  // Lernideen Paket 2 (PR 244, 9.12.2026): Absatz «Feste Bildsprache», rund 500 Bytes mehr (Grenze plus 17700).
+  assert.ok(Buffer.byteLength(base) < 37207 + 17700 && base.length < 36823 + 17700, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

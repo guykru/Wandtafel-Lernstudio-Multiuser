@@ -1,5 +1,6 @@
 import { queueLabel, effectiveStatus } from "./queue.js";
-import { hasImages } from "./schema.js";
+import { hasImages, branchProven } from "./schema.js";
+import { wholeResearch, branchSteps } from "./whole-research.js";
 import { canVerify } from "./verify.js";
 import { canSkipRewrite } from "./renew-policy.js";
 
@@ -58,6 +59,8 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   const { h, now, state, store, pendingFor, startQueue, profile, lessonLength, languageOf, clearMode, messageOf, onLesson } = ctx;
   const kicked = (state.kicked ??= new Map()); // Auftrag → Zeit des Sofortstarts aus diesem Fenster
   const button = h("button", { type: "button", "data-act": "research", class: "pill research-top" }); // sichtbar in der Kopfzeile statt im Menü «Mehr»
+  // Lektion mit eigenen Abschnitten: bestätigen, sichern, dann ein Auftrag mit keepBranches; danach «Frühere Fassung zurückholen» (whole-research.js)
+  const whole = wholeResearch(ctx, cur, lesson, { button, say, start: (force) => enqueueLesson(!force && !quick && canSkipRewrite(lesson), true), busy: () => queuing });
   const fail = h("p", { id: "research-fail", class: "msg research-fail", role: "status", hidden: true });
   const since = (q) => runningSince(q, kicked.get(q.id) ?? null, now());
   const failed = () => (pendingFor(cur.id) ? null : state.queue.find((q) => q.lessonId === cur.id && q.status === "error" && OWN.includes(q.type)) ?? null);
@@ -75,10 +78,10 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     const pending = pendingFor(cur.id), bad = failed(), running = pending ? since(pending) !== null : false;
     for (const id of kicked.keys()) if (!state.queue.some((q) => q.id === id && ["open", "working"].includes(q.status))) kicked.delete(id); // erledigt, gescheitert oder gelöscht
     const own = lesson.sourceType === "document"; // eigene Unterlage: prüfen statt ersetzen (3.12.2026)
-    button.hidden = own ? !canVerify(lesson) || !onVerify : hasImages(lesson) || (lesson.steps ?? []).some((s) => s?.branch) || lesson.sourceType === "website"; // eigene Abzweigungen wie eigene Bilder (Prüfung 16, wie «Alle Lektionen erneuern»). Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine eigene Unterlage oder Website würde zur Web-Recherche über ihr Thema.
+    button.hidden = own ? !canVerify(lesson) || !onVerify : hasImages(lesson) || lesson.sourceType === "website"; // Der Task würde die Lektion ersetzen: Bilder gingen verloren, eine Website würde zur Web-Recherche über ihr Thema. Eigene Abschnitte (Abzweigungen) bleiben seit 9.12.2026 erhalten (whole-research.js, mit Sicherung); «Alle Lektionen erneuern» lässt sie weiter aus.
     button.textContent = bad ? "Nochmals versuchen" : !pending ? ((own ? !lesson.verifiedAt : quick) ? "Gründlich recherchieren" : "Aktualisieren") : !running ? (restartable(pending) || (manual() && canBoost(pending)) ? "Jetzt starten" : queueLabel(pending, now(), !manual())) : isCheck(pending) ? "Wird jetzt geprüft" : "Wird jetzt recherchiert";
     button.dataset.state = bad || pending ? "busy" : "idle"; // auf dem Handy: nur im Ruhezustand ein reines Symbol
-    progress.update();
+    progress.update(); whole.update();
     // Der Grund eines gescheiterten Auftrags steht in der Lektion, nicht nur in der Warteschlange.
     fail.hidden = !bad;
     if (bad) fail.textContent = failText(bad);
@@ -108,6 +111,8 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     queuing = true;
     try {
       if (bad?.type === "verify" && onVerify) { onVerify(bad.terms); return; } // gescheiterte Prüfung: Begriffe nochmals bestätigen oder ändern (z. B. leer nach dem Einlesen)
+      // Gescheiterter Auftrag ohne «Abschnitte behalten» (z. B. aus einer Sicherung) bei einer Lektion mit eigenen Abschnitten: neu bestätigen statt wiederholen
+      if (bad && whole.needs() && !isCheck(bad) && bad.keepBranches !== true) { whole.open(); return; }
       if (bad) { // derselbe Auftrag nochmals, mit Vorrang: kein zweiter Eintrag neben dem gescheiterten
         await store.retryQueue(bad.id); await store.prioritize(bad.id).catch(() => false);
         state.queue = await store.listQueue().catch(() => state.queue.map((q) => (q.id === bad.id ? { ...q, status: "open", error: undefined, first: true } : q)));
@@ -120,12 +125,15 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
         update(); await start(waiting.id, isCheck(waiting), again ? "Neuer Startversuch." : "Der Auftrag hat jetzt Vorrang."); return;
       }
       if (lesson.sourceType === "document") { onVerify?.(); return; } // erst die Suchbegriffe bestätigen (verify-view.js)
+      if (whole.needs()) { whole.open(); return; } // eigene Abschnitte: zuerst bestätigen, dann sichern (whole-research.js)
       await enqueueLesson(!quick && canSkipRewrite(lesson)); // belegte Lektion: zuerst prüfen, ob sich etwas geändert hat (4.12.2026)
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
   // ifChanged: der Task prüft zuerst die Quellen und schreibt nur neu, wenn sich etwas geändert hat.
-  async function enqueueLesson(ifChanged) {
-    const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(lesson), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}) };
+  // keep: eigene Abschnitte behalten und mitrecherchieren (nach dem Bestätigen). Ist ein Abschnitt noch nicht belegt, schreibt der Task in jedem Fall neu.
+  async function enqueueLesson(ifChanged, keep = false) {
+    if (keep && branchSteps(lesson).some((i) => !branchProven(lesson, i))) ifChanged = false;
+    const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(lesson), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}), ...(keep ? { keepBranches: true } : {}) };
     const id = await store.enqueue(item);
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
     update(); await start(id, false, "Der Auftrag steht in der Warteschlange."); // sofort ausführen statt auf den nächsten Lauf zu warten
@@ -136,6 +144,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   const same = h("p", { class: "msg rewrite", role: "status", hidden: true }, sameMsg, " ", rewriteBtn);
   rewriteBtn.addEventListener("click", async () => {
     if (queuing) return;
+    if (whole.needs()) { same.hidden = true; whole.open({ rewrite: true }); return; } // eigene Abschnitte: bestätigen und sichern wie beim Knopf, ohne Änderungsprüfung (Prüfung 9.12.2026, H1/H2)
     if (pendingFor(cur.id)) { sameMsg.textContent = "Für diese Lektion wartet schon ein Auftrag."; return; } // Prüfer, Befund 7
     queuing = true;
     try { await enqueueLesson(false); same.hidden = true; button.focus?.({ preventScroll: true }); } // der Fokus bleibt beim Knopf, der jetzt den Stand zeigt
@@ -151,5 +160,5 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
     update(); await start(id, true, "Der Auftrag steht in der Warteschlange.");
   }
-  return { button, el: h("div", { class: "research-state" }, progress.el, fail, same), update, enqueueVerify, offerRewrite };
+  return { button, el: h("div", { class: "research-state" }, progress.el, fail, same, whole.el), update, enqueueVerify, offerRewrite };
 }

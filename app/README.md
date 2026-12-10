@@ -117,6 +117,10 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 
 <img src="docs/bilder/abschnitt-recherchieren.png" alt="Kasten «Diesen Abschnitt gründlich recherchieren» unter der Tafel" width="640">
 
+**Ganze Lektion samt eigenen Abschnitten gründlich recherchieren:** Auch eine Lektion mit eigenen Abschnitten lässt sich mit «Gründlich recherchieren» ganz neu recherchieren. Ein Kasten fragt zuerst nach; dann sichert die App die heutige Fassung, und der Recherche-Task schreibt die Hauptschritte neu, recherchiert jeden eigenen Abschnitt ebenfalls und hängt ihn wieder an den passenden Schritt (sonst ans Ende, nie verloren). Belegte Abschnitte tragen im Inhalt «belegt». Danach: «Frühere Fassung zurückholen» oder «Neue Fassung behalten». Lektionen mit eigenen Bildern bleiben ausgenommen.
+
+<img src="docs/bilder/ganze-lektion-recherchieren.png" alt="Kasten «Neu recherchiert, deine Abschnitte sind dabei» mit «Frühere Fassung zurückholen»" width="640">
+
 ## Entdecken und Lernen
 
 | Modus | Was er tut |
