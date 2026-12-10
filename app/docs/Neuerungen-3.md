@@ -1295,6 +1295,11 @@ Frage Guy: Lektion an andere weitergeben, z. B. per Mail. Mockup in 5 Designs (P
 - Englisch: «Nochmals von vorn» nach der letzten Frage, Datum als 2026-12-09.
 - PR 242 am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796858359-9f47, 7 Dateien, Task-Text unverändert).
 
+## Fehler: «Teilen» schien nichts zu tun (10.12.2026)
+
+- Ursache: Der Kasten «Lektion als Datei teilen» erscheint unter der Bedienleiste. Steht die Leiste am unteren Rand (grosse Tafel), lag er ausserhalb des sichtbaren Bereichs, und der Fokus auf «Datei herunterladen» scrollte bewusst nicht. Im echten Viewer nachgemessen: Herunterladen selbst funktioniert (Bestätigung «Datei speichern»).
+- Behoben: «Teilen» und «Spickzettel» holen ihren Kasten ins Bild (`scrollIntoView`, `block: "nearest"`). Test in `tests/lektion-teilen.test.js`.
+
 ## Fragen in der Lektion: wörtlich übernommen, ausführlicher beantwortet, gründlich recherchiert (9.12.2026, PR 248, Entscheid Guy, Mockup `mockups/fragen-gruendlich/` in den Projektdateien)
 
 Wunsch Guy (9.12.2026): Fragen während der Lektion genauer übernehmen, genauer darauf eingehen und gründlich recherchieren. Karte «Alle vier Ideen bauen». Baut auf PR 238 (Abschnitt recherchieren) und PR 241 (ganze Lektion) auf.

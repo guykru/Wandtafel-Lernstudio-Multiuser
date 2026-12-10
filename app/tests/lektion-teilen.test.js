@@ -298,3 +298,17 @@ test("Prüfung: Abzweigungen werden im Kasten erwähnt; Pfeiltasten nur ohne Zus
   assert.equal(d.querySelector('[data-sx="prev"]').getAttribute("aria-disabled"), "false");
   w.close();
 });
+
+test("Fehler 10.12.: «Teilen» und «Spickzettel» holen ihren Kasten ins Bild (er steht unter der Bedienleiste, oft ausserhalb)", async () => {
+  const { win, $ } = await boot(sampleLesson(), { downloads: { save: async () => {} } });
+  const seen = [];
+  const orig = win.Element.prototype.scrollIntoView;
+  win.Element.prototype.scrollIntoView = function (o) { seen.push([this.className || this.id, o]); };
+  try {
+    $('[data-act="share"]').click(); await tick();
+    assert.ok(seen.some(([c, o]) => /share-panel/.test(c) && o?.block === "nearest"), JSON.stringify(seen));
+    seen.length = 0;
+    $('[data-act="sheet"]').click(); await tick();
+    assert.ok(seen.some(([c, o]) => /sheet-box|sheet/.test(c) && o?.block === "nearest"), JSON.stringify(seen));
+  } finally { win.Element.prototype.scrollIntoView = orig; }
+});
