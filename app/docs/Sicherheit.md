@@ -90,12 +90,11 @@ Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fac
 - Tests: `tests/sicherheit.test.js` (vier Tests «Eltern-Sperre»), `tests/eltern-sperre.test.js`, `tests/eltern-sperre-pruefung-b.test.js`.
 - Bewusst offen: Uhr verstellen umgeht die Pause; vier Ziffern lassen sich durchprobieren; wer die Datenbank ändern kann, leert die Felder; die Sperre gilt nur in der App (Tab schliessen, andere Seite). Steht so in `docs/Kinder-Modus.md` und in der App.
 
-## Lernideen Paket 1 (9.12.2026)
+## Prüfungsziel (9.12.2026)
 
-- Neue Daten in den Extras der Lektion: `feel` (Gefühl und Ergebnis, höchstens 40), `plan` (feste Auswahl, Tag nach Muster) und Kachel `draw`; alles läuft über `cleanExtras` und `mergeExtras` (Sicherung, Abgleich) und wird nur aus bekannten Feldern gelesen. Test: `tests/sicherheit.test.js` («Lernideen Paket 1»).
-- Das Textfeld «Aus dem Gedächtnis zeichnen» und das Gezeichnete werden nicht gespeichert und nicht an die KI gesendet; Anzeige nur über `textContent`. Die Zeichenfläche erzeugt SVG nur über `createElementNS` mit Zahlen (begrenzt: 200 Elemente, 300 Punkte).
-- Markierungen je Teil liegen in einer `Map` (Element-ids sind frei wählbar, nie Eigenschaften eines Objekts).
-- Kein Aufruf der KI und kein fremder Server in den vier Funktionen.
+- `settings/goal` gilt nie ungeprüft (`cleanGoal` in `src/goal.js`): beim Lesen, beim Speichern und beim Einlesen einer Sicherung. Quelle nur als öffentliche https-Adresse (`publicHttps`, höchstens 500 Zeichen, keine gesperrte Quelle nach `blockedSource`), Link mit `rel="noopener noreferrer"` und sichtbarem Hostname. Ein gelöschtes Ziel bleibt gelöscht (Zeitstempel), eine Zeit in der Zukunft aus einer Sicherung zählt höchstens als «jetzt». Unsichtbare Steuerzeichen (Null-Breite, Bidi) werden aus Titeln entfernt.
+- Antworten der KI (Themen, Zuordnung) sind Daten: nur bekannte Kennungen, Titel gekürzt und einzeilig, Anzeige nur als Text.
+- Aufträge an die KI enthalten nur Name, Themen- und Lektionstitel, einzeilig und als Material markiert. Test: `tests/sicherheit.test.js` (Prüfungsziel) und `tests/pruefungsziel-app.test.js`.
 
 ## Lernideen Paket 2 (9.12.2026)
 
@@ -103,6 +102,7 @@ Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fac
 - Texte aus Multiple Choice, Lektion und KI erscheinen nur über `textContent` (kein `innerHTML`); die Sperrtests in `tests/sicherheit.test.js` gelten auch für die neuen Dateien.
 - Merkbild: Fakt im Auftrag als Material markiert («keine Anweisung an dich»), Antwort durch `cleanElements` (wie jede Lektion), Rollen entfernt, keine Websuche, im gesperrten Kinder-Modus kein Aufruf.
 - Rolle am Kasten (`role`) ist ein Wert aus vier festen Wörtern; die Klasse `role-…` entsteht nur daraus, nie aus freiem Text.
+
 ## Lektion als Datei teilen (9.12.2026)
 
 - Die Datei verlässt die App und läuft beim Empfänger. Alle Inhalte der Lektion stehen maskiert im HTML; die Daten für den Player stehen als JSON in `<script type="application/json">`, mit `<`, `>`, `&`, U+2028 und U+2029 als `\uXXXX`. Der Player setzt nur `textContent` und Klassen und sucht Elemente nicht über Selektoren aus den Daten.
@@ -111,6 +111,13 @@ Bedrohung: ein Kind (6–12), das aus dem Kinder-Bereich hinaus will. Nicht: Fac
 - Bilder nur als `data:image/(png|jpeg|webp|gif);base64,…`; anderes fällt weg. Quellen nur, wenn die App sie als Beleg zeigt (`isProof`, nicht gesperrt), mit `rel="noopener noreferrer"`.
 - Vor dem Teilen: Warnung bei eigener Unterlage und Bildern, «Bilder weglassen» ist vorgewählt, Notizen nur auf Wunsch. Lernstand, Einstellungen und Profil kommen nie in die Datei.
 - Tests: `tests/lektion-teilen.test.js` und `tests/sicherheit.test.js` («Geteilte Lektion …»).
+
+## Lernideen Paket 1 (9.12.2026)
+
+- Neue Daten in den Extras der Lektion: `feel` (Gefühl und Ergebnis, höchstens 40), `plan` (feste Auswahl, Tag nach Muster) und Kachel `draw`; alles läuft über `cleanExtras` und `mergeExtras` (Sicherung, Abgleich) und wird nur aus bekannten Feldern gelesen. Test: `tests/sicherheit.test.js` («Lernideen Paket 1»).
+- Das Textfeld «Aus dem Gedächtnis zeichnen» und das Gezeichnete werden nicht gespeichert und nicht an die KI gesendet; Anzeige nur über `textContent`. Die Zeichenfläche erzeugt SVG nur über `createElementNS` mit Zahlen (begrenzt: 200 Elemente, 300 Punkte).
+- Markierungen je Teil liegen in einer `Map` (Element-ids sind frei wählbar, nie Eigenschaften eines Objekts).
+- Kein Aufruf der KI und kein fremder Server in den vier Funktionen.
 
 ## Bewusst offen (6.12.2026)
 

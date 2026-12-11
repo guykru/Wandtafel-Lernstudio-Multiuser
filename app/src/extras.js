@@ -80,7 +80,7 @@ export function setDrill(extras, kind, data, now = new Date()) {
 }
 // Letztes Ergebnis je Übung im Reiter «Üben» (Kacheln, Guy 7.12.2026: «3 von 4 · gestern»). Mit hits/total bei Übungen mit Punkten,
 // sonst nur der Zeitpunkt («gemacht»). Geht mit der Lektion in Sicherung und Abgleich (Sammlung «extras»).
-export const TILE_IDS = ["selftest", "mc", "explain", "rebuild", "explain-board", "trouble", "incident", "draw", "fade", "confuse"];
+export const TILE_IDS = ["selftest", "mc", "explain", "rebuild", "explain-board", "trouble", "incident", "fade", "confuse", "draw"];
 function cleanTiles(raw) {
   if (!isObj(raw)) return null;
   const out = {};

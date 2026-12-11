@@ -98,7 +98,7 @@ Code: `src/kids-lock.js` (Regeln), `src/kids-lock-view.js` (Oberfläche und Durc
 - Bestehende Lektionen einzeln als «für Kinder» kennzeichnen (heute: alle freigeben oder neu im Modus «Kinder» erstellen).
 - Bilder zu den Fragen (Konzept: «Bild + Stimme statt Textwand»): Karten haben heute keine Bilder.
 - Antwort per Stimme (Diktat) im Erklärfeld; heute geht jede Antwort per Knopf.
-- 12–18: «gesagt gegen richtig» je Thema dauerhaft speichern und Planung rückwärts vom Prüfungstermin (Konzept «Ehrlicher Spiegel»).
+- 12–18: «gesagt gegen richtig» je Thema dauerhaft speichern und Planung rückwärts vom Prüfungstermin (Konzept «Ehrlicher Spiegel»). Grundlage gibt es seit dem Prüfungsziel (`docs/Pruefungsziel.md`, 9.12.2026): der Spiegel soll dasselbe Ziel lesen statt eines eigenen Plans.
 - Selbstbewertung absichern (z. B. abhaken, was aus der Musterantwort in der eigenen Antwort vorkam).
 - Eltern-Ansicht: Zeitlimit einstellbar.
 - Literaturangaben: alle am 8.12.2026 online gegengeprüft (zehnte Prüfung). Nur teilweise prüfbar waren Dunlosky & Rawson 2012 (Band und Seiten), Fiorella & Mayer 2013 (Heft) und Butterfield & Metcalfe 2001 (nur über eine Zweitquelle); vor einer Veröffentlichung nach aussen diese drei am Original nachsehen.
