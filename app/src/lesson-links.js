@@ -59,6 +59,8 @@ export function sourcesPart(h, sources, opts = {}) {
     words.forEach((w, k) => { if (nums.length || k) box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { text: k || nums.length ? w : `belegt ${w}` })); });
     return box; };
   const dot = (cls, say) => h("span", { class: `trust-dot ${cls}` }, say ? h("span", { class: "sr-only", text: `${say}: ` }) : null);
+  // Glaubwürdigkeit je Quelle: drei Balken (Signalstärke), bewusst nicht der Punkt der Ampel je Schritt (sonst liest sich «mittel» wie «unsicher»; Meldung Guy, 11.12.2026)
+  const cred = (lv) => h("span", { class: `src-cred src-cred-${lv}` }, h("span", { class: "sr-only", text: `${LEVEL_TEXT[lv]}: ` }), h("i"), h("i"), h("i"));
   // «5 belegt · 2 unsicher · 1 nicht belegt», darunter welche Schritte unsicher oder offen sind
   const levels = () => { if (!cov?.levels?.length) return null;
     const of = (lv) => cov.levels.filter((x) => x.level === lv), box = h("div", { class: "src-levels" });
@@ -78,5 +80,5 @@ export function sourcesPart(h, sources, opts = {}) {
     cov.levels?.length ? h("span", { class: "src-steps", "aria-hidden": "true" }, ...cov.levels.map((x) => h("i", { class: `trust-${x.level}` }))) : null) : null;
   return h("details", { id: "sources", class: "sources" }, h("summary", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }),
     head, levels(), h("ul", {}, ...sources.map((s) => { const lv = selfSource && s.check !== true ? (s.blocked || (s.url && blockedSource(s.url)) ? "none" : "") : sourceLevel(s);
-      return h("li", {}, lv ? dot(`trust-${lv === "high" ? "ok" : lv === "mid" ? "unsure" : "open"}`, LEVEL_TEXT[lv]) : null, item(s), meta(s), supports(s)); })), excluded);
+      return h("li", {}, lv ? cred(lv) : null, item(s), meta(s), supports(s)); })), excluded);
 }
