@@ -3,7 +3,9 @@
 // Zehnte Prüfung (8.12.2026): Aussagen nur so stark wie die Quelle; was es noch nicht gibt, heisst «So würde es aussehen» oder «Geplant»;
 // Ergebnisse von Gruppen nur in Stufen (keine Zahl, die eine Restgruppe von 1 bis 4 Personen offenlegt).
 export const TOPICS = ["Datenschutz", "Geldwäsche", "Phishing", "Arbeitssicherheit", "Geschenke"];
-export const TEAMS = [["Einkauf", 12, [86, 71, 54, 90, 68]], ["Neu seit Mai", 3, null], ["Führung", 6, [91, 84, 70, 92, 80]]];
+// Gruppen überschneiden sich nicht (Entscheid Guy, 11.12.2026): Die ausgewerteten Gruppen teilen das Team auf, sonst liesse sich aus der Differenz zweier Auswertungen auf wenige Personen schliessen.
+export const TEAM_SIZE = 12;
+export const TEAMS = [["Operativer Einkauf", 7, [84, 68, 49, 91, 66]], ["Strategischer Einkauf", 5, [89, 75, 61, 89, 71]], ["Lernende", 3, null]];
 export const MIN_GROUP = 5; // kleinere Gruppen werden nie ausgewertet (Festlegung der App, keine gesetzliche Schwelle)
 // Ergebnis einer Gruppe nur als Stufe: «11 von 12» legte eine Restgruppe von 1 Person offen
 export const band = (share) => (share > 0.8 ? "über 80 %" : share >= 0.6 ? "60 bis 80 %" : "unter 60 %");
@@ -68,7 +70,7 @@ export function showCompany(ctx) {
     t("h3", "hand", "Haltbarkeit des Wissens, geschätzt"),
     h("div", { class: "firma-card firma-scroll" }, matrix, t("p", "meta", "Grün: hält (ab 80 %). Gelb: beobachten (60 bis 79 %). Rot: verblasst (unter 60 %). Gestrichelt: zu klein oder noch offen. Jede Zelle nennt Zahl und Stufe, nicht nur die Farbe.")),
     h("div", { class: "note firma-alert" }, h("span", {}, h("b", { text: "Phishing" }), h("span", { text: " fällt im Einkauf zuerst ab. So würde es aussehen: Das ganze Team erhält heute Abend 3 kurze Fragen (etwa 2 Minuten). Die Leitung sieht nicht, wer wie geantwortet hat." })), h("button", { type: "button", id: "firma-go", text: "Auffrischung ansehen" })),
-    t("p", "meta", "Datenschutz: Ausgewertet werden nur Gruppen ab 5 Personen, und Ergebnisse erscheinen nur in Stufen, damit auch kleine Restgruppen nicht erkennbar sind. Die Mindestgrösse 5 ist eine Festlegung der App, keine gesetzliche Schwelle. Die Leitung sieht Themen und Gruppen, keine Namen."));
+    t("p", "meta", "Datenschutz: Ausgewertet werden nur Gruppen ab 5 Personen. Die Gruppen überschneiden sich nicht, damit sich aus dem Unterschied zweier Auswertungen nicht auf einzelne Personen schliessen lässt. Ergebnisse erscheinen nur in Stufen, damit auch kleine Restgruppen nicht erkennbar sind. Die Mindestgrösse 5 ist eine Festlegung der App, keine gesetzliche Schwelle. Die Leitung sieht Themen und Gruppen, keine Namen."));
 
   // 2 Auffrischung. Fokus: nach «Weiter» auf der neuen Frage, am Schluss auf dem Ergebnis; angesagt wird nur die Rückmeldung (eine Live-Region).
   const quiz = h("div", {}), step = h("p", { class: "meta" }), fill = bar(0), mine = h("b", { text: "54 %" }), mineBar = bar(54), tl = h("div", { class: "firma-tl" });
