@@ -154,3 +154,13 @@ test("Englische Oberfläche: die neuen Texte der Quellen-Einstellungen sind übe
     const en = lookup(EN, EN_PATTERNS, de); assert.ok(en && en !== de, de); assert.ok(!/[«»ß]/.test(en), en);
   }
 });
+
+test("Quelle «mittel» nutzt nicht den gelben Halbkreis der Ampel «unsicher» (Meldung Guy, 11.12.2026)", () => {
+  reset();
+  const w = makeDom(), box = sourcesPart(mk(w.document), [{ title: "A", url: "https://a.ch/x", kind: "press", supports: [1] }], { steps: sampleLesson().steps, sourceType: "research" });
+  const li = box.querySelector("ul > li");
+  assert.equal(li.querySelector(".trust-dot"), null, "kein Ampel-Punkt bei der Quelle");
+  assert.ok(li.querySelector(".src-cred.src-cred-mid"), "stattdessen Balken");
+  assert.match(text(li.querySelector(".sr-only")), /Glaubwürdigkeit mittel/);
+  reset();
+});

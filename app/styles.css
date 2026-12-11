@@ -1890,7 +1890,13 @@ svg.poster [role="button"]:focus-visible rect { stroke: var(--accent); stroke-wi
 .lesson-info > details.sources :is(.sources > ul, .sources > .links-panel > ul), :is(.sources > ul, .sources > .links-panel > ul) { list-style: none; display: block; padding: 0; margin: 12px 0 0; border: 1px solid color-mix(in srgb, var(--line) 40%, transparent); border-radius: 12px; overflow: hidden; }
 .sources > ul > li, :is(.sources > ul, .sources > .links-panel > ul) > li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 3px; align-items: baseline; padding: 11px 14px; border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent); font-size: 13px; color: var(--chalk-dim); }
 :is(.sources > ul, .sources > .links-panel > ul) > li:first-child { border-top: 0; }
-:is(.sources > ul, .sources > .links-panel > ul) > li > .trust-dot { grid-column: 1; grid-row: 1; margin: 0; }
+:is(.sources > ul, .sources > .links-panel > ul) > li > :is(.trust-dot, .src-cred) { grid-column: 1; grid-row: 1; margin: 0; }
+/* Glaubwürdigkeit je Quelle: Balken statt Punkt, neutrale Farbe (nie Gelb/Grün der Schritt-Ampel); hoch = 3, mittel = 2, kein Beleg = 0 Balken gefüllt */
+.src-cred { display: inline-flex; align-items: flex-end; gap: 2px; width: 14px; height: 12px; }
+.src-cred > i { flex: 1; border-radius: 1px; border: 1px solid var(--chalk-dim); box-sizing: border-box; background: transparent; }
+.src-cred > i:nth-of-type(1) { height: 40%; } .src-cred > i:nth-of-type(2) { height: 70%; } .src-cred > i:nth-of-type(3) { height: 100%; }
+.src-cred-high > i, .src-cred-mid > i:nth-of-type(-n+2) { background: var(--chalk); border-color: var(--chalk); }
+.src-cred-none > i { border-style: dashed; opacity: 0.6; }
 :is(.sources > ul, .sources > .links-panel > ul) > li > :is(a, span[translate="no"]) { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 600; color: var(--chalk); text-underline-offset: 3px; }
 :is(.sources > ul, .sources > .links-panel > ul) > li > a { text-decoration-color: color-mix(in srgb, var(--chalk) 35%, transparent); }
 :is(.sources > ul, .sources > .links-panel > ul) > li > a:hover { color: var(--accent); }
