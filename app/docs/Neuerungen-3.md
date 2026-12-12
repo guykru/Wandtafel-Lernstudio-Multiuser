@@ -1,7 +1,20 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 9.12.2026 (zuletzt: Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 11.12.2026 (zuletzt: strenge Quellen-Regel, PR 252; davor Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+## Strenge Quellen-Regel (11.12.2026, PR 252)
+
+Entscheid Guy: «Politik immer streng, Agenturen erkennen» und «jede einzelne Quelle zählt als eine Quelle».
+
+- **Ampel:** «belegt» erst mit zwei unabhängigen Quellen, ohne Ausnahme. Vorher genügte eine Hersteller- oder Wissenschaftsquelle, wenn das Thema nicht umstritten war (`src/source-trust.js`, `stepLevels`).
+- **Agenturmeldungen, Pressemitteilungen, Studien:** Jede Quelle kann ein Feld `origin` tragen (Agentur oder Adresse der Pressemitteilung bzw. Studie). Quellen mit gleichem Herausgeber oder gleichem Ursprung zählen zusammen als eine, auch über Ketten (`independentCount`); der Ursprung kann nur verbinden, nie trennen. 16 Agenturen werden auch an der eigenen Adresse (z. B. reuters.com, keystone-sda.ch) und an eindeutigen Kürzeln im Titel erkannt («(Reuters)», «Keystone-SDA», «(sda)»).
+- **Politik immer streng:** Die App erkennt Politik und Zeitgeschehen am Thema oder an der Frage (`contestedTopic`) und gibt dem Auftrag `contested: true` mit. Der Task behandelt das Thema dann immer als umstritten: Aussagen mit nur einer unabhängigen Quelle und Aussagen einer Regierung, Partei, Behörde oder Konfliktpartei über sich oder ihre Gegner stehen als «nach Angaben von …».
+- **Urteil zur Frage:** «Bestätigt» und «Korrigiert» nur mit zwei unabhängigen Quellen der Unterlektion; mit einer heisst es «Teilweise bestätigt (nur eine Quelle)» bzw. «Nicht geklärt (nur eine Quelle)», ohne «Korrektur übernehmen» (`src/section-research.js`).
+- **Eigene Abschnitte** brauchen keine eigene Ampel: Ihre Unterlektion hat schon eine.
+- **Task-Text** geändert (`task/build-prompt.js`): Ausnahme für die Primärquelle entfernt, Agenturmeldungen erkennen und `origin` eintragen, `contested` aus dem Eintrag gilt immer, Satz zum Urteil.
+- **Belege:** Boumans, Trilling, Vliegenthart, Boomgaarden 2018, «The Agency Makes the (Online) News World Go Round», International Journal of Communication 12 (Agenturtexte prägen Online-News); Lewis, Williams, Franklin 2008, «A Compromised Fourth Estate?», Journalism Studies 9 (PR- und Agenturmaterial in britischen Zeitungen); Sumner u. a. 2014, BMJ 349:g7015 (Übertreibungen aus Pressemitteilungen finden sich in den Berichten wieder).
+
+Tests: `tests/quellen-streng.test.js` (10), ein UI-Test in `tests/fragen-gruendlich.test.js`; ältere Tests auf die neue Regel umgestellt. 3297 grün.
 
 ## Eltern-Sperre: drei Entscheide nach der Prüfung (9.12.2026, PR 236)
 

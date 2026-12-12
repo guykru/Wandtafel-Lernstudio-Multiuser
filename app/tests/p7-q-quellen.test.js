@@ -22,7 +22,7 @@ const researched = (more = {}) => ({ ...sampleLesson(), id: "l1", status: "resea
 
 test("Kopfzeile und Ampel nennen dieselbe Zahl: ein Schritt mit nur einem Fachblog ist «unsicher», nicht «belegt»", () => {
   reset();
-  const l = researched({ sources: [{ title: "A", url: "https://blog-a.ch/x", kind: "expert", supports: [1] }, { title: "B", url: "https://blog-b.ch/y", kind: "expert", supports: [2] }, { title: "MS", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [3] }] });
+  const l = researched({ sources: [{ title: "A", url: "https://blog-a.ch/x", kind: "expert", supports: [1] }, { title: "B", url: "https://blog-b.ch/y", kind: "expert", supports: [2, 3] }, { title: "MS", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [3] }] }); // Schritt 3: zwei Herausgeber (eine Quelle allein, auch der Hersteller, ist «unsicher», 11.12.2026)
   const w = makeDom(), box = sourcesPart(mk(w.document), l.sources, { steps: l.steps, sourceType: "research" });
   assert.equal(text(box.querySelector(".src-cover-text")), "1 von 5 Schritten belegt");
   assert.match(text(box.querySelector(".src-level-sum")), /1 belegt · 2 unsicher · 2 nicht belegt/);
