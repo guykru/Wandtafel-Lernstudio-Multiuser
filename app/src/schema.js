@@ -1,6 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
-import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels, cleanOrigin } from "./source-trust.js";
+import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels, cleanOrigin, independentCount } from "./source-trust.js";
 export const ROLES = ["data", "process", "person", "risk"]; // Daten blau, Prozess orange, Mensch grün, Risiko rot (Farbe und Symbol)
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
@@ -667,9 +667,11 @@ export function validateLesson(raw) {
   const outdated = base.outdated.map((x) => ({ ...x, step: newAt.get(x.step) ?? 0 })).filter((x) => x.step >= 1 && x.step <= steps.length);
   return { lesson: withSupports({ ...base, steps, outdated }, rawSources, newAt), problems };
 }
-// Eigener Abschnitt (Abzweigung) belegt? Nach «Ganze Lektion gründlich recherchieren» stützt eine Quelle, die als Beleg zählt, auch den Abschnitt (i ab 0).
-export const branchProven = (lesson, i) => !!arr(lesson?.steps)[i]?.branch && isResearched(lesson)
-  && arr(lesson.sources).slice(0, 30).some((s) => proves(s, lesson) && s.check !== true && arr(s.supports).includes(i + 1));
+// Eigener Abschnitt (Abzweigung) nach «Ganze Lektion gründlich recherchieren» (i ab 0): "ok" = belegt (zwei voneinander unabhängige Quellen, wie bei jedem
+// Schritt; Entscheid Guy, 11.12.2026), "unsure" = nur eine unabhängige Quelle, "" = keine Quelle oder kein eigener Abschnitt (Prüfung 12.12.2026: vorher genügte eine).
+export const branchLevel = (lesson, i) => { if (!arr(lesson?.steps)[i]?.branch || !isResearched(lesson)) return "";
+  const n = independentCount(arr(lesson.sources).slice(0, 30).filter((s) => proves(s, lesson) && s.check !== true && arr(s.supports).includes(i + 1))); return n >= 2 ? "ok" : n ? "unsure" : ""; };
+export const branchProven = (lesson, i) => branchLevel(lesson, i) === "ok";
 // Kennung je eigenem Abschnitt (wie branchKey): mit ihr lässt sich prüfen, ob nach einer Neufassung jeder Abschnitt noch da ist.
 export const branchKeys = (lesson) => [...new Set(arr(lesson?.steps).map(branchKey).filter(Boolean))];
 // Neufassung durch den Task seit der Sicherung former/{id}? Stand ab dem Vortag der Sicherung (Zeitzone des Tasks), recherchiert oder «nicht belegt»,

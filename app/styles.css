@@ -1346,6 +1346,7 @@ svg.board .el.wrong:not(.lit) text { fill: var(--warn) !important; }
 .steps .myth-tag, .steps.toc button .myth-tag { flex: none; align-self: flex-start; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: var(--page); font-size: 0.75em; font-weight: 700; line-height: 1.4; white-space: nowrap; }
 /* «belegt» bei eigenen Abschnitten nach «Ganze Lektion gründlich recherchieren» (9.12.2026): ruhig, Rahmen statt Fläche */
 .steps .proof-tag, .steps.toc button .proof-tag { flex: none; align-self: flex-start; margin-left: 6px; padding: 0 7px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.72em; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.steps .proof-tag.unsure, .steps.toc button .proof-tag.unsure { border-style: dashed; } /* nur eine Quelle: nicht «belegt» (Form, nicht nur Text) */
 /* Rückblick beim Wiederöffnen (Idee 8): Karte über der Tafel, die Tafel bleibt dahinter sichtbar */
 .boardwrap:has(> .recap) { position: relative; }
 .recap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 92%); box-sizing: border-box; padding: 14px 16px; background: var(--page); color: var(--chalk); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.35)); z-index: 3; }

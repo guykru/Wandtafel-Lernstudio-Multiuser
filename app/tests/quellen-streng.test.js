@@ -42,7 +42,7 @@ test("Agentur im Titel erkannt, auch ohne Feld origin", () => {
 test("Dieselbe Pressemitteilung oder Studie: gleicher Ursprung zählt einmal; Adresse als Ursprung = deren Herausgeber", () => {
   assert.equal(lv([{ url: "https://a-zeitung.ch/a", supports: [1], origin: "Medienmitteilung BAG 3.12.2026" }, { url: "https://b-zeitung.ch/b", supports: [1], origin: "medienmitteilung  bag 3.12.2026" }]), "unsure");
   assert.equal(lv([{ url: "https://a-zeitung.ch/a", supports: [1], origin: "https://www.bag.admin.ch/news/1" }, { url: "https://www.bag.admin.ch/x", kind: "vendor", supports: [1] }]), "unsure");
-  assert.equal(lv([{ url: "https://news.example.org/a", supports: [1], origin: "doi.org/10.1136/bmj.g7015" }, { url: "https://www.bmj.com/content/349/bmj.g7015", kind: "science", supports: [1] }]), "ok", "DOI-Adresse und Zeitschrift: verschiedene Namen, bleibt zwei (nur Gleiches verbindet)");
+  assert.equal(lv([{ url: "https://news.example.org/a", supports: [1], origin: "doi.org/10.1136/bmj.g7015" }, { url: "https://www.bmj.com/content/349/bmj.g7015", kind: "science", supports: [1] }]), "unsure", "Bericht über eine Studie und die Studie selbst sind eine Quelle (Prüfung 12.12.2026; vorher zwei)");
 });
 
 test("Ursprung kann nur verbinden, nie trennen: zwei Seiten desselben Herausgebers bleiben eine", () => {
@@ -102,7 +102,7 @@ test("Urteil zur Frage: «Bestätigt»/«Korrigiert» erst mit zwei unabhängige
   // zwei Seiten mit derselben Agenturmeldung sind eine Quelle
   c = answerCheckOf(sub("confirmed", [{ url: "https://www.nzz.ch/a", origin: "SDA" }, { url: "https://www.blick.ch/b", origin: "Keystone-SDA" }])); assert.equal(c.single, true);
   c = answerCheckOf(sub("confirmed", [...one, { url: "https://www.cloudflare.com/learning/dns/ttl/", kind: "expert" }])); assert.equal(c.verdict, "confirmed"); assert.equal(c.single, undefined); assert.equal(verdictText(c), "Bestätigt");
-  for (const v of ["partly", "open"]) assert.equal(answerCheckOf(sub(v, one)).single, undefined, `${v} bleibt, wie es ist`);
+  assert.equal(answerCheckOf(sub("open", one)).single, undefined, "open bleibt, wie es ist"); assert.equal(answerCheckOf(sub("partly", one)).single, true, "auch «Teilweise bestätigt» nennt «nur eine Quelle» (Prüfung 12.12.2026)");
   assert.equal(lookup(EN, EN_PATTERNS, "Teilweise bestätigt (nur eine Quelle)"), "Partly confirmed (only one source)");
   assert.equal(lookup(EN, EN_PATTERNS, "Nicht geklärt (nur eine Quelle)"), "Not settled (only one source)");
 });

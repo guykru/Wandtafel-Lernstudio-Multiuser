@@ -81,7 +81,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   // Lernideen Paket 2 (PR 244, 9.12.2026): Absatz «Feste Bildsprache», rund 500 Bytes mehr (Grenze plus 17700).
   // Fragen gründlich (9.12.2026, Entscheid Guy): die wörtliche Frage ("question") und das Urteil über die schnelle Antwort ("quick", "answerCheck"): rund 2000 Bytes mehr (Grenze plus 19750).
   // Strenge Quellen-Regel (11.12.2026, Entscheid Guy): jede Quelle zählt als eine, Agenturmeldungen erkennen ("origin"), "contested" aus dem Eintrag: rund 2050 Bytes mehr, mit dem Satz zum Urteil «nur eine Quelle» (Grenze plus 21950).
-  assert.ok(Buffer.byteLength(base) < 37207 + 21950 && base.length < 36823 + 21950, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Prüfung der strengen Quellen-Regel (12.12.2026): zwei Quellen als Ziel je tragender Aussage, Urteil eindeutig, "origin" genau (DOI, mehrere Agenturen), "contested" bleibt: rund 700 Bytes mehr (Grenze plus 22650).
+  assert.ok(Buffer.byteLength(base) < 37207 + 22650 && base.length < 36823 + 22650, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 

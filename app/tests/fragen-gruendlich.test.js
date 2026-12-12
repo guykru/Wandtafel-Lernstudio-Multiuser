@@ -232,7 +232,7 @@ test("Antwort mit zwei Schritten: ein Auftrag und ein Urteil je Frage; die Korre
 });
 test("Urteil und Korrektur nur, solange der Abschnitt nicht selbst belegt ist, nichts neu geschrieben wird und Platz ist", async () => {
   const edges = [{ from: "l1", to: "s1", term: "x", section: "b0" }], more = () => [sub("s1", { answerCheck: { verdict: "corrected", note: "Richtig ist X." } })];
-  const proven = validateLesson({ ...L(), status: "researched", sourceType: "research", asOf: "2026-12-09", sources: [{ title: "RFC 1035", url: "https://www.rfc-editor.org/rfc/rfc1035", kind: "science", supports: [2] }] }).lesson;
+  const proven = validateLesson({ ...L(), status: "researched", sourceType: "research", asOf: "2026-12-09", sources: [{ title: "RFC 1035", url: "https://www.rfc-editor.org/rfc/rfc1035", kind: "science", supports: [2] }, { title: "TTL", url: "https://www.cloudflare.com/learning/dns/ttl/", kind: "expert", supports: [2] }] }).lesson; // belegt = zwei unabhängige Quellen
   const a = await boot(fakeSample([]), { lesson: proven, more: more(), edges });
   await toSection(a); await tick(120);
   assert.equal(a.$(".sec-verdict").hidden, true, "das Urteil galt der alten Antwort"); assert.equal(a.$('[data-act="section-fix"]').hidden, true);

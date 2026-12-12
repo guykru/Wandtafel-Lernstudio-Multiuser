@@ -32,7 +32,9 @@ const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100, kidsDay: 2000, kidsLockSalt: 32, kidsLockHash: 64, kidsLockUntil: 40 };
 // Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
 const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
-const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, contested: c, ...rest } = item, hot = c === true || contestedTopic(item.topic, item.question), block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}), ...(hot ? { contested: true } : {}) }; }; // Politik und Zeitgeschehen: immer streng (11.12.2026)
+// lesson: die bestehende Lektion des Auftrags (oder null): Auch ihr Titel, ihr Thema und ihre frühere Einstufung zählen (Prüfung 12.12.2026).
+const lessonOf = async (one, item) => (RESEARCH_TYPES.includes(item?.type) && typeof item.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.lessonId) ? one(`lessons/${item.lessonId}`).catch(() => null) : null);
+const withLists = (item, lesson = null) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, contested: c, ...rest } = item, hot = c === true || lesson?.contested === true || contestedTopic(item.topic, item.question, lesson?.title, lesson?.topic, ...(Array.isArray(item.terms) ? item.terms.slice(0, 20) : [])), block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}), ...(hot ? { contested: true } : {}) }; }; // Politik und Zeitgeschehen: immer streng (11.12.2026)
 export const TEXT_PART = 20000;
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
 // Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
@@ -922,7 +924,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
             textParts++;
           }
         }
-        await db.doc(`queue/${id}`).set(clone({ ...withLists(item), ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+        await db.doc(`queue/${id}`).set(clone({ ...withLists(item, await lessonOf(one, item)), ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
       } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       // Ein neuer Auftrag löst gescheiterte derselben Lektion ab: sonst stünde ihr Fehler für immer in der Lektion (Prüfung 10).
       if (tidy && typeof item.lessonId === "string" && item.lessonId) await dropFailed(new Map([[item.lessonId, id]]));
@@ -969,7 +971,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       // Gehört die vorhandene Sicherung schon zu einer Neufassung (Task schrieb, brach aber vor «done» ab), bleibt sie: sonst ginge das Original verloren.
       if (keep) { const [f, l] = await Promise.all([this.getFormer(q.lessonId), one(`lessons/${q.lessonId}`)]); if (l && !(f && rewroteSince(validateLesson(l).lesson, l.editedAt, f))) await this.saveFormer(q.lessonId); }
       const { error, startedAt, finishedAt, attempts, run, keepBranches: _k, ...rest0 } = q, rest = keep ? (({ ifChanged: _i, ...r }) => ({ ...r, keepBranches: true }))(rest0) : rest0; // attempts, run: Versuchszähler und Laufkennung des Tasks
-      await db.doc(`queue/${id}`).set({ ...withLists(rest), status: "open" }); // mit den Quellenlisten von jetzt
+      await db.doc(`queue/${id}`).set({ ...withLists(rest, await lessonOf(one, rest)), status: "open" }); // mit den Quellenlisten von jetzt
     },
     // Erledigte Einträge bleiben nicht liegen.
     async pruneQueue(queue = null) {
@@ -1037,7 +1039,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const merged = [...news, ...origs, ...earlier]
             .map(tidy).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
           // Datum und Art einer schon bekannten Quelle füllt die Prüfung auf
-          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, (cleanSupports(x?.supports, nSteps) ?? []).filter((k) => q.type !== "check" || !Number.isInteger(k))); } } // check belegt keine Schritte (Nachprüfung N2)
+          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; if (!o.origin && typeof x.origin === "string") o.origin = x.origin; /* validateLesson bereinigt */ addSupports(o, (cleanSupports(x?.supports, nSteps) ?? []).filter((k) => q.type !== "check" || !Number.isInteger(k))); } } // check belegt keine Schritte (Nachprüfung N2)
           const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
             sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf

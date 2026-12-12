@@ -545,3 +545,18 @@ test("Sicherheit: question/quick nur beim Abschnitts-Auftrag, begrenzt; Verstän
   assert.equal(q3.question, undefined); assert.equal(q3.quick, undefined);
   for (const f of ["ask-context.js", "section-research.js"]) assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /innerHTML|insertAdjacentHTML|outerHTML/);
 });
+
+test("Quelle: das Feld origin (fremder Text des Tasks) wird bereinigt gespeichert, nie angezeigt, und kann die Zählung nie erhöhen (Prüfung 12.12.2026)", async () => {
+  const { validateLesson: vl, coverage: cov } = await import("../src/schema.js");
+  const { sampleLesson: sl } = await import("./helpers.js");
+  const { readdirSync } = await import("node:fs");
+  const l = { ...sl(), status: "researched", sourceType: "research" };
+  const evil = `<img src=x onerror=1>‮​\n${"y".repeat(300)}`;
+  l.sources = [{ title: "A (dpa)", url: "https://www.nzz.ch/a", kind: "press", supports: [1], origin: evil }, { title: "B (dpa)", url: "https://www.zeit.de/b", kind: "press", supports: [1], origin: "eigener Bericht" }];
+  const v = vl(l).lesson;
+  assert.ok(v.sources[0].origin.length <= 100); assert.doesNotMatch(v.sources[0].origin, /[\n‮​]/);
+  assert.equal(cov(v).levels[0].level, "unsure", "dieselbe Agenturmeldung (Titel) bleibt eine Quelle, was immer origin behauptet");
+  // origin dient nur der Zählung: keine Anzeige-Datei liest es (store.js reicht es beim Zusammenlegen nur weiter)
+  for (const f of readdirSync(new URL("../src/", import.meta.url)).filter((x) => x.endsWith(".js") && !["source-trust.js", "schema.js", "store.js" /* reicht es nur weiter */, "i18n-en.js"].includes(x)))
+    assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /\.origin\b/, f);
+});

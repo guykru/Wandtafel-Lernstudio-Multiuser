@@ -1,5 +1,5 @@
 import { queueLabel, effectiveStatus } from "./queue.js";
-import { hasImages, branchProven } from "./schema.js";
+import { hasImages, branchLevel } from "./schema.js";
 import { wholeResearch, branchSteps } from "./whole-research.js";
 import { canVerify } from "./verify.js";
 import { canSkipRewrite } from "./renew-policy.js";
@@ -132,7 +132,7 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   // ifChanged: der Task prüft zuerst die Quellen und schreibt nur neu, wenn sich etwas geändert hat.
   // keep: eigene Abschnitte behalten und mitrecherchieren (nach dem Bestätigen). Ist ein Abschnitt noch nicht belegt, schreibt der Task in jedem Fall neu.
   async function enqueueLesson(ifChanged, keep = false) {
-    if (keep && branchSteps(lesson).some((i) => !branchProven(lesson, i))) ifChanged = false;
+    if (keep && branchSteps(lesson).some((i) => !branchLevel(lesson, i))) ifChanged = false;
     const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(lesson), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}), ...(keep ? { keepBranches: true } : {}) };
     const id = await store.enqueue(item);
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];
