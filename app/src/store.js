@@ -12,7 +12,7 @@ import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
 import { cleanOutdated, cleanTerms } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
-import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock } from "./source-trust.js";
+import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock, contestedTopic } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
 // Eine Zeile Text für einen Auftrag (Frage, schnelle Antwort): ohne Steuer-, unsichtbare und Richtungszeichen, begrenzt (ask-context.js).
@@ -32,7 +32,7 @@ const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100, kidsDay: 2000, kidsLockSalt: 32, kidsLockHash: 64, kidsLockUntil: 40 };
 // Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
 const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
-const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
+const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, contested: c, ...rest } = item, hot = c === true || contestedTopic(item.topic, item.question), block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}), ...(hot ? { contested: true } : {}) }; }; // Politik und Zeitgeschehen: immer streng (11.12.2026)
 export const TEXT_PART = 20000;
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
 // Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
@@ -572,7 +572,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (QUEUE_ALLOWED.language.includes(q.language)) item.language = q.language;
         if (QUEUE_ALLOWED.mode.includes(q.mode)) item.mode = q.mode;
         item.profile = ownProfile;
-        Object.assign(item, withLists({ type: item.type })); // die eigenen Quellenlisten, nie die aus der Datei
+        Object.assign(item, withLists({ type: item.type, topic: item.topic })); // die eigenen Quellenlisten, nie die aus der Datei; "contested" nur aus dem Thema
         if (q.type === "verify") item.terms = cleanTerms(q.terms); // nur gültige Begriffe gehen ins Web
         if (q.type === "refresh" && q.ifChanged === true) item.ifChanged = true; // Änderungsprüfung vor dem Neuschreiben
         item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";

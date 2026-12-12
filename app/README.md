@@ -224,7 +224,7 @@ Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert
 - **Schutz vor Propaganda und Desinformation:**
   - Eine feste Sperrliste staatlich gelenkter Propaganda-Medien und bekannter Desinformationsseiten zählt nie als Beleg, auch nicht als Unterseite, Übersetzung oder archivierte Kopie.
   - Eigene Listen unter Einstellungen → «Quellen der Recherche»: «Immer vertrauen» und «Nie verwenden» (gilt sofort für alle Lektionen).
-  - **Zwei unabhängige Belege** für jede tragende Aussage, ausser bei einer Primärquelle (Hersteller, Norm, Behörde, Wissenschaft). Bei umstrittenen Themen braucht auch die Primärquelle eine zweite.
+  - **Zwei unabhängige Belege** für jede tragende Aussage, ohne Ausnahme: Jede einzelne Quelle zählt als eine, auch Hersteller, Behörde und Wissenschaft. Dieselbe Agenturmeldung (Reuters, AP, AFP, dpa, Keystone-SDA …), Pressemitteilung oder Studie auf mehreren Seiten zählt als eine Quelle. Politik und Zeitgeschehen erkennt die App am Thema und lässt sie immer streng recherchieren.
   - **Warnzeichen:** Seiten mit zwei oder mehr Warnzeichen (alarmierende Sprache, Feindbilder, kein Impressum, einseitig, Kampagnen-Muster, Werbung als Bericht) schliesst der Task aus.
   - **Ampel:** Im Reiter «Quellen» stehen «N von M Schritten belegt» mit einem Strich je Schritt und «N belegt · N unsicher · N nicht belegt». Jede Quelle ist eine Zeile mit Punkt für die Glaubwürdigkeit, Marken (Hersteller, Fachblog, «deine Vertrauensliste»), Datum und was sie belegt; darunter «N Quellen ausgeschlossen» mit Grund (ohne Link auf die Seite).
 

@@ -153,17 +153,72 @@ export function siteOf(url) {
   return parts.slice(parts[parts.length - 1].length === 2 && SECOND.includes(parts[parts.length - 2]) ? -3 : -2).join(".");
 }
 
+// Agenturen (Entscheid Guy, 11.12.2026): Dieselbe Agenturmeldung auf mehreren Zeitungsseiten ist eine Quelle, nicht mehrere.
+// Belegt: Zeitungen übernehmen Agenturtexte oft fast wörtlich (Boumans u. a. 2018, International Journal of Communication 12; Lewis, Williams, Franklin 2008, Journalism Studies 9).
+// id: feste Kennung; hosts: eigene Adressen der Agentur; names: Schreibweisen im Feld origin; title: Muster im Titel (nur eindeutige Namen).
+export const AGENCIES = [
+  { id: "reuters", hosts: ["reuters.com"], names: ["reuters", "thomson reuters"], title: /\breuters\b/i },
+  { id: "ap", hosts: ["apnews.com", "ap.org"], names: ["ap", "associated press", "the associated press"], title: /\bassociated press\b|\(ap\)/i },
+  { id: "afp", hosts: ["afp.com"], names: ["afp", "agence france-presse", "agence france presse"], title: /\bafp\b|\bagence france[- ]presse\b/i },
+  { id: "dpa", hosts: ["dpa.com", "dpa-international.com", "dpa.de"], names: ["dpa", "deutsche presse-agentur", "deutsche presse agentur", "dpa-afx"], title: /\bdpa\b|\bdeutsche presse-agentur\b/i },
+  { id: "keystone-sda", hosts: ["keystone-sda.ch", "sda.ch"], names: ["keystone-sda", "keystone sda", "sda", "ats", "keystone-ats", "sda-ats", "schweizerische depeschenagentur"], title: /\bkeystone-sda\b|\bkeystone-ats\b|\(sda\)|\(ats\)/i },
+  { id: "apa", hosts: ["apa.at"], names: ["apa", "austria presse agentur"], title: /\baustria presse agentur\b/i },
+  { id: "ansa", hosts: ["ansa.it"], names: ["ansa"], title: /\(ansa\)/i },
+  { id: "efe", hosts: ["efe.com"], names: ["efe", "agencia efe"], title: /\bagencia efe\b|\(efe\)/i },
+  { id: "epd", hosts: ["epd.de"], names: ["epd", "evangelischer pressedienst"], title: /\(epd\)/i },
+  { id: "kna", hosts: ["kna.de"], names: ["kna", "katholische nachrichten-agentur"], title: /\(kna\)/i },
+  { id: "anp", hosts: ["anp.nl"], names: ["anp"], title: /\(anp\)/i },
+  { id: "belga", hosts: ["belganewsagency.eu", "belga.be"], names: ["belga"], title: /\bbelga\b/i },
+  { id: "pa", hosts: ["pa.media"], names: ["pa media", "press association"], title: /\bpa media\b/i },
+  { id: "upi", hosts: ["upi.com"], names: ["upi", "united press international"], title: /\bunited press international\b/i },
+  { id: "kyodo", hosts: ["kyodonews.net"], names: ["kyodo", "kyodo news"], title: /\bkyodo\b/i },
+  { id: "bloomberg", hosts: ["bloomberg.com"], names: ["bloomberg", "bloomberg news"], title: /\bbloomberg\b/i }
+];
+// Ursprung einer Quelle (Feld "origin" der Recherche): Agentur, Pressemitteilung oder Studie, die die Seite wiedergibt. Fremder Text: bereinigt, kurz.
+export const cleanOrigin = (v) => line(v, 100);
+const ORIGIN_NORM = (v) => cleanOrigin(v).toLowerCase().replace(/[«»"'“”‘’()[\]]/g, "").replace(/\s+/g, " ").trim();
+// Kennung des Ursprungs ("" = keiner erkennbar): "agency:<id>" für eine Agentur (aus origin, eigener Adresse oder Titel), "site:<Herausgeber>" für eine Adresse, sonst "text:<origin>".
+export function originOf(s) {
+  const o = ORIGIN_NORM(s?.origin);
+  if (o) {
+    const a = AGENCIES.find((x) => x.names.includes(o) || x.names.includes(o.replace(/^(?:nach |laut |quelle:? |mit material von )/, "")));
+    if (a) return `agency:${a.id}`;
+    if (hostLike(o) && !/\s/.test(o)) { const site = siteOf(/^https?:\/\//.test(o) ? o : `https://${o}`); if (site) { const ag = AGENCIES.find((x) => x.hosts.includes(site)); return ag ? `agency:${ag.id}` : `site:${site}`; } }
+    return `text:${o}`;
+  }
+  const site = siteOf(s?.url), own = AGENCIES.find((x) => x.hosts.includes(site));
+  if (own) return `agency:${own.id}`;
+  const t = typeof s?.title === "string" ? s.title.slice(0, 300) : "", byTitle = AGENCIES.find((x) => x.title.test(t));
+  return byTitle ? `agency:${byTitle.id}` : "";
+}
+// Wie viele voneinander unabhängige Quellen: Zwei Quellen hängen zusammen, wenn sie denselben Herausgeber (siteOf) oder denselben Ursprung haben,
+// auch über Ketten. Der Ursprung kann nur verbinden, nie trennen: Zwei Seiten eines Hauses bleiben eine Quelle, was immer "origin" sagt.
+export function independentCount(list) {
+  const items = (Array.isArray(list) ? list : []).map((s) => { const site = siteOf(s?.url); if (!site) return null; const keys = [`site:${site}`]; const own = AGENCIES.find((x) => x.hosts.includes(site)); if (own) keys.push(`agency:${own.id}`); const o = originOf(s); if (o) keys.push(o); return keys; }).filter(Boolean);
+  const parent = items.map((_, i) => i), find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i]))), seen = new Map();
+  items.forEach((keys, i) => { for (const k of keys) { if (seen.has(k)) parent[find(i)] = find(seen.get(k)); else seen.set(k, i); } });
+  return new Set(items.map((_, i) => find(i))).size;
+}
+
 // Ampel je Schritt. sources: nur Quellen, die als Beleg zählen (schema.js: proves). counted: Indizes der gezählten Schritte (ab 0).
-// Grün («belegt»): zwei voneinander unabhängige Quellen, oder die Primärquelle (Hersteller, Norm, Behörde, Wissenschaft) bei einem Thema, das nicht umstritten ist.
-// Gelb («unsicher»): nur eine Quelle bzw. nur ein Herausgeber. Rot («nicht belegt»): keine.
-export function stepLevels(sources, counted, { contested = false } = {}) {
+// Grün («belegt»): zwei voneinander unabhängige Quellen, ohne Ausnahme (Entscheid Guy, 11.12.2026: «jede einzelne Quelle zählt als eine Quelle»;
+// vorher genügte eine Hersteller- oder Wissenschaftsquelle). Gelb («unsicher»): nur eine unabhängige Quelle. Rot («nicht belegt»): keine.
+// Belegt: Korroboration durch zwei unabhängige Quellen ist Grundregel der Faktenprüfung; Pressemitteilungen und Agenturtexte werden oft ungeprüft übernommen
+// (Lewis, Williams, Franklin 2008), Übertreibungen einer Pressemitteilung finden sich in den Berichten wieder (Sumner u. a. 2014, BMJ 349:g7015).
+export function stepLevels(sources, counted) {
   return counted.map((i) => {
     const mine = sources.filter((s) => Array.isArray(s.supports) && s.supports.includes(i + 1));
-    const sites = new Set(mine.map((s) => siteOf(s.url)).filter(Boolean)).size;
-    const primary = !contested && mine.some((s) => s.kind === "vendor" || s.kind === "science");
-    return { i, n: mine.length, level: !mine.length ? "open" : sites >= 2 || primary ? "ok" : "unsure" };
+    return { i, n: mine.length, level: !mine.length ? "open" : independentCount(mine) >= 2 ? "ok" : "unsure" };
   });
 }
+
+// Politik, Zeitgeschehen und andere umstrittene Themen (Entscheid Guy, 11.12.2026: «Politik immer streng»): Die App erkennt sie am Thema und setzt im Auftrag
+// "contested": true, auch wenn die Recherche-KI das Thema nicht selbst als umstritten einstuft. Lieber einmal zu streng als zu locker.
+const CONTESTED = [/politi[ck]|politisch/, /partei/, /parlament/, /regierung/, /abstimmung/, /(?<!aus)(?<!zahl)wahl(?:en|kampf|recht|kreis|programm)?(?![a-zäöü])/, /\bwählen\b/, /initiative\b/, /referendum/,
+  /nationalrat|ständerat|bundesrat|bundestag|bundeskanzler|präsident|minister/, /krieg/, /konflikt/, /migration/, /asyl/, /flüchtling/, /\bimpf/, /sanktion/, /terror/, /protest/,
+  /abtreibung/, /klimawandel|klimapolitik|klimaschutz/, /propaganda/, /zeitgeschehen/, /nahost|ukraine|gaza|israel|palästin|taiwan/,
+  /\belection|\bgovernment|\bpolitic|\bwarfare|\bconflict|\bimmigra|\bvaccin|\bsanction|\bparliament|\bcongress\b|\bsenate\b|\bpresident|\babortion|climate change/];
+export const contestedTopic = (...texts) => { const t = texts.filter((x) => typeof x === "string").join(" ").slice(0, 2000).toLowerCase(); return !!t && CONTESTED.some((r) => r.test(t)); };
 
 // Ampel je Quelle: "high" (Hersteller, Wissenschaft), "mid" (Fachblog, Redaktion, ohne Angabe), "none" (zählt nicht als Beleg).
 // Die eigene Vertrauensliste zählt «wie ein renommierter Fachblog», also "mid" mit dem Zusatz «deine Vertrauensliste» (Prüfung 7: vorher "high").

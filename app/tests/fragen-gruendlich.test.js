@@ -125,7 +125,7 @@ test("Textantwort (Lernbegleiter aus, keine Tafel möglich): «So verstanden» u
   assert.equal(a.$(".note .answer").parentNode.querySelector(".hand").textContent, "Meinst du die TTL?");
 });
 
-const sub = (id, over = {}) => ({ ...sampleLesson(), id, title: "DNS: Dauer einer Änderung", status: "researched", sourceType: "research", asOf: "2026-12-09", sources: [{ title: "RFC 1035", url: "https://www.rfc-editor.org/rfc/rfc1035", kind: "science" }], ...over });
+const sub = (id, over = {}) => ({ ...sampleLesson(), id, title: "DNS: Dauer einer Änderung", status: "researched", sourceType: "research", asOf: "2026-12-09", sources: [{ title: "RFC 1035", url: "https://www.rfc-editor.org/rfc/rfc1035", kind: "science" }, { title: "TTL", url: "https://www.cloudflare.com/learning/dns/ttl/", kind: "expert" }], ...over }); // zwei unabhängige: sonst «nur eine Quelle» (11.12.2026)
 const toSection = async (a) => { stepBtn(a, "1a").click(); await waitFor(() => !a.$("#section-research").hidden); };
 
 test("Abschnitt aus einer Frage: der Auftrag trägt die Frage wörtlich und die schnelle Antwort; «Anders erklärt» nicht", async () => {
@@ -160,6 +160,13 @@ test("Urteil der Recherche: «Korrigiert» mit Satz; «Korrektur übernehmen» h
   await toSection(a);
   assert.equal(a.$('[data-act="section-fix"]').hidden, true, "nur einmal"); assert.equal(a.$(".sec-verdict").hidden, false);
   assert.ok(a.doc.activeElement && a.doc.activeElement !== a.doc.body, "der Fokus geht nicht verloren");
+});
+test("Urteil mit nur einer Quelle: «Nicht geklärt (nur eine Quelle)», keine Korrektur zum Übernehmen (11.12.2026)", async () => {
+  const one = [{ title: "RFC 1035", url: "https://www.rfc-editor.org/rfc/rfc1035", kind: "science" }];
+  const a = await boot(fakeSample([]), { more: [sub("s1", { sources: one, answerCheck: { verdict: "corrected", note: "Richtig ist X." } })], edges: [{ from: "l1", to: "s1", term: "x", section: "b0" }] });
+  await toSection(a);
+  await waitFor(() => a.$(".sec-tag").textContent === "Nicht geklärt (nur eine Quelle)");
+  assert.equal(a.$(".sec-verdict").dataset.verdict, "open"); assert.equal(a.$('[data-act="section-fix"]').hidden, true);
 });
 test("Urteil: «Bestätigt» ohne Korrektur-Knopf; unbelegte Unterlektion und unbekannter Wert zeigen kein Urteil", async () => {
   const edges = [{ from: "l1", to: "s1", term: "x", section: "b0" }];

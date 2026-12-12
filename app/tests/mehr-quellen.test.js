@@ -80,9 +80,11 @@ test("coverage: N von M ohne Bild- und Abzweigungsschritte; gesperrte Quellen be
   const l = sampleLesson();
   l.steps[1] = { ...l.steps[1], image: { assetId: "asset1", alt: "x", spots: [] } };
   l.steps[3] = { ...l.steps[3], branch: { question: "Was, wenn?" } };
-  l.sources = [{ url: "https://learn.microsoft.com/a", kind: "vendor" /* Primärquelle: «belegt» (Prüfung 7: n zählt nur grün) */, supports: [1, 2, 4] }, { url: "https://www.reddit.com/r/x", blocked: true, supports: [3, 5] }];
+  l.sources = [{ url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1, 2, 4] }, { url: "https://www.nist.gov/a", kind: "vendor" /* zweite, unabhängige: erst dann «belegt» (11.12.2026; Prüfung 7: n zählt nur grün) */, supports: [1] }, { url: "https://www.reddit.com/r/x", blocked: true, supports: [3, 5] }];
   assert.deepEqual(noLv(coverage(l)), { n: 1, m: 3, open: [2, 4] }); // Schritte 1, 3, 5 zählen; belegt nur 1 (3 und 5 nur von einer gesperrten Quelle)
   l.sources.push({ url: "https://learn.microsoft.com/b", kind: "vendor", supports: [5, "issues"] });
+  assert.deepEqual(noLv(coverage(l)), { n: 1, m: 3, open: [2] }, "Schritt 5 nur von einem Herausgeber: unsicher");
+  l.sources.push({ url: "https://www.nist.gov/b", kind: "vendor", supports: [5] });
   assert.deepEqual(noLv(coverage(l)), { n: 2, m: 3, open: [2] });
   assert.equal(coverage({ ...l, sources: [{ url: "https://learn.microsoft.com/a" }] }), null);
 });
@@ -122,14 +124,14 @@ const h = (doc) => (tag, attrs = {}, ...kids) => { const el = doc.createElement(
 test("Quellenliste: Kopf «N von M Schritten belegt» mit Balken, unter jeder Quelle, was sie belegt", () => {
   const w = makeDom(), steps = sampleLesson().steps;
   const box = sourcesPart(h(w.document), [
-    { title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [2, 5, "issues", "pitfalls"] },
-    { title: "B", url: "https://learn.microsoft.com/b", kind: "vendor", supports: [1] },
+    { title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1, 2, 5, "issues", "pitfalls"] },
+    { title: "B", url: "https://www.nist.gov/b", kind: "vendor", supports: [1, 2, 5] },
     { title: "C", url: "https://learn.microsoft.com/c", kind: "vendor" }], { steps });
   assert.equal(box.querySelector(".src-cover-text").textContent, "3 von 5 Schritten belegt");
   const bar = box.querySelector(".src-bar");
   assert.equal(bar.getAttribute("aria-hidden"), "true"); assert.equal(bar.firstChild.getAttribute("style"), "width: 60%");
   const sup = [...box.querySelectorAll("li")].map((li) => li.querySelector(".src-supports")?.textContent ?? null);
-  assert.deepEqual(sup, ["belegt Schritt 2, 5 · Probleme · Häufige Fehler", "belegt Schritt 1", null]);
+  assert.deepEqual(sup, ["belegt Schritt 1, 2, 5 · Probleme · Häufige Fehler", "belegt Schritt 1, 2, 5", null]);
 });
 test("Quellenliste ohne \"supports\" (alte Lektion) wie bisher: kein Kopf, kein Zusatz", () => {
   const w = makeDom();
@@ -182,7 +184,7 @@ test("Befund 1: verify mit leeren \"supports\" zeigt «5 Schritte nicht geprüft
   assert.equal($("#unchecked summary").textContent, "Keine veraltete Stelle gefunden · 5 Schritte nicht geprüft");
 });
 test("Befund 2: Quellen einer Teil-Aktualisierung («check») belegen bei einer recherchierten Lektion keine Schritte; bei einer Unterlage schon", () => {
-  const l = { ...sampleLesson(), sourceType: "research", sources: [{ url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { url: "https://learn.microsoft.com/c", check: true, supports: [1, 2, 3, 4, 5] }] };
+  const l = { ...sampleLesson(), sourceType: "research", sources: [{ url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { url: "https://www.nist.gov/a", kind: "vendor", supports: [1] }, { url: "https://learn.microsoft.com/c", check: true, supports: [1, 2, 3, 4, 5] }] };
   assert.deepEqual(noLv(coverage(l)), { n: 1, m: 5, open: [1, 2, 3, 4] });
   assert.deepEqual(noLv(coverage({ ...l, sourceType: "document" })), { n: 5, m: 5, open: [] });
   const w = makeDom(), box = sourcesPart(h(w.document), l.sources, { steps: l.steps, sourceType: "research" });
