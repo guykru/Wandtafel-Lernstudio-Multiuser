@@ -27,9 +27,9 @@ test("Task-Text: Quellenregeln und alle Bedingungen für «unverändert» stehen
 test("Task-Text: Belegliste vor der ersten Suche, jede Kernaussage belegt, Kern und Voraussetzungen zweifach", () => {
   assert.match(flat, /Belegliste zuerst: Lege vor der ersten Suche eine Belegliste an/);
   assert.match(flat, /bei "research" und "refresh" je Schritt die tragenden Aussagen, dazu aktuelle Probleme, Voraussetzungen und häufige Fehler/);
-  assert.match(flat, /Jede Aussage der Belegliste braucht mindestens eine Quelle nach «Quellen und Aktualität»; die wichtigsten \(Kern des Themas, Voraussetzungen\) zwei voneinander unabhängige/);
+  assert.match(flat, /Jede tragende Aussage der Belegliste braucht zwei voneinander unabhängige Quellen nach «Quellen und Aktualität»/);
   assert.match(flat, /Bei "check" je Produkt im Thema, bei "verify" je Eintrag von "terms" mindestens eine Herstellerquelle/);
-  assert.match(flat, /Sind alle geplanten Aussagen belegt, suchst du nicht weiter/); // «Aufhören, wenn es reicht» bleibt
+  assert.match(flat, /Sind alle geplanten Aussagen mit zwei unabhängigen Quellen belegt, suchst du nicht weiter/); // «Aufhören, wenn es reicht» bleibt
 });
 test("Task-Text: gezielte Abrufe mit Frage nach den Aussagen der Belegliste und dem Datum; bei verify nur Suchbegriffe in der Frage", () => {
   assert.match(flat, /welche Aussagen der Belegliste die Seite belegt/);
@@ -80,9 +80,11 @@ test("coverage: N von M ohne Bild- und Abzweigungsschritte; gesperrte Quellen be
   const l = sampleLesson();
   l.steps[1] = { ...l.steps[1], image: { assetId: "asset1", alt: "x", spots: [] } };
   l.steps[3] = { ...l.steps[3], branch: { question: "Was, wenn?" } };
-  l.sources = [{ url: "https://learn.microsoft.com/a", kind: "vendor" /* Primärquelle: «belegt» (Prüfung 7: n zählt nur grün) */, supports: [1, 2, 4] }, { url: "https://www.reddit.com/r/x", blocked: true, supports: [3, 5] }];
+  l.sources = [{ url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1, 2, 4] }, { url: "https://www.nist.gov/a", kind: "vendor" /* zweite, unabhängige: erst dann «belegt» (11.12.2026; Prüfung 7: n zählt nur grün) */, supports: [1] }, { url: "https://www.reddit.com/r/x", blocked: true, supports: [3, 5] }];
   assert.deepEqual(noLv(coverage(l)), { n: 1, m: 3, open: [2, 4] }); // Schritte 1, 3, 5 zählen; belegt nur 1 (3 und 5 nur von einer gesperrten Quelle)
   l.sources.push({ url: "https://learn.microsoft.com/b", kind: "vendor", supports: [5, "issues"] });
+  assert.deepEqual(noLv(coverage(l)), { n: 1, m: 3, open: [2] }, "Schritt 5 nur von einem Herausgeber: unsicher");
+  l.sources.push({ url: "https://www.nist.gov/b", kind: "vendor", supports: [5] });
   assert.deepEqual(noLv(coverage(l)), { n: 2, m: 3, open: [2] });
   assert.equal(coverage({ ...l, sources: [{ url: "https://learn.microsoft.com/a" }] }), null);
 });
@@ -122,14 +124,14 @@ const h = (doc) => (tag, attrs = {}, ...kids) => { const el = doc.createElement(
 test("Quellenliste: Kopf «N von M Schritten belegt» mit Balken, unter jeder Quelle, was sie belegt", () => {
   const w = makeDom(), steps = sampleLesson().steps;
   const box = sourcesPart(h(w.document), [
-    { title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [2, 5, "issues", "pitfalls"] },
-    { title: "B", url: "https://learn.microsoft.com/b", kind: "vendor", supports: [1] },
+    { title: "A", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1, 2, 5, "issues", "pitfalls"] },
+    { title: "B", url: "https://www.nist.gov/b", kind: "vendor", supports: [1, 2, 5] },
     { title: "C", url: "https://learn.microsoft.com/c", kind: "vendor" }], { steps });
   assert.equal(box.querySelector(".src-cover-text").textContent, "3 von 5 Schritten belegt");
   const bar = box.querySelector(".src-bar");
   assert.equal(bar.getAttribute("aria-hidden"), "true"); assert.equal(bar.firstChild.getAttribute("style"), "width: 60%");
   const sup = [...box.querySelectorAll("li")].map((li) => li.querySelector(".src-supports")?.textContent ?? null);
-  assert.deepEqual(sup, ["belegt Schritt 2, 5 · Probleme · Häufige Fehler", "belegt Schritt 1", null]);
+  assert.deepEqual(sup, ["stützt Schritt 1, 2, 5 · Probleme · Häufige Fehler", "stützt Schritt 1, 2, 5", null]);
 });
 test("Quellenliste ohne \"supports\" (alte Lektion) wie bisher: kein Kopf, kein Zusatz", () => {
   const w = makeDom();
@@ -170,7 +172,7 @@ test("verify: mit veralteten Stellen zusätzlich «N Schritte nicht geprüft»; 
   assert.equal($("#unchecked summary").textContent, "1 Schritt nicht geprüft");
 });
 test("Texte sind übersetzt", () => {
-  for (const [de, want] of [["3 von 5 Schritten belegt", "3 of 5 steps supported"], ["belegt Schritt 2, 5", "supports step 2, 5"], ["älter als 12 Monate", "older than 12 months"],
+  for (const [de, want] of [["3 von 5 Schritten belegt", "3 of 5 steps supported"], ["stützt Schritt 2, 5", "supports step 2, 5"], ["älter als 12 Monate", "older than 12 months"],
     ["Probleme", "Issues"], ["Keine veraltete Stelle gefunden · 2 Schritte nicht geprüft", "No outdated passage found · 2 steps not checked"],
     ["1 Schritt nicht geprüft", "1 step not checked"], ["2 Schritte nicht geprüft", "2 steps not checked"], [": nicht geprüft", ": not checked"], ["Schritt 4", "Step 4"]]) assert.equal(en(de), want, de);
 });
@@ -182,7 +184,7 @@ test("Befund 1: verify mit leeren \"supports\" zeigt «5 Schritte nicht geprüft
   assert.equal($("#unchecked summary").textContent, "Keine veraltete Stelle gefunden · 5 Schritte nicht geprüft");
 });
 test("Befund 2: Quellen einer Teil-Aktualisierung («check») belegen bei einer recherchierten Lektion keine Schritte; bei einer Unterlage schon", () => {
-  const l = { ...sampleLesson(), sourceType: "research", sources: [{ url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { url: "https://learn.microsoft.com/c", check: true, supports: [1, 2, 3, 4, 5] }] };
+  const l = { ...sampleLesson(), sourceType: "research", sources: [{ url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { url: "https://www.nist.gov/a", kind: "vendor", supports: [1] }, { url: "https://learn.microsoft.com/c", check: true, supports: [1, 2, 3, 4, 5] }] };
   assert.deepEqual(noLv(coverage(l)), { n: 1, m: 5, open: [1, 2, 3, 4] });
   assert.deepEqual(noLv(coverage({ ...l, sourceType: "document" })), { n: 5, m: 5, open: [] });
   const w = makeDom(), box = sourcesPart(h(w.document), l.sources, { steps: l.steps, sourceType: "research" });
@@ -194,7 +196,7 @@ test("Befund 3: Belegliste und Cloud-Satz halten bei verify die Vertraulichkeits
   assert.match(flat, /suchst du gezielt eine neuere \(zuerst beim Hersteller: aktuelle Dokumentation, Release Notes; bei "verify" nur nach der Vertraulichkeitsregel bei "verify"\)/);
 });
 test("Befund 4: ohne zweite unabhängige Quelle genügt die eine; Obergrenze bei check und verify mit «Qualität geht vor» klar", () => {
-  assert.match(flat, /Findest du keine zweite, genügt die eine; nimm dafür keine schwächere Quelle/);
+  assert.match(flat, /Findest du keine zweite, bleibt die Aussage mit der einen Quelle stehen; sie gilt dann nicht als belegt\. Nimm dafür keine schwächere Quelle/);
 
 });
 test("Befund 5: ein Schritt mit veralteter Stelle gilt als geprüft", async () => {
@@ -261,7 +263,7 @@ test("N2: ein check-Ergebnis zur Adresse einer eigenen Quelle bringt nur Wörter
   assert.deepEqual(l.sources.find((x) => x.url === A.url).supports, [1, "requirements"]);
 });
 test("N3/N4: Presse-Regel bleibt; «Qualität geht vor» bei check und verify: Anderthalbfaches, höchstens 18 Seiten und 12 Suchen", () => {
-  assert.match(flat, /Findest du keine zweite, genügt die eine; nimm dafür keine schwächere Quelle \(die Regel für "press" mit mindestens zwei unabhängigen bleibt\)\./);
+  assert.match(flat, /Nimm dafür keine schwächere Quelle \(die Regel für "press" mit mindestens zwei unabhängigen bleibt\)\./);
   assert.match(flat, /Bei "check" und "verify" gilt für «Qualität geht vor» das Anderthalbfache des Richtwerts, höchstens 18 Seiten und 12 Suchen\./);
 });
 test("N5: ein neues verify ersetzt die Schrittbelege früherer Prüfungen («nicht geprüft» zeigt den letzten Lauf)", async () => {
@@ -274,5 +276,5 @@ test("N5: ein neues verify ersetzt die Schrittbelege früherer Prüfungen («nic
 });
 test("Nachprüfung 2: bei einer Recherche zeigt eine Quelle einer Prüfung nur, welche Teile sie belegt, keine Schritte", () => {
   const w = makeDom(), box = sourcesPart(h(w.document), [{ title: "A", url: "https://learn.microsoft.com/a", supports: [1] }, { title: "C", url: "https://learn.microsoft.com/c", check: true, supports: [2, "issues"] }], { steps: sampleLesson().steps, sourceType: "research" });
-  assert.deepEqual([...box.querySelectorAll(".src-supports")].map((x) => x.textContent), ["belegt Schritt 1", "belegt Probleme"]);
+  assert.deepEqual([...box.querySelectorAll(".src-supports")].map((x) => x.textContent), ["stützt Schritt 1", "stützt Probleme"]);
 });

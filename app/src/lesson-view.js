@@ -4,7 +4,7 @@ import { lowerPart } from "./lesson-lower.js";
 import { endCard } from "./lesson-end.js"; import { sectionResearch } from "./section-research.js";
 import { headPills, tocToggle, linkPanel } from "./lesson-head.js"; import { practiceTiles } from "./practice-tiles.js";
 import { renderWatch } from "./demo.js";
-import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports, branchProven } from "./schema.js";
+import { validateLesson, normalizeTitle, hasImages, MAX_STEPS, sceneOf, moveSupports, branchLevel } from "./schema.js";
 import { createGrowth, watchIdle, refreshWhenIdle } from "./lesson-grow.js";
 import { createPlayer } from "./player.js";
 import { generateQuick, generateImageStep, progressNote } from "./generate.js";
@@ -102,7 +102,7 @@ export function showLesson(ctx) {
   const lang = languageOf(lesson) === "en" ? "en" : "de"; // Sprache des Inhalts: so liest ein Vorleseprogramm ihn mit der richtigen Stimme
   const stepList = h("ol", { id: "steps", class: "steps toc", "aria-label": translator.text("Schritte"), translate: "no", lang });
   const seenHint = h("span", { id: "seen-hint", text: "gesehen" }); seenHint.hidden = true; // Beschreibung für gesehene Schritte (nicht nur Farbe)
-  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: stepLabel(lesson, i) }), h("span", { class: "step-name", text: st.title }), st.myth ? h("span", { class: "myth-tag", text: translator.text("Denkfehler") }) : null, branchProven(lesson, i) ? h("span", { class: "proof-tag", title: translator.text("Eigener Abschnitt, von einer Quelle belegt"), text: translator.text("belegt") }) : null); // eigener Abschnitt nach «Ganze Lektion gründlich recherchieren» // Idee 6: der Schritt zeigt einen Denkfehler
+  const stepBtn = (st, i) => h("button", { type: "button", title: st.title, onclick: () => { if (editing()) return; player.go(i); updatePlay(); } }, h("b", { text: stepLabel(lesson, i) }), h("span", { class: "step-name", text: st.title }), st.myth ? h("span", { class: "myth-tag", text: translator.text("Denkfehler") }) : null, ((lv) => (lv ? h("span", { class: `proof-tag${lv === "ok" ? "" : " unsure"}`, title: translator.text(lv === "ok" ? "Eigener Abschnitt, von zwei unabhängigen Quellen belegt" : "Eigener Abschnitt, nur eine Quelle"), text: translator.text(lv === "ok" ? "belegt" : "unsicher") }) : null))(branchLevel(lesson, i))); // «belegt» erst mit zwei unabhängigen Quellen (Prüfung 12.12.2026) // eigener Abschnitt nach «Ganze Lektion gründlich recherchieren» // Idee 6: der Schritt zeigt einen Denkfehler
   const stepBtns = lesson.steps.map((st, i) => { const b = stepBtn(st, i); stepList.appendChild(h("li", {}, b)); return b; });
   // Entsteht die Lektion noch (Sofort starten), stehen die geplanten Schritte gesperrt da und werden einzeln freigegeben (lesson-grow.js).
   const growth = createGrowth({ tr: (t) => translator.text(t), h, lesson, stepList, stepBtns, stepBtn, planned: ctx.planOf?.(cur.id) ?? null });

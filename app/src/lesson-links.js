@@ -11,7 +11,7 @@ const PART = { issues: "Probleme", requirements: "Voraussetzungen", pitfalls: "H
 const KIND = { vendor: "Hersteller", science: "Wissenschaft", expert: "Fachblog", press: "Redaktion" };
 const TRUSTED = "deine Vertrauensliste";
 const NO_PROOF = Object.values(BLOCK_TEXT);
-// Ampel (6.12.2026): Punkt mit Form und Text, nie Farbe allein. Je Schritt: belegt (zwei unabhängige Quellen oder die Primärquelle), unsicher (nur eine), nicht belegt.
+// Ampel (6.12.2026): Punkt mit Form und Text, nie Farbe allein. Je Schritt: belegt (zwei unabhängige Quellen; seit 11.12.2026 ohne Ausnahme für die Primärquelle, dieselbe Agenturmeldung zählt einmal), unsicher (nur eine), nicht belegt.
 const LEVELS = [["ok", "belegt"], ["unsure", "unsicher"], ["open", "nicht belegt"]];
 const fmtDate = (d) => { const [y, m, t] = String(d).split("-"); return t ? `${t}.${m}.${y}` : m ? `${m}/${y}` : y; }; // wie «Stand 30.11.2026», mit führenden Nullen
 // Wie alt eine Quelle heute ist; nur bei Cloud-Themen gilt mehr als 12 Monate als evtl. veraltet. Eine Quelle nur mit Jahr gilt als Januar (vorsichtig).
@@ -55,8 +55,8 @@ export function sourcesPart(h, sources, opts = {}) {
   const supports = (s) => { if (!cov || !Array.isArray(s.supports) || !s.supports.length || !isProof(s) || s.blocked) return null; // gesperrte Quelle: kein Beleg (Prüfer, Befund 6)
     const nums = (proves(s, { sourceType: opts.sourceType }) ? s.supports : []).filter(Number.isInteger) /* Quellen einer Prüfung belegen bei einer Recherche keine Schritte */.filter((x) => x <= opts.steps.length).map((x) => label(x - 1)), words = s.supports.filter((x) => PART[x]).map((x) => PART[x]);
     const box = h("span", { class: "src-supports" });
-    if (nums.length) box.appendChild(h("span", { text: `belegt Schritt ${nums.join(", ")}` }));
-    words.forEach((w, k) => { if (nums.length || k) box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { text: k || nums.length ? w : `belegt ${w}` })); });
+    if (nums.length) box.appendChild(h("span", { text: `stützt Schritt ${nums.join(", ")}` }));
+    words.forEach((w, k) => { if (nums.length || k) box.appendChild(h("span", { text: " · " })); box.appendChild(h("span", { text: k || nums.length ? w : `stützt ${w}` })); });
     return box; };
   const dot = (cls, say) => h("span", { class: `trust-dot ${cls}` }, say ? h("span", { class: "sr-only", text: `${say}: ` }) : null);
   // «5 belegt · 2 unsicher · 1 nicht belegt», darunter welche Schritte unsicher oder offen sind

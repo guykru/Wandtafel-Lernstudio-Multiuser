@@ -19,7 +19,7 @@ const lessonWith = (extra = {}) => { const l = sampleLesson(); return { ...l, id
 // Neufassung des Tasks: andere Hauptschritte, beide Abschnitte wieder dabei und belegt
 const rewritten = () => { const l = sampleLesson(); return { ...l, id: "l1", topic: "Mäklervertrag", status: "researched", sourceType: "research", asOf: "2026-12-09",
   steps: [{ ...l.steps[0], title: "Neu 1" }, br("Eigener A neu", "a1", "Frage zu Eigener A?"), { ...l.steps[1], title: "Neu 2" }, br("Eigener B neu", "b1", "Frage zu Eigener B?")],
-  sources: [{ title: "Gesetz", url: "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de", kind: "vendor", date: "2026-11-01", supports: [1, 2, 3, 4] }, { title: "Bund", url: "https://www.admin.ch/a", kind: "vendor", date: "2026-11-02", supports: [1, 2, 3, 4] }] }; };
+  sources: [{ title: "Gesetz", url: "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de", kind: "vendor", date: "2026-11-01", supports: [1, 2, 3, 4] }, { title: "Bundesgericht", url: "https://www.bger.ch/a", kind: "vendor", date: "2026-11-02", supports: [1, 2, 3, 4] }] }; };
 
 async function open(lesson = lessonWith(), { queue = [], former = null, settings = {} } = {}) {
   const db = fakeDb(); db.data.set("lessons/l1", lesson); for (const q of queue) db.data.set(`queue/${q.id}`, q);
@@ -202,13 +202,13 @@ test("Ganze Lektion: Task-Text kennt «Eigene Abschnitte behalten» und schützt
 });
 
 test("Ganze Lektion: alle neuen Texte haben eine englische Fassung", () => {
-  for (const t of [W_TITLE, W_SAFE, W_GO, W_DONE, W_PART, W_BACK, W_KEEP, W_BACK_DONE, W_BACK_PENDING, "belegt", "Eigener Abschnitt, von einer Quelle belegt", "Die Lektion hat unterwegs neue eigene Abschnitte bekommen und wird nicht ersetzt."])
+  for (const t of [W_TITLE, W_SAFE, W_GO, W_DONE, W_PART, W_BACK, W_KEEP, W_BACK_DONE, W_BACK_PENDING, "belegt", "unsicher", "Eigener Abschnitt, von zwei unabhängigen Quellen belegt", "Eigener Abschnitt, nur eine Quelle", "Die Lektion hat unterwegs neue eigene Abschnitte bekommen und wird nicht ersetzt."])
     assert.ok(EN.has(t), t);
   for (const t of [confirmText("1a, 2a"), doneText("1a, 2a"), missText("«X»")]) assert.ok(EN_PATTERNS.some(([re]) => re.test(t)), t);
 });
 
 // ---------- Unabhängige Prüfung 9.12.2026 (Fable 5.2, 3 Prüfer): Befunde ----------
-const belegt = () => { const l = lessonWith({ status: "researched", sourceType: "research", asOf: "2026-12-01" }); l.sources = [{ title: "Gesetz", url: "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de", kind: "vendor", date: "2026-11-01", supports: l.steps.map((_, i) => i + 1) }, { title: "Bund", url: "https://www.admin.ch/a", kind: "vendor", date: "2026-11-02", supports: l.steps.map((_, i) => i + 1) }]; return l; };
+const belegt = () => { const l = lessonWith({ status: "researched", sourceType: "research", asOf: "2026-12-01" }); l.sources = [{ title: "Gesetz", url: "https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de", kind: "vendor", date: "2026-11-01", supports: l.steps.map((_, i) => i + 1) }, { title: "Bundesgericht", url: "https://www.bger.ch/a", kind: "vendor", date: "2026-11-02", supports: l.steps.map((_, i) => i + 1) }]; return l; };
 
 test("Prüfung H1/H2: «Trotzdem neu schreiben» bei eigenen Abschnitten fragt nach und legt dann einen Auftrag ohne Änderungsprüfung an; der Knopf bleibt bedienbar", async () => {
   const t = await open({ ...belegt(), confirmedAt: "2026-12-09" });
