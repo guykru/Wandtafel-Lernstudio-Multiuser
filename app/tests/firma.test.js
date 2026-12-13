@@ -5,7 +5,7 @@ import { startApp as startAppRaw } from "../src/app.js";
 import { startStepwise, waitFor } from "./helpers.js";
 import { makeDom } from "./dom.js";
 import { fakeDb, fakeSample, noWait } from "./fakes.js";
-import { level, after, band, ADAPT, SOURCES, DOCS, TEAMS, MIN_GROUP, EVIDENCE, BENEFITS, SCENARIOS } from "../src/company-view.js";
+import { level, after, band, ADAPT, SOURCES, DOCS, TEAMS, TEAM_SIZE, MIN_GROUP, EVIDENCE, BENEFITS, SCENARIOS } from "../src/company-view.js";
 import { EN, EN_PATTERNS } from "../src/i18n-en.js";
 import { lookup } from "../src/i18n.js";
 import { readFileSync } from "node:fs";
@@ -47,6 +47,13 @@ test("Datenschutz: Gruppen unter 5 Personen werden nie ausgewertet", async () =>
   const small = TEAMS.filter(([, n]) => n < MIN_GROUP); assert.ok(small.length);
   assert.equal($$(".firma-leer").length, small.length);
   assert.ok(TEAMS.filter(([, n]) => n >= MIN_GROUP).every(([, , v]) => v));
+});
+test("Datenschutz: Gruppen überschneiden sich nicht (kein Rückschluss aus Differenzen)", async () => {
+  const shown = TEAMS.filter(([, n]) => n >= MIN_GROUP);
+  assert.equal(shown.reduce((s, [, n]) => s + n, 0), TEAM_SIZE, "die ausgewerteten Gruppen teilen das Team auf, keine liegt in einer anderen");
+  assert.ok(shown.length >= 2); assert.ok(!TEAMS.some(([name]) => /gesamt|Führung/.test(name)));
+  const { $ } = await boot({ companyOn: true, purpose: "company" }, "#firma"); await waitFor(() => $("#firma"));
+  assert.match($("#firma").textContent, /Die Gruppen überschneiden sich nicht/);
 });
 test("Stufen, Berechnung und Forschungsbelege", () => {
   assert.deepEqual([90, 70, 54].map(level), ["hoch", "mittel", "tief"]);
@@ -135,7 +142,7 @@ test("Speichern ohne Download-Fähigkeit: Hinweis statt stillem Nichts; kein Blo
 test("Aussagen nur so stark wie die Quelle: kein Audit-Versprechen, keine falsche Zeitrechnung, Beispielwerte gekennzeichnet, Geplantes heisst geplant", async () => {
   const { $ } = await openFirma(); const t = $("#firma").textContent, all = t + JSON.stringify([EVIDENCE, BENEFITS, SCENARIOS]);
   for (const re of [/Belastbarer Nachweis/, /Weniger Schulungszeit/, /pro Person und Woche/, /am längsten/, /Datenschutz eingebaut/, /muster-ag-service\.com/, /Team gesamt/, /11 Wochen/]) assert.doesNotMatch(all, re);
-  for (const re of [/Beispielwert/, /geprüftes Schätzmodell für Teams gibt es noch nicht/, /Ob eine Prüfstelle/, /Geplant: Lernen, das zu dir passt/, /So würde es aussehen/, /ist nicht gesichert/, /Beobachtungsdaten, kein Experiment/, /muster-ag-service\.example/, /Einkauf \(12\)/, /14 Wochen/]) assert.match(all, re);
+  for (const re of [/Beispielwert/, /geprüftes Schätzmodell für Teams gibt es noch nicht/, /Ob eine Prüfstelle/, /Geplant: Lernen, das zu dir passt/, /So würde es aussehen/, /ist nicht gesichert/, /Beobachtungsdaten, kein Experiment/, /muster-ag-service\.example/, /Operativer Einkauf \(7\)/, /14 Wochen/]) assert.match(all, re);
 });
 test("Auffrischung bedienen: richtige Antwort als Text, Markierung nicht nur als Farbe, Fokus bleibt, eine einzige Live-Region", async () => {
   const { $, $$, win } = await openFirma(); const doc = win.document;
