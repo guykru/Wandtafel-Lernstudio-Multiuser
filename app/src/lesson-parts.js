@@ -161,7 +161,6 @@ export function checkPart(ctx, cur, lesson, say) {
   const { h, store, state, pendingFor, languageOf, clearMode, now, messageOf, startQueue } = ctx;
   const b = h("button", { type: "button", "data-act": "check", text: "Nur Probleme und Praxis prüfen", onclick: async () => {
     if (b.getAttribute("aria-disabled") === "true") return;
-    if (lesson.audience === "kids") { say("Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen»."); return; } // nie an die Websuche (zehnte Prüfung, Nachbefund 1)
     if (pendingFor(cur.id)) { say("Für diese Lektion wartet schon ein Auftrag in der Warteschlange."); return; }
     b.setAttribute("aria-disabled", "true"); // aria-disabled statt disabled: der Fokus bleibt (Prüfung 15)
     try {
@@ -175,7 +174,7 @@ export function checkPart(ctx, cur, lesson, say) {
       say(`Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben. ${started}`);
     } catch (e) { say(messageOf(e)); } finally { b.setAttribute("aria-disabled", "false"); }
   } });
-  b.hidden = !store.ready || lesson.sourceType === "document" || lesson.unverified === true; // «nicht belegt»: das Ergebnis würde verworfen; hier hilft «Gründlich recherchieren» (Prüfung 14)
+  b.hidden = !store.ready || lesson.sourceType === "document" || lesson.unverified === true || lesson.audience === "kids"; // Kinder: nur «Gründlich recherchieren» (13.12.2026; die Warteschlange lehnt «check» für Kinder ab) // «nicht belegt»: das Ergebnis würde verworfen; hier hilft «Gründlich recherchieren» (Prüfung 14)
   return b;
 }
 

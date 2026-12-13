@@ -304,5 +304,5 @@ test("Nachprüfung C: auch ein Website- oder PDF-Auftrag wird bei eigenen Abzwei
   db.data.set("queue/q5", { id: "q5", type: "url", url: "https://learn.microsoft.com/x", topic: "AVD", status: "error", error: "x", createdAt: "2026-12-05T09:00:00Z" });
   await assert.rejects(() => s.retryQueue("q5"), (e) => e.code === "own_parts");
   const text = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
-  assert.match(text, /Gibt es bei type "url" oder "pdf" das Dokument lessons\/\{id\} schon und enthält einer seiner Schritte ein Feld "image" oder "branch"/);
+  assert.match(text, /Gibt es bei type "url", "pdf" oder "research" ohne lessonId das Dokument lessons\/\{id\} schon \(vor dem Speichern lesen\) und enthält einer seiner Schritte ein Feld "image" oder "branch"/);
 });

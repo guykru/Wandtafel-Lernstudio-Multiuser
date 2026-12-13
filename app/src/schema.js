@@ -622,6 +622,10 @@ export function validateLesson(raw) {
     watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && plain(x.title).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && publicHttps(x.url) /* kein Benutzerteil (https://gut.ch@boese.ch), keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
+  // Lektion für Kinder (Guy, 13.12.2026): als Quelle zählen nur Hersteller, Behörden und Wissenschaft (auch Museen, Hochschulen); keine Links
+  // zum Ansehen (Videos, YouTube erst ab 16). Gilt auch, wenn der Task anderes schreibt.
+  const kidsKeep = base.audience === "kids" ? base.sources.map((x, i) => (["vendor", "science"].includes(x.kind) ? i : -1)).filter((i) => i >= 0) : null; // Stellen der erlaubten Quellen (für "supports")
+  if (kidsKeep) { base.sources = kidsKeep.map((i) => base.sources[i]); base.watch = []; }
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
   // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
@@ -629,7 +633,7 @@ export function validateLesson(raw) {
   // Schon herabgestuft (eine zweite Prüfung, eine Sicherung): bleibt es, samt den Links zum Selbst-Ansehen (Prüfung 5.12. Abend)
   else if (base.status === "quick" && r.downgraded === true && base.sourceType !== "document" && base.sourceType !== "website") base.downgraded = true;
   else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked && !x.check /* Quellen einer Prüfung belegen die Schritte nicht (Prüfung 15) */)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
-  const rawSources = r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30); // dieselbe Reihenfolge wie base.sources
+  const rawAll = r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30), rawSources = kidsKeep ? kidsKeep.map((i) => rawAll[i]) : rawAll; // dieselbe Reihenfolge wie base.sources
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   // Wie in sceneOf: Eine Abzweigung (3a) baut auf dem Schritt direkt davor auf, ein gewöhnlicher Schritt auf dem letzten gewöhnlichen

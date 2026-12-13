@@ -39,7 +39,7 @@ test("Task-Text: gezielte Abrufe mit Frage nach den Aussagen der Belegliste und 
   assert.match(flat, /nur Einträge von "terms" mit den dort genannten festen Zusätzen, nie Text aus der Lektion/);
 });
 test("Task-Text: neue Richtwerte; Änderungsprüfung und «Qualität geht vor» unverändert", () => {
-  assert.match(flat, /"research" und "refresh", normal und "auto": 8 Suchen, 10 Seiten; "research" und "refresh" mit "length": "long": 12 Suchen, 15 Seiten; "check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "verify": 2 Seiten je Eintrag in "terms", höchstens 12 Seiten und 8 Suchen; "watch" zusätzlich: 1 Suche, 3 Seiten\./);
+  assert.match(flat, /"research" und "refresh", normal und "auto": 14 Suchen, 16 Seiten; "research" und "refresh" mit "length": "long": 21 Suchen, 24 Seiten; "check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "verify": 2 Seiten je Eintrag in "terms", höchstens 12 Seiten und 8 Suchen; "watch" zusätzlich: 1 Suche, 3 Seiten\./);
   assert.doesNotMatch(flat, /6 Suchen, 5 Seiten|10 Suchen, 8 Seiten|4 Suchen, 3 Seiten/);
   assert.match(flat, /höchstens bis zum Anderthalbfachen des Richtwerts/);
   assert.match(flat, /Rufe die gespeicherten Quellen der Lektion mit "kind" "vendor" oder "science" erneut ab, höchstens 5/);
@@ -196,7 +196,7 @@ test("Befund 3: Belegliste und Cloud-Satz halten bei verify die Vertraulichkeits
   assert.match(flat, /suchst du gezielt eine neuere \(zuerst beim Hersteller: aktuelle Dokumentation, Release Notes; bei "verify" nur nach der Vertraulichkeitsregel bei "verify"\)/);
 });
 test("Befund 4: ohne zweite unabhängige Quelle genügt die eine; Obergrenze bei check und verify mit «Qualität geht vor» klar", () => {
-  assert.match(flat, /Findest du keine zweite, bleibt die Aussage mit der einen Quelle stehen; sie gilt dann nicht als belegt\. Nimm dafür keine schwächere Quelle/);
+  assert.match(flat, /Findest du keine zweite, bleibt die Aussage mit der einen Quelle stehen; sie gilt dann nicht als belegt \(die App zeigt den Schritt als «unsicher»\)\. Nimm dafür keine schwächere Quelle/);
 
 });
 test("Befund 5: ein Schritt mit veralteter Stelle gilt als geprüft", async () => {
@@ -227,14 +227,14 @@ test("Befund 7c: saveEdit verschiebt die Belege des gespeicherten Stands mit (Sc
 });
 test("Befund 7d: refresh «unverändert» – Belege kommen zu den eigenen Quellen dazu, die Lektion bleibt sonst unberührt", async () => {
   const NOW = new Date("2026-12-04T11:00:00Z"), db = fakeDb(), s = createStore(db, { now: () => NOW });
-  const own = { title: "AVD", url: "https://learn.microsoft.com/avd", kind: "vendor", supports: [1] };
-  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-01", sources: [own] });
+  const own = { title: "AVD", url: "https://learn.microsoft.com/avd", kind: "vendor", supports: [1, 2, 3, 4, 5] }, second = { title: "NIST", url: "https://www.nist.gov/avd", kind: "vendor", supports: [1, 2, 3, 4, 5] }; // zwei unabhängige Quellen je Schritt: sonst wird neu recherchiert (13.12.2026)
+  db.data.set("lessons/l1", { ...sampleLesson(), id: "l1", status: "researched", sourceType: "research", asOf: "2026-11-01", sources: [own, second] });
   const before = structuredClone(db.data.get("lessons/l1"));
   db.data.set("queue/q1", { id: "q1", type: "refresh", ifChanged: true, lessonId: "l1", status: "done",
-    result: { unchanged: true, checkedAt: "2026-12-04", issues: [], requirements: [], pitfalls: [], sources: [{ ...own, supports: [2, "issues"] }] } });
+    result: { unchanged: true, checkedAt: "2026-12-04", issues: [], requirements: [], pitfalls: [], sources: [{ ...own, supports: ["issues"] }] } });
   await s.applyChecks();
   const l = db.data.get("lessons/l1");
-  assert.deepEqual(l.sources[0].supports, [1, 2, "issues"]); assert.deepEqual(l.steps, before.steps); assert.equal(l.asOf, "2026-11-01"); assert.equal(l.confirmedAt, "2026-12-04");
+  assert.deepEqual(l.sources[0].supports, [1, 2, 3, 4, 5, "issues"]); assert.deepEqual(l.steps, before.steps); assert.equal(l.asOf, "2026-11-01"); assert.equal(l.confirmedAt, "2026-12-04");
 });
 test("Befund 7g: englische Oberfläche zeigt die Belege übersetzt", async () => {
   const lesson = { ...docLesson({ verifiedAt: "2026-12-04", outdated: [], sources: SRC([1, 2, "issues"]) }) };

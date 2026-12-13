@@ -9,7 +9,7 @@ import { effectiveStatus, drainStatus, queueLabel } from "./queue.js";
 import { createDrain, joinMessage } from "./queue-drain.js";
 import { createQueueRunner, runText } from "./queue-run.js"; import { createScheduler } from "./task-schedule.js";
 import { createTranslator } from "./i18n.js";
-import { createMapView } from "./map-view.js";
+import { createMapView } from "./map-view.js"; import { kidsMode } from "./pico.js";
 import { showLesson as showLessonView } from "./lesson-view.js";
 import { showCards as showCardsView } from "./cards-view.js";
 import { cleanExtras, mergeCards } from "./extras.js";
@@ -265,8 +265,8 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const sideOf = (l) => canon([l.checkedAt ?? "", l.issues ?? [], l.practice?.requirements ?? [], l.practice?.pitfalls ?? [], l.sources ?? [], l.practice?.guide ?? [], l.practice?.guideVia ?? "", l.outdated ?? [], l.verifiedAt ?? "", l.verifyTerms ?? [], l.confirmedAt ?? "", l.changedReason ?? null, l.excluded ?? []]); // was eine Teil-Aktualisierung oder Prüfung einer Unterlage ändert
   // Eine Lektion, die gerade mit «Rückgängig» gelöscht wird, gilt in diesem Fenster schon als weg.
   const everyLesson = () => [...state.lessons, ...[...state.local.values()].filter((l) => !state.lessons.some((x) => x.id === l.id))];
-  const allLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
-  let undo = null;
+  let undo = null; const visibleLessons = () => everyLesson().filter((l) => !undo?.has(l.id));
+  const allLessons = () => (kidsMode(state.settings) ? visibleLessons().filter((l) => l.audience === "kids") : visibleLessons()); // Kinder-Modus: eigene Tafel, die Lektionen der Eltern bleiben ausgeblendet (Guy, 13.12.2026)
 
   // Eigenes zu einer Lektion (Notizen, eigene Karten): im Zustand gehalten, damit jede Ansicht sofort damit rechnet.
   const extrasOf = (id) => cleanExtras(state.extras[id]);
@@ -385,7 +385,7 @@ export async function startApp({ claude, document: doc, now = () => new Date(), 
   const mapCtx = { translator, voice, languageOf, speechRate, signature, changeExtras, drain, changeLater, live, deleteLesson, downloads, fetchBlob, removeLesson, INCOMPLETE, QUEUE_TASK, SVG_NS, messageOf, allLessons, assets, canSendImages, clearMode, contentLanguage, doc, getLater: () => later, h, keepLater, keepLesson, keepSetting, learnMode, lessonLength, loadLesson, mcp, now, openLesson, profile, queueTaskId, taskTrusted, recall, remember, safe, sample, settingsLoaded, showCards, state, stopCurrent, store, storeImages, today, view, win, cardsOf, aid, reviewAll, startQueue, queueRun, nextRunText };
   mapView = createMapView(mapCtx);
   async function showFirma() { const my = ++settingsOpen; mapView.clear(); const { showCompany } = await import("./company-view.js"); if (my === settingsOpen && where() === "#firma") showCompany({ h, view, stopCurrent, downloads, lang: () => state.settings.uiLanguage }); } // Firmen-Modus (Vorführung)
-  const picoCtx = { allLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win, lock, again: () => showPico() };
+  const picoCtx = { allLessons: visibleLessons, cardsOf, h, now, openLesson, safe, speechRate, state, stopCurrent, store, view, voice, win, lock, again: () => showPico() };
   async function showPico() { const my = ++settingsOpen; mapView.clear(); const { showPico: show } = await import("./pico-view.js"); if (my === settingsOpen && where() === "#kinder") show(picoCtx); } async function showGoalView() { const my = ++settingsOpen; mapView.clear(); const { showGoal } = await import("./goal-view.js"); if (my === settingsOpen && where() === "#ziel") await showGoal({ ...mapCtx, h, reviewAll, contentLanguage }); } // Kinder-Modus «Pico» (pico-view.js), lädt erst beim ersten Öffnen; Prüfungsziel (goal-view.js)
 
   // ---------- Routing ----------

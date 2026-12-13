@@ -341,7 +341,7 @@ test("Kinder-Modus: die Zielgruppe steht als feste Regel der App im Auftrag, nie
   assert.deepEqual(askedToday({ kidsDay: `2026-12-06|<img src=x>,a/c_12345678,${"b".repeat(200)}/c_12345678` }, new Date(2026, 11, 6, 9)), ["a/c_12345678"]);
 });
 
-test("Kinder-Modus: das Antwortfeld wird nie gelesen (weder gespeichert noch gesendet); Lektionen für Kinder gehen nie an die Recherche", () => {
+test("Kinder-Modus: das Antwortfeld wird nie gelesen (weder gespeichert noch gesendet); Lektionen für Kinder gehen nur bestätigt und mit Altersregel an die Recherche", () => {
   const view = readFileSync(new URL("../src/pico-view.js", import.meta.url), "utf8");
   assert.doesNotMatch(view, /\.value\b/, "pico-view.js liest keinen Feldinhalt");
   assert.doesNotMatch(view, /sample|enqueue|fetch\(/, "kein KI-Aufruf, keine Warteschlange, kein Netz aus der Kinder-Ansicht");
@@ -350,7 +350,28 @@ test("Kinder-Modus: das Antwortfeld wird nie gelesen (weder gespeichert noch ges
   assert.match(create, /if \(kids && route\.route === "queue"\) throw/);
   assert.match(create, /const thorough = !kids && /);
   assert.match(readFileSync(new URL("../src/renew-all.js", import.meta.url), "utf8"), /queued: free\.filter\([^\n]*l\.audience !== "kids"\)/);
-  assert.match(readFileSync(new URL("../src/research-progress.js", import.meta.url), "utf8"), /lesson\.audience === "kids"[^\n]*return;/);
+  // Kindgerechte Recherche (Guy, 13.12.2026): erst nach dem Bestätigen (whole-research.js), zentral nur mit der festen Altersregel (store.js)
+  assert.match(readFileSync(new URL("../src/whole-research.js", import.meta.url), "utf8"), /const needs = \(\) => branchSteps\(lesson\)\.length > 0 \|\| isKids\(lesson\);/);
+  const store = readFileSync(new URL("../src/store.js", import.meta.url), "utf8");
+  assert.match(store, /return \{ \.\.\.rest, profile: audienceToken\(age\), audience: "kids" \};/);
+  assert.match(store, /if \(hot && age !== "12-18"\) throw/);
+});
+
+test("Kindgerechte Recherche: Auftrag nie mit Vorwissen oder Interessen der Erwachsenen; nur Hersteller/Behörden und Wissenschaft als Quelle, keine Videos", async () => {
+  const { createStore } = await import("../src/store.js");
+  const { validateLesson } = await import("../src/schema.js");
+  const { fakeDb } = await import("./fakes.js");
+  const db = fakeDb();
+  db.data.set("lessons/k", { schemaVersion: 1, id: "k", title: "Bienen", topic: "Bienen", audience: "kids", steps: [{ title: "A", scene: { elements: [] }, lines: [{ text: "A." }] }] });
+  db.data.set("settings/main", { kidsOn: true, purpose: "kids", kidsAge: "9-12", profile: "Geheimes Vorwissen Firma X", profileOn: true, interests: "Privates Hobby" });
+  const store = createStore(db, { now: () => new Date("2026-12-13T09:00:00Z") });
+  await store.enqueue({ type: "research", lessonId: "k", topic: "Bienen", profile: "Geheimes Vorwissen Firma X. Besondere Interessen: Privates Hobby", audience: "kids" });
+  const q = [...db.data.entries()].find(([key]) => key.startsWith("queue/"))[1];
+  assert.equal(q.profile, "Zielgruppe-Kinder:9-12");
+  assert.doesNotMatch(JSON.stringify(q), /Geheimes|Privates/);
+  const l = validateLesson({ ...db.data.get("lessons/k"), status: "researched", sourceType: "research", sources: [{ title: "Blog", url: "https://blog.example.com/a", kind: "expert" }, { title: "Uni", url: "https://uni.example.ch/a", kind: "science" }], watch: [{ title: "V", url: "https://www.youtube.com/watch?v=1", kind: "video" }] }).lesson;
+  assert.deepEqual(l.sources.map((x) => x.kind), ["science"]);
+  assert.deepEqual(l.watch, []);
 });
 
 test("Kinder-Modus: kein Auftrag an die KI enthält je den rohen Wert «Zielgruppe-Kinder:…»; überall steht die feste Regel (Nachprüfung 10)", async () => {

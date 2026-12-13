@@ -106,8 +106,6 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
   button.addEventListener("click", async () => {
     const waiting = pendingFor(cur.id), bad = failed();
     if ((waiting && !canBoost(waiting)) || queuing) return;
-    // Lektionen für Kinder gehen nie an die Recherche: keine Websuche, und die Regel zur Zielgruppe gälte dort nicht (zehnte Prüfung)
-    if (lesson.audience === "kids" && !waiting && !failed()) { say("Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen»."); return; }
     queuing = true;
     try {
       if (bad?.type === "verify" && onVerify) { onVerify(bad.terms); return; } // gescheiterte Prüfung: Begriffe nochmals bestätigen oder ändern (z. B. leer nach dem Einlesen)
@@ -125,14 +123,14 @@ export function researchButton(ctx, cur, lesson, { quick, say, said, onVerify = 
         update(); await start(waiting.id, isCheck(waiting), again ? "Neuer Startversuch." : "Der Auftrag hat jetzt Vorrang."); return;
       }
       if (lesson.sourceType === "document") { onVerify?.(); return; } // erst die Suchbegriffe bestätigen (verify-view.js)
-      if (whole.needs()) { whole.open(); return; } // eigene Abschnitte: zuerst bestätigen, dann sichern (whole-research.js)
+      if (whole.needs()) { whole.open(); return; } // eigene Abschnitte oder Lektion für Kinder: zuerst bestätigen, dann sichern (whole-research.js; Kinder: 13.12.2026)
       await enqueueLesson(!quick && canSkipRewrite(lesson)); // belegte Lektion: zuerst prüfen, ob sich etwas geändert hat (4.12.2026)
     } catch (e) { say(messageOf(e)); } finally { queuing = false; }
   });
   // ifChanged: der Task prüft zuerst die Quellen und schreibt nur neu, wenn sich etwas geändert hat.
-  // keep: eigene Abschnitte behalten und mitrecherchieren (nach dem Bestätigen). Ist ein Abschnitt noch nicht belegt, schreibt der Task in jedem Fall neu.
+  // keep: eigene Abschnitte behalten und mitrecherchieren (nach dem Bestätigen). Ist ein Abschnitt nicht belegt oder nur einfach gestützt, schreibt der Task in jedem Fall neu.
   async function enqueueLesson(ifChanged, keep = false) {
-    if (keep && branchSteps(lesson).some((i) => !branchLevel(lesson, i))) ifChanged = false;
+    if (keep && branchSteps(lesson).some((i) => branchLevel(lesson, i) !== "ok")) ifChanged = false; // auch ein Abschnitt mit nur einer Quelle: zweite suchen (Logikprüfung 13.12.2026)
     const item = { type: quick ? "research" : "refresh", first: true, lessonId: cur.id, topic: lesson.topic || lesson.title, profile: profile(lesson), length: lessonLength(), language: languageOf(lesson) /* Sprache der Lektion (Prüfung 16) */, mode: clearMode() ? "clear" : "normal", ...(ifChanged ? { ifChanged: true } : {}), ...(keep ? { keepBranches: true } : {}) };
     const id = await store.enqueue(item);
     state.queue = [...state.queue.filter((q) => q.id !== id), { ...item, id, status: "open", createdAt: now().toISOString() }];

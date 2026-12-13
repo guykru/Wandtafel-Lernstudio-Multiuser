@@ -160,13 +160,24 @@ export function siteOf(url) {
 // Herausgeber für die Zählung (Prüfung 12.12.2026). Zweitadressen desselben Hauses zählen als ein Herausgeber (bewusst kurze, feste Liste).
 const ALIAS = { "bbc.co.uk": "bbc.com", "youtu.be": "youtube.com", "azure.com": "microsoft.com", "office.com": "microsoft.com", "windows.com": "microsoft.com", "microsoft365.com": "microsoft.com",
   "cloud.com": "citrix.com", "netscaler.com": "citrix.com", "googleblog.com": "google.com" };
+// Schwestertitel eines Verlags haben eine gemeinsame Redaktion und zählen als ein Herausgeber (Entscheid Guy, 13.12.2026); bewusst kurze, feste Liste von Schweizer Verlagen.
+const HOUSES = { "tamedia.ch": ["tagesanzeiger.ch", "bernerzeitung.ch", "derbund.ch", "bazonline.ch", "20min.ch", "20minutes.ch", "24heures.ch", "tdg.ch", "lematin.ch", "sonntagszeitung.ch", "fuw.ch", "bilan.ch", "zsz.ch", "thunertagblatt.ch", "bielertagblatt.ch", "langenthalertagblatt.ch", "landbote.ch", "zuonline.ch"],
+  "chmedia.ch": ["aargauerzeitung.ch", "luzernerzeitung.ch", "tagblatt.ch", "bzbasel.ch", "solothurnerzeitung.ch", "limmattalerzeitung.ch", "watson.ch", "grenchnertagblatt.ch", "oltnertagblatt.ch"],
+  "ringier.ch": ["blick.ch", "handelszeitung.ch", "beobachter.ch", "schweizerillustrierte.ch"] };
+for (const [root, titles] of Object.entries(HOUSES)) for (const t of titles) ALIAS[t] = root;
+// Ämter derselben Verwaltung zählen als ein Herausgeber (admin.ch, europa.eu: schon eine Zeile; «ons.gov.uk» und «bmf.gv.at» haben drei Teile)
+const ADMIN = /(?:^|\.)(gov\.uk|gv\.at)$/;
 // Dienste, bei denen jede Unteradresse jemand anderem gehört: Herausgeber ist die ganze Unteradresse («a.github.io» und «b.github.io» sind zwei).
 const PER_USER = ["github.io", "gitlab.io", "bitbucket.io", "blogspot.com", "wordpress.com", "medium.com", "substack.com", "pages.dev", "workers.dev", "netlify.app", "vercel.app", "web.app", "firebaseapp.com",
   "herokuapp.com", "azurewebsites.net", "readthedocs.io", "tumblr.com", "ghost.io", "hashnode.dev", "wixsite.com", "weebly.com", "notion.site", "onrender.com", "fly.dev", "glitch.me", "replit.app"];
 const perUser = (host) => PER_USER.some((b) => host.endsWith(`.${b}`)) || /^[a-z0-9-]+\.blogspot\.(?:[a-z]{2,3}|com?\.[a-z]{2})$/.test(host);
 // Sammelstellen der Wissenschaft (DOI, PubMed, arXiv) sind kein Herausgeber: dort zählt die einzelne Arbeit. Eine DOI im Pfad einer Verlagsseite verbindet zusätzlich.
 const WORK_HOSTS = ["doi.org", "dx.doi.org", "pubmed.ncbi.nlm.nih.gov", "pmc.ncbi.nlm.nih.gov", "arxiv.org"];
-const doiOf = (text) => { const m = /(?<![0-9.])10\.\d{4,9}\/[^\s"<>?#&]+/.exec(String(text ?? "")); return m ? m[0].toLowerCase().replace(/[.,;:)\]]+$/, "") : ""; };
+// Dieselbe Arbeit unter Zusätzen der Verlagsseite (Logikprüfung 13.12.2026): «/» am Ende, Anhänge (/full, /pdf, /suppl_file/…), «.full» und bei bioRxiv/medRxiv (10.1101) die Version (v1).
+const DOI_TAIL = /\/(?:full|abstract|pdf|epdf|fulltext|suppl_file|suppl|supplementary|figures|references|html)(?:\/.*)?$/;
+const cleanDoi = (d) => { let x = d; for (let i = 0; i < 3; i++) x = x.replace(/[/.,;:)\]]+$/, "").replace(DOI_TAIL, "").replace(/\.(?:full|abstract)(?:\.pdf|\.html?)?$/, "");
+  return /^10\.1101\/(?:\d{4}\.\d{2}\.\d{2}\.)?\d{6,}/.exec(x)?.[0] ?? x; };
+const doiOf = (text) => { const m = /(?<![0-9.])10\.\d{4,9}\/[^\s"<>?#&]+/.exec(String(text ?? "")); return m ? cleanDoi(m[0].toLowerCase()) : ""; };
 const workOfDoi = (doi) => { const ax = /^10\.48550\/arxiv\.(.+)$/.exec(doi); return ax ? `arxiv:${ax[1].replace(/v\d+$/, "")}` : `doi:${doi}`; }; // die DOI einer arXiv-Arbeit ist die Arbeit
 function workKey(u) {
   const host = hostOf(u).replace(/^www\./, ""); let path = ""; try { path = decodeURIComponent(new URL(String(u)).pathname); } catch { return ""; }
@@ -178,7 +189,7 @@ function workKey(u) {
 }
 // «medium.com/@alice» und «alice.medium.com» sind dieselbe Autorin
 const atName = (u) => { try { return /^\/@([a-z0-9_-]{1,60})(?:\/|$)/i.exec(new URL(String(u)).pathname)?.[1].toLowerCase() ?? ""; } catch { return ""; } };
-const siteKey = (u) => { const host = hostOf(u).replace(/^www\./, ""), site = siteOf(u), at = ["medium.com", "substack.com"].includes(host) ? atName(u) : ""; return !site ? "" : `site:${at ? `${at}.${host}` : perUser(host) ? host : ALIAS[site] ?? site}`; };
+const siteKey = (u) => { const host = hostOf(u).replace(/^www\./, ""), site = siteOf(u), at = ["medium.com", "substack.com"].includes(host) ? atName(u) : ""; return !site ? "" : `site:${at ? `${at}.${host}` : perUser(host) ? host.replace(/^([a-z0-9-]+\.blogspot)\..+$/, "$1.com") /* Länderendungen leiten auf denselben Blog um */ : ALIAS[site] ?? ADMIN.exec(site)?.[1] ?? site}`; };
 // Schlüssel einer Adresse: die Arbeit (bei einer Sammelstelle statt des Herausgebers) und der Herausgeber. null: keine gültige Seite.
 function addressKeys(url) {
   const u = innermost(url); if (u === null) return null;

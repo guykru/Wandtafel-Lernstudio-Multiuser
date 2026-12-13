@@ -28,7 +28,7 @@ export function trustFields(h, s, { pending = () => null, accept = null } = {}) 
     btn.addEventListener("click", async () => {
       btn.disabled = true;
       const now = await accept?.(p);
-      if (now?.again) { showPending(); hint.prepend(h("p", { class: "meta", text: "Die Listen haben sich inzwischen nochmals geändert. Prüfe die Adressen erneut." })); hint.focus(); return; }
+      if (now?.again) { showPending(); hint.hidden = false; /* auch wenn nichts mehr aussteht: die Meldung bleibt sichtbar */ hint.prepend(h("p", { class: "meta", text: "Die Listen haben sich inzwischen nochmals geändert. Prüfe die Adressen erneut." })); hint.focus(); return; }
       if (now) { trust.value = parseHosts(now.trustHosts).join("\n"); block.value = parseHosts(now.blockHosts).join("\n"); }
       hint.hidden = false; hint.replaceChildren(h("p", { class: "meta", text: now ? "Übernommen. Die Listen gelten jetzt auf diesem Gerät." : "Übernehmen ist gerade nicht möglich. Versuch es nochmals." }));
       notes(); hint.focus(); // der Knopf ist weg: der Fokus bleibt beim Hinweis

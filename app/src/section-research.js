@@ -2,7 +2,7 @@
 // Recherche-Auftrag an (Thema der Lektion als Blickwinkel, Titel des Abschnitts). Der Task schreibt daraus eine neue, belegte Unterlektion;
 // der Abschnitt selbst bleibt unverändert. Der Auftrag ersetzt keine Lektion, darum greift die Sperre «eigene Abzweigungen» hier nicht.
 import { effectiveStatus } from "./queue.js";
-import { isResearched, SECTION_KEY, branchProven, branchLevel, proves } from "./schema.js";
+import { isResearched, SECTION_KEY, branchProven, branchLevel, proves, validateLesson } from "./schema.js";
 import { independentCount } from "./source-trust.js";
 import { hideFocused } from "./tabs.js";
 import { isAsked, oneLine, FIX_PREFIX as FIX } from "./ask-context.js";
@@ -40,6 +40,9 @@ export function sectionTarget({ edges, queue, lessons, lessonId, key }) {
 
 // Nach «Ganze Lektion gründlich recherchieren» ist der Abschnitt selbst belegt: dann nicht «keine Quellen» sagen
 export const INFO_PROVEN = "Dieser Abschnitt ist mit Quellen belegt. Daraus kann zusätzlich eine eigene, belegte Unterlektion entstehen; das Thema der Lektion dient als Blickwinkel. Thema und Titel des Abschnitts gehen dabei an die Websuche. Dein Abschnitt bleibt unverändert.";
+// Nur eine Quelle (Ampel «unsicher»): weder «belegt» noch «keine Quellen» (Logikprüfung 13.12.2026)
+export const INFO_SINGLE = "Dieser Abschnitt hat erst eine Quelle. Daraus entsteht eine belegte Unterlektion; das Thema der Lektion dient als Blickwinkel. Thema und Titel des Abschnitts gehen dabei an die Websuche. Dein Abschnitt bleibt unverändert.";
+export const INFO_SINGLE_ASKED = "Diese Antwort hat erst eine Quelle. Die Recherche beantwortet genau deine Frage mit Quellen und prüft die Antwort. Daraus entsteht eine belegte Unterlektion. Die Fachbegriffe deiner Frage, das Thema der Lektion und der Titel des Abschnitts gehen dabei an die Websuche. Dein Abschnitt bleibt unverändert.";
 const INFO = "Diesen Abschnitt hast du selbst angehängt; er hat keine Quellen. Daraus entsteht eine belegte Unterlektion; das Thema der Lektion dient als Blickwinkel. Thema und Titel des Abschnitts gehen dabei an die Websuche. Dein Abschnitt bleibt unverändert.";
 
 // Die Frage hinter einem Abschnitt (Guy, 9.12.2026: Fragen genauer übernehmen): Sie geht wörtlich in den Auftrag, zusammen mit der schnellen
@@ -58,14 +61,16 @@ export const VERDICTS = { confirmed: "Bestätigt", corrected: "Korrigiert", part
 // Jede Quelle zählt als eine (Entscheid Guy, 11.12.2026): «Bestätigt» und «Korrigiert» erst mit zwei unabhängigen Quellen der Unterlektion.
 // Mit nur einer wird «Bestätigt» zu «Teilweise bestätigt» und «Korrigiert» zu «Nicht geklärt», mit dem Zusatz «nur eine Quelle» (single); keine Korrektur zum Übernehmen.
 // Gezählt werden die Quellen der Antwort, also des ersten Schritts (Prüfung 12.12.2026: vorher alle Quellen der Unterlektion, auch solche für Nebenschritte);
-// trägt keine Quelle "supports" (ältere Unterlektion), zählen alle. Auch «Teilweise bestätigt» trägt mit nur einer Quelle den Zusatz und bietet keine Korrektur an.
+// trägt keine Quelle "supports" (ältere Unterlektion), zählen alle; sonst nur Quellen, die Schritt 1 nennen (Logikprüfung 13.12.2026). Auch «Teilweise bestätigt» trägt mit nur einer Quelle den Zusatz und bietet keine Korrektur an.
+// Die Unterlektion kommt roh aus der Datenbank: geprüft wird die bereinigte Fassung (Notiz gekürzt und gesäubert, Sperren von jetzt).
 const WEAKER = { confirmed: "partly", corrected: "open", partly: "partly" };
 export const SINGLE = "(nur eine Quelle)";
-export const answerCheckOf = (sub) => {
-  const c = sub?.answerCheck && Object.hasOwn(VERDICTS, String(sub.answerCheck.verdict)) && isResearched(sub) ? sub.answerCheck : null;
+export const answerCheckOf = (raw) => {
+  if (!raw?.answerCheck || !Object.hasOwn(VERDICTS, String(raw.answerCheck.verdict)) || !isResearched(raw)) return null;
+  const sub = validateLesson(raw).lesson, c = sub.answerCheck && isResearched(sub) ? sub.answerCheck : null;
   if (!c || !WEAKER[c.verdict]) return c;
-  const all = (Array.isArray(sub.sources) ? sub.sources : []).filter((s) => proves(s, sub) && s.check !== true), marked = all.some((s) => Array.isArray(s.supports) && s.supports.includes(1)); // nennt keine Quelle Schritt 1 (ältere Unterlektion), zählen alle
-  if (independentCount(marked ? all.filter((s) => !Array.isArray(s.supports) || s.supports.includes(1)) : all) >= 2) return c;
+  const all = (Array.isArray(sub.sources) ? sub.sources : []).filter((s) => proves(s, sub) && s.check !== true), marked = all.some((s) => Array.isArray(s.supports)); // trägt keine Quelle supports (ältere Unterlektion), zählen alle
+  if (independentCount(marked ? all.filter((s) => Array.isArray(s.supports) && s.supports.includes(1)) : all) >= 2) return c;
   return { ...c, verdict: WEAKER[c.verdict], single: true };
 };
 export const verdictText = (c) => (c.single ? `${VERDICTS[c.verdict]} ${SINGLE}` : VERDICTS[c.verdict]);
@@ -125,6 +130,7 @@ export function sectionResearch(ctx, cur, lesson, { say, focusTitle = () => {}, 
   const last = () => group[group.length - 1] ?? st;
   const provenHere = () => (group.length ? group : [st]).some((x) => branchProven(lesson, (lesson.steps ?? []).indexOf(x))); // ein belegter Schritt der Antwort genügt
   // Der Abschnitt wurde inzwischen selbst mit Quellen neu geschrieben (auch mit nur einer): Das Urteil galt der alten Antwort (Nachprüfung 12.12.2026).
+  const singleHere = () => (group.length ? group : [st]).some((x) => branchLevel(lesson, (lesson.steps ?? []).indexOf(x)) === "unsure");
   const rewrittenHere = () => (group.length ? group : [st]).some((x) => !!branchLevel(lesson, (lesson.steps ?? []).indexOf(x)));
   // nicht, wenn der Abschnitt inzwischen selbst belegt ist, die Lektion gerade neu geschrieben wird oder der Schritt voll ist
   const rewriting = () => state.queue.some((q) => q?.lessonId === cur.id && ["research", "refresh"].includes(q.type) && live(q));
@@ -163,7 +169,7 @@ export function sectionResearch(ctx, cur, lesson, { say, focusTitle = () => {}, 
     if (to && hadBtn) open.focus({ preventScroll: true }); else if (!to && hadOpen && !button.hidden) button.focus({ preventScroll: true });
     fail.hidden = !bad; if (bad) { const t = failText(bad); if (fail.textContent !== t) fail.textContent = t; }
     const line = to ? (proven ? "Belegte Unterlektion fertig. Dein Abschnitt bleibt, wie er ist." : "Unterlektion fertig, aber nicht belegt: Die Recherche fand zu wenig Quellen, die als Beleg zählen. Dein Abschnitt bleibt, wie er ist.")
-      : running ? "Recherche läuft. Dein Abschnitt bleibt unverändert." : startable ? "Der Auftrag wartet in der Warteschlange. «Jetzt starten» startet den Task (braucht KI-Kontingent)." : q ? "Der Auftrag wartet: Der Task bearbeitet gerade einen anderen Auftrag." : provenHere() ? INFO_PROVEN : sectionQuestion(st) ? INFO_ASKED : INFO;
+      : running ? "Recherche läuft. Dein Abschnitt bleibt unverändert." : startable ? "Der Auftrag wartet in der Warteschlange. «Jetzt starten» startet den Task (braucht KI-Kontingent)." : q ? "Der Auftrag wartet: Der Task bearbeitet gerade einen anderen Auftrag." : provenHere() ? INFO_PROVEN : singleHere() ? (sectionQuestion(st) ? INFO_SINGLE_ASKED : INFO_SINGLE) : sectionQuestion(st) ? INFO_ASKED : INFO;
     // Urteil der Recherche über die schnelle Antwort
     // (nicht mehr, wenn der Abschnitt selbst neu und belegt geschrieben wurde: das Urteil galt der alten Antwort)
     const c = shownCheck(), hadFix = doc.activeElement === fix;

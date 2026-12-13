@@ -223,6 +223,8 @@ test("Nachprüfung: neu geschriebener Abschnitt mit einer Quelle zeigt kein alte
   const { answerCheckOf } = await import("../src/section-research.js");
   const sub = (verdict, sources) => ({ ...sampleLesson(), id: "s", status: "researched", sourceType: "research", sources, answerCheck: { verdict, note: "x" } });
   const A = { title: "A", url: "https://www.rfc-editor.org/rfc/rfc1035", kind: "science" }, B = { title: "B", url: "https://www.cloudflare.com/learning/dns/ttl/", kind: "expert" };
-  assert.equal(answerCheckOf(sub("confirmed", [{ ...A, supports: [2] }, { ...B, supports: [2] }])).single, undefined, "keine Quelle nennt Schritt 1: alle zählen");
-  assert.equal(answerCheckOf(sub("confirmed", [{ ...A, supports: [1] }, { ...B }])).single, undefined, "Quelle ohne supports zählt mit");
+  // Logikprüfung 13.12.2026: Tragen Quellen supports, zählen nur die für Schritt 1 (die Antwort); sonst stünde «Bestätigt» neben der Ampel «nicht belegt».
+  assert.equal(answerCheckOf(sub("confirmed", [{ ...A, supports: [2] }, { ...B, supports: [2] }])).single, true, "keine Quelle nennt Schritt 1: die Antwort ist nicht belegt");
+  assert.equal(answerCheckOf(sub("confirmed", [{ ...A, supports: [1] }, { ...B }])).single, true, "Quelle ohne supports zählt nicht, wenn andere supports tragen");
+  assert.equal(answerCheckOf(sub("confirmed", [{ ...A }, { ...B }])).single, undefined, "ältere Unterlektion ohne supports: alle zählen");
 });

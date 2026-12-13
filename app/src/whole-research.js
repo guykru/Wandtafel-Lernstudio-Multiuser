@@ -23,6 +23,18 @@ export const W_BACK_SURE = "Seit der Neufassung ist etwas dazugekommen (eigene A
 export const W_CHANGED = "Die Lektion wurde inzwischen geändert. Öffne sie neu und starte dann nochmals.";
 export const W_BUSY = "Für diese Lektion wartet schon ein Auftrag.";
 
+// Kindgerechte Recherche (Guy, 13.12.2026): bei einer Lektion für Kinder derselbe Ablauf (bestätigen, sichern, zurückholen), mit eigenen Texten.
+export const K_TITLE = "Für Kinder gründlich recherchieren?";
+const AGE_TEXT = { "6-8": "6–8", "9-12": "9–12", "12-18": "12–18" };
+export const kidsConfirmText = (age) => `Die KI prüft die Lektion mit Quellen und schreibt sie danach neu, weiter für ${AGE_TEXT[age] ?? AGE_TEXT["6-8"]} Jahre.`;
+export const K_RULES = "Erlaubt sind nur Wissenschaft, Hochschulen, Museen, Behörden und Hersteller, auch ihre Seiten für Kinder. Nie: Foren, soziale Medien, Videos, Nachrichten, Seiten mit Werbung oder Chat.";
+export const K_SAFE = "Braucht KI-Kontingent. Die bisherige Fassung kannst du danach zurückholen.";
+export const K_GO = "Recherchieren";
+export const K_DONE = "Für Kinder recherchiert";
+export const K_UNPROVEN = "Neu geschrieben, aber nicht belegt: Die Recherche fand keine passende Quelle";
+export const kidsDoneText = (n) => (n === 1 ? "1 Quelle" : `${n} Quellen`) + ": nur Wissenschaft, Museen, Hochschulen, Behörden und Hersteller. Keine Videos.";
+const isKids = (lesson) => lesson?.audience === "kids";
+
 // Index der eigenen Abschnitte (ab 0)
 export const branchSteps = (lesson) => (lesson?.steps ?? []).map((s, i) => (s?.branch ? i : -1)).filter((i) => i >= 0);
 const labelsOf = (lesson) => branchSteps(lesson).map((i) => stepLabel(lesson, i)).join(", ");
@@ -41,25 +53,27 @@ export function wholeResearch(ctx, cur, lesson, { button, say, start, busy = () 
   const doc = button.ownerDocument;
   // Bestätigen vor dem Start
   const cTitle = h("p", { id: "whole-confirm-title", class: "sec-meta", text: W_TITLE });
-  const cText = h("p", { class: "meta" }), cSafe = h("p", { class: "meta", text: W_SAFE });
+  const cText = h("p", { class: "meta" }), cRules = h("p", { class: "meta", hidden: true }), cSafe = h("p", { class: "meta", text: W_SAFE });
   const go = h("button", { type: "button", "data-act": "whole-go", class: "primary", text: W_GO });
   const no = h("button", { type: "button", "data-act": "whole-cancel", class: "pill", text: "Abbrechen" });
-  const confirm = h("div", { id: "whole-confirm", class: "note section-research", role: "group", "aria-labelledby": "whole-confirm-title", tabindex: "-1", hidden: true }, cTitle, cText, cSafe, h("div", { class: "controls" }, go, no));
+  const confirm = h("div", { id: "whole-confirm", class: "note section-research", role: "group", "aria-labelledby": "whole-confirm-title", tabindex: "-1", hidden: true }, cTitle, cText, cRules, cSafe, h("div", { class: "controls" }, go, no));
   // Nach der Neufassung: Ergebnis und «Frühere Fassung zurückholen»
-  const rTitle = h("p", { id: "whole-done-title", class: "sec-meta" }), rText = h("p", { class: "meta", role: "status" });
+  const rTitle = h("p", { id: "whole-done-title", class: "sec-meta" }), rText = h("p", { class: "meta", role: "status" }), rList = h("ul", { class: "meta kids-sources", hidden: true }); // Kinder: Quellen als Text, ohne Links
   const back = h("button", { type: "button", "data-act": "whole-back", class: "pill", text: W_BACK });
   const keep = h("button", { type: "button", "data-act": "whole-keep", class: "pill", text: W_KEEP });
-  const done = h("div", { id: "whole-done", class: "note section-research", role: "group", "aria-labelledby": "whole-done-title", tabindex: "-1", hidden: true }, rTitle, rText, h("div", { class: "controls" }, back, keep));
+  const done = h("div", { id: "whole-done", class: "note section-research", role: "group", "aria-labelledby": "whole-done-title", tabindex: "-1", hidden: true }, rTitle, rText, rList, h("div", { class: "controls" }, back, keep));
   let former = null, old = null, working = false, force = false, armed = false;
   // Die Kästen hängen nur im Dokument, solange sie gebraucht werden (sonst stünde ein verborgenes «Abbrechen» neben denen anderer Teile).
   const el = h("div", { class: "whole-research" });
   const put = (box, on) => { box.hidden = !on; if (on && !box.isConnected) el.append(box); else if (!on && box.parentNode) box.remove(); };
 
-  const needs = () => branchSteps(lesson).length > 0;
+  const needs = () => branchSteps(lesson).length > 0 || isKids(lesson);
   // rewrite: aus «Trotzdem neu schreiben», ohne Änderungsprüfung (Prüfung 9.12.2026, H2)
   function open({ rewrite = false } = {}) {
     force = rewrite;
-    cText.textContent = confirmText(labelsOf(lesson));
+    const kid = isKids(lesson);
+    cTitle.textContent = kid ? K_TITLE : W_TITLE; go.textContent = kid ? K_GO : W_GO; cSafe.textContent = kid ? K_SAFE : W_SAFE; cRules.hidden = !kid; cRules.textContent = kid ? K_RULES : "";
+    cText.textContent = kid ? kidsConfirmText(state.settings?.kidsAge) : confirmText(labelsOf(lesson));
     put(confirm, true); confirm.focus({ preventScroll: true });
   }
   const close = () => { const had = confirm.contains(doc.activeElement); put(confirm, false); if (had) button.focus({ preventScroll: true }); };
@@ -84,7 +98,9 @@ export function wholeResearch(ctx, cur, lesson, { button, say, start, busy = () 
     const show = !!former && !pendingFor(cur.id) && formerApplies(lesson, editedAt(), former, state.queue);
     if (!show) { if (done.contains(doc.activeElement)) button.focus({ preventScroll: true }); put(done, false); return; }
     const now0 = new Set(branchKeys(lesson)), gone = branchSteps(old).filter((i) => !now0.has(keyOf(old.steps[i])));
-    const t = gone.length ? W_PART : lesson.unverified === true ? W_UNPROVEN : W_DONE, x = gone.length ? missText(gone.map((i) => old.steps[i].title).join(", ")) : doneText(labelsOf(lesson) || "–");
+    const kid = isKids(lesson), srcs = kid ? (lesson.sources ?? []).filter((x) => x?.title) : [];
+    const t = gone.length ? W_PART : lesson.unverified === true ? (kid ? K_UNPROVEN : W_UNPROVEN) : kid ? K_DONE : W_DONE, x = gone.length ? missText(gone.map((i) => old.steps[i].title).join(", ")) : kid ? (srcs.length ? kidsDoneText(srcs.length) : "") : doneText(labelsOf(lesson) || "–");
+    rList.hidden = !srcs.length || gone.length > 0; rList.replaceChildren(...(rList.hidden ? [] : srcs.map((x) => h("li", { text: x.title }))));
     put(done, true); // zuerst einhängen, dann den Text setzen: so sagt ein Vorleseprogramm den Stand an
     if (rTitle.textContent !== t) rTitle.textContent = t;
     if (rText.textContent !== x) rText.textContent = x;

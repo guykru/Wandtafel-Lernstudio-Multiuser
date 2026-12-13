@@ -60,12 +60,16 @@ export function sourcesPart(h, sources, opts = {}) {
     return box; };
   const dot = (cls, say) => h("span", { class: `trust-dot ${cls}` }, say ? h("span", { class: "sr-only", text: `${say}: ` }) : null);
   // Glaubwürdigkeit je Quelle: drei Balken (Signalstärke), bewusst nicht der Punkt der Ampel je Schritt (sonst liest sich «mittel» wie «unsicher»; Meldung Guy, 11.12.2026)
-  const cred = (lv) => h("span", { class: `src-cred src-cred-${lv}` }, h("span", { class: "sr-only", text: `${LEVEL_TEXT[lv]}: ` }), h("i"), h("i"), h("i"));
+  // Farbe (12.12.2026): wie der Balken oben, nach dem schwächsten Schritt, den die Quelle stützt (belegt < unsicher < nicht belegt); ohne gestützte Schritte neutral
+  const RANK = { ok: 0, unsure: 1, open: 2 };
+  const stOf = (s) => { if (!cov?.levels?.length || !Array.isArray(s.supports) || s.blocked || !isProof(s) || !proves(s, { sourceType: opts.sourceType })) return null;
+    const ls = s.supports.filter(Number.isInteger).map((x) => cov.levels.find((l) => l.i === x - 1)?.level).filter((l) => l in RANK); return ls.length ? ls.reduce((m, l) => (RANK[l] > RANK[m] ? l : m)) : null; };
+  const cred = (lv, st) => h("span", { class: `src-cred src-cred-${lv}`, ...(st ? { "data-st": st } : {}) }, h("span", { class: "sr-only", text: `${LEVEL_TEXT[lv]}: ` }), h("i"), h("i"), h("i"));
   // «5 belegt · 2 unsicher · 1 nicht belegt», darunter welche Schritte unsicher oder offen sind
   const levels = () => { if (!cov?.levels?.length) return null;
     const of = (lv) => cov.levels.filter((x) => x.level === lv), box = h("div", { class: "src-levels" });
     const sum = h("p", { class: "src-level-sum" });
-    LEVELS.forEach(([lv, word], k) => { if (k) sum.appendChild(h("span", { text: " · " })); sum.appendChild(dot(`trust-${lv}`)); sum.appendChild(h("span", { text: `${of(lv).length} ${word}` })); });
+    LEVELS.forEach(([lv, word], k) => { if (k) sum.appendChild(h("span", { text: " · " })); sum.appendChild(dot(`trust-${lv}`)); sum.appendChild(h("span", { class: `lv-${lv}`, text: `${of(lv).length} ${word}` })); });
     box.appendChild(sum);
     for (const [lv, text] of [["unsure", "Unsicher (nur eine Quelle)"], ["open", "Nicht belegt"]]) if (of(lv).length) box.appendChild(h("p", { class: `src-level-list src-${lv}` }, dot(`trust-${lv}`), h("span", { text: `${text}: Schritt ${of(lv).map((x) => label(x.i)).join(", ")}` })));
     return box; };
@@ -78,7 +82,8 @@ export function sourcesPart(h, sources, opts = {}) {
     h("span", { class: "src-bar", "aria-hidden": "true" }, h("i", { style: `width: ${Math.round((cov.n / cov.m) * 100)}%` })),
     // ein Strich je Schritt in der Farbe der Ampel (Mockup «weitere Teile» 4); die Zahlen darunter sagen dasselbe in Worten
     cov.levels?.length ? h("span", { class: "src-steps", "aria-hidden": "true" }, ...cov.levels.map((x) => h("i", { class: `trust-${x.level}` }))) : null) : null;
-  return h("details", { id: "sources", class: "sources" }, h("summary", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }),
+  const contested = opts.contested === true ? h("span", { class: "src-contested", title: "Umstrittenes Thema: Hier zählen nur Quellen, die voneinander unabhängig sind, und eine einzelne Quelle steht als Angabe dieser Quelle." , text: "umstritten" }) : null;
+  return h("details", { id: "sources", class: "sources" }, h("summary", {}, h("span", { text: n === 1 ? "1 Quelle" : `${n} Quellen` }), contested), // «umstritten»: kleiner Hinweis, auch zugeklappt sichtbar (Entscheid Guy, 13.12.2026)
     head, levels(), h("ul", {}, ...sources.map((s) => { const lv = selfSource && s.check !== true ? (s.blocked || (s.url && blockedSource(s.url)) ? "none" : "") : sourceLevel(s);
-      return h("li", {}, lv ? cred(lv) : null, item(s), meta(s), supports(s)); })), excluded);
+      return h("li", {}, lv ? cred(lv, stOf(s)) : null, item(s), meta(s), supports(s)); })), excluded);
 }

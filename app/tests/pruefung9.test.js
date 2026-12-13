@@ -330,7 +330,7 @@ test("Task-Text: Versuchszähler, Laufkennung, Abruf, Umleitung, Adressprüfung,
   assert.match(t, /Sein Auftrag lautet nur: diese eine Adresse abrufen/);
   assert.match(t, /Einer Umleitung folgst du höchstens einmal und nur, wenn die neue Adresse dieselben Bedingungen erfüllt/);
   assert.match(t, /kein Benutzerteil/); assert.match(t, /\.internal/);
-  assert.match(t, /Gibt es bei type "url" oder "pdf" das Dokument lessons\/\{id\} schon und enthält einer seiner Schritte ein Feld "image"/);
+  assert.match(t, /Gibt es bei type "url", "pdf" oder "research" ohne lessonId das Dokument lessons\/\{id\} schon \(vor dem Speichern lesen\) und enthält einer seiner Schritte ein Feld "image"/);
   assert.match(t, /ToolSearch nur, um genau diese und das Uhrzeit-Werkzeug zu laden/);
   assert.match(t, /dessen status fehlt oder keiner der vier Werte/);
   assert.match(t, /fällt bei type "url" nur die Suche nach "watch" aus/);

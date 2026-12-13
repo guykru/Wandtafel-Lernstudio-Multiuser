@@ -51,8 +51,8 @@ test("Task-Text: Recherche mit Budget – planen, gezielt lesen, Richtwerte, Qua
   assert.match(flat, /zuerst beim Hersteller/);
   assert.match(flat, /gezielte Frage/);
   assert.match(flat, /Keine Seite rufst du zweimal ab/);
-  assert.match(flat, /"research" und "refresh", normal und "auto": 8 Suchen, 10 Seiten/);
-  assert.match(flat, /"research" und "refresh" mit "length": "long": 12 Suchen, 15 Seiten/);
+  assert.match(flat, /"research" und "refresh", normal und "auto": 14 Suchen, 16 Seiten/);
+  assert.match(flat, /"research" und "refresh" mit "length": "long": 21 Suchen, 24 Seiten/);
   assert.match(flat, /"check": 2 Seiten je Produkt im Thema, höchstens 12 Seiten und 8 Suchen; "verify": 2 Seiten je Eintrag in "terms", höchstens 12 Seiten und 8 Suchen/);
   assert.match(flat, /"watch" zusätzlich: 1 Suche, 3 Seiten/);
   assert.match(flat, /Qualität geht vor: [^.]*Kernaussage[^.]*«Aktuelle Probleme»[^.]*"requirements" und "pitfalls"[^.]*Anderthalbfachen des Richtwerts/);
@@ -82,7 +82,8 @@ test("Task-Text: keine Regel zum Mehrfach-Lauf mehr, und kürzer als vorher (37 
   // Fragen gründlich (9.12.2026, Entscheid Guy): die wörtliche Frage ("question") und das Urteil über die schnelle Antwort ("quick", "answerCheck"): rund 2000 Bytes mehr (Grenze plus 19750).
   // Strenge Quellen-Regel (11.12.2026, Entscheid Guy): jede Quelle zählt als eine, Agenturmeldungen erkennen ("origin"), "contested" aus dem Eintrag: rund 2050 Bytes mehr, mit dem Satz zum Urteil «nur eine Quelle» (Grenze plus 21950).
   // Prüfung der strengen Quellen-Regel (12.12.2026): zwei Quellen als Ziel je tragender Aussage, Urteil eindeutig, "origin" genau (DOI, mehrere Agenturen), "contested" bleibt: rund 700 Bytes mehr (Grenze plus 22650).
-  assert.ok(Buffer.byteLength(base) < 37207 + 22650 && base.length < 36823 + 22650, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
+  // Kindgerechte Recherche (13.12.2026, Entscheid Guy): Absatz für Lektionen für Kinder (feste Altersregel, nur Hersteller/Behörden und Wissenschaft, keine Videos, Streitthemen erst ab 12), Lernstand des Kindes bleibt beim Neuschreiben: rund 3200 Bytes mehr (Grenze plus 26100).
+  assert.ok(Buffer.byteLength(base) < 37207 + 26100 && base.length < 36823 + 26100, `Länge ohne Änderungsprüfung ${base.length} Zeichen, ${Buffer.byteLength(base)} Bytes (vorher 36 823 Zeichen, 37 207 Bytes)`);
   assert.ok(prompt.length - base.length < 5200, `Änderungsprüfung ${prompt.length - base.length} Zeichen`);
 });
 
