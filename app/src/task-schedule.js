@@ -43,7 +43,7 @@ export function scheduleText(state) {
     not_connected: "Der Connector «Claude Code Remote» ist in diesem Fenster nicht verbunden.",
     unclear: "Unklar, ob der Zeitplan umgestellt wurde. Wähl die gewünschte Einstellung in ein paar Minuten nochmals.",
     no_permission: "Die App hat keine Berechtigung, den Zeitplan des Tasks zu ändern (update_trigger, siehe EINRICHTUNG.md).",
-    needs_approval: "Das Umstellen braucht deine Freigabe. Öffne die App im Hauptfenster von Claude und versuch es nochmals; dort fragt Claude nach.",
+    needs_approval: "Das Umstellen braucht deine Freigabe. Öffne die App im Hauptfenster und versuch es nochmals; dort kommt die Rückfrage.",
   }[state] ?? "Umstellen hat nicht geklappt. Versuch es später nochmals.";
 }
 

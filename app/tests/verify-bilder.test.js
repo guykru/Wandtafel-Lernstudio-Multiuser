@@ -63,12 +63,12 @@ test("Task-Text: verify prüft nur Schritte ohne \"image\" und ohne \"branch\"; 
   }
 });
 
-test("App: Unterlage mit Bildschritt zeigt «Gründlich recherchieren» und öffnet den Dialog", async () => {
+test("App: Unterlage mit Bildschritt zeigt «Gründlich recherchieren» und startet die Prüfung", async () => {
   const l = docLesson(); l.steps[1] = imgStep("Portal");
-  const { $ } = await bootDoc(l);
+  const { db, $ } = await bootDoc(l);
   const b = $('[data-act="research"]');
   assert.equal(b.hidden, false); assert.equal(b.textContent, "Gründlich recherchieren");
-  b.click(); await waitFor(() => $("#verify-dialog"));
+  b.click(); await waitFor(() => [...db.data.keys()].some((k) => k.startsWith("queue/")));
 });
 test("App: geprüfte Unterlage mit Abzweigung zeigt «Aktualisieren»", async () => {
   const l = docLesson({ verifiedAt: "2026-12-01", verifyTerms: ["Host Pool"], outdated: [] }); l.steps.splice(2, 0, brStep());

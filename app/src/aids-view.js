@@ -41,7 +41,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       if (send.getAttribute("aria-disabled") === "true" || !aid("aidExplain")) return; // aria-disabled: der Fokus bleibt (Prüfung 14) // nur im Modus «Lernen»
       send.setAttribute("aria-disabled", "true"); msg.textContent = "Die KI liest deine Erklärung …"; result.replaceChildren();
       try {
-        const f = await explainFeedback(sample, { lesson, text: input.value, language: languageOf(lesson), clear: clearMode(), question });
+        const f = await explainFeedback(sample, { lesson, text: input.value, profile: ctx.profile?.(lesson), language: languageOf(lesson), clear: clearMode(), question });
         if (!onLesson(cur) || !result.isConnected) return;
         msg.textContent = ""; answered = input.value; keepTile(ctx, cur, "explain");
         result.replaceChildren(...[list("Das stimmt", f.right, "ok"), list("Das fehlt noch", f.gaps, "gap"), list("Das stimmt so nicht", f.wrong, "bad"),
@@ -80,7 +80,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       try {
         if (!replace) { await refresh(); if (stored().length) { if (onLesson(cur) && aid("aidQuiz")) show(mayFocus()); return; } }
         // Kam die Antwort schon, nur das Speichern nicht: nicht nochmals fragen.
-        const quiz = unsaved ?? await generateQuiz(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
+        const quiz = unsaved ?? await generateQuiz(sample, { lesson, profile: ctx.profile?.(lesson), language: languageOf(lesson), clear: clearMode() });
         if (!aid("aidQuiz")) { if (onLesson(cur)) { msg.textContent = ""; box.open = false; } return; } // inzwischen im Modus «Entdecken»: nichts speichern, nichts zeigen
         if (!allLessons().some((l) => l.id === cur.id)) return; // inzwischen gelöscht: keinen verwaisten Eintrag anlegen
         unsaved = quiz;
@@ -133,7 +133,7 @@ export function aidsPart(ctx, cur, lesson, { goStep = () => {} } = {}) {
       msg.tabIndex = -1; if (lost()) msg.focus?.();
       try {
         if (!replace && store?.ready) { try { const x = await store.getExtras(cur.id); state.extras = { ...state.extras, [cur.id]: x }; cur.tilesRefresh?.(); } catch { /* bekannter Stand */ } if (stored()) { if (onLesson(cur)) { show(); toBody(); } return; } }
-        const inc = await generateIncident(sample, { lesson, language: languageOf(lesson), clear: clearMode() });
+        const inc = await generateIncident(sample, { lesson, profile: ctx.profile?.(lesson), language: languageOf(lesson), clear: clearMode() });
         if (!aid("aidIncident") || !allLessons().some((l) => l.id === cur.id)) return;
         await changeExtras(cur.id, (x) => setIncident(x, inc, signature(lesson)));
         if (onLesson(cur) && body.isConnected) { show(); toBody(); }

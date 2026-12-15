@@ -4,9 +4,10 @@ import { flat } from "./explain.js";
 import { miniBoard, elementNode } from "./board-mini.js";
 import { addCard } from "./extras.js";
 import { speakHushable } from "./ask.js";
+import { kidsRule } from "./pico.js";
 
 const labelOf = (e) => flat(e.type === "label" ? e.text : e.label);
-export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, language = "de", clear = false }) {
+export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, profile = "", language = "de", clear = false }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0], target = elements.find((e) => e.id === id);
   return [
     `Lektion «${flat(lesson.title)}», Schritt ${stepIndex + 1} («${flat(step.title)}»). Dort wurde erklärt: ${flat((step.lines ?? []).map((l) => l.text).join(" ")).slice(0, 1200)}`,
@@ -21,6 +22,7 @@ export function buildWhatIfPrompt({ lesson, stepIndex, elements, id, language = 
     '- "affected": die Elemente und Pfeile dieser Tafel, die dadurch nicht mehr oder nur eingeschränkt funktionieren. Alles andere bleibt heil. Nur ids aus der Liste.',
     '- "text": 2 bis 3 Sätze: was konkret passiert und ob es einen Ausweichweg gibt. Wenn du es nicht sicher weisst, sag das.',
     '- Nenne im Text keine ids (wie a1 oder n2), sondern die Beschriftungen; einen Pfeil beschreibst du mit seinen beiden Enden (z. B. «der Weg vom Benutzer zum Training»).',
+    kidsRule(lesson, profile),
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
     clear ? "Jeder Satz macht genau eine Aussage, wörtlich und ohne Redewendungen." : "",
   ].filter(Boolean).join("\n");
@@ -91,7 +93,7 @@ export function whatIfNote(ctx, { cur, lesson, stepIndex, elements, id, label, s
   const note = h("div", { class: "note what-if" }, h("p", { class: "hand" }, h("span", { text: "Was wäre, wenn" }), " ", h("span", { text: "«" }), h("span", { translate: "no", text: label }), h("span", { text: "» ausfällt?" })) /* übersetzbar, der Name nicht */, h("div", { class: "what-if-grid" }, boardBox, side));
   // Zwischenspeicher: hält auch die laufende Anfrage (ein Doppelklick fragt nur einmal); eine neue Fassung der Lektion fragt neu.
   const cache = (state.whatIf ??= new Map()), key = `${cur.id}|${ctx.signature?.(lesson) ?? ""}|${stepIndex}|${id}`;
-  if (!cache.has(key)) cache.set(key, whatIf(sample, { lesson, stepIndex, elements, id, language: languageOf(lesson), clear: clearMode() }).catch((e) => { cache.delete(key); throw e; }));
+  if (!cache.has(key)) cache.set(key, whatIf(sample, { lesson, stepIndex, elements, id, profile: ctx.profile?.(lesson), language: languageOf(lesson), clear: clearMode() }).catch((e) => { cache.delete(key); throw e; }));
   const job = cache.get(key); // diese Notiz behält ihre Anfrage, auch wenn ein Fehler sie schon aus dem Speicher genommen hat
   job.catch(() => {}); // ein Fehler erscheint erst beim Auflösen
   applyWhatIf(svg, { down: id, affected: [] }, []); // die grosse Tafel zeigt erst den Ausfall, die Folgen nach dem Auflösen

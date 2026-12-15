@@ -1,6 +1,6 @@
 // Lektionsformat (schemaVersion 1): prüfen und reparieren. Wirft nie.
 import { alignReveals } from "./reveal-align.js";
-import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels } from "./source-trust.js";
+import { PROPAGANDA, BLOCKED, BLOCKED_SHORT, MIRRORS, AMP_PATH, ownLists, blockKind, propagandaHost, ownBlockedHost, shortenerHost, cleanExcluded, stepLevels, cleanOrigin, independentCount } from "./source-trust.js";
 export const ROLES = ["data", "process", "person", "risk"]; // Daten blau, Prozess orange, Mensch grün, Risiko rot (Farbe und Symbol)
 export const GRID = { cols: 6, rows: 4 };
 export const MAX_STEPS = 16;
@@ -54,7 +54,7 @@ export const blockedSource = (url) => {
   // Kopien bei archive.today (archive.ph/is/…) und im Google-Cache, die die gesperrte Adresse im Pfad oder in q=cache: tragen (Prüfung 15)
   let raw = String(url); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ } // auch kodierte Adressen (Nachprüfung 15)
   const inner = /^(www\.)?archive\.(ph|is|today|li|vn|fo|md)$/.test(host) ? /^https?:\/\/[^/]+\/(?:[^/]+\/)*?(https?:\/\/\S+)/i.exec(raw)?.[1]
-    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1]
+    : host === "webcache.googleusercontent.com" ? /[?&]q=cache:(?:[^:/.@]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] /* Kennung ohne Punkt: «host:443» ist keine Kennung (N-2) */
       : /^translate\.google\.[a-z.]+$/.test(host) ? /[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(raw)?.[1] // Google Übersetzer mit der Adresse in u= (Prüfung 16), jede Länder-Domain
         : /^(www\.)?google\.[a-z.]+$/.test(host) ? /^https?:\/\/[^/]+\/amp\/(?:s\/)?([^\s?#]+)/i.exec(raw)?.[1] // Google AMP: google.com/amp/s/<Adresse> (Nachprüfung 16), auch ohne /s/ (Prüfung 9)
           : /(^|\.)cdn\.ampproject\.org$/.test(host) ? AMP_PATH.exec(raw.replace(/^https?:\/\/[^/?#]*/i, ""))?.[1] : null; // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Adresse> (Prüfung 8)
@@ -80,6 +80,7 @@ function carried(url, asTexts = false) {
   if (asTexts) return texts.map((t) => t.normalize("NFKC"));
   for (const t of texts.slice(0, 1).concat(texts.slice(2))) {
     for (const m of t.matchAll(/https?:\/+([^/?#&\s"'<>]+)/gi)) hosts.push(m[1]);
+    for (const m of t.matchAll(/\/https?\/(?:[^/?#@\s]*@)?((?:[a-z0-9-]+\.)+[a-z]{2,})\.?(?=[/?#:]|$)/gi)) hosts.push(m[1]); // Übersetzer in der Pfadform: …/proxy_u/en-de.de/https/en.wikipedia.org/… (turbopages; elfte Prüfung, A-8); auch mit Schlusspunkt, Port oder Benutzerteil (N-2)
     if (READERS.includes(hostOf(url))) for (const m of t.matchAll(/^\/((?:[a-z0-9-]+\.)+[a-z]{2,})(?=[/?#]|$)/gi)) hosts.push(m[1]); // Lesedienst mit der Adresse ohne https:// im Pfad (r.jina.ai/en.wikipedia.org/…)
     const search = /(?:^|\/)search\/?$/i.test(t.split(/[?#]/)[0]) && !/[?&]btnI=/i.test(t); // Suchseite (…/search?q=): q= ist die Suche, keine Umleitung (Prüfung 5.12. Abend); «Auf gut Glück» (btnI) springt aber auf den Treffer (Prüfer)
     for (const m of t.matchAll(search ? /[?&](?:u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi : /[?&](?:q|u|url|uddg|target|dest|to|link|redirect|redirect_uri|goto)=([^&#\s]+)/gi)) hosts.push(m[1].replace(/^\/+/, "").split(/[/?#]/)[0]); // Adresse ohne https://
@@ -551,12 +552,14 @@ export function coverage(lesson) {
   const sources = arr(lesson?.sources).filter(isObj);
   if (!sources.some((s) => Array.isArray(s.supports) && proves(s, lesson))) return null; // nur Belege, die zählen, lösen die Zählung aus (Nachprüfung N1)
   const hit = new Set(sources.filter((s) => proves(s, lesson)).flatMap((s) => arr(s.supports).filter(Number.isInteger)));
-  const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s]) => isObj(s) && !s.image && !s.branch).map(([, i]) => i);
+  // eigene Unterlage: Schritte ohne Sachaussage («braucht keinen Beleg», 14.12.2026) zählen nicht mit, ausser eine Quelle belegt sie doch
+  const free = lesson?.sourceType === "document" ? new Set(arr(lesson?.noClaim).filter((k) => Number.isInteger(k) && !hit.has(k)).map((k) => k - 1)) : new Set();
+  const counted = arr(lesson?.steps).map((s, i) => [s, i]).filter(([s, i]) => isObj(s) && !s.image && !s.branch && !free.has(i)).map(([, i]) => i);
   const open = counted.filter((i) => !hit.has(i + 1));
   // levels: Ampel je gezähltem Schritt («belegt», «unsicher»: nur eine Quelle, «nicht belegt»), siehe source-trust.js
-  if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel
+  if (["website", "document"].includes(lesson?.sourceType)) return { n: counted.length - open.length, m: counted.length, open, free: [...free].sort((a, b) => a - b) }; // die Seite bzw. Unterlage ist selbst die Quelle: keine Ampel; free: ohne Beleg nötig (Index ab 0)
   // n zählt mit Ampel nur «belegt» (grün): die Kopfzeile nennt dieselbe Zahl wie die Ampel darunter (Prüfung 7); open bleibt «ohne jede Quelle»
-  const levels = stepLevels(sources.filter((s) => proves(s, lesson)), counted, { contested: lesson?.contested === true });
+  const levels = stepLevels(sources.filter((s) => proves(s, lesson)), counted); // jede Quelle zählt als eine, auch bei einem Thema, das nicht umstritten ist (Entscheid Guy, 11.12.2026)
   return { n: levels.filter((x) => x.level === "ok").length, m: counted.length, open, levels };
 }
 // "supports" erst prüfen, wenn die Schritte feststehen (gültig ist nur ein Schritt, den es gibt).
@@ -598,12 +601,13 @@ export function validateLesson(raw) {
     sources: r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30).map((s) => {
       const url = typeof s.url === "string" && s.url.length <= 2000 && /^https:\/\//i.test(s.url) && hostOf(s.url) && publicHttps(s.url) /* wie Belege: kein Benutzerteil, keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ ? s.url : "" /* auch HTTPS:// (Prüfung 5.12. Abend) */, blocked = !!url && blockedSource(url) && (r.sourceType !== "website" || s.check === true); // Quellen einer Prüfung sind nie die Seite selbst (Prüfung 14)
       // Datum der Quelle (Veröffentlichung oder letzte Aktualisierung) und Art: Hersteller, Wissenschaft, Fachblog, Redaktion
-      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: (!blocked || blockKind(url) === "own") /* eigene Sperrliste: die Art bleibt gespeichert, falls die Adresse wieder freigegeben wird; angezeigt wird sie nicht */ && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}) };
+      return { title: plain(str(s.title, str(s.url))).trim().slice(0, 150), url, date: sourceDate(s.date, readAt), kind: (!blocked || blockKind(url) === "own") /* eigene Sperrliste: die Art bleibt gespeichert, falls die Adresse wieder freigegeben wird; angezeigt wird sie nicht */ && ["vendor", "science", "expert", "press"].includes(s.kind) ? s.kind : "", ...(blocked ? { blocked: true } : {}), ...(s.check === true ? { check: true } : {}),
+        ...((o) => (o ? { origin: o } : {}))(cleanOrigin(s.origin)) /* Ursprung (Agentur, Pressemitteilung, Studie): dieselbe Meldung auf zwei Seiten zählt einmal (11.12.2026) */ };
     }),
     usedProfile: r.usedProfile === true,
     // Zielgruppe (zehnte Prüfung, 8.12.2026): im Modus «Kinder» entstandene Lektion; nur dieser eine feste Wert
     ...(r.audience === "kids" ? { audience: "kids" } : {}),
-    // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema, auch die Primärquelle braucht eine zweite, unabhängige
+    // Propaganda-Schutz (6.12.2026): Protokoll der ausgeschlossenen Quellen; "contested": umstrittenes Thema (Politik, Zeitgeschehen); gesprochene Aussagen mit nur einer Quelle als Angabe dieser Quelle
     ...((e) => (e.length ? { excluded: e } : {}))(r.unverified === true ? [] : cleanExcluded(r.excluded)), ...(r.contested === true ? { contested: true } : {}),
     // Urteil der Recherche über die schnelle Antwort auf eine Frage (Unterlektion zu einem Abschnitt, 9.12.2026): fester Wert und ein Satz
     ...(isObj(r.answerCheck) && ["confirmed", "corrected", "partly", "open"].includes(r.answerCheck.verdict) && r.status === "researched" && r.unverified !== true ? { answerCheck: { verdict: r.answerCheck.verdict, note: cut(plain(typeof r.answerCheck.note === "string" ? r.answerCheck.note.replace(/\s+/g, " ") : "").trim(), 400) } } : {}),
@@ -621,6 +625,10 @@ export function validateLesson(raw) {
     watch: (r.status === "researched" || (r.status === "quick" && r.downgraded === true)) && r.unverified !== true ? arr(r.watch).slice(0, 200).filter((x) => isObj(x) && plain(x.title).trim() /* nicht nur Steuerzeichen (Prüfung 5, F3) */ && typeof x.url === "string" && x.url.length <= 2000 && /^https:\/\/\S+$/.test(x.url) && publicHttps(x.url) /* kein Benutzerteil (https://gut.ch@boese.ch), keine IP, kein internes Gerät (Sicherheitsprüfung 12.2026) */ && !blockedSource(x.url) /* Sperrliste (Entscheid Guy, 5.12.2026) */).slice(0, 3)
       .map((x) => ({ title: plain(x.title).trim().slice(0, 120), url: x.url, kind: ["video", "doc", "lab"].includes(x.kind) ? x.kind : "doc", ...(str(x.note).trim() ? { note: x.note.trim().slice(0, 80) } : {}) })) : [],
   };
+  // Lektion für Kinder (Guy, 13.12.2026): als Quelle zählen nur Hersteller, Behörden und Wissenschaft (auch Museen, Hochschulen); keine Links
+  // zum Ansehen (Videos, YouTube erst ab 16). Gilt auch, wenn der Task anderes schreibt.
+  const kidsKeep = base.audience === "kids" ? base.sources.map((x, i) => (["vendor", "science"].includes(x.kind) ? i : -1)).filter((i) => i >= 0) : null; // Stellen der erlaubten Quellen (für "supports")
+  if (kidsKeep) { base.sources = kidsKeep.map((i) => base.sources[i]); base.watch = []; }
   // Eine Recherche ohne eine einzige brauchbare Quelle ist nicht «recherchiert» (Prüfung 9).
   // Gilt auch, wenn der Task die Art der Lektion falsch oder gar nicht angibt (Prüfung 10). Eine Website-Lektion ist nie «recherchiert», behält aber ihre Links.
   if (base.status === "researched" && base.sourceType === "website") base.status = "quick";
@@ -628,7 +636,7 @@ export function validateLesson(raw) {
   // Schon herabgestuft (eine zweite Prüfung, eine Sicherung): bleibt es, samt den Links zum Selbst-Ansehen (Prüfung 5.12. Abend)
   else if (base.status === "quick" && r.downgraded === true && base.sourceType !== "document" && base.sourceType !== "website") base.downgraded = true;
   else if (base.status === "researched" && base.sourceType !== "document" && !base.sources.some((x) => x.url && !x.blocked && !x.check /* Quellen einer Prüfung belegen die Schritte nicht (Prüfung 15) */)) { base.status = "quick"; base.downgraded = true; if (base.sourceType === "research") base.watch = []; }
-  const rawSources = r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30); // dieselbe Reihenfolge wie base.sources
+  const rawAll = r.unverified === true ? [] : arr(r.sources).filter(isObj).slice(0, 30), rawSources = kidsKeep ? kidsKeep.map((i) => rawAll[i]) : rawAll; // dieselbe Reihenfolge wie base.sources
   if (!isObj(raw)) { problems.push("Lektion unbrauchbar"); return { lesson: fallbackLesson(base), problems }; }
   // Ein Schritt mit "builds" zeichnet auf der Tafel des letzten Tafelschritts weiter (Bildschritte dazwischen zählen nicht).
   // Wie in sceneOf: Eine Abzweigung (3a) baut auf dem Schritt direkt davor auf, ein gewöhnlicher Schritt auf dem letzten gewöhnlichen
@@ -664,11 +672,15 @@ export function validateLesson(raw) {
   if (steps.length < MIN_STEPS) problems.push(`Nur ${steps.length} Schritte`);
   // Veraltete Stellen wandern wie die Belege mit; ein weggefallener oder nicht vorhandener Schritt nimmt seine Stelle mit (Prüfung 5.12.2026, Klein)
   const outdated = base.outdated.map((x) => ({ ...x, step: newAt.get(x.step) ?? 0 })).filter((x) => x.step >= 1 && x.step <= steps.length);
-  return { lesson: withSupports({ ...base, steps, outdated }, rawSources, newAt), problems };
+  // «braucht keinen Beleg» (14.12.2026): Schritte einer Unterlage ohne prüfbare Sachaussage (Überblick, Zusammenfassung, eigene Entscheide), vom Task gemeldet
+  const nc = [...new Set(arr(r.noClaim).filter((k) => Number.isInteger(k)).map((k) => newAt.get(k) ?? 0))].filter((k) => k >= 1 && k <= steps.length && isObj(steps[k - 1]) && !steps[k - 1].image && !steps[k - 1].branch).sort((a, b) => a - b);
+  return { lesson: withSupports({ ...base, steps, outdated, ...(nc.length ? { noClaim: nc } : {}) }, rawSources, newAt), problems };
 }
-// Eigener Abschnitt (Abzweigung) belegt? Nach «Ganze Lektion gründlich recherchieren» stützt eine Quelle, die als Beleg zählt, auch den Abschnitt (i ab 0).
-export const branchProven = (lesson, i) => !!arr(lesson?.steps)[i]?.branch && isResearched(lesson)
-  && arr(lesson.sources).slice(0, 30).some((s) => proves(s, lesson) && s.check !== true && arr(s.supports).includes(i + 1));
+// Eigener Abschnitt (Abzweigung) nach «Ganze Lektion gründlich recherchieren» (i ab 0): "ok" = belegt (zwei voneinander unabhängige Quellen, wie bei jedem
+// Schritt; Entscheid Guy, 11.12.2026), "unsure" = nur eine unabhängige Quelle, "" = keine Quelle oder kein eigener Abschnitt (Prüfung 12.12.2026: vorher genügte eine).
+export const branchLevel = (lesson, i) => { if (!arr(lesson?.steps)[i]?.branch || !isResearched(lesson)) return "";
+  const n = independentCount(arr(lesson.sources).slice(0, 30).filter((s) => proves(s, lesson) && s.check !== true && arr(s.supports).includes(i + 1))); return n >= 2 ? "ok" : n ? "unsure" : ""; };
+export const branchProven = (lesson, i) => branchLevel(lesson, i) === "ok";
 // Kennung je eigenem Abschnitt (wie branchKey): mit ihr lässt sich prüfen, ob nach einer Neufassung jeder Abschnitt noch da ist.
 export const branchKeys = (lesson) => [...new Set(arr(lesson?.steps).map(branchKey).filter(Boolean))];
 // Neufassung durch den Task seit der Sicherung former/{id}? Stand ab dem Vortag der Sicherung (Zeitzone des Tasks), recherchiert oder «nicht belegt»,

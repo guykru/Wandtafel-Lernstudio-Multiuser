@@ -25,7 +25,9 @@ export const BLOCKED = ["wikipedia.org", "wiktionary.org", "wikibooks.org", "wik
 // Kurzadressen der gesperrten Seiten (Prüfung 13); seit Prüfung 16 auch wikipedia.com und Nebenadressen von Reddit
 export const BLOCKED_SHORT = ["w.wiki", "qr.ae", "stackoverflow.co", "wikipedia.com", "redditmedia.com", "reddit.app.link"];
 // Spiegel der gesperrten Seiten (Prüfung vom 5.12.2026, Nachmittag)
-export const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com"];
+export const MIRRORS = ["wikizero.com", "wikimili.com", "dewiki.de", "wiki2.org", "wikiless.org", "wikiwand.net", "wiki.edu.vn", "infogalactic.com",
+  // elfte Prüfung (A-8, B-7): weitere Kopien und Auszüge von Wikipedia, Lese-Kopien von Reddit, Druckansicht von Stack Overflow / Stack Exchange
+  "wikizero.org", "wikibrief.org", "second.wiki", "zxc.wiki", "everybodywiki.com", "wikimonde.com", "dbpedia.org", "unddit.com", "reveddit.com", "removeddit.com", "safereddit.com", "rdt.li", "stackprinter.appspot.com"];
 // Endung aus Buchstaben oder in Punycode («xn--p1ai» für .рф): Umlaut- und kyrillische Adressen werden in Punycode gespeichert (Prüfung 7)
 const HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{1,59})$/;
 const puny = (host) => { if (/^[a-z0-9.-]*$/.test(host)) return host; try { return new URL(`https://${host}/`).hostname.toLowerCase().replace(/\.+$/, ""); } catch { return ""; } };
@@ -117,19 +119,23 @@ export const BLOCK_TEXT = { own: "kein Beleg: deine Sperrliste", propaganda: "ke
 
 // Herausgeber einer Adresse, grob: die letzten zwei Namensteile (drei bei «co.uk», «com.au» usw.). Zwei Seiten desselben Herausgebers sind nicht unabhängig.
 const SECOND = ["co", "com", "org", "net", "ac", "gov", "edu", "gv", "or"];
+// Weitere Endungen aus zwei Teilen, an das Land gebunden («ne.ch» ist der Kanton Neuenburg, «ne.jp» eine Endung; Prüfung 12.12.2026)
+const SECOND_PAIR = ["go.jp", "ne.jp", "go.kr", "re.kr", "gouv.fr", "nhs.uk", "sch.uk", "ltd.uk", "plc.uk", "me.uk", "govt.nz", "gob.mx", "gob.es", "gob.ar", "gob.cl"];
 // Archiv-, Lese- und Übersetzerkopie: die getragene Adresse ("" = keine). Dieselbe Seite unter zwei Adressen ist ein Beleg, nicht zwei (Prüfung 7).
 const COPY_PATH = ["r.jina.ai", "12ft.io", "1ft.io", "removepaywall.com", "smry.ai"];
 const REDIRECTS = [[/^google\.[a-z.]+$/, /^\/url\?/i, "q|url"], [/^(?:[a-z0-9-]+\.)?bing\.com$/, /^\/ck\/a\?/i, "u"], [/^duckduckgo\.com$/, /^\/l\/?\?/i, "uddg"],
   [/^lm?\.facebook\.com$/, /^\/l\.php\?/i, "u"], [/^translate\.yandex\.[a-z.]+$/, /^\/translate\/?\?/i, "url"]];
-export const AMP_PATH = /^\/(?:c|v|i|wp)\/(?:s\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?)$/i;
-const hostLike = (v) => /^(?:https?:\/\/)?(?:[^/@\s]*@)?(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+(?:[:/?#]|$)/i.test(String(v ?? "")); // beginnt mit einem Hostnamen mit Punkt
+// Hostname in einer getragenen Adresse: auch mit Benutzerteil, Schlusspunkt und Port (Nachprüfung 11, N-2); new URL() liest ihn danach einheitlich.
+const IN_HOST = String.raw`(?:[^/?#@\s]*@)?(?:[a-z0-9-]+\.)+[a-z]{2,}\.?(?::\d+)?`;
+export const AMP_PATH = new RegExp(String.raw`^\/(?:c|v|i|wp)\/(?:s\/)?(${IN_HOST}(?:[/?#]\S*)?)$`, "i");
+const hostLike = (v) => /^(?:https?:\/\/)?(?:[^/@\s]*@)?(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+\.?(?:[:/?#]|$)/i.test(String(v ?? "")); // beginnt mit einem Hostnamen mit Punkt
 function carriedUrl(url) {
   const host = hostOf(url).replace(/^www\./, ""); let raw = String(url ?? ""); try { raw = decodeURIComponent(raw); } catch { /* bleibt */ }
   const tail = raw.replace(/^https?:\/\/[^/?#]*/i, ""), abs = (v) => (v ? (/^https?:\/\//i.test(v) ? v : `https://${v.replace(/^\/+/, "")}`) : "");
   if (host === "web.archive.org" || host === "archive.org") return abs(/^\/web\/[^/]*\/(.+)$/i.exec(tail)?.[1]);
-  if (/^archive\.(ph|is|today|li|vn|fo|md)$/.test(host)) return abs(/(https?:\/\/\S+)$/i.exec(tail)?.[1] ?? /^\/(?:[^/]+\/)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?)$/i.exec(tail)?.[1]);
-  if (COPY_PATH.includes(host)) return abs(/^\/(?:proxy\/?\?[^#]*?(?:url|q)=)?(https?:\/\/\S+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/.*)?)$/i.exec(tail)?.[1]);
-  if (host === "webcache.googleusercontent.com") return abs(/[?&]q=cache:(?:[^:/]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
+  if (/^archive\.(ph|is|today|li|vn|fo|md)$/.test(host)) return abs(/(https?:\/\/\S+)$/i.exec(tail)?.[1] ?? new RegExp(String.raw`^\/(?:[^/]+\/)?(${IN_HOST}(?:\/.*)?)$`, "i").exec(tail)?.[1]);
+  if (COPY_PATH.includes(host)) return abs(new RegExp(String.raw`^\/(?:proxy\/?\?[^#]*?(?:url|q)=)?(https?:\/\/\S+|${IN_HOST}(?:\/.*)?)$`, "i").exec(tail)?.[1]);
+  if (host === "webcache.googleusercontent.com") return abs(/[?&]q=cache:(?:[^:/.@]*:)?(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
   if (/^translate\.google\.[a-z.]+$/.test(host)) return abs(/[?&]u=(https?:\/\/[^&\s]+|[^&\s]+)/i.exec(tail)?.[1]);
   if (/^google\.[a-z.]+$/.test(host) && /^\/amp\//i.test(tail)) { const v = /^\/amp\/(?:s\/)?([^\s?#]+)/i.exec(tail)?.[1] ?? ""; return hostLike(v) ? abs(v) : ""; }
   // Reine Umleitungen tragen die Seite in der Abfrage: dieselbe Seite direkt und über die Umleitung ist ein Herausgeber, nicht zwei (Prüfung 9).
@@ -138,6 +144,8 @@ function carriedUrl(url) {
     if (host.endsWith("bing.com")) { try { const d = /^a1/.test(v) ? atob(v.slice(2).replace(/-/g, "+").replace(/_/g, "/")) : ""; return hostLike(d) ? abs(d) : ""; } catch { return ""; } }
     return hostLike(v) ? abs(v) : ""; // nur eine Adresse mit Hostnamen; «q=foo» ist ein Suchwort, kein Herausgeber (Nachprüfung 9)
   }
+  // Yandex-Übersetzer in der Pfadform: translated.turbopages.org/proxy_u/<Sprachen>/https/<Seite> (elfte Prüfung, A-8)
+  if (host === "turbopages.org" || host.endsWith(".turbopages.org")) { const m = new RegExp(String.raw`^\/proxy_u\/[^/]+\/(https?)\/(${IN_HOST}(?:[/?#]\S*)?)$`, "i").exec(tail); if (m) return `${m[1].toLowerCase()}://${m[2]}`; }
   // AMP-Cache in der Pfadform: cdn.ampproject.org/c/s/<Seite> (Prüfung 8)
   if (host === "cdn.ampproject.org" || host.endsWith(".cdn.ampproject.org")) { const m = AMP_PATH.exec(tail); if (m) return abs(m[1]); }
   for (const end of [".translate.goog", ".cdn.ampproject.org"]) if (host.endsWith(end)) return abs(host.slice(0, -end.length).replace(/--/g, "\u0000").replace(/-/g, ".").replace(/\u0000/g, "-"));
@@ -145,25 +153,199 @@ function carriedUrl(url) {
 }
 // Kopien lösen sich beliebig tief zur getragenen Seite auf; nach MAX_COPY Hüllen gilt die Adresse als keine Seite ("": kein Beleg) statt als eigene Seite (Nachprüfung 7).
 const MAX_COPY = 8;
+const ALL_PARTS = (u) => hostOf(u).replace(/^www\./, "").split(".").filter(Boolean);
+// Kopien (Archiv, Lesedienst, Übersetzer) bis zur getragenen Seite auflösen; null: zu tief verschachtelt (kein Beleg).
+function innermost(url) { let u = url; for (let n = 0; ; n++) { const inner = carriedUrl(u); if (!inner || !hostOf(inner)) return u; if (n >= MAX_COPY) return null; u = inner; } }
 export function siteOf(url) {
-  let u = url;
-  for (let n = 0; ; n++) { const inner = carriedUrl(u); if (!inner || !hostOf(inner)) break; if (n >= MAX_COPY) return ""; u = inner; }
-  const parts = hostOf(u).replace(/^www\./, "").split(".").filter(Boolean);
+  const u = innermost(url); if (u === null) return "";
+  const parts = ALL_PARTS(u);
   if (parts.length <= 2) return parts.join(".");
-  return parts.slice(parts[parts.length - 1].length === 2 && SECOND.includes(parts[parts.length - 2]) ? -3 : -2).join(".");
+  return parts.slice((parts[parts.length - 1].length === 2 && SECOND.includes(parts[parts.length - 2])) || SECOND_PAIR.includes(parts.slice(-2).join(".")) ? -3 : -2).join(".");
+}
+
+// Herausgeber für die Zählung (Prüfung 12.12.2026). Zweitadressen desselben Hauses zählen als ein Herausgeber (bewusst kurze, feste Liste).
+const ALIAS = { "bbc.co.uk": "bbc.com", "youtu.be": "youtube.com", "azure.com": "microsoft.com", "office.com": "microsoft.com", "windows.com": "microsoft.com", "microsoft365.com": "microsoft.com",
+  "cloud.com": "citrix.com", "netscaler.com": "citrix.com", "googleblog.com": "google.com",
+  "visualstudio.com": "microsoft.com", "aka.ms": "microsoft.com", "android.com": "google.com", "fedoraproject.org": "redhat.com" }; // elfte Prüfung, A-9: häufige Nebenadressen desselben Herstellers
+// Schwestertitel eines Verlags haben eine gemeinsame Redaktion und zählen als ein Herausgeber (Entscheid Guy, 13.12.2026); bewusst kurze, feste Liste von Schweizer Verlagen.
+const HOUSES = { "tamedia.ch": ["tagesanzeiger.ch", "bernerzeitung.ch", "derbund.ch", "bazonline.ch", "20min.ch", "20minutes.ch", "24heures.ch", "tdg.ch", "lematin.ch", "sonntagszeitung.ch", "fuw.ch", "bilan.ch", "zsz.ch", "thunertagblatt.ch", "bielertagblatt.ch", "langenthalertagblatt.ch", "landbote.ch", "zuonline.ch"],
+  "chmedia.ch": ["aargauerzeitung.ch", "luzernerzeitung.ch", "tagblatt.ch", "bzbasel.ch", "solothurnerzeitung.ch", "limmattalerzeitung.ch", "watson.ch", "grenchnertagblatt.ch", "oltnertagblatt.ch"],
+  "ringier.ch": ["blick.ch", "handelszeitung.ch", "beobachter.ch", "schweizerillustrierte.ch"],
+  "srgssr.ch": ["srf.ch", "rts.ch", "rsi.ch", "rtr.ch", "swissinfo.ch"] }; // SRG: ein Haus (elfte Prüfung, A-9)
+for (const [root, titles] of Object.entries(HOUSES)) for (const t of titles) ALIAS[t] = root;
+// Ämter derselben Verwaltung zählen als ein Herausgeber (admin.ch, europa.eu: schon eine Zeile; «ons.gov.uk» und «bmf.gv.at» haben drei Teile)
+const ADMIN = /(?:^|\.)(gov\.uk|gv\.at)$/;
+// Dienste, bei denen jede Unteradresse jemand anderem gehört: Herausgeber ist die ganze Unteradresse («a.github.io» und «b.github.io» sind zwei).
+const PER_USER = ["github.io", "gitlab.io", "bitbucket.io", "blogspot.com", "wordpress.com", "medium.com", "substack.com", "pages.dev", "workers.dev", "netlify.app", "vercel.app", "web.app", "firebaseapp.com",
+  "herokuapp.com", "azurewebsites.net", "readthedocs.io", "tumblr.com", "ghost.io", "hashnode.dev", "wixsite.com", "weebly.com", "notion.site", "onrender.com", "fly.dev", "glitch.me", "replit.app"];
+const perUser = (host) => PER_USER.some((b) => host.endsWith(`.${b}`)) || /^[a-z0-9-]+\.blogspot\.(?:[a-z]{2,3}|com?\.[a-z]{2})$/.test(host);
+// Sammelstellen der Wissenschaft (DOI, PubMed, arXiv) sind kein Herausgeber: dort zählt die einzelne Arbeit. Eine DOI im Pfad einer Verlagsseite verbindet zusätzlich.
+const WORK_HOSTS = ["doi.org", "dx.doi.org", "pubmed.ncbi.nlm.nih.gov", "pmc.ncbi.nlm.nih.gov", "arxiv.org"];
+// Dieselbe Arbeit unter Zusätzen der Verlagsseite (Logikprüfung 13.12.2026): «/» am Ende, Anhänge (/full, /pdf, /suppl_file/…), «.full» und bei bioRxiv/medRxiv (10.1101) die Version (v1).
+const DOI_TAIL = /\/(?:full|abstract|pdf|epdf|fulltext|suppl_file|suppl|supplementary|figures|references|html)(?:\/.*)?$/;
+const cleanDoi = (d) => { let x = d; for (let i = 0; i < 3; i++) x = x.replace(/[/.,;:)\]]+$/, "").replace(DOI_TAIL, "").replace(/\.(?:full|abstract)(?:\.pdf|\.html?)?$/, "");
+  return /^10\.1101\/(?:\d{4}\.\d{2}\.\d{2}\.)?\d{6,}/.exec(x)?.[0] ?? x; };
+const doiOf = (text) => { const m = /(?<![0-9.])10\.\d{4,9}\/[^\s"<>?#&]+/.exec(String(text ?? "")); return m ? cleanDoi(m[0].toLowerCase()) : ""; };
+const workOfDoi = (doi) => { const ax = /^10\.48550\/arxiv\.(.+)$/.exec(doi); return ax ? `arxiv:${ax[1].replace(/v\d+$/, "")}` : `doi:${doi}`; }; // die DOI einer arXiv-Arbeit ist die Arbeit
+function workKey(u) {
+  const host = hostOf(u).replace(/^www\./, ""); let path = ""; try { path = decodeURIComponent(new URL(String(u)).pathname); } catch { return ""; }
+  const doi = doiOf(path); if (doi) return workOfDoi(doi);
+  if (host === "pubmed.ncbi.nlm.nih.gov") { const m = /^\/(\d+)/.exec(path); return m ? `pmid:${m[1]}` : ""; }
+  if (host.endsWith("ncbi.nlm.nih.gov")) { const m = /\/(pmc\d+)/i.exec(path); return m ? `pmc:${m[1].toLowerCase()}` : ""; }
+  if (host === "arxiv.org") { const m = /^\/(?:abs|pdf|html)\/([a-z-]+\/\d{7}|\d{4}\.\d{4,5})/i.exec(path); return m ? `arxiv:${m[1].toLowerCase()}` : ""; }
+  return "";
+}
+// «medium.com/@alice» und «alice.medium.com» sind dieselbe Autorin
+const atName = (u) => { try { return /^\/@([a-z0-9_-]{1,60})(?:\/|$)/i.exec(new URL(String(u)).pathname)?.[1].toLowerCase() ?? ""; } catch { return ""; } };
+const siteKey = (u) => { const host = hostOf(u).replace(/^www\./, ""), site = siteOf(u), at = ["medium.com", "substack.com"].includes(host) ? atName(u) : ""; return !site ? "" : `site:${at ? `${at}.${host}` : perUser(host) ? host.replace(/^([a-z0-9-]+\.blogspot)\..+$/, "$1.com") /* Länderendungen leiten auf denselben Blog um */ : ALIAS[site] ?? ADMIN.exec(site)?.[1] ?? site}`; };
+// Schlüssel einer Adresse: die Arbeit (bei einer Sammelstelle statt des Herausgebers) und der Herausgeber. null: keine gültige Seite.
+function addressKeys(url) {
+  const u = innermost(url); if (u === null) return null;
+  const site = siteKey(u); if (!site) return null;
+  const work = workKey(u), host = hostOf(u).replace(/^www\./, ""), hub = !!work && (WORK_HOSTS.includes(host) || host.endsWith("ncbi.nlm.nih.gov"));
+  return [...(work ? [work] : []), ...(hub ? [] : [site])];
+}
+
+// Agenturen (Entscheid Guy, 11.12.2026): Dieselbe Agenturmeldung auf mehreren Zeitungsseiten ist eine Quelle, nicht mehrere.
+// Belegt: Zeitungen übernehmen Agenturtexte oft fast wörtlich (Boumans u. a. 2018, International Journal of Communication 12; Lewis, Williams, Franklin 2008, Journalism Studies 9).
+// id: feste Kennung; hosts: eigene Adressen der Agentur; names: Schreibweisen im Feld origin und im Titel.
+export const AGENCIES = [
+  { id: "reuters", hosts: ["reuters.com"], names: ["reuters", "thomson reuters"] },
+  { id: "ap", hosts: ["apnews.com", "ap.org"], names: ["ap", "associated press", "the associated press"] },
+  { id: "afp", hosts: ["afp.com"], names: ["afp", "agence france-presse", "agence france presse"] },
+  { id: "dpa", hosts: ["dpa.com", "dpa-international.com", "dpa.de"], names: ["dpa", "deutsche presse-agentur", "deutsche presse agentur", "dpa-afx"] },
+  { id: "keystone-sda", hosts: ["keystone-sda.ch", "sda.ch"], names: ["keystone-sda", "keystone sda", "keystone", "sda", "ats", "keystone-ats", "sda-ats", "schweizerische depeschenagentur"] },
+  { id: "awp", hosts: ["awp.ch"], names: ["awp", "awp finanznachrichten"] },
+  { id: "apa", hosts: ["apa.at"], names: ["apa", "austria presse agentur"] },
+  { id: "ansa", hosts: ["ansa.it"], names: ["ansa"] },
+  { id: "efe", hosts: ["efe.com"], names: ["efe", "agencia efe"] },
+  { id: "epd", hosts: ["epd.de"], names: ["epd", "evangelischer pressedienst"] },
+  { id: "kna", hosts: ["kna.de"], names: ["kna", "katholische nachrichten-agentur"] },
+  { id: "anp", hosts: ["anp.nl"], names: ["anp"] },
+  { id: "belga", hosts: ["belganewsagency.eu", "belga.be"], names: ["belga"] },
+  { id: "pa", hosts: ["pa.media"], names: ["pa", "pa media", "press association"] },
+  { id: "upi", hosts: ["upi.com"], names: ["upi", "united press international"] },
+  { id: "kyodo", hosts: ["kyodonews.net"], names: ["kyodo", "kyodo news"] },
+  { id: "bloomberg", hosts: ["bloomberg.com"], names: ["bloomberg", "bloomberg news"] }
+];
+// Mehrdeutige Kürzel (AP = Access Point, APA = American Psychological Association, ATS = American Thoracic Society, Keystone = vieles): im Feld origin nur als
+// ganzer Eintrag und nie bei Hersteller oder Wissenschaft. Alle anderen Namen gelten im Feld origin auch als ganzes Wort in einem längeren Text.
+const AMBIGUOUS = ["ap", "pa", "ats", "apa", "anp", "efe", "epd", "kna", "upi", "keystone"];
+const agencyOfSite = (site) => AGENCIES.find((x) => x.hosts.includes(site));
+const agencyOfName = (name) => AGENCIES.find((x) => x.names.includes(name));
+// Ursprung einer Quelle (Feld "origin" der Recherche): Agentur, Pressemitteilung oder Studie, die die Seite wiedergibt. Fremder Text: bereinigt, kurz.
+export const cleanOrigin = (v) => line(v, 100);
+const fold = (v) => String(v ?? "").normalize("NFKC").replace(/[­​-‏⁠﻿]/g, "").toLowerCase();
+const ORIGIN_NORM = (v) => fold(cleanOrigin(v)).replace(/[«»"'“”‘’()[\]]/g, " ").replace(/\s+/g, " ").trim();
+const EDGE = /^[\s.:–—-]+|[\s.:–—-]+$/g;
+const FILL = /^(?:nach angaben von|mit material von|with material from|according to|nachrichtenagentur|agentur|agency|quelle|source|nach|laut|via|von|by)[:\s]+/;
+// Einträge eines origin-Textes: «Reuters/dpa», «dpa, AFP», «Reuters und AP»; ohne Füllwörter («Nachrichtenagentur …», «via …», «… News», «…-Meldung»).
+const originParts = (o) => o.split(/[/,;&+|]|\s(?:und|and|et)\s/).map((p) => { let x = p.replace(EDGE, ""); for (let i = 0; i < 2; i++) x = x.replace(FILL, ""); x = x.replace(/[\s-]+(?:news|meldung|bericht)$/, "").replace(EDGE, ""); return /^(?:[a-z]\.){1,4}[a-z]?$/.test(x) ? x.replace(/\./g, "") : x; }).filter(Boolean);
+const wholeWord = (t, w) => { for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) if (!/[a-z0-9]/.test(t[i - 1] ?? "") && !/[a-z0-9]/.test(t[i + w.length] ?? "")) return true; return false; };
+// Kein Ursprung: allgemeine Wörter verbinden nichts (zwei Quellen mit «eigene Recherche» sind gerade unabhängig).
+const ORIGIN_TLD = /[a-z0-9-]{3,}\.(?:ch|de|at|li|fr|it|eu|com|org|net|gov|edu|int|info|io|uk|us|nl|es|se)$/;
+const GENERIC = /^(?:eigene[rs]? (?:recherche|bericht|beitrag)|redaktion|keine?[rs]?|unbekannt|n\/a|na|none|unknown|own (?:research|reporting)|pressemitteilung|medienmitteilung|mitteilung|press release|studie|study|agentur(?:meldung)?|agency)$/;
+// Agentur im Titel: nur in Agenturform, also in Klammern («(dpa)», «(dpa/AFP)»), am Anfang vor einem Doppelpunkt («Reuters: …»), am Ende nach einem
+// Trennzeichen («… | Keystone-SDA») oder als ausgeschriebener Name aus mehreren Wörtern. «Bloomberg Terminal» oder «Was ist ein DPA?» ist keine Agenturmeldung.
+// Mehrdeutige Kürzel («(AP)», «(APA)», «(ATS)») gelten nur bei einem Pressebericht und nur in Klammern. Bei einem Pressebericht (kind "press") zählt ein
+// eindeutiger Name auch im Fliesstext («Laut dpa …», «REUTERS/Name»), ausser er gehört zu etwas anderem («Reuters Institute», «Bloomberg Terminal»); bei «expert»
+// nur eindeutige Kürzel in Klammern (Nachprüfung 12.12.2026).
+const NOT_AGENCY = /^[ -](?:foundation|institute?|school|law|philanthropies|films?|terminal|stiftung|businessweek)/;
+const agencyWord = (t, w) => { for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) if (!/[a-z0-9]/.test(t[i - 1] ?? "") && !/[a-z0-9]/.test(t[i + w.length] ?? "") && !NOT_AGENCY.test(t.slice(i + w.length, i + w.length + 16))) return true; return false; };
+function titleAgencies(title, kind) {
+  const t = fold(typeof title === "string" ? title.slice(0, 300) : ""), found = new Set(), press = kind === "press";
+  const take = (text, ambiguous) => { for (const p of originParts(String(text ?? ""))) { const a = agencyOfName(p); if (a && (ambiguous || !AMBIGUOUS.includes(p))) found.add(a.id); } };
+  if (!t) return found;
+  for (const m of t.matchAll(/[([]([^()[\]]{2,40})[)\]]/g)) take(m[1], press);
+  if (kind === "expert") return found;
+  take(/^([a-z][a-z ./-]{1,30}?)\s*:\s/.exec(t)?.[1], false);
+  take(/(?:\s[|–—-]\s|\||\bquelle:\s*|\bsource:\s*)([^|–—:]{2,30})$/.exec(t)?.[1], false);
+  for (const a of AGENCIES) if (a.names.some((n) => !AMBIGUOUS.includes(n) && (press || /[ -]/.test(n)) && agencyWord(t, n))) found.add(a.id);
+  return found;
+}
+// Schlüssel des Ursprungs einer Quelle (leer: keiner erkennbar): "agency:<id>" je Agentur (aus origin und Titel), "doi:…" / "pmid:…" / "arxiv:…" für eine Studie,
+// "site:<Herausgeber>" für eine Adresse im Text, sonst "text:<origin>". Der Titel zählt immer mit: Ein beliebiges origin schaltet ihn nicht ab (Prüfung 12.12.2026).
+export function originKeys(s) {
+  const keys = new Set(), raw = fold(cleanOrigin(s?.origin)), o = ORIGIN_NORM(s?.origin), firm = s?.kind === "vendor" || s?.kind === "science";
+  if (o) {
+    const doi = doiOf(raw.replace(/^doi:?\s*/, "")); if (doi) keys.add(workOfDoi(doi));
+    const ax = /\barxiv:\s*(\d{4}\.\d{4,5})/.exec(raw); if (ax) keys.add(`arxiv:${ax[1]}`);
+    const pm = /\bpmid:?\s*(\d{4,9})\b/.exec(raw); if (pm) keys.add(`pmid:${pm[1]}`);
+    // Adresse im Text: nur mit «https://», «www.» oder Pfad, sonst nur mit einer gängigen Endung und nie als Teil einer E-Mail-Adresse («bericht.pdf», «Node.js», «Dr.med.» sind keine Seiten)
+    for (const m of raw.matchAll(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,24}(?:\/[^\s"<>]*)?/g)) {
+      if (/[@.]/.test(raw[m.index - 1] ?? "") || raw[m.index + m[0].length] === "@") continue;
+      if (!/^https?:\/\/|^www\.|\//.test(m[0]) && (!ORIGIN_TLD.test(m[0]) || m[0] === "asp.net")) continue;
+      const u = innermost(/^https?:\/\//.test(m[0]) ? m[0] : `https://${m[0]}`); if (u === null) continue;
+      const work = workKey(u), site = siteOf(u), ag = agencyOfSite(site);
+      if (work) keys.add(work); else if (ag) keys.add(`agency:${ag.id}`); else if (site && site.includes(".")) keys.add(siteKey(u));
+    }
+    const parts = originParts(o);
+    // Ganzer Eintrag («dpa», «Reuters/dpa») oder, bei einem längeren Namen, als Wort im Text («Nachrichtenagentur Reuters meldet»), nicht als Teil eines anderen Namens
+    // («Thomson Reuters Foundation»). Kurze Kürzel (dpa, sda, afp, awp) nur als ganzer Eintrag («Cisco SDA Design Guide» ist keine Agentur); bei Hersteller und Wissenschaft nie mehrdeutige.
+    for (const a of AGENCIES) if (a.names.some((n) => (AMBIGUOUS.includes(n) ? !firm && parts.includes(n) : parts.includes(n) || (!firm && n.length >= 5 && agencyWord(o, n))))) keys.add(`agency:${a.id}`);
+    if (![...keys].some((k) => k.startsWith("agency:")) && !GENERIC.test(o) && /[a-z0-9]/.test(o)) keys.add(`text:${o}`); // gleicher Wortlaut verbindet, auch neben einer Adresse; eine erkannte Agentur ist schon der Ursprung
+  }
+  if (!firm) for (const id of titleAgencies(s?.title, s?.kind)) keys.add(`agency:${id}`);
+  return [...keys];
+}
+// Der wichtigste Schlüssel als Text ("" = keiner): Agentur vor Studie vor Adresse vor freiem Text; ohne Ursprung die Agentur der eigenen Adresse.
+export function originOf(s) {
+  const keys = originKeys(s), pick = ["agency:", "doi:", "pmid:", "pmc:", "arxiv:", "site:", "text:"].map((p) => keys.find((k) => k.startsWith(p))).find(Boolean);
+  if (pick) return pick;
+  const own = agencyOfSite(siteOf(s?.url));
+  return own ? `agency:${own.id}` : "";
+}
+// Wie viele voneinander unabhängige Quellen: Zwei Quellen hängen zusammen, wenn sie denselben Herausgeber oder denselben Ursprung haben,
+// auch über Ketten. Der Ursprung kann nur verbinden, nie trennen: Zwei Seiten eines Hauses bleiben eine Quelle, was immer "origin" sagt.
+// Gesperrte Quellen und Quellen ohne gültige Adresse zählen nicht.
+export function independentCount(list) {
+  const items = (Array.isArray(list) ? list : []).map((s) => {
+    if (!s || typeof s !== "object" || s.blocked === true) return null;
+    const address = addressKeys(s.url); if (!address) return null;
+    const keys = new Set([...address, ...originKeys(s)]), own = agencyOfSite(siteOf(s.url)); if (own) keys.add(`agency:${own.id}`);
+    return { keys, url: fold(s.url) };
+  }).filter(Boolean);
+  // Die Studie selbst auf der Seite des Verlags: Ihre Adresse trägt meist das Ende der DOI («…/bmj.g7015»), nicht die ganze DOI.
+  const tails = [...new Set(items.flatMap((x) => [...x.keys].filter((k) => k.startsWith("doi:"))))].map((k) => [k, k.slice(k.indexOf("/") + 1)]).filter(([, tail]) => tail.length >= 8 && /\d/.test(tail) && /[a-z]/.test(tail) && /[.-]/.test(tail)); // nur eine eindeutige Endung, als ganzes Stück der Adresse
+  for (const x of items) for (const [k, tail] of tails) { const i = x.url.indexOf(tail); if (i >= 0 && !/[a-z0-9]/.test(x.url[i - 1] ?? "") && !/[a-z0-9]/.test(x.url[i + tail.length] ?? "")) x.keys.add(k); }
+  const parent = items.map((_, i) => i), find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i]))), seen = new Map();
+  items.forEach((x, i) => { for (const k of x.keys) { if (seen.has(k)) parent[find(i)] = find(seen.get(k)); else seen.set(k, i); } });
+  return new Set(items.map((_, i) => find(i))).size;
 }
 
 // Ampel je Schritt. sources: nur Quellen, die als Beleg zählen (schema.js: proves). counted: Indizes der gezählten Schritte (ab 0).
-// Grün («belegt»): zwei voneinander unabhängige Quellen, oder die Primärquelle (Hersteller, Norm, Behörde, Wissenschaft) bei einem Thema, das nicht umstritten ist.
-// Gelb («unsicher»): nur eine Quelle bzw. nur ein Herausgeber. Rot («nicht belegt»): keine.
-export function stepLevels(sources, counted, { contested = false } = {}) {
+// Grün («belegt»): zwei voneinander unabhängige Quellen, ohne Ausnahme (Entscheid Guy, 11.12.2026: «jede einzelne Quelle zählt als eine Quelle»;
+// vorher genügte eine Hersteller- oder Wissenschaftsquelle). Gelb («unsicher»): nur eine unabhängige Quelle. Rot («nicht belegt»): keine.
+// Begründung: Unabhängige Bestätigung ist Grundsatz der Verifikation («seek multiple sources», Verification Handbook, Kap. 2; NPR Ethics Handbook, «Accuracy»:
+// mehrere Berichte mit derselben einen Quelle sind keine Bestätigung). Die feste Zahl zwei ist eine verbreitete Redaktionskonvention und hier Guys Entscheid.
+// Pressemitteilungen und Agenturtexte werden oft ungeprüft übernommen (Lewis, Williams, Franklin 2008); Übertreibungen einer Pressemitteilung hängen eng mit
+// Übertreibungen in den Berichten zusammen (Sumner u. a. 2014, BMJ 349:g7015).
+export function stepLevels(sources, counted) {
   return counted.map((i) => {
     const mine = sources.filter((s) => Array.isArray(s.supports) && s.supports.includes(i + 1));
-    const sites = new Set(mine.map((s) => siteOf(s.url)).filter(Boolean)).size;
-    const primary = !contested && mine.some((s) => s.kind === "vendor" || s.kind === "science");
-    return { i, n: mine.length, level: !mine.length ? "open" : sites >= 2 || primary ? "ok" : "unsure" };
+    return { i, n: mine.length, level: !mine.length ? "open" : independentCount(mine) >= 2 ? "ok" : "unsure" };
   });
 }
+
+// Politik, Zeitgeschehen und andere umstrittene Themen (Entscheid Guy, 11.12.2026: «Politik immer streng»): Die App erkennt sie am Thema und setzt im Auftrag
+// "contested": true, auch wenn die Recherche-KI das Thema nicht selbst als umstritten einstuft. Lieber einmal zu streng als zu locker; gewöhnliche
+// IT-Begriffe («Migration», «Merge-Konflikt», «Azure Government», «leader election») zählen aber nicht (Prüfung 12.12.2026).
+const CONTESTED = [/politi[ck]|politisch|politique/, /\bpartei(?!en (?:eines|des) vertrag|en im (?:zivil)?prozess|en im oauth)[a-zäöü]*|volkspartei/, /parlament/, /regierung/, /\b(?:volks)?abstimmung(?:en|s[a-zäöü]+)?\b(?! im team| mit dem team| mit de[mn] kund| zwischen)/,
+  /(?<![a-zäöü])wahl(?!weise|pflicht|frei|fach|fäch|los|taste|möglich|wiederhol| de[sr] )[a-zäöü]*/, /[a-zäöü](?<!au)swahl(?:en|kampf)?\b/, /\b(?:stich|neu|ab|wieder|ur|brief)wahl/, /\bw(?:ä|ae)hler|\babgew(?:ä|ae)hlt/,
+  /volksinitiative|initiativkomitee|[a-zäöü]{3}(?<!eigen)(?<!privat)initiativen?\b|\binitiativen? (?:zur|für|gegen)\b/, /referendum/,
+  /nationalrat|st(?:ä|ae)nderat|bundesrat|bundestag|bundeskanzler|kantonsrat|grossrat|gemeinderat|landsgemeinde|bundesversammlung|bundesverfassung|vernehmlassung|stimmvolk|stimmrecht(?! (?:der |von )?aktionär)|urnengang|personenfreizügigkeit|wehrpflicht|eigenmietwert|koalition|die grünen/,
+  /(?<!vize)(?<!vereins)pr(?:ä|ae)sident(?! des vereins| der firma)/, /(?<!vice[ -])\bpresident(?!s? of (?:engineering|sales|product|marketing|technology))/, /\b(?:[a-zäöü]+s|aussen|innen|finanz|premier|prime )?minister/,
+  /(?<![a-zäöü])krieg(?:e|es|s)?(?![a-zäöü])|[a-zäöü]krieg(?:e|es|s)?(?![a-zäöü])|(?<![a-zäöü])kriegs(?!fuss)[a-zäöü]+/,
+  /(?<!merge[- ]?)(?<!ip[- ])(?<!versions)(?<!namens)(?<!datei)(?<!schreib)(?<!sync[- ])(?<!synchronisierungs)konflikt(?!lösung|management|e? im team)/, /(?<!merge )(?<!pod )(?<!ip )(?<!version )(?<!naming )(?<!file )(?<!sync )\bconflict/,
+  /migrationspolit|\bmigrant|zuwander|einwander|\bimmigra|ausschaffung|asyl|fl(?:ü|ue)chtling|gefl(?:ü|ue)chtet|\brefugee/, /\bimpf|\bvaccin|corona-?massnahm|lockdown(?! mode)(?<!kiosk lockdown)|maskenpflicht|\bcovid|pandemie|holocaust/, /sanktion|\bsanction/, /terror(?!vogel)/, /protest(?!ant)/,
+  /abtreibung|schwangerschaftsabbruch|\babortion|sterbehilfe|todesstrafe/, /klimawandel|klimapolitik|klimaschutz|klimakrise|erderwärmung|global warming|climate change|co2-gesetz|energiewende|atomkraft|kernkraft|atomausstieg|atomwaffen/,
+  /propaganda|desinformation|fake news|verschwörung|zensur|meinungsfreiheit|zeitgeschehen/, /nahost|ukrain(?!isch (?:lernen|für))|gaza|israel|palästin|taiwan(?! semiconductor)|russland|\brussia|\biran\b|\bira[kq]|nordkorea|north korea|syrien|\bsyria|\bchinas?\b|\bkrim\b/,
+  /\btrump\b|\bputin|\bbiden\b|netan[jy]ahu|selenskyj|zelensky|xi jinping|erdogan|\bmacron\b|blocher|\bafd\b|\bsvp\b|\bfdp\b|\bcdu\b|\bcsu\b|\bspd\b(?! serial)|\bnato\b(?![- ]?(?:alphabet|phonetic))|kamala harris|friedrich merz|\bhamas\b|hisbollah|hezbollah|eu-kommission|\beu-(?:vertr|rahmen|beitritt)|bilaterale(?! filter)|rahmenabkommen|brexit|(?<!ph-)(?<!klima)neutralität/,
+  /\bahv\b|steuerreform|mindestlohn|krankenkassenprämie|\bgender(?![- ]?feld)|transgender|\bzölle?\b|strafz[oö]ll|\barmee\b|militär(?!standard)|waffenexport|demokratie|diktatur|putsch|extremis|rassismus|antisemit|waffenstillstand|annexion|impeachment|\bsenat\b/,
+  /(?<!leader )\belections?\b|\breelection|\bvoters?\b|\bvoting rights|\bvote (?:on|for|against)\b|\bwar (?:on|of|against|crimes?)\b|\b(?:civil|world|cold|the) war\b|(?<!star )\bwars\b|\bwarfare|(?<!azure )(?<!aws )(?<!365 )(?<!for )\bgovernment|\bparliament|\bcongress\b|\bsenate\b|gun control/,
+  /(?<![a-z])élections?\b|\belezion|\bguerr[ae]\b|\bvotation|\bvotazion/];
+// Jeder Text einzeln (Thema, Frage, Titel der Lektion), je höchstens 2000 Zeichen; zerlegte Umlaute, Breitzeichen und unsichtbare Zeichen zählen wie die gewöhnliche Schreibweise.
+export const contestedTopic = (...texts) => texts.some((x) => { if (typeof x !== "string") return false; const t = fold(x.slice(0, 2000)); return !!t && CONTESTED.some((r) => r.test(t)); });
 
 // Ampel je Quelle: "high" (Hersteller, Wissenschaft), "mid" (Fachblog, Redaktion, ohne Angabe), "none" (zählt nicht als Beleg).
 // Die eigene Vertrauensliste zählt «wie ein renommierter Fachblog», also "mid" mit dem Zusatz «deine Vertrauensliste» (Prüfung 7: vorher "high").

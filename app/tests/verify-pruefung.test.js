@@ -69,12 +69,14 @@ test("5: Begriffsprüfung: Rechnernamen, Domänen, Pfade, Telefonnummern, Vollbr
   assert.deepEqual(cleanTerms(["Host​ Pool", "A‮z", "ＡＶＤ"]), ["Host Pool", "Az", "AVD"]);
 });
 
-test("6: Task-Text: verify recherchiert Probleme und Praxis nur mit den Begriffen aus terms", () => {
+test("6: Task-Text: verify recherchiert frei wie research (Entscheid Guy, 14.12.2026), ohne Namen, Adressen und ganze Sätze", () => {
   const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
   const v = md.split("\n").find((l) => l.includes('- "verify":'));
   assert.doesNotMatch(v, /Recherchiere ausserdem wie bei "check"/);
-  assert.match(v, /mit denselben Suchbegriffen aus "terms"/);
-  assert.match(v, /status "error" und error "Keine Suchbegriffe\."/);
+  assert.match(v, /Suche wie bei "research" mit Fachbegriffen aus topic, Titel und Schritten \(Hersteller- und Produktnamen, Versionen\) und den Einträgen von "terms"/);
+  assert.match(v, /nie Namen von Personen, Kunden oder dem eigenen Arbeitgeber, Server- oder Rechnernamen, Adressen, Kennwörter, persönliche Angaben oder ganze Sätze aus der Lektion/);
+  assert.match(v, /Prüfe jeden dieser Schritte gegen die gefundenen Quellen/);
+  assert.doesNotMatch(v, /Kein anderes Wort aus der Lektion|Keine Suchbegriffe\.|mit denselben Suchbegriffen aus "terms"/);
 });
 
 test("7: Abgleich: eine Neuprüfung am selben Tag mit anderen Stellen meldet sich, auch wenn die Ansicht warten muss", async () => {
@@ -88,31 +90,20 @@ test("8: Wandtafel zählt nur eingeblendete Stellen; sind alle ausgeblendet, ste
   let { win, $ } = await bootDoc(checked({ outdated: [{ ...OUT[0], hidden: true }, OUT[1]] }));
   win.location.hash = "#karte"; await waitFor(() => $('svg.map [data-id="l1"]'));
   assert.equal($('svg.map [data-id="l1"] .old-mark text').textContent, "1 veraltet");
-  assert.match($('svg.map [data-id="l1"]').getAttribute("aria-label"), /geprüft, 1 veraltet/);
+  assert.match($('svg.map [data-id="l1"]').getAttribute("aria-label"), /recherchiert, 1 veraltet/);
   ({ win, $ } = await bootDoc(checked({ outdated: OUT.map((x) => ({ ...x, hidden: true })) })));
   win.location.hash = "#karte"; await waitFor(() => $('svg.map [data-id="l1"]'));
   assert.equal($('svg.map [data-id="l1"] .old-mark'), null);
 });
 
-test("9: nach einem gescheiterten verify-Auftrag öffnet der Knopf den Dialog mit den Begriffen; Start ersetzt den gescheiterten Auftrag", async () => {
+test("9: nach einem gescheiterten verify-Auftrag (auch «Keine Suchbegriffe.» von früher) startet der Knopf ihn neu, ohne zweiten Auftrag", async () => {
   const bad = { id: "qbad", type: "verify", lessonId: "l1", terms: ["Citrix DaaS"], status: "error", error: "Keine Suchbegriffe.", createdAt: "2026-12-03T10:00:00Z" };
   const { db, $ } = await bootDoc(docLesson(), { queue: [bad] });
-  $('[data-act="research"]').click(); await waitFor(() => $("#verify-dialog"));
-  assert.deepEqual([...$("#verify-dialog").querySelectorAll("[data-term]")].map((b) => b.getAttribute("data-term")), ["Citrix DaaS"]);
-  $('[data-act="verify-start"]').click();
-  await waitFor(() => !db.data.has("queue/qbad"));
+  $('[data-act="research"]').click(); await waitFor(() => db.data.get("queue/qbad")?.status === "open");
   const mine = [...db.data.entries()].filter(([k, v]) => k.startsWith("queue/") && v.type === "verify");
   assert.equal(mine.length, 1); assert.deepEqual(mine[0][1].terms, ["Citrix DaaS"]);
 });
 
-test("10: ein offener Dialog wird vom Abgleich nicht weggeräumt, auch wenn der Fokus nicht im Eingabefeld steht", async () => {
-  const { db, $ } = await bootDoc(docLesson());
-  $('[data-act="research"]').click(); await waitFor(() => $("#verify-dialog [data-term]"));
-  $("#verify-title").focus();
-  await db.doc("lessons/l1").set({ ...db.data.get("lessons/l1"), verifiedAt: "2026-12-03", verifyTerms: ["AVD"], outdated: [], sources: SRC }); await tick(80);
-  assert.ok($("#verify-dialog"), "Dialog bleibt");
-  assert.match($("#lesson-msg").textContent, /Du siehst sie, sobald du die Lektion neu öffnest/);
-});
 
 async function withDraft(lesson) {
   const answer = JSON.stringify({ steps: [{ title: "Antwort", scene: { elements: [{ type: "box", id: "n1", col: 2, row: 2, label: "Neu" }] }, lines: [{ text: "Darum.", reveal: ["n1"] }] }] });

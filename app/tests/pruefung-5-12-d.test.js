@@ -160,8 +160,8 @@ test("K10a: queueText liest und löscht der Task nur zum eigenen Eintrag", () =>
 });
 test("K10b: Schutz eigener Bilder und Abzweigungen gilt auch für «research» ohne lessonId", () => {
   const save = flat.slice(flat.indexOf("Lektion speichern (Schritt 5):"));
-  // Bestehendes bleibt wörtlich, die Ergänzung folgt direkt darauf
-  assert.ok(save.includes('Gibt es bei type "url" oder "pdf" das Dokument lessons/{id} schon und enthält einer seiner Schritte ein Feld "image" oder "branch", schreibe keine Lektion und setze den error wie bei "research". ' + "Dasselbe gilt bei type \"research\" ohne lessonId für ein schon bestehendes lessons/{id} (vor dem Speichern lesen)."));
+  // Seit dem gekürzten Task-Text (13.12.2026, Grenze 64 KiB) in einem Satz für url, pdf und research ohne lessonId
+  assert.ok(save.includes('Gibt es bei type "url", "pdf" oder "research" ohne lessonId das Dokument lessons/{id} schon (vor dem Speichern lesen) und enthält einer seiner Schritte ein Feld "image" oder "branch", schreibe keine Lektion und setze den error wie bei "research".'));
 });
 test("K10c: research, refresh und check nie auf eine Lektion aus einer eigenen Unterlage", () => {
   const mat = flat.slice(flat.indexOf("Material je nach type:"), flat.indexOf('- "research" und "refresh":'));

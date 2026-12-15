@@ -22,7 +22,7 @@ const researched = (more = {}) => ({ ...sampleLesson(), id: "l1", status: "resea
 
 test("Kopfzeile und Ampel nennen dieselbe Zahl: ein Schritt mit nur einem Fachblog ist «unsicher», nicht «belegt»", () => {
   reset();
-  const l = researched({ sources: [{ title: "A", url: "https://blog-a.ch/x", kind: "expert", supports: [1] }, { title: "B", url: "https://blog-b.ch/y", kind: "expert", supports: [2] }, { title: "MS", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [3] }] });
+  const l = researched({ sources: [{ title: "A", url: "https://blog-a.ch/x", kind: "expert", supports: [1] }, { title: "B", url: "https://blog-b.ch/y", kind: "expert", supports: [2, 3] }, { title: "MS", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [3] }] }); // Schritt 3: zwei Herausgeber (eine Quelle allein, auch der Hersteller, ist «unsicher», 11.12.2026)
   const w = makeDom(), box = sourcesPart(mk(w.document), l.sources, { steps: l.steps, sourceType: "research" });
   assert.equal(text(box.querySelector(".src-cover-text")), "1 von 5 Schritten belegt");
   assert.match(text(box.querySelector(".src-level-sum")), /1 belegt · 2 unsicher · 2 nicht belegt/);
@@ -153,4 +153,24 @@ test("Englische Oberfläche: die neuen Texte der Quellen-Einstellungen sind übe
     "Das Foto liess sich nicht neu zeichnen und wird darum nicht gespeichert (Aufnahmedaten blieben sonst im Bild)."]) {
     const en = lookup(EN, EN_PATTERNS, de); assert.ok(en && en !== de, de); assert.ok(!/[«»ß]/.test(en), en);
   }
+});
+
+test("Quelle «mittel» nutzt nicht den gelben Halbkreis der Ampel «unsicher» (Meldung Guy, 11.12.2026)", () => {
+  reset();
+  const w = makeDom(), box = sourcesPart(mk(w.document), [{ title: "A", url: "https://a.ch/x", kind: "press", supports: [1] }], { steps: sampleLesson().steps, sourceType: "research" });
+  const li = box.querySelector("ul > li");
+  assert.equal(li.querySelector(".trust-dot"), null, "kein Ampel-Punkt bei der Quelle");
+  assert.ok(li.querySelector(".src-cred.src-cred-mid"), "stattdessen Balken");
+  assert.match(text(li.querySelector(".sr-only")), /Glaubwürdigkeit mittel/);
+  reset();
+});
+
+test("Glaubwürdigkeits-Balken tragen die Farbe des schwächsten gestützten Schritts (Meldung Guy, 12.12.2026)", () => {
+  reset();
+  const w = makeDom(), box = sourcesPart(mk(w.document), [{ title: "A", url: "https://a.ch/x", kind: "press", supports: [1] }, { title: "B", url: "https://b.ch/y", kind: "press", supports: [3] }], { steps: sampleLesson().steps, sourceType: "research" });
+  const [a, b] = [...box.querySelectorAll("ul > li .src-cred")];
+  assert.equal(a.dataset.st, "unsure", "nur eine Quelle stützt Schritt 1: unsicher");
+  assert.ok(["unsure", "open", "ok"].includes(b.dataset.st));
+  assert.ok(!box.querySelector(".src-level-sum .trust-dot.trust-ok")?.closest("li"), "Legende bleibt im Kopf");
+  reset();
 });

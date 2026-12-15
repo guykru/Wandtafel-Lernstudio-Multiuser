@@ -1,10 +1,11 @@
 // Wiederholen nach Abstand (Modus «Lernen»): nur fällige Karten, nach dem Umdrehen «Gewusst» oder «Nochmals».
-// due: Indizes der fälligen Karten; onRate(index, known) speichert die Bewertung; after: Text für danach (z. B. nächster Termin).
+// due: Indizes der fälligen Karten; onRate(index, known, unsaved) speichert die Bewertung und ruft unsaved(), wenn das Speichern fehlschlug; after: Text für danach (z. B. nächster Termin).
 // onShow(i): die Karte mit Index i steht jetzt vorn (z. B. um ihre Lektion anzuzeigen).
 // hush(): beendet das Vorlesen; die Karte ruft es beim Umdrehen, Bewerten und Blättern, wenn sie vorgelesen wurde (Prüfung 5.12.2026 nachmittags).
 // «Vorlesen» gilt für alle Kartenkästen einer Seite (Wiederholung und «Alle Karten» nebeneinander): Blättern im einen bringt auch
 // das Vorlesen im anderen zum Schweigen (Prüfung 5.12. Abend).
 const SPOKE = new WeakSet();
+const UNSAVED = "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig."; // derselbe Wortlaut wie in der Runde (round.js)
 // Eine Kartenseite ist { text, language } oder (ältere und rohe Lektionen) ein blosser Text – beides gilt (Prüfung 5: die gemischte Wiederholung zeigte sonst leere Karten).
 const textOf = (s) => String((s && typeof s === "object" ? s.text : s) ?? "");
 const langOf = (s) => (s && typeof s === "object" && s.language) || "de";
@@ -15,12 +16,15 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
   const queue = due.filter((i) => list[i]);
   const mk = (tag, cls, text) => { const n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
   let started; // eslint: wird unten gesetzt
+  let done = null, moreEl = null; // Abschluss: bleibt erreichbar, falls eine Bewertung erst danach als «nicht gespeichert» zurückkommt
+  const afterText = () => (typeof after === "function" ? after() : after);
+  let lost = false; // eine Bewertung dieser Runde wurde nicht gespeichert: die Meldung bleibt bis zum Schluss und ersetzt «alles wiederholt» (Nachprüfung 11, N-4)
   const finish = () => {
-    const done = mk("p", "empty", "Für heute ist alles wiederholt."); done.setAttribute("role", "status"); done.tabIndex = -1;
+    done = lost ? mk("p", "msg review-next", UNSAVED) : mk("p", "empty", "Für heute ist alles wiederholt."); done.setAttribute("role", "status"); done.tabIndex = -1;
     el.removeAttribute("data-review");
     el.replaceChildren(done);
-    const more = typeof after === "function" ? after() : after;
-    if (more) el.appendChild(mk("p", "meta", more));
+    const more = afterText();
+    if (more) el.appendChild((moreEl = mk("p", "meta", more)));
     onLeft(0);
     if (started) { done.focus?.(); onDone(); }
   };
@@ -69,18 +73,28 @@ export function renderReview(el, cards, { due = [], onRate = () => {}, whenKnown
     typed.hidden = back; keys.hidden = back;
     const t = back && whenKnown ? Date.parse(whenKnown(queue[0]) ?? "") : NaN;
     when.textContent = Number.isFinite(t) ? `wieder am ${dayDate(new Date(t))}` : ""; when.hidden = !when.textContent;
-    if (back) { compare(); if (nextMsg.textContent && reveal.hidden) nextMsg.textContent = ""; } else { compareBox.hidden = true; foot.hidden = false; } // Vorderseite: das Antwortfeld ist immer da (Prüfer 7.12.2026)
+    if (back) { compare(); if (!lost && nextMsg.textContent && reveal.hidden) nextMsg.textContent = ""; } else { compareBox.hidden = true; foot.hidden = false; } // Vorderseite: das Antwortfeld ist immer da (Prüfer 7.12.2026)
   };
   const answer = (ok) => {
     quiet();
     const i = queue.shift();
-    const due = onRate(i, ok);
-    marks.set(i, ok ? "ok" : "again");
-    nextMsg.textContent = ok ? whenBack(due) : ""; // nach «Gewusst»: wann die Karte wiederkommt (Punkt 7b), ohne Bewegung
+    const m = ok ? "ok" : "again";
+    const due = onRate(i, ok, () => unsaved(i, m));
+    marks.set(i, m);
+    nextMsg.textContent = lost ? UNSAVED : ok ? whenBack(due) : ""; // nach «Gewusst»: wann die Karte wiederkommt (Punkt 7b), ohne Bewegung
     if (!ok) queue.push(i); // kommt in dieser Runde nochmals
     back = false; typed.value = "";
     if (!queue.length) { finish(); return; }
     show(); card.focus();
+  };
+  // Das Speichern der Bewertung schlug fehl (elfte Prüfung, C-2): wie in der Runde melden, die Karte zählt nicht; der Fokus bleibt, wo er ist.
+  const unsaved = (i, m) => {
+    if (marks.get(i) === m) marks.delete(i);
+    lost = true;
+    if (el.hasAttribute("data-review") && nextMsg.parentNode === el) { nextMsg.textContent = UNSAVED; drawBars(); return; }
+    if (done?.parentNode !== el) return; // die Ansicht zeigt inzwischen etwas anderes
+    done.className = "msg review-next"; done.textContent = UNSAVED;
+    const more = afterText(); if (moreEl) { moreEl.textContent = more || ""; moreEl.hidden = !more; }
   };
   card.addEventListener("click", () => { quiet(); back = !back; show(); });
   // Freiwillig: die eigene Antwort zuerst eintippen (aktiver Abruf); nach dem Aufdecken steht sie neben der richtigen.

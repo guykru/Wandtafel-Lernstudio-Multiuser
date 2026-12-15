@@ -113,12 +113,13 @@ test("Abgleich: kommt das Ergebnis während einer Eingabe, wartet die Anzeige un
 });
 
 // ---------- Task-Text ----------
-test("Task-Text: type verify sucht nur mit den Begriffen, schreibt nur result und belegt jede Stelle", () => {
+test("Task-Text: type verify sucht frei mit Fachbegriffen (seit 14.12.2026), schreibt nur result und belegt jede Stelle", () => {
   const md = readFileSync(new URL("../task/queue-prompt.md", import.meta.url), "utf8");
   const v = md.slice(md.indexOf('- "verify":'), md.indexOf("\nRecherche mit Budget"));
   assert.ok(md.includes('- "verify":'));
   assert.match(v, /Einträgen von "terms"/);
-  assert.match(v, /Kein anderes Wort aus der Lektion/);
+  assert.match(v, /nie Namen von Personen, Kunden oder dem eigenen Arbeitgeber/);
+  assert.doesNotMatch(v, /Kein anderes Wort aus der Lektion/);
   assert.match(v, /"outdated"/);
   assert.match(v, /Hersteller-Quelle ausdrücklich belegt/);
   assert.match(v, /Im Zweifel kein Eintrag/);

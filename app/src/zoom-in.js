@@ -6,7 +6,7 @@ import { flat } from "./explain.js";
 import { profileLine } from "./pico.js";
 import { parseOther } from "./explain-other.js";
 import { branchAt, stepLabel, originalIndex } from "./branch-view.js";
-import { claudeBusy, WORKING } from "./claude-busy.js";
+import { claudeBusy, WORKING, limited, timeoutText } from "./claude-busy.js";
 
 export function buildZoomPrompt({ lesson, stepIndex, label, profile = "", language = "de", clear = false }) {
   const step = lesson.steps[stepIndex] ?? lesson.steps[0];
@@ -62,10 +62,10 @@ export function zoomPart(ctx, cur, lesson, { svg, say, index, pause, ok, show, t
     const path = deeper ? [...d.zoom, label] : [`${languageOf(lesson) === "en" ? "Step" : "Schritt"} ${stepLabel(src, base)}`, label];
     zoomBusy.add(cur.id); claudeBusy.take(cur.id, "zoom"); pause(); say(`Die KI zeichnet das Innere von «${label}» …`);
     try {
-      const r = await zoomIn(sample, { lesson: src, stepIndex: si, label, path, base, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() });
+      const r = await limited(() => zoomIn(sample, { lesson: src, stepIndex: si, label, path, base, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() })); // mit Zeitlimit (elfte Prüfung, C-4)
       if (!onLesson(cur)) return;
       show({ at, base, steps: r.steps, question: r.question, other: true, zoom: path }, from);
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { zoomBusy.delete(cur.id); claudeBusy.free(cur.id, "zoom"); }
+    } catch (e) { if (onLesson(cur)) say(timeoutText(e, messageOf)); } finally { zoomBusy.delete(cur.id); claudeBusy.free(cur.id, "zoom"); }
   };
   // Doppelklick auf einen Kasten. Der erste Klick öffnet «Mehr zu …» und kann die Seite dorthin rollen: der zweite trifft dann etwas anderes.
   // Darum zählt der Kasten des ersten Klicks, wenn der Doppelklick gleich danach kommt – aber nur, wenn sich die Tafel seither verschoben hat

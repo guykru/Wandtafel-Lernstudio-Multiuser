@@ -44,6 +44,9 @@ export const audienceRule = (age) => `\nFeste Regel der App (Zielgruppe, gilt vo
 // Eine Zeile für die kurzen Aufträge an der Tafel (anders erklären, Frage, hineinzoomen): für Kinder die feste Regel, sonst das Vorwissen als Material.
 // Der rohe Wert «Zielgruppe-Kinder:…» steht nie in einem Auftrag (zehnte Prüfung, Nachbefund 2).
 export const profileLine = (profile, flat = (v) => String(v ?? "")) => (audienceOf(profile) ? audienceRule(audienceOf(profile)).trim() : profile ? `Vorwissen der Person: ${flat(profile).slice(0, 300)}` : "");
+// Aufträge zu einer bestehenden Lektion ohne Vorwissen (Spielwiese, Quiz, Störfall, «Was wäre, wenn», Rückmeldung, Vergleich, Merkbild;
+// elfte Prüfung, B-2): für eine Lektion für Kinder die feste Regel, sonst nichts. Fehlt das Profil, gilt die jüngste Altersgruppe.
+export const kidsRule = (lesson, profile) => (audienceOf(profile) || lesson?.audience === "kids" ? audienceRule(audienceOf(profile) || undefined).trim() : "");
 export const AUDIENCE_PROFILE = {
   "6-8": "Zielgruppe: ein Kind von 6 bis 8 Jahren. Sehr einfache Sprache, kurze Sätze mit einem Gedanken, Beispiele aus dem Alltag von Kindern, keine Fachwörter ohne Erklärung, freundlich und ermutigend, kurze Schritte",
   "9-12": "Zielgruppe: ein Kind von 9 bis 12 Jahren. Einfache, klare Sprache, Fachwörter kurz erklärt, Beispiele aus Schule und Alltag, neugierig machend, freundlich",

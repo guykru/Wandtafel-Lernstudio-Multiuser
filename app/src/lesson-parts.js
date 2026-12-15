@@ -7,7 +7,7 @@ import { FROM_SOURCE, RISK_NOTE } from "./lesson-commands.js";
 import { pickCards, renderSelftest } from "./selftest.js";
 import { askFeel, keepFeel, feelAfter } from "./feel.js";
 import { keepTile } from "./practice-tiles.js";
-import { cardKey, rate } from "./review.js";
+import { cardKey, rate, ratingLog } from "./review.js";
 import { lessonLang } from "./content-lang.js";
 
 // Hinweis zum Stand; ohne Datum ohne «unbekannt».
@@ -132,22 +132,25 @@ export function selftestPart(ctx, cur, lesson) {
   if (!cards.length) return null;
   const body = h("div", {});
   let states = { ...(state.progress?.[cur.id]?.cards ?? {}) };
+  const saving = ratingLog();
   let asLearn = null; // mit welchem Modus der laufende Test begonnen hat
   // «Gefühl gegen Wirklichkeit» (Lernideen Paket 1): im Modus «Lernen» vorher «Wie sicher bist du?», danach der Vergleich (feel.js)
   const start = (again = false, guess) => {
     if (guess === undefined && learnMode() && store.ready && ctx.aid?.("aidFeel") && cards.length) { asLearn = true; askFeel(ctx, body, (g) => start(again, g), { focus: !!box.contains(ctx.doc?.activeElement ?? null) || again }); return true; }
     return begin(again, guess);
   };
-  const begin = (again, guess) => renderSelftest(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again || guess !== undefined, onDone: (r) => { if (r?.total) keepTile(ctx, cur, "selftest", r);
+  const unsaved = h("p", { class: "msg rate-unsaved", role: "status" }); // Speichern fehlgeschlagen: steht unter dem Test, bis ein neuer beginnt
+  const begin = (again, guess) => (unsaved.textContent = "", renderSelftest)(body, cards, { picks: pickCards(cards, states, 3), learn: (asLearn = learnMode() && store.ready), onAgain: () => start(true), focusFirst: again || guess !== undefined, onDone: (r) => { if (r?.total) keepTile(ctx, cur, "selftest", r);
       if (r?.total && Number.isInteger(guess) && learnMode()) { keepFeel(ctx, cur.id, guess, r); body.insertBefore(ctx.h("p", { class: "meta feel-after", role: "status", text: feelAfter(guess, r.hits, r.total) }), body.querySelector(".controls")); } }, // Entdecken: ohne Bewertung, nichts speichern
-    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; states[key] = rate(states[key], known, ctx.now(), store.capFor?.(cur.id, ctx.now())); store.rateCard(cur.id, key, known).catch(() => {}); } });
+    onRate: (i, known) => { if (!learnMode()) return; const key = cardKey(cards[i]); if (!selftestRating(states[key], known, ctx.now())) return; const was = states[key], put = (v) => { if (v === undefined) delete states[key]; else states[key] = v; }; states[key] = rate(was, known, ctx.now(), store.capFor?.(cur.id, ctx.now()));
+      saving(key, was, () => store.rateCard(cur.id, key, known), { unsaved: () => { unsaved.textContent = "Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig."; /* wie in der Runde (elfte Prüfung, C-2) */ }, restore: put, reread: () => store.listProgress({ fresh: true }).then((p) => put(p?.[cur.id]?.cards?.[key])) }); } }); // N-3: review.js ratingLog
   // Beim ersten Aufklappen den Kartenstand frisch lesen: die Wandtafel kann ihn vor längerer Zeit geladen haben.
   const first = async () => {
     // höchstens 1.5 Sekunden warten: antwortet der Speicher nicht, beginnt der Test mit dem bekannten Stand
     if (store.ready) { try { const p = (await Promise.race([store.listProgress({ fresh: true }), new Promise((r) => setTimeout(() => r({}), 1500))]))[cur.id]; if (p?.cards) states = { ...p.cards }; } catch { /* dann mit dem bekannten Stand */ } }
     if (!body.firstChild) start();
   };
-  const box = h("details", { id: "selftest", class: "selftest" }, h("summary", { text: cards.length >= 3 ? "Selbsttest: 3 Fragen zur Lektion" : cards.length === 1 ? "Selbsttest: 1 Frage zur Lektion" : `Selbsttest: ${cards.length} Fragen zur Lektion` }), body);
+  const box = h("details", { id: "selftest", class: "selftest" }, h("summary", { text: cards.length >= 3 ? "Selbsttest: 3 Fragen zur Lektion" : cards.length === 1 ? "Selbsttest: 1 Frage zur Lektion" : `Selbsttest: ${cards.length} Fragen zur Lektion` }), body, unsaved);
   let asked = false;
   box.addEventListener("toggle", () => { if (box.open && !body.firstChild && !asked) { asked = true; first(); } });
   // Moduswechsel mitten im Test: neu beginnen, damit «Gewusst/Nochmals» nur im Modus «Lernen» erscheint und zählt.
@@ -161,7 +164,6 @@ export function checkPart(ctx, cur, lesson, say) {
   const { h, store, state, pendingFor, languageOf, clearMode, now, messageOf, startQueue } = ctx;
   const b = h("button", { type: "button", "data-act": "check", text: "Nur Probleme und Praxis prüfen", onclick: async () => {
     if (b.getAttribute("aria-disabled") === "true") return;
-    if (lesson.audience === "kids") { say("Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen»."); return; } // nie an die Websuche (zehnte Prüfung, Nachbefund 1)
     if (pendingFor(cur.id)) { say("Für diese Lektion wartet schon ein Auftrag in der Warteschlange."); return; }
     b.setAttribute("aria-disabled", "true"); // aria-disabled statt disabled: der Fokus bleibt (Prüfung 15)
     try {
@@ -175,7 +177,7 @@ export function checkPart(ctx, cur, lesson, say) {
       say(`Geprüft werden nur «Aktuelle Probleme» und «In der Praxis»; Schritte, Bilder und dein Fortschritt bleiben. ${started}`);
     } catch (e) { say(messageOf(e)); } finally { b.setAttribute("aria-disabled", "false"); }
   } });
-  b.hidden = !store.ready || lesson.sourceType === "document" || lesson.unverified === true; // «nicht belegt»: das Ergebnis würde verworfen; hier hilft «Gründlich recherchieren» (Prüfung 14)
+  b.hidden = !store.ready || lesson.sourceType === "document" || lesson.unverified === true || lesson.audience === "kids"; // Kinder: nur «Gründlich recherchieren» (13.12.2026; die Warteschlange lehnt «check» für Kinder ab) // «nicht belegt»: das Ergebnis würde verworfen; hier hilft «Gründlich recherchieren» (Prüfung 14)
   return b;
 }
 

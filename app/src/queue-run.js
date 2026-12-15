@@ -77,7 +77,7 @@ export function runText(state, next = "") {
     no_task: "Es ist noch kein geplanter Task eingetragen. Trag seine ID in den Einstellungen unter «Recherche-Task» ein.",
     no_mcp: `Sofort starten ist in diesem Fenster nicht möglich.${wait}`,
     not_connected: `Der Connector «Claude Code Remote» ist in diesem Fenster nicht verbunden.${wait}`,
-    needs_approval: "Der Start braucht deine Freigabe. Öffne die App im Hauptfenster von Claude und klick nochmals; dort fragt Claude nach.",
+    needs_approval: "Der Start braucht deine Freigabe. Öffne die App im Hauptfenster und klick nochmals; dort kommt die Rückfrage.",
     unclear: "Unklar, ob der Lauf gestartet ist. Warte ein paar Minuten, bevor du es nochmals versuchst.",
   }[state] ?? `Sofort starten hat nicht geklappt.${wait}`;
 }

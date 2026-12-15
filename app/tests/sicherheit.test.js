@@ -240,6 +240,17 @@ test("Befehle: die Prüfung bleibt auch bei präparierten 4000 Zeichen unter 200
   }
 });
 
+test("Präparierte Lektion: 64 volle Schritte mit Beschriftungen und Sätzen aus demselben Wortmuster (2,8 MB) blockieren validateLesson nicht (elfte Prüfung, B-1)", () => {
+  const mk = (lab, txt) => ({ id: "boese", title: "Harmlos", topic: "x", language: "de", steps: Array.from({ length: 64 }, (_, i) => ({ title: `S${i}`, scene: { elements: Array.from({ length: 60 }, (_, k) => ({ type: "box", id: `e${k}`, col: k % 6, row: k % 4, label: lab })) }, lines: Array.from({ length: 20 }, () => ({ text: txt, reveal: ["e0", "e1"] })) })), cards: [{ front: "f", back: "b" }] });
+  for (const [lab, txt] of [["a b ".repeat(50), "a b ".repeat(375)], ["aaa ".repeat(49) + "aab", "aaa ".repeat(375)]]) {
+    const t = performance.now();
+    const { lesson } = validateLesson(mk(lab, txt));
+    const ms = performance.now() - t;
+    assert.equal(lesson.steps.length, 16);
+    assert.ok(ms < 8000, `${Math.round(ms)} ms`); // vorher rund 60 s
+  }
+});
+
 test("Verschachtelte Markierungen bremsen Poster, «Wo bin ich?», «Weg zeigen» und den Auftrag nicht (c-4)", () => {
   const nest = (L) => "><".repeat(L / 4) + "<>".repeat(L / 4), ms = (fn) => { const t = performance.now(); fn(); return performance.now() - t; };
   const ok = { id: "a", title: "Azure", steps: [{ title: "s", scene: { elements: [] }, lines: [{ text: "hallo" }] }] }, evil = { id: "b", title: nest(100000), steps: ok.steps };
@@ -341,7 +352,7 @@ test("Kinder-Modus: die Zielgruppe steht als feste Regel der App im Auftrag, nie
   assert.deepEqual(askedToday({ kidsDay: `2026-12-06|<img src=x>,a/c_12345678,${"b".repeat(200)}/c_12345678` }, new Date(2026, 11, 6, 9)), ["a/c_12345678"]);
 });
 
-test("Kinder-Modus: das Antwortfeld wird nie gelesen (weder gespeichert noch gesendet); Lektionen für Kinder gehen nie an die Recherche", () => {
+test("Kinder-Modus: das Antwortfeld wird nie gelesen (weder gespeichert noch gesendet); Lektionen für Kinder gehen nur bestätigt und mit Altersregel an die Recherche", () => {
   const view = readFileSync(new URL("../src/pico-view.js", import.meta.url), "utf8");
   assert.doesNotMatch(view, /\.value\b/, "pico-view.js liest keinen Feldinhalt");
   assert.doesNotMatch(view, /sample|enqueue|fetch\(/, "kein KI-Aufruf, keine Warteschlange, kein Netz aus der Kinder-Ansicht");
@@ -350,7 +361,28 @@ test("Kinder-Modus: das Antwortfeld wird nie gelesen (weder gespeichert noch ges
   assert.match(create, /if \(kids && route\.route === "queue"\) throw/);
   assert.match(create, /const thorough = !kids && /);
   assert.match(readFileSync(new URL("../src/renew-all.js", import.meta.url), "utf8"), /queued: free\.filter\([^\n]*l\.audience !== "kids"\)/);
-  assert.match(readFileSync(new URL("../src/research-progress.js", import.meta.url), "utf8"), /lesson\.audience === "kids"[^\n]*return;/);
+  // Kindgerechte Recherche (Guy, 13.12.2026): erst nach dem Bestätigen (whole-research.js), zentral nur mit der festen Altersregel (store.js)
+  assert.match(readFileSync(new URL("../src/whole-research.js", import.meta.url), "utf8"), /const needs = \(\) => branchSteps\(lesson\)\.length > 0 \|\| isKids\(lesson\);/);
+  const store = readFileSync(new URL("../src/store.js", import.meta.url), "utf8");
+  assert.match(store, /return \{ \.\.\.rest, profile: audienceToken\(age\), audience: "kids" \};/);
+  assert.match(store, /if \(hot && age !== "12-18"\) throw/);
+});
+
+test("Kindgerechte Recherche: Auftrag nie mit Vorwissen oder Interessen der Erwachsenen; nur Hersteller/Behörden und Wissenschaft als Quelle, keine Videos", async () => {
+  const { createStore } = await import("../src/store.js");
+  const { validateLesson } = await import("../src/schema.js");
+  const { fakeDb } = await import("./fakes.js");
+  const db = fakeDb();
+  db.data.set("lessons/k", { schemaVersion: 1, id: "k", title: "Bienen", topic: "Bienen", audience: "kids", steps: [{ title: "A", scene: { elements: [] }, lines: [{ text: "A." }] }] });
+  db.data.set("settings/main", { kidsOn: true, purpose: "kids", kidsAge: "9-12", profile: "Geheimes Vorwissen Firma X", profileOn: true, interests: "Privates Hobby" });
+  const store = createStore(db, { now: () => new Date("2026-12-13T09:00:00Z") });
+  await store.enqueue({ type: "research", lessonId: "k", topic: "Bienen", profile: "Geheimes Vorwissen Firma X. Besondere Interessen: Privates Hobby", audience: "kids" });
+  const q = [...db.data.entries()].find(([key]) => key.startsWith("queue/"))[1];
+  assert.equal(q.profile, "Zielgruppe-Kinder:9-12");
+  assert.doesNotMatch(JSON.stringify(q), /Geheimes|Privates/);
+  const l = validateLesson({ ...db.data.get("lessons/k"), status: "researched", sourceType: "research", sources: [{ title: "Blog", url: "https://blog.example.com/a", kind: "expert" }, { title: "Uni", url: "https://uni.example.ch/a", kind: "science" }], watch: [{ title: "V", url: "https://www.youtube.com/watch?v=1", kind: "video" }] }).lesson;
+  assert.deepEqual(l.sources.map((x) => x.kind), ["science"]);
+  assert.deepEqual(l.watch, []);
 });
 
 test("Kinder-Modus: kein Auftrag an die KI enthält je den rohen Wert «Zielgruppe-Kinder:…»; überall steht die feste Regel (Nachprüfung 10)", async () => {
@@ -544,4 +576,19 @@ test("Sicherheit: question/quick nur beim Abschnitts-Auftrag, begrenzt; Verstän
   assert.equal(q2.question, undefined); assert.equal(q2.quick, undefined);
   assert.equal(q3.question, undefined); assert.equal(q3.quick, undefined);
   for (const f of ["ask-context.js", "section-research.js"]) assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /innerHTML|insertAdjacentHTML|outerHTML/);
+});
+
+test("Quelle: das Feld origin (fremder Text des Tasks) wird bereinigt gespeichert, nie angezeigt, und kann die Zählung nie erhöhen (Prüfung 12.12.2026)", async () => {
+  const { validateLesson: vl, coverage: cov } = await import("../src/schema.js");
+  const { sampleLesson: sl } = await import("./helpers.js");
+  const { readdirSync } = await import("node:fs");
+  const l = { ...sl(), status: "researched", sourceType: "research" };
+  const evil = `<img src=x onerror=1>‮​\n${"y".repeat(300)}`;
+  l.sources = [{ title: "A (dpa)", url: "https://www.nzz.ch/a", kind: "press", supports: [1], origin: evil }, { title: "B (dpa)", url: "https://www.zeit.de/b", kind: "press", supports: [1], origin: "eigener Bericht" }];
+  const v = vl(l).lesson;
+  assert.ok(v.sources[0].origin.length <= 100); assert.doesNotMatch(v.sources[0].origin, /[\n‮​]/);
+  assert.equal(cov(v).levels[0].level, "unsure", "dieselbe Agenturmeldung (Titel) bleibt eine Quelle, was immer origin behauptet");
+  // origin dient nur der Zählung: keine Anzeige-Datei liest es (store.js reicht es beim Zusammenlegen nur weiter)
+  for (const f of readdirSync(new URL("../src/", import.meta.url)).filter((x) => x.endsWith(".js") && !["source-trust.js", "schema.js", "store.js" /* reicht es nur weiter */, "i18n-en.js"].includes(x)))
+    assert.doesNotMatch(readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8"), /\.origin\b/, f);
 });

@@ -16,7 +16,7 @@ Alle Bilder zeigen die laufende App mit frei erfundenen Beispieldaten (IT-Themen
 - [Neue Lektion](#neue-lektion)
 - [In der Lektion](#in-der-lektion)
 - [Mit Claude an der Tafel](#mit-claude-an-der-tafel)
-- [Entdecken und Lernen](#entdecken-und-lernen)
+- [Entdecken und Lernen](#entdecken-und-lernen) und [Neue Lernideen](#neue-lernideen-im-modus-lernen)
 - [Kinder-Modus «Pico»](#kinder-modus-pico) und [Firmen-Modus (Vorführung)](#firmen-modus-vorführung)
 - [Stimme und Sprachbefehle](#stimme-und-sprachbefehle)
 - [Recherche und Warteschlange](#recherche-und-warteschlange)
@@ -145,6 +145,16 @@ Diese Funktionen rufen Claude auf und antworten mit einer Tafel (Bilder aus [doc
 - Liste der schwierigen Karten; gemischte Wiederholung über alle Lektionen; Multiple Choice wird von der App geprüft.
 - Umschalten oben rechts, in jeder Ansicht; gilt sofort.
 
+## Neue Lernideen im Modus «Lernen»
+
+Fünf Ideen, jede mit Beleg und mit Rücksicht auf neurodivergente Menschen (Einstellungen → Lernen). Quellen stehen in `src/lernideen.js` und in `docs/Neuerungen-3.md`.
+
+| | |
+|---|---|
+| ![Vorhersage vor dem Schritt](docs/bilder/lernen-vorhersage.png) **Vorhersage:** vor einem neuen Schritt fragt die Tafel einmal «Was glaubst du, wie geht es weiter?». Antworten sind Titel aus der Lektion oder ein eigener Satz; ohne Bewertung, überspringbar, standardmässig aus. | ![Tafel wird leerer](docs/bilder/lernen-tafel-leerer.png) **Tafel wird leerer:** Üben-Kachel mit Lücken. Stufe 1 lässt zwei Beschriftungen weg, dann ein Drittel, die Hälfte, die ganze Tafel. Die Stufe steigt nur nach einer sicheren Antwort ohne Hilfe. |
+| ![Verwechsler-Training](docs/bilder/lernen-verwechsler.png) **Verwechsler-Training:** Was du im Multiple Choice vertauscht hast, steht nebeneinander. Zweimal richtig, und das Paar verschwindet. | ![Feste Bildsprache](docs/bilder/lernen-bildsprache.png) **Feste Bildsprache:** Daten blau, Prozess orange, Mensch grün, Risiko rot, immer mit Symbol an der Ecke, dazu eine Legende. |
+| ![Bildsprache im Design Papier](docs/bilder/bildsprache-paper.png) Dieselbe Bildsprache im hellen Design (angepasste Farben, gleiche Symbole). | ![Merkbild](docs/bilder/lernen-merkbild.png) **Merkbild:** nur auf Wunsch, nur für Auswendiges, auf der Antwortseite einer Karteikarte; nie bei «Klar strukturiert» und «Ruhig und vorhersehbar». |
+
 ## Kinder-Modus «Pico»
 
 Ein zusätzlicher Modus für Kinder und Jugendliche, als **Prototyp**. Das Kind hilft der Figur Pico, die «über Nacht etwas vergessen hat», und wiederholt so selbst, in Abständen wie bei den Karteikarten. Keine Punkte, Ranglisten oder Serien. Quellen und Grenzen der Lernmethoden: [docs/Kinder-Modus.md](docs/Kinder-Modus.md).
@@ -220,11 +230,11 @@ Ein **geplanter Task** in Claude (Connector «Claude Code Remote») recherchiert
 
 - **Aufträge:** «Gründlich recherchieren», «Aktualisieren», «Nur Probleme und Praxis prüfen» (Schritte, Bilder und Fortschritt bleiben), Lektionen aus Website oder PDF, «Alle Lektionen erneuern» (mit «Wozu?»).
 - **Start:** Ein neuer Auftrag startet den Task sofort. Einstellungen → «Recherche-Task»: «Neue Lektion zu einem Thema» (Schnell oder Gründlich), «Nur von Hand» (Standard) oder «Automatisch» (alle 3 Stunden von 7 bis 22 Uhr). «Jetzt abarbeiten» erledigt die ganze Warteschlange Lauf um Lauf, solange das Fenster offen ist. Jeder Lauf erledigt einen Auftrag.
-- **Quellen:** Hersteller, Wissenschaft und renommierte Fach-Blogs, mit Belegen pro Aussage («belegt Schritt 2, 5 · Probleme»). Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Beleg. Bei Cloud-Themen ist eine Quelle älter als 12 Monate markiert.
+- **Quellen:** Hersteller, Wissenschaft und renommierte Fach-Blogs, mit Belegen pro Aussage («stützt Schritt 2, 5 · Probleme»). Wikipedia, Reddit, Stack Overflow / Stack Exchange und Quora zählen nie als Beleg. Bei Cloud-Themen ist eine Quelle älter als 12 Monate markiert.
 - **Schutz vor Propaganda und Desinformation:**
   - Eine feste Sperrliste staatlich gelenkter Propaganda-Medien und bekannter Desinformationsseiten zählt nie als Beleg, auch nicht als Unterseite, Übersetzung oder archivierte Kopie.
   - Eigene Listen unter Einstellungen → «Quellen der Recherche»: «Immer vertrauen» und «Nie verwenden» (gilt sofort für alle Lektionen).
-  - **Zwei unabhängige Belege** für jede tragende Aussage, ausser bei einer Primärquelle (Hersteller, Norm, Behörde, Wissenschaft). Bei umstrittenen Themen braucht auch die Primärquelle eine zweite.
+  - **Zwei unabhängige Belege** für jede tragende Aussage, ohne Ausnahme: Jede einzelne Quelle zählt als eine, auch Hersteller, Behörde und Wissenschaft. Dieselbe Agenturmeldung (Reuters, AP, AFP, dpa, Keystone-SDA …), Pressemitteilung oder Studie auf mehreren Seiten zählt als eine Quelle. Politik und Zeitgeschehen erkennt die App am Thema und lässt sie immer streng recherchieren.
   - **Warnzeichen:** Seiten mit zwei oder mehr Warnzeichen (alarmierende Sprache, Feindbilder, kein Impressum, einseitig, Kampagnen-Muster, Werbung als Bericht) schliesst der Task aus.
   - **Ampel:** Im Reiter «Quellen» stehen «N von M Schritten belegt» mit einem Strich je Schritt und «N belegt · N unsicher · N nicht belegt». Jede Quelle ist eine Zeile mit Punkt für die Glaubwürdigkeit, Marken (Hersteller, Fachblog, «deine Vertrauensliste»), Datum und was sie belegt; darunter «N Quellen ausgeschlossen» mit Grund (ohne Link auf die Seite).
 
@@ -337,6 +347,8 @@ python3 tests/smoke/readme_bilder.py /tmp/b lektion poster   # nur einzelne
 ```
 
 Das Skript startet die App mit nachgestellten Claude-Fähigkeiten (Datenbank, Antworten, Stimme) und den Beispieldaten aus `tests/smoke/beispiel_daten.py`. Nur erfundene IT-Themen, keine echten Lektionen.
+
+Die Bilder der Lernideen (`lernen-*`, `bildsprache-paper`) erzeugt `node tests/smoke/lernideen_bilder.cjs` (Playwright, erfundene Beispieldaten).
 
 Die Bilder der beiden Modi (`kinder-*` mit den drei `kinder-sperre-*` zur Eltern-Sperre, `firma-*`, `kopfzeile-vier-modi`) erzeugt `node tests/smoke/modi_bilder.cjs` (Playwright, Pillow optional); eigene Beispieldaten im Skript.
 

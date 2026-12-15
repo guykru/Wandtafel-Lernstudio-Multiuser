@@ -3,6 +3,7 @@
 // Die Regel bleibt: «Ruhige Darstellung» schaltet jede Bewegung ab; umgeschaltet wird nur auf ausdrücklichen Klick.
 export function narrationHint(ctx, onClose = () => {}) {
   const { h, state, win, keepSetting, calmOn, applyCalm, again } = ctx;
+  if (ctx.doc?.documentElement.classList.contains("kids-locked")) return null; // Eltern-Sperre: die Knöpfe hätten keine Wirkung (elfte Prüfung, B-6)
   const s = state.settings ?? {};
   const story = !["calm", "classic"].includes(s.narration); // gewählt oder Standard
   // Nicht, wenn das System «Bewegung reduzieren» meldet oder die Animationen ausgeschaltet sind: dann bliebe es ohnehin ruhig.

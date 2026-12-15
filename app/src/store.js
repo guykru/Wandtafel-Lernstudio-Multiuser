@@ -5,14 +5,14 @@ import { effectiveStatus } from "./queue.js";
 import { cleanRoutes } from "./route.js";
 import { cleanGoal, newerGoal, dueCap, cappedCards } from "./goal.js";
 import { rate, notDueYet } from "./review.js";
-import { audienceToken, kidsMode } from "./pico.js";
+import { audienceToken, kidsMode, cleanAge } from "./pico.js";
 import { LOCK_FIELDS, lockSet } from "./kids-lock.js";
 import { rewroteSince, normalizeTitle, cleanTips, validateLesson, isProof, hasImages, publicHttps, BAD_URL, reasonOf, cleanSupports, blockedSource, SECTION_KEY } from "./schema.js";
 import { cleanExtras, isEmpty, mergeExtras } from "./extras.js";
-import { cleanOutdated, cleanTerms } from "./verify.js";
+import { cleanOutdated, cleanTerms, cleanNoClaim } from "./verify.js";
 import { LENGTHS } from "./generate.js";
 import { canSkipRewrite } from "./renew-policy.js";
-import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock } from "./source-trust.js";
+import { setOwnLists, ownLists, parseHosts, mergeExcluded, setListStorage, holdBlocks, withoutOwnBlock, contestedTopic } from "./source-trust.js";
 const OWN_PARTS = "Die Lektion hat inzwischen eigene Bilder oder Abzweigungen. Der Auftrag würde sie ersetzen; entferne ihn.";
 
 // Eine Zeile Text für einen Auftrag (Frage, schnelle Antwort): ohne Steuer-, unsichtbare und Richtungszeichen, begrenzt (ask-context.js).
@@ -32,8 +32,15 @@ const hasResult = (q) => q?.status === "done" && (CHECKS.includes(q.type) || (q.
 const LIMIT = { profile: 500, interests: 500, systemVoice: 300, systemVoiceEn: 300, naturalVoiceDe: 100, naturalVoiceEn: 100, kidsDay: 2000, kidsLockSalt: 32, kidsLockHash: 64, kidsLockUntil: 40 };
 // Aufträge mit Recherche tragen die eigenen Quellenlisten (6.12.2026): "trusted" (immer vertrauen) und "avoid" (nie verwenden), nur gültige Hostnamen
 const RESEARCH_TYPES = ["research", "refresh", "check", "verify"];
-const withLists = (item) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, ...rest } = item, block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}) }; };
+// lesson: die bestehende Lektion des Auftrags (oder null): Auch ihr Titel, ihr Thema und ihre frühere Einstufung zählen (Prüfung 12.12.2026).
+// Ein Abschnittsauftrag hat keine lessonId: dann zählt die Lektion, aus der er stammt (fromLesson), damit ihre Einstufung «umstritten» mitgeht (Logikprüfung 13.12.2026).
+const lessonOf = async (one, item) => { if (!RESEARCH_TYPES.includes(item?.type)) return null; const id = typeof item.lessonId === "string" ? item.lessonId : typeof item.fromLesson === "string" ? item.fromLesson : "";
+  return /^[A-Za-z0-9_-]{1,80}$/.test(id) ? one(`lessons/${id}`).catch(() => null) : null; };
+// «Nur prüfen» (ifChanged) nur für eine ganz belegte Lektion: sonst endete der Auftrag immer als Fehler, auch bei jedem «Nochmals versuchen» (Logikprüfung 13.12.2026).
+const fitIfChanged = (item, lesson) => (item?.type === "refresh" && item.ifChanged === true && lesson && !canSkipRewrite(validateLesson(lesson).lesson) ? (({ ifChanged: _, ...rest }) => rest)(item) : item);
+const withLists = (item, lesson = null) => { if (!RESEARCH_TYPES.includes(item?.type)) return item; const { trusted: _, avoid: __, contested: c, ...rest } = item, hot = c === true || lesson?.contested === true || contestedTopic(item.topic, item.question, lesson?.title, lesson?.topic, ...(Array.isArray(item.terms) ? item.terms.slice(0, 20) : [])), block = ownLists().block, trust = ownLists().trust.filter((h) => !blockedSource(`https://${h}/`)); /* Wikipedia & Co. sind nie «immer vertrauen» */ return { ...rest, ...(trust.length ? { trusted: trust } : {}), ...(block.length ? { avoid: block } : {}), ...(hot ? { contested: true } : {}) }; }; // Politik und Zeitgeschehen: immer streng (11.12.2026)
 export const TEXT_PART = 20000;
+export const WEAK_STEPS = "Die Lektion hat Schritte mit nur einer oder keiner Quelle. «Nochmals versuchen» recherchiert sie neu.";
 // Vorwissen und Interessen zusammen als Profil für die Erzeugung (auch für Aufträge in der Warteschlange)
 // Nachprüfung N1: dieselbe Seite zählt auch mit Schrägstrich am Ende, Anker oder grossem Hostnamen.
 const normUrl = (u) => { try { const x = new URL(String(u)); x.hash = ""; if (x.pathname.length > 1) x.pathname = x.pathname.replace(/\/+$/, ""); return x.href.replace(/\/$/, ""); } catch { return String(u ?? ""); } };
@@ -67,7 +74,24 @@ export function profileOf(settings, lesson = null) {
 const FORMER_GONE = "Die Lektion gibt es nicht mehr.";
 const BAD_SECTION = "Dieser Abschnitt lässt sich nicht recherchieren: Die Lektion oder der Abschnitt fehlt.";
 const OWN_SOURCE = "Abschnitte aus eigenen Unterlagen und Websites gehen nicht an die Recherche.";
-const KIDS_RESEARCH = "Lektionen für Kinder werden nicht über die Recherche erneuert. Nimm «Neu erzeugen».";
+const OWN_LESSON = "Lektionen aus eigenen Unterlagen und Websites werden nicht durch eine Web-Recherche ersetzt.";
+// Zentral, nicht nur im Knopf (elfte Prüfung, A-5): research/refresh ersetzten eine Website- oder Unterlagen-Lektion durch eine Web-Recherche über ihr Thema;
+// «check» gibt es für eigene Unterlagen nicht (dort prüft nur «verify»). Gilt beim Anlegen, beim Freigeben und beim Einlesen einer Sicherung.
+const ownBlocked = (item, lesson) => typeof item?.lessonId === "string" && (["research", "refresh"].includes(item.type) ? ["document", "website"].includes(lesson?.sourceType) : item.type === "check" && lesson?.sourceType === "document");
+const KIDS_RESEARCH = "Für Lektionen für Kinder gibt es nur «Gründlich recherchieren».";
+const KIDS_CONTESTED = "Umstrittene Themen (Politik, Krieg, Konflikte) recherchiert die App für Kinder erst ab 12 Jahren. Nimm «Neu erzeugen».";
+// Kindgerechte Recherche (Guy, 13.12.2026): Lektionen für Kinder gehen nur als «research» oder «refresh» an den Task, ohne Abschnitts-Auftrag.
+// Der Auftrag trägt "audience": "kids" und als Profil nur den festen Wert der Altersgruppe von jetzt; Vorwissen und Interessen der Erwachsenen
+// gehen nie mit. Umstrittene Themen nur für 12–18 (dort streng, "contested"). "audience" setzt nur die App: bei jeder anderen Lektion fällt es weg.
+function kidsItem(item, lesson, settings) {
+  const { audience: _a, ...rest } = item ?? {};
+  if (lesson?.audience !== "kids") return rest;
+  if (!["research", "refresh"].includes(rest.type) || rest.fromSection !== undefined || rest.fromLesson !== undefined) throw { code: "kids_research", message: KIDS_RESEARCH };
+  const age = cleanAge(settings?.kidsAge);
+  const hot = rest.contested === true || lesson.contested === true || contestedTopic(rest.topic, lesson.title, lesson.topic);
+  if (hot && age !== "12-18") throw { code: "kids_contested", message: KIDS_CONTESTED };
+  return { ...rest, profile: audienceToken(age), audience: "kids" };
+}
 const NO_DB = () => { throw { code: "no_db", message: "Speichern ist hier nicht möglich." }; };
 const clone = (v) => JSON.parse(JSON.stringify(v));
 // Liest eine Prüfung eine schon bekannte Quelle, kommen ihre Belege dazu (validateLesson prüft und sortiert danach).
@@ -83,7 +107,8 @@ const cleanCards = (raw) => {
   for (const [k, v] of Object.entries(raw)) {
     if (!/^c_[0-9a-f]{8}$/.test(k) || !v || typeof v !== "object") continue; // Schlüssel aus dem Kartentext (siehe review.js)
     if (!Number.isInteger(v.box) || v.box < 0 || v.box > 5 || !Number.isFinite(Date.parse(v.due))) continue;
-    out[k] = { box: v.box, due: new Date(v.due).toISOString(), ...(Number.isInteger(v.misses) && v.misses > 0 ? { misses: Math.min(99, v.misses) } : {}) };
+    out[k] = { box: v.box, due: new Date(v.due).toISOString(), ...(Number.isInteger(v.misses) && v.misses > 0 ? { misses: Math.min(99, v.misses) } : {}),
+      ...(typeof v.rated === "string" && v.rated.length <= 40 && Number.isFinite(Date.parse(v.rated)) ? { rated: new Date(v.rated).toISOString() } : {}) }; // rated: Zeitpunkt der letzten Bewertung (elfte Prüfung, A-1/A-11)
   }
   return out;
 };
@@ -251,6 +276,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     const l = await one(`lessons/${q.lessonId}`), t = now(), two = (n) => String(n).padStart(2, "0");
     const c = l ? reasonOf(r, l, `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())}`) : null;
     if (c && JSON.stringify(l.changedReason ?? null) !== JSON.stringify(c)) { try { await db.doc(`lessons/${q.lessonId}`).update(clone({ changedReason: c })); } catch (e) { if (!gone(e)) throw e; } }
+    if (TIDY[q.type] && !q.tidied && !(await tidyTask(q))) return; // erst aufräumen (Art, Abzeichen, «audience»), dann löschen: sonst sähe pruneQueue den Eintrag nie (elfte Prüfung, A-7); gescheitert: beim nächsten Start nochmals
     await db.doc(`queue/${q.id}`).delete().catch(() => {}); // nur einmal: sonst hinge er an einer späteren Fassung oder wechselte mit einem zweiten Grund ab (Prüfer, Befund 3)
   };
   // Website und PDF: sobald der Auftrag erledigt ist (einmal, Marke tidied), Art festhalten und Prüf-Abzeichen entfernen, die die Lektion
@@ -262,7 +288,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     const l = /^[A-Za-z0-9_-]{1,80}$/.test(lid) ? await one(`lessons/${lid}`).catch(() => undefined) : null;
     if (l === undefined) return false; // Lesen gescheitert: wie beim Schreibfehler später nochmals (Prüfung 6.12.2026)
     let ok = true; // gescheitertes Schreiben: nicht als aufgeräumt markieren, der nächste Abgleich versucht es nochmals (Prüfung 5.12. Abend)
-    if (l && typeof l === "object") { const fix = unbadged(l, kind); if (fix) await db.doc(`lessons/${lid}`).update(clone(fix)).catch(() => { ok = false; }); }
+    // Kindgerechte Recherche (13.12.2026): Vergisst der Task "audience", bleibt die Lektion trotzdem eine für Kinder, aber nur, wenn die vor dem Auftrag
+    // gesicherte Fassung (former) eine für Kinder war; ein Feld im Auftrag allein macht keine Lektion zur Kinder-Lektion.
+    const lost = l && typeof l === "object" && q.audience === "kids" && l.audience !== "kids" ? (await one(`former/${lid}`).catch(() => null))?.lesson?.audience === "kids" : false;
+    if (l && typeof l === "object") { const fix = { ...(unbadged(l, kind) ?? {}), ...(lost ? { audience: "kids" } : {}) }; if (Object.keys(fix).length) await db.doc(`lessons/${lid}`).update(clone(fix)).catch(() => { ok = false; }); }
     // «Diesen Abschnitt gründlich recherchieren»: die neue Lektion hängt an der Lektion des Abschnitts (Verbindung in der Karte, Begriff = Thema des Auftrags,
     // section = Kennung des Abschnitts). Nur wenn es die Ausgangslektion noch gibt (Prüfung 9.12.2026).
     if (l && typeof q.fromLesson === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(q.fromLesson) && typeof q.topic === "string") {
@@ -530,7 +559,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       // Merkliste: die eingelesenen Themen kommen zu den bestehenden dazu
       if (Array.isArray(dump.routes)) { const mine = await this.getRoutes(), have = new Set(mine.map((r) => r.ids.join())); await this.saveRoutes([...mine, ...cleanRoutes(dump.routes).filter((r) => !have.has(r.ids.join()))]); }
       // Prüfungsziel: die neuere Fassung gilt (Datei oder eigenes), ein unbrauchbares aus der Datei ändert nichts
-      if (dump.goal && typeof dump.goal === "object") { const raw = await one("settings/goal"), mine = cleanGoal(raw?.goal), next = newerGoal(mine, dump.goal, { deletedAt: raw?.goal === null ? raw.updatedAt : "", now: now() }); if (next && next !== mine && JSON.stringify(next) !== JSON.stringify(mine)) { const t = Date.parse(next.updatedAt), keep = { ...next, updatedAt: new Date(Math.min(Number.isFinite(t) ? t : 0, now().getTime())).toISOString() }; await db.doc("settings/goal").set({ goal: keep }); goalNow = keep; memo.delete("progress"); } } // Zeit in der Zukunft: auf jetzt begrenzt
+      if (dump.goal && typeof dump.goal === "object") try { const raw = await one("settings/goal"), mine = cleanGoal(raw?.goal), next = newerGoal(mine, dump.goal, { deletedAt: raw?.goal === null ? raw.updatedAt : "", now: now() }); if (next && next !== mine && JSON.stringify(next) !== JSON.stringify(mine)) { const t = Date.parse(next.updatedAt), keep = { ...next, updatedAt: new Date(Math.min(Number.isFinite(t) ? t : 0, now().getTime())).toISOString() }; await db.doc("settings/goal").set({ goal: keep }); goalNow = keep; memo.delete("progress"); } } catch { /* ein Ziel, das sich nicht lesen oder speichern lässt, hält den Rest der Sicherung nicht auf (elfte Prüfung, A-4) */ } // Zeit in der Zukunft: auf jetzt begrenzt
       if (Array.isArray(dump.later)) await this.saveLater([...(await this.getLater()), ...dump.later.filter((t) => typeof t === "string").map((t) => t.slice(0, 200))]);
       // Notizen, eigene Karten und Auswahlfragen: nur zu Lektionen aus der Datei
       const notes = new Map(); // je Lektion nacheinander (mehrere Einträge bauen aufeinander auf), die Lektionen in Gruppen
@@ -555,6 +584,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (q.type === "url" && !/^https:\/\/\S+$/.test(typeof q.url === "string" ? q.url : "")) continue;
         if (q.lessonId !== undefined ? !ids.has(q.lessonId) : have.has(q.id)) continue;
         if (localQueue.has(q.id)) continue;
+        if (ownBlocked(q, fresh.get(q.lessonId))) continue; // Website oder eigene Unterlage würde durch Web-Recherche ersetzt (elfte Prüfung, A-5)
         // Abschnitts-Auftrag: nur mit bekannter Ausgangslektion und gültiger Kennung, sonst verwerfen (Prüfung 9.12.2026)
         const sec = q.fromLesson !== undefined || q.fromSection !== undefined;
         if (sec && !(q.type === "research" && q.lessonId === undefined && okId(q.fromLesson) && ids.has(q.fromLesson) && typeof q.fromSection === "string" && SECTION_KEY.test(q.fromSection))) continue;
@@ -572,13 +602,13 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         if (QUEUE_ALLOWED.language.includes(q.language)) item.language = q.language;
         if (QUEUE_ALLOWED.mode.includes(q.mode)) item.mode = q.mode;
         item.profile = ownProfile;
-        Object.assign(item, withLists({ type: item.type })); // die eigenen Quellenlisten, nie die aus der Datei
+        Object.assign(item, withLists({ type: item.type, topic: item.topic })); // die eigenen Quellenlisten, nie die aus der Datei; "contested" nur aus dem Thema
         if (q.type === "verify") item.terms = cleanTerms(q.terms); // nur gültige Begriffe gehen ins Web
         if (q.type === "refresh" && q.ifChanged === true) item.ifChanged = true; // Änderungsprüfung vor dem Neuschreiben
         item.error = "Aus einer Sicherung eingelesen. Prüfe Thema und Adresse, dann «Nochmals versuchen».";
         if (parts.length) item.textParts = parts.length;
         if (checked) { item.status = "done"; item.result = clone(q.result); delete item.error; }
-        await db.doc(`queue/${q.id}`).set(item);
+        await db.doc(`queue/${q.id}`).set(clone(item)); // clone: kein Feld mit dem Wert undefined (topic bei Website und PDF; elfte Prüfung, A-10)
         queued++;
       }
       // Tipps: nur, wenn hier noch keine stehen
@@ -592,7 +622,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (fresh) memo.delete("progress");
       // Prüfungsziel: mit dem Fortschritt frisch gelesen; Karten seiner Lektionen sind spätestens zu Beginn von «Nur abrufen» wieder dran (goal.js cappedCards)
       return remembered("progress", async () => { const [list, g] = await Promise.all([all("progress"), one("settings/goal").catch(() => null)]); goalNow = cleanGoal(g?.goal);
-        return Object.fromEntries(list.map((p) => { const id = p.lessonId ?? p.id; return [id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: visitOf(p.lastVisit), cards: cappedCards(goalNow, id, cleanCards(p.cards)), kidsCards: cleanCards(p.kidsCards) }]; })); });
+        return Object.fromEntries(list.map((p) => { const id = p.lessonId ?? p.id; return [id, { seen: Array.isArray(p.seen) ? p.seen : [], lastVisit: visitOf(p.lastVisit), cards: cappedCards(goalNow, id, cleanCards(p.cards), now()), kidsCards: cleanCards(p.kidsCards) }]; })); });
     },
 
     async getProgress(lessonId) {
@@ -616,7 +646,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
         let had = false, skipped = false;
         await locked(ref, async () => { const cur = await readDoc(ref);
           if (typeof version === "string" && version && cur?.ver === version.slice(0, 120)) { skipped = true; return; }
-          had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (hasCards(cur)) await ref.update({ seen: [], lastVisit: "", ver: "" }); else await ref.delete(); });
+          had = Array.isArray(cur?.seen) ? cur.seen.length > 0 : !!cur?.seen && Object.keys(cur.seen).length > 0; if (hasCards(cur) || (cur && cur.kidsCards !== undefined)) await ref.update({ seen: [], lastVisit: "", ver: "" }); else await ref.delete(); }); // auch der leere Merker «Lernstand des Kindes gelöscht» bleibt (wie importAll; elfte Prüfung, A-6)
         // Neue Fassung: die Übungsergebnisse der Kacheln gehörten zur alten (neunte Prüfung, A6); sie zeigen wieder «neu».
         if (!skipped && cleanExtras(await one(`extras/${lessonId}`)).tiles) await this.changeExtras(lessonId, ({ tiles, ...rest }) => rest).catch(() => {});
         return had;
@@ -629,7 +659,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
     // eine Änderung aus einem anderen Fenster ginge verloren, eine dort gelöschte Lektion entstünde wieder).
     // outdated(list): rechnet die Schrittnummern der veralteten Stellen auf die neue Schrittfolge um (Abzweigung, Bildschritt).
     // supports(list): dasselbe für die Schritte, die eine Quelle belegt ("supports", 4.12.2026).
-    async saveEdit(lesson, { same = null, outdated = (list) => list, supports = (list) => list } = {}) {
+    async saveEdit(lesson, { same = null, outdated = (list) => list, supports = (list) => list, noClaim = (list) => list } = {}) {
       if (!ready) NO_DB();
       const fresh = await one(`lessons/${lesson.id}`), side = {};
       if (!fresh) throw { code: "gone", message: "Die Lektion wurde inzwischen gelöscht." };
@@ -640,7 +670,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       const vf = validateLesson(fresh).lesson, clean = Array.isArray(fresh.steps) && vf.steps.length !== fresh.steps.length ? vf : fresh;
       if (Array.isArray(clean.sources)) side.sources = supports(clean.sources); // Belege wandern mit ihrem Schritt
       if (Array.isArray(clean.outdated)) side.outdated = outdated(clean.outdated); // Prüfergebnis der Unterlage, auch ein inzwischen übernommenes
+      if (Array.isArray(clean.noClaim)) side.noClaim = noClaim(clean.noClaim); // «braucht keinen Beleg» wandert mit seinem Schritt
       const full = { ...lesson, ...side };
+      if (!Array.isArray(clean.noClaim)) delete full.noClaim; // gilt der gespeicherte Stand (wie das Prüfergebnis)
       if (fresh.downgraded === true) full.downgraded = true; else delete full.downgraded; // «herabgestuft» folgt dem gespeicherten Stand, nicht der eigenen Sperrliste von jetzt (Prüfung 7)
       await saveLesson(full);
       return full;
@@ -780,9 +812,9 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       let next = null; const field = kid ? "kidsCards" : "cards";
       if (!kid) goalNow = cleanGoal((await one("settings/goal").catch(() => null))?.goal); // Prüfungsziel frisch (anderes Fenster, Start auf #karten; Prüfung)
       // Nur diese eine Karte (rekursives Zusammenführen lässt die übrigen stehen); misses immer mitschreiben, sonst bliebe ein alter Wert stehen
-      await writeProgress(lessonId, (p) => { const t = now(), st = (kid ? cleanCards(p?.[field]) : cappedCards(goalNow, lessonId, cleanCards(p?.[field])))[key]; // vorgezogener Termin zählt als fällig
+      await writeProgress(lessonId, (p) => { const t = now(), st = (kid ? cleanCards(p?.[field]) : cappedCards(goalNow, lessonId, cleanCards(p?.[field]), t))[key]; // vorgezogener Termin zählt als fällig
         if (known && notDueYet(st, t)) { next = { misses: 0, ...st }; return null; } // heute schon gewusst: bleibt (Prüfung 14)
-        next = rate(st, known, t, kid ? null : dueCap(goalNow, lessonId, t)); return { [field]: { [key]: { misses: 0, ...next } } }; }); // Prüfungsziel: Termin höchstens bis zum Plan (goal.js)
+        next = { ...rate(st, known, t, kid ? null : dueCap(goalNow, lessonId, t)), rated: t.toISOString() }; return { [field]: { [key]: { misses: 0, ...next } } }; }); // rated: Zeitpunkt der Bewertung (goal.js cappedCards, week.js, fade.js) // Prüfungsziel: Termin höchstens bis zum Plan (goal.js)
       return next;
     },
     // Notizen, eigene Karten und Auswahlfragen pro Lektion (siehe extras.js)
@@ -904,7 +936,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (item?.type === "url" && !publicHttps(item.url)) throw { code: "bad_url", message: BAD_URL };
       if (item?.type === "url") item = { ...item, url: new URL(item.url).href }; // eine Schreibweise für alle Programme (Prüfung 7)
       // Lektionen für Kinder gehen nie an die Recherche (Websuche ohne Zielgruppen-Regel): zentral abgelehnt (zehnte Prüfung, Nachbefund 1)
-      if (RESEARCH_TYPES.includes(item?.type) && typeof item.lessonId === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(item.lessonId) && (await one(`lessons/${item.lessonId}`).catch(() => null))?.audience === "kids") throw { code: "kids_research", message: KIDS_RESEARCH };
+      { const l = await lessonOf(one, item).catch(() => null); if (ownBlocked(item, l)) throw { code: "own_source", message: OWN_LESSON }; item = kidsItem(item, l, l?.audience === "kids" ? await this.readSettings().catch(() => null) : null); } // Lektion für Kinder: nur mit der Altersregel (13.12.2026)
       // Abschnitts-Auftrag («Diesen Abschnitt gründlich recherchieren»): dieselben Sperren zentral, nicht nur im Knopf (Prüfung 9.12.2026).
       // fromSection ist nur eine Kennung, nie der Text einer Frage.
       await sectionGate(item);
@@ -922,7 +954,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
             textParts++;
           }
         }
-        await db.doc(`queue/${id}`).set(clone({ ...withLists(item), ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
+        const base = await lessonOf(one, item);
+        await db.doc(`queue/${id}`).set(clone({ ...withLists(fitIfChanged(item, base), base), ...(typeof item.topic === "string" ? { topic: item.topic.slice(0, 200) } : {}), id, status: "open", createdAt: now().toISOString(), ...(textParts ? { textParts } : {}) }));
       } catch (e) { for (let i = 0; i < textParts; i++) await db.doc(`queueText/${id}_${i}`).delete().catch(() => {}); throw e; } // kein Text ohne Auftrag
       // Ein neuer Auftrag löst gescheiterte derselben Lektion ab: sonst stünde ihr Fehler für immer in der Lektion (Prüfung 10).
       if (tidy && typeof item.lessonId === "string" && item.lessonId) await dropFailed(new Map([[item.lessonId, id]]));
@@ -956,6 +989,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       if (!q || q.status !== "error") return; // veralteter Knopf (zweites Fenster): ein Eintrag, den ein Lauf schon wieder bearbeitet, bleibt unberührt
       if (q.type === "url" && !publicHttps(q.url)) throw { code: "bad_url", message: BAD_URL }; // z. B. aus einer eingelesenen Sicherung
       await sectionGate(q);
+      { const kl = await lessonOf(one, q); if (ownBlocked(q, kl)) throw { code: "own_source", message: OWN_LESSON }; if (kl?.audience === "kids") kidsItem(q, kl, await this.readSettings().catch(() => null)); } // Kinder: vor dem Sichern prüfen (Typ, Streitthema)
       // Ein Auftrag, der die Lektion ersetzt, wird nicht freigegeben, wenn sie inzwischen eigene Bilder oder Abzweigungen hat (Prüfung 5.12.2026, Befund 1)
       const target = typeof q.lessonId === "string" && q.lessonId ? q.lessonId : ["url", "pdf"].includes(q.type) ? String(q.id ?? "") : ""; // Website und PDF: die Lektion trägt die id des Auftrags
       if (!["check", "verify"].includes(q.type) && target) {
@@ -969,7 +1003,8 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
       // Gehört die vorhandene Sicherung schon zu einer Neufassung (Task schrieb, brach aber vor «done» ab), bleibt sie: sonst ginge das Original verloren.
       if (keep) { const [f, l] = await Promise.all([this.getFormer(q.lessonId), one(`lessons/${q.lessonId}`)]); if (l && !(f && rewroteSince(validateLesson(l).lesson, l.editedAt, f))) await this.saveFormer(q.lessonId); }
       const { error, startedAt, finishedAt, attempts, run, keepBranches: _k, ...rest0 } = q, rest = keep ? (({ ifChanged: _i, ...r }) => ({ ...r, keepBranches: true }))(rest0) : rest0; // attempts, run: Versuchszähler und Laufkennung des Tasks
-      await db.doc(`queue/${id}`).set({ ...withLists(rest), status: "open" }); // mit den Quellenlisten von jetzt
+      const l = await lessonOf(one, rest), item = kidsItem(fitIfChanged(rest, l), l, l?.audience === "kids" ? await this.readSettings().catch(() => null) : null); // Kinder: Altersregel von jetzt, nie das Profil aus einer Datei
+      await db.doc(`queue/${id}`).set({ ...withLists(item, l), status: "open" }); // mit den Quellenlisten von jetzt
     },
     // Erledigte Einträge bleiben nicht liegen.
     async pruneQueue(queue = null) {
@@ -1015,10 +1050,11 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           // refresh «unverändert»: nur für eine belegte, recherchierte Lektion ohne eigene Bilder, und nur mit einer in diesem Lauf gelesenen Hersteller- oder Wissenschaftsquelle (4.12.2026)
           // Prüfer, Befund 1: nur ein Auftrag mit ifChanged, nur eine belegte Lektion, und gelesen sein muss eine ihrer eigenen Hersteller- oder Wissenschaftsquellen (nicht nur eine Seite aus der Suche).
           const own = new Set((Array.isArray(fresh.sources) ? fresh.sources : []).filter((x) => x && x.check !== true && ["vendor", "science"].includes(x.kind) && isProof(x)).map((x) => normUrl(x.url)));
+          const weak = q.type === "refresh" && q.ifChanged === true && r?.unchanged === true && !canSkipRewrite(validateLesson(fresh).lesson) && fresh.status === "researched" && fresh.unverified !== true && !["website", "document"].includes(fresh.sourceType); // nicht ganz belegt: neu recherchieren
           const sameOk = q.type !== "refresh" || (q.ifChanged === true && r?.unchanged === true && canSkipRewrite(validateLesson(fresh).lesson) && !hasImages(fresh) && Array.isArray(r.sources) && r.sources.some((x) => isProof(x) && ["vendor", "science"].includes(x?.kind) && own.has(normUrl(x.url))));
           if (!sameOk || !r || typeof r !== "object" || Array.isArray(r) || !Array.isArray(r.issues) || !Array.isArray(r.sources) || !r.sources.some(isProof) || fresh.unverified === true || (q.type === "verify" && fresh.sourceType !== "document")) { // verify: nur für eigene Unterlagen // eine «nicht belegte» Lektion wird neu recherchiert, nicht teilweise geprüft
             const { result, ...rest } = q;
-            await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: "Das Ergebnis der Prüfung war unbrauchbar." });
+            await db.doc(`queue/${q.id}`).set({ ...rest, status: "error", error: weak ? WEAK_STEPS : "Das Ergebnis der Prüfung war unbrauchbar." });
             continue;
           }
           const old = fresh.practice && typeof fresh.practice === "object" && !Array.isArray(fresh.practice) ? fresh.practice : {};
@@ -1037,9 +1073,10 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const merged = [...news, ...origs, ...earlier]
             .map(tidy).filter((x) => { const first = x.url ? known.get(x.url) : null; if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } if (x.url) known.set(x.url, x); return true; }).slice(0, 30); // doppelte Adressen zuerst weg, dann erst die Grenze von 30
           // Datum und Art einer schon bekannten Quelle füllt die Prüfung auf
-          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; addSupports(o, (cleanSupports(x?.supports, nSteps) ?? []).filter((k) => q.type !== "check" || !Number.isInteger(k))); } } // check belegt keine Schritte (Nachprüfung N2)
-          const v = validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
-            sources: merged }).lesson; // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
+          for (const x of r.sources) { const o = merged.find((m) => m.url && m.url === x?.url && m.check !== true); if (o) { o.date ||= x.date; o.kind ||= x.kind; if (!o.origin && typeof x.origin === "string") o.origin = x.origin; /* validateLesson bereinigt */ addSupports(o, (cleanSupports(x?.supports, nSteps) ?? []).filter((k) => q.type !== "check" || !Number.isInteger(k))); } } // check belegt keine Schritte (Nachprüfung N2)
+          // ohne die eigene Sperrliste: sie gilt beim Anzeigen und bleibt umkehrbar; gespeichert wird kein «blocked» daraus (wie importAll, Logikprüfung 13.12.2026)
+          const v = withoutOwnBlock(() => validateLesson({ ...fresh, asOf: today, issues: r.issues, practice: { requirements: r.requirements, pitfalls: r.pitfalls }, checkedAt: r.checkedAt,
+            sources: merged }).lesson); // asOf heute: das Datum einer neuen Quelle darf nach dem Stand der Lektion liegen
           const seen = new Map(); // doppelte Adresse: der erste Eintrag bleibt, Datum und Art füllt der verworfene auf
           const sources = v.sources.filter((x) => { const k = x.url || `t:${x.title}`; const first = seen.get(k);
             if (first) { first.date ||= x.date; first.kind ||= x.kind; addSupports(first, x.supports); return false; } seen.set(k, x); return true; }); // höchstens 30 (validateLesson): bisherige Quellen belegen die Schritte und fallen nicht still weg
@@ -1059,7 +1096,7 @@ export function createStore(rawDb, { now = () => new Date(), later = (fn, ms) =>
           const patch = { issues: q.type === "refresh" && !v.issues.length ? validateLesson(fresh).lesson.issues : v.issues, ...(fresh.practice || req.length || pit.length ? { practice: { requirements: practice.requirements, pitfalls: practice.pitfalls } } : {}), sources, ...(Array.isArray(r.excluded) && r.excluded.length ? { excluded: mergeExcluded(r.excluded, fresh.excluded) } : {}), checkedAt, ...(fresh.building ? { building: false } : {}) };
           // Prüfung einer eigenen Unterlage: die veralteten Stellen ersetzen alle bisherigen (auch ausgeblendete); Schritte, Stand und Art bleiben.
           if (q.type === "refresh") patch.confirmedAt = patch.checkedAt; // geprüft, unverändert: Stand, Schritte und Fortschritt bleiben
-          if (q.type === "verify") Object.assign(patch, { outdated: cleanOutdated(r.outdated, fresh, r.sources), verifiedAt: patch.checkedAt, verifyTerms: cleanTerms(q.terms) });
+          if (q.type === "verify") { const outdated = cleanOutdated(r.outdated, fresh, r.sources); Object.assign(patch, { outdated, verifiedAt: patch.checkedAt, verifyTerms: cleanTerms(q.terms), noClaim: cleanNoClaim(r.noClaim, fresh, outdated) }); } // noClaim: Schritte ohne Sachaussage (14.12.2026)
           try { await db.doc(`lessons/${q.lessonId}`).update(clone(patch)); } catch (e) { if (!gone(e)) throw e; } // inzwischen gelöscht: nichts anlegen
           done.push(q.lessonId);
           await db.doc(`queue/${q.id}`).delete();

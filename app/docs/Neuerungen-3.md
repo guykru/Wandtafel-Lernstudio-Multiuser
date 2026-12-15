@@ -1,7 +1,163 @@
 # Wandtafel Lernstudio – Neuerungen 3
 
-Stand: 9.12.2026 (zuletzt: Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
+Stand: 15.12.2026 (zuletzt: Prüfung 11, PR 266, veröffentlicht als Version 1797332018-6eb2, Task-Text unverändert; davor «Eigene Unterlage · recherchiert am», PR 265; davor «braucht keinen Beleg», PR 264, veröffentlicht als Version 1797258605-3594, Task-Text neu gesetzt; davor Unterlage prüfen ohne Kasten, PR 263, veröffentlicht als Version 1797258228-5c3e; davor eigene Unterlagen frei recherchieren, PR 262, veröffentlicht als Version 1797257568-6413, Task-Text neu gesetzt; davor Logikprüfung der Recherche, PR 260; davor Quellen-Regel ausgebaut, PR 258; davor unabhängige Prüfung der strengen Quellen-Regel, PR 254; davor strenge Quellen-Regel, PR 252; davor Eltern-Sperre und getrennter Lernstand «Kind», PR 233; davor zehnte unabhängige Prüfung, PR 230). Neueste Abschnitte stehen oben. Fortsetzung von «Wandtafel Lernstudio – Neuerungen 2» (am 3.12.2026 ab Prüfung 16 abgetrennt, damit beide Dokumente in einem Stück lesbar bleiben). Wo dieses Dokument älteren widerspricht, gilt dieses. Kopie im Repository unter `docs/Neuerungen-3.md`.
 
+## Prüfung 11 (PR 266, 15.12.2026)
+
+Elfte unabhängige Prüfung in Claude Code: drei Prüfer (A Daten und Recherche, B Sicherheit und Kinder-Modus, C Bedienung und Darstellung im echten Browser), danach eine Nachprüfung der Behebungen (N). Stand vor der Prüfung: `3fc1f11`. Alle Befunde sind mit Test behoben (`tests/pruefung-11-*.test.js`, `tests/sicherheit.test.js`). Task-Text unverändert, der Recherche-Task muss nicht neu gesetzt werden. Keine neuen Berechtigungen.
+
+**Sichtbar anders**
+
+- Lektion für Kinder: kein Link «Videos auf YouTube suchen»; aus eigener Unterlage kein Knopf «Gründlich recherchieren».
+- «Auf Stand bringen» überspringt Lektionen für Kinder («N für Kinder») und nennt am Schluss, wie viele Lektionen ausgelassen wurden und warum.
+- Neue Meldungen: «Die Lektion konnte nicht geladen werden. Versuch es nochmals.», «Die Bewertung wurde nicht gespeichert. Die Karte bleibt fällig.» (Wiederholen, gemischte Wiederholung, Selbsttest), «Die KI hat zu lange nicht geantwortet. Versuch es nochmals.» (nach 10 Minuten).
+- Lange Wörter ohne Trennstelle brechen um, statt die Seite breiter zu machen; im Design «fleXunite» bricht darum die Überschrift «Voraussetzungen und Abhängigkeiten» in der schmalen Linkspalte im Wort.
+- Prüfungsziel: eine in der letzten Woche gewusste Karte ist nicht mehr sofort wieder fällig; nach dem Prüfungstag gilt der normale Plan.
+- Englisch: «Aus dem Gedächtnis zeichnen» ist übersetzt, der App-Name bleibt «Wandtafel Lernstudio»; Meldungen zur Freigabe sagen «im Hauptfenster» statt «Claude».
+
+**A – Daten, Prüfungsziel, Recherche**
+
+- **A-1, A-11 (hoch):** In «Nur abrufen» und nach der Prüfung blieb jede Karte des Ziels dauernd fällig und stieg mehrmals am Tag ein Fach. Der Kartenstand trägt neu den Zeitpunkt der Bewertung (`rated`). `cappedCards` zieht nur Termine vor, die vor «Nur abrufen» gesetzt wurden; nach dem Prüfungstag wird nichts mehr vorgezogen. Wochenrückblick und «Verblassende Kreide» lesen `rated`, statt den Zeitpunkt aus dem vollen Fach-Abstand zurückzurechnen.
+- **A-2:** Lektion für Kinder aus eigener Unterlage bietet «Gründlich recherchieren» nicht mehr an (der Auftrag wurde immer abgelehnt).
+- **A-3:** «Auf Stand bringen» nimmt Lektionen für Kinder nicht mehr mit (nur einzeln aus der Lektion, mit Rückfrage und gesicherter Fassung). Ein Fehler, der nur eine Lektion betrifft (z. B. Streitthema), beendet die Serie nicht.
+- **A-4:** Eine Sicherung mit unbrauchbarem Prüfungsziel hält das Einlesen nicht mehr auf.
+- **A-5:** `research`/`refresh` für Lektionen aus Website oder eigener Unterlage (und `check` für Unterlagen) lehnt die App zentral ab: beim Anlegen, bei «Nochmals versuchen» und beim Einlesen einer Sicherung.
+- **A-6:** Eine neue Fassung einer Lektion lässt den Merker «Lernstand des Kindes gelöscht» stehen.
+- **A-7:** Ein `refresh` mit Ergebnis «geändert» wird aufgeräumt, bevor sein Eintrag gelöscht wird.
+- **A-8 (auch B-7):** Der Yandex-Übersetzer in der Pfadform (`…/proxy_u/<Sprachen>/https/<Seite>`) gilt als Kopie der getragenen Seite; weitere Kopien von Wikipedia, Reddit und Stack Overflow sind gesperrt.
+- **A-9:** Nebenadressen desselben Herstellers (visualstudio.com und aka.ms, android.com, fedoraproject.org) und die SRG-Sender zählen je als ein Herausgeber.
+- **A-10:** Eingelesene Aufträge tragen kein Feld mit dem Wert `undefined` mehr.
+
+**B – Sicherheit und Kinder-Modus**
+
+- **B-1:** Eine präparierte Lektion fror die App beim Öffnen oder Einlesen 20 bis 60 Sekunden ein. Die Namenserkennung arbeitet mit einem Bit-Verzeichnis je Satz statt Wort für Wort (64 volle Schritte: rund 1 Sekunde, Ergebnis unverändert; Laufzeit-Sperrtest).
+- **B-2:** Spielwiese, Multiple Choice, Störfall, «Was wäre, wenn», Rückmeldung (Text und Tafel), Vergleich und Merkbild tragen für eine Lektion für Kinder die feste Alters- und Inhaltsregel (`kidsRule` in `src/pico.js`). Ein Sperrtest erfasst jeden Prompt-Bauer und jeden KI-Aufruf in `src/`.
+- **B-3:** Lektionen für Kinder zeigen «Videos auf YouTube suchen» nicht mehr.
+- **B-4:** Eltern-Sperre mit der Freigabe «Pico darf auch die übrigen Lektionen verwenden»: freigegebene Lektionen öffnen sich jetzt; ohne Freigabe bleiben sie gesperrt.
+- **B-6:** Die gesperrte Lektion zeigt den Hinweis «Erzählmodus einschalten / Ruhig bleiben» nicht mehr (die Knöpfe hatten keine Wirkung).
+
+**C – Bedienung und Darstellung**
+
+- **C-1:** Lange Wörter brechen um (`overflow-wrap`); im Chrome gemessen: 270 Ansichten in 5 Designs bei 390 und 1280 px, keine breiter als der Bildschirm.
+- **C-2:** Wiederholen, gemischte Wiederholung und Selbsttest melden, wenn die Bewertung nicht gespeichert wurde; die Karte zählt nicht als gewusst, der Fokus bleibt.
+- **C-3:** Scheitert das Lesen einer Lektion, steht eine Meldung; Ansicht und Fokus bleiben.
+- **C-4:** Frage, Tafel-Antwort, «Anders erklären» und Hineinzoomen haben ein Zeitlimit von 10 Minuten; danach ist die Lektion für die KI wieder frei, die Frage bleibt im Feld.
+- **C-5:** Kontrast: markierter Suchtreffer mindestens 4,62 (vorher 2,91), geöffneter «i»-Knopf 5,39 (Dunkel) und 5,98 (Hell).
+- **C-6, C-7, C-8:** Englische Reste übersetzt, App-Name bleibt, anbieter-neutrale Meldungen (Sperrtest über `src/`, Wörterbuch und `index.html`; Ausnahme: der Connector-Name).
+
+**N – Nachprüfung der Behebungen**
+
+- **N-1:** Wird die Prüfung vorverlegt oder eine Lektion spät zugewiesen, zieht der Plan einen Termin nach der Prüfung weiterhin vor. Die Ausnahme «in Nur abrufen bewertet» gilt nur für einen Termin, den die Obergrenze so gesetzt haben kann.
+- **N-2:** Eine getragene Adresse mit Schlusspunkt, Port oder Benutzerteil (`en.wikipedia.org.`, `…:443`, `user@…`) wird in allen Kopien gleich gelesen: Übersetzer in der Pfadform, AMP-Cache, Google-Cache, archive.ph, Lesedienste, Umleitungen. Sperre und Herausgeber stimmen in jeder Schreibweise (vorher zählten Wikipedia über den AMP-Cache mit Schlusspunkt und über den Google-Cache mit Port als Beleg).
+- **N-3:** Folgen zwei Bewertungen derselben Karte kurz nacheinander und nur die erste wird nicht gespeichert, bleibt die zweite gültig: keine Meldung, der Stand wird frisch gelesen. Gemeldet wird nur, wenn die letzte Bewertung verloren ging (`ratingLog` in `src/review.js`).
+- **N-4:** «Die Bewertung wurde nicht gespeichert.» bleibt bis zum Ende der Runde stehen und ersetzt dort «Für heute ist alles wiederholt.».
+- **N-5:** «Die Lektion konnte nicht geladen werden.» ist auch unter der Eltern-Sperre und im Vollbild sichtbar (im Chrome nachgemessen).
+- **N-6:** Das Lesen einer ganzen Lektion bekommt 30 Sekunden statt 10 (langsame Verbindung, grosse Lektion); alle anderen Lesezugriffe bleiben bei 10.
+- **N-7:** «Weg zeigen» trägt im Modus «Kinder» dieselbe Alters- und Inhaltsregel; der Auftrag der Erwachsenen ist zeichengleich.
+- **N-8 (Entscheid Claude, sicherere Variante):** Im Modus «Kinder» tragen die Hilfen in der Lektion und im Karteikasten immer die Regel der eingestellten Altersgruppe und kein Profil der Erwachsenen, auch in einer freigegebenen Lektion der Erwachsenen. «Neu erzeugen», Recherche und Bild-Schritt behalten die Zielgruppe der Lektion. Ein Begriff, der dort als neue Unterlektion entsteht, wird eine Lektion für Kinder.
+- **N-9:** Die Schlussmeldung von «Auf Stand bringen» und «In die Warteschlange» nennt die Zahl der ausgelassenen Lektionen und jeden Grund einmal («2 Lektionen ausgelassen: …», Englisch “2 lessons left out:”).
+
+**Offen gelassen**
+
+- Die übrigen KI-Aufrufe haben kein Zeitlimit (nur die vier aus C-4).
+- Der Task-Text sperrt `research`/`refresh` nur für `document`, nicht für `website`; die App lehnt beide zentral ab (A-5).
+
+**Nicht geprüft:** veröffentlichte App auf der echten Plattform, echter Lauf des Recherche-Tasks, Vorlesen und Diktat, echte Geräte, Safari und Firefox, Einlesen von PDF und Website, Plattform `wandtafel-lernstudio-multiuser`.
+
+## «Eigene Unterlage · recherchiert am …» (14.12.2026, PR 265)
+
+Guy (Karte): Seit PR 262 wird eine eigene Unterlage frei recherchiert wie eine normale Lektion. Darum heisst das Abzeichen jetzt «Eigene Unterlage · recherchiert am …» statt «geprüft am …» (Englisch “Own document · researched on …”). Die Ansage auf der Karte («– eigene Unterlage – recherchiert, N veraltet») ist angeglichen. Unverändert bleibt «Stand … · geprüft am …, unverändert» bei normalen Lektionen (Änderungsprüfung). Tests: verify-app, verify-en.
+
+## «Braucht keinen Beleg» bei eigenen Unterlagen (14.12.2026, PR 264)
+
+Guy fragte, warum nach der freien Prüfung noch 3 Schritte «nicht geprüft» waren (Gesamtbild, Pilot/Schulung/Rollout der Firma, Zusammenfassung). Solche Schritte haben keine Sachaussage, die eine Quelle belegen könnte. Entscheid Guy: als «braucht keinen Beleg» zeigen statt «nicht geprüft».
+
+- **Task-Text «verify»:** Ein prüfbarer Schritt ohne Sachaussage (Überblick, Zusammenfassung, eigene Entscheide oder Pläne der Firma) kommt in `result.noClaim` (Indizes ab 1); im Zweifel nicht. Rund 240 Bytes mehr (64 375 mit slug).
+- **Daten:** Die Lektion trägt `noClaim` (nur prüfbare Schritte ohne veraltete Stelle, `cleanNoClaim` in `verify.js`); es wandert beim Bearbeiten mit seinem Schritt (`moveSteps`, `saveEdit`), läuft im Abgleich mit (`sync.js`, `app.js`) und wird bei jeder Prüfung ersetzt.
+- **Zählung:** `coverage` zählt diese Schritte bei einer Unterlage nicht mit (auch nicht in «N von M Schritten belegt») und gibt sie als `free` zurück; belegt eine Quelle sie doch, zählen sie normal.
+- **Anzeige:** Im Kopf z. B. «Keine veraltete Stelle gefunden · 2 Schritte brauchen keinen Beleg»; aufgeklappt einzeln «Schritt 1 (Titel): braucht keinen Beleg» mit Sprung. Englisch übersetzt.
+- Tests: `tests/kein-beleg-noetig.test.js`. Nicht geprüft: echter Task-Lauf, Browser, Multiuser. Wirksam erst nach dem Veröffentlichen, neuem Task-Text und «Aktualisieren».
+
+## Unterlage prüfen ohne Kasten (14.12.2026, PR 263)
+
+Guy: Der Kasten «Unterlage mit Recherche prüfen» braucht es nach PR 262 nicht mehr.
+
+- «Gründlich recherchieren» bzw. «Aktualisieren» bei einer eigenen Unterlage legt den Auftrag «verify» direkt an und startet ihn, wie bei einer normalen Lektion (`research-progress.js`). Gespeicherte Suchbegriffe (`verifyTerms`) gehen als Zusatz mit, sonst eine leere Liste. Kein KI-Aufruf mehr für Begriffsvorschläge.
+- «Nochmals versuchen» nach einer gescheiterten Prüfung startet denselben Auftrag neu (wie bei anderen Aufträgen), statt den Kasten zu öffnen.
+- `verifyDialog` aus `verify-view.js` entfernt; die Anzeige der veralteten Stellen bleibt. Task-Text unverändert; die Regel «nie Namen, Adressen, Kennwörter, ganze Sätze» gilt weiter.
+- **Nicht geprüft:** echter Task-Lauf, Darstellung im Browser, Multiuser-Plattform.
+
+## Eigene Unterlagen frei recherchieren (14.12.2026, PR 262)
+
+Guy fragte, warum bei der Lektion «Claude bei der flexUnite AG einführen» nur 8 von 15 Schritten belegt und 7 «nicht geprüft» waren. Ursache: «verify» durfte nur mit den bestätigten Suchbegriffen suchen (2 Seiten je Begriff, höchstens 12 Seiten und 8 Suchen); Schritte ohne passenden Begriff wurden nie recherchiert. Entscheid Guy per Karte: «Wie normale Lektionen, ohne Schalter» (Umbau mit Opus 5.5).
+
+- **Task-Text «verify»:** sucht wie «research» mit Fachbegriffen aus topic, Titel und Schritten (Hersteller- und Produktnamen, Versionen) und den Einträgen von "terms"; nie Namen von Personen, Kunden oder dem eigenen Arbeitgeber, Server- oder Rechnernamen, Adressen, Kennwörter, persönliche Angaben oder ganze Sätze. Belegliste je prüfbarem Schritt, zwei unabhängige Quellen als Ziel. Budget wie «research» normal: 14 Suchen, 16 Seiten. Die Vertraulichkeitsregel «nur terms» und der Fehler «Keine Suchbegriffe.» fallen weg. Der Task-Text ist rund 1,2 KB kürzer (64 115 Bytes ohne slug).
+- **Dialog:** «Das geht ins Web: Fachbegriffe» mit Erklärung; Suchbegriffe sind freiwillig, die Prüfung startet auch ohne.
+- **Anzeige:** Unter «N Schritte nicht geprüft» steht, dass keine Quelle diese Schritte belegt und dass sie deshalb nicht falsch sind.
+- **Nach dem Veröffentlichen:** Task-Text neu setzen (Opus 5.5) und zeichengleich prüfen. Bestehende Unterlagen zeigen die neue Abdeckung erst nach «Aktualisieren».
+- **Nicht geprüft:** echter Task-Lauf, Darstellung im Browser, Multiuser-Plattform.
+
+## Logikprüfung der Recherche (13.12.2026, PR 260)
+
+Guy liess die Logik der ganzen Recherche prüfen (Skill code-review, Stufe max, Opus 5.5, Stand PR 258) und wählte per Karte «Alle beheben». Tests: `tests/recherche-logik.test.js`.
+
+- **«Auf Stand bringen» recherchiert einfach gestützte Lektionen neu** (`renew-all.js`, `standPlan`): Seit PR 258 fielen sie als «ohne Hersteller- oder Wissenschaftsquelle» heraus und wurden gar nicht bearbeitet. Jetzt kommen sie in die Liste und gehen als «Aktualisieren» ohne Änderungsprüfung hinaus; der Kasten sagt «Davon N neu recherchiert, weil Schritte nur eine Quelle haben (braucht mehr KI-Kontingent).». «Ohne Hersteller- oder Wissenschaftsquelle» heisst nur noch: alle Schritte belegt, aber keine solche Quelle (`weakSteps` in `renew-policy.js`).
+- **Kein endloser Fehler bei «Nur prüfen»** (`store.js`): `enqueue` und «Nochmals versuchen» lassen `ifChanged` weg, wenn die Lektion nicht ganz belegt ist (`fitIfChanged`); so endet ein alter Auftrag (vor PR 258, aus einer Sicherung, Quelle inzwischen gesperrt) nicht bei jedem Versuch als «unbrauchbar». Kommt trotzdem «unverändert» an, steht der zutreffende Grund da: «Die Lektion hat Schritte mit nur einer oder keiner Quelle. «Nochmals versuchen» recherchiert sie neu.»
+- **Ganze Lektion mit eigenen Abschnitten** (`research-progress.js`): Ein Abschnitt mit nur einer Quelle schaltet die Änderungsprüfung ab; die Recherche sucht eine zweite Quelle.
+- **Urteil zur Frage** (`section-research.js`, `answerCheckOf`): Tragen Quellen «supports», zählen nur die für Schritt 1 (die Antwort); vorher konnte «Bestätigt»/«Korrigiert» samt «Korrektur übernehmen» neben der Ampel «nicht belegt» stehen. Nur eine ältere Unterlektion ganz ohne «supports» zählt alle Quellen. Die Unterlektion wird vorher bereinigt (Notiz höchstens 400 Zeichen, ohne Steuerzeichen; Sperren von jetzt).
+- **Dieselbe Studie zählt einmal** (`source-trust.js`, `doiOf`): «/» am Ende, Anhänge (`/full`, `/pdf`, `/suppl_file/…`), «.full» und bei bioRxiv/medRxiv die Version (`v1`) gehören nicht zur DOI.
+- **Fragen in einem Abschnitt übernehmen «umstritten» der Lektion** (`store.js`, `lessonOf`): Ein Abschnittsauftrag liest die Lektion aus `fromLesson`; «Politik immer streng» geht mit, auch wenn die Wortliste das Thema nicht kennt.
+- **Eigene Sperre wird nicht gespeichert** (`store.js`, `applyChecks`): Nach einer Prüfung steht kein `blocked: true` aus «Nie verwenden» in der Lektion; die Sperre gilt beim Anzeigen und bleibt umkehrbar (wie beim Einlesen).
+- **Kleinigkeiten:** Ein Abschnitt mit genau einer Quelle sagt «hat erst eine Quelle» statt «keine Quellen». Nach «Übernehmen» der Quellenlisten bleibt die Meldung «nochmals geändert» sichtbar und behält den Fokus. Derselbe Blogspot-Blog unter einer Länderendung (`.ch`, `.de`) zählt als ein Herausgeber.
+- **Nicht geprüft:** echter Task-Lauf, Darstellung im Browser, Multiuser-Plattform. Der Task-Text ist unverändert.
+
+## Quellen-Regel ausgebaut: fünf Entscheide (13.12.2026, PR 258)
+
+Guy hat die fünf offenen Punkte der Prüfung (PR 254) am 13.12.2026 per Klick-Karte entschieden:
+
+- **Budget des Tasks:** «research» und «refresh» normal und «auto»: 14 Suchen, 16 Seiten (vorher 8 und 10), damit zwei Herausgeber je Schritt erreichbar sind. «long» steigt im gleichen Verhältnis (1,5-fach) von 12/15 auf 21/24, sonst läge es unter dem Normalwert. «check» und «verify» bleiben. Kostet mehr Kontingent je Lauf.
+- **«Auf Stand bringen»:** `canSkipRewrite` ist falsch, sobald ein Schritt nur einfach gestützt («unsicher») oder nicht belegt ist; dann wird neu recherchiert (zweite Quelle suchen) statt nur geprüft. Ältere Lektionen ohne «supports» haben keine Ampel und bleiben beim Prüfen; Lektionen mit lauter «belegt» werden weiter nur geprüft.
+- **Ein Herausgeber:** Schwestertitel desselben Verlags (Tamedia, CH Media, Ringier; feste Liste in `HOUSES`, `source-trust.js`) und Ämter derselben Verwaltung (`admin.ch` und `europa.eu` zählten schon als einer; neu auch `*.gov.uk` und `*.gv.at`). US-Behörden (`nist.gov`, `cdc.gov`) bleiben getrennte Herausgeber.
+- **Eigene Unterlagen:** unverändert bei der Zwei-Quellen-Regel.
+- **«umstritten»:** Ist die Lektion `contested`, steht neben «N Quellen» ein kleiner Hinweis «umstritten» (auch zugeklappt), mit Erklärung im Tooltip; alle Designs (Farbe `--warn`), Deutsch und Englisch («contested»).
+- **Task-Text:** neues Budget; nach dem Veröffentlichen den Task neu setzen und zeichengleich prüfen.
+
+## Unabhängige Prüfung der strengen Quellen-Regel (12.12.2026, PR 254)
+
+Veröffentlicht am 12.12.2026: Version 1797063728-52ce (9 Dateien), Task-Text am Recherche-Task neu gesetzt.
+
+Drei unabhängige Prüfer (Fable 5.2: Kernlogik, Durchgängigkeit in der App, Task-Text) haben PR 252 geprüft. Die Grundregel hielt (eine Quelle allein ist nie «belegt», die Ampel rechnet bei jeder Anzeige neu). Behoben, je mit Test (`tests/quellen-streng-pruefung.test.js`, `tests/sicherheit.test.js`):
+
+- **Agentur im Feld `origin`:** Übliche Schreibweisen und mehrere Agenturen verbinden jetzt («Reuters/dpa», «dpa, AFP», «AP News», «Nachrichtenagentur Reuters», «via Reuters», «SDA/Keystone», «A.P.»); neu auch awp. Vorher zählte «dpa» neben «dpa/AFP» als zwei Quellen.
+- **`origin` kann die Zählung nie erhöhen:** Der Titel («(dpa)») zählt immer mit; vorher schaltete ein beliebiges `origin` («eigener Bericht») die Titel-Erkennung ab.
+- **Agentur im Titel nur in Agenturform** (in Klammern, vor einem Doppelpunkt am Anfang, nach einem Trennzeichen am Ende, ausgeschriebener Name) und nie bei Hersteller, Wissenschaft oder Fachblog. Vorher verschmolzen zwei Hersteller mit «DPA» (Data Processing Addendum), «(AP)» (Access Point) oder «AFP» im Titel zu einer Quelle; mehrdeutige Kürzel (APA, ATS) gelten bei Wissenschaft und Hersteller nicht als Agentur.
+- **Studien:** Schlüssel ist die Arbeit (DOI, PubMed-Nummer, arXiv-Nummer), nicht «doi.org». Zwei Berichte über zwei verschiedene Studien bleiben zwei Quellen (vorher eine); der Bericht über eine Studie und die Studie selbst sind eine (vorher zwei, vom Test festgeschrieben). Zwei Arbeiten auf PubMed, doi.org oder arXiv sind zwei Quellen.
+- **Pressemitteilung:** Eine Adresse irgendwo im Text von `origin` verbindet mit dem Herausgeber; allgemeine Wörter («Pressemitteilung», «Studie», «eigene Recherche», «keine») verbinden nichts.
+- **Herausgeber:** Unteradressen von Sammeldiensten sind verschiedene Herausgeber (a.github.io, b.github.io; Medium, Substack, Blogspot …); Länder-Endungen wie «go.jp», «gouv.fr», «nhs.uk» zählen richtig; Zweitadressen desselben Hauses sind ein Herausgeber (bbc.co.uk/bbc.com, youtu.be/youtube.com, azure.com/microsoft.com, cloud.com/citrix.com). Gesperrte Quellen zählt `independentCount` selbst nicht.
+- **Politik-Erkennung:** Deutlich mehr Begriffe (Parteien, Personen, Wahl-Formen wie «Wahlergebnis» oder «Landtagswahl», Schweizer Begriffe wie «AHV», «Volksinitiative», «Rahmenabkommen», Länder, Englisch, Französisch, Italienisch), auch mit zerlegten Umlauten, «ae/ue» und unsichtbaren Zeichen. Gewöhnliche IT-Begriffe zählen nicht mehr («SharePoint Migration», «Merge-Konflikt», «Azure Government», «leader election», «Vice President»).
+- **Auftrag zu einer bestehenden Lektion:** `contested` auch aus Titel und Thema der Lektion, aus ihrer früheren Einstufung und aus den Suchbegriffen von «verify» (`src/store.js`).
+- **Eigener Abschnitt:** Marke «belegt» erst mit zwei unabhängigen Quellen; mit einer steht «unsicher» (gestrichelter Rand, Hinweis «nur eine Quelle»). Vorher «belegt» ab einer Quelle (`branchLevel` in `src/schema.js`).
+- **Urteil zur Frage:** Gezählt werden die Quellen der Antwort (Schritt 1), nicht alle Quellen der Unterlektion. Auch «Teilweise bestätigt» trägt mit nur einer Quelle den Zusatz «(nur eine Quelle)» und bietet keine Korrektur zum Übernehmen an.
+- **Quellenliste:** Unter einer Quelle steht «stützt Schritt 2» statt «belegt Schritt 2» (belegt ist ein Schritt erst mit zwei Quellen).
+- **Task-Text:** Zwei unabhängige Quellen sind Ziel für jede tragende Aussage (vorher nur für «die wichtigsten»; «genügt die eine» gestrichen: die Aussage bleibt, gilt aber nicht als belegt); «Aufhören, wenn es reicht» meint zwei Quellen; Urteil «confirmed»/«corrected» nur mit zwei Quellen für den ersten Schritt (Widerspruch im Text behoben); `origin` genau (nur Kürzel, mehrere mit Schrägstrich, Studie als DOI-Adresse, kein «eigene Recherche»); `contested` aus dem Eintrag und aus der bestehenden Lektion bleibt in der Lektion.
+- **Nachprüfung der Fixes** (ein weiterer unabhängiger Prüfer, 14 Nachbefunde, keiner hoch; behoben): Agentur im Titel eines Presseberichts auch im Fliesstext («Laut dpa …», «[dpa]», «Quelle: dpa»), mehrdeutige Kürzel im Titel nur bei Presse in Klammern; Namen wie «Thomson Reuters Foundation» oder «Cisco SDA Design Guide» sind keine Agentur; Dateinamen, Abkürzungen und E-Mail-Adressen im `origin` sind kein Herausgeber; ein neu geschriebener Abschnitt mit einer Quelle zeigt kein altes Urteil; «ne.ch» bleibt ein Herausgeber; DOI-Endung verbindet nur als eindeutiges ganzes Stück; arXiv- und PubMed-Kurzformen; Politik-Liste ohne weitere IT-Fehltreffer («Quorum Vote», «Lockdown Mode», «NATO-Alphabet») und ohne Rückschritte («Abstimmung im Kanton», «Parteienfinanzierung»). Bekannte Grenzen: Die Wortliste bleibt eine Liste (trifft nicht jedes Politik-Thema; die Recherche-KI stuft zusätzlich selbst ein); PubMed-Nummer und DOI derselben Arbeit lassen sich ohne Nachschlagen nicht verbinden; kyrillische Doppelgänger-Buchstaben im `origin` werden nicht erkannt.
+- **Begründung ehrlicher:** Unabhängige Bestätigung ist als Grundsatz belegt (Verification Handbook, Kap. 2, datajournalism.com; NPR Ethics Handbook, «Accuracy»). Die feste Zahl «zwei» ist eine verbreitete Redaktionskonvention und Guys Entscheid; mit zulässigen Quellen liess sie sich nicht wörtlich belegen. Boumans 2018, Lewis 2008 und Sumner 2014 wurden nachgeschlagen und stützen die Aussagen (Sumner: Zusammenhang, nicht Ursache).
+- **Offen (Entscheid Guy):** Budget des Tasks (8 Suchen/10 Seiten reichen selten für zwei Herausgeber je Schritt); «Auf Stand bringen» prüft eine nur einfach gestützte Lektion weiter nur, statt eine zweite Quelle zu suchen (`canSkipRewrite`); «N von M Schritten belegt» bei eigenen Unterlagen nach «Prüfen» ab einer Quelle; Wortlaut «Belegte Unterlektion»; Schwestertitel mit gemeinsamer Redaktion (Tamedia, CH Media) und Ämter unter admin.ch bzw. europa.eu als ein Herausgeber; `contested` hat in der App keine sichtbare Wirkung.
+- **Nicht geprüft:** echter Lauf des Recherche-Tasks mit dem neuen Text, Darstellung im Browser (die Marke «unsicher» ist nur im Test-DOM geprüft), Plattform `wandtafel-lernstudio-multiuser`.
+
+## Strenge Quellen-Regel (11.12.2026, PR 252)
+
+Entscheid Guy: «Politik immer streng, Agenturen erkennen» und «jede einzelne Quelle zählt als eine Quelle».
+
+- **Ampel:** «belegt» erst mit zwei unabhängigen Quellen, ohne Ausnahme. Vorher genügte eine Hersteller- oder Wissenschaftsquelle, wenn das Thema nicht umstritten war (`src/source-trust.js`, `stepLevels`).
+- **Agenturmeldungen, Pressemitteilungen, Studien:** Jede Quelle kann ein Feld `origin` tragen (Agentur oder Adresse der Pressemitteilung bzw. Studie). Quellen mit gleichem Herausgeber oder gleichem Ursprung zählen zusammen als eine, auch über Ketten (`independentCount`); der Ursprung kann nur verbinden, nie trennen. 16 Agenturen werden auch an der eigenen Adresse (z. B. reuters.com, keystone-sda.ch) und an eindeutigen Kürzeln im Titel erkannt («(Reuters)», «Keystone-SDA», «(sda)»).
+- **Politik immer streng:** Die App erkennt Politik und Zeitgeschehen am Thema oder an der Frage (`contestedTopic`) und gibt dem Auftrag `contested: true` mit. Der Task behandelt das Thema dann immer als umstritten: Aussagen mit nur einer unabhängigen Quelle und Aussagen einer Regierung, Partei, Behörde oder Konfliktpartei über sich oder ihre Gegner stehen als «nach Angaben von …».
+- **Urteil zur Frage:** «Bestätigt» und «Korrigiert» nur mit zwei unabhängigen Quellen der Unterlektion; mit einer heisst es «Teilweise bestätigt (nur eine Quelle)» bzw. «Nicht geklärt (nur eine Quelle)», ohne «Korrektur übernehmen» (`src/section-research.js`).
+- **Eigene Abschnitte** brauchen keine eigene Ampel: Ihre Unterlektion hat schon eine.
+- **Task-Text** geändert (`task/build-prompt.js`): Ausnahme für die Primärquelle entfernt, Agenturmeldungen erkennen und `origin` eintragen, `contested` aus dem Eintrag gilt immer, Satz zum Urteil.
+- **Belege:** Boumans, Trilling, Vliegenthart, Boomgaarden 2018, «The Agency Makes the (Online) News World Go Round», International Journal of Communication 12 (Agenturtexte prägen Online-News); Lewis, Williams, Franklin 2008, «A Compromised Fourth Estate?», Journalism Studies 9 (PR- und Agenturmaterial in britischen Zeitungen); Sumner u. a. 2014, BMJ 349:g7015 (Übertreibungen aus Pressemitteilungen finden sich in den Berichten wieder).
+
+Tests: `tests/quellen-streng.test.js` (10), ein UI-Test in `tests/fragen-gruendlich.test.js`; ältere Tests auf die neue Regel umgestellt. 3297 grün. Am 12.12.2026 zusammengeführt und veröffentlicht (Version 1797060932-0ae4, 6 Dateien); der Recherche-Task hat den neuen Text (Opus 5.5).
 
 ## Eltern-Sperre: drei Entscheide nach der Prüfung (9.12.2026, PR 236)
 
@@ -222,6 +378,7 @@ Wunsch Guy: Karteikarten im gleichen modernen Stil wie Werkzeugleiste, Player-Le
 - Entdecken: ‹ Umdrehen › in der Mitte. «Karten bearbeiten» und «Neue Karte» in der Fusszeile; «Zurück zur Lektion» entfällt.
 - Wechsel zu «Entdecken» während einer Wiederholung leert den Reiter «Schwierig» (Ereignis `aids-off` statt Entfernen des Elements).
 - Prüfer (Opus): 6 Befunde behoben (Antwortfeld blieb nach Aufdecken ohne Antwort weg, Überlauf der Striche, Übersetzung «Zeig mir, wo», Lektionstitel `translate="no"`, Tastenkürzel nicht im Namen der Knöpfe, Tasten mit Fokus auf dem Bereich). Tests: `tests/karteikarten-modern.test.js`.
+
 ## Player-Leiste bleibt auf der Tafel (7.12.2026, PR 212)
 
 Rückmeldung Guy: Bei langen Schrittnamen ragten Regler, «Satz n / N» und die Schritt-Striche rechts über den Rahmen. Ursache: `1fr` heisst `minmax(auto, 1fr)`; die Namen (`nowrap`) machten die Spalte so breit wie alle Namen zusammen. Jetzt `minmax(0, 1fr)` in der Leiste und im Regler-Block, `min-width: 0` an den Strichen, Regler ohne Browser-Rand. Im Browser nachgemessen: 5 Designs × 1280/1024/820/390 px, kein Überstand. Test in `tests/player-leiste.test.js`.
@@ -364,6 +521,7 @@ Wunsch Guy: Gezielte Propaganda und Desinformation sollen nicht in die Recherche
 Unabhängiger Prüfer (Opus): 4 Befunde mittel, 5 klein, alle behoben (Tests «Prüfer 1» bis «Prüfer 9», ausser Befund 3 ohne eigenen Test): Kopien gesperrter Seiten (Übersetzer, AMP, EZproxy) zählen auch für die Propaganda-Liste und die eigene Liste nicht; die Art einer Quelle bleibt gespeichert, wenn nur die eigene Liste sie sperrt; ein zweites Fenster bringt keine alten Listen zurück; «Immer vertrauen» nimmt weder immer gesperrte Seiten noch Länder-Endungen oder Sammeldienste; Website-Lektionen und eigene Unterlagen zeigen keine Ampel; eine neu gesperrte Adresse gilt sofort; «Nochmals versuchen» schickt die Listen von jetzt; eine Sicherung hebt keine eigene Sperre auf.
 
 Ältere Lektionen ohne `supports` zeigen keine Ampel. Lektionen von vor dieser Änderung zeigen öfter «unsicher», weil der Task bisher nur für Kernaussagen eine zweite Quelle suchte; «Aktualisieren» holt das nach. Der Task braucht den neuen Text (`node task/build-prompt.js <slug>`, Modell Opus 5.5). Tests: `tests/propaganda.test.js`. Bild: `spike/trust-shot.mjs` erzeugt die Ansicht für ein Bildschirmfoto.
+
 ## «Wo bin ich?» als Liste statt kleiner Karte (6.12.2026, PR 187)
 
 Guy verstand die kleine Karte nicht: bis 24 Begriffe des Themas im Raster, Namen nach 10 Zeichen abgeschnitten, gelb und Linien ohne Erklärung. Nach Mockup (zwei Varianten, alle Designs) wählte er Variante A.
@@ -1223,36 +1381,6 @@ Unabhängige Prüfung von Quellen, Kinderschutz und Code; alle Befunde mit Test 
 
 **Doku und Bilder:** README mit zwei neuen Abschnitten und acht Bildern in `docs/bilder/` (Skript `tests/smoke/modi_bilder.cjs`, erfundene Beispieldaten).
 - PR 230 am 8.12.2026 zusammengeführt und zusammen mit PR 231 veröffentlicht (Version 1796774069-bfff, 22 Dateien, Task-Text unverändert).
-## Lernideen Paket 1 (9.12.2026, Entscheid Guy, Mockups `mockups/lernideen-paket-1/`)
-
-Vier Ideen aus der dritten Ideenrunde, alle nur im Modus «Lernen», jede einzeln in den Einstellungen abschaltbar (neue Felder `aidFade`, `aidDraw`, `aidPlan`, `aidFeel`, Standard an; Lernhilfen jetzt 13). Belege stehen im Kopf der jeweiligen Datei. Neurodivergent: nie Zeitdruck, keine Serien, keine Note, jede Frage überspringbar, nie nur Farbe oder Helligkeit als Träger.
-
-- **Verblassende Kreide** (`src/fade.js`): Jede angefangene Lektion bekommt «Gut erhalten», «Verblasst» oder «Fast weg» (Tage seit der letzten Wiederholung geteilt durch den Abstand des Kartenfachs: unter 1.5 gut, unter 4 verblasst, sonst fast weg; ohne Karteistand gilt ein Abstand von 3 Tagen). Auf der Wandtafel wird der Punkt blasser (Stufe 1 und 2) und trägt unten rechts den Text; in der Liste nach Thema steht der Stand als Abzeichen, bei Verblasst/Fast weg dazu «Auffrischen» (öffnet die Karten der Lektion wie «Wiederholen»). Keine Bewegung, kein Übergang. Schätzung, kein Modell der Person.
-- **Aus dem Gedächtnis zeichnen** (`src/memory-draw.js`): Neue Kachel «Aus dem Gedächtnis zeichnen» unter «An der Tafel» im Reiter «Üben» (Schritte mit mindestens drei benannten Kästen, wie «Tafel aus dem Kopf aufbauen»). Leere Fläche mit Stift, Kasten, Pfeil, Rückgängig, Leeren; daneben ein Textfeld als Ersatz (Tastatur, Vorleseprogramm). «Fertig» legt das Original blass unter das eigene Bild; je Teil markiert man «hatte ich», «fehlte», «falsch»; «Auswerten» sagt «2 von 3 Teilen hattest du» und speichert nur die Kachel (`tiles.draw`, keine Zeichnung). Keine Bewertung der Zeichenkunst.
-- **Wenn–dann-Plan** (`src/plan.js`): Am Ende einer Lektion (Abschlusskarte) die Frage «Wann und wo wiederholst du das?» mit Knopfreihen (Heute Abend / Morgen nach dem Kaffee / Am Wochenende; Am Laptop / Unterwegs / Zu Hause), «Speichern», «Überspringen». Der Plan liegt in den Extras der Lektion (`plan`: `when`, `where`, `day`, `at`) und steht ab dem Tag in der Zeile «Heute» («Dein Plan: … wiederholen, heute nach dem Kaffee, am Laptop», an späteren Tagen «war gestern geplant»), bis die Lektion am oder nach dem Plantag wieder geöffnet wurde oder 14 Tage vergangen sind (dann zeigt das Lektionsende wieder die Auswahl); «Plan löschen» und «Öffnen» dort. Keine Erinnerung, die drängt.
-- **Gefühl gegen Wirklichkeit** (`src/feel.js`): Vor dem Selbsttest «Wie sicher bist du?» (Regler 0 bis 100 in Zehnerschritten, «Test starten» oder «Überspringen»); nach dem Test ein Satz mit Gefühl und Ergebnis. Die Einträge (`feel`, höchstens 40 je Lektion, in Sicherung und Abgleich) zeigt auf der Wandtafel ein Kasten «Gefühl und Ergebnis» mit zwei Linien und einem Satz ohne Wertung (ab 3 Einträgen das Bild). Nur für dich sichtbar (liegt mit der Lektion in der Datenbank und in der Sicherung). Der Kinder-Modus 12–18 («Ehrlicher Spiegel») bleibt unberührt.
-- Daten: `src/extras.js` (`feel`, `plan`, Kachel `draw`, Abgleich: eigene Einträge bleiben, fremde kommen dazu; alles wird beim Einlesen geprüft). Kästen der Wandtafel in `src/learn-boxes.js` (`map-view.js` bleibt unter 480 Zeilen). Englisch in `src/i18n-en.js`.
-- Tests: `tests/lernideen-paket-1.test.js` (17); angepasst: `store.test.js` (neue Standards), `app.test.js` (13 Lernhilfen), `extras-app.test.js` (Selbsttest ohne Gefühlsfrage).
-- **Unabhängige Prüfung (9.12.2026, Fable 5.2, 3 Prüfer: Logik/Daten, Sicherheit/Barrierefreiheit, Browser):** kein Datenverlust. Behoben: Satz nach dem Selbsttest sagte «unter/über» verkehrt herum; Zeichenfläche am Handy nur zu 59 % erreichbar (520-px-Mindestbreite); «Verblasst»-Text selbst zu blass (Kontrast), Kreide-Titel auf «Fast weg» knapp; Plan-Satz zeigte den Satz vom Planungstag, erledigte oder abgelaufene Pläne behaupteten «steht in Heute»; «Auffrischen» bei Lektion ohne Karten; Fokus nach «Überspringen» und beim Moduswechsel; Zeichnen: Textweg sichtbar, Original ohne Zeichnung voll, `Map` statt `{}` für Markierungen, Auswahlknöpfe als Gruppe mit `aria-pressed`; fehlendes Kachel-Symbol; kleine Schrift im Diagramm am Handy; Rückrechnung des Verblassens in Kalendertagen; englische Texte.
-
-## Prüfungsziel mit Rückwärtsplan (9.12.2026, Hauptrepo PR 247, Idee 10, Paket 3, Mockup `mockups/pruefungsziel/`)
-
-- Modus «Lernen»: Ziel mit Termin, Prüfungsthemen mit Gewicht und zugeordneten Lektionen. Streifen unter «Heute» auf der Wandtafel, neue Ansicht `#ziel` (Abdeckung je Thema, Plan rückwärts, freie Tage, Zeit pro Tag). Einzelheiten, Belege und Datenformat: `docs/Pruefungsziel.md`.
-- Neu: `src/goal.js` (Logik ohne Seiteneffekte), `src/goal-view.js` (Streifen, Ansicht, Formular); `store.getGoal/saveGoal/capFor`, Sicherung mit Feld `goal` (neuere Fassung gilt); `rate(…, cap)` in `src/review.js` kürzt den Termin einer gewussten Karte des Ziels auf den Plan; gemischte Wiederholung nur für die Lektionen des Ziels (`state.mixed` als Menge); Verbrauch «Prüfungsziel»; Englisch in `src/i18n-en.js`.
-- Tests: `tests/pruefungsziel.test.js`, `tests/pruefungsziel-app.test.js`, Abschnitt in `tests/sicherheit.test.js`.
-- Unabhängige Prüfung (3 Prüfer, Fable 5.2), behoben: Obergrenze gilt auch ohne vorher geöffnete Wandtafel und zieht schon spätere Termine vor (`lastCall`, `cappedCards`); «Jetzt üben» reihum je Thema, schwächstes zuerst, begrenzt auf die Zeit pro Tag; überfällige Karten nicht «sicher»; Themen ohne Gewicht mit Mittelwert; `parseTopics` strenger (Gewicht nur am Ende mit «%»); gelöschtes Ziel mit Zeitstempel, Zeit in der Zukunft begrenzt; Quelle nicht aus gesperrten Seiten und mit Hostname; `#ziel` nur im Modus «Lernen»; Fokus bleibt nach Umschalten; höchstens 5 freie Tage; Fehler beim Feld; Zuordnungsliste mit Filter, Zähler und Grenze; Kontrast der Phase «Nur abrufen»; lange Titel brechen um; Texte zu Belegen präzisiert (Cepeda nur Obergrenze, «Gewusst» als Selbsturteil, Buehler «oft», neu Knouse et al. 2016 und Minear et al. 2023 zu ADHS).
-
-
-## Neue Lektionen: schnell oder gründlich (6.12.2026, PR 193)
-
-Wunsch Guy: in den Einstellungen wählen, ob eine neue Lektion sofort gründlich recherchiert wird oder Claude schnell antwortet.
-
-- Einstellungen → Neue Lektionen → «Neue Lektion zu einem Thema»: «Schnell: sofort als Schnellversion» (Standard) oder «Gründlich: gleich recherchieren».
-- Gründlich: ein Thema aus dem Feld «Neue Lektion» geht als Auftrag `research` mit Vorrang an den Recherche-Task, der gleich angestossen wird; keine Schnellversion, kein Claude-Aufruf in der App. Ohne eingetragenen Task entsteht die Schnellversion mit Hinweis.
-- Bilder, eigener Text, PDF, Tipps und Begriffe entstehen wie bisher. Rückfrage bei schon vorhandenem Thema gilt auch hier.
-- Einstellung `newLessons` (`quick` / `thorough`), beim Einlesen einer Sicherung geprüft. Task-Text unverändert.
-
-Tests: `tests/neue-lektionen-gruendlich.test.js` (7). Suite 2603 grün, Lint sauber. Alle Designs bei 1280 und 390 px im Browser geprüft. Veröffentlicht am 6.12.2026, Version `1796595814-e536`.
 
 ## Diesen Abschnitt gründlich recherchieren (9.12.2026, PR 238, Entscheid Guy, Mockup `mockups/abschnitt-recherche/`)
 
@@ -1301,6 +1429,23 @@ Bisher lehnte der Task «Gründlich recherchieren» bei Lektionen mit eigenen Ab
 - Test in `tests/firma.test.js`: Reiter vorhanden, jeder sichtbare Text hat einen englischen Eintrag, Reiter und Rückmeldungen auf Englisch, Wechsel zurück.
 - Weiterhin nur erfundene Daten («Muster AG»). Die Datei bleibt unveröffentlicht (nicht Teil der App); sie dient der Vorführung.
 
+## Prüfungsziel mit Rückwärtsplan (9.12.2026, PR 247, Idee 10, Paket 3, Mockup `mockups/pruefungsziel/`)
+
+- Modus «Lernen»: Ziel mit Termin, Prüfungsthemen mit Gewicht und zugeordneten Lektionen. Streifen unter «Heute» auf der Wandtafel, neue Ansicht `#ziel` (Abdeckung je Thema, Plan rückwärts, freie Tage, Zeit pro Tag). Einzelheiten, Belege und Datenformat: `docs/Pruefungsziel.md`.
+- Neu: `src/goal.js` (Logik ohne Seiteneffekte), `src/goal-view.js` (Streifen, Ansicht, Formular); `store.getGoal/saveGoal/capFor`, Sicherung mit Feld `goal` (neuere Fassung gilt); `rate(…, cap)` in `src/review.js` kürzt den Termin einer gewussten Karte des Ziels auf den Plan; gemischte Wiederholung nur für die Lektionen des Ziels (`state.mixed` als Menge); Verbrauch «Prüfungsziel»; Englisch in `src/i18n-en.js`.
+- Tests: `tests/pruefungsziel.test.js`, `tests/pruefungsziel-app.test.js`, Abschnitt in `tests/sicherheit.test.js`.
+- Unabhängige Prüfung (3 Prüfer, Fable 5.2), behoben: Obergrenze gilt auch ohne vorher geöffnete Wandtafel und zieht schon spätere Termine vor (`lastCall`, `cappedCards`); «Jetzt üben» reihum je Thema, schwächstes zuerst, begrenzt auf die Zeit pro Tag; überfällige Karten nicht «sicher»; Themen ohne Gewicht mit Mittelwert; `parseTopics` strenger (Gewicht nur am Ende mit «%»); gelöschtes Ziel mit Zeitstempel, Zeit in der Zukunft begrenzt; Quelle nicht aus gesperrten Seiten und mit Hostname; `#ziel` nur im Modus «Lernen»; Fokus bleibt nach Umschalten; höchstens 5 freie Tage; Fehler beim Feld; Zuordnungsliste mit Filter, Zähler und Grenze; Kontrast der Phase «Nur abrufen»; lange Titel brechen um; Texte zu Belegen präzisiert (Cepeda nur Obergrenze, «Gewusst» als Selbsturteil, Buehler «oft», neu Knouse et al. 2016 und Minear et al. 2023 zu ADHS).
+
+## Neue Lektionen und erledigte Aufträge ohne Neuladen (9.12.2026, PR 243)
+
+- Problem: Lektionen, die der Recherche-Task in die Datenbank schreibt, erschienen erst nach dem Neuladen. In claude.ai kommen solche Schreibvorgänge nicht immer als Snapshot (`onSnapshot`) bei der offenen App an; im Browser besonders, weil ein Tab im Hintergrund kaum Zeitgeber laufen lässt.
+- Lösung (`src/live-refresh.js`, `store.pollWatchers`): Die App liest Lektionen und Warteschlange selbst nach, und zwar beim Zurückkehren ins Fenster (`visibilitychange`, `focus`) und danach alle 90 Sekunden, solange das Fenster sichtbar ist. Mindestens 20 Sekunden Abstand, ein verborgenes Fenster liest nie. Das Ergebnis geht durch denselben Abgleich wie ein Snapshot (`sync.js`): die Wandtafel zeichnet nur bei echter Änderung neu, offene Lektion, Fortschritt und laufende Wiedergabe bleiben unberührt; erledigte Aufträge werden nachgeführt (Zähler, Aufräumen, Prüfergebnisse).
+- Kam während des Lesens ein Snapshot, gilt dessen Stand (das Lesen wird verworfen); während Einlesen und Sammel-Löschen (`pauseWatch`) wird nur der letzte Stand gemerkt.
+- Hinweis: Neue Lektionen aus einem anderen Fenster oder vom Task zeigen ein ruhiges Band «Neu auf der Wandtafel: «Titel».» (mehrere: «… und N weitere.»), `role="status"`, ohne Bewegung, mit «Schliessen». Englisch über `i18n-en.js`.
+- Tests: `tests/neue-lektionen-live.test.js`.
+- Unabhängige Prüfung (Fable 5.2, ein Prüfer): Hoch: Standard-Zeitgeber ohne `this` (Browser: «Illegal invocation», App startete nicht; Node merkt das nicht) → Funktionen verpackt, Test mit `this`-Prüfung, Kontrolle in echtem Chromium. Eigene Lektionen (Vertiefen, Tipp) lösten den Hinweis aus → `store.wrote(id)` merkt eigene Schreibvorgänge. Weitere: gescheitertes Erstladen meldet nicht alles als neu; ein Lesen gilt als veraltet, wenn ein eigener Schreibvorgang lief; abgemeldete Beobachter bekommen nichts mehr; unveränderter Stand löst keinen Abgleich aus; ein Band wird nur im Text ersetzt (Fokus bleibt).
+- Bekannte Grenze: Lektionen, die in einem anderen Fenster zuerst als Entwurf (`building`) erscheinen, bekommen keinen Hinweis; die fertige Fassung ersetzt still.
+
 ## Lernideen Paket 2 (9.12.2026, PR 244, Mockups `mockups/lernideen-paket-2/`, von Guy freigegeben)
 
 Fünf Ideen im Modus «Lernen», neuer Code in `src/lernideen.js` (Logik) und `src/lernideen-view.js` (Ansichten). Der Stand je Lektion liegt in `extras.learn2` (Sicherung und Abgleich über `cleanExtras`/`mergeExtras`, alles geprüft und gekürzt: `cleanLearn2`).
@@ -1340,10 +1485,17 @@ Frage Guy: Lektion an andere weitergeben, z. B. per Mail. Mockup in 5 Designs (P
 - Englisch: «Nochmals von vorn» nach der letzten Frage, Datum als 2026-12-09.
 - PR 242 am 9.12.2026 zusammengeführt und veröffentlicht (Version 1796858359-9f47, 7 Dateien, Task-Text unverändert).
 
-## Fehler: «Teilen» schien nichts zu tun (10.12.2026)
+## Lernideen Paket 1 (9.12.2026, Entscheid Guy, Mockups `mockups/lernideen-paket-1/`)
 
-- Ursache: Der Kasten «Lektion als Datei teilen» erscheint unter der Bedienleiste. Steht die Leiste am unteren Rand (grosse Tafel), lag er ausserhalb des sichtbaren Bereichs, und der Fokus auf «Datei herunterladen» scrollte bewusst nicht. Im echten Viewer nachgemessen: Herunterladen selbst funktioniert (Bestätigung «Datei speichern»).
-- Behoben: «Teilen» und «Spickzettel» holen ihren Kasten ins Bild (`scrollIntoView`, `block: "nearest"`). Test in `tests/lektion-teilen.test.js`.
+Vier Ideen aus der dritten Ideenrunde, alle nur im Modus «Lernen», jede einzeln in den Einstellungen abschaltbar (neue Felder `aidFade`, `aidDraw`, `aidPlan`, `aidFeel`, Standard an; Lernhilfen jetzt 13). Belege stehen im Kopf der jeweiligen Datei. Neurodivergent: nie Zeitdruck, keine Serien, keine Note, jede Frage überspringbar, nie nur Farbe oder Helligkeit als Träger.
+
+- **Verblassende Kreide** (`src/fade.js`): Jede angefangene Lektion bekommt «Gut erhalten», «Verblasst» oder «Fast weg» (Tage seit der letzten Wiederholung geteilt durch den Abstand des Kartenfachs: unter 1.5 gut, unter 4 verblasst, sonst fast weg; ohne Karteistand gilt ein Abstand von 3 Tagen). Auf der Wandtafel wird der Punkt blasser (Stufe 1 und 2) und trägt unten rechts den Text; in der Liste nach Thema steht der Stand als Abzeichen, bei Verblasst/Fast weg dazu «Auffrischen» (öffnet die Karten der Lektion wie «Wiederholen»). Keine Bewegung, kein Übergang. Schätzung, kein Modell der Person.
+- **Aus dem Gedächtnis zeichnen** (`src/memory-draw.js`): Neue Kachel «Aus dem Gedächtnis zeichnen» unter «An der Tafel» im Reiter «Üben» (Schritte mit mindestens drei benannten Kästen, wie «Tafel aus dem Kopf aufbauen»). Leere Fläche mit Stift, Kasten, Pfeil, Rückgängig, Leeren; daneben ein Textfeld als Ersatz (Tastatur, Vorleseprogramm). «Fertig» legt das Original blass unter das eigene Bild; je Teil markiert man «hatte ich», «fehlte», «falsch»; «Auswerten» sagt «2 von 3 Teilen hattest du» und speichert nur die Kachel (`tiles.draw`, keine Zeichnung). Keine Bewertung der Zeichenkunst.
+- **Wenn–dann-Plan** (`src/plan.js`): Am Ende einer Lektion (Abschlusskarte) die Frage «Wann und wo wiederholst du das?» mit Knopfreihen (Heute Abend / Morgen nach dem Kaffee / Am Wochenende; Am Laptop / Unterwegs / Zu Hause), «Speichern», «Überspringen». Der Plan liegt in den Extras der Lektion (`plan`: `when`, `where`, `day`, `at`) und steht ab dem Tag in der Zeile «Heute» («Dein Plan: … wiederholen, heute nach dem Kaffee, am Laptop», an späteren Tagen «war gestern geplant»), bis die Lektion am oder nach dem Plantag wieder geöffnet wurde oder 14 Tage vergangen sind (dann zeigt das Lektionsende wieder die Auswahl); «Plan löschen» und «Öffnen» dort. Keine Erinnerung, die drängt.
+- **Gefühl gegen Wirklichkeit** (`src/feel.js`): Vor dem Selbsttest «Wie sicher bist du?» (Regler 0 bis 100 in Zehnerschritten, «Test starten» oder «Überspringen»); nach dem Test ein Satz mit Gefühl und Ergebnis. Die Einträge (`feel`, höchstens 40 je Lektion, in Sicherung und Abgleich) zeigt auf der Wandtafel ein Kasten «Gefühl und Ergebnis» mit zwei Linien und einem Satz ohne Wertung (ab 3 Einträgen das Bild). Nur für dich sichtbar (liegt mit der Lektion in der Datenbank und in der Sicherung). Der Kinder-Modus 12–18 («Ehrlicher Spiegel») bleibt unberührt.
+- Daten: `src/extras.js` (`feel`, `plan`, Kachel `draw`, Abgleich: eigene Einträge bleiben, fremde kommen dazu; alles wird beim Einlesen geprüft). Kästen der Wandtafel in `src/learn-boxes.js` (`map-view.js` bleibt unter 480 Zeilen). Englisch in `src/i18n-en.js`.
+- Tests: `tests/lernideen-paket-1.test.js` (17); angepasst: `store.test.js` (neue Standards), `app.test.js` (13 Lernhilfen), `extras-app.test.js` (Selbsttest ohne Gefühlsfrage).
+- **Unabhängige Prüfung (9.12.2026, Fable 5.2, 3 Prüfer: Logik/Daten, Sicherheit/Barrierefreiheit, Browser):** kein Datenverlust. Behoben: Satz nach dem Selbsttest sagte «unter/über» verkehrt herum; Zeichenfläche am Handy nur zu 59 % erreichbar (520-px-Mindestbreite); «Verblasst»-Text selbst zu blass (Kontrast), Kreide-Titel auf «Fast weg» knapp; Plan-Satz zeigte den Satz vom Planungstag, erledigte oder abgelaufene Pläne behaupteten «steht in Heute»; «Auffrischen» bei Lektion ohne Karten; Fokus nach «Überspringen» und beim Moduswechsel; Zeichnen: Textweg sichtbar, Original ohne Zeichnung voll, `Map` statt `{}` für Markierungen, Auswahlknöpfe als Gruppe mit `aria-pressed`; fehlendes Kachel-Symbol; kleine Schrift im Diagramm am Handy; Rückrechnung des Verblassens in Kalendertagen; englische Texte.
 
 ## Fragen in der Lektion: wörtlich übernommen, ausführlicher beantwortet, gründlich recherchiert (9.12.2026, PR 248, Entscheid Guy, Mockup `mockups/fragen-gruendlich/` in den Projektdateien)
 
@@ -1359,3 +1511,49 @@ Wunsch Guy (9.12.2026): Fragen während der Lektion genauer übernehmen, genauer
 - **Unabhängige Prüfung (10.12.2026, Fable 5.2, 3 Prüfer):** kein hoher Befund; alle mittleren und kleinen behoben, je mit Test. Wichtigste Änderungen: ein Auftrag und ein Urteil je Frage, auch wenn die Antwort mehrere Schritte hat (Folgeschritte nutzen die Kennung des ersten; die schnelle Antwort umfasst alle Schritte; die Korrektur kommt ans Ende der Antwort). «Korrektur übernehmen» und das Urteil entfallen, sobald der Abschnitt selbst belegt ist, die Lektion gerade neu geschrieben wird oder der Schritt voll ist. «Anders erklärt» und «Hineingeschaut» tragen `branch.kind` und zählen nie als Frage. Die Antwort an der Tafel nutzt nur den freien Platz (1 bis 3 Schritte). Aus einer Sicherungsdatei gehen `question`/`quick` nie an den Task; unsichtbare Zeichen fallen weg. Task-Text genauer (Feld auf oberster Ebene, Urteile trennscharf, Satz höchstens 300 Zeichen, nur Fachbegriffe in die Suche). «Nur schnelle Antwort» gilt nur für Fragen. Bei «automatisch» bleibt die Meldung zum Anhängen stehen. Das Urteil wird von Vorleseprogrammen angesagt; lange Fragen brechen um; die Einstellung hat kürzere Namen («Dazu Recherche per Knopf», «Dazu Recherche automatisch»).
 - **Nachprüfung (10.12.2026):** ein mittlerer und fünf kleine Befunde behoben: kein leeres Urteil nach schnellem Schrittwechsel; ein belegter Schritt der Antwort sperrt Urteil und Korrektur für die ganze Antwort; nur direkt aufeinanderfolgende Schritte bilden eine Antwort (gleiche Frage an zwei Stellen bleibt getrennt); der Task übernimmt `branch.kind` und `branch.fixed` beim Behalten eigener Abschnitte; weitere unsichtbare Zeichen fallen weg.
 - Tests: `tests/fragen-gruendlich.test.js` (19); angepasst: Abschnitt-Recherche, Tafel-Antwort, Antwort-Auftrag, Standard-Einstellungen, Länge des Task-Texts. Darstellung im Browser gemessen (`node tests/smoke/fragen_bilder.cjs <Ordner> --messen`: fünf Designs, 1280 und 390, nichts steht über); README-Bilder `frage-verstanden.png`, `frage-urteil.png` aus demselben Skript.
+
+## Fehler: «Teilen» schien nichts zu tun (10.12.2026)
+
+- Ursache: Der Kasten «Lektion als Datei teilen» erscheint unter der Bedienleiste. Steht die Leiste am unteren Rand (grosse Tafel), lag er ausserhalb des sichtbaren Bereichs, und der Fokus auf «Datei herunterladen» scrollte bewusst nicht. Im echten Viewer nachgemessen: Herunterladen selbst funktioniert (Bestätigung «Datei speichern»).
+- Behoben: «Teilen» und «Spickzettel» holen ihren Kasten ins Bild (`scrollIntoView`, `block: "nearest"`). Test in `tests/lektion-teilen.test.js`.
+
+## Fehler: Quellenpunkt «mittel» sah aus wie «unsicher» (11.12.2026)
+
+- Ursache: Jede Quelle trug den Punkt ihrer Glaubwürdigkeit; «mittel» (Fachblog, Redaktion) nutzte denselben gelben Halbkreis wie die Schritt-Ampel «unsicher». Das las sich wie ein Widerspruch zu «10 von 10 Schritten belegt, 0 unsicher». «9 Quellen» bei 10 Schritten ist richtig: eine Quelle kann mehrere Schritte belegen.
+- Behoben (`src/lesson-links.js`, `styles.css`): Quellen zeigen drei Balken (hoch 3, mittel 2, kein Beleg gestrichelt) in neutraler Farbe; der Punkt bleibt der Schritt-Ampel. Vorlesetext «Glaubwürdigkeit …» unverändert. Test in `tests/p7-q-quellen.test.js`.
+## Modus «Firma»: Gruppen ohne Überschneidung, Rechtsfragen (11.12.2026)
+
+- Entscheid Guy (11.12.2026): Die ausgewerteten Gruppen überschneiden sich nicht. Beispieldaten neu «Operativer Einkauf (7)», «Strategischer Einkauf (5)», «Lernende (3, zu klein)» statt «Einkauf (12)» und der darin enthaltenen «Führung (6)»; sonst liesse sich aus der Differenz zweier Auswertungen auf wenige Personen schliessen. Der Datenschutz-Hinweis nennt die Regel. Gleich in `demo/firma/index.html` (Wörterliste neu erzeugt) und auf Englisch.
+- Neu `docs/Firma-Rechtsfragen.md`: Fragenliste für die rechtliche Klärung vor dem ersten Pilotkunden (keine Rechtsauskunft). Der Behalten-Nachweis bleibt eine Ergänzung zum Teilnahme-Nachweis.
+- Test: `firma.test.js` («Gruppen überschneiden sich nicht»).
+
+## Quellen-Übersicht in den Farben des Balkens (PR 256, 12.12.2026)
+
+- Die Legende «9 belegt · 2 unsicher · 0 nicht belegt» zeigt statt der Punkte denselben Strich wie der Balken darüber; Zahl, Wort und die Zeile «Unsicher (nur eine Quelle)» stehen in den Balkenfarben (grün, gelb, rot; im hellen Design die dunkleren Töne).
+- Die Glaubwürdigkeits-Balken vor jeder Quelle tragen die Farbe des schwächsten Schritts, den die Quelle stützt (grün belegt, gelb unsicher, rot nicht belegt). Die Zahl der gefüllten Balken bleibt die Glaubwürdigkeit; Text für Vorleseprogramme unverändert. Quellen ohne gestützten Schritt bleiben neutral.
+- Entscheid Guy: Variante B des Mockups (mockups/quellen-farben/).
+- Die Legende der Bildsprache («Daten · Prozess · Mensch · Risiko») steht jetzt rechtsbündig in der Zeile «Inhalt · Quellen · Übungen» (Entscheid Guy). Bis 600 px Breite bekommt sie dort eine eigene Zeile darunter, wie bisher.
+
+## Kinder-Modus beginnt auf einer eigenen Tafel (PR 257, 13.12.2026)
+
+- Entscheid Guy (13.12.2026): Der Kinder-Modus beginnt auf einer eigenen, leeren Tafel, nicht auf der Tafel der Eltern.
+- Umsetzung (`src/app.js`): Ist der Kinder-Modus gewählt (`kidsMode`), liefert die zentrale Lektionsliste `allLessons` nur Lektionen mit `audience: "kids"`. Tafel, Suche, Schnellöffnen, «Alle löschen» und Karteikarten sehen deshalb nur diese. Pico bekommt weiter die ungefilterte Liste, damit «Pico darf auch die übrigen Lektionen verwenden» gilt.
+- Die Lektionen der Eltern bleiben unverändert in der Datenbank und in der Sicherung; in «Entdecken» und «Lernen» sind alle sichtbar. Datenformat unverändert.
+- Test: `tests/kinder-eigene-tafel.test.js`.
+
+## Kindgerechte Recherche (PR 259, 13.12.2026)
+
+- Anlass: «Gründlich recherchieren» war bei Lektionen für Kinder sichtbar, tat aber nichts (Sperre aus der zehnten Prüfung). Entscheid Guy (13.12.2026): kindgerechte Recherche bauen, umstrittene Themen erst ab 12 Jahren. Mockup: Bilder in `mockups/kinder-recherche/` der Projekt-Dateien.
+- Ablauf: Der Knopf öffnet bei Lektionen für Kinder den Kasten «Für Kinder gründlich recherchieren?» (Regeln, Altersgruppe, Kontingent). «Recherchieren» sichert die bisherige Fassung und startet den Auftrag. Danach zeigt «Für Kinder recherchiert» die Quellen als Text, mit «Frühere Fassung zurückholen» und «Neue Fassung behalten» (`src/whole-research.js`, `src/research-progress.js`).
+- Auftrag (`src/store.js`, `kidsItem`): nur `research`/`refresh`, Profil nur der feste Wert der Altersgruppe von jetzt, `audience: "kids"`; umstrittene Themen für 6–8 und 9–12 abgelehnt. «Nur Probleme und Praxis prüfen» ist für Kinder ausgeblendet (`src/lesson-parts.js`).
+- Task-Text (`task/build-prompt.js`): Absatz «Lektionen für Kinder» mit fester Alters- und Inhaltsregel, nur Hersteller/Behörden und Wissenschaft (auch Museen und Hochschulen), keine Videos, keine Probleme/Praxis. Beim Neuschreiben bleibt neben `cards` auch `kidsCards` (Lernstand des Kindes) erhalten. Nach dem Veröffentlichen den Task-Text neu setzen.
+- Schutz in der App (`src/schema.js`): Bei Lektionen für Kinder zählen nur Quellen der Art «Hersteller» und «Wissenschaft»; Links zum Ansehen fallen weg. Vergisst der Task `audience`, setzt die App es zurück (nur wenn die gesicherte Fassung für Kinder war).
+- Abweichung vom Mockup: statt «geprüfte Kinderseiten» allgemein gelten nur Kinderseiten von Wissenschaft, Museen, Behörden und Herstellern; Kinderangebote von Redaktionen (z. B. SRF Kids) zählen als Redaktion und nicht.
+- Tests: `tests/kinder-recherche.test.js`, angepasst `kinder-modus.test.js`, `sicherheit.test.js`, `task-sparsamer.test.js`.
+
+## Task-Text unter 64 KiB (PR 261, 13.12.2026)
+
+- Die Plattform nimmt für den Recherche-Task höchstens 65 536 Bytes an; mit dem Absatz für Kinder (PR 259) waren es 68 300. Der Text ist jetzt rund 65 300 Bytes lang (mit echtem slug).
+- Gekürzt ohne Änderung der Regeln: Beispiele in Klammern, Hinweise darauf, was die App selbst anzeigt oder zählt, Datumsangaben von Entscheiden, Einrückung im Format-Beispiel, der Troubleshooting-Satz, der Absatz für Kinder knapper (Altersregeln zusammengefasst, Inhaltsregel unverändert), der Schutz eigener Bilder bei url, pdf und research ohne lessonId in einem Satz.
+- Test: Der Task-Text mit echtem slug bleibt unter 64 KiB (tests/kinder-recherche.test.js). Wortlaut-Sperren in den Tests an die kürzere Fassung angepasst.
+- Offen: Die Plattform empfiehlt unter 60 000 Bytes. Für weitere Regeln muss der Text gründlicher gestrafft werden.

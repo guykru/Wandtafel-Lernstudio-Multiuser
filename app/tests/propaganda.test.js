@@ -53,20 +53,21 @@ test("Herausgeber: Unterseiten desselben Hauses sind nicht unabhängig", () => {
   assert.notEqual(siteOf("https://a.example.org/x"), siteOf("https://b.example.net/x"));
 });
 
-test("Ampel je Schritt: zwei unabhängige Quellen oder die Primärquelle = belegt, eine andere allein = unsicher, keine = nicht belegt", () => {
+test("Ampel je Schritt: zwei unabhängige Quellen = belegt, eine allein (auch die Primärquelle, 11.12.2026) = unsicher, keine = nicht belegt", () => {
   const src = [
     { url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] },
     { url: "https://blog-a.ch/x", kind: "expert", supports: [2, 3] },
     { url: "https://blog-b.ch/y", kind: "expert", supports: [3] },
     { url: "https://www.blog-a.ch/z", kind: "expert", supports: [4] }, { url: "https://blog-a.ch/zz", kind: "expert", supports: [4] }
   ];
-  assert.deepEqual(stepLevels(src, [0, 1, 2, 3, 4]).map((x) => x.level), ["ok", "unsure", "ok", "unsure", "open"]);
+  assert.deepEqual(stepLevels(src, [0, 1, 2, 3, 4]).map((x) => x.level), ["unsure", "unsure", "ok", "unsure", "open"]);
   assert.deepEqual(stepLevels(src, [0, 1, 2]).map((x) => x.n), [1, 1, 2]);
 });
 
-test("Umstrittenes Thema: auch die Primärquelle braucht eine zweite, unabhängige", () => {
+test("Umstrittenes Thema wie jedes andere: auch die Primärquelle braucht eine zweite, unabhängige", () => {
   const src = [{ url: "https://regierung.example/a", kind: "vendor", supports: [1, 2] }, { url: "https://redaktion.example.org/b", kind: "press", supports: [2] }];
   assert.deepEqual(stepLevels(src, [0, 1], { contested: true }).map((x) => x.level), ["unsure", "ok"]);
+  assert.deepEqual(stepLevels(src, [0, 1]).map((x) => x.level), ["unsure", "ok"]);
 });
 
 test("coverage: liefert die Ampel; gesperrte Quellen zählen nicht mit", () => {
@@ -103,7 +104,7 @@ test("Quellen der Lektion: Ampel-Zeile, unsichere und offene Schritte, Punkt je 
   setOwnLists({ trustHosts: "blog-a.ch" });
   const w = makeDom(), doc = w.document, h = mk(doc);
   const steps = [{}, {}, {}];
-  const sources = [{ title: "Doku", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { title: "Blog", url: "https://blog-a.ch/x", kind: "expert", supports: [2] },
+  const sources = [{ title: "Doku", url: "https://learn.microsoft.com/a", kind: "vendor", supports: [1] }, { title: "Blog", url: "https://blog-a.ch/x", kind: "expert", supports: [1, 2] },
     { title: "RT", url: "https://rt.com/a", kind: "", blocked: true, supports: [3] }];
   const box = sourcesPart(h, sources, { steps, sourceType: "research", excluded: [{ host: "kampagne.example", title: "T", reason: "campaign", note: "Kein Impressum." }] });
   doc.body.appendChild(box);

@@ -200,7 +200,7 @@ export function renderMap(svg, layout, { onOpen = () => {}, onMove = () => {}, o
   for (const node of layout.nodes) {
     const fd = fade?.get?.(node.id); // «Verblassende Kreide»: Stufe 1 und 2 blasser, dazu ein Text (nie nur die Helligkeit)
     const g = mk("g", { class: `node ${node.status}${node.own ? " own" : ""}${fd?.level ? ` fade-${fd.level}` : ""}`, "data-id": node.id, tabindex: 0, role: "button", transform: `translate(${node.x} ${node.y})` });
-    g.setAttribute("aria-label", node.verified ? `${node.title} – eigene Unterlage – geprüft${node.old ? `, ${node.old} veraltet` : ""}` : `${node.title}${node.own ? " – eigene Unterlage" : node.web ? " – aus Website" : ""} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
+    g.setAttribute("aria-label", node.verified ? `${node.title} – eigene Unterlage – recherchiert${node.old ? `, ${node.old} veraltet` : ""}` : `${node.title}${node.own ? " – eigene Unterlage" : node.web ? " – aus Website" : ""} – ${node.status === "researched" ? "recherchiert" : "Schnellversion"}`);
     if (fd?.level) g.setAttribute("aria-label", `${g.getAttribute("aria-label")} – ${fd.label}`);
     g.appendChild(mk("rect", { width: MAP.nodeW, height: MAP.nodeH, rx: 10 }));
     if (node.progress > 0) { // schmaler Balken unten im Punkt: so viel ist schon gesehen

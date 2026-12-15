@@ -4,7 +4,7 @@ import { hasImages, isResearched } from "./schema.js";
 import { generateQuick, progressNote } from "./generate.js";
 import { drainMessage } from "./queue-drain.js";
 import { ownEdit } from "./sync.js";
-import { canSkipRewrite, isRecent } from "./renew-policy.js";
+import { canSkipRewrite, isRecent, weakSteps } from "./renew-policy.js";
 
 const kind = (l) => l?.sourceType ?? "claude"; // ältere Lektionen ohne Feld gelten als KI-Wissen
 
@@ -29,34 +29,45 @@ export function renewPlan(lessons, { pending = () => null, building = () => fals
   };
 }
 
-// «Auf Stand bringen» (4.12.2026): nur belegte Lektionen, als refresh mit ifChanged. Kürzlich geprüfte (renew-policy.js) nur mit all.
+// «Auf Stand bringen» (4.12.2026): belegte Lektionen als refresh mit ifChanged. Kürzlich geprüfte (renew-policy.js) nur mit all.
+// Hat ein Schritt nur eine oder keine Quelle, wird die Lektion neu recherchiert (refresh ohne ifChanged, Entscheid Guy 13.12.2026); rewrite zählt sie.
+// «ohne Hersteller- oder Wissenschaftsquelle» heisst nur noch: alle Schritte belegt, aber keine solche Quelle, an der sich «unverändert» prüfen liesse.
 // Jede übersprungene Lektion zählt genau einmal, in dieser Reihenfolge der Gründe.
 export function standPlan(lessons, { pending = () => null, building = () => false, now = () => Date.now(), today = "", all = false } = {}) {
   const list = Array.isArray(lessons) ? lessons : [];
   const busy = (l) => { if (!l.building) return building(l.id); const t = Date.parse(l.buildingAt ?? ""); return building(l.id) || !Number.isFinite(t) || now() - t < STALE; };
-  const skipped = { recent: 0, noResearch: 0, noVendor: 0, own: 0, images: 0, branches: 0, pending: 0, building: 0 }, check = [];
+  const skipped = { recent: 0, noResearch: 0, noVendor: 0, own: 0, kids: 0, images: 0, branches: 0, pending: 0, building: 0 }, check = [];
   for (const l of list) {
     const why = busy(l) ? "building" : hasImages(l) ? "images" : hasBranches(l) ? "branches" : ["document", "website"].includes(kind(l)) ? "own"
-      : l.status !== "researched" || l.unverified === true ? "noResearch" : !canSkipRewrite(l) ? "noVendor" : pending(l.id) ? "pending" : !all && isRecent(l, today) ? "recent" : null;
+      : l.audience === "kids" ? "kids" // Lektionen für Kinder: nur einzeln aus der Lektion (Rückfrage, gesicherte Fassung; whole-research.js), nie in der Serie (elfte Prüfung, A-3)
+      : l.status !== "researched" || l.unverified === true ? "noResearch" : !canSkipRewrite(l) && !weakSteps(l) ? "noVendor" : pending(l.id) ? "pending" : !all && isRecent(l, today) ? "recent" : null;
     if (why) skipped[why]++; else check.push(l);
   }
-  return { check, total: list.length, skipped };
+  return { check, total: list.length, skipped, rewrite: check.filter((l) => !canSkipRewrite(l)).length };
 }
 // Die übersprungenen als Teile (je eines für sich übersetzbar): «28 übersprungen:», «19 kürzlich geprüft», …
 export function standSkipText(sk) {
   const parts = [[sk.recent, "kürzlich geprüft"], [sk.noResearch, "ohne Recherche"], [sk.noVendor, "ohne Hersteller- oder Wissenschaftsquelle"], [sk.own, sk.own === 1 ? "aus einer eigenen Unterlage oder Website" : "aus eigenen Unterlagen oder Websites"],
+    [sk.kids, "für Kinder"],
     [sk.images, "mit eigenen Bildern"], [sk.branches, "mit eigenen Abzweigungen"], [sk.pending, "schon in der Warteschlange"], [sk.building, sk.building === 1 ? "entsteht gerade" : "entstehen gerade"]].filter(([k]) => k > 0);
   const sum = parts.reduce((a, [k]) => a + k, 0);
   return sum ? [`${sum} übersprungen:`, ...parts.map(([k, t]) => `${k} ${t}`)] : [];
 }
 
+const ONE_LESSON = ["kids_research", "kids_contested", "own_source", "own_parts", "bad_section"]; // Fehler von store.enqueue, die an der einzelnen Lektion liegen
 // done: Abschluss der Serie (store.queueBatch: gescheiterte Aufträge derselben Lektionen ablösen), auch nach einem Fehler und vor dem Start.
 export async function renewQueued(lessons, { enqueue, start, base = () => ({}), done = async () => {} }) {
-  let count = 0, error = null;
-  try { for (const l of lessons) { await enqueue({ type: isResearched(l) ? "refresh" : "research", lessonId: l.id, topic: l.topic || l.title, ...base(l) }); count++; } } catch (e) { error = e; }
+  let count = 0, error = null, skipped = 0; const reasons = []; // ausgelassene Lektionen und je Grund ein Fehler, für die Schlussmeldung (Nachprüfung 11, N-9)
+  // Ein Fehler, der nur diese eine Lektion betrifft (z. B. Streitthema für Kinder), beendet die Serie nicht: die übrigen werden angelegt (elfte Prüfung, A-3).
+  try { for (const l of lessons) { try { await enqueue({ type: isResearched(l) ? "refresh" : "research", lessonId: l.id, topic: l.topic || l.title, ...base(l) }); count++; } catch (e) { if (!ONE_LESSON.includes(e?.code)) throw e; skipped++; if (!reasons.some((x) => x.code === e.code)) reasons.push(e); } } } catch (e) { error = e; }
   try { await done(); } catch { /* nur Aufräumen */ }
   const message = count ? await start() : ""; // auch nach einem Fehler: was angelegt ist, soll laufen
-  return { count, message, error };
+  return { count, message, error: error ?? reasons[0] ?? null, skipped, reasons };
+}
+// Sätze für die Schlussmeldung: «2 Lektionen ausgelassen:», jeder Grund einmal, danach ein allgemeiner Fehler (der die Serie beendet hat).
+export function skippedText(r, messageOf) {
+  const general = r.error && !r.reasons.includes(r.error) ? [messageOf(r.error)] : [];
+  return [...(r.skipped ? [r.skipped === 1 ? "1 Lektion ausgelassen:" : `${r.skipped} Lektionen ausgelassen:`, ...r.reasons.map((e) => messageOf(e))] : []), ...general];
 }
 
 // Ist die Lektion noch dieselbe wie in der Momentaufnahme? Sonst überspringen (gelöscht, anderswo geändert, neue Bilder, inzwischen recherchiert).
@@ -116,7 +127,8 @@ export function renewBox(ctx) {
   const sentences = (el, parts) => el.replaceChildren(...parts.filter(Boolean).flatMap((t, i) => [...(i ? [" "] : []), h("span", { text: t })])); // je Satz ein Element: einzeln übersetzbar
   const label = () => {
     const p = plan(), busy = !!run || queuing, sp = stand();
-    count.textContent = !sp.check.length ? "Keine Lektion muss geprüft werden." : `${sp.check.length} von ${sp.total} Lektionen ${sp.check.length === 1 ? "wird" : "werden"} geprüft.`;
+    sentences(count, [!sp.check.length ? "Keine Lektion muss geprüft werden." : `${sp.check.length} von ${sp.total} Lektionen ${sp.check.length === 1 ? "wird" : "werden"} geprüft.`,
+      sp.rewrite ? `Davon ${sp.rewrite} neu recherchiert, weil Schritte nur eine Quelle haben (braucht mehr KI-Kontingent).` : ""]);
     const sk = standSkipText(sp.skipped); // «28 übersprungen: 19 kürzlich geprüft, 6 ohne Recherche.» – jeder Teil für sich übersetzbar
     skip.replaceChildren(...sk.flatMap((t, i) => [...(i > 1 ? [", "] : i ? [" "] : []), h("span", { text: t })]), ...(sk.length ? ["."] : []));
     checkBtn.disabled = busy || !sp.check.length || !store.ready;
@@ -148,7 +160,7 @@ export function renewBox(ctx) {
       queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
       try {
         const r = await renewQueued(plan().queued, { base, start: startAll, ...queued() });
-        sentences(msg, [r.count === 1 ? "1 Lektion steht in der Warteschlange." : `${r.count} Lektionen stehen in der Warteschlange.`, r.error ? messageOf(r.error) : "", r.message]);
+        sentences(msg, [r.count === 1 ? "1 Lektion steht in der Warteschlange." : `${r.count} Lektionen stehen in der Warteschlange.`, ...skippedText(r, messageOf), r.message]);
       } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); qBtn.focus?.(); }
     }, qBtn);
   });
@@ -157,8 +169,8 @@ export function renewBox(ctx) {
     if (!list.length || queuing || run) return;
     queuing = true; label(); msg.textContent = "Die Aufträge werden angelegt …";
     try {
-      const r = await renewQueued(list, { base: (l) => ({ ...base(l), ifChanged: true }), start: startAll, ...queued() });
-      sentences(msg, [r.count === 1 ? "1 Lektion wird geprüft." : `${r.count} Lektionen werden geprüft.`, r.error ? messageOf(r.error) : "", r.message]);
+      const r = await renewQueued(list, { base: (l) => ({ ...base(l), ...(canSkipRewrite(l) ? { ifChanged: true } : {}) }), /* einfach gestützt: neu recherchieren */ start: startAll, ...queued() });
+      sentences(msg, [r.count === 1 ? "1 Lektion wird geprüft." : `${r.count} Lektionen werden geprüft.`, ...skippedText(r, messageOf), r.message]);
     } catch (e) { msg.textContent = messageOf(e); } finally { queuing = false; label(); (checkBtn.disabled ? standRadio : checkBtn).focus?.(); } // der Fokus bleibt im Kasten
   });
   for (const el of [standRadio, freshRadio, recent]) el.addEventListener("change", () => label());

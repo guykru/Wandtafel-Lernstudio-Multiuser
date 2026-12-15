@@ -48,7 +48,7 @@ export function drawCanvas(doc, { label, onChange = () => {} } = {}) {
 
 // Überlagerung: Original blass (Rahmen gestrichelt), darüber das eigene Bild; beide in derselben viewBox.
 export function overlay(doc, scene, label, mine) {
-  const orig = miniBoard(doc, scene, label);
+  const orig = miniBoard(doc, scene, label); orig.setAttribute("data-ui-label", ""); // der Name des Bilds ist Bedienung und wird übersetzt, der Inhalt der Tafel nicht (elfte Prüfung, C-6)
   if (mine) orig.classList.add("mem-orig"); // ohne eigenes Bild bleibt das Original voll sichtbar
   orig.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const wrap = doc.createElement("div"); wrap.className = "mem-stack"; wrap.append(orig);

@@ -31,7 +31,8 @@ export function createTranslator(root, dict = new Map(), patterns = []) {
 
   // Ersatz immer über eine Funktion: Zeichen wie $& im Seitentext bleiben wörtlich.
   const translate = (s) => { const k = s.trim(), en = k ? lookup(dict, patterns, k) : null; return en === null ? null : s.replace(k, () => en); };
-  const skipped = (el) => !el || !!el.closest?.('[translate="no"]');
+  // .name-first: der erste Teil des App-Namens in der Kopfzeile («Wandtafel Lernstudio») ist ein Eigenname, nicht der Reiter «Wandtafel» (elfte Prüfung, C-7)
+  const skipped = (el) => !el || !!el.closest?.('[translate="no"], .name-first');
 
   function textNode(n) {
     if (skipped(n.parentElement)) return;

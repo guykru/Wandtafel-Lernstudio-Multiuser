@@ -523,17 +523,17 @@ test("CSS: falsche Antwort bleibt voll lesbar (nur durchgestrichen); Lesehilfe m
 });
 
 // Nachprüfung der zehnten Prüfung (8.12.2026)
-test("Nachprüfung 10: «Nur Probleme und Praxis prüfen» und die Warteschlange nehmen keine Lektion für Kinder an", async () => {
+test("Nachprüfung 10: «Nur Probleme und Praxis prüfen» und die Prüfung nehmen keine Lektion für Kinder an (Recherche seit 13.12.2026 nur mit Altersregel)", async () => {
   const db = fakeDb();
   db.data.set("lessons/s", { ...sampleLesson(), id: "s", title: "Schmetterling", audience: "kids" });
   db.data.set("lessons/e", { ...sampleLesson(), id: "e", title: "Erwachsene" });
   const store = createStore(db, { now: NOW });
-  for (const type of ["research", "refresh", "check", "verify"]) await assert.rejects(() => store.enqueue({ type, lessonId: "s", topic: "Schmetterling" }), (e) => e.code === "kids_research" && /Lektionen für Kinder/.test(e.message), type);
+  for (const type of ["check", "verify"]) await assert.rejects(() => store.enqueue({ type, lessonId: "s", topic: "Schmetterling" }), (e) => e.code === "kids_research" && /Lektionen für Kinder/.test(e.message), type);
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 0, "nichts steht in der Warteschlange");
   await store.enqueue({ type: "check", lessonId: "e", topic: "Erwachsene" });
   assert.equal([...db.data.keys()].filter((k) => k.startsWith("queue/")).length, 1, "Lektionen für Erwachsene weiterhin");
   const parts = readFileSync(new URL("../src/lesson-parts.js", import.meta.url), "utf8");
-  assert.match(parts, /if \(lesson\.audience === "kids"\) \{ say\("Lektionen für Kinder werden nicht über die Recherche erneuert/);
+  assert.match(parts, /b\.hidden = [^\n]*\|\| lesson\.audience === "kids";/);
 });
 
 test("Nachprüfung 10: Tageszähler vereinigt den Stand eines zweiten Geräts, statt ihn zu überschreiben", async () => {

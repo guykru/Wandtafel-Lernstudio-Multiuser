@@ -1,7 +1,7 @@
 // Lerntest 1.12.2026: Ein Kasten soll in dem Satz erscheinen, der ihn beim Namen nennt – sonst erscheint er am Satzanfang,
 // mehrere auf einmal oder einen Satz zu früh oder zu spät. Nennt der eigene Satz ein Element nicht, aber ein anderer Satz desselben
 // Schritts, wandert es dorthin. Pfeile, Notizen und Elemente, die Fokus oder Animation des eigenen Satzes brauchen, bleiben.
-import { namesIn } from "./name-match.js";
+import { namesIn, aliasMap } from "./name-match.js";
 
 const named = (e) => (e?.type === "box" || e?.type === "icon") && String(e.label ?? "").trim() !== "";
 // ids, die der Satz für Fokus oder Animation braucht
@@ -18,7 +18,7 @@ function needs(line, elements) {
 
 export function alignReveals(lines, elements) {
   const byId = new Map((elements ?? []).map((e) => [e.id, e]));
-  const said = lines.map((l) => namesIn(l.text, elements)); // strenge Erkennung: unterscheidende Namensteile, Beugungen
+  const names = aliasMap(elements), said = lines.map((l) => namesIn(l.text, elements, undefined, names)); // strenge Erkennung: unterscheidende Namensteile, Beugungen
   const says = (i, e) => said[i].has(e.id);
   const out = lines.map((l) => ({ ...l, reveal: [...(l.reveal ?? [])] }));
   lines.forEach((l, i) => {

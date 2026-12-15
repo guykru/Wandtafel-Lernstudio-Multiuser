@@ -15,7 +15,7 @@ export const TILE_TEXT = {
   fade: ["Eine Tafel mit Lücken, bei jeder Wiederholung etwas leerer.", "ca. 2 Min. · ohne KI"],
   confuse: ["Was du vertauscht hast, nebeneinander. Du wählst, was passt.", "ca. 2 Min. · ohne KI"],
 };
-const GROUPS = [["Wissen prüfen", ["selftest", "mc", "confuse", "explain"]], ["An der Tafel", ["rebuild", "draw", "fade", "explain-board"]], ["Praxis", ["trouble", "incident"]]];
+const GROUPS = [["Wissen prüfen", ["selftest", "mc", "confuse", "explain"]], ["An der Tafel", ["rebuild", "fade", "draw", "explain-board"]], ["Praxis", ["trouble", "incident"]]];
 
 // Wann zuletzt: «heute», «gestern», «vor 3 Tagen», ab zwei Wochen das Datum (Kalendertage, Ortszeit).
 const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

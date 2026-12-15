@@ -62,3 +62,16 @@ export function nextDue(cards, states, now) {
   const times = (Array.isArray(cards) ? cards : []).filter(usable).map((c) => Date.parse(states?.[cardKey(c)]?.due ?? "")).filter((t) => Number.isFinite(t) && t >= end);
   return times.length ? new Date(Math.min(...times)).toISOString() : "";
 }
+
+// Mehrere Bewertungen derselben Karte können gleichzeitig unterwegs sein («Nochmals», gleich danach «Gewusst»). Nachprüfung 11, N-3:
+// unsaved() nur, wenn die LETZTE Bewertung der Karte nicht gespeichert wurde. Der Stand im Speicher der Ansicht wird erst angefasst, wenn alle
+// beendet sind: keine gespeichert → restore(Stand vor der ersten); ein Teil gespeichert → reread() (die Datenbank kennt den Stand).
+export function ratingLog() {
+  const open = new Map();
+  return (key, was, save, { unsaved, restore, reread } = {}) => {
+    const e = open.get(key) ?? { was, n: 0, ok: false, failed: false }; open.set(key, e); e.n++; const mine = (e.last = {});
+    let p; try { p = Promise.resolve(save()); } catch (err) { p = Promise.reject(err); }
+    return p.then(() => { e.ok = true; }, () => { e.failed = true; if (e.last === mine) unsaved?.(); })
+      .then(() => { if (--e.n > 0) return; open.delete(key); if (e.failed) return e.ok ? reread?.() : restore?.(e.was); }).catch(() => {});
+  };
+}

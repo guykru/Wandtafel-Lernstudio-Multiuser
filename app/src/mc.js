@@ -1,9 +1,10 @@
 // Multiple Choice (Lernhilfe im Modus «Lernen»): Die KI schreibt pro Lektion einmal Auswahlfragen; sie werden bei der Lektion gespeichert.
 import { cleanQuiz } from "./extras.js";
 import { flat } from "./explain.js";
+import { kidsRule } from "./pico.js";
 
 
-export function buildQuizPrompt({ lesson, language = "de", clear = false }) {
+export function buildQuizPrompt({ lesson, profile = "", language = "de", clear = false }) {
   const steps = (lesson?.steps ?? []).map((st, i) => `${i + 1}. ${flat(st?.title)}: ${(st?.lines ?? []).map((l) => flat(l?.text)).filter(Boolean).join(" ")}`.slice(0, 600)).join("\n");
   return [
     "Schreibe 5 Fragen mit Auswahlantworten zu einer Lektion. Sie prüfen, ob jemand den Inhalt verstanden hat.",
@@ -13,6 +14,7 @@ export function buildQuizPrompt({ lesson, language = "de", clear = false }) {
     'Jede Frage hat genau 4 verschiedene Antworten, genau eine ist richtig. "correct" ist ihr Index (0 bis 3); verteile die richtige Antwort über alle vier Plätze.',
     "Die falschen Antworten sind plausibel: typische Verwechslungen und Irrtümer zum Thema, etwa gleich lang wie die richtige. Keine Scherzantworten, kein «alle obigen».",
     '"why" erklärt in einem Satz, warum die richtige Antwort stimmt. Frage nur, was in der Lektion steht; frage nach Verständnis und Zusammenhang, nicht nach Wortlaut.',
+    kidsRule(lesson, profile),
     language === "en" ? "Write in English." : "Schreibe auf Deutsch in Schweizer Schreibweise (immer «ss», nie Eszett). Fachbegriffe bleiben englisch.",
     clear ? "Jede Frage und jede Antwort ist eindeutig und wörtlich formuliert, ohne Verneinung in der Frage und ohne Redewendungen." : "",
   ].filter(Boolean).join("\n");
@@ -56,10 +58,10 @@ export function parseQuiz(text) {
   return best;
 }
 
-export async function generateQuiz(sample, { lesson, language = "de", clear = false }) {
+export async function generateQuiz(sample, { lesson, profile = "", language = "de", clear = false }) {
   if (!sample) throw { code: "no_sample", message: "Fragen der KI sind hier nicht möglich." };
   let r;
-  try { r = await sample(buildQuizPrompt({ lesson, language, clear }), { modelTier: "default", cache: false, usage: "Quiz" }); }
+  try { r = await sample(buildQuizPrompt({ lesson, profile, language, clear }), { modelTier: "default", cache: false, usage: "Quiz" }); }
   catch (e) { throw { code: ["rate_limited", "not_granted"].includes(e?.code) ? e.code : "failed", message: e?.message ?? "" }; }
   const quiz = parseQuiz(String(r?.text ?? ""));
   if (quiz.length < MIN_QUIZ) throw { code: "failed", message: "" };

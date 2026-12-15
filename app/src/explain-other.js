@@ -6,7 +6,7 @@ import { flat } from "./explain.js";
 import { profileLine } from "./pico.js";
 import { branchAt } from "./branch-view.js";
 import { addMoment, stepSig } from "./extras.js";
-import { claudeBusy, WORKING } from "./claude-busy.js";
+import { claudeBusy, WORKING, limited, timeoutText } from "./claude-busy.js";
 
 export const OTHER_KINDS = [["analogy", "Mit Vergleich"], ["simple", "Einfacher"], ["technical", "Technischer"]];
 const KIND_RULE = {
@@ -78,10 +78,10 @@ export function otherPart(ctx, cur, lesson, { say, index, pause, ok, show }) {
     if (!ok()) { say("Gerade lässt sich nichts an die Tafel zeichnen. Versuch es gleich nochmals."); return; }
     otherBusy.add(cur.id); claudeBusy.take(cur.id, "other"); pause(); say("Die KI erklärt den Schritt anders …");
     try {
-      const { steps, question } = await explainOther(sample, { lesson, stepIndex: base, kind, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() });
+      const { steps, question } = await limited(() => explainOther(sample, { lesson, stepIndex: base, kind, profile: profile?.(lesson) ?? "", language: languageOf(lesson), clear: clearMode() })); // mit Zeitlimit: ein hängender Aufruf gibt die Sperre wieder frei (elfte Prüfung, C-4)
       if (!onLesson(cur)) return;
       show({ at, base, steps, question, other: true });
-    } catch (e) { if (onLesson(cur)) say(messageOf(e)); } finally { otherBusy.delete(cur.id); claudeBusy.free(cur.id, "other"); }
+    } catch (e) { if (onLesson(cur)) say(timeoutText(e, messageOf)); } finally { otherBusy.delete(cur.id); claudeBusy.free(cur.id, "other"); }
   };
   const menu = h("details", { class: "moremenu other-menu", "data-act": "other-menu" }, h("summary", { "data-act": "other", text: "Anders erklären" }),
     h("div", { class: "moremenu-items other-items", role: "group", "aria-label": "Wie anders erklären?" },
